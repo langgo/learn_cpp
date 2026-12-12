@@ -1,0 +1,12 @@
+CompileFlags:
+  CompilationDatabase: .agents/vscode/build
+  Compiler: /usr/bin/clang++
+  Add:
+    - -std=c++23
+    - -UNDEBUG
+    - -pthread
+  Remove:
+    - -Werror
+
+Index:
+  Background: Build

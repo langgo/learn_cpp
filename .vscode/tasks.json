@@ -1,0 +1,178 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "C++: configure first edition",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "-S",
+                "${workspaceFolder}/a-tour-of-cpp-1st-edition",
+                "-B",
+                "${workspaceFolder}/a-tour-of-cpp-1st-edition/.agents/vscode/build",
+                "-DCMAKE_BUILD_TYPE=Debug",
+                "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+                "-DCMAKE_CXX_COMPILER=/usr/bin/clang++"
+            ],
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "C++: configure third edition",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "-S",
+                "${workspaceFolder}/a-tour-of-cpp-3rd-edition",
+                "-B",
+                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/.agents/vscode/build",
+                "-DCMAKE_BUILD_TYPE=Debug",
+                "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+                "-DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm@20/bin/clang++",
+                "-DTOUR_STD_LLVM_ROOT=/opt/homebrew/opt/llvm@20",
+                "-DTOUR_STD_MACOS_SDK=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk",
+                "-DTOUR_STD_MACOS_MIN=26.0"
+            ],
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "C++: refresh third-edition compilation database",
+            "type": "process",
+            "command": "python3",
+            "args": [
+                "${workspaceFolder}/.vscode/generate_compile_commands.py",
+                "--project-root",
+                "${workspaceFolder}/a-tour-of-cpp-3rd-edition",
+                "--build-dir",
+                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/.agents/vscode/build",
+                "--output-dir",
+                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/.agents/vscode/clangd",
+                "--llvm-root",
+                "/opt/homebrew/opt/llvm@20",
+                "--sdk",
+                "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk",
+                "--deployment-target",
+                "26.0"
+            ],
+            "dependsOn": "C++: configure third edition",
+            "problemMatcher": []
+        },
+        {
+            "label": "C++: build third-edition module interfaces",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "--build",
+                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/.agents/vscode/build",
+                "--target",
+                "tour_module_interfaces",
+                "--parallel",
+                "6"
+            ],
+            "dependsOn": "C++: refresh third-edition compilation database",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "C++: prepare IntelliSense",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "C++: configure first edition",
+                "C++: build third-edition module interfaces"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "C++: build first edition",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "--build",
+                "${workspaceFolder}/a-tour-of-cpp-1st-edition/.agents/vscode/build",
+                "--parallel",
+                "6"
+            ],
+            "dependsOn": "C++: configure first edition",
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": "build"
+        },
+        {
+            "label": "C++: build third edition",
+            "type": "process",
+            "command": "cmake",
+            "args": [
+                "--build",
+                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/.agents/vscode/build",
+                "--parallel",
+                "6"
+            ],
+            "dependsOn": "C++: refresh third-edition compilation database",
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": "build"
+        },
+        {
+            "label": "C++: build all editions",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "C++: build first edition",
+                "C++: build third edition"
+            ],
+            "problemMatcher": [],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        },
+        {
+            "label": "C++: test first edition",
+            "type": "process",
+            "command": "ctest",
+            "args": [
+                "--test-dir",
+                "${workspaceFolder}/a-tour-of-cpp-1st-edition/.agents/vscode/build",
+                "--output-on-failure",
+                "--parallel",
+                "6"
+            ],
+            "dependsOn": "C++: build first edition",
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
+            "label": "C++: test third edition",
+            "type": "process",
+            "command": "ctest",
+            "args": [
+                "--test-dir",
+                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/.agents/vscode/build",
+                "--output-on-failure",
+                "--parallel",
+                "6"
+            ],
+            "dependsOn": "C++: build third edition",
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
+            "label": "C++: test all editions",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "C++: test first edition",
+                "C++: test third edition"
+            ],
+            "problemMatcher": [],
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            }
+        }
+    ]
+}

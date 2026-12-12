@@ -1,0 +1,1747 @@
+# 第 11 章 输入输出与文件系统（Input and Output）
+
+> 原书题辞：What you see is all you get. — Brian W. Kernighan
+
+依据《A Tour of C++》第三版（2022 年出版，2023 年版权）。
+来源：书中第 137—156 页；PDF 第 150—169 页。
+
+原书以 C++20 为背景，也讨论了部分当时计划中的 C++23 设施。
+本教程保留全部编号与建议，并另行标明后续标准的补充。
+
+完整示例保留 `import std;`，由 CMake 准备标准库模块接口。
+本章模块程序使用 LLVM 20 的官方 libc++ 模块，
+按 C++23 及所列最低标准编译运行，启用常见警告、将警告视为错误，并开启断言。
+
+支持条件：同步流示例使用官方 `-fexperimental-library` 开关。
+format、print、日历、文件系统及同步流均实际执行。
+
+`spanstream` 标准分支未执行；本地 `streambuf` 分支见 §11.7.4。
+zoned_time 需要可用的时区数据库，本章未执行此接口。
+
+原书修正：默认 formatter 不自动调用 operator<<。
+原书 `%g` 与 int 的 printf 组合不能安全执行。
+默认浮点格式、宽度状态和流移动限制的修正，见对应小节。
+
+从本教程目录执行，可选择各节链接中的源码：
+
+```bash
+cmake -B build
+cmake --build build --target 11_01_stream_typed_value_roundtrip
+ctest --test-dir build --output-on-failure -R "^(11_01_stream_typed_value_roundtrip)$"
+```
+
+同步流示例在编译命令中另加 `-fexperimental-library`。
+
+原书片段保留类型、任务和数据；省略的应用接口在相邻文字中说明。
+除显式头文件或完整程序外，标准库片段以 `import std;`、`using namespace std;` 为上下文；字面量后缀需另引入相应子命名空间。
+下方完整补充示例用于补全输入、资源管理或展示边界，不等于逐字原书实现。
+
+## 11.1 简介（Introduction）
+
+来源：书中第 137—138 页；PDF 第 150—151 页。
+
+I/O 流通过缓冲区读写文本和数值，支持格式化与非格式化操作。
+流操作具有类型安全、类型敏感和可扩展三个性质，
+因此用户类型也可以获得与内置类型类似的接口。
+
+| 方向 | 转换关系 | 连接介质 |
+|---|---|---|
+| ostream | 有类型的值 → 字符序列 | stream buffer → 输出介质 |
+| istream | 字符序列 → 有类型的值 | 输入介质 → stream buffer |
+
+流可连接标准 I/O、文件、字符串或指定内存区。
+文件系统库另提供文件、目录的基本操作。
+GUI 等交互方式不属于本书的 ISO 标准库范围。
+
+流还支持二进制 I/O、不同字符类型、locale 与高级缓冲策略。
+原书没有展开这些主题；宽字符流也不保证采用某个 Unicode 编码。
+
+拥有缓冲区或文件句柄的流在析构时释放资源，遵循 RAII。
+释放资源不代表写入必然成功，关键输出仍应检查流状态。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_01_stream_typed_value_roundtrip.cpp)。完整模块补充：C++23；不含模块导入：C++11。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.1；原书第 137—138 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+int main()
+{
+    std::ostringstream output;
+    // 流按值的类型生成字符，不写出 int 对象的原始内存布局。
+    output << 'c' << ' ' << 123;
+    std::istringstream input{output.str()};
+    char letter = '\0';
+    int number = 0;
+    if (!(input >> letter >> number)) return 1;
+    assert(letter == 'c' && number == 123);
+    std::cout << "characters: " << output.str() << '\n';
+    std::cout << "values: " << letter << ", " << number << '\n';
+    std::wostringstream wide;
+    wide << L'c' << ' ' << 123;
+    assert(wide.str() == L"c 123");
+    std::cout << "wide character roundtrip: true\n";
+}
+```
+
+实际输出：
+
+```text
+characters: c 123
+values: c, 123
+wide character roundtrip: true
+```
+
+## 11.2 输出（Output）
+
+来源：书中第 138—139 页；PDF 第 151—152 页。
+
+`<ostream>` 定义内置类型的输出操作。
+`<iostream>` 声明标准输出 cout 与错误输出 cerr。
+`os << value` 根据 value 的类型生成字符序列。
+
+输出整数 10 会生成字符 1、0，不是整数对象的二进制布局。
+分开执行多次插入，与连续插入的效果相同。
+插入操作返回同一个流的引用，因此可以继续连写。
+
+单引号用于表示字符常量；char 按字符输出，int 按数值输出。
+原书示例在 ASCII 兼容实现中输出 a98c。
+98 是该实现的执行编码值，不是所有 C++ 实现的保证。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_02_chained_output_and_character_encoding.cpp)。完整模块补充：C++23；不含模块导入：C++11。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.2；原书第 138—139 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+int main()
+{
+    int number{10};
+    std::ostringstream output;
+    // operator<< 返回同一流，支持连续插入。
+    auto& same_stream = (output << "the value of i is " << number << '\n');
+    assert(&same_stream == &output);
+    std::cout << output.str();
+    const int code = 'b';
+    const char letter = 'c';
+    std::cout << 'a' << code << letter << '\n';
+    // 编码值取决于当前实现；这里只检查字符到整数的转换关系。
+    assert(code == static_cast<int>('b'));
+    std::cout << "decimal text: " << 10 << '\n';
+}
+```
+
+实际输出：
+
+```text
+the value of i is 10
+a98c
+decimal text: 10
+```
+
+## 11.3 输入（Input）
+
+来源：书中第 139—141 页；PDF 第 152—154 页。
+
+`<istream>` 提供输入流，cin 是标准输入。
+`is >> target` 按目标类型解释文本，返回流引用并支持连写。
+使用读取的值之前，始终先检查操作结果。
+
+默认格式化提取跳过前导空白。
+数字遇到不属于该数值表示的字符时停止。
+
+对 `string` 进行格式化提取时，以空白分隔文本。
+因此输入 Eric Bloodaxe 时，只读取 Eric。
+原书先输出 `Please enter your name`，再读取并输出 `Hello, Eric!`；
+换用 getline 后，同样输入得到 `Hello, Eric Bloodaxe!`。
+完整例固定内存输入，以便无需交互即可核对同一行为。
+
+getline 读取整行并丢弃终止换行。
+混用 `>>` 与 getline 时，先处理留在流中的换行。
+ignore 可丢弃本行余部；`std::ws` 则会跳过全部前导空白。
+
+string 随输入增长，不需要预设固定缓冲区大小。
+输入仍可能过大或导致分配失败，应用可以设置长度限制。
+格式化操作通常比逐字符处理更简洁且不易出错。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_03_formatted_tokens_and_whole_lines.cpp)。完整模块补充：C++23；不含模块导入：C++11。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.3；原书第 139—141 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+int main()
+{
+    std::istringstream numbers{" 1234\n12.34e5"};
+    int integer = 0;
+    double real = 0;
+    if (!(numbers >> integer >> real)) return 1;
+    assert(integer == 1234 && real > 1000000 && real < 2000000);
+    std::cout << "numbers: " << integer << ' ' << real << '\n';
+    std::istringstream token_input{"Eric Bloodaxe\n"};
+    std::string token;
+    if (!(token_input >> token)) return 1;
+    std::cout << "Hello, " << token << "!\n";
+    std::istringstream line_input{"Eric Bloodaxe\n"};
+    std::string line;
+    if (!std::getline(line_input, line)) return 1;
+    std::cout << "Hello, " << line << "!\n";
+    std::istringstream mixed{"7\nnext line\n"};
+    int count = 0;
+    if (!(mixed >> count)) return 1;
+    // 提取数字后，换行仍在流中；先显式丢弃当前行的剩余内容。
+    mixed.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    if (!std::getline(mixed, line)) return 1;
+    assert(count == 7 && line == "next line");
+    std::cout << "after number: " << line << '\n';
+    std::istringstream large{std::string(4096, ';')};
+    if (!(large >> token)) return 1;
+    assert(token.size() == 4096);
+    std::cout << "grown string length: " << token.size() << '\n';
+}
+```
+
+实际输出：
+
+```text
+numbers: 1234 1.234e+06
+Hello, Eric!
+Hello, Eric Bloodaxe!
+after number: next line
+grown string length: 4096
+```
+
+## 11.4 I/O 状态（I/O State）
+
+来源：书中第 141—141 页；PDF 第 154—154 页。
+
+**原书片段与必要补全**（书第141页）。
+
+```cpp
+vector<int> read_ints(istream& is)
+{
+    vector<int> res;
+    for (int i; is >> i;) res.push_back(i);
+    return res;
+}
+```
+
+原书另给 `read_ints(is,terminator)`：提取失败后先处理 EOF，否则 clear，再读取终止词，不匹配则 setstate(failbit)。完整例增加 badbit 优先保护，不把底层严重错误误当作可恢复的词法错误。
+
+
+流保存错误状态，可用来判断读写是否成功。
+`input >> value` 返回流引用，布尔转换检查 failbit 与 badbit。
+流只有 eofbit 时，布尔转换仍可得到 true，不能把它等同于“还有下一项”。
+
+| 状态或操作 | 含义 |
+|---|---|
+| goodbit | 没有错误位 |
+| eofbit / eof() | 达到输入末尾 |
+| failbit / fail() | 格式提取失败；fail() 也检查 badbit |
+| badbit / bad() | 底层严重读写错误 |
+| clear() | 重设错误位，默认回到 goodbit |
+| setstate(bits) | 在现有状态上增加错误位 |
+
+循环读取整数时，遇到非整数或输入结束就停止。
+格式提取失败时，若可能遇到了终止词，可先调用 clear，再尝试读取 string。
+读到终止词就返回，否则重新设置 failbit。
+
+clear 不会丢弃输入或修复设备；处理格式错误时，也不应清除并忽略 badbit。
+原书示例把 EOF 视为正常结束；严格解析需另外识别截断的数字。
+本例仅展示约定的完整整数与终止词。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_04_stream_fail_recovery_and_eof.cpp)。完整模块补充：C++23；不含模块导入：C++11。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.4；原书第 141—141 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+std::vector<int> read_ints(std::istream& input, const std::string& terminator)
+{
+    std::vector<int> result;
+    for (int value = 0; input >> value;) result.push_back(value);
+    // badbit 表示底层严重错误；不能把它当作可恢复的词法失败。
+    if (input.bad() || input.eof()) return result;
+    if (input.fail()) {
+        input.clear();
+        std::string token;
+        if (input >> token && token == terminator) return result;
+        input.setstate(std::ios_base::failbit);
+    }
+    return result;
+}
+int main()
+{
+    std::istringstream stopped{"1 2 stop 9"};
+    const auto values = read_ints(stopped, "stop");
+    assert(values.size() == 2 && !stopped.fail());
+    int next = 0;
+    if (!(stopped >> next)) return 1;
+    assert(next == 9);
+    std::cout << "terminator recovered; next: " << next << '\n';
+    std::istringstream invalid{"1 wrong"};
+    const auto partial = read_ints(invalid, "stop");
+    assert(partial.size() == 1 && invalid.fail());
+    std::cout << "unexpected token fail: " << std::boolalpha << invalid.fail() << '\n';
+    std::istringstream final_value{"42"};
+    int last = 0;
+    final_value >> last;
+    // 成功读取末尾数值可能同时设置 eofbit，operator bool 仍为 true。
+    assert(last == 42 && final_value.eof() && !final_value.fail());
+    std::cout << "last value eof/bool: " << final_value.eof() << '/' << static_cast<bool>(final_value) << '\n';
+}
+```
+
+实际输出：
+
+```text
+terminator recovered; next: 9
+unexpected token fail: true
+last value eof/bool: true/true
+```
+
+## 11.5 用户类型的输入输出（I/O of User-Defined Types）
+
+来源：书中第 141—143 页；PDF 第 154—156 页。
+
+**原书片段与必要补全**（书第141—143页）。
+
+```cpp
+struct Entry { string name; int number; };
+ostream& operator<<(ostream& os, const Entry& e)
+{
+    return os << "{\"" << e.name << "\", " << e.number << "}";
+}
+istream& operator>>(istream& is, Entry& e)
+{
+    char c, c2;
+    if (is >> c && c == '{' && is >> c2 && c2 == '"') {
+        string name;
+        while (is.get(c) && c != '"') name += c;
+        if (is >> c && c == ',') {
+            int number = 0;
+            if (is >> number >> c && c == '}') {
+                e = {name,number};
+                return is;
+            }
+        }
+    }
+    is.setstate(ios_base::failbit);
+    return is;
+}
+```
+
+保留原书逐字符解析协议：名字内不跳空白，外部格式化提取跳空白；失败前不赋 Entry。下方 quoted 版本新增了引号／反斜杠转义协议，并以 swap 更新名字，是现代对照。两个协议不是逐字相同的输入格式。原书姓名与号码、输入循环及输出在完整例中保留。
+
+
+用户类型可定义自由函数 `operator<<` 与 `operator>>`。
+这两个函数的第一个参数是流引用，也返回同一引用，无需修改流类。
+Entry 用 `{"name", number}` 表示电话簿记录。
+
+输出操作通常直接插入各字段。
+输入操作必须检查定界符、姓名与数字，出错时设置 failbit。
+姓名内的空白需要保留；定界符外的格式化输入默认跳过空白。
+
+原书示例用 get 逐字符读取姓名，在闭合引号处停止。
+只有整条记录格式正确后才赋值，避免用半条记录覆盖目标。
+本例改用 quoted 支持转义，仍要求姓名以引号开头。
+
+quoted 在 C++14 中加入，也能读取原书不含转义的格式。
+临时 string 与整数验证完成后，再用不抛出异常的 swap 更新目标记录。
+因此格式失败或分配异常都不会部分修改目标记录。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_05_entry_text_roundtrip_and_commit.cpp)。完整模块补充：C++23；不含模块导入：C++14。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.5；原书第 141—143 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++14；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+struct Entry {
+    std::string name;
+    int number;
+};
+std::ostream& operator<<(std::ostream& output, const Entry& entry)
+{
+    // quoted 对引号和反斜杠做转义，输入输出遵守同一约定。
+    return output << '{' << std::quoted(entry.name) << ", " << entry.number << '}';
+}
+std::istream& operator>>(std::istream& input, Entry& entry)
+{
+    char open = '\0', comma = '\0', close = '\0';
+    std::string name;
+    int number = 0;
+    // 先读取到局部变量；格式错误时，保留调用者原来的 Entry。
+    if (!(input >> open) || open != '{' || !(input >> std::ws) || input.peek() != '"') {
+        input.setstate(std::ios_base::failbit);
+        return input;
+    }
+    if (input >> std::quoted(name) >> comma && comma == ',' && input >> number >> close && close == '}') {
+        // std::string 使用标准 allocator，swap 不抛出异常；解析成功后统一更新记录。
+        entry.name.swap(name);
+        entry.number = number;
+    } else {
+        input.setstate(std::ios_base::failbit);
+    }
+    return input;
+}
+int main()
+{
+    std::istringstream input{R"({ "John Marwood Cleese", 123456 } {"Michael Edward Palin", 987654})"};
+    int count = 0;
+    for (Entry entry{"", 0}; input >> entry;) {
+        ++count;
+        std::cout << entry << '\n';
+    }
+    assert(count == 2);
+    Entry preserved{"kept", 7};
+    std::istringstream bad{R"({"bad", 3])"};
+    bad >> preserved;
+    assert(bad.fail() && preserved.name == "kept" && preserved.number == 7);
+    std::cout << "failed input preserves: " << preserved << '\n';
+    const Entry escaped{"quote \" and \\", 9};
+    std::ostringstream encoded;
+    encoded << escaped;
+    std::istringstream decoded{encoded.str()};
+    Entry restored{"", 0};
+    if (!(decoded >> restored)) return 1;
+    assert(restored.name == escaped.name && restored.number == 9);
+    std::cout << "escaped roundtrip: true\n";
+}
+```
+
+实际输出：
+
+```text
+{"John Marwood Cleese", 123456}
+{"Michael Edward Palin", 987654}
+failed input preserves: {"kept", 7}
+escaped roundtrip: true
+```
+
+## 11.6 输出格式化（Output Formatting）
+
+来源：书中第 143—143 页；PDF 第 156—156 页。
+
+iostream 与 format 都能控制文本表示。
+流机制出现较早，通过格式状态控制后续数值的输出。
+C++20 的 format 用格式字符串组合多个值。
+
+流的多数格式状态会持续生效，format 的说明符则仅作用于单个字段。
+两者都能处理 Unicode 相关显示要求，细节超出原书范围。
+不要据此推断任意字符串都已规范化或按字素处理。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_06_stream_and_format_local_controls.cpp)。完整模块补充：C++23；不含模块导入：C++20。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.6；原书第 143—143 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+int main()
+{
+    std::ostringstream stream;
+    // 流精度持续有效；format 的说明符仅作用于对应字段。
+    stream << std::fixed << std::setprecision(2) << 12.345 << ' ' << 12.345;
+    const auto formatted = std::format("{:.2f} {}", 12.345, 12.345);
+    assert(stream.str() == "12.35 12.35" && formatted == "12.35 12.345");
+    std::cout << "stream: " << stream.str() << '\n' << "format: " << formatted << '\n';
+}
+```
+
+实际输出：
+
+```text
+stream: 12.35 12.35
+format: 12.35 12.345
+```
+
+### 11.6.1 流格式化（Stream Formatting）
+
+来源：书中第 143—144 页；PDF 第 156—157 页。
+
+**原书片段与必要补全**（书第143—144页）。
+
+```cpp
+// 原书整数进制行在oct到dec之间遗漏空格，下面补齐该分隔符。
+cout << 1234 << ' ' << hex << 1234 << ' ' << oct << 1234 << ' ' << dec << 1234 << '\n';
+cout << "birthday: " << chrono::November/28/2021 << '\n';
+cout << "zt: " << chrono::zoned_time{chrono::current_zone(),chrono::system_clock::now()} << '\n';
+```
+
+PDF 第156页原整数行直接 `<< oct << 1234 << dec << 1234`，实际会拼接成 23221234；原书输出的空格应由上面更正提供。PDF 第157页 zoned_time 行多一个 <<，这里删除。时区输出需要标准库及数据库支持，日期时刻只作原书运行示意，不固定为当前输出。
+
+
+操纵符（manipulator）来自 ios、istream、ostream。
+带参数的操纵符如 setw、setprecision 来自 iomanip。
+
+| 控制 | 行为 |
+|---|---|
+| dec、oct、hex | 以十、八、十六进制表示整数 |
+| defaultfloat | 通用浮点表示；precision 指有效数字的位数 |
+| scientific | 科学计数法；precision 指小数点后的位数 |
+| fixed | 定点表示；precision 指小数点后的位数 |
+| hexfloat | 十六进制浮点；流 precision 不控制其精度 |
+| precision、setprecision | 设置后续浮点精度，不改变整数输出 |
+| setw、width | 只对下一次适用字段设置宽度 |
+| left、right、internal | 对齐位置 |
+| setfill | 填充字符，持续有效 |
+| endl | 换行并刷新；普通换行优先用 '\n' |
+
+浮点显示会舍入，不只是截断。
+precision 和浮点格式具有持续状态，必要时保存并恢复。
+默认通用格式选择表示方式，具体结果与值、精度及实现有关。
+
+流还支持输出以下时间类型。
+
+| 时间类型 |
+|---|
+| `duration` |
+| `time_point` |
+| `year_month_date` |
+| `weekday` |
+| `month` |
+
+标准库具备完整时区支持时，还提供依赖时区数据库的 zoned_time。
+本节实际运行日历与时长，没有执行 zoned_time。
+
+完整时区调用保留在显式开关内。
+
+| 支持开关 |
+|---|
+| `CPP_TOUR_ENABLE_TIME_ZONES` |
+
+complex、bitset、error_code 及对象指针也有输出支持。
+用户类型可按 §11.5 扩展输出。
+下面的浮点文本与填充效果，是当前实现的实际输出。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_06_01_sticky_precision_bases_and_chrono_output.cpp)。完整模块补充：C++23；不含模块导入：C++20。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.6.1；原书第 143—144 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+int main()
+{
+    std::ostringstream output;
+    // 进制和浮点格式会持续影响后续同类值；显式恢复十进制。
+    output << 1234 << ' ' << std::hex << 1234 << ' ' << std::oct << 1234 << ' ' << std::dec << 1234;
+    assert(output.str() == "1234 4d2 2322 1234");
+    std::cout << output.str() << '\n';
+    constexpr double value = 123.456;
+    std::cout << value << "; " << std::scientific << value << "; " << std::hexfloat << value
+              << "; " << std::fixed << value << "; " << std::defaultfloat << value << '\n';
+    std::cout.precision(8);
+    std::cout << "precision(8): " << 1234.56789 << ' ' << 1234.56789 << ' ' << 123456 << '\n';
+    std::cout.precision(4);
+    std::cout << "precision(4): " << 1234.56789 << ' ' << 1234.56789 << ' ' << 123456 << '\n';
+    std::cout << "sticky: " << 1234.56789 << '\n';
+    // setw 只影响下一个字段，填充与对齐状态则持续保留。
+    std::cout << std::setfill('_') << std::setw(6) << std::right << 42 << ' ' << 42 << '\n';
+    std::cout << std::setfill(' ') << std::left << std::setw(6) << 42 << '|' << std::right << '\n';
+    using namespace std::chrono_literals;
+    const auto birthday = std::chrono::November / 28 / 2021;
+    assert(birthday.ok());
+    std::cout << "birthday: " << birthday << "; duration: " << 500ms << '\n';
+#if defined(CPP_TOUR_ENABLE_TIME_ZONES)
+    // 标准库支持时区且数据库可用时，才能显式开启此分支；本次未执行。
+    std::cout << "zt: " << std::chrono::zoned_time{std::chrono::current_zone(), std::chrono::system_clock::now()} << '\n';
+#endif
+    std::cout << "complex: " << std::complex<double>{2, 3} << "; bits: " << std::bitset<4>{5} << '\n';
+}
+```
+
+实际输出：
+
+```text
+1234 4d2 2322 1234
+123.456; 1.234560e+02; 0x1.edd2f1a9fbe77p+6; 123.456000; 123.456
+precision(8): 1234.5679 1234.5679 123456
+precision(4): 1235 1235 123456
+sticky: 1235
+____42 42
+42    |
+birthday: 2021-11-28; duration: 500ms
+complex: (2,3); bits: 0101
+```
+
+### 11.6.2 printf 风格格式化（printf()-style Formatting）
+
+来源：书中第 144—146 页；PDF 第 157—159 页。
+
+**原书片段与必要补全**（书第144—146页）。
+
+```cpp
+// 原书格式化示例：val可为"World"或127。
+string s = format("Hello, {}\n",val);
+cout << format("{} {:x} {:o} {:d} {:b}\n",1234,1234,1234,1234,1234);
+cout << format("{3:} {1:x} {2:o} {0:b}\n",000,111,222,333);
+cout << format("{0:} {0:x} {0:o} {0:d} {0:b}\n",1234);
+string buf;
+format_to(back_inserter(buf),"iterator: {} {}\n","Hi! ",2022);
+cout << buf;
+```
+
+原书 format_to 的 Hi! 后自带空格，再加字段分隔空格，因此实输出有两个空格。完整例去掉字面量尾空格，是明确的展示调整。原书 make_format_args(2) 在当前 C++23 接口需换成存活左值；完整例的 value=2 是必要补全。非法 `format("{%F}",2)` 与 `format("{:%F}",2)` 均需编译拒绝；错误 %g/int 的 printf 片段不执行。
+
+
+C 的 printf 采用源自 BCPL 的“格式字符串及参数”形式。
+它缺少类型安全，也难以直接扩展到用户类型。
+`std::format` 保留这种形式，并提供类型检查与 formatter 扩展点。
+
+format 返回 string，保留格式串中的普通字符，并用 `{}` 引用下一个参数。
+默认表示来自 `std::formatter`，不自动调用用户类型的 operator<<。
+常量格式串通常在编译期检查；不合法的组合不能编译。
+
+| 格式字段或设施 | 作用 |
+|---|---|
+| {}、{:} | 自动选择下一个参数的默认格式 |
+| {0}、{3:} | 从零编号，选择或重复使用指定参数 |
+| :x、:X | 十六进制整数 |
+| :o、:d、:b、:B | 八、十、二进制整数 |
+| :e、:E | 以科学计数法表示浮点数 |
+| :a、:A | 以十六进制表示浮点数，通常无 0x 前缀 |
+| :f、:F | 以定点格式表示浮点数 |
+| :g、:G | 以通用格式表示浮点数 |
+| .precision | 控制本字段精度，不影响后续字段 |
+| <、>、^ 与 width | 左、右、居中对齐与字段宽度 |
+| fill、sign、#、0 | 填充、符号、替代形式、补零 |
+| L | 启用相关 locale 格式行为 |
+| :%F、:%A、:%B | 日期、星期名称、月份名称等 chrono 格式 |
+| vformat(fmt, make_format_args(...)) | 运行期格式串，可抛出 format_error |
+| format_to(iterator, fmt, ...) | 直接写入输出迭代器 |
+| print、println | C++23 直接格式化输出；println 再写换行 |
+
+参数索引可以调整自然语言消息中的显示顺序，也可以重复使用参数。
+不能在同一格式字符串中混用自动与手动编号。
+
+格式说明符构成固定语法，原书概括约有 60 种说明符。
+formatter 可按类型扩展解析与输出。
+
+日期与时间格式的 chrono 说明符以 % 开始。
+本例使用默认经典 locale 输出日历，已实际运行。
+zoned_time 还需要时区数据库，因此本例未执行该接口。
+
+完整调用保留在 CPP_TOUR_ENABLE_TIME_ZONES 开关中。
+
+format 的精度不具有流那样的持续性。
+默认浮点表示也不必与流的默认六位精度完全相同。
+这里展示的浮点文本是当前库的实际输出。
+
+调用 make_format_args 时，使用仍然存活的左值。
+格式参数存储借用实参，使用完毕前不能销毁被引用的对象。
+
+用 `format_to` 写入容器时，使用 `back_inserter`，避免写入未分配的区间。
+
+下面补齐原书错误示例的上下文；编译器已确认拒绝该程序：
+
+```cpp
+// 编译错误：整数不接受 chrono 的 %F 日期说明符。
+#include <format>
+int main()
+{
+    const auto text = std::format("{:%F}", 2);
+    (void)text;
+}
+```
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_06_02_cpp20_format_and_cpp23_print.cpp)。完整模块补充：C++23；不含模块导入：C++23。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.6.2；原书第 144—146 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++23；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+int main()
+{
+    const auto greeting = std::format("Hello, {}", "World");
+    assert(greeting == "Hello, World");
+    std::cout << greeting << '\n';
+    std::cout << std::format("{0} {0:x} {0:o} {0:d} {0:b}\n", 1234);
+    std::cout << std::format("{3} {1:x} {2:o} {0:b}\n", 0, 111, 222, 333);
+    std::cout << std::format("{0}; {0:e}; {0:a}; {0:f}; {0:g}\n", 123.456);
+    std::cout << std::format("precision(8): {:.8} {} {}\n", 1234.56789, 1234.56789, 123456);
+    std::cout << std::format("precision(4): {:.4} {} {}\n", 1234.56789, 1234.56789, 123456);
+    std::cout << std::format("next: {}\n", 1234.56789);
+    std::cout << std::format("alignment: |{:*>6}| |{:_<6}|\n", 42, 42);
+    using namespace std::chrono_literals;
+    const auto date = 2021y / std::chrono::March / 30;
+    std::cout << std::format("birthday: {}\n", std::chrono::November / 28 / 2021);
+    // %A 和 %B 的名称采用格式化所用 locale；这里是默认经典 locale。
+    std::cout << std::format("ymd: {3:%A}, {2:%B} {1}, {0}\n", date.year(), date.day(), date.month(), std::chrono::weekday{date});
+#if defined(CPP_TOUR_ENABLE_TIME_ZONES)
+    // 格式化时区时间依赖标准库时区设施与数据库；本次没有执行。
+    std::cout << std::format("zt: {}\n", std::chrono::zoned_time{std::chrono::current_zone(), std::chrono::system_clock::now()});
+#endif
+    int value = 2;
+    std::string runtime_format{"{}"};
+    std::cout << "runtime: " << std::vformat(runtime_format, std::make_format_args(value)) << '\n';
+    runtime_format = "{:%F}";
+    try { (void)std::vformat(runtime_format, std::make_format_args(value)); }
+    catch (const std::format_error&) { std::cout << "runtime mismatch: format_error\n"; }
+    std::string buffer;
+    std::format_to(std::back_inserter(buffer), "iterator: {} {}\n", "Hi!", 2022);
+    std::cout << buffer;
+    // C++23 print 使用标准格式设施；这里直接调用该接口，已实际运行。
+    std::println("C++23 print: {}", 23);
+}
+```
+
+实际输出：
+
+```text
+Hello, World
+1234 4d2 2322 1234 10011010010
+333 6f 336 0
+123.456; 1.234560e+02; 1.edd2f1a9fbe77p+6; 123.456000; 123.456
+precision(8): 1234.5679 1234.56789 123456
+precision(4): 1235 1234.56789 123456
+next: 1234.56789
+alignment: |****42| |42____|
+birthday: 2021-11-28
+ymd: Tuesday, March 30, 2021
+runtime: 2
+runtime mismatch: format_error
+iterator: Hi! 2022
+C++23 print: 23
+```
+
+## 11.7 流（Streams）
+
+来源：书中第 146—147 页；PDF 第 159—160 页。
+
+标准库直接提供五类流，也允许为通信等用途自定义流。
+
+| 流族 | 连接对象 | 章节 |
+|---|---|---|
+| 标准流 | 系统标准 I/O | 11.7.1 |
+| 文件流 | 文件 | 11.7.2 |
+| 字符串流 | 拥有的字符串缓冲 | 11.7.3 |
+| 内存流 | 调用者提供的固定内存 | 11.7.4 |
+| 同步流 | 多线程共享输出的协调缓冲 | 11.7.5 |
+
+流不能复制，使用流的接口通常通过引用传递。
+许多具体流类可以移动，基础流的移动操作则受保护。
+不要把“move only”理解为 cout 可公开按值移动。
+
+这些流都是以字符类型为参数的模板。
+`ostream` 是 `basic_ostream<char>`。
+
+`wostream` 使用 `wchar_t`。
+宽字符版本可以承载相应编码的内容，但 wchar_t 的宽度与编码因实现而异。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_07_stream_families_and_concrete_move.cpp)。完整模块补充：C++23；不含模块导入：C++11。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.7；原书第 146—147 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+void write_value(std::ostream& output, int value)
+{
+    output << value;
+}
+int main()
+{
+    static_assert(!std::is_copy_constructible<std::ostringstream>::value, "streams cannot be copied");
+    static_assert(std::is_move_constructible<std::ostringstream>::value, "concrete string streams can move");
+    std::ostringstream original;
+    write_value(original, 42);
+    // 具体字符串流可移动；标准 cout 对象不能按值转移。
+    std::ostringstream moved{std::move(original)};
+    assert(moved.str() == "42");
+    std::cout << "moved concrete stream: " << moved.str() << '\n';
+    std::wostringstream wide;
+    wide << L"wide";
+    assert(wide.str() == L"wide");
+    std::cout << "wide family: true\n";
+}
+```
+
+实际输出：
+
+```text
+moved concrete stream: 42
+wide family: true
+```
+
+### 11.7.1 标准流（Standard Streams）
+
+来源：书中第 147—147 页；PDF 第 160—160 页。
+
+| 标准流 | 用途与默认行为 |
+|---|---|
+| cout | 普通输出 |
+| cerr | 错误输出，默认 unitbuf，每次操作后刷新 |
+| clog | 日志输出，未设置 unitbuf |
+| cin | 标准输入，默认绑定 cout |
+
+cin 的输入通常会先刷新其绑定的 cout。
+原书用“cerr 无缓冲”概括其行为；标准明确保证的是 unitbuf 的刷新行为。
+具体缓冲与终端行为还取决于实现和设备。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_07_01_standard_stream_roles_and_flags.cpp)。完整模块补充：C++23；不含模块导入：C++11。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.7.1；原书第 147—147 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+int main()
+{
+    // unitbuf 在每次输出操作后刷新；这不代表 cerr 完全没有缓冲。
+    const bool errors_flush = (std::cerr.flags() & std::ios_base::unitbuf) != 0;
+    const bool input_tied = std::cin.tie() == &std::cout;
+    assert(errors_flush && input_tied);
+    std::cout << std::boolalpha << "cerr unitbuf: " << errors_flush << '\n';
+    std::cout << "cin tied to cout: " << input_tied << '\n';
+    std::cout << "roles: cout=output cerr=errors clog=logs cin=input\n";
+}
+```
+
+实际输出：
+
+```text
+cerr unitbuf: true
+cin tied to cout: true
+roles: cout=output cerr=errors clog=logs cin=input
+```
+
+### 11.7.2 文件流（File Streams）
+
+来源：书中第 147—147 页；PDF 第 160—160 页。
+
+**原书片段与必要补全**（书第147页）。
+
+```cpp
+ofstream ofs{"target"};
+if (!ofs) throw runtime_error{"couldn't open 'target' for writing"};
+ifstream ifs{"source"};
+if (!ifs) throw runtime_error{"couldn't open 'source' for reading"};
+```
+
+原书用未定义的 error(...) 报错；此处明确补成异常。完整例为避免覆盖用户文件，在独立临时目录里生成输入输出，并另演示二进制与定位。
+
+
+`<fstream>` 提供用于读取的 ifstream、用于写入的 ofstream，以及双向访问的 fstream。
+在构造时连接文件后，先检查打开状态，再按普通流使用。
+路径可以来自 filesystem::path。
+
+文件位置及打开模式有更细的控制，原书未展开。
+本例补充二进制模式及 seekp、seekg 的基本用法。
+从写入切换到读取前，需刷新流并重新定位。
+
+文件流析构会关闭文件，重要写入还应显式 close 并检查状态。
+本例的 TaskDirectory 是不可复制、不可移动的 RAII 资源。
+它在成功创建目录后取得所有权，析构时只清理自己创建的内容。
+
+程序在系统临时根目录下创建独立的运行目录，结束时清理，
+因此不会在源目录中留下生成的文件。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_07_02_file_stream_raii_and_open_checks.cpp)。完整模块补充：C++23；不含模块导入：C++17。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.7.2；原书第 147—147 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+class TaskDirectory {
+    std::filesystem::path path_;
+    bool owned_ = false;
+public:
+    explicit TaskDirectory(const std::string& task)
+    {
+        // 先构造路径，再创建目录；成功后仅设置所有权标志，这一步不抛出异常。
+        const auto root = std::filesystem::temp_directory_path();
+        for (int attempt = 0; attempt != 1000; ++attempt) {
+            path_ = root / (task + "_" + std::to_string(attempt));
+            std::error_code error;
+            if (std::filesystem::create_directory(path_, error)) {
+                owned_ = true;
+                return;
+            }
+            if (error) throw std::filesystem::filesystem_error("create task directory", path_, error);
+        }
+        throw std::runtime_error("no task directory available");
+    }
+    TaskDirectory(const TaskDirectory&) = delete;
+    TaskDirectory& operator=(const TaskDirectory&) = delete;
+    TaskDirectory(TaskDirectory&&) = delete;
+    TaskDirectory& operator=(TaskDirectory&&) = delete;
+    ~TaskDirectory() noexcept
+    {
+        // 析构时只清理由本对象成功创建的目录，并在内部处理清理异常。
+        if (owned_) {
+            try { std::error_code error; std::filesystem::remove_all(path_, error); }
+            catch (...) {}
+        }
+    }
+    const std::filesystem::path& path() const noexcept { return path_; }
+};
+
+int main()
+{
+    const TaskDirectory directory{"tour3_11_07_02"};
+    const auto file = directory.path() / "record.bin";
+    {
+        // 二进制模式不转换平台文本换行，仍按指定的字符序列写入。
+        std::ofstream output{file, std::ios::binary};
+        if (!output) return 1;
+        output << "Hello, file!\n";
+        output.close();
+        if (!output) return 2;
+    }
+    std::ifstream input{file, std::ios::binary};
+    if (!input) return 3;
+    std::string line;
+    if (!std::getline(input, line)) return 4;
+    assert(line == "Hello, file!");
+    input.close();
+    std::fstream both{file, std::ios::in | std::ios::out | std::ios::binary};
+    if (!both) return 5;
+    both.seekp(0);
+    both << 'h';
+    both.flush();
+    both.seekg(0);
+    char first = '\0';
+    if (!both.get(first)) return 6;
+    assert(first == 'h');
+    both.close();
+    if (!both) return 7;
+    std::cout << "read: " << line << '\n' << "read/write first: " << first << '\n';
+    std::ifstream missing{directory.path() / "missing"};
+    assert(!missing);
+    std::cout << "missing file detected: true\n";
+}
+```
+
+实际输出：
+
+```text
+read: Hello, file!
+read/write first: h
+missing file detected: true
+```
+
+### 11.7.3 字符串流（String Streams）
+
+来源：书中第 147—148 页；PDF 第 160—161 页。
+
+**原书片段与必要补全**（书第147—148页）。
+
+```cpp
+template<typename Target = string, typename Source = string>
+Target to(Source arg)
+{
+    stringstream buf;
+    Target result;
+    if (!(buf << arg) || !(buf >> result) || !(buf >> ws).eof())
+        throw runtime_error{"to<>() failed"};
+    return result;
+}
+```
+
+保留原书按值 Source 和三次状态检查。完整例改为 const 引用并值初始化结果，是补充接口；四种 to 调用及温度格式内容保持原任务。
+
+
+`<sstream>` 提供以下类型。
+
+| 字符串流 |
+|---|
+| `istringstream` |
+| `ostringstream` |
+| `stringstream` |
+
+它们分别用于读取、写入和双向访问内部字符串，
+适合在内存中格式化文本，以及在值与文本表示之间转换。
+
+ostringstream 的 str 返回拥有内容的 string 副本。
+C++20 的 view 返回借用内部字符的 string_view，不复制字符。
+原书以 scientific 格式输出温度，再读取内存缓冲内容。
+
+使用 view 时，流及其内部字符存储都必须仍然有效。
+重设缓冲区、写入触发重分配或流销毁后，旧视图可能失效。
+str 副本独立拥有字符，之后修改或销毁流不会改变它。
+
+可先用 ostringstream 为 GUI 格式化文本。
+来自 GUI 的文本也可放入 istringstream，用格式化输入读取。
+转换模板先把 Source 插入流，再提取 Target，最后检查剩余内容。
+
+用 `std::ws` 跳过尾部空白后检查 EOF，允许尾部空白，拒绝剩余的非空白字符。
+提取失败或仍有非空白内容时抛出 runtime_error。
+这个约定不保证任意对象都能无损转换；精度与 locale 仍会影响结果。
+
+| 调用 | 模板参数来源 |
+|---|---|
+| to<string,double>(1.2) | 两者显式指定 |
+| to<string>(1.2) | Target 指定，Source 推导 |
+| to<>(1.2) | Target 默认，Source 推导 |
+| to(1.2) | 参数均可默认或推导，省略空尖括号 |
+
+string 的格式化提取只读取一个词，不保留内部空白。
+需要保持整段字符串时，应选择直接复制或 getline。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_07_03_stringstream_conversion_and_full_consumption.cpp)。完整模块补充：C++23；不含模块导入：C++20。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.7.3；原书第 147—148 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+template<typename Target = std::string, typename Source = std::string>
+Target to(const Source& argument)
+{
+    std::stringstream buffer;
+    Target result{};
+    // 完整读取输入；允许尾部空白，但拒绝剩余的非空白字符。
+    if (!(buffer << argument) || !(buffer >> result) || !(buffer >> std::ws).eof())
+        throw std::runtime_error{"to conversion failed"};
+    return result;
+}
+int main()
+{
+    std::ostringstream output;
+    // 按原书的用途，先在内存中用科学计数法格式化温度。
+    output << "{temperature," << std::scientific << 123.4567890 << '}';
+    if (!output) return 1;
+    const std::string copy = output.str();
+    const std::string_view borrowed = output.view();
+    assert(borrowed == copy);
+    std::cout << "borrowed view: " << borrowed << '\n';
+    // 重设缓冲区会使旧视图失效；此后只使用拥有字符的 copy。
+    output.str("replacement");
+    assert(copy.starts_with("{temperature,") && output.view() == "replacement");
+    std::cout << "owned copy after reset: " << copy << '\n';
+    std::cout << "current view: " << output.view() << '\n';
+    const auto explicit_result = to<std::string, double>(1.2);
+    const auto deduced_result = to<std::string>(1.2);
+    const auto defaulted_result = to<>(1.2);
+    const auto no_brackets = to(1.2);
+    assert(explicit_result == deduced_result && deduced_result == defaulted_result && defaulted_result == no_brackets);
+    std::cout << "template forms: " << no_brackets << '\n';
+    const int integer = to<int>(std::string{"42  "});
+    assert(integer == 42);
+    std::cout << "integer: " << integer << '\n';
+    try { (void)to<int>(std::string{"42x"}); }
+    catch (const std::runtime_error&) { std::cout << "trailing characters rejected\n"; }
+    try { (void)to<std::string>(std::string{"two words"}); }
+    catch (const std::runtime_error&) { std::cout << "string extraction reads one token\n"; }
+}
+```
+
+实际输出：
+
+```text
+borrowed view: {temperature,1.234568e+02}
+owned copy after reset: {temperature,1.234568e+02}
+current view: replacement
+template forms: 1.2
+integer: 42
+trailing characters rejected
+string extraction reads one token
+```
+
+### 11.7.4 内存流（Memory Streams）
+
+来源：书中第 148—149 页；PDF 第 161—162 页。
+
+**原书片段与必要补全**（书第148—149页）。
+
+```cpp
+void user(int arg)
+{
+    array<char,128> buf;
+    ospanstream ss(buf);
+    ss << "write " << arg << " to memory\n";
+}
+```
+
+保留原书固定 128 字符缓冲与 ospanstream；C++23 支持时才能编译。下方本地 MemorySpanBuffer 是 streambuf 教学对照，不能作为标准 spanstream 已运行的证据。
+
+
+内存流直接读写调用者指定的字符存储。
+旧的 strstream 已长期弃用；替代它的 spanstream 在 C++23 正式加入。
+这些内存流不拥有外部内存，调用者必须保证存储在使用期间有效。
+
+| C++23 类型 | 用途 |
+|---|---|
+| ospanstream | 写入可写 span<char> |
+| ispanstream | 从 span<const char> 或可写 span 读取 |
+| spanstream | 在可写 span 上双向读写 |
+| basic_spanbuf | 连接固定内存与流的缓冲区 |
+
+ospanstream 类似 ostringstream，但外部存储不会自动增长。
+`span()` 取得已写入区间，输出不会自动附加终止零。
+写入超过容量时，流会设置失败状态，而不会越过缓冲区边界。
+
+标准 API 分支要求 `<spanstream>` 及相应的功能测试宏。
+本机验证的 Apple Clang 21 和 LLVM 20 标准库均缺少该头文件。
+因此本次只运行了本地 MemorySpanBuffer 教学分支。
+
+这个本地类型仅展示如何连接 streambuf 与固定 span，以及超出容量时的失败行为。
+它不支持标准 spanstream 的完整定位和 openmode 语义。
+文档保留标准 API 的代码，但下面的输出仅来自本地分支，不能证明标准分支已运行。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_07_04_cpp23_spanstream_and_local_streambuf.cpp)。完整模块补充：C++23；不含模块导入：C++23。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.7.4；原书第 148—149 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++23；宏所需头文件与模块共存。
+
+#include <cassert>
+#include <version>
+import std;
+
+#if __has_include(<spanstream>)
+#endif
+
+#if !defined(__cpp_lib_spanstream) || __cpp_lib_spanstream < 202106L
+// 本地教学类型仅演示固定内存缓冲，不实现或替代 std::spanstream。
+class MemorySpanBuffer : public std::streambuf {
+    std::span<char> storage_;
+public:
+    explicit MemorySpanBuffer(std::span<char> storage) : storage_{storage}
+    {
+        // 此教学缓冲区要求 span 非空，以避免对空指针进行算术运算。
+        assert(!storage_.empty());
+        setp(storage_.data(), storage_.data() + storage_.size());
+        setg(storage_.data(), storage_.data(), storage_.data() + storage_.size());
+    }
+    MemorySpanBuffer(const MemorySpanBuffer&) = delete;
+    MemorySpanBuffer& operator=(const MemorySpanBuffer&) = delete;
+    std::span<char> written() const
+    {
+        return storage_.first(static_cast<std::size_t>(pptr() - pbase()));
+    }
+};
+#endif
+int main()
+{
+    std::array<char, 128> buffer{};
+#if defined(__cpp_lib_spanstream) && __cpp_lib_spanstream >= 202106L
+    // C++23 标准 API：span() 返回已写入区间，输出不自动附加零。
+    std::ospanstream output{std::span<char>{buffer}};
+    output << "write " << 42 << " to memory\n";
+    if (!output) return 1;
+    const auto written = output.span();
+    std::ispanstream input{std::span<const char>{written}};
+    std::array<char, 16> bidirectional_buffer{};
+    std::spanstream both{std::span<char>{bidirectional_buffer}};
+    both << 7;
+    both.seekg(0);
+    int bidirectional_value = 0;
+    if (!(both >> bidirectional_value)) return 2;
+    assert(bidirectional_value == 7);
+    std::array<char, 4> small{};
+    std::ospanstream limited{std::span<char>{small}};
+    limited << "12345";
+    assert(limited.fail());
+    std::cout << "implementation: standard C++23 spanstream\n";
+#else
+    // 当前库没有 spanstream；仅演示固定 span 与流缓冲区的连接。
+    MemorySpanBuffer output_buffer{buffer};
+    std::ostream output{&output_buffer};
+    output << "write " << 42 << " to memory\n";
+    if (!output) return 1;
+    const auto written = output_buffer.written();
+    MemorySpanBuffer input_buffer{written};
+    std::istream input{&input_buffer};
+    std::array<char, 4> small{};
+    MemorySpanBuffer small_buffer{small};
+    std::ostream limited{&small_buffer};
+    limited << "12345";
+    assert(limited.fail());
+    std::cout << "implementation: local MemorySpanBuffer; standard API unavailable\n";
+#endif
+    std::string_view text{written.data(), written.size()};
+    assert(text == "write 42 to memory\n");
+    std::cout << text;
+    std::string command;
+    int value = 0;
+    if (!(input >> command >> value)) return 3;
+    assert(command == "write" && value == 42);
+    std::cout << "parsed: " << command << ' ' << value << '\n';
+    std::cout << "fixed capacity overflow: failbit\n";
+}
+```
+
+实际输出：
+
+```text
+implementation: local MemorySpanBuffer; standard API unavailable
+write 42 to memory
+parsed: write 42
+fixed capacity overflow: failbit
+```
+
+### 11.7.5 同步流（Synchronized Streams）
+
+来源：书中第 149—149 页；PDF 第 162—162 页。
+
+**原书片段与必要补全**（书第149页）。
+
+```cpp
+void safer(int x, string& s)
+{
+    osyncstream oss(cout);
+    oss << x;
+    oss << s;
+}
+```
+
+原书 unsafe 对同一 cout 分别插入 x 与 s；默认同步标准流允许并发调用，但内容仍可能交错。其他线程要使用同一底层缓冲的 osyncstream；原书段末误写 ostringstreams，此处按上下文更正为 osyncstream。完整例在内存流中验证消息完整，再排序输出，不声称线程执行顺序固定。
+
+
+多线程共享输出时，应由一个线程独占，或同步访问。
+osyncstream 先在内部缓冲输出，在析构或调用 emit 时协调提交整段内容。
+所有写入同一底层缓冲区的线程都应使用相应同步流。
+
+直接写入 cout 的内容仍可能插入同步段之间，或影响最终展示。
+同步保证要求这些线程共享同一底层缓冲区，并一致使用同步接口。
+它不保护传入的共享字符串或其他用户数据。
+
+标准 cout 默认保持同步，允许并发访问，但多次插入仍可能交错。
+这不代表一般流对象可以安全地接受任意并发访问。
+示例先 join 再读取并检查消息完整性，最后排序，使展示顺序确定。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_07_05_osyncstream_atomic_messages.cpp)。完整模块补充：C++23；不含模块导入：C++20。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.7.5；原书第 149—149 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+int main()
+{
+    std::ostringstream target;
+    const auto write_message = [&target](int number) {
+        // 同一底层缓冲区的所有写入都经过 osyncstream，按消息协调提交。
+        std::osyncstream output{target};
+        output << "worker " << number << ": complete\n";
+    };
+    std::thread first{write_message, 1};
+    std::thread second{write_message, 2};
+    first.join();
+    second.join();
+    std::istringstream input{target.str()};
+    std::array<std::string, 2> lines;
+    if (!std::getline(input, lines[0]) || !std::getline(input, lines[1])) return 1;
+    std::string extra;
+    const bool extra_read = static_cast<bool>(std::getline(input, extra));
+    assert(!extra_read);
+    // 这里只检查消息是否完整；线程顺序不确定，展示前先排序。
+    std::sort(lines.begin(), lines.end());
+    assert(lines[0] == "worker 1: complete" && lines[1] == "worker 2: complete");
+    for (const auto& line : lines) std::cout << line << '\n';
+    std::cout << "complete synchronized messages: 2\n";
+}
+```
+
+实际输出：
+
+```text
+worker 1: complete
+worker 2: complete
+complete synchronized messages: 2
+```
+
+## 11.8 C 风格 I/O（C-style I/O）
+
+来源：书中第 149—150 页；PDF 第 162—163 页。
+
+C++ 标准库保留 printf、scanf 等 C I/O。
+格式字符串与参数不匹配可造成未定义行为，输入尤其容易出错。
+C 风格接口也难以直接扩展到用户类型。
+
+原书用 `%g` 配 int 的片段不能作为有效程序执行。
+
+原书片段（不执行）：
+
+```cpp
+// 未定义行为：%g要求double实参，实际传入int，变参类型不匹配。
+printf("an int %g and a string '%s'\n",123,"Hello!");
+```
+
+输出整数应使用 `%d`，也可以改用 format 的 `{}`。
+本例执行类型匹配的 printf，并对照 format、print。
+
+仅使用 C++ 标准流且关注性能时，可在首次 I/O 前调用 `sync_with_stdio(false)`，
+解除与 C stdio 的同步；实际性能收益仍需测量。
+解除同步后混用 printf 与 cout，不能依赖默认相对输出顺序。
+
+本例混用两类 I/O，因此保留默认同步。
+偏好格式串输出时，format 更具类型安全性；print 属于 C++23。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_08_c_stdio_and_type_safe_print.cpp)。完整模块补充：C++23；不含模块导入：C++23。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.8；原书第 149—150 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++23；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+int main()
+{
+    // 本例混用 printf 与 C++ 输出，保留默认 C/C++ 流同步以确定输出顺序。
+    const int result = std::printf("C printf: an int %d and a string '%s'\n", 123, "Hello!");
+    if (result < 0) return 1;
+    std::cout << std::format("format: an int {} and a string '{}'\n", 123, "Hello!");
+    std::println("print: an int {} and a string '{}'", 123, "Hello!");
+    // 不执行错误的 %g/int 组合；类型不匹配会产生未定义行为。
+    assert(result > 0);
+}
+```
+
+实际输出：
+
+```text
+C printf: an int 123 and a string 'Hello!'
+format: an int 123 and a string 'Hello!'
+print: an int 123 and a string 'Hello!'
+```
+
+## 11.9 文件系统（File System）
+
+来源：书中第 150—150 页；PDF 第 163—163 页。
+
+文件系统用于访问保存在文件中的持久信息。
+各系统的路径、属性与操作差异较大。
+`<filesystem>` 为常见的路径处理、遍历、文件类型和权限查询提供统一接口。
+
+可移植接口不能消除平台权限、命名与编码规则的差异。
+Unicode 路径处理需要结合系统的本机编码约定。
+原书建议查阅以下参考文档。
+
+| 参考文档 |
+|---|
+| cppreference |
+| Boost.Filesystem |
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_09_portable_filesystem_path_navigation.cpp)。完整模块补充：C++23；不含模块导入：C++17。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.9；原书第 150—150 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+int main()
+{
+    // path 的构造不访问磁盘；组合路径不等于创建目录或文件。
+    const auto path = std::filesystem::path{"project"} / "src" / "lesson.cpp";
+    assert(path.filename() == "lesson.cpp" && path.extension() == ".cpp");
+    std::cout << "path: " << path.generic_string() << '\n';
+    std::cout << "parent: " << path.parent_path().generic_string() << '\n';
+    std::cout << "extension: " << path.extension().generic_string() << '\n';
+}
+```
+
+实际输出：
+
+```text
+path: project/src/lesson.cpp
+parent: project/src
+extension: .cpp
+```
+
+### 11.9.1 路径（Paths）
+
+来源：书中第 150—153 页；PDF 第 163—166 页。
+
+**原书片段与必要补全**（书第150—153页）。
+
+```cpp
+void print_directory(filesystem::path p)
+try {
+    if (filesystem::is_directory(p)) {
+        cout << p << ":\n";
+        for (const filesystem::directory_entry& x : filesystem::directory_iterator{p})
+            cout << "  " << x.path() << '\n';
+    }
+} catch (const filesystem::filesystem_error& ex) {
+    cerr << ex.what() << '\n';
+}
+```
+
+原书调用 .、..、/、c: 和用户输入。本教程不批量遍历用户磁盘；完整例仅遍历自己创建的目录，再按扩展名分类。原书 `const path& f=x` 使用 directory_entry 的路径转换；完整例显式 x.path() 说明依赖。
+
+
+path 保存路径，不在构造时验证文件是否存在。
+可以用 argv 构造路径，也可以把路径直接传给 ofstream 打开文件。
+有效性还取决于操作系统；操作失败需检查状态或异常。
+
+可遍历 .、..、系统根目录或用户输入的路径。
+访问权限和根路径语法受系统约定限制。
+
+以下三项查询各自独立执行。
+
+| 查询接口 |
+|---|
+| `exists` |
+| `is_regular_file` |
+| `file_size` |
+
+其他进程可能在两次查询之间修改文件，因此检查结果不能保证后续操作成功。
+路径比较也不证明两个路径指向不同的物理文件。
+
+| 文件系统类型 | 用途 |
+|---|---|
+| path | 文件或目录路径 |
+| filesystem_error | 文件系统操作异常 |
+| directory_entry | 目录条目，包含路径与可查询属性 |
+| directory_iterator | 单层目录遍历 |
+| recursive_directory_iterator | 目录及子目录遍历 |
+
+| 路径类型或操作 | 含义 |
+|---|---|
+| value_type | 本机字符类型：典型 POSIX 为 char，Windows 为 wchar_t |
+| string_type | basic_string<value_type> |
+| const_iterator | 按路径组件访问的双向迭代器 |
+| iterator | const_iterator 的别名 |
+| p=p2 | 赋值 |
+| p/=p2 | 按路径组合规则添加组件，可能插入分隔符 |
+| p+=p2 | 直接拼接本机表示，不添加分隔符 |
+| native() | 本机表示的 const string_type 引用 |
+| string() | 转换为 string 的表示，受本机编码影响 |
+| generic_string() | 通用格式，以 / 分隔组件 |
+| filename() | 最后的文件名组件 |
+| stem() | 去掉最后扩展名的文件名部分 |
+| extension() | 最后扩展名，通常含点 |
+| begin()、end() | 路径组件迭代边界 |
+| ==、!= | 路径的词法比较 |
+| <、<=、>、>= | 路径的词法顺序 |
+| is>>p、os<<p | 带引号和转义的文本流操作 |
+| u8path(s) | 原书 UTF-8 源构造方式；C++20 起已弃用 |
+
+现代代码可直接从 u8string 或 UTF-8 字面量构造 path。
+原书的 `c:` 示意 Windows 卷路径，卷相对路径与根路径并不相同。
+不要把某个平台的路径字符串规则用于所有系统。
+
+遍历顺序不保证是字典序；需要固定顺序时，先把路径复制到 vector，再排序。
+`recursive_directory_iterator` 包含子目录。
+
+遍历可能受权限影响。
+默认不跟随目录符号链接；显式跟随时需防范循环。
+
+按 extension 分类 `.exe`、`.cpp`、`.C`、`.cxx` 只是命名约定。
+文件内容与可执行权限不由扩展名保证；具体遍历示例见下节。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_09_01_path_components_join_and_quoted_io.cpp)。完整模块补充：C++23；不含模块导入：C++17。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.9.1；原书第 150—153 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+int main(int argc, char* argv[])
+{
+    namespace fs = std::filesystem;
+    fs::path path{"dir"};
+    path /= "hypothetical.cpp";
+    fs::path appended = path;
+    appended += ".bak";
+    assert(path.stem() == "hypothetical" && appended.extension() == ".bak");
+    std::cout << "joined: " << path.generic_string() << '\n';
+    std::cout << "appended: " << appended.generic_string() << '\n';
+    std::cout << "filename/stem/extension: " << path.filename().generic_string() << '/'
+              << path.stem().generic_string() << '/' << path.extension().generic_string() << '\n';
+    // 路径按组件迭代，不是逐字符迭代；转换为字符串时受平台编码影响。
+    for (const auto& component : path) std::cout << "component: " << component.generic_string() << '\n';
+    const fs::path spaced{"dir/file name.cpp"};
+    std::ostringstream encoded;
+    encoded << spaced;
+    std::istringstream decoded{encoded.str()};
+    fs::path restored;
+    if (!(decoded >> restored)) return 1;
+    assert(restored == spaced);
+    std::cout << "quoted path: " << encoded.str() << '\n';
+    // C++20 起可用 UTF-8 char8_t 源构造 path，但不能据此确定 native() 的字符编码。
+    const fs::path utf8{u8"dir/lesson.cpp"};
+    assert(utf8.filename() == "lesson.cpp");
+    if (argc > 1) {
+        const fs::path argument{argv[1]};
+        std::error_code error;
+        const bool present = fs::exists(argument, error);
+        if (error) return 2;
+        std::cout << "argument exists: " << std::boolalpha << present << '\n';
+    }
+}
+```
+
+实际输出：
+
+```text
+joined: dir/hypothetical.cpp
+appended: dir/hypothetical.cpp.bak
+filename/stem/extension: hypothetical.cpp/hypothetical/.cpp
+component: dir
+component: hypothetical.cpp
+quoted path: "dir/file name.cpp"
+```
+
+### 11.9.2 文件与目录（Files and Directories）
+
+来源：书中第 153—154 页；PDF 第 166—167 页。
+
+标准库提供可在多种系统上合理实现的常见文件操作。
+这些操作还有用于指定权限等附加参数的重载，原书未详细展开。
+
+| 文件系统操作 | 作用 |
+|---|---|
+| exists(p) | 查询文件系统对象是否存在 |
+| copy(p1,p2) | 复制文件或目录，失败抛异常 |
+| copy(p1,p2,e) | 同上，用 error_code 报告失败 |
+| copy_file(p1,p2) | 复制文件内容，返回是否复制 |
+| create_directory(p) | 创建一层目录，父目录须存在 |
+| create_directories(p) | 同时创建必要的中间目录 |
+| current_path() | 查询进程当前工作目录 |
+| current_path(p) | 改变进程工作目录，影响其他相对路径操作 |
+| file_size(p) | 普通文件大小，单位为字节 |
+| remove(p) | 删除文件或空目录，返回是否删除 |
+
+多数访问操作可以通过异常或 error_code 报告错误。
+预期经常失败时，可选择错误码重载；遇到异常情况时，可选择抛异常的重载。
+两种形式都需处理错误；使用 error_code 并不意味着目标一定存在。
+
+非抛出重载可减少文件系统异常，但不保证绝不会发生其他异常。
+对象不存在时，`exists` 可以返回 `false` 而没有错误，因此 `false` 不等于操作失败。
+某些操作没有完全对应的错误码重载，应按具体函数签名使用。
+
+| 文件类型查询 | 含义 |
+|---|---|
+| is_block_file | 块设备 |
+| is_character_file | 字符设备 |
+| is_directory | 目录 |
+| is_empty | 空文件或空目录；是属性查询，不是类型 |
+| is_fifo | 命名管道 |
+| is_other | 已存在且非普通文件、目录、符号链接的其他类型 |
+| is_regular_file | 普通文件 |
+| is_socket | 命名 IPC socket |
+| is_symlink | 符号链接 |
+| status_known | 类型信息不是 file_type::none |
+
+多数类型查询接受 path 或 file_status；is_empty 接受路径。
+status 通常跟随符号链接，symlink_status 查询链接自身。
+
+`file_status::permissions` 提供权限信息；能否实际访问，仍需通过操作确认。
+
+本例演示创建与复制文件、排序展示目录条目、比较文件大小，以及两种错误报告方式。
+按扩展名分类仅说明文件命名约定；示例不调用平台专用接口。
+不改变整个进程的 current_path，避免影响同时运行的代码。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_09_02_filesystem_operations_and_file_status.cpp)。完整模块补充：C++23；不含模块导入：C++17。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.9.2；原书第 153—154 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+class TaskDirectory {
+    std::filesystem::path path_;
+    bool owned_ = false;
+public:
+    explicit TaskDirectory(const std::string& task)
+    {
+        // 先构造路径，再创建目录；成功后仅设置所有权标志，这一步不抛出异常。
+        const auto root = std::filesystem::temp_directory_path();
+        for (int attempt = 0; attempt != 1000; ++attempt) {
+            path_ = root / (task + "_" + std::to_string(attempt));
+            std::error_code error;
+            if (std::filesystem::create_directory(path_, error)) {
+                owned_ = true;
+                return;
+            }
+            if (error) throw std::filesystem::filesystem_error("create task directory", path_, error);
+        }
+        throw std::runtime_error("no task directory available");
+    }
+    TaskDirectory(const TaskDirectory&) = delete;
+    TaskDirectory& operator=(const TaskDirectory&) = delete;
+    TaskDirectory(TaskDirectory&&) = delete;
+    TaskDirectory& operator=(TaskDirectory&&) = delete;
+    ~TaskDirectory() noexcept
+    {
+        // 析构时只清理由本对象成功创建的目录，并在内部处理清理异常。
+        if (owned_) {
+            try { std::error_code error; std::filesystem::remove_all(path_, error); }
+            catch (...) {}
+        }
+    }
+    const std::filesystem::path& path() const noexcept { return path_; }
+};
+
+int main()
+{
+    namespace fs = std::filesystem;
+    const TaskDirectory directory{"tour3_11_09_02"};
+    const auto source = directory.path() / "lesson.cpp";
+    {
+        std::ofstream output{source};
+        if (!output) return 1;
+        output << "int main() {}\n";
+        output.close();
+        if (!output) return 2;
+    }
+    const auto nested = directory.path() / "nested" / "child";
+    const bool made = fs::create_directories(nested);
+    assert(made && fs::is_directory(nested));
+    const auto copy = directory.path() / "copy.cxx";
+    const bool copied = fs::copy_file(source, copy);
+    assert(copied && fs::file_size(copy) == fs::file_size(source));
+    std::error_code error;
+    fs::copy(source, directory.path() / "another.C", error);
+    if (error) return 3;
+    // 查询只返回某一时刻的状态，无法阻止其他进程修改文件。
+    const auto status = fs::status(source);
+    assert(fs::is_regular_file(status) && fs::status_known(status));
+    std::cout << "regular source: " << std::boolalpha << fs::is_regular_file(status) << '\n';
+    std::vector<fs::path> paths;
+    for (const fs::directory_entry& entry : fs::directory_iterator{directory.path()})
+        paths.push_back(entry.path().filename());
+    std::sort(paths.begin(), paths.end());
+    for (const auto& path : paths) {
+        std::cout << "entry: " << path.generic_string();
+        const auto extension = path.extension().string();
+        if (extension == ".cpp" || extension == ".C" || extension == ".cxx")
+            std::cout << " [C++ name]";
+        std::cout << '\n';
+    }
+    int recursive_count = 0;
+    for (const auto& entry : fs::recursive_directory_iterator{directory.path()}) {
+        (void)entry;
+        ++recursive_count;
+    }
+    assert(recursive_count == 5);
+    std::cout << "recursive entries: " << recursive_count << '\n';
+    const bool removed = fs::remove(copy);
+    assert(removed && !fs::exists(copy));
+    const bool absent = fs::exists(directory.path() / "missing", error);
+    assert(!absent && !error);
+    std::cout << "absent path: false; error: false\n";
+    const auto invalid_size = fs::file_size(directory.path() / "missing", error);
+    (void)invalid_size;
+    assert(error);
+    std::cout << "missing file_size error: true\n";
+    try { (void)fs::file_size(directory.path() / "missing"); }
+    catch (const fs::filesystem_error&) { std::cout << "throwing overload: filesystem_error\n"; }
+}
+```
+
+实际输出：
+
+```text
+regular source: true
+entry: another.C [C++ name]
+entry: copy.cxx [C++ name]
+entry: lesson.cpp [C++ name]
+entry: nested
+recursive entries: 5
+absent path: false; error: false
+missing file_size error: true
+throwing overload: filesystem_error
+```
+
+## 11.10 建议（Advice）
+
+来源：书中第 154—156 页；PDF 第 167—169 页。
+
+| 序号 | 原书建议 |
+|---|---|
+| 1 | iostream 具有类型安全、类型敏感和可扩展性；§11.1。 |
+| 2 | 仅在必要时逐字符输入；§11.3。 [CG: SL.io.1] |
+| 3 | 读取时考虑格式错误的输入；§11.3。 [CG: SL.io.2] |
+| 4 | 普通换行避免 endl 的额外刷新。 [CG: SL.io.50] |
+| 5 | 有合理文本表示的用户类型可定义 << 和 >>；§11.5。 |
+| 6 | 普通输出用 cout，错误报告用 cerr；§11.1。 |
+| 7 | 流支持普通、宽及满足要求的自定义字符类型；§11.7。 |
+| 8 | 流支持二进制 I/O；§11.1。 |
+| 9 | 标准 I/O、文件、字符串都有对应流；§11.7。 |
+| 10 | 可以连续使用 <<，减少重复流名称；§11.2。 |
+| 11 | 可以连续使用 >>，减少重复流名称；§11.3。 |
+| 12 | string 输入会扩容，不发生固定数组溢出；§11.3。 |
+| 13 | 默认 >> 跳过前导空白；§11.3。 |
+| 14 | 用 fail 状态处理可能恢复的 I/O 错误；§11.4。 |
+| 15 | 可以为用户类型定义输入输出操作符；§11.5。 |
+| 16 | 添加操作符无需修改 istream 或 ostream；§11.5。 |
+| 17 | 用操纵符或 format 控制格式；§11.6。 |
+| 18 | 流精度影响后续浮点输出；§11.6.1。 |
+| 19 | scientific 等浮点格式影响后续输出；§11.6.1。 |
+| 20 | 标准基本操纵符需包含 ios 或 iostream 等头文件；§11.6。 |
+| 21 | 多数流格式状态持续有效；字段宽度是例外；§11.6.1。 |
+| 22 | 带参数操纵符需要 iomanip；§11.6。 |
+| 23 | 时间、日期等可按标准格式输出；§11.6。 |
+| 24 | 不复制流；许多具体流可以移动；§11.7。 |
+| 25 | 使用文件流前检查它是否已连接文件；§11.7.2。 |
+| 26 | 内存格式化可用字符串流或内存流；§11.7.3、§11.7.4。 |
+| 27 | 两种类型都有相应文本表示时，可定义转换；§11.7.3。 |
+| 28 | C 风格 I/O 缺少类型安全；§11.8。 |
+| 29 | 不使用 printf 族且关注性能时，可解除 C stdio 同步；§11.8。 [CG: SL.io.10] |
+| 30 | 优先 filesystem，减少直接依赖平台接口；§11.9。 |
+
+判断转换是否可逆时，还需检查精度、locale，以及输入是否被完整读取。
+spanstream 与 zoned_time 的支持条件见对应小节。
+
+完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_10_checked_stream_conversion_and_formatting.cpp)。完整模块补充：C++23；不含模块导入：C++20。
+
+```cpp
+// 对应《A Tour of C++》第三版 §11.10；原书第 154—156 页。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；宏所需头文件与模块共存。
+
+#include <cassert>
+import std;
+
+int main()
+{
+    // 仅使用 C++ I/O 时，在首次 I/O 前解除 C stdio 同步。
+    std::ios_base::sync_with_stdio(false);
+    std::istringstream input{"42"};
+    int value = 0;
+    if (!(input >> value)) return 1;
+    const auto output = std::format("checked value: {}", value);
+    assert(value == 42 && output == "checked value: 42");
+    std::cout << output << '\n';
+}
+```
+
+实际输出：
+
+```text
+checked value: 42
+```

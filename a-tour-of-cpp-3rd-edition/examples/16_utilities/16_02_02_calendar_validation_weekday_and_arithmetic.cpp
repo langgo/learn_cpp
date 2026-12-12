@@ -1,0 +1,24 @@
+// 对应《A Tour of C++》第 3 版 §16.2.2（Calendars）；书页 214。
+// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20。。
+#include <cassert>
+import std;
+int main()
+{
+    using namespace std::chrono;
+    using namespace std::chrono_literals;
+    const auto spring_day = April/7/2018;
+    constexpr auto equivalent = 2018y/April/7;
+    static_assert(weekday{sys_days{equivalent}} == Saturday);
+    std::cout << std::format("{:%F} {:%A}\n", spring_day, weekday{sys_days{spring_day}});
+    const auto invalid = January/0/2024;
+    assert(!invalid.ok()); // 计算出的日期需要检查；构造本身不拒绝无效日期。
+    std::cout << "January/0 valid=" << invalid.ok() << '\n';
+    auto point = sys_days{February/25/2022};
+    point += days{7}; // 转为日精度时间点后，跨月计算。
+    const year_month_day result{point};
+    assert(result == year{2022}/March/4);
+    std::cout << std::format("{:%F} {:%B}/{:%d}/{:%Y}\n", result, result, result, result);
+    const auto leap_day = February/29/2024;
+    assert(leap_day.ok());
+    std::cout << "leap day valid=" << leap_day.ok() << '\n';
+}

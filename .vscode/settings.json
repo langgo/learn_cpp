@@ -1,0 +1,33 @@
+{
+    "cmake.sourceDirectory": "${workspaceFolder}/a-tour-of-cpp-3rd-edition",
+    "cmake.buildDirectory": "${workspaceFolder}/a-tour-of-cpp-3rd-edition/.agents/vscode/build",
+    "cmake.configureOnOpen": false,
+    "cmake.configureSettings": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_CXX_COMPILER": "/opt/homebrew/opt/llvm@20/bin/clang++"
+    },
+    "clangd.path": "/opt/homebrew/opt/llvm@20/bin/clangd",
+    "clangd.arguments": [
+        "--enable-config",
+        "--background-index",
+        "--clang-tidy",
+        "--completion-style=detailed",
+        "--header-insertion=never",
+        "--query-driver=/usr/bin/clang++,/opt/homebrew/opt/llvm@20/bin/clang++"
+    ],
+    "clangd.checkUpdates": false,
+    "clangd.fallbackFlags": [
+        "-std=c++23"
+    ],
+    "C_Cpp.intelliSenseEngine": "disabled",
+    "files.associations": {
+        "*.cppm": "cpp"
+    },
+    "files.watcherExclude": {
+        "**/.agents/**": true
+    },
+    "search.exclude": {
+        "**/.agents/**": true
+    }
+}
