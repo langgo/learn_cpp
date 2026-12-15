@@ -1,0 +1,76 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "types-06",
+  "title": "float、double、long double 的精度",
+  "intro": "long double 在所有平台都比 double 精确吗？先用同一个 0.5 观察三种类型，再查询当前实现的有效数字数，不把名称当作精度保证。",
+  "steps": [
+    {
+      "title": "相同数值使用三种类型",
+      "body": "F、无后缀和 L 分别使 0.5 成为 float、double、long double 字面量。第一行三项都显示 0.5；它在常见二进制表示中是精确值，所以这行本身不能显示三种类型的精度差别。",
+      "focus": [
+        "float small"
+      ]
+    },
+    {
+      "title": "在属性输出行观察区别",
+      "body": "第二行调用 <limits> 的 digits10 查询，当前网页为 6 15 18。它描述十进制往返可保留的有效数字数，不是小数点后位数；其他实现的 long double 可能与 double 相同。\n\n对符合 IEC 60559 的常见二进制格式，binary32 有 1 个符号位、8 个指数位和 23 个尾数字段位，binary64 分别为 1、11、52。正规数再计入未显式存储的开头 1，得到 24 或 53 个二进制有效位，所以 numeric_limits<T>::digits 分别为 24、53。二进制格式的十进制可保留位数取 floor((digits - 1) × log10(2))，分别为 6 和 15。C++ 不固定 float、double 的布局，按 numeric_limits 的 is_iec559、radix、digits 和指数范围核对所用实现。",
+      "focus": [
+        "std::numeric_limits<float>::digits10"
+      ]
+    },
+    {
+      "title": "明确保存文本所需属性",
+      "body": "第三行的 17 来自 double 的 max_digits10，适合决定文本往返需要的有效数字数。它不会提高原值精度；后续若用 setprecision，改变的是库输出格式，不是浮点运算类型。",
+      "focus": [
+        "std::numeric_limits<double>::max_digits10"
+      ]
+    }
+  ],
+  "trap": "long double 名字更长不保证精度更高；digits10 也不表示能精确保存任意相应位数的小数。",
+  "experiment": "先只把 0.5F 改成 1.5F，第一行变为 1.5 0.5 0.5，查询行不变，再还原。然后只把 0.5F 改成 0.1F，首项显示 0.1；保持这个初值，仅在第一条输出前加 std::cout.precision(20);，当前首项显示 0.10000000149011611938。这是观察近似值的显示变化，不是提高计算精度。",
+  "quiz": {
+    "question": "max_digits10 的主要用途是什么？",
+    "options": [
+      "规定小数点后必须几位",
+      "确保输出足够有效数字以区分浮点值",
+      "让 float 自动获得 double 精度"
+    ],
+    "correct": 1,
+    "explanation": "它帮助文本往返保留已有浮点值，不是提高精度。若任务改成固定金额的十进制精确运算，需要先考虑整数最小货币单位或其他专门表示，不能仅提高输出精度。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/types.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/types/numeric_limits/digits10.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/types/numeric_limits/max_digits10.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "参考输出为当前网页 GCC16.1 x86/Linux 的实际结果：digits10 为 6、15、18，double 的 max_digits10 为 17。其他 ABI 或实现的 long double 可能显示 15、33 等值；精度、基数与输出数字均以当前实现为准，不是统一标准承诺。",
+  "pitfalls": [
+    {
+      "mistake": "用更多输出位数消除舍入误差",
+      "reason": "格式设置只展示现有值，不能恢复表示时已丢失的信息。",
+      "prevention": "按误差需求选择数值表示，并明确舍入和比较方法。"
+    }
+  ],
+  "followup": {
+    "question": "为什么 0.5 与 0.1 在常见二进制浮点中不同？",
+    "answer": "0.5 等于二的负一次方，可以有限表示；0.1 的二进制展开不终止，只能舍入。是否采用二进制可用 numeric_limits<T>::radix 查询。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "types-07"
+  ],
+  "minimumExpectedOutputs": [
+    "0.5 0.5 0.5\ndigits10: 6 15 15\nmax_digits10: 17"
+  ]
+}

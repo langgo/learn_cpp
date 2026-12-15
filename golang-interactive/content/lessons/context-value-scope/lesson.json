@@ -1,0 +1,36 @@
+{
+  "title": "上下文按最近的键取值",
+  "intro": "WithValue 派生一个带键值对的子上下文，不修改父上下文。",
+  "prerequisites": [
+    "context-without-cancel"
+  ],
+  "steps": [
+    {
+      "title": "定义键的类型和常量",
+      "anchor": "type key string",
+      "text": "type key string 定义底层类型为 string 的新类型。const label key = \"label\" 声明 key 类型的常量；key(\"note\") 把字符串转换为同一 key 类型的值。它们的文本不同，表示两个不同的键。"
+    },
+    {
+      "title": "核对代码",
+      "anchor": "\tchild := context.WithValue(parent, label, \"child\")",
+      "text": "查询同一个键会先取最近的绑定。当前层没有这个键时，查询沿父上下文继续。WithValue 的键不能是 nil，键的动态类型必须可比较。把切片当作键会 panic。字符串或本包定义的字符串类型均可作为键。本例键的实际类型是 key，底层为 string，可以比较；[]string 是切片，不能比较。"
+    }
+  ],
+  "experiment": {
+    "before": "\tchild := context.WithValue(parent, label, \"child\")\n",
+    "after": "\tchild := context.WithValue(parent, key(\"note\"), \"child\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "parent parent\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "子上下文用同一个键保存新值后，父上下文还会返回原值吗？",
+    "correct": 0,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "WithValue 派生一个带键值对的子上下文，不修改父上下文。查询同一个键会先取最近的绑定。当前层没有这个键时，查询沿父上下文继续。"
+  },
+  "reference": "https://pkg.go.dev/context#WithValue"
+}

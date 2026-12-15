@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "iterator-pair-deduction-guide",
+  "title": "迭代器构造时，怎样推导容器的元素类型？",
+  "intro": "Buffer 的构造参数只有两个 It，编译器需要一条规则把迭代器类型映射到元素类型。",
+  "steps": [
+    {
+      "title": "构造参数只能直接决定 It",
+      "body": "构造函数从输入类型推导 It，再用这两个位置构造 vector。形参没有 T，所以隐式指南无法确定 Buffer<T>。",
+      "focus": [
+        "Buffer(It first, It last)"
+      ]
+    },
+    {
+      "title": "从迭代器查询元素类型",
+      "body": "推导指南用 iterator_traits<It>::value_type 查元素类型。原生指针和容器迭代器均可通过此接口取得该类型。",
+      "focus": [
+        "std::iterator_traits<It>::value_type"
+      ]
+    },
+    {
+      "title": "核对两种来源",
+      "body": "数组指针决定 Buffer<int> 并有 3 项。list 迭代器决定另一个 Buffer<int>，首项为 7。",
+      "focus": [
+        "Buffer from_array",
+        "Buffer from_list"
+      ]
+    }
+  ],
+  "trap": "推导指南只决定类模板实参。推导成功后仍需存在匹配的构造函数，并且两个迭代器要形成有效范围。",
+  "experiment": "删掉 Buffer(It, It) -> Buffer<...> 这一条推导指南，观察两处 CTAD 调用无法推导 T。恢复后核对指针与容器迭代器都能使用。",
+  "quiz": {
+    "question": "为什么隐式推导指南无法确定 Buffer 的元素类型？",
+    "options": [
+      "构造参数的 It 与类的 T 是两个独立模板参数",
+      "指针不允许作为迭代器",
+      "迭代器共有同一个 value_type"
+    ],
+    "correct": 0,
+    "explanation": "隐式指南只能直接从 (It, It) 推导 It，显式指南用 iterator_traits 补上类模板的实参。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/over.match.class.deduct"
+    }
+  ],
+  "standard": 17,
+  "level": "reference",
+  "prerequisites": [
+    "deduce-08"
+  ]
+}

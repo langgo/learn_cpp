@@ -1,0 +1,94 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "memory-09",
+  "title": "RMW：fetch_add 的旧值与修改顺序",
+  "intro": "fetch_add 返回的编号，是更新前还是更新后的值？",
+  "steps": [
+    {
+      "title": "分清 fetch_add 的返回值与新值",
+      "body": "第一行 0 5 表示 fetch_add 返回旧值 0，同时把存储的值改成 5。第二组从 0 开始分配编号，最后只检查两个编号为 0、1，计数为 2。",
+      "focus": [
+        "int previous = count.fetch_add(5"
+      ]
+    },
+    {
+      "title": "读取更新之前的值",
+      "body": "第一个 fetch_add 把计数从 0 加到 5，返回 0。另一次 load 在有其他写者时可能已经包含更多更新。\n\nRMW 即读改写（read-modify-write），把读取旧值、计算和更新作为一次原子操作。对 std::atomic<int>，++count 同样是原子读改写，默认用 seq_cst。fetch_add 可以显式选择内存序。\n\n整型 atomic 的 += 也是一次原子读改写，但它返回本次更新写入的新值。计数初值为 40，每次加 2 时，fetch_add 依次交出区间起点 40、42。+= 交出 42、44。最终计数都是 44，只有旧值可直接作为各自的预留区间起点。\n\natomic<T*>::fetch_add(n) 按 T 元素数移动，并返回更新前的地址。要在同一个 Slot 数组里一次领取一项，用 fetch_add(1, memory_order_relaxed)。传 sizeof(Slot) 则跳过那么多个 Slot，不能再乘一遍元素的字节大小。领取过程的原子性和写入内容后的同步是两件事。\n\n两路任务分别用 fetch_or(1u) 和 fetch_or(2u) 设置不同位时，每次原子地把掩码并入旧值，两路结束后为 3。若后一路改用 exchange(2u)，它会整体写入 2。先设置第一位再 exchange 得到 2，先 exchange 再设置第一位得到 3。两次 join 都返回后再读取。",
+      "focus": [
+        "int previous = count.fetch_add(5"
+      ]
+    },
+    {
+      "title": "核对编号确实是两个不同的值",
+      "body": "清零后两个线程分别写一个结果槽。join 后显式检查两项是否恰好为 0 和 1，允许任一排列。第二行输出 true 和最终计数 2。",
+      "focus": [
+        "tickets[0] = count.fetch_add(1",
+        "const bool complete_pair"
+      ]
+    },
+    {
+      "title": "把编号和数据发布分开",
+      "body": "relaxed 可以维持此处的原子编号分配。编号关联的记录仍需要自己的完成条件和发布协议。",
+      "focus": [
+        "std::memory_order_relaxed"
+      ]
+    }
+  ],
+  "trap": "把 fetch_add 返回值当成新值，或用取到编号推断相关记录已经发布。",
+  "experiment": "只把第一次 fetch_add(5, ...) 的增量 5 改成 3，预测第一行从 0 5 变为 0 3。第二组先清零，再分配两个编号，仍输出 true 2。",
+  "quiz": {
+    "question": "两个线程 fetch_add(1) 从零分配编号，哪项有保证？",
+    "options": [
+      "两项旧值分别为0和1，但分配给哪线程不固定",
+      "first 必定获得0",
+      "两项返回值都为更新后的2"
+    ],
+    "correct": 0,
+    "explanation": "RMW 返回各自修改前的值，同一原子的修改顺序让本例编号不同；线程次序没有固定保证，相关数据发布需要其他协议。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/atomic/atomic/fetch_add.html"
+    },
+    {
+      "label": "C++ 标准草案 [atomics.types.operations]",
+      "url": "https://eel.is/c++draft/atomics.types.operations"
+    },
+    {
+      "label": "C++ 工作草案 [atomics.types.int]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.types.int"
+    },
+    {
+      "label": "C++ 工作草案 [atomics.types.pointer]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.types.pointer"
+    },
+    {
+      "label": "C++ 工作草案 [atomics.types.operations]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.types.operations"
+    },
+    {
+      "label": "C++ 工作草案 [thread.thread.member]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.thread.member"
+    }
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 fetch_add 返回值当成新值，或用取到编号推断相关记录已经发布。",
+      "reason": "RMW 返回各自修改前的值，同一原子的修改顺序让本例编号不同；线程次序没有固定保证，相关数据发布需要其他协议。",
+      "prevention": "明确旧值/新值语义，编号分配用 RMW；记录完成另发布状态，多字段不变量采用完整事务而非多个独立计数器。"
+    }
+  ],
+  "followup": {
+    "question": "fetch_add 的旧值加增量可以当业务对象最终状态吗？",
+    "answer": "只能描述该次操作产生的数值，其他线程随后仍可更新。它不是跨字段快照或永久最终状态，需要明确观察时刻和事务范围。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "memory-05",
+    "array-01"
+  ]
+}

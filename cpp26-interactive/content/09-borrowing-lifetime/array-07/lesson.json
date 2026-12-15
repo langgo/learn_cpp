@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "array-07",
+  "title": "const 限制指针地址，还是所指整数？",
+  "intro": "已经会改变指针地址和通过它写值。分别把 const 放在 int 后和指针星号后：fixed 与 readonly 各允许哪种操作？",
+  "steps": [
+    {
+      "title": "fixed 固定的是地址",
+      "body": "int* const fixed 不能被重新赋值地址，但它指向的 first 是可修改的 int。因此 *fixed = 7 合法，first 从 1 变为 7。const 的位置决定它约束哪一层。",
+      "focus": [
+        "int* const fixed",
+        "*fixed = 7"
+      ]
+    },
+    {
+      "title": "readonly 限制通过这条路径写值",
+      "body": "const int* readonly 不能用来给整数赋值，但它自己可以改地址。first 本来没有定义为 const，仍可由 fixed 合法修改；只读访问不等于冻结所有对象状态。",
+      "focus": [
+        "const int* readonly"
+      ]
+    },
+    {
+      "title": "对照重定向前后的读取目标",
+      "body": "readonly 改指向 second 后输出为 7 2。实验只把 fixed 的写入值改为 9，输出成为 9 2；地址不可改和所指值不可改是不同约束，两个对象都仍存活。",
+      "focus": [
+        "readonly = &second"
+      ]
+    }
+  ],
+  "trap": "只读访问路径不自动让原对象成为const，也不延长对象生命周期。顶层与底层限定不能混用。",
+  "experiment": "只把 *fixed = 7 改为 *fixed = 9。输出从 7 2 变为 9 2，固定地址的指针仍能修改 first，readonly 重定向后仍读取 second 的 2。",
+  "quiz": {
+    "question": "哪一种禁止重新赋值指针地址？",
+    "options": [
+      "int* const",
+      "const int*",
+      "所有带const的声明都一样"
+    ],
+    "correct": 0,
+    "explanation": "const的位置应按完整类型结构阅读。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/cv.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把所指只读与指针只读混淆",
+      "reason": "只读访问路径不自动让原对象成为const，也不延长对象生命周期。顶层与底层限定不能混用。",
+      "prevention": "先区分指针本身与所指类型的限定，保持原对象存活。"
+    }
+  ],
+  "followup": {
+    "question": "只读指针和普通指针都指向同一个可修改整数时，通过普通指针修改值后，只读指针能读到新值吗？",
+    "answer": "能。两条访问路径指向同一个存活的整数。const 限制通过只读指针写入，其他合法访问路径的修改仍然可见。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "ch05-02",
+    "ch02-04"
+  ]
+}

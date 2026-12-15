@@ -1,0 +1,33 @@
+{
+  "title": "重切片的容量边界",
+  "intro": "对切片使用 s[:high] 时，high 可以超过当前长度，但不能超过容量。",
+  "prerequisites": [
+    "arrays",
+    "loops"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tt := s[:3]",
+      "text": "对切片使用 s[:high] 时，high 可以超过当前长度，但不能超过容量。结果的类型和原切片相同；输入是定义类型 Numbers 时，结果仍是 Numbers。"
+    }
+  ],
+  "experiment": {
+    "before": "\tt := s[:3]\n",
+    "after": "\tt := s[:5]\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "runDiagnostic": "slice bounds out of range"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "长度 2 容量 4 的切片可取 s[:4] 吗？",
+    "correct": 0,
+    "options": [
+      "可以",
+      "不可以"
+    ],
+    "explanation": "对切片使用 s[:high] 时，high 可以超过当前长度，但不能超过容量。"
+  },
+  "reference": "https://go.dev/ref/spec#Slice_types",
+  "sourceRevision": 2
+}

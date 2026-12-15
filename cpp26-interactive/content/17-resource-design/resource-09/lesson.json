@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "resource-09",
+  "title": "强异常保证：先准备候选，再提交",
+  "intro": "在更新第二项时失败，怎样让调用方仍看到原数组？先修改候选副本，失败时观察原值，再让同一个函数成功提交。",
+  "steps": [
+    {
+      "title": "在候选副本上修改",
+      "body": "candidate 复制 target 的两个整数。把候选的第二项设为 3 时，调用方原数组仍为 1、2。",
+      "focus": [
+        "auto candidate = target",
+        "candidate[1] = 3"
+      ]
+    },
+    {
+      "title": "在提交前模拟失败",
+      "body": "fail 为 true 时先抛出异常。候选对象随栈展开销毁，外部处理器读到的原数组仍为 1、2。",
+      "focus": [
+        "if (fail)"
+      ]
+    },
+    {
+      "title": "成功后交换新状态",
+      "body": "通过检查后用 swap 提交。本例数组的元素都是 int，交换不会抛出异常，成功后外部看到 1、3。",
+      "focus": [
+        "target.swap(candidate)"
+      ]
+    }
+  ],
+  "trap": "提交步骤也要满足这个保证需要的条件。本例交换的是定长 int 数组；换成其他元素类型时，需要核对交换是否会抛出。",
+  "experiment": "只把 candidate[1] = 3 改为 candidate[1] = 9。失败行仍为 1 2，成功行变为 1 9；改变的候选值在提交前不会进入目标。",
+  "quiz": {
+    "question": "为什么第一次失败后 target 的第二项仍为 2？",
+    "options": [
+      "修改发生在候选副本上，抛出发生在提交之前",
+      "catch 会自动把所有赋值回滚",
+      "交换会在 catch 中自动运行"
+    ],
+    "correct": 0,
+    "explanation": "没有执行提交时，原数组仍保留原元素。栈展开只是销毁局部候选对象，并不自动回滚外部写入。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/exceptions.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/array/swap.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "先改写原数组，再指望 catch 自动恢复",
+      "reason": "异常不会撤销已经完成的赋值。",
+      "prevention": "将可能失败的步骤放在候选对象上，检查成功后用符合要求的操作提交。"
+    }
+  ],
+  "followup": {
+    "question": "提交时的 swap 也可能抛出，还能照搬这里的强保证吗？",
+    "answer": "不能无条件照搬。本例 int 数组交换不抛异常，准备后提交才能维持保证；其他类型要核对提交步骤本身的异常性质。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch08-06",
+    "array-01",
+    "ch09-01"
+  ],
+  "quizRevision": 2
+}

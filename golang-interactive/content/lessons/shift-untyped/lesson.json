@@ -1,0 +1,33 @@
+{
+  "title": "非常量移位中的左操作数类型",
+  "intro": "右侧是变量时，这里是非常量移位。",
+  "prerequisites": [
+    "shift-width",
+    "typed-constant",
+    "constant-default"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvar v int = 1.0 << n",
+      "text": "若左操作数未定型，类型按单独写这个操作数时的上下文确定。赋给显式 int 合法；用短声明时 1.0 默认 float64，不是整数，需先转成 int。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvar v int = 1.0 << n\n",
+    "after": "\tv := 1.0 << n\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "must be integer"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "让移位外的上下文保持不变，把 1.0 改成 int(1.0) 能使短声明编译吗？",
+    "correct": 0,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "右侧是变量时，这里是非常量移位。若左操作数未定型，类型按单独写这个操作数时的上下文确定。赋给显式 int 合法；用短声明时 1.0 默认 float64，不是整数，需先转成 int。"
+  },
+  "reference": "https://go.dev/ref/spec#Operators"
+}

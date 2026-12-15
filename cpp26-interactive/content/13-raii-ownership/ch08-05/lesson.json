@@ -1,0 +1,75 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch08-05",
+  "title": "weak_ptr：观察共享对象，但不延长生命",
+  "intro": "弱观察能否独自让对象活着？在 owner 存活时 lock 读取一次，再释放最后强所有权，比较观察关系的状态。",
+  "steps": [
+    {
+      "focus": [
+        "std::weak_ptr"
+      ],
+      "title": "只建立观察关系",
+      "body": "observer 从 owner 得到对同一控制信息的弱观察，不增加强引用数。它能尝试取得对象，但不能单独保证对象仍然存活。"
+    },
+    {
+      "focus": [
+        "observer.lock"
+      ],
+      "title": "lock 后持有真正所有者",
+      "body": "observer.lock() 成功返回 shared_ptr locked，if 条件检查非空后才读取 7。locked 在整个 if 语句期间维持对象生命，不能把它误认为仍只是弱指针。"
+    },
+    {
+      "focus": [
+        "owner.reset"
+      ],
+      "title": "使用块结束后再释放",
+      "body": "if 结束先销毁 locked，然后 owner.reset 释放最后强所有权。对象此时结束寿命，observer.expired() 输出 true；观察对象仍存在不等于被观察对象仍存在。\n\nmake_shared 或 allocate_shared 的实现通常合并对象和控制块的分配。若观察到合并分配，最后强引用消失时对象已析构，但弱引用仍需要控制块，整块存储要等控制块也用完才归还。若对象由独立分配的 unique_ptr 转交，默认删除器可在最后强引用消失时释放对象的独立存储。对象是否还能访问，由对象寿命和 lock 的结果判定。\n\n过期的 weak_ptr 可用 lock() 尝试增加强所有权。失败返回空 shared_ptr，调用不抛异常。若直接用 shared_ptr<T>(observer) 构造，过期时会抛 bad_weak_ptr。正常缺缓存时可用 lock 的空结果决定回退。"
+    },
+    {
+      "focus": [
+        "static std::shared_ptr<Session> open()",
+        "delete session"
+      ],
+      "title": "私有析构需要有权限的删除路径",
+      "body": "make_shared<T> 在库中原位构造 T，并直接调用其析构。成员工厂调用它时，成员的访问权限不会传给库。shared_ptr<T>(new T) 把 new T 留在工厂内，但默认的 delete 仍由库执行，也要求可访问析构。\n\n在源码开头加入 #define COURSE_TRACE_PRIVATE_DELETER 观察私有析构。Session::open 用 new Session 建立对象，并提供在成员函数中定义的自定义删除器。删除器里的 delete 有权限，最后一个强所有者 reset 后输出 destroy session。这个入口使用普通 new 和独立的共享控制信息。把返回表达式换成 std::make_shared<Session>() 或 std::shared_ptr<Session>(new Session)，两种写法都在编译期被拒绝。"
+    }
+  ],
+  "trap": "不要先检查 expired 再假定随后 lock 一定成功；并发下两步之间状态可能改变。直接检查 lock 的结果。",
+  "experiment": "只把 owner.reset(); 移到 if 之前。lock 返回空，7 那行消失，仍输出 true；不要在失败结果上解引用。",
+  "quiz": {
+    "question": "将本例单语句 if 改为块，取得非空 locked 后在该块中先 owner.reset() 再读取 *locked；没有其他写入。结果怎样？",
+    "options": [
+      "owner.reset 会立刻销毁整数，locked 悬空",
+      "weak_ptr 会永久保留整数",
+      "locked 的强所有权仍保活整数，可读到 7"
+    ],
+    "correct": 2,
+    "explanation": "lock 成功得到真正的 shared_ptr，它在整个使用块期间维持生命。owner.reset 不取消 locked 所持的那一份强所有权；块结束后若无其他强所有者才销毁。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · weak_ptr：观察共享对象，但不延长生命",
+      "url": "https://en.cppreference.com/w/cpp/memory/weak_ptr.html"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.shared.create]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.shared.create"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.shared.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.shared.const"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "在 locked 仍存活的 if 块内 owner.reset，会怎样？",
+    "answer": "locked 的强所有权仍保活对象，能够读取 7。等该块结束并且没有其他强所有者时才销毁。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "ch08-04"
+  ]
+}

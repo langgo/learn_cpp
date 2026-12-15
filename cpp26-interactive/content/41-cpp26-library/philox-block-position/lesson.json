@@ -1,0 +1,64 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "philox-block-position",
+  "title": "C++26 Philox：恢复计数器后怎样接着读块内结果？",
+  "intro": "一个抽检块已使用两个值。用固定种子和块计数恢复同一块，再观察如何回到第三项。",
+  "steps": [
+    {
+      "title": "保存同一块的四个参考值",
+      "body": "philox4x32 的一个块有四个输出。先使用固定种子，再以 set_counter 选定块，从第一项开始交付数据。将四项保存起来，只比较同一配置下的输出。",
+      "focus": [
+        "generator.set_counter(counter);",
+        "for (auto &word : expected)"
+      ]
+    },
+    {
+      "title": "重新设置计数器回到块首",
+      "body": "set_counter 设置计数器并把内部位置设到新块生成前。随后调用引擎得到目标块的第 0 项。计数器只定位块，无法一并恢复此前消费了几项。",
+      "focus": [
+        "const bool at_start = resumed() == expected[0];"
+      ]
+    },
+    {
+      "title": "跳过已经消费的输出",
+      "body": "再次设相同计数器后调用 discard(2)，它消耗两次输出。下一次调用读取同一块的第 2 项，也就是第三个值。因此两项比较均为 1。",
+      "focus": [
+        "resumed.discard(2);",
+        "resumed() == expected[2]"
+      ]
+    }
+  ],
+  "trap": "例子固定了引擎类型和种子。恢复其他实例时还要保持原引擎的种子状态以及具体已消费位置。",
+  "experiment": "只把 discard 的次数从 2 改为 0，再运行。",
+  "experimentGuide": {
+    "focus": "resumed.discard(2);",
+    "prediction": "回到块首会不会仍匹配本次选定的第三项？",
+    "observation": "输出 1 0。本例的第一项和第三项数值不同。"
+  },
+  "quiz": {
+    "question": "把 discard(2) 写在第二次 set_counter 之前，接着读取会从哪里开始？",
+    "options": [
+      "块首",
+      "块中第三项"
+    ],
+    "correct": 0,
+    "explanation": "set_counter 重置块内位置。应先恢复块，再消耗已经读取过的值。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [rand.eng.philox]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/rand.eng.philox"
+    },
+    {
+      "label": "C++ 工作草案 [rand.req.eng]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/rand.req.eng"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "ch16-03",
+    "shuffle-sample"
+  ],
+  "outputNote": "GCC 16.2 实际运行 C++26 的 Philox 引擎，并按固定种子、计数器核对两处相等关系。"
+}

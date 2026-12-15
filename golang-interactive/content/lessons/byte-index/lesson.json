@@ -1,0 +1,31 @@
+{
+  "title": "字符串的下标与切片",
+  "intro": "字符串下标返回字节。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Printf(\"%T %q\\n\", s[0], s[:2])",
+      "text": "字符串切片使用字节偏移，可以切在 UTF-8 字符中间。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Printf(\"%T %q\\n\", s[0], s[:2])\n",
+    "after": "\tfmt.Printf(\"%T %q\\n\", s[0], s[:1])\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "uint8 \"G\"\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "s[0] 的结果类型是什么？",
+    "correct": 1,
+    "options": [
+      "rune",
+      "byte"
+    ],
+    "explanation": "字符串下标返回字节。字符串切片使用字节偏移，可以切在 UTF-8 字符中间。"
+  },
+  "reference": "https://go.dev/ref/spec#String_types"
+}

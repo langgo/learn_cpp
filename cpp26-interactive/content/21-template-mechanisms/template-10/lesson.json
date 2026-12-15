@@ -1,0 +1,79 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-10",
+  "title": "requires-clause 组合：限制候选并按顺序短路",
+  "intro": "要检查元素类型的大小，但 T 可能根本没有 value_type，先检查哪一项？用 int 的 false 结果验证约束短路，再用附加条件排除 bool。",
+  "steps": [
+    {
+      "title": "先确认存在，再检查大小",
+      "body": "HasElement 先检查嵌套类型存在。int 不满足时，&& 跳过右侧，不实例化会出错的 ElementWidth<int>。",
+      "focus": [
+        "HasElement<T> &&"
+      ]
+    },
+    {
+      "title": "用析取列出可接受的类型",
+      "body": "Number 接受整数或浮点类型。本例 twice(3) 与 twice(2.5) 输出 6 和 5；类型范围没有同时检查实际数值是否可安全相加。\n\nstd::is_trivially_copyable_v<T> 对本例这样的类类型要求完整定义。若接口也接受前置声明类型的指针，写 requires { sizeof(T); } && std::is_trivially_copyable_v<T>。未完成的 T 先在 sizeof 要求处被排除，编译器不会代入右侧 trait，符合条件的非约束重载仍能接收该指针。\n\nstd::is_trivially_copyable_v<T> 检查类型所属类别，不能保证某个指定的复制构造存在。一个类可以删除复制构造，只保留合格的平凡移动操作，并具有未删除的平凡析构，此时仍可属于平凡可复制类。用 const T& 构造快照时，应另用 std::is_copy_constructible_v<T> 检查这项实际能力。",
+      "focus": [
+        "std::integral<T> || std::floating_point<T>"
+      ]
+    },
+    {
+      "title": "在函数声明上补充排除条件",
+      "body": "bool 也满足 integral，所以 requires-clause 另行排除它。类型查询和函数候选的完整适用条件要分别检查。",
+      "focus": [
+        "requires (!std::same_as<T, bool>)"
+      ]
+    }
+  ],
+  "trap": "使用前置条件保护后续约束。这里 ElementWidth 的错误在辅助类实例化过程中发生，和直接在 requires 表达式内检查一个成员不同。",
+  "experiment": "只交换 WideElement 中 && 的左右两项。对 int 查询时会先实例化 ElementWidth<int>，编译应报告 value_type 不存在；恢复顺序后再核对 true false。",
+  "quiz": {
+    "question": "约束要检查 T::value_type 的大小，为避免对无该类型的 T 继续替换，应怎样排序？",
+    "options": [
+      "先检查嵌套类型存在，再用 && 检查大小",
+      "先检查 sizeof，再写成员存在，数学上结果相同",
+      "用运行时 if 就能影响模板候选"
+    ],
+    "correct": 0,
+    "explanation": "约束 && 的左侧不满足时，不继续替换右侧；先检查存在性可建立后续成员使用前提。运行时 if 不是声明约束，也不能改变该候选的适用范围。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/constraints.html"
+    },
+    {
+      "label": "C++ 标准草案 [temp.constr.op]",
+      "url": "https://eel.is/c++draft/temp.constr.op"
+    },
+    {
+      "label": "C++ 工作草案 [meta.unary.prop]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.unary.prop"
+    },
+    {
+      "label": "C++ 工作草案 [class.prop]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.prop"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用 std::integral 约束后认为加法永远不会溢出",
+      "reason": "类型约束只限制类型形态，不证明每次运行输入的结果处于可表示范围。",
+      "prevention": "把类型要求与运行值前提分别声明；必要时先做范围检查再执行运算。"
+    }
+  ],
+  "followup": {
+    "question": "普通 if 和 if constexpr 能代替 requires-clause 吗？",
+    "answer": "不能承担相同职责。requires-clause 影响候选是否满足约束；if constexpr 可控制选中函数体中的实例化分支，普通 if 仍要求各分支可编译。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "template-09",
+    "template-08",
+    "array-01"
+  ]
+}

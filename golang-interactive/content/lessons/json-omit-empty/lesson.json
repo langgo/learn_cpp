@@ -1,0 +1,32 @@
+{
+  "title": "JSON 字段标签 omitempty",
+  "intro": "omitempty 使空值字段在编码时被省略。",
+  "prerequisites": [
+    "structs",
+    "errors"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tN int `json:\"n,omitempty\"`",
+      "text": "对本例的整数，0 属于空值。 对指针字段，只有 nil 指针属于空值。非 nil 指针即便指向零，也会编码其指向的值。 omitzero 依据类型的零值（若存在 IsZero 则调用它）；它和 omitempty 不同。非 nil 空切片会被 omitempty 省略，但不能仅凭长度为零用 omitzero 省略。"
+    }
+  ],
+  "experiment": {
+    "before": "\tN int `json:\"n,omitempty\"`\n",
+    "after": "\tN int `json:\"n\"`\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "{\"n\":0}\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "这个字段为 2 时，还会被 omitempty 省掉吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "omitempty 使空值字段在编码时被省略。对本例的整数，0 属于空值。"
+  },
+  "reference": "https://pkg.go.dev/encoding/json"
+}

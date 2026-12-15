@@ -1,0 +1,32 @@
+{
+  "title": "用 defer 直接 recover",
+  "intro": "panic 展开调用栈并执行 defer。",
+  "prerequisites": [
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tpanic(\"x\")",
+      "text": "延迟函数直接调用 recover 取出 panic 值并停止展开。延迟调用结束后，登记它的函数结束，继续执行调用者中调用之后的语句。"
+    }
+  ],
+  "experiment": {
+    "before": "\tpanic(\"x\")\n",
+    "after": "\tpanic(\"y\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "y\ndone\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "没有 panic 时，recover 返回什么？",
+    "correct": 0,
+    "options": [
+      "nil",
+      "随机值"
+    ],
+    "explanation": "panic 展开调用栈并执行 defer。延迟函数直接调用 recover 可以取得 panic 值并停止该次 panic。"
+  },
+  "reference": "https://go.dev/ref/spec#Handling_panics",
+  "sourceRevision": 2
+}

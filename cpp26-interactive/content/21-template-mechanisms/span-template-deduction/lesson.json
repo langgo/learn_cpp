@@ -1,0 +1,19 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "span-template-deduction",
+  "title": "只读 span 形参怎样确定元素类型？",
+  "intro": "同一份非空 vector 给只读跨度函数。先直接指定元素类型，再让一个类型匹配的视图参与推导。",
+  "steps": [
+    {"title": "先指定，再检查转换", "body": "first<int> 先选定形参 std::span<const int>。动态长度的只读跨度可由这个左值 vector 隐式构造。读 front 前应保证非空。", "focus": ["first<int>(readings)", "return items.front()"]},
+    {"title": "让只读视图直接参加推导", "body": "第二次先构造 span<const int>，形参和实参的跨度类型相匹配，编译器据此推导 T 为 int。两条路径都读取第一个元素 7。", "focus": ["first(std::span<const int>{readings})"]},
+    {"title": "检查可写跨度和容器实参", "body": "first(readings) 的实参是 vector。std::span{readings} 则推导成 span<int>。两者都不能匹配 span<const T> 来推导 T。可写跨度转只读跨度需要跨度的转换构造函数，模板推导这一步不会先采用这个转换。", "focus": ["T first(std::span<const T> items)", "std::vector<int> readings"]}
+  ],
+  "trap": "跨度只借用元素。调用期间保证容器存活且元素位置有效。固定长度跨度还要检查其长度要求和构造方式。",
+  "experiment": "只将第一个调用 first<int>(readings) 改成 first(std::span{readings})。使用语法检查核对推导诊断，不运行错误变体。还原后再分别测试 first(readings)。",
+  "experimentGuide": {"focus": "first<int>(readings)", "prediction": "用可写 span<int> 调用 first，能否推导出匹配只读跨度的 T？", "observation": "两种未明确只读类型的写法都不能完成这次推导，原例两种写法可以。"},
+  "quiz": {"question": "传入已构造好的 span<const long> 时，first 的 T 是什么？", "options": ["long", "const long", "无法推导"], "correct": 0, "explanation": "形参模式本身已包含 const，匹配后剩下的是 long。"},
+  "refs": [{"label": "C++ 工作草案 · 调用时模板推导", "url": "https://eel.is/c++draft/temp.deduct.call"}, {"label": "C++ 工作草案 · span 构造", "url": "https://eel.is/c++draft/span.cons"}],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": ["template-05", "array-12"]
+}

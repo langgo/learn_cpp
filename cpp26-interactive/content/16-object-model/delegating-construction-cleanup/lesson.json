@@ -1,0 +1,61 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "delegating-construction-cleanup",
+  "title": "委托构造抛异常：目标构造是否已经返回？",
+  "intro": "同一个委托构造函数走两条失败路径。先让目标构造函数抛异常，再让它正常返回后由委托构造函数体抛异常。比较析构日志。",
+  "steps": [
+    {
+      "title": "目标构造先初始化成员",
+      "body": "Item(bool) 用初始化列表调用 Item(int)。Part 先构造，然后进入目标构造函数体。两条路径都先输出 Part() 和 Item(int)。",
+      "focus": [
+        "Item(bool flag) : Item(flag ? 0 : 1)",
+        "Part part"
+      ]
+    },
+    {
+      "title": "目标构造函数尚未返回便抛出",
+      "body": "flag 为 true 时，目标构造收到 0 并抛出 0。委托构造函数体没有开始执行，完整 Item 的析构函数不执行。已构造的 part 先析构，然后外层捕获异常。",
+      "focus": [
+        "if (mode == 0)",
+        "throw 0"
+      ]
+    },
+    {
+      "title": "目标已经返回，委托构造体抛出",
+      "body": "flag 为 false 时，目标构造收到 1 并正常返回。委托构造体输出 Item(bool) 后抛出 1。此时调用完整 Item 的析构函数，先输出 ~Item()，再由析构过程清理成员并输出 ~Part()，最后捕获异常。",
+      "focus": [
+        "throw 1",
+        "~Item()",
+        "catch (int error)"
+      ]
+    }
+  ],
+  "trap": "分析委托构造的失败路径时，先确认目标构造是否正常返回，再判断是否执行完整对象的析构。成员负责各自已获取的资源。",
+  "experiment": "只把数组改成 {false}。输出只保留后六行，从 Part() 到 caught 1。还原后改成 {true}，输出只保留前四行。",
+  "quiz": {
+    "question": "目标构造正常返回后，委托构造函数体抛出了异常，先看到哪条析构日志？",
+    "options": [
+      "~Item()",
+      "~Part()",
+      "两者都不会出现"
+    ],
+    "correct": 0,
+    "explanation": "完整对象的析构体先执行，之后自动销毁它的成员。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 构造或析构中的异常",
+      "url": "https://eel.is/c++draft/except.ctor"
+    },
+    {
+      "label": "C++ 工作草案 · 委托构造",
+      "url": "https://eel.is/c++draft/class.base.init"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "failed-construction-cleanup",
+    "class-02"
+  ]
+}

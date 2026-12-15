@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch10-01",
+  "title": "函数模板：同一操作用于不同类型",
+  "intro": "整数和小数都要求两倍，能否只写一个函数？先运行 twice(3) 和 twice(2.5)，再看类型参数如何让同一段加法生成两个函数实例。",
+  "steps": [
+    {
+      "focus": [
+        "template<class T>"
+      ],
+      "title": "把类型作为参数",
+      "body": "普通函数的形参和返回值可以写成 int。这里两个位置都写 T，将类型留给调用决定。template<class T> 声明这个类型参数，也可以写 template<typename T>。确定 T 后，形参 value 按具体类型接收值。"
+    },
+    {
+      "focus": [
+        "return value +"
+      ],
+      "title": "操作必须对具体类型成立",
+      "body": "模板体要求 T 支持 value + value，并能返回 T。某个类型不满足时，相应实例可能编译失败。\n\n若形参是 const Reading<T>&，而实参类型派生自 Reading<int>，直接匹配失败后可以从这个基类特化推导出 T=int。实参若同时具有 Reading<int> 和 Reading<long> 两个可匹配的基类，会得到冲突结果。可显式调用 read<long>(record)，再按正常规则把实参绑定到对应的公开、无歧义基类。"
+    },
+    {
+      "focus": [
+        "twice(3)"
+      ],
+      "title": "实参推导具体 T",
+      "body": "编译器从 3 推导出 T 是 int，从 2.5 推导出 T 是 double。两次调用分别使用形如 int twice(int value) 和 double twice(double value) 的函数实例。结果为 6 和 5。\n\n普通函数模板调用从函数形参与实参推导，接收结果的变量类型不会反过来推导 T。例如 T 仅出现在 template<class T> std::vector<T> empty_buffer(std::size_t) 的返回类型。即使用 vector<int> 接收，调用时也仍需写 empty_buffer<int>(32)。\n\n函数模板每个特化都有自己的局部 static。例如把计数写成 template<class T> int visits() { static int count = 0; return ++count; }，依次调用 visits<int>()、visits<double>()、visits<int>() 得到 1、1、2。visits<const int>() 又是另一个特化，首次调用得到 1。"
+    }
+  ],
+  "trap": "模板不是不检查类型。部分检查在实例化阶段完成，错误可能直到实际调用才出现。",
+  "experiment": "只把 twice(3) 改成 twice(4)，其余保持不变。先预测第一项变为 8、第二项仍为 5，再运行核对。",
+  "quiz": {
+    "question": "twice(2.5) 中 T 是什么？",
+    "options": [
+      "double",
+      "运行时自动变动的类型"
+    ],
+    "correct": 0,
+    "explanation": "由实参静态类型推导出 double。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 函数模板：同一操作用于不同类型",
+      "url": "https://en.cppreference.com/w/cpp/language/function_template.html"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
+    },
+    {
+      "label": "C++ 工作草案 [temp.fct.spec]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.fct.spec"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch04-01"
+  ],
+  "followup": {
+    "question": "换成一个未提供加法的类来调用 twice，会怎样？",
+    "answer": "当编译器实例化相应的函数体时，value + value 要能成立。类型不支持加法，本例会在编译时报错。"
+  }
+}

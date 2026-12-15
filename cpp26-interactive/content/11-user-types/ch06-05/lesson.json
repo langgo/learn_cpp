@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch06-05",
+  "title": "成员函数：把操作放进类型",
+  "intro": "把自增操作放进 Counter 后，first.increment() 会同时修改 second 吗？创建两个计数器，只调用第一个，直接比较两份状态。",
+  "steps": [
+    {
+      "focus": [
+        "struct Counter"
+      ],
+      "title": "让每个对象从零开始",
+      "body": "Counter 将 value 和 increment 放进同一类型。value{} 是默认成员初值，first 和 second 创建时各得到一个独立的零值计数，不必由 main 逐个清零。"
+    },
+    {
+      "focus": [
+        "void increment"
+      ],
+      "title": "调用时选定当前对象",
+      "body": "void increment() 不返回结果，它在函数体中给当前对象的 value 加一。first.increment() 前面的 first 指定这一次操作谁，并没有把所有 Counter 对象一起选中。"
+    },
+    {
+      "focus": [
+        "first.increment"
+      ],
+      "title": "比较调用与未调用的一份",
+      "body": "原例只调用 first，所以输出 1 0。让 second 调用一次后输出 1 1；每次调用的对象名与被修改的成员对应，后面的类接口会把这种操作收进公开成员函数。"
+    }
+  ],
+  "trap": "普通成员属于对象。static 数据成员则属于类，这两种状态的共享方式不同。",
+  "experiment": "只在输出之前增加 second.increment();。核对输出从 1 0 变为 1 1；再把这句改为 first.increment();，输出应为 2 0。两次实验分开做。",
+  "quiz": {
+    "question": "在原例输出之前只加 second.increment();，两项计数是什么？",
+    "options": [
+      "2 和 0",
+      "1 和 1",
+      "2 和 2"
+    ],
+    "correct": 1,
+    "explanation": "first 已调用一次，新增调用只修改 second，各自为 1。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 成员函数：把操作放进类型",
+      "url": "https://en.cppreference.com/w/cpp/language/member_functions.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch06-01",
+    "ch04-01"
+  ],
+  "followup": {
+    "question": "increment 返回 void，为什么仍然能改变计数？",
+    "answer": "返回值与修改对象是两回事。函数通过当前对象访问 value 并写入它，所以调用结束后状态保留。"
+  },
+  "quizRevision": 2
+}

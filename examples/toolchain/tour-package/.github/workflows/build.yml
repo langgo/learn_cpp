@@ -1,0 +1,38 @@
+name: build
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            cxx: g++
+          - os: macos-15
+            cxx: clang++
+    runs-on: ${{ matrix.os }}
+    env:
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Show tools
+        run: |
+          cmake --version
+          "$CXX" --version
+      - name: Build and test
+        working-directory: producer
+        run: |
+          cmake --preset release
+          cmake --build --preset release --parallel 4
+          ctest --preset release --output-on-failure --no-tests=error
+      - name: Validate installed package
+        run: |
+          cmake --install producer/build/release --prefix "$PWD/stage"
+          cmake -S consumer -B build/consumer -DCMAKE_PREFIX_PATH="$PWD/stage"
+          cmake --build build/consumer
+          ./build/consumer/consumer

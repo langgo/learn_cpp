@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch06-02",
+  "title": "enum class：让状态有类型",
+  "intro": "怎样给“停止”和“运行”命名，又避免把状态无意当成整数？先用 State::running 创建状态，再只换一个枚举项观察真假值。",
+  "steps": [
+    {
+      "focus": [
+        "enum class"
+      ],
+      "title": "声明状态类型和具名值",
+      "body": "enum class State 创建独立类型，stopped 和 running 是该类型的具名值。使用 State::running 指明名称所在的类型；声明类型并不自动创建一个运行中的对象。"
+    },
+    {
+      "focus": [
+        "State::running"
+      ],
+      "title": "选择一次具体状态",
+      "body": "State state{State::running} 创建状态对象并选择 running。枚举的具名项不表示它只能容纳这些名字对应的底层值，所以外部数字输入仍需另行校验。"
+    },
+    {
+      "focus": [
+        "state =="
+      ],
+      "title": "把比较结果输出",
+      "body": "state == State::running 比较同类型状态，std::boolalpha 让 bool 显示为 true。换成 stopped 后结果为 false；作用域枚举不会为了方便输出而隐式变成 int。"
+    }
+  ],
+  "trap": "枚举仍可能表示没有对应名称的底层值。不要假定枚举变量永远只能包含已命名枚举项。",
+  "experiment": "只把 State state 的初值改为 State::stopped。输出应从 true 变成 false。还原后单独尝试 int number = state;，检查隐式转换会被拒绝。",
+  "quiz": {
+    "question": "只把 state 的初值从 running 改成 stopped，保留比较表达式，输出是什么？",
+    "options": [
+      "true，两个名称属于同一类型",
+      "false，两项是不同状态",
+      "自动输出枚举底层整数"
+    ],
+    "correct": 1,
+    "explanation": "类型相同只表示可以比较，不表示值相等。stopped 与 running 是不同具名值。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · enum class：让状态有类型",
+      "url": "https://en.cppreference.com/w/cpp/language/enum.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch02-01",
+    "ch18-01"
+  ],
+  "followup": {
+    "question": "能否直接写 State state{State::running} 后 std::cout << state？",
+    "answer": "本例没有为 State 提供流输出重载，不能直接这样输出。可输出比较结果；确实需要底层数值时使用合适的显式转换。"
+  },
+  "quizRevision": 2
+}

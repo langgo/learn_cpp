@@ -1,0 +1,31 @@
+{
+  "title": "局部变量作用域的起点",
+  "intro": "局部变量的作用域从声明结束处开始。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t\tn := n + 1",
+      "text": "短声明右侧的同名 n 仍来自外层。 局部类型声明不同：类型名的作用域从该 TypeSpec 的类型名出现处开始，到最内层包围块末尾结束。放在后面的局部类型不能供前面的声明使用。 形参名字的作用域是函数体。func add(Count int, value Count) 中，第二个形参的类型仍使用外围的类型 Count；进入函数体后 Count 指第一个参数。"
+    }
+  ],
+  "experiment": {
+    "before": "\t\tn := n + 1\n",
+    "after": "\t\tn := n + 2\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "4\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "内层 n := n + 1 能否读取刚声明的 n？",
+    "correct": 1,
+    "options": [
+      "能，右侧读取新变量",
+      "不能，右侧读取外层名字"
+    ],
+    "explanation": "局部变量的作用域从声明结束处开始。短声明右侧的同名 n 仍来自外层。"
+  },
+  "reference": "https://go.dev/ref/spec#Declarations_and_scope"
+}

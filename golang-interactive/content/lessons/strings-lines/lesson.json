@@ -1,0 +1,26 @@
+{
+  "title": "按行迭代并保留换行",
+  "intro": "strings.Lines 逐行产生文本，并保留原有的终止换行符。",
+  "prerequisites": ["range-function", "strings-fields"],
+  "steps": [
+    {
+      "title": "观察终止换行",
+      "anchor": "\tfor line := range strings.Lines(\"a\\nb\") {\n",
+      "text": "第一行包含末尾换行，所以 %q 显示 \\n。输入末尾没有换行时，最后一项也不带换行。"
+    }
+  ],
+  "experiment": {
+    "before": "strings.Lines(\"a\\nb\")",
+    "after": "strings.Lines(\"a\\nb\\n\")",
+    "prompt": "给最后一行补换行，观察第二个迭代值。",
+    "output": "\"a\\n\"\n\"b\\n\"\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "输入最后一行没有换行时，Lines 会自动补换行吗？",
+    "correct": 0,
+    "options": ["不会", "会"],
+    "explanation": "strings.Lines 保留已有换行，不会给末行补字符。"
+  },
+  "reference": "https://pkg.go.dev/strings#Lines"
+}

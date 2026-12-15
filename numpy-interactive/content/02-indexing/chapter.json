@@ -1,0 +1,1914 @@
+{
+  "title": "取数、切片与形状",
+  "summary": "先定位一个值，再取子数组、筛选多项。通过修改结果判断内存是否共享，最后练习形状和轴的组合。",
+  "lessons": [
+    {
+      "id": "index-first",
+      "title": "用位置取一个值",
+      "question": "一行有三项。怎样取第一项和倒数第一项？",
+      "steps": [
+        {
+          "title": "从 0 开始给元素编号",
+          "explanation": "索引 0 对应第一项，1 对应第二项。values[0] 读到 12。",
+          "focus": "values[0]"
+        },
+        {
+          "title": "用负索引从末尾数",
+          "explanation": "-1 是最后一项，-2 是倒数第二项。本例最后一项是 13。",
+          "focus": "values[-1]"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 -1 改成 -2。预测第二行。",
+        "from": "values[-1]",
+        "to": "values[-2]"
+      },
+      "quiz": {
+        "question": "长度为 3 的数组中，索引 3 会怎样？",
+        "choices": [
+          "IndexError",
+          "读到第三项"
+        ],
+        "answer": 0,
+        "explanation": "可用的非负索引是 0、1、2。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.indexing.html"
+        }
+      ],
+      "prerequisites": [
+        "array-first"
+      ]
+    },
+    {
+      "id": "numpy-scalar",
+      "title": "取出一个数时，NumPy 标量是什么",
+      "question": "np.int64、Python int与零维ndarray看起来都有一个数，它们是同一种对象吗？",
+      "steps": [
+        {
+          "title": "整数索引取出 NumPy 标量",
+          "explanation": "普通数值数组对所有已有轴用整数索引取出一个元素时，得到相应dtype的NumPy标量。本例一维int64数组取到np.int64标量2；它保留NumPy类型并有shape=()，但不是ndarray。二维用两个整数坐标取单个数时同样如此。",
+          "focus": "picked = values[1]"
+        },
+        {
+          "title": "包装成零维数组或转成 Python 数",
+          "explanation": "np.array(picked)得到零维ndarray；int(values[1])得到Python int。相同数值与相同空形状不能证明对象类型相同。 对零维数值数组，a[()] 取出 NumPy 标量，np.isscalar(a) 为 False。对普通整数 dtype，a.item() 取出 Python int。无参数 item() 要求数组恰有一项，否则抛 ValueError。item(1) 可用扁平下标取第二项。 tolist() 递归将数组变成嵌套列表，并将普通 int16 元素转为 Python int。零维数组的 tolist() 直接返回标量。list(a) 只遍历已有的第 0 轴，所以二维输入产生一维 ndarray 的列表，零维输入抛 TypeError。",
+          "focus": "boxed = np.array(picked)"
+        }
+      ],
+      "experiment": {
+        "from": "picked = values[1]",
+        "to": "picked = values[1:2]",
+        "prompt": "改用单项切片，预测picked和boxed的类型、形状。"
+      },
+      "quiz": {
+        "question": "np.int64标量的shape也是()，这能证明它是零维ndarray吗？",
+        "choices": [
+          "不能，需看对象类型",
+          "能，所有shape=()对象都是数组"
+        ],
+        "answer": 0,
+        "explanation": "NumPy标量与零维数组是不同对象类型。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/arrays.scalars.html"
+        }
+      ],
+      "prerequisites": [
+        "index-first",
+        "array-dtype",
+        "zero-dimensional-array"
+      ]
+    },
+    {
+      "id": "ndenumerate-coordinates",
+      "title": "遍历元素时同时获得完整坐标",
+      "question": "找出超过门槛的读数，怎样同时保留在原数组里的位置？",
+      "steps": [
+        {
+          "title": "一次取到坐标和值",
+          "explanation": "ndenumerate 每次返回 (坐标元组, 数值)。二维输入的坐标有两项，能直接用于原数组的索引。",
+          "focus": "np.ndenumerate(data)"
+        },
+        {
+          "title": "核对零维的唯一位置",
+          "explanation": "坐标元组长度与 ndim 相同。零维数组有一项，但没有轴，唯一的坐标是 ()。",
+          "focus": "print(data.ndim)"
+        }
+      ],
+      "experiment": {
+        "from": "np.array([[7, 2], [9, 8]])",
+        "to": "np.array(9)",
+        "prompt": "换成零维数组，观察坐标。"
+      },
+      "quiz": {
+        "question": "对形状 (3, 2, 4) 的数组遍历，每个坐标有几项？",
+        "choices": [
+          "3",
+          "2",
+          "24"
+        ],
+        "answer": 0,
+        "explanation": "每个轴贡献一个坐标。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ndenumerate.html"
+        }
+      ],
+      "prerequisites": [
+        "numpy-scalar"
+      ]
+    },
+    {
+      "id": "slicing",
+      "title": "用区间取一段",
+      "question": "从五次测量中取第 2、3、4 次，怎样一次写清起止位置？",
+      "steps": [
+        {
+          "title": "用包含起点的区间",
+          "explanation": "[1:4] 从索引 1 开始，到 4 前停止。得到索引 1、2、3 的元素。",
+          "focus": "values[1:4]"
+        },
+        {
+          "title": "看到数组结果",
+          "explanation": "切片得到的是一个数组。可用 [起点:终点:步长] 跳着取。步长为正时，省略起点从开头取，省略终点取到末尾。",
+          "focus": "middle.tolist()"
+        },
+        {
+          "title": "用负步长沿索引减小的方向取值",
+          "explanation": "负步长从较高索引向较低索引移动。4:0:-2 访问索引 4 和 2，到 0 停止，0 仍不包含。只写 [::-1] 时，默认起点和终点会随负步长调整，序列按反向取出。",
+          "focus": "values[4:0:-2]"
+        }
+      ],
+      "experiment": {
+        "prompt": "只加步长 2。先写下会访问哪些索引。",
+        "from": "values[1:4]",
+        "to": "values[1:4:2]"
+      },
+      "quiz": {
+        "question": "values[:2] 取到哪两项？",
+        "choices": [
+          "10、20、30",
+          "10、20"
+        ],
+        "answer": 1,
+        "explanation": "默认起点为 0，终点 2 不包含。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.indexing.html#slicing-and-striding"
+        }
+      ],
+      "prerequisites": [
+        "index-first"
+      ]
+    },
+    {
+      "id": "two-axis-index",
+      "title": "分别选择行与列",
+      "question": "两天各测了三次。怎样取第 2 天第 3 次，以及每一天的第 2 次？",
+      "steps": [
+        {
+          "title": "用逗号分别指定两个轴",
+          "explanation": "形状是 (2, 3)。逗号左边选行，右边选列，两个坐标都从零开始。",
+          "focus": "values[1, 2]"
+        },
+        {
+          "title": "用整数选择列，结果少一个轴",
+          "explanation": "冒号 : 保留所有行。整数 1 只选择第二列，并去掉列轴，得到形状 (2,) 和读数 [15, 14]。用切片 1:2 也只选第二列，但保留列轴。实验会得到形状 (2, 1) 和两行各一个值。",
+          "focus": "values[:, 1]"
+        }
+      ],
+      "experiment": {
+        "prompt": "把列索引 1 换成切片 1:2。先预测数值是否改变，以及第二行会打印什么形状。",
+        "from": "values[:, 1]",
+        "to": "values[:, 1:2]"
+      },
+      "quiz": {
+        "question": "如果用 values[0, :]，得到哪几项？",
+        "choices": [
+          "第一行的 12、15、13",
+          "第一列的 12、11"
+        ],
+        "answer": 0,
+        "explanation": "第一个轴选择一行，第二个轴保留全部列。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.indexing.html"
+        }
+      ],
+      "prerequisites": [
+        "shape",
+        "slicing"
+      ]
+    },
+    {
+      "id": "empty-block-fill",
+      "title": "未初始化缓冲区先分块写完再读取",
+      "question": "预留三行两列的整数结果。分两次填入时，什么时候能够读取整个表？",
+      "steps": [
+        {
+          "title": "分配形状明确但尚无数值约定的数组",
+          "explanation": "empty只准备存储，数值没有初始化保证。不能根据某次运行读到的零推断它总是零。",
+          "focus": "np.empty((3, 2), dtype=np.int32)"
+        },
+        {
+          "title": "让赋值覆盖所需位置",
+          "explanation": "result[:2]选前两行，是(2,2)的目标块；result[2:]选最后一行，是(1,2)。右侧数据与目标块同形，赋值写入原result。只有写入后的位置才有本例约定的值。",
+          "focus": "result[2:] = [[3, 30]]"
+        }
+      ],
+      "experiment": {
+        "from": "[[3, 30]]",
+        "to": "[[4, 40]]",
+        "prompt": "只改最后一行的数据。预测哪些位置变化。"
+      },
+      "quiz": {
+        "question": "只执行前两行赋值后，最后一行可以当作已填零吗？",
+        "choices": [
+          "不能，应先写入约定值",
+          "可以，empty会自动清零"
+        ],
+        "answer": 0,
+        "explanation": "尚未写入的位置没有可依赖的数值。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.empty.html"
+        }
+      ],
+      "prerequisites": [
+        "filled-arrays",
+        "two-axis-index"
+      ]
+    },
+    {
+      "id": "assign-broadcast",
+      "title": "赋值也可以广播，但不能扩张目标形状",
+      "question": "两行三列的表，每行填同一个数，再尝试写入长度不匹配的数据，结果会怎样？",
+      "steps": [
+        {
+          "title": "按固定目标形状写入",
+          "explanation": "values[:]选整个(2,3)数组。右侧(2,1)允许列轴扩展，所以每行分别填1、2。赋值不会改变目标数组的形状。",
+          "focus": "values[:] = [[1], [2]]"
+        },
+        {
+          "title": "不匹配的形状在写入前被拒绝",
+          "explanation": "第二次右侧(3,)匹配列，可广播到两行。若换成(2,)，末轴2与3冲突，抛ValueError。这个形状验证失败发生在写入前，原来两行仍是1、2。",
+          "focus": "values[:] = [3, 4, 5]"
+        }
+      ],
+      "experiment": {
+        "from": "values[:] = [3, 4, 5]",
+        "to": "values[:] = [3, 4]",
+        "prompt": "删掉右侧最后一项，预测是否进入异常处理，以及表中哪些值保持原样。"
+      },
+      "quiz": {
+        "question": "赋值右侧能广播到(2,3)，是否需要原形状完全相同？",
+        "choices": [
+          "不需要，右侧可广播到固定目标",
+          "需要，赋值一概不允许广播"
+        ],
+        "answer": 0,
+        "explanation": "允许右侧广播，目标形状保持固定。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.indexing.html#assigning-values-to-indexed-arrays"
+        }
+      ],
+      "prerequisites": [
+        "empty-block-fill",
+        "shape"
+      ]
+    },
+    {
+      "id": "mask-select",
+      "title": "用布尔数组按条件筛选",
+      "question": "只想保留达到阈值的读数，怎样先看每项是否达标？",
+      "steps": [
+        {
+          "title": "把比较结果保存下来",
+          "explanation": "values >= 13 对三项各做一次比较。布尔数组里的 True 标记要保留的位置。",
+          "focus": "selected = values >= 13"
+        },
+        {
+          "title": "用掩码选择元素",
+          "explanation": "把布尔数组传入 [] 得到达标元素。本例得到 [15, 13]，保留它们原来的顺序。",
+          "focus": "values[selected]"
+        }
+      ],
+      "experiment": {
+        "prompt": "把阈值改成 14，分别预测掩码和结果。",
+        "from": "values >= 13",
+        "to": "values >= 14"
+      },
+      "quiz": {
+        "question": "如果只保留小于 13 的值，结果是什么？",
+        "choices": [
+          "[13, 15]",
+          "[12]"
+        ],
+        "answer": 1,
+        "explanation": "只有索引 0 的比较结果为 True。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.indexing.html#boolean-array-indexing"
+        }
+      ],
+      "prerequisites": [
+        "index-first"
+      ]
+    },
+    {
+      "id": "mask-combine",
+      "title": "组合两个筛选条件",
+      "question": "怎样只留下从 12 到 15 的读数，包含两个端点？",
+      "steps": [
+        {
+          "title": "各自生成一组真假值",
+          "explanation": "第一个比较找不小于 12 的位置，第二个比较找不大于 15 的位置。圆括号让比较先完成。",
+          "focus": "(values >= 12) & (values <= 15)"
+        },
+        {
+          "title": "逐项合并并筛选",
+          "explanation": "& 对同一位置的两个布尔值做与运算，| 表示或，~ 可以逐项反转布尔数组的 True 与 False。Python 的 and 会先要求整个数组有单一真假，多个元素时会报 ValueError。",
+          "focus": "values[mask]"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 & 换成 |，先预测掩码是否仍会排除 9 或 18。",
+        "from": " & ",
+        "to": " | "
+      },
+      "quiz": {
+        "question": "要同时满足区间的两个条件，应该怎么写？",
+        "choices": [
+          "(a >= 12) and (a <= 15)",
+          "(a >= 12) & (a <= 15)"
+        ],
+        "answer": 1,
+        "explanation": "每个条件产生一个数组，需要逐项合并。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.logical_and.html"
+        }
+      ],
+      "prerequisites": [
+        "mask-select"
+      ]
+    },
+    {
+      "id": "mask-axes",
+      "title": "布尔掩码怎样选行或选值",
+      "question": "同一个两行三列数组，用一维布尔掩码和同形布尔掩码索引，两个结果为什么形状不同？",
+      "steps": [
+        {
+          "title": "用一维掩码匹配第一个轴",
+          "explanation": "长度为 2 的掩码匹配两行。True 保留整行，结果仍是二维数组 (1, 3)。 例如两行三列的表使用三项布尔掩码选行，会抛出 IndexError，即使三项都是 False。改用 table[:, mask] 选列时长度匹配；若三项全为 False，结果保留两行、零列，形状为 (2, 0)。",
+          "focus": "table[np.array([True, False])]"
+        },
+        {
+          "title": "用同形掩码取出每个合格值",
+          "explanation": "table > 4 给出形状 (2, 3) 的掩码。NumPy 按行优先的索引顺序选出 True 的元素，返回一维数组 [5, 7, 9]。 推广到三维表，若 table 形状为 (2, 3, 4)，掩码形状是 (2, 3)，一次命中对应末轴的四个值。命中 k 个位置时，table[mask] 返回 (k, 4)。",
+          "focus": "cells = table[table > 4]"
+        }
+      ],
+      "experiment": {
+        "from": "[True, False]",
+        "to": "[False, True]",
+        "prompt": "将行掩码的 True 移到第二行。预测 rows 哪些值会变，两个结果形状是否变化。"
+      },
+      "quiz": {
+        "question": "要保留某些整列，可以怎样写？",
+        "choices": [
+          "table[:, 列掩码]",
+          "直接 table[列掩码]"
+        ],
+        "answer": 0,
+        "explanation": "逗号左侧保留所有行，右侧的布尔掩码匹配列轴。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.indexing.html#boolean-array-indexing"
+        }
+      ],
+      "prerequisites": [
+        "two-axis-index",
+        "mask-select"
+      ]
+    },
+    {
+      "id": "compress-axis",
+      "title": "短条件只筛选轴的前缀",
+      "question": "通道状态表尚未收齐，后半段会保留吗？",
+      "steps": [
+        {
+          "title": "只检查条件长度覆盖的部分",
+          "explanation": "compress 用一维条件沿所选轴筛选。条件比轴短时，只考虑条件覆盖的前几项。本例明确保留第 0 列，第 2、3 列都没有进入结果。普通布尔索引对这样的长度通常会报错。",
+          "focus": "np.compress(known, readings, axis=1)"
+        },
+        {
+          "title": "把未知状态变成明确的保留规则",
+          "explanation": "先把整条列轴的掩码填 True，随后覆盖已知的两列。完整条件是 [True,False,True,True]。这样后两列也能通过筛选。",
+          "focus": "keep[:known.size] = known"
+        }
+      ],
+      "experiment": {
+        "from": "np.ones(readings.shape[1], dtype=bool)",
+        "to": "np.zeros(readings.shape[1], dtype=bool)",
+        "prompt": "将未知通道默认设为丢弃，核对两个结果。"
+      },
+      "quiz": {
+        "question": "compress用两项条件筛四列时，会先检查几列？",
+        "choices": [
+          "前两列",
+          "全部四列"
+        ],
+        "answer": 0,
+        "explanation": "轴的其余部分不参与筛选。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.compress.html"
+        }
+      ],
+      "prerequisites": [
+        "mask-axes",
+        "filled-arrays"
+      ]
+    },
+    {
+      "id": "delete-mask",
+      "title": "用布尔掩码删除故障列",
+      "question": "同一个故障掩码，为什么索引和 delete 的结果相反？",
+      "steps": [
+        {
+          "title": "明确 True 表示需要删除",
+          "explanation": "np.delete 的布尔掩码中 True 表示移除该位置。普通布尔下标中 True 表示读取该位置。为同步列名，对名称用 ~bad 取保留项。",
+          "focus": "np.delete(data, bad, axis=1)"
+        },
+        {
+          "title": "用 axis 指定故障所在方向",
+          "explanation": "axis=1 删除列。省略轴时 delete 先按展平的一维序列解释下标，此时有 6 项，长度为 3 的布尔掩码不符合要求，会抛 ValueError。",
+          "focus": "data[:, bad]"
+        }
+      ],
+      "experiment": {
+        "from": "np.delete(data, bad, axis=1)",
+        "to": "np.delete(data, bad)",
+        "prompt": "让函数按默认参数删除，观察它要求怎样的掩码长度。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "想从列名数组中取回保留项，应使用哪个掩码？",
+        "choices": [
+          "~bad",
+          "bad"
+        ],
+        "answer": 0,
+        "explanation": "高级布尔索引会保留True位置。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.delete.html"
+        }
+      ],
+      "prerequisites": [
+        "compress-axis",
+        "mask-combine"
+      ]
+    },
+    {
+      "id": "mask-assignment",
+      "title": "直接掩码赋值与修改筛选副本",
+      "question": "从同一份读数筛出低于零的项。直接通过掩码写入与先筛选再写入，原数组会怎样？",
+      "steps": [
+        {
+          "title": "读取掩码索引生成副本",
+          "explanation": "readings[low] 作为读取表达式返回选出的副本。copy 里的两个值起初是 -2 和 -1。",
+          "focus": "copy = readings[low]"
+        },
+        {
+          "title": "比较赋值的左侧",
+          "explanation": "在 copy[:] 上赋值只改副本。若在 readings[low] 上赋值，NumPy 会在原数组中直接写选中的位置。",
+          "focus": "copy[:] = 0"
+        }
+      ],
+      "experiment": {
+        "from": "copy[:] = 0",
+        "to": "readings[low] = 0",
+        "prompt": "只换赋值左边。先预测原数组和之前保存的副本各读到什么。"
+      },
+      "quiz": {
+        "question": "若写 readings[low][0] = 0，原数组中的首个负数会怎样？",
+        "choices": [
+          "仍为原值",
+          "变为 0"
+        ],
+        "answer": 0,
+        "explanation": "第一个 [] 先读取一个副本，第二个 [] 修改这份副本。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.indexing.html#advanced-indexing"
+        }
+      ],
+      "prerequisites": [
+        "mask-axes",
+        "mask-select"
+      ]
+    },
+    {
+      "id": "mask-snapshot",
+      "title": "存好的条件数组不会自动重新计算",
+      "question": "先算达标条件，再改读数，旧条件是否还代表当前读数的达标情况？",
+      "steps": [
+        {
+          "title": "比较已经生成一份结果数组",
+          "explanation": "passed在赋值时按原读数算出[False,False,True,True]。它不是会自动再次执行的条件表达式。",
+          "focus": "passed = readings > 2"
+        },
+        {
+          "title": "源值变化后需要重新比较",
+          "explanation": "第三个读数改为0后，旧passed仍选择第三项，所以kept得到[0,4]。需要当前达标项时重新计算readings>2。",
+          "focus": "kept = readings[passed]"
+        }
+      ],
+      "experiment": {
+        "from": "kept = readings[passed]",
+        "to": "kept = readings[readings > 2]",
+        "prompt": "在选择时重新比较，预测结果列表。"
+      },
+      "quiz": {
+        "question": "改变readings后，先前保存的passed会同步更新吗？",
+        "choices": [
+          "不会，需重新计算",
+          "会，它始终引用比较表达式"
+        ],
+        "answer": 0,
+        "explanation": "比较表达式的结果已经存为一个布尔数组。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.indexing.html#boolean-array-indexing"
+        }
+      ],
+      "prerequisites": [
+        "mask-assignment",
+        "mask-select"
+      ]
+    },
+    {
+      "id": "fancy-index",
+      "title": "一次取多个指定位置",
+      "question": "想按第 3、第 1、第 3 项的顺序取读数。怎样把顺序写进索引？",
+      "steps": [
+        {
+          "title": "把目标位置列出来",
+          "explanation": "整数索引列表可以乱序，也可以重复。每个数表示本次取哪个位置。",
+          "focus": "positions = [2, 0, 2]"
+        },
+        {
+          "title": "对照输出顺序",
+          "explanation": "高级索引按列表顺序返回新数组。索引 2 重复出现，结果里的 13 也会出现两次。",
+          "focus": "values[positions]"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 positions 改为 [0, 1, 0]，先预测第一和最后一项。",
+        "from": "[2, 0, 2]",
+        "to": "[0, 1, 0]"
+      },
+      "quiz": {
+        "question": "positions 是 [1, 1] 时，结果长度是多少？",
+        "choices": [
+          "2",
+          "1"
+        ],
+        "answer": 0,
+        "explanation": "每个位置分别取一次，高级索引会保留重复。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.indexing.html#integer-array-indexing"
+        }
+      ],
+      "prerequisites": [
+        "index-first"
+      ]
+    },
+    {
+      "id": "take-modes",
+      "title": "用 take 明确指定越界下标的处理方式",
+      "question": "一组位置含负数和越界值时，取值函数怎样解释它们？",
+      "steps": [
+        {
+          "title": "按给定下标取值",
+          "explanation": "take 显式指定索引数组。对多维输入还可以通过 axis 指定索引的轴，省略 axis 时对展平后的输入索引。默认 mode='raise' 支持合法负索引，真正越界时抛 IndexError。 给 take 传多维索引时，整个索引形状替换所选轴。比如输入 (3, 4)、索引 (3, 2)、axis=1，结果为 (3, 3, 2)，每一行都使用同一张索引表。需要每行使用不同下标时看 take_along_axis。",
+          "focus": "positions = [-1, 3]"
+        },
+        {
+          "title": "替换成需要的边界约定",
+          "explanation": "wrap 按轴长度循环，-1 对应最后一项，3 对应开头。clip 把下标限制在 0 到最后一项之间，-1 会被压到 0，3 会被压到 2。",
+          "focus": "mode=\"wrap\""
+        }
+      ],
+      "experiment": {
+        "from": "mode=\"wrap\"",
+        "to": "mode=\"clip\"",
+        "prompt": "换成 clip。先预测 -1 还会不会选出 30。"
+      },
+      "quiz": {
+        "question": "take([10,20,30], [-1], mode='clip') 返回什么？",
+        "choices": [
+          "[10]",
+          "[30]"
+        ],
+        "answer": 0,
+        "explanation": "clip 把负数下标压到 0。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.take.html"
+        }
+      ],
+      "prerequisites": [
+        "fancy-index",
+        "index-first"
+      ]
+    },
+    {
+      "id": "index-pairs",
+      "title": "行列下标配对与交叉取值",
+      "question": "从表格取两行两列时，为什么同时传两个整数列表有时只拿到两个数？",
+      "steps": [
+        {
+          "title": "同形的下标列表按位置配对",
+          "explanation": "rows 与 cols 都是长度 2。table[rows, cols] 访问 (0, 1) 和 (2, 3)，返回一维数组 [1, 11]。",
+          "focus": "table[rows, cols]"
+        },
+        {
+          "title": "把行、列变成可广播的索引数组",
+          "explanation": "np.ix_ 把行索引整理成 (2, 1)，列索引整理成 (1, 2)，让每个行下标都和两个列下标组合，返回一个 2×2 的子表。也可以先取行再取列，写成 table[rows][:, cols]。",
+          "focus": "table[np.ix_(rows, cols)]"
+        }
+      ],
+      "experiment": {
+        "from": "cols = [1, 3]",
+        "to": "cols = [0, 2]",
+        "prompt": "把列改成 0 和 2。预测两个输出有几项，哪些位置的值会出来。"
+      },
+      "quiz": {
+        "question": "若行和列各有 3 个下标，直接 table[rows, cols] 得到多少项？",
+        "choices": [
+          "3 项",
+          "9 项"
+        ],
+        "answer": 0,
+        "explanation": "同形的整数索引是配对选取。若要所有组合，可用 np.ix_。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.indexing.html#integer-array-indexing"
+        }
+      ],
+      "prerequisites": [
+        "fancy-index",
+        "two-axis-index"
+      ]
+    },
+    {
+      "id": "integer-index-shape",
+      "title": "用二维整数下标选取整行",
+      "question": "整数下标本身是一张表时，每个位置会得到什么？",
+      "steps": [
+        {
+          "title": "先确定哪条轴被索引",
+          "explanation": "方括号中只有一个整数下标数组，按它的每个整数选择 table 的第一轴。rows[0, 0] 是 2，所以 result[0, 0] 得到第 2 行 [30, 31]。",
+          "focus": "result = table[rows]"
+        },
+        {
+          "title": "在下标形状后接余下的轴",
+          "explanation": "整数下标自身是 (2, 2)，源数组的第二轴长度为 2，每次取完一整行。因此结果是 (2, 2, 2)。",
+          "focus": "print(rows.shape, result.shape)"
+        }
+      ],
+      "experiment": {
+        "from": "np.array([[2, 0], [1, 2]])",
+        "to": "np.array([2, 0])",
+        "prompt": "把行下标变为一维，先预测两种形状，再运行。"
+      },
+      "quiz": {
+        "question": "用形状 (3, 4) 的单个整数下标索引一个 (5, 6) 表，所有下标都合法，结果是什么形状？",
+        "choices": [
+          "(3, 4, 6)",
+          "(3, 4)"
+        ],
+        "answer": 0,
+        "explanation": "每个整数保留一整行的 6 个值。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.indexing.html#integer-array-indexing"
+        }
+      ],
+      "prerequisites": [
+        "index-pairs",
+        "fancy-index"
+      ]
+    },
+    {
+      "id": "advanced-index-axis-order",
+      "title": "切片隔开两个高级索引时，结果轴怎样排列",
+      "question": "用两组整数表选值，还要保留部分原来的轴。高级索引的轴会放哪里？",
+      "steps": [
+        {
+          "title": "先求两个整数下标的共同形状",
+          "explanation": "rows 的 (2, 1) 与 cols 的 (2,) 从末轴对齐，广播为 (2, 2)。共同形状表示四组配对下标。",
+          "focus": "print(rows.shape, cols.shape)"
+        },
+        {
+          "title": "再看高级索引是否挨在一起",
+          "explanation": "本例 rows 与 cols 之间有冒号，广播产生的 (2, 2) 放在最前面。两个冒号保留原第 0、2 轴，长度是 3、4。若高级索引相邻，共同形状放在它们出现的位置。",
+          "focus": "selected = data[:, rows, :, cols]"
+        }
+      ],
+      "experiment": {
+        "from": "data[:, rows, :, cols]",
+        "to": "data[:, rows, cols, :]",
+        "prompt": "让两个整数下标相邻。预测开头的第 0 轴是否仍在结果开头。"
+      },
+      "quiz": {
+        "question": "两个整数下标中间被一个普通切片隔开，它们产生的共同形状放在哪里？",
+        "choices": [
+          "整个结果的最前面",
+          "总是放在第一个整数下标对应的位置"
+        ],
+        "answer": 0,
+        "explanation": "切片将高级下标隔开时，广播出的轴放在最前。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.indexing.html#combining-advanced-and-basic-indexing"
+        }
+      ],
+      "prerequisites": [
+        "integer-index-shape",
+        "index-pairs"
+      ]
+    },
+    {
+      "id": "view-copy",
+      "title": "修改切片会影响原数组吗",
+      "question": "选出前两项并修改第一项。怎样看出选到的是共享存储还是独立数据？",
+      "steps": [
+        {
+          "title": "先检查内存关系",
+          "explanation": "只用基本切片得到的数组是视图，访问的是原数组的数据。本例的切片非空，np.shares_memory 显示 True。这个规则也适用于二维切片，例如 matrix[:, 1:3]。",
+          "focus": "portion = values[:2]"
+        },
+        {
+          "title": "通过结果写入后再读原数组",
+          "explanation": "portion[0] = 99 会通过视图改到原数组的第一项。只想改选出来的数据时，可显式调用 copy。",
+          "focus": "portion[0] = 99"
+        }
+      ],
+      "experiment": {
+        "prompt": "在切片后添加 .copy()。预测 shares_memory 和最后一行。",
+        "from": "portion = values[:2]",
+        "to": "portion = values[:2].copy()"
+      },
+      "quiz": {
+        "question": "把切片换成 values[[0, 1]] 后再改 portion，原数组会变化吗？",
+        "choices": [
+          "第一项也变成 99",
+          "保留原值"
+        ],
+        "answer": 1,
+        "explanation": "整数列表触发高级索引，返回的是副本。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.copies.html"
+        }
+      ],
+      "prerequisites": [
+        "slicing",
+        "fancy-index"
+      ]
+    },
+    {
+      "id": "flip-view",
+      "title": "沿一条或多条轴反转视图",
+      "question": "同时翻转行与列后，写入左上角会改动原数组哪里？",
+      "steps": [
+        {
+          "title": "指定反转的轴",
+          "explanation": "axis=0 倒排行，axis=1 倒排列，轴元组 (0, 1) 同时做这两件事。省略 axis 会反转所有轴。每条轴的长度保持不变。",
+          "focus": "np.flip(table, axis=(0, 1))"
+        },
+        {
+          "title": "用写入核对视图",
+          "explanation": "np.flip 返回共享存储的视图，类似在每条指定轴上使用 ::-1。这里左上角对应原表的右下角。原表可写，所以通过翻转视图赋值会修改原表。",
+          "focus": "flipped[0, 0] = -1"
+        }
+      ],
+      "experiment": {
+        "from": "axis=(0, 1)",
+        "to": "axis=1",
+        "prompt": "只翻转列，预测视图左上角对应原表的哪一项。"
+      },
+      "quiz": {
+        "question": "二维输入的 np.flip(a, axis=0) 会怎样移动第一行？",
+        "choices": [
+          "把第一行放到末行",
+          "倒转第一行的列顺序",
+          "把第一项移到全表最后"
+        ],
+        "answer": 0,
+        "explanation": "轴 0 的坐标表示行，列内的顺序保持。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.flip.html"
+        }
+      ],
+      "prerequisites": [
+        "view-copy",
+        "slicing"
+      ]
+    },
+    {
+      "id": "rot90-axes",
+      "title": "按两个图像轴旋转矩阵",
+      "question": "只交换旋转轴顺序，右上角会去哪儿？",
+      "steps": [
+        {
+          "title": "指定旋转平面",
+          "explanation": "rot90 的 axes 决定旋转所在的平面。k=1 表示旋转一次九十度。二维输入按 (0, 1) 旋转后，原右上角的 3 到了左上角。",
+          "focus": "np.rot90(image, k=1, axes=(0, 1))"
+        },
+        {
+          "title": "反转方向",
+          "explanation": "交换两个轴的先后会反转旋转方向。两种旋转都交换这两轴的长度，其他轴不参与旋转。",
+          "focus": "print(rotated.shape, rotated.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "axes=(0, 1)",
+        "to": "axes=(1, 0)",
+        "prompt": "交换轴顺序，预测新的左上角。"
+      },
+      "quiz": {
+        "question": "形状 (2, 3, 4) 的数组绕轴 0 与 1 转九十度，形状是什么？",
+        "choices": [
+          "(3, 2, 4)",
+          "(2, 4, 3)",
+          "(4, 3, 2)"
+        ],
+        "answer": 0,
+        "explanation": "轴 2 的长度不变。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.rot90.html"
+        }
+      ],
+      "prerequisites": [
+        "flip-view"
+      ]
+    },
+    {
+      "id": "asarray-reuse",
+      "title": "把输入作为数组使用",
+      "question": "函数可能收到列表或已经建好的数组。已有数组在什么情况下可以直接复用？",
+      "steps": [
+        {
+          "title": "先接受统一的数组接口",
+          "explanation": "asarray 可接收列表或已有数组，返回 ndarray。这里输入已经是符合所需 dtype 的 ndarray。",
+          "focus": "np.asarray(source, dtype=np.int64)"
+        },
+        {
+          "title": "检查是否复用数据",
+          "explanation": "这个连续的 int64 数组可原样使用，因此结果共享内存。请求不同的 dtype 时需要转换并分配存储。NumPy 2.0 的 copy=False 要求能避免复制，否则报错。 np.array([1,2], copy=False)需要从列表建立数组存储，无法满足禁止复制要求，会抛ValueError；np.asarray([1,2])默认允许这次必要的转换。 也可以明确要求布局。对 v=a[::2] 这样的非连续视图，asarray(v, order='C', copy=False) 会因需要重新排列存储而抛 ValueError。省略 copy=False 时允许建立连续副本，值不变。仅接收已有视图而不要求C连续时可零复制。",
+          "focus": "np.shares_memory(source, ready)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 asarray 里的 dtype 改为 np.float64，先预测两行输出。",
+        "from": "np.asarray(source, dtype=np.int64)",
+        "to": "np.asarray(source, dtype=np.float64)"
+      },
+      "quiz": {
+        "question": "如果要求既不能复制又一定把整数转成浮点数，这能同时满足吗？",
+        "choices": [
+          "不能，转换需要新的存储",
+          "可以，用 copy=False 强制数值转换"
+        ],
+        "answer": 0,
+        "explanation": "这里转换改变每个值的二进制表示，不能沿用同一整数数组。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.asarray.html"
+        }
+      ],
+      "prerequisites": [
+        "array-dtype",
+        "view-copy"
+      ]
+    },
+    {
+      "id": "assignment-casting",
+      "title": "元素赋值按已有 dtype 转换",
+      "question": "整数数组的第一项改成1.8后，数组会自动升级为浮点类型吗？",
+      "steps": [
+        {
+          "title": "赋值目标已经有固定元素类型",
+          "explanation": "单项赋值需要转换为目标dtype；有限且在整数可表示范围内的浮点值向零截断，1.8写成1。普通赋值不会升级数组dtype。",
+          "focus": "readings[0] = 1.8"
+        },
+        {
+          "title": "先准备需要的小数表示",
+          "explanation": "需要保留小数时先使用浮点数组。与后面的a+=0.5不同，元素赋值允许本例的截断；ufunc原地运算有自己的输出转换限制。",
+          "focus": "print(readings.dtype.name)"
+        }
+      ],
+      "experiment": {
+        "from": "dtype=np.int32",
+        "to": "dtype=np.float64",
+        "prompt": "只改变创建类型。预测赋值后的首项。"
+      },
+      "quiz": {
+        "question": "给int32数组赋值-1.8，且数值在可表示范围内，保存什么？",
+        "choices": [
+          "-1",
+          "-2"
+        ],
+        "answer": 0,
+        "explanation": "有限浮点值转整数时向零截断。非有限或超范围的值应先检查，不能用本例外推。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.indexing.html"
+        }
+      ],
+      "prerequisites": [
+        "array-dtype",
+        "index-first"
+      ]
+    },
+    {
+      "id": "reshape",
+      "title": "相同的值换一种形状",
+      "question": "手上有六个值。怎样把它们排成两行三列？",
+      "steps": [
+        {
+          "title": "核对元素总数",
+          "explanation": "arange 从 1 取到 6，共六项。两行三列也需要六个位置。",
+          "focus": "np.arange(1, 7)"
+        },
+        {
+          "title": "换布局并读结果",
+          "explanation": "reshape(2, 3) 在这里按现有顺序填入两行。需要自动推断一个轴长度时，可在那个位置写 -1。reshape 是否共享内存取决于布局。 默认按 C 索引顺序读写，最右侧索引变化最快。转置按轴重新选择位置。 最多只能有一个-1用于推断轴长；同时写两个-1会抛ValueError。给定的固定轴长度也必须能与元素总数匹配。 元素数为 0 时也要能唯一推断。对空数组，reshape(-1, 3) 可以把未知维推为 0。reshape(0, -1) 的已知乘积为 0，任何未知维都满足元素数为零，因此会抛出 ValueError。",
+          "focus": "values.reshape(2, 3)"
+        },
+        {
+          "title": "核对本例是否共享数据",
+          "explanation": "本例values连续存放，改变形状可以直接得到视图，grid与values共享内存。一般reshape是否需要复制仍取决于输入布局；不能把本例推广为所有reshape都共享。",
+          "focus": "print(np.shares_memory(values, grid))"
+        }
+      ],
+      "experiment": {
+        "prompt": "把形状改成 (3, -1)，预测每行几项。",
+        "from": "reshape(2, 3)",
+        "to": "reshape(3, -1)"
+      },
+      "quiz": {
+        "question": "六个元素能 reshape 成 (2, 4) 吗？",
+        "choices": [
+          "不能，需要 8 个元素",
+          "能，自动补两个零"
+        ],
+        "answer": 0,
+        "explanation": "改变形状不改变元素总数。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.reshape.html"
+        }
+      ],
+      "prerequisites": [
+        "shape",
+        "arange",
+        "view-copy"
+      ]
+    },
+    {
+      "id": "flatten-ravel",
+      "title": "摊平后是否仍共享内存",
+      "question": "将矩阵摊平成一行来处理。修改展开结果时，怎样判断会不会改到原矩阵？",
+      "steps": [
+        {
+          "title": "先核对目标形状",
+          "explanation": "ravel 返回一维数组，包含六个值。输入是连续的矩阵，因此本例可以共享数据。其他布局可能需要复制。",
+          "focus": "matrix.ravel()"
+        },
+        {
+          "title": "改展开结果并回读原矩阵",
+          "explanation": "flat 首个值对应原矩阵左上角。它们共享数据时，从 flat 写入 99 后，matrix 也读到 99。",
+          "focus": "flat[0] = 99"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 ravel() 改成 flatten()。预测形状、共享关系和原矩阵左上角。",
+        "from": "matrix.ravel()",
+        "to": "matrix.flatten()"
+      },
+      "quiz": {
+        "question": "需要一维独立副本时用哪个方法？",
+        "choices": [
+          "ravel() 总是复制",
+          "flatten()"
+        ],
+        "answer": 1,
+        "explanation": "flatten 返回副本，ravel 在布局允许时可以复用原有数据。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ravel.html"
+        }
+      ],
+      "prerequisites": [
+        "reshape",
+        "view-copy"
+      ]
+    },
+    {
+      "id": "reshape-strided",
+      "title": "非连续切片摊平时是否复制",
+      "question": "每隔一个元素取出一项，得到的一维视图调用 ravel() 或 reshape(-1) 时，是否还和原存储共享？",
+      "steps": [
+        {
+          "title": "先区分逻辑一维和物理连续",
+          "explanation": "[::2] 得到一维视图，但相邻值之间隔着未选中的元素。ravel() 返回连续的一维数组，因而本例要复制。",
+          "focus": "samples.ravel()"
+        },
+        {
+          "title": "reshape 可以保留这一维的间隔",
+          "explanation": "reshape(-1) 在这个例子里保留原有的间隔，因此仍共享数据。修改 samples 后，flattened 首值保留 0，reshaped 首值变为 99。",
+          "focus": "samples.reshape(-1)"
+        }
+      ],
+      "experiment": {
+        "from": "np.arange(12, dtype=np.int32)[::2]",
+        "to": "np.arange(12, dtype=np.int32)[::1]",
+        "prompt": "把步长改成 1 使数据连续。预测 ravel() 是否还要复制，并核对修改后两个首值。"
+      },
+      "quiz": {
+        "question": "仅凭输出形状为一维，能判断数据物理连续吗？",
+        "choices": [
+          "不能。逻辑索引相邻的值可能跨过几个元素",
+          "能。每个一维数组都是连续的"
+        ],
+        "answer": 0,
+        "explanation": "数组的形状记录数量，内存间隔由步长决定。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ravel.html"
+        }
+      ],
+      "prerequisites": [
+        "flatten-ravel",
+        "reshape"
+      ]
+    },
+    {
+      "id": "transpose",
+      "title": "交换行轴和列轴",
+      "question": "把行里的三次读数改成三行显示，怎样检查交换的轴？",
+      "steps": [
+        {
+          "title": "选择要对照的矩阵",
+          "explanation": "原形状是 (2, 3)，第一列由 1、4 组成。",
+          "focus": "[[1, 2, 3], [4, 5, 6]]"
+        },
+        {
+          "title": "让列成为行",
+          "explanation": "二维数组的 .T 交换两个轴。第一列变成第一行，形状成为 (3, 2)。",
+          "focus": "transposed = grid.T"
+        }
+      ],
+      "experiment": {
+        "prompt": "再转置一次，预测形状是否恢复。",
+        "from": "transposed = grid.T",
+        "to": "transposed = grid.T.T"
+      },
+      "quiz": {
+        "question": "只有一个轴的数组 [1, 2, 3] 转置后，是否变成三行一列？",
+        "choices": [
+          "自动变成 (3, 1)",
+          "仍是形状 (3,)"
+        ],
+        "answer": 1,
+        "explanation": "单个轴转置后仍在原处。要插入新轴需要另一种操作。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.transpose.html"
+        }
+      ],
+      "prerequisites": [
+        "two-axis-index",
+        "reshape"
+      ]
+    },
+    {
+      "id": "roll-axis",
+      "title": "沿指定轴环移，或为移出的端点预填缺测",
+      "question": "每台设备的读数依次右移，怎样避免跨设备取值？",
+      "steps": [
+        {
+          "title": "先决定沿整张表还是沿每行循环",
+          "explanation": "roll的axis=-1让每行沿末轴循环移动。省略axis时，函数把数组展平后循环移动再恢复原形状，会把上一行的末项带进下一行。",
+          "focus": "np.roll(data, 1, axis=-1)"
+        },
+        {
+          "title": "需要缺测时只移动可对应的切片",
+          "explanation": "先用缺测值初始化结果，再将每行除末项外的数据写到从第1列开始的区域。第一列仍是-1。",
+          "focus": "delayed[:, 1:] = data[:, :-1]"
+        }
+      ],
+      "experiment": {
+        "from": "np.roll(data, 1, axis=-1)",
+        "to": "np.roll(data, 1)",
+        "prompt": "省略axis，核对第2行第一项来自哪里。"
+      },
+      "quiz": {
+        "question": "哪条写法让每台设备分别环移？",
+        "choices": [
+          "roll(data, 1, axis=-1)",
+          "roll(data, 1)"
+        ],
+        "answer": 0,
+        "explanation": "指定末轴可阻止跨行环移。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.roll.html"
+        }
+      ],
+      "prerequisites": [
+        "transpose",
+        "array-like-initialization",
+        "slicing"
+      ]
+    },
+    {
+      "id": "swapaxes-reshape",
+      "title": "只交换两个轴后再展开",
+      "question": "两批 2×3 的表格分别交换行列。随后把每批展开，值会按哪一个顺序排列？",
+      "steps": [
+        {
+          "title": "让批次轴保持原位",
+          "explanation": "形状 (2, 2, 3) 的轴 0 表示批次。swapaxes(1, 2) 只交换每批的行和列，结果形状为 (2, 3, 2)。",
+          "focus": "changed = data.swapaxes(1, 2)"
+        },
+        {
+          "title": "照交换后的索引顺序读出各值",
+          "explanation": "默认 reshape 按当前数组的 C 索引顺序排列值，最右轴变化最快。第一批转置成三行 [0, 3]、[1, 4]、[2, 5]，展开后保留按行读取的顺序。",
+          "focus": "flattened = changed.reshape(2, 6)"
+        }
+      ],
+      "experiment": {
+        "from": "data.swapaxes(1, 2)",
+        "to": "data.swapaxes(0, 1)",
+        "prompt": "改为交换轴 0 与轴 1。两轴同长，预测形状和展开后的第一批分别会怎样。"
+      },
+      "quiz": {
+        "question": "怎样只交换一个 (4, 2, 3) 数组的行和列，保留 4 个批次？",
+        "choices": [
+          "swapaxes(1, 2)，得到 (4, 3, 2)",
+          "直接用 .T，得到 (4, 3, 2)"
+        ],
+        "answer": 0,
+        "explanation": "对三维数组，.T 默认反转所有轴。swapaxes 只交换指定的两个轴。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.swapaxes.html"
+        }
+      ],
+      "prerequisites": [
+        "reshape",
+        "transpose"
+      ]
+    },
+    {
+      "id": "moveaxis",
+      "title": "移动一条轴时保持其他轴的相对顺序",
+      "question": "视频的通道放在末尾，怎样移到帧轴后面？",
+      "steps": [
+        {
+          "title": "指定源轴和目标位置",
+          "explanation": "moveaxis(video, -1, 1) 将末尾的通道轴移到位置 1。原来的高度与宽度继续按原顺序排列，结果形状为 (帧, 通道, 高, 宽)。 可一次移动多条轴。例如 moveaxis(a, (0, 3), (2, 0)) 将输入的轴 0、3 放到输出的轴 2、0。原来其余两轴按原顺序填入空位。连续调用时，第二次的 source 用中间结果的轴编号。",
+          "focus": "np.moveaxis(video, -1, 1)"
+        },
+        {
+          "title": "用确定的坐标核对含义",
+          "explanation": "moved[1, 0] 和 video[1, :, :, 0] 都取第二帧的第一个通道。swapaxes 只交换指定两轴，剩余轴的位置不变，所以本例结果是 (帧, 通道, 宽, 高)。",
+          "focus": "moved[1, 0]"
+        }
+      ],
+      "experiment": {
+        "from": "np.moveaxis(video, -1, 1)",
+        "to": "np.moveaxis(video, -1, 0)",
+        "prompt": "把通道移到最前，预测新形状以及原坐标比较结果。"
+      },
+      "quiz": {
+        "question": "moveaxis(a,-1,0) 会如何处理剩余轴？",
+        "choices": [
+          "保持它们的相对顺序",
+          "按轴长度排序"
+        ],
+        "answer": 0,
+        "explanation": "它只把指定轴取出并插入目标位置。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.moveaxis.html"
+        }
+      ],
+      "prerequisites": [
+        "swapaxes-reshape",
+        "two-axis-index"
+      ]
+    },
+    {
+      "id": "axis-insert",
+      "title": "插入一个长度为 1 的轴",
+      "question": "同样三个数，怎样把一维数组明确变成三行一列？",
+      "steps": [
+        {
+          "title": "保留原轴再加一个轴",
+          "explanation": "冒号保留原来的三个值，np.newaxis 在后面插入一个长度为 1 的新轴，形成 (3, 1)。 np.newaxis 就是 None，因此 values[:, None] 是同一种写法。 一次插多个轴可用 np.expand_dims(values, axis=(0, 2))。轴号指向最终结果的位置，原有轴保持相对顺序。一维输入 (3,) 得到 (1, 3, 1)。",
+          "focus": "values[:, np.newaxis]"
+        },
+        {
+          "title": "从形状辨认行与列",
+          "explanation": "三行各有一个值。二维数组里的第一个轴数行，第二个轴数列。",
+          "focus": "print(values.shape, column.shape)"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 np.newaxis 移到冒号左边。先预测得到几行、几列。",
+        "from": "values[:, np.newaxis]",
+        "to": "values[np.newaxis, :]"
+      },
+      "quiz": {
+        "question": "(3,) 新增的轴长度是多少？",
+        "choices": [
+          "1",
+          "3"
+        ],
+        "answer": 0,
+        "explanation": "新增轴只改变形状，元素总数不变。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.indexing.html#dimensional-indexing-tools"
+        }
+      ],
+      "prerequisites": [
+        "two-axis-index",
+        "transpose"
+      ]
+    },
+    {
+      "id": "squeeze-axis",
+      "title": "去掉长度为 1 的轴",
+      "question": "读入后形状是 (2, 1, 3)。中间的单列轴是辅助维度，怎样只去掉这一条轴？",
+      "steps": [
+        {
+          "title": "先找到长度为 1 的轴",
+          "explanation": "values 的中间轴长度为 1，轴索引为 1。",
+          "focus": "values = np.arange(6).reshape(2, 1, 3)"
+        },
+        {
+          "title": "显式选择要移除的轴",
+          "explanation": "squeeze(axis=1) 删除这条轴并保留其他轴。若指定轴长不是 1，会抛 ValueError。省略 axis 时会移除所有长度为 1 的轴。 axis 也可接收轴元组，例如 squeeze(a, axis=(0, -1)) 同时删除首轴和末轴。两轴都须为 1，任一指定轴长度不为 1 时抛出 ValueError。其它长度为 1 的轴仍保留。",
+          "focus": "np.squeeze(values, axis=1)"
+        }
+      ],
+      "experiment": {
+        "from": "axis=1",
+        "to": "axis=0",
+        "prompt": "把目标轴改成 0。先检查对应长度，再预测是否能去掉。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "把 (1, 4, 1) 显式 squeeze(axis=2) 会得到什么？",
+        "choices": [
+          "(1, 4)",
+          "(4,)"
+        ],
+        "answer": 0,
+        "explanation": "有 axis 参数时只删除指定的长度为 1 的轴。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.squeeze.html"
+        }
+      ],
+      "prerequisites": [
+        "axis-insert",
+        "reshape"
+      ]
+    },
+    {
+      "id": "concatenate",
+      "title": "沿已有轴连接数据",
+      "question": "各有一行读数，怎样拼成两行三列？",
+      "steps": [
+        {
+          "title": "核对两个输入形状",
+          "explanation": "两份输入都是 (1, 3)。选择一个连接的轴，其他轴的长度必须一致。",
+          "focus": "morning = np.array([[1, 2, 3]])"
+        },
+        {
+          "title": "沿行轴增加行数",
+          "explanation": "axis=0 沿第一个轴拼接行。两行各保留三列。",
+          "focus": "np.concatenate((morning, evening), axis=0)"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 axis=0 改成 axis=1，预测结果是几行几列。",
+        "from": "axis=0",
+        "to": "axis=1"
+      },
+      "quiz": {
+        "question": "两个 (1, 3) 沿列轴连接后，维数是多少？",
+        "choices": [
+          "变成 3",
+          "仍然是 2"
+        ],
+        "answer": 1,
+        "explanation": "连接只增加一个已有轴的长度。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.concatenate.html"
+        }
+      ],
+      "prerequisites": [
+        "shape",
+        "two-axis-index"
+      ]
+    },
+    {
+      "id": "append-axis",
+      "title": "追加数据时保留表格维数",
+      "question": "给二维表追加一行，直接传一维新行会怎样？",
+      "steps": [
+        {
+          "title": "补成二维的单行",
+          "explanation": "显式指定 axis 时，append 要求输入维数相同，且其它轴长度匹配。row[None, :] 把形状变为 (1, 3)，可沿行轴拼接。",
+          "focus": "row[None, :]"
+        },
+        {
+          "title": "辨认默认的一维输出",
+          "explanation": "默认 axis=None 会先按 C 索引顺序展开两个输入，再将后一个接到前一个末尾。append 返回新数组。",
+          "focus": "np.append(table, row[None, :], axis=0)"
+        }
+      ],
+      "experiment": {
+        "from": "np.append(table, row[None, :], axis=0)",
+        "to": "np.append(table, row)",
+        "prompt": "省略轴并直接传一维行，观察结果形状。"
+      },
+      "quiz": {
+        "question": "显式 axis=0 时，二维表和裸的一维输入可以直接拼接吗？",
+        "choices": [
+          "会报维数错误",
+          "会自动补轴",
+          "会先展平两者"
+        ],
+        "answer": 0,
+        "explanation": "指定轴后，维数需要匹配。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.append.html"
+        }
+      ],
+      "prerequisites": [
+        "concatenate",
+        "axis-insert"
+      ]
+    },
+    {
+      "id": "insert-position-shape",
+      "title": "插入位置的标量和列表为何结果不同",
+      "question": "向两行分别补一项，为什么把 1 写成 [1] 得到两列？",
+      "steps": [
+        {
+          "title": "用一个标量标明列间位置",
+          "explanation": "此例指定 axis=1，标量位置 1 让一维 values 参数中的两项分别落在两行。新列插在原列下标 1 之前。",
+          "focus": "np.insert(values, position, [90, 80], axis=1)"
+        },
+        {
+          "title": "对比长度一的下标序列",
+          "explanation": "把位置改为 [1] 后，这组一维值成为两列，广播至所有行。要沿此路径只插一列，可显式传 [[90], [80]]。",
+          "focus": "position = 1"
+        }
+      ],
+      "experiment": {
+        "from": "position = 1",
+        "to": "position = [1]",
+        "prompt": "只改变下标类型，核对插入了几列。"
+      },
+      "quiz": {
+        "question": "使用 [1] 作为下标且只插一列，两行分别填 90、80，应传什么值？",
+        "choices": [
+          "[[90],[80]]",
+          "[90,80]",
+          "[[90,80]]"
+        ],
+        "answer": 0,
+        "explanation": "显式二维形状保留一列。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.insert.html"
+        }
+      ],
+      "prerequisites": [
+        "append-axis"
+      ]
+    },
+    {
+      "id": "columns-stack",
+      "title": "给二维表追加一维标签列",
+      "question": "把一维标签直接横拼到二维表时，NumPy 会自动补一条列轴吗？",
+      "steps": [
+        {
+          "title": "先把一维输入变成一列",
+          "explanation": "column_stack 把一维数组从 (3,) 转成 (3, 1)，二维输入保持原形状。随后沿列轴连接，结果是 (3, 3)。",
+          "focus": "np.column_stack((table, label))"
+        },
+        {
+          "title": "观察横向拼接时的维数条件",
+          "explanation": "将函数替换成 hstack 时，这组输入会报 ValueError。对二维和一维的混合输入，hstack 不负责把一维输入补成列。",
+          "focus": "print(result.shape, result.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "np.column_stack",
+        "to": "np.hstack",
+        "prompt": "保留两份输入，只改用 hstack。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "两个长度同为 3 的一维数组，想得到两列而非一条长数组，可用哪项？",
+        "choices": [
+          "column_stack",
+          "hstack",
+          "concatenate"
+        ],
+        "answer": 0,
+        "explanation": "column_stack 先把一维输入分别补成列。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.column_stack.html"
+        }
+      ],
+      "prerequisites": [
+        "concatenate",
+        "axis-insert"
+      ]
+    },
+    {
+      "id": "block-layout",
+      "title": "按嵌套列表拼接矩阵块",
+      "question": "怎样把一列、一行和一个角值同时接到表格上？",
+      "steps": [
+        {
+          "title": "认出每层列表对应的拼接方向",
+          "explanation": "两层列表内层沿末轴横拼，外层再沿倒数第二轴竖拼。第一层组装两行三列，第二层组装一行三列，最后得到三行三列。",
+          "focus": "np.block([[core, right], [bottom, 90]])"
+        },
+        {
+          "title": "对较低维输入补前导轴",
+          "explanation": "一维 bottom 补成 (1, 2)，标量 90 补成 (1, 1)。实验里的 right.ravel() 会被补成 (1, 2)，无法和两行的 core 横拼。",
+          "focus": "bottom = np.array([30, 40])"
+        }
+      ],
+      "experiment": {
+        "from": "[core, right]",
+        "to": "[core, right.ravel()]",
+        "prompt": "把右列改成一维数据，判断 block 会当作行还是列。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "在两层 np.block 列表中，一维 [7, 8] 当作什么形状？",
+        "choices": [
+          "(1, 2)",
+          "(2, 1)",
+          "(2,)"
+        ],
+        "answer": 0,
+        "explanation": "长度为 1 的轴补在前面。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.block.html"
+        }
+      ],
+      "prerequisites": [
+        "columns-stack",
+        "array-ndmin",
+        "flatten-ravel"
+      ]
+    },
+    {
+      "id": "stack",
+      "title": "用新轴保存批次",
+      "question": "上午和下午各有三个读数。怎样用一个新轴区分两批？",
+      "steps": [
+        {
+          "title": "核对相同形状",
+          "explanation": "两份输入都是 (3,)，每份含三个读数。stack 要求输入形状一致。",
+          "focus": "evening = np.array([4, 5, 6])"
+        },
+        {
+          "title": "让新轴区分输入",
+          "explanation": "axis=0 把新轴放在最前面。两次测量分别成为两行，得到 (2, 3)。 axis=-1 把新轴放在结果的末尾。例如两份 (2, 3) 的数组以 axis=-1 堆叠，结果是 (2, 3, 2)，可以用 result[..., 1] 访问第二份。",
+          "focus": "np.stack((morning, evening), axis=0)"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 axis=0 改成 axis=1，预测哪个轴区分上午与下午。",
+        "from": "axis=0",
+        "to": "axis=1"
+      },
+      "quiz": {
+        "question": "如果换成 concatenate ，对同样两个一维数组会得到什么形状？",
+        "choices": [
+          "(6,)",
+          "(2, 3)"
+        ],
+        "answer": 0,
+        "explanation": "concatenate 沿已有轴扩长。stack 插入新轴。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.stack.html"
+        }
+      ],
+      "prerequisites": [
+        "concatenate",
+        "axis-insert"
+      ]
+    },
+    {
+      "id": "unstack-axis",
+      "title": "逐项取出一条轴并去掉该轴",
+      "question": "要把三个通道单独交给下游，怎样让每份只保留批次和时间？",
+      "steps": [
+        {
+          "title": "用轴长确定子数组数",
+          "explanation": "unstack 返回元组。指定轴有几项就返回几个子数组；每份去掉该轴，其他轴保持顺序。这里有三份 (2, 2)。",
+          "focus": "np.unstack(data, axis=axis)"
+        },
+        {
+          "title": "在原位置恢复轴",
+          "explanation": "stack 沿同一位置插回新轴，按原顺序拼回数据。",
+          "focus": "np.stack(parts, axis=axis)"
+        }
+      ],
+      "experiment": {
+        "from": "axis = 1",
+        "to": "axis = 0",
+        "prompt": "改成逐批拆开，预测元组长度和首份形状。"
+      },
+      "quiz": {
+        "question": "(2, 4, 3) 沿轴 2 unstack 会得到什么？",
+        "choices": [
+          "三份 (2, 4)",
+          "两份 (4, 3)",
+          "四份 (2, 3)"
+        ],
+        "answer": 0,
+        "explanation": "由轴 2 的长度 3 决定份数，该轴在每份中消失。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.unstack.html"
+        }
+      ],
+      "prerequisites": [
+        "stack"
+      ]
+    },
+    {
+      "id": "repeat-counts",
+      "title": "按次数展开记录和对应下标",
+      "question": "展开前后形状相同，为什么不能继续按相同行号查？",
+      "steps": [
+        {
+          "title": "把axis指定的切片作为重复单位",
+          "explanation": "repeat(axis=0)以行为单位。前一行生成两份、中间行零份、最后行一份。原行1没有出现在结果里，即使总行数仍为3。",
+          "focus": "np.repeat(records, counts, axis=0)"
+        },
+        {
+          "title": "把同样的次数应用到关联序列",
+          "explanation": "同一组次数也能用于原行号或组布尔标记。这里得到[0,0,2]。若明细按组连续存放，重复组标记后就得到与明细同长的掩码。",
+          "focus": "np.repeat(np.arange(records.shape[0]), counts)"
+        }
+      ],
+      "experiment": {
+        "from": "[2, 0, 1]",
+        "to": "[1, 2, 0]",
+        "prompt": "换一组总数相同的次数，预测映射与实际行值。"
+      },
+      "quiz": {
+        "question": "某行的重复次数是0，结果会给它留一个空位置吗？",
+        "choices": [
+          "不会，这一行不出现",
+          "会，保留默认值占位"
+        ],
+        "answer": 0,
+        "explanation": "0份不产生记录。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.repeat.html"
+        }
+      ],
+      "prerequisites": [
+        "stack",
+        "arange",
+        "fancy-index"
+      ]
+    },
+    {
+      "id": "split-batches",
+      "title": "沿已有轴拆分成多个数组",
+      "question": "五行测量要分成两个批次。为什么等分会报错，怎样让批次长度相差不超过一行？",
+      "steps": [
+        {
+          "title": "选择切分的轴",
+          "explanation": "axis=0 沿行轴分批。ndarray 上的 array_split 返回一个列表，每项都是该批的数组。",
+          "focus": "np.array_split(readings, 2, axis=0)"
+        },
+        {
+          "title": "比较允许不等长与要求等分",
+          "explanation": "array_split 把五行拆成三行和两行，较大的分块在前。用整数给 split 指定份数时，该轴长度必须整除份数。 若原输入是 ndarray，array_split 的非空片段是视图。沿原顺序把五项拆为三份时，长度为 2、2、1，写入中间分块的第一项会改变原数组第 2 项。空片段没有可写元素。",
+          "focus": "print(batch.shape, batch.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "np.array_split(readings, 2, axis=0)",
+        "to": "np.split(readings, 2, axis=0)",
+        "prompt": "沿用五行和两份，把 array_split 改为 split。预测是否可均分。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "七行调用 array_split(a, 3, axis=0) 会怎样分？",
+        "choices": [
+          "3、2、2",
+          "2、2、3"
+        ],
+        "answer": 0,
+        "explanation": "多出来的行优先分到前面的块。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.array_split.html"
+        }
+      ],
+      "prerequisites": [
+        "reshape",
+        "concatenate"
+      ]
+    },
+    {
+      "id": "pad-constant",
+      "title": "给数组边缘补上固定值",
+      "question": "给两行两列的读数表上方补一行、右侧补两列，怎样指定每个方向的宽度？",
+      "steps": [
+        {
+          "title": "每条轴分别给出前后宽度",
+          "explanation": "((1, 0), (0, 2)) 中的第一对控制行轴：前面补 1 行，后面补 0 行；第二对控制列轴：左侧补 0 列，右侧补 2 列。",
+          "focus": "((1, 0), (0, 2))"
+        },
+        {
+          "title": "只给新增位置填值",
+          "explanation": "constant 模式用 constant_values 填充新位置。本例原值仍然保留，结果为 3 行 4 列。",
+          "focus": "constant_values=-1"
+        },
+        {
+          "title": "核对原值移到了哪里",
+          "explanation": "顶部增加一行后，原左上角的 1 位于新数组的 (1, 0)。pad 返回新数组，原 table 的形状和数值保持原样。",
+          "focus": "print(border[1, 0])"
+        }
+      ],
+      "experiment": {
+        "from": "constant_values=-1",
+        "to": "constant_values=0",
+        "prompt": "将填充值改为 0，预测哪些位置变化，原来的 1 是否改变。"
+      },
+      "quiz": {
+        "question": "若改成宽度 ((0, 2), (1, 0))，原左上角在新数组的哪个位置？",
+        "choices": [
+          "(0, 1)",
+          "(2, 0)"
+        ],
+        "answer": 0,
+        "explanation": "下方补行不会移动原行；左侧补一列使原列位置加一。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.pad.html"
+        }
+      ],
+      "prerequisites": [
+        "two-axis-index",
+        "shape"
+      ]
+    },
+    {
+      "id": "pad-edge",
+      "title": "用边缘值补齐图块",
+      "question": "顶部和右侧要扩出一层像素，怎样让新增像素沿用附近的边缘值？",
+      "steps": [
+        {
+          "title": "沿每条轴说明前后宽度",
+          "explanation": "行轴前端补1行，列轴后端补1列。宽度规则与constant模式相同，结果是(3,4)。",
+          "focus": "((1, 0), (0, 1))"
+        },
+        {
+          "title": "edge 复用边缘元素",
+          "explanation": "顶部复制第一行，右侧复制最后一列，右上角沿用原右上角的3。模式决定补什么值，不移动或改写原tile的数据。",
+          "focus": "mode=\"edge\""
+        }
+      ],
+      "experiment": {
+        "from": "mode=\"edge\"",
+        "to": "mode=\"constant\", constant_values=0",
+        "prompt": "只改变填充策略。先预测哪些新增位置成为0。"
+      },
+      "quiz": {
+        "question": "在左侧补2列时，edge会复制哪一列？",
+        "choices": [
+          "原来的第一列",
+          "原来的最后一列"
+        ],
+        "answer": 0,
+        "explanation": "在每条轴的前端使用该轴前端的边缘值。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.pad.html"
+        }
+      ],
+      "prerequisites": [
+        "pad-constant"
+      ]
+    },
+    {
+      "id": "pad-mirror",
+      "title": "镜像补边时选择是否重复边界",
+      "question": "图像左上角加一圈像素，角落的值如何确定？",
+      "steps": [
+        {
+          "title": "读每条轴的前后宽度",
+          "explanation": "第一对宽度为行轴前 1、后 0，第二对为列轴前 2、后 1。结果为 (3, 6)，原图的左上像素现在位于 (1, 2)。",
+          "focus": "((1, 0), (2, 1))"
+        },
+        {
+          "title": "检查镜像是否包含边界",
+          "explanation": "reflect 从边界内侧的相邻元素开始镜像，所以上方新增的一行取自原第二行。symmetric 从边界像素本身开始，所以上方新增的一行取自原第一行。角落还要按列轴的同一模式补出。",
+          "focus": "mode=\"reflect\""
+        }
+      ],
+      "experiment": {
+        "from": "mode=\"reflect\"",
+        "to": "mode=\"symmetric\"",
+        "prompt": "让镜像包含边界，预测最上面一行。"
+      },
+      "quiz": {
+        "question": "对 [1, 2, 3] 左侧补一项，哪种模式会补出 1？",
+        "choices": [
+          "symmetric",
+          "reflect"
+        ],
+        "answer": 0,
+        "explanation": "symmetric 镜像时包含边界的 1。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.pad.html"
+        }
+      ],
+      "prerequisites": [
+        "pad-edge"
+      ]
+    },
+    {
+      "id": "resize-fill",
+      "title": "区分改形状、扩容和显式补值",
+      "question": "三个读数放进四格报表，缺的一格应该填什么？",
+      "steps": [
+        {
+          "title": "辨认resize使用的填充值",
+          "explanation": "np.resize返回新数组，扩大时循环重复旧数据。ndarray.resize尝试在原对象上重分配，扩出的元素填0。这里独立副本没有别名才关闭refcheck。默认引用检查可能拒绝扩容，本机 NumPy 2.4.6 / Python 3.14.6 与 NumPy 2.5.5 / Python 3.15.2 对该独立副本均观察到 ValueError；旧NumPy 2.0.2/Python 3.9.6上通过。已有别名或不清楚存储关系时，不应关闭检查。",
+          "focus": "owned.resize((2, 2), refcheck=False)"
+        },
+        {
+          "title": "先确定业务填充值再改形状",
+          "explanation": "reshape要求元素总数不变，三项不能直接变成四项。先pad补-1，再reshape能同时保留前三项和缺测标记。",
+          "focus": "np.pad(readings, (0, 1), constant_values=-1).reshape(2, 2)"
+        }
+      ],
+      "experiment": {
+        "from": "constant_values=-1",
+        "to": "constant_values=99",
+        "prompt": "改变明确指定的缺测标记，只观察报表路径。"
+      },
+      "quiz": {
+        "question": "希望新增位置固定填-1，选择哪种路径？",
+        "choices": [
+          "pad后reshape",
+          "直接np.resize"
+        ],
+        "answer": 0,
+        "explanation": "resize的扩容填值不按业务标记。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.resize.html"
+        }
+      ],
+      "prerequisites": [
+        "pad-mirror",
+        "reshape"
+      ]
+    }
+  ]
+}

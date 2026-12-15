@@ -1,0 +1,32 @@
+{
+  "title": "字段数不符时的 CSV 记录",
+  "intro": "FieldsPerRecord 为 0 时，第一条记录确定后续字段数。",
+  "prerequisites": [
+    "csv",
+    "error-wrap"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tr.FieldsPerRecord = 0",
+      "text": "正数是每条记录所需字段数，负数跳过该检查。Read 遇到字段数错误会同时返回已读字段和 ErrFieldCount 的包装错误，因此要检查错误后再按预期列数取值。 默认 Read 返回可独立保存的记录。若设置 ReuseRecord = true，多次 Read 可能复用记录切片的底层数组。需要跨下一次读取使用时，先用 slices.Clone 复制这条记录。"
+    }
+  ],
+  "experiment": {
+    "before": "\tr.FieldsPerRecord = 0\n",
+    "after": "\tr.FieldsPerRecord = -1\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[a b] false\n[c] false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "Read 返回可用的字段切片时，err 一定是 nil 吗？",
+    "correct": 1,
+    "options": [
+      "一定，有记录就说明检查通过",
+      "不一定，字段数错误仍给出这条记录"
+    ],
+    "explanation": "FieldsPerRecord 为 0 时，第一条记录确定后续字段数。正数是每条记录所需字段数，负数跳过该检查。Read 遇到字段数错误会同时返回已读字段和 ErrFieldCount 的包装错误，因此要检查错误后再按预期列数取值。"
+  },
+  "reference": "https://pkg.go.dev/encoding/csv#Reader"
+}

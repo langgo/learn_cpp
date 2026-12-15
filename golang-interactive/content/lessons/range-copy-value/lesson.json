@@ -1,0 +1,32 @@
+{
+  "title": "range 的元素值副本",
+  "intro": "range 返回元素值。",
+  "prerequisites": [
+    "arrays",
+    "loops"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t\tv++",
+      "text": "给 int 的迭代变量赋值不会改切片。要改原元素可按索引写入。"
+    }
+  ],
+  "experiment": {
+    "before": "\t\tv++\n",
+    "after": "\t\ts[i]++\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[2 3]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "for _,v := range s 里执行 v++ 会写回 s 吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "range 返回元素值。给 int 的迭代变量赋值不会改切片。要改原元素可按索引写入。"
+  },
+  "reference": "https://go.dev/ref/spec#Slice_types"
+}

@@ -1,0 +1,33 @@
+{
+  "title": "泛型类型别名",
+  "intro": "Go 1.24 起，类型别名可带类型参数。",
+  "prerequisites": [
+    "functions",
+    "slices",
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvar s List[int]",
+      "text": "List[int] 与 []int 有相同类型身份。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvar s List[int]\n",
+    "after": "\tvar s List[string]\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[]string\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "List[int] 会创建一个独立的命名切片类型吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "Go 1.24 起，类型别名可带类型参数。List[int] 与 []int 有相同类型身份。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_parameter_declarations"
+}

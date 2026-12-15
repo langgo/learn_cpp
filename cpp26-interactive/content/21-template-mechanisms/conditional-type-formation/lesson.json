@@ -1,0 +1,75 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "conditional-type-formation",
+  "title": "条件选类型：为什么未选中的类型实参也必须合法？",
+  "intro": "有 value_type 就取它，普通类型则保留原类型。先用偏特化跑通两条路径，再比较直接交给 conditional_t 的限制。",
+  "steps": [
+    {
+      "title": "主模板提供原类型",
+      "body": "Item<T> 读取 ItemType<T>::type。主模板的第二参数默认是 void，默认路径给 type 起名为 T。Item<int> 因而是 int，second 保存 2。\n\ndisjunction<A,B,...> 按顺序取首个 bool(T::value) 为真的类型作为基类。全部为假时使用最后一项，空包使用 false_type。所继承的 value 可以仍是整数，例如第一项可用编号是 2 时得到 2。disjunction_v<A,B,...> 的结果类型是 bool，只能表示这个值是否为真。若后续需要原编号，应读取 ::value。",
+      "focus": [
+        "struct ItemType {",
+        "using type = T;",
+        "Item<int> second"
+      ]
+    },
+    {
+      "title": "合法的成员类型使偏特化匹配",
+      "body": "std::void_t<A> 在 A 是合法类型时得到 void。vector<int>::value_type 合法，所以偏特化匹配，Item<std::vector<int>> 得到成员类型 int。int 没有这个成员类型；替换失败时该偏特化不匹配，主模板仍可用。",
+      "focus": [
+        "struct ItemType<T, std::void_t",
+        "using type = typename T::value_type;",
+        "Item<std::vector<int>> first"
+      ]
+    },
+    {
+      "title": "先形成候选类型，才能使用 conditional_t",
+      "body": "std::conditional_t<条件, A, B> 在 A 和 B 都能作为类型实参之后才选择其一。仅把 Item 的定义改成 std::conditional_t<requires { typename T::value_type; }, typename T::value_type, T>，即使 int 的 requires 给出 false，另一个位置的 typename T::value_type 仍必须能形成。该对照需要 C++20 的 requires，在网页默认模式下只检查编译。",
+      "focus": [
+        "using Item =",
+        "Item<int> second"
+      ]
+    }
+  ],
+  "trap": "requires 表达式只检查自身的要求。它的 bool 不能短路普通模板实参形成。偏特化中的替换失败只影响该匹配路径，不能推广成任意模板内部错误都可忽略。",
+  "experiment": "只把 Item 的别名定义右侧改为 std::conditional_t<requires { typename T::value_type; }, typename T::value_type, T>。先预测 vector<int> 和 int 两次使用，再点语法检查。vector 有合法成员类型，整例在 Item<int> 处报错。",
+  "experimentGuide": {
+    "focus": "using Item =",
+    "prediction": "int 没有 value_type。选原类型的条件虽然为 false，模板实参何时仍需形成？",
+    "observation": "当前代码的 Item<int> 能走主模板。直接 conditional_t 版本在形成 typename int::value_type 时失败。"
+  },
+  "quiz": {
+    "question": "某类只声明了 size()，没有 value_type。原例的 Item<该类> 是什么？",
+    "options": [
+      "类本身，主模板仍可用",
+      "void，void_t 变成返回结果",
+      "编译错误，按顺序一定先选择偏特化"
+    ],
+    "correct": 0,
+    "explanation": "void_t 只用于偏特化匹配。有无 size() 与本次类型要求无关。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · conditional 与 void_t",
+      "url": "https://eel.is/c++draft/meta.trans.other"
+    },
+    {
+      "label": "C++ 工作草案 · 偏特化匹配",
+      "url": "https://eel.is/c++draft/temp.spec.partial.match"
+    },
+    {
+      "label": "C++ 工作草案 [meta.logical]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.logical"
+    },
+    {
+      "label": "C++ 工作草案 [meta.type.synop]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.type.synop"
+    }
+  ],
+  "standard": 17,
+  "level": "reference",
+  "prerequisites": [
+    "template-08",
+    "template-09"
+  ]
+}

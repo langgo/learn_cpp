@@ -1,0 +1,31 @@
+{
+  "title": "有符号整数溢出",
+  "intro": "有符号整数加法可能溢出。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn := int8(127)",
+      "text": "int8 的 127 加一在 Go 中产生 -128。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn := int8(127)\n",
+    "after": "\tn := int8(126)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "127\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "算术溢出本身会触发 panic 吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "有符号整数加法可能溢出。int8 的 127 加一在 Go 中产生 -128。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

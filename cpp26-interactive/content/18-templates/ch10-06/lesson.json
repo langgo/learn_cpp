@@ -1,0 +1,98 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch10-06",
+  "title": "泛型 lambda：让参数类型自动推导",
+  "intro": "闭包保存了一个偏移量后，能否同时接受整数和小数？外层 offset 后来变成 10，为什么输出仍使用捕获时的 3？把捕获时机与参数推导分开观察。",
+  "steps": [
+    {
+      "title": "创建闭包时捕获偏移量",
+      "body": "[offset] 按值捕获当时的 3。后面给外层 offset 赋值为 10，闭包内保存的值仍为 3。\n\n捕获表写 [] 时，仍可在不构成 ODR 使用的语境中引用外层局部名。对本地 int payload[4]，sizeof(payload) 的操作数不求值，所以空捕获可以使用它。std::size(payload) 是实际函数调用，会用数组绑定形参。若在 lambda 中改用它，应写 [&payload]，并保证在 payload 的寿命内调用。",
+      "focus": [
+        "[offset](auto value)",
+        "offset = 10"
+      ]
+    },
+    {
+      "title": "auto 参数按实参类型推导",
+      "body": "第一次调用的 value 是 int，第二次是 double。返回表达式都使用同一个闭包内的偏移量。\n\n显式模板参数的泛型 lambda 仍是闭包对象。要指定只有返回类型才能使用的模板参数，用 closure.operator()<double>(7)，模板实参加在它的调用运算符模板名后。写 closure<double>(7) 不能把对象当模板名；const double result = closure(7) 也不会从接收类型反推 T。",
+      "focus": [
+        "return value + offset"
+      ]
+    },
+    {
+      "title": "观察同一闭包的两个结果",
+      "body": "add_offset(3) 得到 6，add_offset(2.5) 得到 5.5。同一个闭包可以用不同的参数类型调用。\n\n每个 lambda 表达式都有独立的闭包类型。两个无捕获、非泛型 lambda 即使参数和返回类型相同，也不能直接用 std::array{a, b} 推导同一种元素。可以写 std::array{+a, +b}，一元 + 使两个闭包转为同签名函数指针。带捕获时没有这一转换。\n\nC++20 可以用符合结构类型要求的闭包值作为常量模板实参。lambda 不写捕获时，它的闭包类型才是结构类型。若写了 [factor]，即便 factor 是 constexpr，也不能用作这一类实参。仍可将闭包作为普通按值参数传给函数模板，保留捕获的运行时状态。\n\n泛型 lambda 递归时，一个调用算子的特化必须先有可用返回类型。若首次需要推导类型的 return 表达式本身递归调用该特化，类型还未知，会编译失败。可显式加 -> int，或先写能确定返回类型的有效停止分支。\n\n函数指针转换检查的是捕获列表的语法。非泛型 lambda 写 [] 且没有显式对象形参时，可按兼容签名转换。即使函数体内没有捕获任何对象，[=] 仍写了捕获默认项，不能进行这种转换。重构去掉外部变量访问后，也要把 [=] 改成 [] 才能交给普通函数指针回调。\n\nC++14 的无捕获泛型 lambda 也可交给函数指针。目标参数类型为 int 时，从相应调用算子特化得到函数签名。[](auto n) { return n == 0; } 可以初始化 bool (*)(int)，不能初始化 int (*)(int)。若确实需要返回整数，在 lambda 返回表达式处明确转换。",
+      "focus": [
+        "add_offset(3)",
+        "add_offset(2.5)"
+      ]
+    }
+  ],
+  "trap": "泛型 lambda 的 auto 参数不会自动保留传入对象的引用。需要借用时明确写 auto& 或 const auto&。",
+  "experiment": "只把创建闭包前的 offset 初值 3 改成 4，保留后面的赋值 10。两个结果应从 6 5.5 变为 7 6.5，说明捕获的是创建时的值。",
+  "quiz": {
+    "question": "原例创建闭包后把外层 offset 改为 10，add_offset(2.5) 得到什么？",
+    "options": [
+      "5.5，使用捕获的 3",
+      "12.5，重新读取外层 offset",
+      "编译失败，因为第一次调用用了 int"
+    ],
+    "correct": 0,
+    "explanation": "按值捕获使用闭包创建时的值。第二次调用独立推导 auto 参数为 double。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 泛型 lambda：让参数类型自动推导",
+      "url": "https://en.cppreference.com/w/cpp/language/lambda.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.prim.lambda.closure]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.lambda.closure"
+    },
+    {
+      "label": "C++ 工作草案 [expr.prim.lambda.closure]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.lambda.closure"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.spec.auto]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.spec.auto"
+    },
+    {
+      "label": "C++ 工作草案 [temp.arg.explicit]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.arg.explicit"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
+    },
+    {
+      "label": "C++ 工作草案 [expr.prim.lambda.capture]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.lambda.capture"
+    },
+    {
+      "label": "C++ 工作草案 [expr.sizeof]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.sizeof"
+    },
+    {
+      "label": "C++ 工作草案 [iterator.range]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/iterator.range"
+    },
+    {
+      "label": "C++ 工作草案 [conv.fctptr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.fctptr"
+    }
+  ],
+  "standard": 14,
+  "flags": "",
+  "outputNote": "",
+  "level": "advanced",
+  "prerequisites": [
+    "ch04-06",
+    "ch10-01"
+  ],
+  "quizRevision": 2,
+  "followup": {
+    "question": "为什么第二次调用仍能接受 double？",
+    "answer": "C++14 泛型 lambda 可按实参类型生成不同调用实例。没有捕获的 [](auto x) { return x; } 还可转换为 int (*)(int) 或 double (*)(double)，目标签名决定转换实例。只要带有捕获，就没有这种隐式函数指针转换。"
+  }
+}

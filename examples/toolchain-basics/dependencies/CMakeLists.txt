@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.20)
+project(DependencyBasics LANGUAGES CXX)
+
+find_package(fmt CONFIG REQUIRED)
+add_executable(hello main.cpp)
+target_compile_features(hello PRIVATE cxx_std_23)
+set_target_properties(hello PROPERTIES CXX_EXTENSIONS OFF)
+target_link_libraries(hello PRIVATE fmt::fmt)
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(hello PRIVATE -Wall -Wextra -Wpedantic)
+elseif(MSVC)
+    target_compile_options(hello PRIVATE /W4)
+endif()

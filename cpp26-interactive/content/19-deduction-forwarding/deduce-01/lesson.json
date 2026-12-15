@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "deduce-01",
+  "title": "值类别：具名的右值引用表达式仍是左值",
+  "intro": "变量声明写了 int&&，直接把变量名传给重载就一定选右值版本吗？先看四行输出，再比较名字、转换表达式和字面量这三种实参。",
+  "steps": [
+    {
+      "title": "声明类型不等于值类别",
+      "body": "named 声明为 int&&，但使用名字 named 的表达式是左值，identify(named) 因而选择 int&。第一、二行都输出 lvalue，不能只看声明中的 &&。",
+      "focus": [
+        "int&& named = 8"
+      ]
+    },
+    {
+      "title": "xvalue 仍指向现有对象",
+      "body": "std::move(named) 产生 xvalue，仍指向同一个整数，匹配 int&& 版本。这里重载只输出 rvalue，没有移动构造或资源转移。",
+      "focus": [
+        "identify(std::move(named))"
+      ]
+    },
+    {
+      "title": "prvalue 与 xvalue 共同参与右值重载",
+      "body": "字面量 9 是 prvalue，也能绑定 int&&，所以第四行同样为 rvalue。静态断言分别检查具名表达式和转换表达式的类型。\n\n从 C++11 起，lvalue 和 xvalue 合称 glvalue（泛左值），表示能确定所指实体身份的表达式。prvalue 和 xvalue 合称 rvalue（右值）。三种基本值类别互斥，xvalue 同时属于两种分组。C++98/03 只采用左值、右值的两分法，读旧资料时按其标准背景理解。",
+      "focus": [
+        "identify(9)"
+      ]
+    }
+  ],
+  "trap": "把 && 变量名直接传给需要右值的接口，不会因为声明含 && 就自动获得右值表达式。 这里讨论普通表达式和调用；C++23 中符合条件的 return 操作数有隐式移动规则，不能把本例概括成所有返回语境也永远按左值处理。",
+  "experiment": "只把 identify(named) 换成 identify(static_cast<int&&>(named))。第二行应从 lvalue 变为 rvalue，另三行不变；这里只转换表达式类别，没有执行资源转移。",
+  "quiz": {
+    "question": "函数收到 int&& 参数 named 后直接调用另一个重载，它看到什么？",
+    "options": [
+      "必然是 prvalue",
+      "是左值表达式，要显式转换才成为 xvalue",
+      "类型里有 &&，所以必然是 xvalue"
+    ],
+    "correct": 1,
+    "explanation": "具名参数的表达式是左值；std::move 或合适的 std::forward 能改变传递表达式的类别。是否移动资源由随后调用的构造或赋值等操作决定。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/value_category.html"
+    },
+    {
+      "label": "C++ 标准草案 [basic.lval]",
+      "url": "https://eel.is/c++draft/basic.lval"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把变量类型 int&& 当成每次表达式的类别",
+      "reason": "声明描述引用类型，值类别描述每一个表达式，两者不能混用。",
+      "prevention": "对具名参数先按左值分析；需要转交类别时使用明确的 move 或 forward。"
+    }
+  ],
+  "followup": {
+    "question": "xvalue 会自动结束原对象寿命吗？",
+    "answer": "不会。它是表达式类别，原对象仍活到正常销毁时刻。之后若发生移动，源对象的可用状态由对应类型和操作的约定决定。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "ch04-05",
+    "ch09-02",
+    "types-02"
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "unique-pointer-swap",
+  "title": "unique_ptr::swap：交换后 reset 释放哪份资源？",
+  "intro": "两个独占指针分别拥有编号 1 和 2。交换指针后再清空 second，哪份资源先被销毁？",
+  "standard": 14,
+  "level": "core",
+  "prerequisites": [
+    "ch08-03",
+    "resource-06"
+  ],
+  "steps": [
+    {
+      "title": "交换指针与删除器，资源对象留在原处",
+      "focus": [
+        "first.swap(second);"
+      ],
+      "body": "unique_ptr::swap 从 C++11 起提供，交换保存的指针和删除器。被管理的 Resource 不会因此复制、移动或销毁。交换后 first 拥有编号 2，second 拥有编号 1；指针对象与资源对象是不同层次。"
+    },
+    {
+      "title": "reset 先释放当前拥有的对象，再置空",
+      "focus": [
+        "second.reset();"
+      ],
+      "body": "无参数 reset 把 second 置空，并用它的删除器销毁先前拥有的编号 1，先打印 destroy 1。若指针已经为空，这次 reset 不会再销毁对象。不要根据变量名推测它仍拥有交换前的编号。"
+    },
+    {
+      "title": "核对剩余所有者与作用域清理",
+      "focus": [
+        "std::cout << first->id",
+        "~Resource()"
+      ],
+      "body": "first 仍拥有编号 2，所以输出 2 false。false 是 second 保存的指针为空。main 结束时 first 的析构释放编号 2，打印 destroy 2；空的 second 不再释放编号 1。完整示例的 make_unique 从 C++14 起提供。"
+    }
+  ],
+  "trap": "swap 交换的是拥有关系，不是被管理对象的内容。reset 后不能继续解引用空指针。两个 unique_ptr 交换时必须满足其指针和删除器的可交换要求，不能把某次输出当作任意自定义删除器都可用的保证。",
+  "experiment": "只将 first.swap(second); 注释掉。先预测两条析构日志及中间那行，再运行。",
+  "experimentGuide": {
+    "focus": "first.swap(second);",
+    "prediction": "没有交换时，second.reset 会先释放哪个编号，first 还能读取哪个？",
+    "observation": "依次输出 destroy 2、1 false、destroy 1。拥有关系没有交换，释放对象也随之改变。"
+  },
+  "quiz": {
+    "question": "first 拥有 4、second 拥有 8。执行 first.swap(second); first.reset(); 后，second 是否仍可读，读到什么？",
+    "options": [
+      "可以读到 4，编号 8 已由 first.reset 释放",
+      "可以读到 8，swap 只交换了对象内容",
+      "不能，清空任何一个指针都会销毁两份资源"
+    ],
+    "correct": 0,
+    "explanation": "交换后 first 拥有 8、second 拥有 4。reset 只释放当前指针的资源，second 的所有权与对象仍有效。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · unique_ptr::swap 与 reset",
+      "url": "https://eel.is/c++draft/unique.ptr.single.modifiers"
+    }
+  ]
+}

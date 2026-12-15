@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch17-02",
+  "title": "mutex 与 lock_guard：保护共享修改",
+  "intro": "两个线程各加一千次，怎样保证一次也不丢？",
+  "steps": [
+    {
+      "title": "两项任务各累加一千次",
+      "body": "两个任务都调用 work。每项累加 1000 次，等待两项任务结束后应输出 2000。接着看每次递增用哪一把锁保护。",
+      "focus": [
+        "std::cout << count"
+      ]
+    },
+    {
+      "title": "指定需要保护的共享状态",
+      "body": "两个任务都借用 count 和同一把 mutex。线程运行期间对 count 的并发访问遵守这把锁的协议。\n\n同一把 mutex 的一次 unlock() 与随后成功取得该锁的 lock() 同步。前一持有者在解锁前写入的 count，先发生于后一持有者上锁后对 count 的读取。标准规定这条同步关系，实际使用哪些机器指令由实现决定。",
+      "focus": [
+        "int count",
+        "[&count, &mutex]"
+      ]
+    },
+    {
+      "title": "让每次增量都发生在锁内",
+      "body": "lock_guard 在构造时加锁，递增处于它的生命周期内。离开本轮作用域时，守卫析构并解锁。若临界区抛异常，栈展开也会析构守卫；手写在抛出点之后的 unlock 则会被跳过。\n\n同一线程已持有 std::mutex 时不能再对它调用 lock() 或 try_lock()。确需同线程嵌套加锁时，可改用 C++11 的 std::recursive_mutex。让外层和内层分别用 std::lock_guard<std::recursive_mutex> 持有同一把锁，两层各在离开作用域时解锁一次。内层结束时仍有外层持有的那一层，其他线程须等全部释放才能取得锁。递归持有深度的上限未指定，超过上限的 lock() 会报告 system_error。",
+      "focus": [
+        "std::lock_guard<std::mutex> lock",
+        "++count"
+      ]
+    },
+    {
+      "title": "等待两个任务完成再读总数",
+      "body": "两个任务各更新 1000 次。主线程等两者结束后读到 2000，此时已经没有并发写者。",
+      "focus": [
+        "std::jthread second",
+        "std::cout << count"
+      ]
+    }
+  ],
+  "trap": "单独写 std::lock_guard<std::mutex>{mutex}; 会在该语句结束时销毁临时守卫，下一句 ++count 已经不在锁内。给守卫命名，并把共享访问留在其作用域内。所有并发访问都要遵守同一加锁协议。",
+  "experiment": "只把循环条件 i < 1000 改为 i < 200，预测总数由 2000 变为 400。两个线程共用这条循环，锁与块外读取位置不变。",
+  "quiz": {
+    "question": "只给一个线程的 ++count 加锁就足够吗？",
+    "options": [
+      "足够",
+      "不够"
+    ],
+    "correct": 1,
+    "explanation": "所有并发访问必须遵守同一同步协议。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · mutex 与 lock_guard：保护共享修改",
+      "url": "https://en.cppreference.com/w/cpp/thread/lock_guard.html"
+    },
+    {"label": "C++ 工作草案 [thread.mutex.requirements.mutex]", "url": "https://eel.is/c++draft/thread.mutex.requirements.mutex"},
+    {"label": "C++ 工作草案 [thread.mutex.recursive]", "url": "https://eel.is/c++draft/thread.mutex.recursive"}
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch17-01",
+    "ch03-04"
+  ]
+}

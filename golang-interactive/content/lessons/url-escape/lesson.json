@@ -1,0 +1,32 @@
+{
+  "title": "查询值与路径段的 URL 转义",
+  "intro": "转义单个查询值用 QueryEscape，空格写作 +，原有加号写作 %2B。",
+  "prerequisites": [
+    "http-route",
+    "strings"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tdecode := url.QueryUnescape",
+      "text": "转义单个路径段用 PathEscape，本例空格写作 %20，原有加号保留。QueryUnescape 将裸 + 读成空格，PathUnescape 保留裸 +。两者都处理 %XX 转义和非法编码错误。"
+    }
+  ],
+  "experiment": {
+    "before": "\tdecode := url.QueryUnescape\n",
+    "after": "\tdecode := url.PathUnescape\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "a%2Bb+c%2Fd \"a+b+c/d\" true\na+b%20c%2Fd \"a+b c/d\" true\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "要还原 PathEscape 的产物，使用哪个函数？",
+    "correct": 1,
+    "options": [
+      "url.QueryUnescape",
+      "url.PathUnescape"
+    ],
+    "explanation": "转义单个查询值用 QueryEscape，空格写作 +，原有加号写作 %2B。转义单个路径段用 PathEscape，本例空格写作 %20，原有加号保留。QueryUnescape 将裸 + 读成空格，PathUnescape 保留裸 +。两者都处理 %XX 转义和非法编码错误。"
+  },
+  "reference": "https://pkg.go.dev/net/url#QueryUnescape"
+}

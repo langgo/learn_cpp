@@ -1,0 +1,31 @@
+{
+  "title": "字符串转 []rune",
+  "intro": "[]rune(s) 按 Unicode 码点转换。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ts := \"Go语\"",
+      "text": "字节数与码点数可以不同。"
+    }
+  ],
+  "experiment": {
+    "before": "\ts := \"Go语\"\n",
+    "after": "\ts := \"语\"\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "3 1\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "对合法 UTF-8 字符串，len([]rune(s)) 测量什么？",
+    "correct": 1,
+    "options": [
+      "字节数量",
+      "码点数量"
+    ],
+    "explanation": "[]rune(s) 按 Unicode 码点转换。字节数与码点数可以不同。"
+  },
+  "reference": "https://go.dev/ref/spec#String_types"
+}

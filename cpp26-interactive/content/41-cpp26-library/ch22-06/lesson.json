@@ -1,0 +1,76 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch22-06",
+  "title": "copyable_function：拥有并复制回调状态",
+  "intro": "复制有状态回调，两个计数一定共用同一份状态吗？",
+  "steps": [
+    {
+      "title": "先确认实际执行的分支与结果",
+      "body": "支持接口时先运行，输出 1 2 1。first 的两次调用递增自己的值捕获 count，second 从复制时的 0 开始。先看按值状态的复制时间，再讨论如果捕获引用会有什么不同。缺少支持时只有提示。",
+      "focus": [
+        "auto second = first"
+      ]
+    },
+    {
+      "focus": [
+        "copyable_function<int()>"
+      ],
+      "title": "拥有这个可复制回调",
+      "body": "包装保存 lambda 和捕获状态 count。签名表示无参数、返回 int 的调用。\n\n默认构造可得到空包装器，赋 nullptr 可清空已有目标。显式 bool 为真才表示有可调用目标。copyable_function 的调用要求已有目标，需要先检查状态。直接调用空 copyable_function 违反普通前置条件，属于未定义行为。空 std::function 调用会抛 bad_function_call。C++26 新增 copyable_function，std::function 仍未弃用。\n\n若用空的 std::function<void()> 构造 copyable_function<void()>，通用构造函数可以复制整个旧包装器作为目标。新包装器的 bool 为真，调用时转入旧包装器，才由内层抛出 bad_function_call。迁移函数要保留未配置状态时，先检查旧包装器，空时直接返回默认构造的新包装器，有效时再复制。"
+    },
+    {
+      "focus": [
+        "auto second = first"
+      ],
+      "title": "复制初始回调状态",
+      "body": "此时 count 仍为 0，second 获得自己的回调副本。它不是 first 的引用视图。"
+    },
+    {
+      "focus": [
+        "first() <<"
+      ],
+      "title": "各副本状态独立变化",
+      "body": "第一次和第二次 first 分别返回 1、2；second 第一次返回 1。流的左到右结构给出这份确定顺序。"
+    }
+  ],
+  "trap": "确认目标存在再调用。若闭包捕获的是引用，复制闭包后仍可能借用同一个外部对象。",
+  "experiment": "支持接口时，在 auto second = first; 前只添加 static_cast<void>(first());，预测原输出行由 1 2 1 变为 2 3 2。副本复制的是调用一次后的 count=1；没有额外打印这次提前调用。",
+  "quiz": {
+    "question": "复制后两个按值捕获的 count 是否必然共享？",
+    "options": [
+      "共享",
+      "本例不共享"
+    ],
+    "correct": 1,
+    "explanation": "回调按值复制，各包装拥有独立捕获状态。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · copyable_function：拥有并复制回调状态",
+      "url": "https://en.cppreference.com/w/cpp/utility/functional/copyable_function.html"
+    },
+    {
+      "label": "C++ 工作草案 [func.wrap.copy.inv]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/func.wrap.copy.inv"
+    },
+    {
+      "label": "C++ 工作草案 [func.wrap.copy.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/func.wrap.copy.ctor"
+    },
+    {
+      "label": "C++ 工作草案 [func.wrap.func.inv]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/func.wrap.func.inv"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "缺少本节接口时运行特性检测提示。标准分支的实际输出须在提供该接口的工具链上验证。",
+  "level": "frontier",
+  "prerequisites": [
+    "ch22-05",
+    "deduce-10"
+  ],
+  "fallbackOutputs": [
+    "copyable_function unavailable: standard branch not executed"
+  ]
+}

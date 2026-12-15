@@ -1,0 +1,82 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "pipeline-order",
+  "title": "管道顺序：先筛选再取两项，与先取两项相同吗？",
+  "intro": "take 限制它直接接收的范围。对 1 到 6，先筛选偶数再取两项得到 2、4；先取原始前两项再筛选只剩 2。",
+  "steps": [
+    {
+      "title": "先筛选会向后寻找两项匹配",
+      "body": "filter 先把输入描述成偶数序列 2、4、6，take(2) 再从这个范围取前两项，所以输出 2、4。\n\nC++23 的 views::enumerate 给当前输入范围从零开始编号，解引用返回含下标和当前元素的二元组。先 filter 再 enumerate 时，下标属于过滤后的序列。若需要原数组下标，先 enumerate 再按二元组的元素字段筛选。对 0、12、0、18 保留正值，前者得到 0:12、1:18，后者为 1:12、3:18。",
+      "focus": [
+        "values | std::views::filter(even) | std::views::take(2)"
+      ]
+    },
+    {
+      "title": "先 take 只检查原输入的前两项",
+      "body": "另一条管道先限制为 1、2，随后 filter 只保留 2。管道按顺序组合规则，不能任意交换适配器。\n\nviews::chunk_by 根据每一对相邻元素切分，谓词为假时，后一项成为下一段的起点。输入 10、14、19，按相邻间距小于 5 时得到 10 14 和 19 两段。改为小于等于 5 后合为一段，即使第一项和最后一项相差 9。若业务限制的是整段跨度，需要跟踪段首。\n\nC++23 的 views::stride(k) 从输入视图的起点选一项，再沿其迭代方向每次前进 k 步。八项数据按旧到新排列时，先 stride(3) 再 reverse 会倒序输出原下标 6、3、0。先 reverse 再 stride(3) 则从最新一项开始，输出 7、4、1。",
+      "focus": [
+        "values | std::views::take(2) | std::views::filter(even)"
+      ]
+    },
+    {
+      "title": "无界输入要让下游能够实际终止",
+      "body": "iota(0) 没有自然终点；筛选偶数后 take(3) 能找到 0、2、4 并停止。若筛选器永远不匹配，下游 take 仍无法取得足够元素，遍历不会结束。\n\nviews::drop_while 只丢弃起始连续满足谓词的前缀。输入 0、0、7、0、8，去掉前缀零后保留 7、0、8。使用 filter 逐项保留非零则得到 7、8。要保留正式采样中的零，用前缀的规则。",
+      "focus": [
+        "std::views::iota(0)",
+        "std::views::take(3)"
+      ]
+    }
+  ],
+  "trap": "take(n) 限制的是它直接输入范围中取到的元素数，不限制上游为找到这些元素要检查多少项。无界范围的终止性必须沿整个管道分析。",
+  "experiment": "只把 take(2) 的两个位置都改成 take(3)。第一行变为 2 4 6，第二行仍只有 2；iota 行不变。",
+  "quiz": {
+    "question": "为什么先 take(2) 再 filter 只得到 2？",
+    "options": [
+      "filter 只看被 take 保留的原始 1、2",
+      "filter 最多只能返回一项",
+      "偶数 4 被容器删除了"
+    ],
+    "correct": 0,
+    "explanation": "管道的前一步决定下一步能够观察的输入范围。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · take_view",
+      "url": "https://en.cppreference.com/w/cpp/ranges/take_view.html"
+    },
+    {
+      "label": "C++ 工作草案 [range.chunk.by.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.chunk.by.view"
+    },
+    {
+      "label": "C++ 工作草案 [range.drop.while.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.drop.while.view"
+    },
+    {
+      "label": "C++ 工作草案 [range.stride.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.stride.iterator"
+    },
+    {
+      "label": "C++ 工作草案 [range.reverse.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.reverse.view"
+    },
+    {
+      "label": "C++ 工作草案 [range.enumerate.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.enumerate.view"
+    },
+    {
+      "label": "C++ 工作草案 [range.enumerate.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.enumerate.iterator"
+    },
+    {
+      "label": "C++ 工作草案 [range.filter.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.filter.iterator"
+    }
+  ],
+  "standard": 20,
+  "level": "core",
+  "prerequisites": [
+    "ch14-04",
+    "algorithm-12"
+  ]
+}

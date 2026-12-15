@@ -1,0 +1,32 @@
+{
+  "title": "切片转数组值",
+  "intro": "切片可以转换为数组值，结果复制所需数量的元素。",
+  "prerequisites": [
+    "arrays",
+    "loops"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ta := [2]int(s)",
+      "text": "源切片短于目标长度时 panic。"
+    }
+  ],
+  "experiment": {
+    "before": "\ta := [2]int(s)\n",
+    "after": "\ta := [3]int(s)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "runDiagnostic": "cannot convert slice"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "[1]int(s) 需要 s 至少有几个元素？",
+    "correct": 0,
+    "options": [
+      "1 个",
+      "2 个"
+    ],
+    "explanation": "切片可以转换为数组值，结果复制所需数量的元素。源切片短于目标长度时 panic。"
+  },
+  "reference": "https://go.dev/ref/spec#Slice_types"
+}

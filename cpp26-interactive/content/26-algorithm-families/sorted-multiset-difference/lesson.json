@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "sorted-multiset-difference",
+  "title": "有序差集：同编号抵消后保留哪条记录？",
+  "intro": "每条撤销记录抵消一条相同编号的待存记录。用备注区分输入顺序。",
+  "steps": [
+    {
+      "title": "先确认两段都已按编号排序",
+      "body": "两个投影都选 id，比较器和投影须与输入顺序一致。编号 8 只出现在撤销清单里，差集不会因此增加记录。",
+      "focus": [
+        "pending{{7",
+        "cancelled{{7"
+      ]
+    },
+    {
+      "title": "检查重复键组的剩余项",
+      "body": "第一段等价组有 m 条，第二段有 n 条时，保留第一段末尾 max(m-n,0) 条，并保存原次序。两条编号 7 抵消一条后留下 B。",
+      "focus": [
+        "std::ranges::set_difference",
+        "&Record::id"
+      ]
+    },
+    {
+      "title": "输出保留的完整记录",
+      "body": "back_inserter 将每条余下的记录追加到 left。输出 7 B、9 C，备注仍来自待存清单。",
+      "focus": [
+        "std::back_inserter(left)",
+        "item.tag"
+      ]
+    }
+  ],
+  "trap": "两段需要各自有序。保留策略按组内原顺序定义，不能先改变同键记录顺序再期望相同结果。",
+  "experiment": "把撤销清单的第一项编号从 7 改成 8，预测差集会留下几条。",
+  "experimentGuide": {
+    "focus": "cancelled{{7, 'X'}",
+    "prediction": "没有编号 7 的撤销后，两个同键项都会保留吗？",
+    "observation": "输出 7 A、7 B、9 C。"
+  },
+  "quiz": {
+    "question": "两条待存记录同键，撤销清单只有一条同键记录，留下哪条？",
+    "options": [
+      "待存组中的后一条",
+      "待存组中的前一条",
+      "两条都被移除"
+    ],
+    "correct": 0,
+    "explanation": "差集保留第一组尾部的剩余项。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [set.difference]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/set.difference"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "sorted-multiset-intersection"
+  ]
+}

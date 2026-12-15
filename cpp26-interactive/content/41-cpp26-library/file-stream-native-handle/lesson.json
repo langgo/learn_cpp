@@ -1,0 +1,68 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "file-stream-native-handle",
+  "title": "C++26 文件流：读到末尾还能查询原生句柄吗？",
+  "intro": "在 Linux 上从 /dev/null 提取整数后，流报告读取失败。分别检查文件是否仍开着，以及能否查询这个字符设备。",
+  "steps": [
+    {
+      "title": "先观察提取是否成功",
+      "body": "对空的 /dev/null 提取整数，流会记下 EOF 和失败。流转换成 bool 相当于 !fail()，因此第一列为 0。提取失败并不关闭文件。",
+      "focus": [
+        "if (read_first) input >> value;",
+        "static_cast<bool>(input)"
+      ]
+    },
+    {
+      "title": "文件仍打开才取得句柄",
+      "body": "is_open() 查看是否仍关联打开的文件，因此第二列为 1。文件流的 native_handle() 交给对应的文件缓冲区，要求 is_open() 为真。在本例 GCC/Linux 环境，返回值可以用作 fstat 的文件描述符。fstat 成功且识别为字符设备，第三列为 1。",
+      "focus": [
+        "input.is_open()",
+        "input.native_handle()"
+      ]
+    },
+    {
+      "title": "关闭后停止使用借来的句柄",
+      "body": "函数查询返回后仍由 input 持有文件。之前取得的原生句柄会在 close() 或文件缓冲区销毁后失效。需要兼容别的平台或较早库时，核对 native_handle_type 和特性宏。",
+      "focus": [
+        "S_ISCHR(info.st_mode)"
+      ]
+    }
+  ],
+  "trap": "句柄类型由实现决定。应在确定平台和实现后调用系统接口，并由文件流负责关闭自己拥有的文件。",
+  "experiment": "只把 read_first 改成 false，使程序打开文件后不提取整数，再运行。",
+  "experimentGuide": {
+    "focus": "const bool read_first = true;",
+    "prediction": "改变读入动作会改变哪些列？",
+    "observation": "第一列由 0 变 1，后两列仍为 1。"
+  },
+  "quiz": {
+    "question": "已显式关闭 input，要怎样判定能否重新取得句柄？",
+    "options": [
+      "用 is_open()，关闭后不调用 native_handle()",
+      "只用流的 bool 状态"
+    ],
+    "correct": 0,
+    "explanation": "提取状态和文件关联是两个独立条件。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [ifstream.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/ifstream.members"
+    },
+    {
+      "label": "C++ 工作草案 [filebuf.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/filebuf.members"
+    },
+    {
+      "label": "C++ 工作草案 [filebuf]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/filebuf"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "io-05",
+    "io-06"
+  ],
+  "outputNote": "GCC 16.2 的 Linux 后端执行标准原生句柄与系统 fstat。非 Linux 或缺少接口时输出检测提示。"
+}

@@ -1,0 +1,124 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "model-10",
+  "title": "返回值：C++17 必选消除与可选 NRVO",
+  "intro": "复制移动都删除的 Immovable 为什么还能返回 7？先运行常规构建，再启用移动日志并关闭可选消除，直接观察具名返回的 move 9。",
+  "steps": [
+    {
+      "title": "同类型 prvalue 直接建立结果",
+      "body": "return Immovable{7} 从 C++17 起直接构造函数结果，随后初始化 first 也属于同类型 prvalue 场景。复制移动都删除仍可成立，析构仍须可访问且未被删除。C++11 和 C++14 虽可省略这次复制或移动，被选中的构造函数仍须可用。\n\n判断同类 prvalue 的直接构造时忽略类型顶层 cv 限定。从 C++17 起，const Ticket fresh() 返回的 prvalue 可以直接初始化同基础类型的 Ticket queued。若 queued 已存在，queued = fresh() 需要赋值；unique_ptr 的移动赋值不接受 const Ticket&&，复制赋值又不可用。工厂按值交出所有权时，让返回类型为 Ticket。",
+      "focus": [
+        "Immovable direct()"
+      ]
+    },
+    {
+      "title": "具名局部适用可选 NRVO",
+      "body": "named 的 return result 可使用 NRVO，直接把局部与返回目标合并。但这项优化仍可选，本例保留 Value 移动构造。关闭可选消除后，目标仍为 9；实验宏让实际调用的移动构造输出 move 9。\n\n把工厂返回的同类型 prvalue 交给普通成员初始化时，Clang 20.1.8 在 C++23 模式下直接构造成员，删除复制和移动构造也可编译。将同一类型改用作直接基类，再用同一个工厂结果初始化基类时，该工具链要求可用的移动构造。直接基类属于潜在重叠子对象。CWG 2403 仍在澄清此处措辞，以上结果以实测构建为依据。",
+      "focus": [
+        "Value named()",
+        "Value(Value &&other)"
+      ]
+    },
+    {
+      "title": "用并列构建直接观察后备移动",
+      "body": "常规构建不启用日志，输出 7 9。定义 COURSE_TRACE_MOVES 并加 -fno-elide-constructors 后，先看到 move 9，再看到 7 9。同类型 prvalue 的 7 仍直接构造，没有移动；只启用日志而保留可选 NRVO 时，move 行可能消失。\n\nClang 20 构建 return std::move(result); 时可报告 -Wpessimizing-move，说明此写法妨碍具名局部结果的复制消除。-Werror=pessimizing-move 会让该诊断成为编译错误。改用 return result; 后，受测构建省去了移动。这仍是 NRVO 的可选路径。",
+      "focus": [
+        "#ifdef COURSE_TRACE_MOVES",
+        "std::cout << \"move \"",
+        "std::cout << first.value"
+      ]
+    }
+  ],
+  "trap": "把 return result 和 return T{} 当成同样的必选消除，会让不可复制移动的具名返回例子写错；return std::move(result) 也会阻止 NRVO。",
+  "experiment": "将右侧代码保存为 main.cpp，按下表分别构建，每次完成后执行 ./example。先运行常规构建，再同时加 -DCOURSE_TRACE_MOVES 与 -fno-elide-constructors，应得到 move 9 和 7 9 两行。随后只去掉 -fno-elide-constructors，move 行可以因 NRVO 消失，不能据此宣称它必然消除。另一次独立实验把 direct 的函数体换成 Immovable result{7}; return result;，检查会拒绝不可用的具名返回后备构造。",
+  "quiz": {
+    "question": "启用 COURSE_TRACE_MOVES 并关闭可选消除后，为什么出现 move 9，却没有 move 7？",
+    "options": [
+      "Immovable 的同类型 prvalue 直接构造结果，named 的具名局部走可用的移动后备路径",
+      "所有返回都会必选 NRVO，move 9 只是编译器添加的提示",
+      "std::move 隐式把两个返回对象都变成可复制类型"
+    ],
+    "correct": 0,
+    "explanation": "7 对应 C++17 同类型 prvalue 的必选直接构造。9 对应具名局部返回，关闭可选 NRVO 后实际调用 Value 的移动构造；日志来自真实函数体，不是模拟事件。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/copy_elision.html"
+    },
+    {
+      "label": "C++ 标准草案 [class.copy.elision]",
+      "url": "https://eel.is/c++draft/class.copy.elision"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.init]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.single.asgn]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.single.asgn"
+    },
+    {
+      "label": "C++ 工作草案 [intro.object]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intro.object"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.init.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init.general"
+    },
+    {
+      "label": "CWG 2403 · 潜在重叠子对象的直接构造",
+      "url": "https://cplusplus.github.io/CWG/issues/2403.html"
+    },
+    {
+      "label": "C++ 工作草案 [class.copy.elision]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.copy.elision"
+    },
+    {
+      "label": "Clang 20 · 妨碍复制消除的移动",
+      "url": "https://releases.llvm.org/20.1.0/tools/clang/docs/DiagnosticsReference.html#wpessimizing-move"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "默认未定义 COURSE_TRACE_MOVES，参考输出仍为 7 9。启用日志且关闭可选消除时，确定先输出 move 9，再输出 7 9；仅启用日志时是否出现移动事件依赖可选 NRVO。C++17 同类型 prvalue 必选直接构造不受 -fno-elide-constructors 关闭。表中命令使用支持该选项的 Clang，GCC 也支持相同选项。",
+  "pitfalls": [
+    {
+      "mistake": "把具名局部返回的 NRVO 当成 C++17 的必选消除",
+      "reason": "两种返回表达式适用不同规则，具名局部仍需考虑无消除时的可用构造。",
+      "prevention": "值返回不主动加 move；区分 prvalue 与具名局部，用关闭可选消除的构建核对后备路径。"
+    }
+  ],
+  "followup": {
+    "question": "给 return result 加 std::move，能强制进行 NRVO 吗？",
+    "answer": "不能。它会改变符合 NRVO 条件的具名表达式形式，通常反而阻止该优化；return result 已允许相应后备移动。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "model-05",
+    "ch04-04",
+    "ch09-04"
+  ],
+  "ruleTable": {
+    "caption": "同一份源码的三种真实构建（编译后执行 ./example）",
+    "headers": [
+      "构建命令",
+      "输出与保证"
+    ],
+    "rows": [
+      [
+        "clang++ -std=c++17 main.cpp -o example",
+        "7 9；未启用事件日志，不从结果值推断 NRVO。"
+      ],
+      [
+        "clang++ -std=c++17 -DCOURSE_TRACE_MOVES -fno-elide-constructors main.cpp -o example",
+        "先 move 9，再 7 9；关闭可选 NRVO，实际执行一次后备移动。"
+      ],
+      [
+        "clang++ -std=c++17 -DCOURSE_TRACE_MOVES main.cpp -o example",
+        "7 9 前可能有 move 9；具名局部的 NRVO 仍是可选。"
+      ]
+    ]
+  },
+  "quizRevision": 2
+}

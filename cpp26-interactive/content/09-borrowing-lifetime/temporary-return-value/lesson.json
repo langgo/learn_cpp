@@ -1,0 +1,93 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "temporary-return-value",
+  "title": "返回临时结果：引用为什么悬垂，值为什么安全？",
+  "intro": "make_widget 创建一个临时 Widget。函数应返回它的引用，还是把结果按值交给调用方？先运行安全版本，只用销毁日志判断调用方能读到它多久。",
+  "steps": [
+    {
+      "title": "按值返回结果对象",
+      "body": "make_widget 的返回类型是 Widget。return Widget{\"temp\"} 把结果交给调用方；从 C++17 起，同类型 prvalue 直接构造函数结果，不要求先建立一个可被引用借走的局部对象。\n\n若改为 const int& read()，并在其中定义 int value = 7 后写 return value;，返回的引用会在函数退出时悬垂。Clang 的 -Wreturn-stack-address 可指出这条返回语句，-Werror=return-stack-address 可以拒绝构建。需要把结果交给调用者时，返回类型用 int。",
+      "focus": [
+        "Widget make_widget()",
+        "return Widget{\"temp\"}"
+      ]
+    },
+    {
+      "title": "调用方直接绑定返回的临时结果",
+      "body": "make_widget() 是 Widget prvalue。局部 const Widget& 直接绑定物化后的结果对象，寿命延长到 widget 所在的块结束，因此块内读取 name 安全并输出 temp。",
+      "focus": [
+        "const Widget &widget = make_widget()",
+        "widget.name"
+      ]
+    },
+    {
+      "title": "离开引用作用域才销毁",
+      "body": "先输出 before 和 temp，离开内层块时才输出 destroy: temp，最后输出 after。销毁位置证明这次直接绑定适用寿命延长；它不能推广到函数返回引用的情形。",
+      "focus": [
+        "~Widget()",
+        "std::cout << \"after\\n\""
+      ]
+    }
+  ],
+  "trap": "C++23 中把签名改成 const Widget& make_widget() 可能仍能编译，但 return 里的临时对象会在该完整表达式结束时销毁，返回引用立即悬垂；随后读取是未定义行为。C++26 已进一步禁止这类返回绑定。",
+  "experiment": "只把 make_widget 的返回类型改成 const Widget& 并进行编译检查，观察编译器对返回临时对象引用的诊断；不要运行该变体。随后恢复按值返回，重新运行并核对 destroy: temp 出现在 after 之前。",
+  "quiz": {
+    "question": "为什么 const Widget& widget = make_widget(); 在当前按值返回版本中安全？",
+    "options": [
+      "调用方引用直接绑定函数返回的临时结果，寿命延长到局部引用作用域结束",
+      "任何 const 引用都能永久保存目标对象",
+      "函数内部临时对象无条件活到程序结束"
+    ],
+    "correct": 0,
+    "explanation": "关键是调用方直接绑定按值返回的临时结果。const 只限制修改，不是通用的保活机制。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 临时对象",
+      "url": "https://eel.is/c++draft/class.temporary"
+    },
+    {
+      "label": "C++ 工作草案 · return 语句",
+      "url": "https://eel.is/c++draft/stmt.return"
+    },
+    {
+      "label": "Clang · 返回局部地址或引用",
+      "url": "https://clang.llvm.org/docs/DiagnosticsReference.html#wreturn-stack-address"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.return]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.return"
+    }
+  ],
+  "standard": 17,
+  "level": "core",
+  "prerequisites": [
+    "array-08",
+    "scope-01"
+  ],
+  "ruleTable": {
+    "caption": "值类别查询与寿命判断回答不同问题",
+    "headers": [
+      "检查",
+      "回答什么",
+      "本例结论"
+    ],
+    "rows": [
+      [
+        "decltype((make_widget()))",
+        "表达式的类型和值类别",
+        "得到 Widget，表示 prvalue；它本身不决定是否延长寿命"
+      ],
+      [
+        "引用初始化规则",
+        "引用绑定哪个对象，是否命中寿命延长或例外",
+        "调用方局部引用直接绑定返回结果，因此延长"
+      ],
+      [
+        "函数返回引用",
+        "返回的借用目标是否继续存活",
+        "不能返回 return 表达式中即将销毁的临时对象"
+      ]
+    ]
+  }
+}

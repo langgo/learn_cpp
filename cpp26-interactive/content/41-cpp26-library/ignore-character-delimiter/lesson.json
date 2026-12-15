@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ignore-character-delimiter",
+  "title": "C++26 ignore 的 char 分隔符：高位字节会在哪停下？",
+  "intro": "先跳过一段坏记录，遇到高位字节分隔符后停下。分别看实际消费数和下一字符。",
+  "steps": [
+    {
+      "title": "将高位字符作为分隔符",
+      "body": "输入由 bad、0xA1 和 OK 组成。分隔符的类型是 char。在有符号 char 实现中，直接升为 int 的值与 traits::to_int_type 的编码可能不同。",
+      "focus": [
+        "const char delimiter"
+      ]
+    },
+    {
+      "title": "按流的字符类型传入分隔符",
+      "body": "N5050 增加 char 版 ignore。它调用 traits::to_int_type，再将结果传给 int_type 版。匹配到分隔符时也消费该字节。跨标准可手动调用同一转换。",
+      "focus": [
+        "input.ignore(8, delimiter)"
+      ]
+    },
+    {
+      "title": "观察达到分隔符还是文件末尾",
+      "body": "分隔符 0xA1 时消费四个字节，peek 下一项为 O。改用数据里不存在的分隔符后，消费六个字节并到 EOF。",
+      "focus": [
+        "input.gcount()",
+        "std::char_traits<char>::eof()"
+      ]
+    }
+  ],
+  "trap": "字符分隔符不是 EOF 标记。需要无分隔符的读法时，保留 int_type 版本对应的 traits::eof() 约定。",
+  "experiment": "只把分隔符改成不存在的字符 #。",
+  "experimentGuide": {
+    "focus": "const char delimiter = '\\xA1';",
+    "prediction": "还会在第四个字节停下吗？",
+    "observation": "输出 6 EOF。"
+  },
+  "quiz": {
+    "question": "需要兼容新旧标准，怎样编码 char 分隔符？",
+    "options": [
+      "std::char_traits<char>::to_int_type(delimiter)",
+      "static_cast<int>(delimiter) 在任何实现都等价"
+    ],
+    "correct": 0,
+    "explanation": "traits 转换与流内逐字符比较采用同一表示。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [istream.unformatted]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/istream.unformatted"
+    },
+    {
+      "label": "C++ 工作草案 [char.traits.require]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/char.traits.require"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "io-05",
+    "types-02"
+  ],
+  "outputNote": "GCC 16.2 C++26 实走 char 重载。Clang 20.1.8 C++23 在 signed char 配置下需显式 traits 转换才能获得相同分隔行为。"
+}

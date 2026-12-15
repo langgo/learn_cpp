@@ -1,0 +1,19 @@
+cxx = clang++
+cxxflags = -std=c++23 -Wall -Wextra -Wpedantic -g -O0
+builddir = build/ninja-multi
+
+rule cxx
+  command = $cxx $cxxflags -Iinclude -MMD -MF $out.d -c $in -o $out
+  description = CXX $out
+  depfile = $out.d
+  deps = gcc
+
+rule link
+  command = $cxx $in -o $out
+  description = LINK $out
+
+build build/ninja-multi/main.o: cxx src/main.cpp
+build build/ninja-multi/math.o: cxx src/math.cpp
+build build/ninja-multi/hello: link build/ninja-multi/main.o build/ninja-multi/math.o
+
+default build/ninja-multi/hello

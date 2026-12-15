@@ -1,0 +1,78 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "types-09",
+  "title": "函数只做输出，为什么返回 void？",
+  "intro": "上一节用 return 交回整数。如果函数只负责打印状态，调用方还需要接收一个值吗？比较 announce(0) 和 announce(2) 的输出。",
+  "steps": [
+    {
+      "title": "接口先说明返回含义",
+      "body": "announce 的返回类型是 void，调用负责输出状态，不向调用者提供一个数值。参数 count 仍然有具体类型和值；void 不是 bool、零或空字符串，不能声明一个普通 void 对象保存结果。",
+      "focus": [
+        "void announce"
+      ]
+    },
+    {
+      "title": "可以提前结束函数",
+      "body": "count 为零时输出 empty，再由 return; 结束本次调用。void 函数允许不带值的 return，也允许正常到达函数末尾；这不适用于所有返回数值的函数，不能从本例类推省略返回数据。\n\n普通返回非 void 的函数若执行到末尾而未返回值，行为未定义。即使调用者丢弃结果，例如直接写 total();，也适用这条规则。下一步的 main 有专门的规则。",
+      "focus": [
+        "return;"
+      ]
+    },
+    {
+      "title": "调用顺序由语句建立",
+      "body": "两条调用是两个完整表达式，前一条完成后再执行后一条，输出顺序确定。main 随后输出 done；main 的返回类型仍为 int，走到它的末尾是入口函数特有的成功返回规则。",
+      "focus": [
+        "announce(2)"
+      ]
+    }
+  ],
+  "trap": "不能写 int result = announce(2);。需要结果数据时应修改函数接口，不能从输出文本推导一个隐式返回值。",
+  "experiment": "只把第一条 announce(0) 改为 announce(1)。第一行从 empty 变为 items: 1，后两行仍为 items: 2 和 done。",
+  "quiz": {
+    "question": "void 函数的 return; 做什么？",
+    "options": [
+      "返回整数零",
+      "结束调用，不提供返回数据",
+      "清空所有参数"
+    ],
+    "correct": 1,
+    "explanation": "它只结束函数执行。若函数改为返回 int，通常需要 return 数值；若任务需要更改调用者数据，也可以使用合适的引用参数，但那仍不是 void 返回值。"
+  },
+  "refs": [
+    {
+      "label": "C++ [basic.start.main]",
+      "url": "https://eel.is/c++draft/basic.start.main"
+    },
+    {
+      "label": "C++ [stmt.return]",
+      "url": "https://eel.is/c++draft/stmt.return"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/types.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/return.html"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 void 返回值当成零使用",
+      "reason": "void 表示没有值，不存在从该调用结果到 int 的普通转换。",
+      "prevention": "让函数明确返回需要的数据，或把只做操作的调用独立写为语句。"
+    }
+  ],
+  "followup": {
+    "question": "void 函数没有返回值，是否意味着调用没有效果？",
+    "answer": "不意味着。本例修改输出流；函数也可以修改引用指向的对象。返回值与副作用是两种不同的信息传递方式。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch04-01",
+    "ch03-02"
+  ]
+}

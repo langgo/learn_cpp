@@ -1,0 +1,57 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch10-04",
+  "title": "模板推导与显式指定",
+  "intro": "上一课可以从一个实参推导类型。两个实参分别是 int 和 double 时，编译器还能确定同一个 T 吗？先运行显式指定 double 的版本，再去掉这个指定查看诊断。",
+  "steps": [
+    {
+      "focus": [
+        "T add(T left"
+      ],
+      "title": "两个参数要求同一个 T",
+      "body": "两个形参都写成 T。普通推导要分别从实参推导 T；一个给出 int、另一个给出 double 时，不能从这个声明推导出同一个 T。"
+    },
+    {
+      "focus": [
+        "add(2, 3)"
+      ],
+      "title": "一致类型可以推导",
+      "body": "两个实参都是 int，T 推导为 int。整数相加返回 5。"
+    },
+    {
+      "focus": [
+        "add<double>"
+      ],
+      "title": "明确指定以后按参数转换",
+      "body": "显式给出 T 为 double，两个实参按 double 参数接收，2 转为 2.0，结果为 5.5。"
+    }
+  ],
+  "trap": "add(2, 3.5) 会出现冲突推导。自动模板推导与普通重载转换不是同一过程。",
+  "experiment": "只删除第二个调用的 <double>，保留 2 和 3.5。编译应报告 T 的推导冲突，不会运行出新的输出；恢复 <double> 后再核对第二行为 5.5。",
+  "quiz": {
+    "question": "add(2, 3.5) 能自动随意选择 double 吗？",
+    "options": [
+      "能",
+      "不能，两个 T 推导冲突"
+    ],
+    "correct": 1,
+    "explanation": "同一模板参数在不同位置必须得到一致推导。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 模板推导与显式指定",
+      "url": "https://en.cppreference.com/w/cpp/language/template_argument_deduction.html"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch10-01"
+  ],
+  "followup": {
+    "question": "显式写 add<double>(2, 3.5) 后，整数实参 2 还参与决定 T 吗？",
+    "answer": "T 已显式确定为 double。此时 2 按 double 形参要求转换，另一个实参 3.5 也作为 double 使用。"
+  }
+}

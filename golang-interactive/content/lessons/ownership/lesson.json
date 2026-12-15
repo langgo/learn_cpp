@@ -1,0 +1,42 @@
+{
+  "title": "让一个 goroutine 独占可变汇总",
+  "intro": "生产者向通道发送值，另一个 goroutine 更新 map。",
+  "prerequisites": [
+    "channel-close",
+    "maps",
+    "map-order",
+    "slice-alias",
+    "structs"
+  ],
+  "steps": [
+    {
+      "title": "传递值，把写入留给汇总者",
+      "anchor": "contributions <- 250",
+      "text": "生产者只发送 int，main 负责所有 totals 写入；这个可变 map 没有多个 goroutine 同时访问。不同 goroutine 在没有同步的情况下对同一位置并发访问，且至少一次是写，会形成数据竞争。 如果通道传的是含切片的结构体，接收端得到结构体的副本，切片字段仍可能指向同一底层数组。发送后还要修改元素时，在发送前先用 append 或 copy 建立独立的元素副本。"
+    },
+    {
+      "title": "在结束信号后观察完整结果",
+      "anchor": "for value := range",
+      "text": "发送者关闭通道后，接收方可排空缓存并退出 range。多个生产者时应协调所有发送结束后才关闭共享通道。也可以用互斥锁保护共享状态；原生环境里的 go test -race 能检测已执行路径上的竞争。"
+    }
+  ],
+  "experiment": {
+    "before": "contributions <- 500",
+    "after": "contributions <- 700",
+    "prompt": "只换第二条消息，核对 map 的键数和两个值的和。",
+    "output": "1 950\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "没有锁时，应让两个 goroutine 分别写入同一个 map 的不同键吗？",
+    "options": [
+      "可以，不同键没有共享内容",
+      "不应这样写，可用单个汇总者或同步保护",
+      "可以，只要打印前有 sleep"
+    ],
+    "correct": 1,
+    "explanation": "map 的更新共享内部状态。用同步保护共享访问，或者让单个 goroutine 承担全部更新。"
+  },
+  "reference": "https://go.dev/doc/articles/race_detector",
+  "sourceRevision": 2
+}

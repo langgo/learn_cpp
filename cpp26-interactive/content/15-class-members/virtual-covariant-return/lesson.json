@@ -1,0 +1,59 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "virtual-covariant-return",
+  "title": "虚函数的协变返回：调用表达式使用哪个返回类型？",
+  "intro": "派生类重写 self，返回更具体的引用。比较通过基类引用、派生对象和限定名字调用的三种结果。",
+  "steps": [
+    {
+      "title": "覆盖函数可返回更具体的类引用",
+      "body": "Base::self 返回 Base&，Derived::self 覆盖它并返回 Derived&。这是类引用返回的协变。这里是公开且无二义性的继承。",
+      "focus": [
+        "virtual Base &self()",
+        "Derived &self() override"
+      ]
+    },
+    {
+      "title": "先区分虚分派与调用表达式类型",
+      "body": "base.self() 执行 Derived::self，但调用点看到的声明返回 Base&，结果转换成基类引用，show 选 Base。derived.self() 也执行 Derived::self，此时调用点声明返回 Derived&，show 选 Derived。",
+      "focus": [
+        "show(base.self())",
+        "show(derived.self())"
+      ]
+    },
+    {
+      "title": "显式限定直接调用基类实现",
+      "body": "derived.Base::self() 显式限定为 Base，跳过虚分派，直接打印 Base::self。其结果类型是 Base&，show 打印 Base。",
+      "focus": [
+        "show(derived.Base::self())"
+      ]
+    }
+  ],
+  "trap": "协变适用于满足条件的类指针或类引用。按值返回派生类或把 shared_ptr<Base> 改成 shared_ptr<Derived> 都不属于这种协变。",
+  "experiment": "只把 show(base.self()); 改成 show(static_cast<Derived&>(base.self()));。这里 base 引用来自已知的 Derived 对象，转换有效。第一行由 Derived::self Base 变成 Derived::self Derived。",
+  "quiz": {
+    "question": "为什么 base.self() 执行 Derived::self 后，show 仍选择 Base 重载？",
+    "options": [
+      "虚分派确定执行的函数体，外层重载依据调用表达式的静态类型",
+      "show 会再次按运行期类型分派",
+      "编译器把 Derived 对象按值切片了"
+    ],
+    "correct": 0,
+    "explanation": "当前调用点看到 Base::self 的返回声明，传给 show 的是 Base 左值。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 虚函数与协变返回",
+      "url": "https://eel.is/c++draft/class.virtual"
+    },
+    {
+      "label": "C++ 工作草案 · 函数调用结果",
+      "url": "https://eel.is/c++draft/expr.call"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "ch07-05",
+    "func-03"
+  ]
+}

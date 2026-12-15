@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch22-02",
+  "title": "hive：保留未删元素的稳定位置",
+  "intro": "删除一个元素后，另一个已保存的位置还能使用吗？",
+  "steps": [
+    {
+      "title": "先确认实际执行的分支与结果",
+      "body": "支持接口时运行，插入 7 与 9 后只删除 9，输出 7 1。7 通过保留的迭代器读取，1 是剩余元素数。先跟踪两个明确位置，暂不关心容器遍历次序。若只见 unavailable，尚未验证这些位置。",
+      "focus": [
+        "values.erase(removed)"
+      ]
+    },
+    {
+      "title": "选择有稳定元素位置的存储",
+      "body": "hive 分块存储，可以复用删除留下的空位。普通插入保持现有元素的引用和迭代器有效，过去保存的末尾位置须按操作规则重新判断。\n\n一次成功单项插入会使旧 end() 失效，即使旧元素的地址都保留。删除元素使指向被删除元素的引用和迭代器失效，删除遍历顺序中的末项时，旧 end() 也失效。每次修改后重新取得遍历界限。",
+      "focus": [
+        "std::hive<int>"
+      ]
+    },
+    {
+      "title": "保留插入时得到的两个位置",
+      "body": "kept 和 removed 分别指向 7 和 9，读取时使用插入返回的迭代器。",
+      "focus": [
+        "auto kept",
+        "auto removed"
+      ]
+    },
+    {
+      "title": "擦除后只使用仍有效的位置",
+      "body": "erase 使 removed 失效。kept 仍指向 7，随后 size 为 1。收缩或重排存储时要另查对应规则。\n\nhive 的元素分块存储，整体不连续，也不能假定遍历顺序就是插入顺序。",
+      "focus": [
+        "values.erase(removed)",
+        "*kept"
+      ]
+    }
+  ],
+  "trap": "删除元素自己的迭代器会失效，特殊容量或整理操作仍要核对各自规则。当前默认 GCC 未实现 hive，标准分支未执行。",
+  "experiment": "在支持接口的库中，只删去 values.erase(removed);，预测输出从 7 1 变为 7 2。再还原擦除，并在其后插入第三项 11，核对 kept 仍为 7，大小为 2；不依赖插入顺序，也不使用替代容器冒充标准接口。",
+  "quiz": {
+    "question": "hive 能保证所有元素连续存储吗？",
+    "options": [
+      "能",
+      "不能"
+    ],
+    "correct": 1,
+    "explanation": "它采用分块组织，主要特点是适合增删及位置稳定。"
+  },
+  "refs": [
+    {
+      "label": "WG21 · P0447R28 hive",
+      "url": "https://wg21.link/P0447R28"
+    },
+    {
+      "label": "cppreference · hive",
+      "url": "https://en.cppreference.com/w/cpp/container/hive.html"
+    },
+    {
+      "label": "C++ 标准草案 [hive.modifiers]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/hive.modifiers"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "标准分支在实现支持时应输出 7 1。默认 GCC 16.2 只运行未支持提示，未执行 hive 接口。",
+  "level": "frontier",
+  "fallbackOutputs": [
+    "hive unavailable: standard branch not executed"
+  ],
+  "prerequisites": [
+    "container-04"
+  ]
+}

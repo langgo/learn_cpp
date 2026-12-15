@@ -1,0 +1,32 @@
+{
+  "title": "先处理首尾空白再解析整数",
+  "intro": "Atoi 要求输入符合十进制整数的文本格式，首尾空白会导致解析失败。",
+  "prerequisites": [
+    "strings-fields",
+    "parse-int"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn, err := strconv.Atoi(strings.TrimSpace(text))",
+      "text": "输入允许首尾空白时，先用 TrimSpace 删除两端的 Unicode 空白。内部空格保留。通过 err 区分合法的 0 和失败时的返回值。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn, err := strconv.Atoi(strings.TrimSpace(text))\n",
+    "after": "\tn, err := strconv.Atoi(text)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0 false\n\"a b\"\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "把文本 \" 0 \" 直接交给 Atoi，单看输出的整数 0 能确认成功吗？",
+    "correct": 1,
+    "options": [
+      "能，0 能转换",
+      "不能，要检查 err"
+    ],
+    "explanation": "Atoi 要求输入符合十进制整数的文本格式，首尾空白会导致解析失败。输入允许首尾空白时，先用 TrimSpace 删除两端的 Unicode 空白。内部空格保留。通过 err 区分合法的 0 和失败时的返回值。"
+  },
+  "reference": "https://pkg.go.dev/strconv#Atoi"
+}

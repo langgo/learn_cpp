@@ -1,0 +1,79 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "no-unique-address-audit-key",
+  "title": "用空策略成员的地址做键，会得到两个不同地址吗？",
+  "intro": "两种空策略成员带有 no_unique_address。观察实际地址，再把它们改成同一空类型判断标准边界。",
+  "steps": [
+    {
+      "title": "先区分策略的类型和逻辑角色",
+      "body": "CloseAudit 和 RetryAudit 都是空类。on_close 与 on_retry 的角色不同，地址是否重叠取决于布局规则。using RetryPolicy 让序列中的两种类型可用一处声明切换。",
+      "focus": [
+        "using RetryPolicy = RetryAudit;"
+      ]
+    },
+    {
+      "title": "观察允许但不保证的重叠",
+      "body": "属性把该成员标成潜在重叠子对象，空成员可能不占独立字节。不同类型的空策略可以在同一个槽里共址。此工具链的原例输出 1；其他符合标准的布局可输出 0。",
+      "focus": [
+        "[[no_unique_address]] CloseAudit on_close;",
+        "[[no_unique_address]] RetryPolicy on_retry;"
+      ]
+    },
+    {
+      "title": "换成相同类型再核对",
+      "body": "两个同型、寿命重叠、互不嵌套的成员不能共址。把 RetryPolicy 改成 CloseAudit 后，比较得到 0。业务必须分辨关闭和重试时，可以直接用对应的枚举值作键。",
+      "focus": [
+        "static_cast<const void *>(&slot.on_close)",
+        "static_cast<const void *>(&slot.on_retry)"
+      ]
+    },
+    {
+      "title": "对照继承的空策略",
+      "body": "空基类子对象可不额外占空间，这称为空基类优化（empty base optimization）。在源码开头加入 #define COURSE_TRACE_EMPTY_BASE 后，Compressed 是标准布局类，空基类和首成员 fd 都与完整对象同址。Separate 的空基类和成员 audit 同型且互不嵌套，必须有不同地址。新增输出 empty base: 1 0。\n\n成员写法可用 C++20 的 [[no_unique_address]] 表达同样的布局意图。标准库实现可利用这些规则存储无状态删除器或比较器等策略。具体大小还取决于类型的布局与对齐，接口不应假定固定的 sizeof。",
+      "focus": [
+        "struct Compressed : CloseAudit",
+        "struct Separate : CloseAudit"
+      ]
+    }
+  ],
+  "trap": "程序只输出地址是否相等。不能从本次结果推导其他编译器、目标平台或成员排列下的大小。",
+  "experiment": "只把这一行的 RetryAudit 改成 CloseAudit，再运行。",
+  "experimentGuide": {
+    "focus": "using RetryPolicy = RetryAudit;",
+    "prediction": "同型的两个空成员可以继续共址吗？",
+    "observation": "输出 0。同一槽的同型非嵌套成员必须地址不同。"
+  },
+  "quiz": {
+    "question": "保留两个不同的空策略类型时，能否用它们的地址区分关闭与重试？",
+    "options": [
+      "不能保证，两个空成员可能共址",
+      "可以，类型不同就强制地址不同"
+    ],
+    "correct": 0,
+    "explanation": "用明确的逻辑标识作键。该属性允许重叠，默认实现的布局不是角色区分依据。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [dcl.attr.nouniqueaddr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.attr.nouniqueaddr"
+    },
+    {
+      "label": "C++ 工作草案 [intro.object]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intro.object"
+    },
+    {
+      "label": "C++ 工作草案 [class.mem.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.mem.general"
+    },
+    {
+      "label": "C++ 工作草案 [expr.eq]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.eq"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "model-01"
+  ],
+  "outputNote": "两种空类型是否共址属于实现布局。这里记录的是实测工具链的默认输出；改成同类型后有不同地址保证。"
+}

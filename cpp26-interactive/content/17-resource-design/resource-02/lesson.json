@@ -1,0 +1,78 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "resource-02",
+  "title": "动态数组：数组所有者使用正确删除形式",
+  "intro": "动态创建三项 int 后，哪些项已经是零，谁会选择 delete[]？只改一个数组下标，先核对值初始化，再看数组所有者的释放责任。",
+  "steps": [
+    {
+      "title": "构造数组所有者",
+      "body": "这里取得三个int的动态数组，make_unique的数组形式对这些元素做值初始化，初值为零。数量在运行期参数中，但unique_ptr不会提供完整容器接口。\n\n非常量的数组首维在转换为 size_t 前为负时，new[] 不调用分配函数。若原本选中的分配函数是不抛出的，例如 new (std::nothrow) Entry[n]，这一非法界限会直接返回空指针。零长度合法，仍按适用分配函数取得存储，只是不构造元素。业务要求正数量时，在分配之前检查。",
+      "focus": [
+        "make_unique<int[]>"
+      ]
+    },
+    {
+      "title": "访问仍需合法下标",
+      "body": "数量为三，有效下标零到二，写入第二项为7。所有者自动释放并不意味着下标访问会自动检查范围。",
+      "focus": [
+        "values[1]"
+      ]
+    },
+    {
+      "title": "释放形式由数组特化管理",
+      "body": "数组unique_ptr结束时使用正确数组删除形式。读取第一项为零是这次值初始化的结果，不是所有裸new数组都会默认给零。\n\nunique_ptr<T[]> 的默认删除器须拿到匹配的数组 new 所返回的原始指针。即使 base + 1 指向仍有效的数组元素，把它交给数组所有者再执行 delete[] 也是未定义行为。保留原始拥有者，在需要时单独计算访问位置。\n\nnew T[0] 是合法的零长度分配。正常执行仍调用分配函数，成功可交付非空指针，但不构造任何元素。把结果交给 unique_ptr<T[]> 后，bool 只判断指针是否非空，析构仍采用 delete[]，这时没有元素析构。用单独保存的长度判断有没有数据。",
+      "focus": [
+        "values[0]"
+      ]
+    }
+  ],
+  "trap": "new T[n] 应配delete[]，new T应配delete；混用不是可依赖行为。不要从同一地址构造两个独占所有者。",
+  "experiment": "只把 values[1] = 7; 改为 values[0] = 7;。输出从 0 7 变为 7 0，其余项保留 make_unique 数组形式带来的零初值。",
+  "quiz": {
+    "question": "数组所有者自动管理哪项？",
+    "options": [
+      "对象释放形式，不保证下标合法",
+      "自动推断每次下标是否越界",
+      "所有原生数组都变成vector"
+    ],
+    "correct": 0,
+    "explanation": "资源管理与边界检查是两种约束。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/memory/unique_ptr/make_unique.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.delete]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.delete"
+    },
+    {
+      "label": "C++ 工作草案 [expr.new]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.new"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.runtime]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.runtime"
+    }
+  ],
+  "standard": 14,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "混淆标量删除和数组删除",
+      "reason": "new T[n] 应配delete[]，new T应配delete；混用不是可依赖行为。不要从同一地址构造两个独占所有者。",
+      "prevention": "用unique_ptr<T[]>或vector维护数组所有权，同时独立保证下标合法。"
+    }
+  ],
+  "followup": {
+    "question": "数组 unique_ptr 会自动保存数量并检查每次下标吗？",
+    "answer": "不会。它负责正确释放形式，数量和下标合法性仍须由程序或更高层容器接口管理。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "resource-01",
+    "array-02"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "用 io.ReadFull 填满缓冲区",
+  "intro": "ReadFull 持续读到缓冲区填满，成功时 err 为 nil。",
+  "prerequisites": [
+    "io-eof"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tr := strings.NewReader(\"ab\")",
+      "text": "凑齐前遇到 EOF 时，读到零字节返回 EOF，读到部分字节返回 ErrUnexpectedEOF；其他底层错误原样返回。n 仍是实际读取的字节数。如果已读满 len(buf) 字节，ReadFull 返回 nil 错误，即使最后一次底层读取同时报告了错误。"
+    }
+  ],
+  "experiment": {
+    "before": "\tr := strings.NewReader(\"ab\")\n",
+    "after": "\tr := strings.NewReader(\"abc\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "3 \"abc\" false false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "目标有三个位置，空输入的错误是哪一种？",
+    "correct": 0,
+    "options": [
+      "io.EOF",
+      "io.ErrUnexpectedEOF"
+    ],
+    "explanation": "ReadFull 持续读到缓冲区填满，成功时 err 为 nil。输入先结束时，读到零字节返回 EOF，读到部分字节返回 ErrUnexpectedEOF。n 仍是实际读取的字节数。"
+  },
+  "reference": "https://pkg.go.dev/io#ReadFull"
+}

@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.20)
+project(PkgConfigBasics LANGUAGES CXX)
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(HELLO_MATH REQUIRED IMPORTED_TARGET hello_math)
+add_executable(hello ../src/main.cpp)
+target_compile_features(hello PRIVATE cxx_std_23)
+set_target_properties(hello PROPERTIES CXX_EXTENSIONS OFF)
+target_link_libraries(hello PRIVATE PkgConfig::HELLO_MATH)
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(hello PRIVATE -Wall -Wextra -Wpedantic)
+endif()

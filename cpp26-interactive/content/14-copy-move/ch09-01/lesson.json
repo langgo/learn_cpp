@@ -1,0 +1,61 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch09-01",
+  "title": "成员拷贝：对象拥有自己的数据",
+  "intro": "复制 std::array 后写副本，会不会改原数组？先观察 1 9，再只把 auto 换成 auto&，区分复制对象与借用同一对象。",
+  "steps": [
+    {
+      "title": "创建拥有两项的数组",
+      "body": "first 的类型是 std::array<int, 2>，实际包含值 1 和 2。这里借用前面固定数量容器的知识，主要观察它如何作为一个值被复制。",
+      "focus": [
+        "std::array<int, 2> first"
+      ]
+    },
+    {
+      "title": "初始化另一个数组值",
+      "body": "auto second = first 从 first 创建同类型副本，每项有自己的存储。second[0] = 9 写入副本，不经过原对象的访问路径。",
+      "focus": [
+        "auto second = first"
+      ]
+    },
+    {
+      "title": "用同一次写入比较值与引用",
+      "body": "原输出为 1 9。只换成 auto& second 后，second 成为 first 的别名，同一句赋值让输出变为 9 9。等号出现在变量定义中，表示初始化，不是先默认创建再赋值。 若先写 std::array<int, 2> second{};，再单独写 second = first;，才是给已有数组做拷贝赋值。",
+      "focus": [
+        "second[0] = 9"
+      ]
+    }
+  ],
+  "trap": "把声明写成 auto& second = first; 时，second 会成为 first 的引用。此时通过任一个名字赋值都会写入同一个数组。",
+  "experiment": "只把 auto second = first; 改成 auto& second = first;。保持 second[0] = 9，核对输出从 1 9 变为 9 9。 还原后，把副本定义拆成上述两句，运行仍是 1 9；拷贝构造与赋值的调用日志在「六个特殊成员」一节对照。",
+  "quiz": {
+    "question": "保留原例的 auto second = first;，执行 second[0] = 9 后，first[0] 和 second[0] 分别为多少？",
+    "options": [
+      "1 和 9",
+      "9 和 9",
+      "1 和 1"
+    ],
+    "correct": 0,
+    "explanation": "按值初始化创建另一个数组，随后写的是这个副本的第一个元素。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/array.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "array-01",
+    "ch02-03",
+    "ch05-01"
+  ],
+  "quizRevision": 2,
+  "followup": {
+    "question": "把副本 first 或 second 销毁，会销毁另一数组的整数吗？",
+    "answer": "两个按值数组独立拥有各自元素，销毁一份不会结束另一份的生命周期。引用别名则没有另一份元素可销毁。"
+  }
+}

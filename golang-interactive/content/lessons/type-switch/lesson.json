@@ -1,0 +1,31 @@
+{
+  "title": "类型 switch",
+  "intro": "类型 switch 对接口动态类型分支。",
+  "prerequisites": [
+    "methods"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvar x any = 3",
+      "text": "只有一个类型的 case 内，变量 v 具有该类型。同一个类型不能重复出现在多个 case 中。类型别名指向相同类型，因此同时写 int 和它的别名也属于重复。 case nil 可以匹配 nil 接口。如果同个 case 列出多个类型，该 case 中的变量保留原接口类型。 类型 switch 的 case 内不允许使用 fallthrough。需要共用代码时，可把代码提取为函数或放到各分支之后的适合位置。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvar x any = 3\n",
+    "after": "\tvar x any = \"go\"\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "go!\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "case int 内的 v 需要先断言才能加一吗？",
+    "correct": 1,
+    "options": [
+      "需要",
+      "不需要"
+    ],
+    "explanation": "类型 switch 对接口动态类型分支。只有一个类型的 case 内，变量 v 具有该类型。"
+  },
+  "reference": "https://go.dev/ref/spec#Interface_types"
+}

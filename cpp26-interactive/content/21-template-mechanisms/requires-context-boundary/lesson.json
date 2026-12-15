@@ -1,0 +1,46 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "requires-context-boundary",
+  "title": "requires 检查失败：模板里得到 false，具体表达式为什么会报错？",
+  "intro": "用 Clearable 检测类型能否调用 clear，再把同一检查直接写成 requires(int value)。比较模板参数替换与非模板语境，判断外层逻辑非运算能否消除一个无效成员表达式。",
+  "steps": [
+    {
+      "title": "用声明描述一个可检测的接口",
+      "body": "Bucket 只声明 void clear()，没有成员函数定义。requires 的简单要求检查 value.clear() 能否合法形成，不执行调用，也不创建它的假想局部参数。因此 Clearable<Bucket> 可以为 true，不会产生缺少 clear 定义的链接错误。",
+      "focus": ["void clear();", "value.clear();", "Clearable<Bucket>"]
+    },
+    {
+      "title": "在模板要求中替换具体类型",
+      "body": "Clearable 的要求定义在带类型参数 T 的 concept 中。用 int 替换时，value.clear() 无效，这次替换使要求不满足，得到 Clearable<int> 为 false。虽然 main 本身不是模板，查询这个 concept 仍使用原来模板要求的替换规则；Bucket 则满足同一个要求。",
+      "focus": ["concept Clearable = requires(T value)", "Clearable<int>"]
+    },
+    {
+      "title": "对合法布尔结果取反，再检查具体语境边界",
+      "body": "!Clearable<int> 对已经合法得到的 false 取反，missing 为 true，static_assert 通过，原例输出 false true true。如果直接在这个非模板初始化里写 !requires(int value) { value.clear(); }，具体 int 成员表达式本身无效，程序需要诊断；外层 ! 不能把非法表达式修成合法布尔结果。非模板 requires 也可以检查合法要求，本节拒绝的是这个具体的无效成员表达式。",
+      "focus": ["constexpr bool missing = !Clearable<int>;", "static_assert(missing);", "<< missing"]
+    }
+  ],
+  "trap": "编译错误：非模板语境中的 requires(int value) { value.clear(); } 包含具体的无效成员表达式，不能假定它自动返回 false，外面加 ! 也不修复。另一个边界是模板中的某条要求若对每种可能模板实参都必然替换失败，程序属于非良构且不要求诊断（IFNDR）。本例 Bucket 已能满足要求，所以 Clearable<int> 的单次失败不属于所有实参都无效的情形；普通布尔 false 也不等同于要求本身非法。",
+  "experiment": "只把 constexpr 初始化中的 !Clearable<int> 改为 !requires(int value) { value.clear(); }。先预测是得到 true，还是编译诊断。只运行语法检查，不执行程序，应在具体 int 的 clear 成员表达式处报错。还原后正常编译运行，核对 false true true。",
+  "experimentGuide": {
+    "focus": "constexpr bool missing = !Clearable<int>;",
+    "prediction": "要求中的类型这次直接写成 int，而非经模板参数替换，外层 ! 还会得到合法布尔结果吗？",
+    "observation": "检查成员访问的诊断。问题先发生在内层要求，逻辑非运算无法跳过这一步。"
+  },
+  "quiz": {
+    "question": "Handle 只有 open 的声明，没有 reset。模板 concept Resettable<T> 用 requires(T& value) { value.reset(); } 检查接口；另外直接在非模板函数内写 requires(Handle& value) { value.reset(); }。两者各怎样处理这个类型？",
+    "options": [
+      "Resettable<Handle> 为 false；直接的具体无效要求需要编译诊断",
+      "两者都自动得到 false，不会报错",
+      "两者都必须真实调用 reset，产生链接失败"
+    ],
+    "correct": 0,
+    "explanation": "模板 concept 经参数替换得出不满足要求；非模板具体表达式缺少成员，不能套用该替换规则。两种 requires 检查都不执行成员调用。"
+  },
+  "refs": [
+    {"label": "C++ 标准草案 · requires 表达式的替换与语境规则", "url": "https://eel.is/c++draft/expr.prim.req"}
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": ["template-09", "ch11-06"]
+}

@@ -1,0 +1,82 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "flow-08",
+  "title": "参数之间的逗号也保证从左到右吗？",
+  "intro": "上一节的括号内逗号是运算符。record_pair(next(), next()) 里的逗号只是实参分隔：先看稳定输出，再区分它与链式 << 的顺序保证。",
+  "steps": [
+    {
+      "title": "两次调用都完成后才进入函数",
+      "body": "next 捕获 count 的引用。每次先取旧值，再把 count 加一。record_pair 要等两次 next 都完成，才拿到 0 和 1 作为实参。",
+      "focus": [
+        "auto next = [&count]"
+      ]
+    },
+    {
+      "title": "允许两种实参对应关系",
+      "body": "不能保证左边的 next 先执行。record_pair 把两个值按大小输出，因而无论哪个形参先拿到 0，都显示 arguments: 0 1。\n\nC++17 起，先求值调用的后缀表达式，再求值各个实参。例如 handlers[cursor++](cursor) 先用旧游标选处理器并递增，再把新游标交给它。这条顺序不决定多个实参彼此先后。",
+      "focus": [
+        "record_pair(next(), next())"
+      ]
+    },
+    {
+      "title": "链式 << 按左侧先求值",
+      "body": "以运算符写法调用 << 时，C++17 保证先求左操作数，再求右操作数。外层 << 的左侧已经输出第一次 advance() 的 0，随后才求第二次得到 1。\n\n内建 += 只求值一次左操作数。例如 values[next()] += 5 只调用一次 next。若改成 values[next()] = values[next()] + 5，next 会调用两次。C++17 起先求右侧，再用下一次调用的结果选定左侧位置。要展开写法，可先把本次下标存入变量。",
+      "focus": [
+        "std::cout << advance()"
+      ]
+    }
+  ],
+  "trap": "C++14 的 f(i++, i++) 有两次未定序修改，属于未定义行为。C++17 起参数初始化彼此不交错，但仍允许两种先后。有顺序要求时，先用独立语句保存结果。 C++17 起，本例内置赋值 = 先完整求值右操作数，再求值左操作数。对于 index=1 的 values[index]=index++，右边产生旧值1并把index变2，再写values[2]。要按原位置写原编号，可拆为 values[index]=index; 再 ++index;。不同运算符按各自顺序规则判断。 所测GCC16.2在C++26模式仍对这条赋值发出-Wsequence-point警告。GCC说明该警告兼顾C和较早C++版本；本例在C++17起有确定顺序，不能把这个警告当成该版本的未定义行为证明。拆成清楚语句也能避免此兼容性警告。",
+  "experiment": "只把 record_pair 中整条输出改为 std::cout << \"arguments: \" << first << \" \" << second << \"\\n\";。该行允许 0 1 或 1 0，后两行仍是 count: 2 和 0 1；一次观察不能证明参数先后固定。",
+  "quiz": {
+    "question": "C++26 中 f(i++, i++)，若自增均不溢出且 f 本身正常，哪种判断正确？",
+    "options": [
+      "两个参数一定从左到右求值",
+      "参数间不交错，但先后仍未指定",
+      "仅因这两个自增就必定是未定义行为"
+    ],
+    "correct": 1,
+    "explanation": "C++17 起参数初始化彼此不确定顺序但有先后关系，所以这两次修改不再是旧版的未定序冲突。不能推广到 i++ + i++，也不能据此认定形参得到值的左右对应关系固定。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/eval_order.html"
+    },
+    {
+      "label": "GCC · sequence-point警告的兼容性说明",
+      "url": "https://gcc.gnu.org/onlinedocs/gcc/Warning-Options.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.call"
+    },
+    {
+      "label": "C++ 工作草案 [expr.post.incr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.post.incr"
+    },
+    {
+      "label": "C++ 工作草案 [expr.assign]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.assign"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "根据实参的书写顺序判断副作用先后",
+      "reason": "C++17 只保证这些实参的求值彼此不交错。",
+      "prevention": "把有顺序要求的操作写成独立语句，然后把结果传给函数。"
+    }
+  ],
+  "followup": {
+    "question": "希望 record_pair 第一个形参一定收到 0，怎样写？",
+    "answer": "依次执行 int first = next(); int second = next();，再调用 record_pair(first, second)。两个初始化语句的执行顺序明确。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "expr-11",
+    "ch04-06"
+  ]
+}

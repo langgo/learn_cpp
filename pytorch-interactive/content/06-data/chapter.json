@@ -1,0 +1,2980 @@
+{
+  "title": "数据与批次",
+  "summary": "从按索引读取一条样本开始，逐步组批、划分数据并处理变长和流式输入。",
+  "lessons": [
+    {
+      "id": "data-tensor-dataset",
+      "title": "用同一个索引取出输入和标签",
+      "question": "每条记录有两次读数和一个标签。它们分别存在两个张量里，怎样一次取出同一条记录的读数和标签？",
+      "prerequisites": [
+        "tensor-first",
+        "tensor-shape",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "用张量的第 0 维对齐样本",
+          "explanation": "TensorDataset 把传入的张量按第 0 维对齐，所以它们在这一维的长度必须相同。这里每行两次读数是模型输入，标签是模型要预测的值。两个张量各有三条记录，len(dataset) 返回 3。",
+          "focus": "TensorDataset(readings, labels)"
+        },
+        {
+          "title": "用一个位置读取两个张量",
+          "explanation": "dataset[1] 分别取 readings[1] 和 labels[1]，按传入顺序返回这两个值。x 是这一条记录的读数张量，y 是只有一个元素的标签张量。y.item() 把这个元素取成 Python 数字，便于打印。",
+          "focus": "x, y = dataset[sample_index]"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 sample_index 从 1 改成 2。先预测读数、标签与样本总数，再运行。",
+        "from": "sample_index = 1",
+        "to": "sample_index = 2",
+        "output": "samples: 3\nreadings: [21, 22] label: 0\n"
+      },
+      "quiz": {
+        "question": "图像张量的形状为 (12, 3, 8, 8)，类别张量的形状为 (12,)。用两者建立 TensorDataset 后，dataset[7] 会返回什么形状的一对张量？",
+        "choices": [
+          "(3, 8, 8) 和 ()",
+          "(1, 3, 8, 8) 和 (1,)",
+          "(12, 3, 8, 8) 和 (12,)"
+        ],
+        "answer": 0,
+        "explanation": "两个张量都用整数 7 索引第 0 维，该维在索引结果中消失。一个结果是一张图像，另一个结果是一个标量标签。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · TensorDataset",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.TensorDataset"
+        }
+      ]
+    },
+    {
+      "id": "data-map-dataset",
+      "title": "在读取样本时计算输入特征",
+      "question": "现在模型要用第一次读数和第二次相对第一次的增量。原记录仍保存两次读数，怎样在按索引取样本时计算增量？",
+      "prerequisites": [
+        "data-tensor-dataset"
+      ],
+      "steps": [
+        {
+          "title": "用记录数定义数据集长度",
+          "explanation": "ReadingDataset 继承 Dataset。Python 调用 len(dataset) 时会执行 __len__。这里一行原始记录对应一条样本，因此方法返回记录数。",
+          "focus": "return len(self.rows)"
+        },
+        {
+          "title": "用同一个索引读取记录和标签",
+          "explanation": "dataset[index] 调用 __getitem__(index)。这里读取第 index 行，再把第一项和两项之差装入张量，并用同一个 index 取标签。能按索引或键取样本的数据集称为映射式数据集（map-style Dataset）。",
+          "focus": "def __getitem__(self, index):"
+        },
+        {
+          "title": "核对原始读数和计算后的特征",
+          "explanation": "第二条记录的读数是 20 和 23。索引为 1 时，打印的输入是 [20, 3]，标签是 1。每次读取时会执行这行计算。",
+          "focus": "features = torch.tensor([first, second - first])"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把特征的第二项从 second - first 改成 second。先预测每一行会变成什么，再运行核对。",
+        "from": "torch.tensor([first, second - first])",
+        "to": "torch.tensor([first, second])",
+        "output": "samples: 3\n0 [18, 20] 0\n1 [20, 23] 1\n2 [21, 22] 0\n"
+      },
+      "quiz": {
+        "question": "一个数据集有 40 份录音。读取时会把一份录音转为 80 个数字。若一份录音就是一条样本，__len__ 应返回什么？",
+        "choices": [
+          "40",
+          "80",
+          "3200"
+        ],
+        "answer": 0,
+        "explanation": "__len__ 给出可以读取多少条样本。每条样本的特征长度由 __getitem__ 返回的数据决定。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · 映射式数据集",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#map-style-datasets"
+        }
+      ]
+    },
+    {
+      "id": "data-batches",
+      "title": "组批时在最前面增加样本维",
+      "question": "每次给模型两条记录时，怎样把这些样本组装在一起？一条样本与一批样本的形状分别是什么？",
+      "prerequisites": [
+        "data-tensor-dataset",
+        "tensor-stack"
+      ],
+      "steps": [
+        {
+          "title": "先读出单条样本的形状",
+          "explanation": "第 0 条样本有两个输入值，所以 x 的形状是 (2,)。y 是一个标量张量，形状为 ()。这两个形状都只描述单条样本。",
+          "focus": "print(\"sample shapes:\", tuple(x.shape), tuple(y.shape))"
+        },
+        {
+          "title": "让 DataLoader 每两条组装一批",
+          "explanation": "DataLoader 按批提供样本，batch_size=2 让它每次最多取两条。默认的批次组装分别叠放各条样本的输入和标签，在每个结果的最前面增加一维，长度等于这批的实际样本数。 DataLoader 构造后给 batch_size 直接赋值会抛 ValueError。训练和验证若共用同一 Dataset 但需要不同批长或尾批策略，分别构造两个 DataLoader，再按阶段迭代。",
+          "focus": "DataLoader(dataset, batch_size=2)"
+        },
+        {
+          "title": "从第一维读出每一批的大小",
+          "explanation": "第一批有两条记录，两个张量形状分别是 (2, 2) 和 (2,)。最后只剩一条，形状是 (1, 2) 和 (1,)。第二批的输入仍有批次维。",
+          "focus": "for batch_x, batch_y in loader:"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 batch_size 从 2 改成 3。先预测批次个数和输入、标签各自的形状，再运行。",
+        "from": "DataLoader(dataset, batch_size=2)",
+        "to": "DataLoader(dataset, batch_size=3)",
+        "output": "sample shapes: (2,) ()\nbatch shapes: (3, 2) (3,)\nbatch: [[18, 20], [20, 23], [21, 22]] [0, 1, 0]\n"
+      },
+      "quiz": {
+        "question": "单条图像标签本身是形状 (4,) 的张量。DataLoader 用默认方式组装 5 条样本，标签批的形状是什么？",
+        "choices": [
+          "(4, 5)",
+          "(5, 4)",
+          "(20,)"
+        ],
+        "answer": 1,
+        "explanation": "默认组装把 5 个形状相同的标签张量沿新建的第 0 维叠放，所以形状是 (5, 4)。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · 默认批次组装",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#automatic-batching-default"
+        }
+      ]
+    },
+    {
+      "id": "data-without-batching",
+      "title": "一次读取原样本，保留它自己的轴",
+      "question": "同一数据集既能逐条检查，又能批量训练。如何选择加载器是否加批次轴？",
+      "prerequisites": [
+        "data-batches"
+      ],
+      "steps": [
+        {
+          "title": "关闭 DataLoader 自动组批",
+          "focus": "batch_size=None",
+          "explanation": "当 batch_size 和 batch_sampler 都为 None 时，加载器关闭自动组批，每次向整理函数传一条样本。本例默认把 NumPy 数组转成张量，普通的 Python 数字保持原类型。 这里的默认转换函数叫 default_convert。启用组批时使用 default_collate，它按字典的相同键整理各样本，并可将 Python int 标签组成 int64 张量。"
+        },
+        {
+          "title": "观察返回值有没有新轴",
+          "focus": "tuple(values.shape)",
+          "explanation": "两条记录分别得到形状 (2,) 的 Tensor。指定 batch_size=1 时，每次交一条样本但仍启用组批，张量前面会增加长度为 1 的批次轴。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 batch_size=None 改为 1。先预测第一条输出的 Tensor 形状。",
+        "from": "batch_size=None",
+        "to": "batch_size=1",
+        "output": "Tensor (1, 2) [[4, 7]]\nTensor (1, 2) [[9, 3]]\n"
+      },
+      "quiz": {
+        "question": "给不组批的自定义 collate_fn 传入的是单个样本，还是包含单个样本的列表？",
+        "choices": [
+          "单个样本",
+          "含一项的样本列表"
+        ],
+        "answer": 0,
+        "explanation": "是否自动组批决定了传给整理函数的是样本本身还是样本列表。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Disable automatic batching",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#disable-automatic-batching"
+        }
+      ]
+    },
+    {
+      "id": "data-batching-source-alias",
+      "title": "区分单样本视图和新组批张量",
+      "question": "从同一 TensorDataset 取一行，为什么加上单条批次轴后写入就不回到源表？",
+      "prerequisites": [
+        "data-without-batching",
+        "data-tensor-dataset",
+        "storage-view"
+      ],
+      "steps": [
+        {
+          "title": "先看 TensorDataset 返回的那一行",
+          "focus": "dataset = TensorDataset(source)",
+          "explanation": "整数行索引使一个样本引用源表的第一行。batch_size=None 关闭自动组批，default_convert 接到已经是 Tensor 的字段会原样返回，所以把该行第一项改成 9 会影响源表。"
+        },
+        {
+          "title": "从一条样本叠出新批次",
+          "focus": "loader = DataLoader(dataset, batch_size=1 if use_batch else None)",
+          "explanation": "即使只有一条样本，启用自动组批后的 default_collate 会堆叠成新 Tensor。打印 [[9,2]] 的同时，原表仍是 [[1,2],[3,4]]。要掌握所有权，实际写一次容易区分两种返回。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 use_batch，观察形状及原表是否改变。",
+        "from": "use_batch = False",
+        "to": "use_batch = True",
+        "output": "读到的数据 [[9, 2]]\n原表 [[1, 2], [3, 4]]\n"
+      },
+      "quiz": {
+        "question": "默认组批且 batch_size=1，改返回批张量中的一项会怎样？",
+        "choices": [
+          "修改新批次存储",
+          "同时写到 TensorDataset 的源表",
+          "移除批次轴"
+        ],
+        "answer": 0,
+        "explanation": "默认堆叠产生一份新批次，单条也如此。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 数据加载",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.default_convert"
+        }
+      ]
+    },
+    {
+      "id": "data-collate-collections",
+      "title": "看清默认组批在列表里沿哪一层拼接",
+      "question": "每条记录的特征是两个数字，变成一批后第一轴一定仍是样本吗？",
+      "prerequisites": [
+        "data-without-batching",
+        "tensor-stack"
+      ],
+      "steps": [
+        {
+          "title": "先判断每条记录里的字段类型",
+          "focus": "features = rows",
+          "explanation": "默认组批按相同字典键递归处理。字符串 id 保留为字符串列表。features 是 Python 列表，等长列表按同一位置把各个样本聚在一起；由 Python float 组出来的张量是 float64。 本机单进程的默认字典组批也沿用首条样本的键顺序。不同设备以相反顺序构造 gain 和 offset 时两批仍成功。直接把 batch.values() 堆成模型输入会交换两列，应按固定的业务键名取列。"
+        },
+        {
+          "title": "按样本叠放需要在样本侧返回张量",
+          "focus": "values = batch[\"features\"]",
+          "explanation": "当前 features 交出两个一维张量，分别是同一特征在两条样本上的值 [1,3] 与 [2,4]。若 Dataset 为每条样本返回 float32 张量，组批会新增第 0 轴作为样本轴，得到 [[1,2],[3,4]]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只在组批前把每条 features 转成 float32 张量。先预测两项结果的类型以及每行代表什么。",
+        "from": "features = rows",
+        "to": "features = [torch.tensor(row, dtype=torch.float32) for row in rows]",
+        "output": "['A', 'B']\nTensor [[1.0, 2.0], [3.0, 4.0]] torch.float32\n"
+      },
+      "quiz": {
+        "question": "两个路径恰好都有两行两列时，还能只看 shape 判断第一轴吗？",
+        "choices": [
+          "能，默认第一轴总是样本",
+          "不能，还要检查样本返回值和默认整理方式"
+        ],
+        "answer": 1,
+        "explanation": "列表按位置组装，张量新增样本轴。矩阵碰巧是方形时，两种含义无法从轴长区分。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · default_collate",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.default_collate"
+        }
+      ]
+    },
+    {
+      "id": "data-numpy-object-collate",
+      "title": "把 NumPy 对象特征转成可组批的数值",
+      "question": "样本的每一项看起来都是数字，为什么 object 数组不能默认组批？",
+      "prerequisites": [
+        "data-collate-collections",
+        "data-batches",
+        "storage-numpy"
+      ],
+      "steps": [
+        {
+          "title": "检查数组的 dtype",
+          "focus": "source = [(np.array([1., 2.], dtype=object), 1),",
+          "explanation": "object 数组保存的是 Python 对象，即使当前恰好都是数值，default_collate 也不把它当成数值张量组批，直接调用会抛 TypeError。字符串 dtype 的 NumPy 数组也走这类拒绝路径。"
+        },
+        {
+          "title": "在读取边界转换可解析的特征",
+          "focus": "for values, label in source] if normalize else source",
+          "explanation": "已确认值都可转换，先把特征准备成 NumPy float32 数组并保持样本顺序。默认组批叠成 float32 (2,2)。Python 整数标签仍分开形成 int64 (2,)。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 normalize，观察默认组批对 object 数组的诊断。",
+        "from": "normalize = True",
+        "to": "normalize = False",
+        "error": "TypeError"
+      },
+      "quiz": {
+        "question": "特征里的 object 对象都是可转换数值，在哪一步处理？",
+        "choices": [
+          "把样本字段转换成预期数值 dtype 后再组批",
+          "只把 batch_size 改为 1",
+          "把标签也转成 object"
+        ],
+        "answer": 0,
+        "explanation": "保证每个样本的可组批字段都有框架可接受的类型。"
+      },
+      "references": [
+        {
+          "label": "torch.utils.data.default_collate",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.default_collate"
+        }
+      ]
+    },
+    {
+      "id": "data-collate-named-tuple",
+      "title": "让默认组批保留命名元组字段",
+      "question": "样本都有读数、站点和标签。默认组批后怎样继续用 batch.signal 访问？",
+      "prerequisites": [
+        "data-collate-collections",
+        "data-batches"
+      ],
+      "steps": [
+        {
+          "title": "让数据集返回带名称的固定字段",
+          "focus": "source = [Reading(*row)",
+          "explanation": "namedtuple 为每个固定位置生成字段名称，Reading.signal 对应位置 0。default_collate 支持对同类命名元组逐字段处理，然后仍构建 Reading。普通 tuple 出于兼容返回按字段排列的 list。 关闭组批时改走 default_convert，每次只传一个样本。PyTorch 2.15 的这条路径也会重建原类型的具名元组，普通 tuple 仍转成 list。字段已经是 Tensor 时保留单样本的形状。"
+        },
+        {
+          "title": "继续按字段解释组批结果",
+          "focus": "print(\"字段\"",
+          "explanation": "读数两行叠在一起，整数标签变为 int64 张量，字符串保留为一组 Python 字符串。对命名元组而言还可用 batch.signal、batch.station 和 batch.label 读取。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 named，核对字段内容与外部容器类型。",
+        "from": "named = True",
+        "to": "named = False",
+        "output": "容器类型 list\n可按名称访问 False\n字段 [[2.0, 4.0], [6.0, 8.0]] ('north', 'south') [1, 0]\n"
+      },
+      "quiz": {
+        "question": "普通 tuple 样本默认组批后，可以直接用 batch.signal 吗？",
+        "choices": [
+          "不能，外层为 list，需用位置访问",
+          "可以，字段名从变量名推断",
+          "仅标签可以"
+        ],
+        "answer": 0,
+        "explanation": "想保留字段名可以返回默认组批明确支持的命名元组。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.utils.data.default_collate",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.default_collate"
+        }
+      ]
+    },
+    {
+      "id": "data-collate-first-label",
+      "title": "在组批时规范同一字段的类型",
+      "question": "标签分别是字符串 \"1\" 和整数 0，两条记录交换顺序后，默认组批会发生什么？",
+      "prerequisites": [
+        "data-collate-collections",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "先使每个字段有明确的批类型",
+          "focus": "def collate(rows):",
+          "explanation": "这是一个组批函数，接收包含两条记录的列表。这里按数据合同接受两种输入表示，输出统一为 int64。校验还保留记录 ID，可以直接定位错误输入。"
+        },
+        {
+          "title": "观察默认组批如何处理混合标签字段",
+          "focus": "batcher = collate",
+          "explanation": "默认组批会依据字段中第一个值的类型选处理方式。若第一项是字符串 \"1\"，这两个值会原样组成标签序列。此处先见整数 0，会尝试将整个字段装进数值张量，遇到字符串时抛出类型错误。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只将 batcher 改成 None，观察默认数值组批的失败。",
+        "from": "batcher = collate",
+        "to": "batcher = None",
+        "error": "TypeError"
+      },
+      "quiz": {
+        "question": "默认组批结果会因这两条样本的顺序不同而变化。怎样稳定输出合同？",
+        "choices": [
+          "在 collate 中校验并统一标签类型",
+          "把 batch_size 改成 1 就假定类型一致",
+          "遇到序列标签直接跳过"
+        ],
+        "answer": 0,
+        "explanation": "应在输入仍含原始 ID 和类型时验证并规范化。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.utils.data.default_collate",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.default_collate"
+        }
+      ]
+    },
+    {
+      "id": "data-drop-last",
+      "title": "决定是否交付最后一个不满的批次",
+      "question": "五条样本每两条组一批。怎样只拿到完整批次，并确认第 5 条样本仍能从数据集直接读取？",
+      "prerequisites": [
+        "data-batches"
+      ],
+      "steps": [
+        {
+          "title": "先保留不满一批的余数",
+          "explanation": "这里用 torch.arange(5) 建一个 0 到 4 的张量，每个位置就是一条样本。drop_last=False 是默认设置。一轮取样结束时，加载器仍交付最后只含 4 的批次。设置为 True 就会跳过这一批。",
+          "focus": "DataLoader(dataset, batch_size=2, drop_last=False)"
+        },
+        {
+          "title": "分别核对批次数与数据集内容",
+          "explanation": "drop_last 控制加载器交付哪些批次。原始数据仍有五条，用索引 4 仍可取到第 5 条样本。训练循环如果遍历加载器，只会处理加载器交付的样本。",
+          "focus": "print(\"dataset[4]:\", dataset[4].item())"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 drop_last=False 改成 drop_last=True。先预测哪些输出会变，再运行验证。",
+        "from": "drop_last=False",
+        "to": "drop_last=True",
+        "output": "batches: [[0, 1], [2, 3]]\ndataset size: 5\ndataset[4]: 4\n"
+      },
+      "quiz": {
+        "question": "有 6 条按索引读取的样本，batch_size=3，drop_last=True。训练循环这一轮会从加载器读到多少条？",
+        "choices": [
+          "3 条，最后一批总会被删掉",
+          "6 条，两批的大小都达到 3",
+          "0 条，必须先去掉最后一条样本"
+        ],
+        "answer": 1,
+        "explanation": "drop_last=True 只舍弃不足 batch_size 的最后一批。两批都装满时，加载器会交付两批。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · DataLoader 的 drop_last",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.DataLoader"
+        }
+      ]
+    },
+    {
+      "id": "data-replay-after-fetch-error",
+      "title": "修好坏样本后从明确的进度恢复读取",
+      "question": "第二批读到坏样本抛错，修复后继续 next 会重新读取这一批吗？",
+      "prerequisites": [
+        "data-drop-last",
+        "data-map-dataset"
+      ],
+      "steps": [
+        {
+          "title": "区分取得批位置与成功读取所有样本",
+          "focus": "try:\n    next(active)",
+          "explanation": "这里加载器先领取 [2,3] 再依序读。位置 2 抛错时还未读取位置 3，但该批索引已经从旧迭代器取走。继续使用旧迭代器会拿到 [4,5]。"
+        },
+        {
+          "title": "重放时和下游的提交边界对齐",
+          "focus": "remaining = list(loader if replay else active)",
+          "explanation": "新建迭代器会重新从位置 0 开始。本例顺序采样能完整重放修复后的三批。应用重放时应撤回第一次结果，或按明确已提交位置去重，避免把首批交付两次。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 replay，观察同一迭代器修复后仍跳过了什么。",
+        "from": "replay = True",
+        "to": "replay = False",
+        "output": "首批 [0, 10]\n失败 第 2 项缺失 尝试位置 [0, 1, 2]\n接下来 [[40, 50]]\n"
+      },
+      "quiz": {
+        "question": "旧迭代器跳过第二批，是因为位置 3 被成功读取了吗？",
+        "choices": [
+          "没有，是整组索引提前取走了",
+          "是，读取结果藏在缓冲区",
+          "是，DataLoader 重新排序了"
+        ],
+        "answer": 0,
+        "explanation": "失败可能发生在已经取走的批内部。"
+      },
+      "references": [
+        {
+          "label": "DataLoader",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.DataLoader"
+        }
+      ]
+    },
+    {
+      "id": "data-concat-shards",
+      "title": "按分片顺序读取完整数据集",
+      "question": "验证数据分两个文件，想让一个加载器顺着两份数据读取，最后一批会在哪里出现？",
+      "prerequisites": [
+        "data-tensor-dataset",
+        "data-batches"
+      ],
+      "steps": [
+        {
+          "title": "合并的是样本序列",
+          "focus": "ConcatDataset([morning, evening])",
+          "explanation": "ConcatDataset 把多个数据集依给定顺序组织成一个索引序列。全局索引 0 到 2 属于 morning，3 和 4 属于 evening，每次仍返回原来的同索引样本及标签。它不要求把各分片复制成一张张量。"
+        },
+        {
+          "title": "按全局顺序组批",
+          "focus": "DataLoader(combined, batch_size=4, shuffle=False)",
+          "explanation": "第一个批次按索引 0、1、2、3 读取，会跨过两个分片。加载器依据组合后的总体顺序，不在文件边界自动断开。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 batch_size 改成 3，先预测第一个批次是否还会跨分片。",
+        "from": "batch_size=4",
+        "to": "batch_size=3",
+        "output": "[11, 12, 13] [0, 1, 1]\n[21, 22] [1, 0]\n"
+      },
+      "quiz": {
+        "question": "改变分片列表的顺序，组合数据集里的第一个原始样本会变吗？",
+        "choices": [
+          "会，第一个分片先出现",
+          "不会，按源文件名自动排序"
+        ],
+        "answer": 0,
+        "explanation": "全局位置由显式传入的分片顺序确定。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · ConcatDataset",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.ConcatDataset"
+        }
+      ]
+    },
+    {
+      "id": "data-reproducible",
+      "title": "给随机取样器自己的随机数生成器",
+      "question": "训练前想打乱一轮样本，但调试时要重跑同一顺序。怎样让加载器的随机取样独立于程序里其他随机操作？",
+      "prerequisites": [
+        "data-batches"
+      ],
+      "steps": [
+        {
+          "title": "让加载器打乱访问索引",
+          "explanation": "对这个按索引访问的数据集，shuffle=True 让加载器用随机取样器排列访问索引。这里每个样本的值就是它的索引。每轮完整遍历后，排序结果应覆盖每个索引一次，直接读取 dataset[3] 仍得到 3。",
+          "focus": "DataLoader(dataset, batch_size=3, shuffle=True, generator=generator)"
+        },
+        {
+          "title": "给两次加载相同的起始状态",
+          "explanation": "torch.Generator() 创建独立的随机数生成器，manual_seed(17) 用同一个种子设置初始状态。torch.rand(5) 随机生成 5 个数，没有指定 generator 时使用默认生成器。因此在两次加载前，用 get_state() 读出的这两个独立生成器状态仍相同。",
+          "focus": "torch.rand(5)"
+        },
+        {
+          "title": "比较两次访问顺序",
+          "explanation": "同一环境和设置下，从相同状态开始的两次取样得到相同的索引序列。读完一轮会推进生成器状态，同一个生成器连续用两次通常得到不同顺序。这个例子只比较顺序是否相同，具体排列可能随版本或运行环境变化。",
+          "focus": "print(\"same order:\", first_order == second_order)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只给 torch.rand(5) 增加 generator=second_generator。先预测两次加载前的生成器状态是否相同，再运行观察这次的取样顺序是否一致、是否仍覆盖全部索引。",
+        "from": "torch.rand(5)",
+        "to": "torch.rand(5, generator=second_generator)",
+        "output": "same starting state: False\nsame order: False\nfirst pass covers each index once: True\nsecond pass covers each index once: True\ndataset[3]: 3\n"
+      },
+      "quiz": {
+        "question": "一个日志分析脚本要重新跑一次相同的打乱顺序。在同一环境下怎样为第二轮准备随机状态？",
+        "choices": [
+          "用同一个种子创建新的生成器，并传给同样配置的加载器",
+          "直接复用已遍历过一轮的生成器，不再设种子",
+          "先读一次 dataset[0] 重置取样器"
+        ],
+        "answer": 0,
+        "explanation": "读完一轮会消耗随机状态。用同一初始种子创建新生成器，并保持加载器配置一致，才能从相同的状态重新取样。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · DataLoader 的 generator",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.DataLoader"
+        },
+        {
+          "label": "PyTorch 2.15 · 随机数与复现",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/randomness.html"
+        }
+      ]
+    },
+    {
+      "id": "data-weighted-sampler",
+      "title": "按样本权重抽样，均衡已出现的类别",
+      "question": "三条记录属于 A，一条属于 B。每次抽样想让两类各占一半概率，应该给采样器几个权重？",
+      "prerequisites": [
+        "data-reproducible",
+        "storage-gather",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "先按类别数样本，再映射回每条样本",
+          "focus": "weights = counts[labels].to(torch.float64).reciprocal()",
+          "explanation": "bincount 按类别编号得到 [3,0,1]。counts[labels] 对四条样本各查一次类别计数，得到 [3,3,3,1]，长度与 labels 相同。取倒数后类别 0 的三条各有 1/3 权重、类别 2 的一条有 1。不存在类别 1 的样本，因此不会对它的计数 0 取倒数。"
+        },
+        {
+          "title": "让采样器在数据集索引范围内抽取",
+          "focus": "WeightedRandomSampler(weights, 5, replacement=True)",
+          "explanation": "weights[i] 是第 i 条样本的相对抽样权重，框架按权重总量归一化。num_samples=5 定义迭代产出 5 个索引，replacement=True 允许重复。两类等概率指每次抽样的概率，不保证一轮抽中的数量完全相同。 采样器的候选位置来自权重表。数据追加后，旧权重仍只有旧位置。假定只有两项权重但 num_samples=3、batch_size=2，两种 replacement 设置都可预报 2 批。有放回可实际交付 3 项但永远读不到新增位置，无放回则在迭代时拒绝这个预算。逐位置同步记录与权重，再核对实际读到的 ID。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 labels 改为 [0, 0, 2, 2]，预测每项权重、类别总权重与索引数。",
+        "from": "[0, 0, 0, 2]",
+        "to": "[0, 0, 2, 2]",
+        "output": "[0.5, 0.5, 0.5, 0.5]\n[1.0, 1.0]\n5 True\n"
+      },
+      "quiz": {
+        "question": "若整个数据集只有一个样本，并允许重复，抽三次会得哪些索引？",
+        "choices": [
+          "[0,0,0]",
+          "只返回 [0]"
+        ],
+        "answer": 0,
+        "explanation": "采样次数由 num_samples 控制。样本池里只有索引 0，重复抽也只会选它。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · WeightedRandomSampler",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.WeightedRandomSampler"
+        }
+      ]
+    },
+    {
+      "id": "data-weighted-zero-without-replacement",
+      "title": "先排除禁选项，再做无放回采样",
+      "question": "仅有两个正权重，却要求无放回取四条。零权重还能保证该条不被取到吗？",
+      "prerequisites": [
+        "data-weighted-sampler",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "给被允许的记录建立新候选表",
+          "focus": "active = weights > 0 if filter_zero",
+          "explanation": "本课把权重零解释为业务禁选。先取正权重对应的位置，对原记录和权重使用同一掩码。过滤后，新的权重第 i 项继续对应新数据集的第 i 条。"
+        },
+        {
+          "title": "把请求量限制在候选数以内",
+          "focus": "sampler = WeightedRandomSampler",
+          "explanation": "replacement=False 保证同一索引不重复。PyTorch 2.15.0 的 CPU 实测，当样本数超过正权重位置数且未超过总位置数时，直接调用可能选到零权重项。先过滤，数量取限制与候选数的较小者。没有候选时返回空结果。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 filter_zero，保持请求数量 4 并观察实际读取合集。",
+        "from": "filter_zero = True",
+        "to": "filter_zero = False",
+        "output": "候选货号 [10, 20, 30, 40]\n实际读取 [10, 20, 30, 40]\n"
+      },
+      "quiz": {
+        "question": "零权重是禁止进入时，如何保证合规？",
+        "choices": [
+          "过滤记录和权重，按剩余数量限制请求",
+          "只设置 replacement=False",
+          "按采样结果的顺序验收"
+        ],
+        "answer": 0,
+        "explanation": "无放回限制重复索引。显式过滤负责遵守禁选规则。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.utils.data.WeightedRandomSampler",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.WeightedRandomSampler"
+        }
+      ]
+    },
+    {
+      "id": "data-subset",
+      "title": "用 Subset 保留指定的原始样本",
+      "question": "原数据有五条记录，复查时只想看索引 4、1、3，并按给定顺序访问。怎样建立自己的三条样本数据集？",
+      "prerequisites": [
+        "data-tensor-dataset"
+      ],
+      "steps": [
+        {
+          "title": "把原始数据集和索引列表交给 Subset",
+          "explanation": "Subset 用一份索引列表引用原始数据集里的样本。子集有自己的位置 0、1、2。这里第一个位置对应原始位置 4。 Subset 直接保存传进来的索引对象。底表不改，给原索引张量或列表改一个位置，之后的读取也会改变。希望固定验证名单时，在构造 Subset 前复制索引，例如 idx.clone() 或 list(idx)。",
+          "focus": "Subset(dataset, [4, 1, 3])"
+        },
+        {
+          "title": "逐条核对子集索引与原始索引",
+          "explanation": "chosen.indices[local_index] 给出对应的原始索引。chosen[local_index] 用这个映射去读原始样本。例如 chosen[0] 读到原始的 dataset[4]，也就是 22。",
+          "focus": "original_index = chosen.indices[local_index]"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把索引列表改成 [1, 4, 3]。先预测前两行会各自显示哪条记录，再运行。",
+        "from": "Subset(dataset, [4, 1, 3])",
+        "to": "Subset(dataset, [1, 4, 3])",
+        "output": "0 -> 1 -> 20\n1 -> 4 -> 22\n2 -> 3 -> 19\n"
+      },
+      "quiz": {
+        "question": "把 Subset(dataset, [6, 2, 6]) 交给一个按索引遍历的加载器，原始样本 6 会被提供几次？",
+        "choices": [
+          "一次，Subset 会去重",
+          "两次，子集位置 0 和 2 都映射到它",
+          "零次，子集只有位置 0、1、2"
+        ],
+        "answer": 1,
+        "explanation": "Subset 按给定列表映射位置。列表里的两个 6 分别对应两个子集位置，读取时都会取原始样本 6。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Subset",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.Subset"
+        }
+      ]
+    },
+    {
+      "id": "data-tensor-dataset-slice-fields",
+      "title": "切片后仍要以一条记录为加载单位",
+      "question": "取一个连续区间时，为什么直接把 TensorDataset 的切片交给 DataLoader 会把两列当成两条样本？",
+      "prerequisites": [
+        "data-subset",
+        "data-tensor-dataset",
+        "data-drop-last"
+      ],
+      "steps": [
+        {
+          "title": "分清按样本索引和提取两个字段",
+          "focus": "source = Subset(dataset, [1, 2, 3]) if use_subset else dataset[1:4]",
+          "explanation": "整数下标在两张底表上取同一处，得到一条配对记录。切片下标在每张底表各自切整段，返回读数向量和标签向量组成的元组。元组长度为 2，与选出的 3 条记录数无关。"
+        },
+        {
+          "title": "让 DataLoader 仍从样本角度组批",
+          "focus": "for values, kinds in DataLoader(source, batch_size=2, shuffle=False):",
+          "explanation": "Subset 每次读取仍返回一条读数和标签，所以得到两条首批和一条尾批。若交给加载器的是字段元组，它把两个整段向量当作两个样本叠放；本例标签被一起提升为 float32。也可用切出来的两个字段重新建 TensorDataset。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_subset，查看加载来源长度、批次及标签类型。",
+        "from": "use_subset = True",
+        "to": "use_subset = False",
+        "output": "加载来源 tuple 2\n[20.0, 30.0, 40.0] [0.0, 1.0, 0.0] torch.float32\n"
+      },
+      "quiz": {
+        "question": "要把一个区间作为仍按条读取的子集交给 DataLoader，怎样准备来源？",
+        "choices": [
+          "用 Subset 和明确的样本索引",
+          "交付切片直接返回的字段元组",
+          "把特征和标签拼成两条记录"
+        ],
+        "answer": 0,
+        "explanation": "加载器的外层索引应按样本，子集只替换到原样本的索引映射。"
+      },
+      "references": [
+        {
+          "label": "TensorDataset 与 Subset",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.TensorDataset"
+        }
+      ]
+    },
+    {
+      "id": "data-random-split",
+      "title": "一次随机划分并检查两个子集",
+      "question": "五条记录要分给训练和验证。怎样随机分出三条和两条，并检查原始样本有没有重叠或遗漏？",
+      "prerequisites": [
+        "data-subset",
+        "data-reproducible"
+      ],
+      "steps": [
+        {
+          "title": "一次取完两组互不重叠的子集",
+          "explanation": "random_split 随机排列原索引，再按给定长度切成多个 Subset。这里两个整数长度之和应等于原数据集的长度。独立生成器用于复现同一次划分。",
+          "focus": "random_split(dataset, [3, 2], generator=generator)"
+        },
+        {
+          "title": "对原索引做两项检查",
+          "explanation": "set(...) 把每组原索引变成集合。isdisjoint 检查有没有同时出现在两组里的索引。集合的 | 操作取并集，再与全部原索引核对是否遗漏。即使两条原记录的值相同，也可用索引区分它们。",
+          "focus": "train_indices.isdisjoint(valid_indices)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把两个长度改为 [4, 1]。先预测两组大小、它们是否相交以及是否覆盖全部原索引，再运行。",
+        "from": "random_split(dataset, [3, 2], generator=generator)",
+        "to": "random_split(dataset, [4, 1], generator=generator)",
+        "output": "sizes: 4 1\ndisjoint: True\ncovers original indices: True\n"
+      },
+      "quiz": {
+        "question": "有 10 张图像。从一次随机划分取出 8 张做训练，再从另一次独立划分取出 2 张做验证。仅凭大小相加为 10，能断定没有图像同时出现在两组里吗？",
+        "choices": [
+          "可以，两个整数的和就是总数",
+          "不能，两个独立划分可能重叠，应比较原索引"
+        ],
+        "answer": 1,
+        "explanation": "两个组来自独立划分时，可以选到相同的原索引。一次 random_split 返回的各个子集由同一份随机排列切出，因此互不重叠。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · random_split",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.dataset.random_split"
+        }
+      ]
+    },
+    {
+      "id": "data-fraction-split",
+      "title": "让 random_split 分配比例取整后的剩余项",
+      "question": "七个样本按一半、三成、两成划分，取整后还剩一项。它会去哪一组？",
+      "prerequisites": [
+        "data-random-split"
+      ],
+      "steps": [
+        {
+          "title": "先计算每组的整数长度",
+          "focus": "fractions = [0.5, 0.3, 0.2]",
+          "explanation": "比例模式要求各项非负且合计为 1。random_split 先对每个比例乘样本数后的结果向下取整。本例初始得到 [3, 2, 1]，只分配了 6 个样本。整数模式已直接给出组长。"
+        },
+        {
+          "title": "从第一组开始轮流分配剩余样本",
+          "focus": "print([len(part) for part in first])",
+          "explanation": "余下的一个样本分给第一组，所以长度是 [4, 2, 1]。余数超过 1 时按组顺序各加 1，轮流分完。两个独立生成器使用相同种子，可在同一环境重放划分，程序只核对一致性。"
+        }
+      ],
+      "experiment": {
+        "prompt": "改用 [0.4, 0.4, 0.2]，先计算向下取整后的余量和输出组长。",
+        "from": "[0.5, 0.3, 0.2]",
+        "to": "[0.4, 0.4, 0.2]",
+        "output": "[3, 3, 1]\nTrue\n"
+      },
+      "quiz": {
+        "question": "八条记录的比例 [0.5, 0.3, 0.2]，取整后 [4, 2, 1]，最终组长是多少？",
+        "choices": [
+          "[4, 2, 2]",
+          "[5, 2, 1]"
+        ],
+        "answer": 1,
+        "explanation": "还剩一个样本，按顺序先补第一组。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · random_split",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.dataset.random_split"
+        }
+      ]
+    },
+    {
+      "id": "data-split-transform",
+      "title": "为训练和验证各自设置变换",
+      "question": "索引已分成两组。只想给训练样本加偏移，为什么给 train.dataset 改设置时验证也跟着变？",
+      "prerequisites": [
+        "data-random-split",
+        "data-map-dataset"
+      ],
+      "steps": [
+        {
+          "title": "检查分出的两个 Subset 共享哪个对象",
+          "focus": "train.dataset is validation.dataset",
+          "explanation": "random_split 为每组保存不同的索引列表。两个 Subset 的 .dataset 都指向传入的同一对象，读取时才用各自索引向它取样。"
+        },
+        {
+          "title": "把各组变换放到共享对象之外",
+          "focus": "train.dataset.offset = training_offset",
+          "explanation": "这里设置的是两组共用的 offset，会改两组读数。需要独立变换时，用同一组原始样本创建两个独立 Dataset，对各自的 .indices 建立 Subset，或给各 Subset 再包一层仅属于本组的变换。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 training_offset 从 0 改成 10。先预测有哪两条或哪四条读数会改变。",
+        "from": "training_offset = 0",
+        "to": "training_offset = 10",
+        "output": "共享 True\n原始 [1, 2, 3, 4]\n调整后 [11, 12, 13, 14]\n"
+      },
+      "quiz": {
+        "question": "分别对 train.dataset 和 validation.dataset 设两个不同偏移，谁会生效？",
+        "choices": [
+          "各自设置各自生效",
+          "后一次设置作用在两组"
+        ],
+        "answer": 1,
+        "explanation": "两次在修改同一个对象。索引互斥并不复制数据集对象。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Subset",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.Subset"
+        }
+      ]
+    },
+    {
+      "id": "data-train-statistics",
+      "title": "只从训练集拟合标准化参数",
+      "question": "验证集增加异常读数后，为什么训练样本的标准化结果不应改变？",
+      "prerequisites": [
+        "data-fraction-split",
+        "tensor-keepdim",
+        "tensor-division-types"
+      ],
+      "steps": [
+        {
+          "title": "先划分数据，再计算每列的参数",
+          "focus": "scale = train.std(dim=0, correction=0)",
+          "explanation": "每行一条样本，dim=0 聚合样本轴并留下各特征列。mean 给中心，std(...,correction=0) 以样本数直接作方差分母，并开平方得到总体标准差。若用 correction=1，分母是样本数减 1。"
+        },
+        {
+          "title": "用训练得到的同一组参数转换各份数据",
+          "focus": "divisor = torch.where(scale == 0, 1., scale)",
+          "explanation": "训练的第二列是常量，标准差为零，按任务规则除以 1。验证、推理都对各列复用训练 center 和 divisor。先用整表拟合会让训练值间接依赖验证数据。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只换最后一条验证记录。先预测训练和验证哪一行输出会变。",
+        "from": "[99., 101.]",
+        "to": "[-1000., 600.]",
+        "output": "训练 [[-1.0, 0.0], [1.0, 0.0]]\n验证 [[-1002.0, 500.0]]\n"
+      },
+      "quiz": {
+        "question": "训练列只有一个样本，std(correction=0) 如何影响本例的除数？",
+        "choices": [
+          "标准差为 0，按本例用 1",
+          "标准差为无穷大"
+        ],
+        "answer": 0,
+        "explanation": "总体标准差由对中心的偏差求得，此时唯一偏差为 0。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.std",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.std.html"
+        }
+      ]
+    },
+    {
+      "id": "data-collate",
+      "title": "让 collate_fn 组装不等长读数",
+      "question": "同一批里一条记录有两次读数，另一条有三次。怎样把它们装进一个矩形张量，同时保留每条记录的原始长度？",
+      "prerequisites": [
+        "data-batches"
+      ],
+      "steps": [
+        {
+          "title": "把一批样本交给自定义函数",
+          "explanation": "开启自动组批时，collate_fn 接收这一批的样本列表，它的返回值就是加载器交出的批次。这里用 Python 列表存放张量样本，直接将组装函数传给 DataLoader。 本机 PyTorch 2.15 单进程加载器在创建迭代器时绑定当时的 collate_fn。中途替换 loader.collate_fn 时，手里的旧迭代器仍用旧回调，新建迭代器才看到新回调。持续提供两种组批规则时给它们各自的 DataLoader。",
+          "focus": "collate_fn=make_batch"
+        },
+        {
+          "title": "用最长样本确定这一批的宽度",
+          "explanation": "默认组装会叠放张量，叠放要求形状相同。make_batch 先记录长度，再用 pad_sequence 把较短的张量右侧补 0。batch_first=True 让第 0 维是批次维，每一行容纳一条记录。",
+          "focus": "pad_sequence(samples, batch_first=True, padding_value=0)"
+        },
+        {
+          "title": "一并返回原始长度",
+          "explanation": "第一个结果是形状 (2, 3) 的读数批。第二个结果 [2, 3] 告诉我们每行有几个原始值。第一行第三列的 0 来自填充，真实读数里也可以有 0。",
+          "focus": "return values, lengths"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 collate_fn=make_batch 改成 collate_fn=None，恢复默认组装。先预测是否能得到一批数据，再运行，读出报错中的两种张量形状。",
+        "from": "collate_fn=make_batch",
+        "to": "collate_fn=None",
+        "error": "RuntimeError",
+        "errorMessage": "stack expects each tensor to be equal size, but got [2] at entry 0 and [3] at entry 1"
+      },
+      "quiz": {
+        "question": "一批故障码序列中，0 是合法数据，也是填充值。怎样从一行补齐后的序列取回原始数据？",
+        "choices": [
+          "删除行里所有的 0",
+          "按这一行记录的原长度取前缀",
+          "取到第一个 0 之前"
+        ],
+        "answer": 1,
+        "explanation": "按右侧补齐前记录的长度截取前缀，可以保留真实数据里的 0，并跳过后面的填充值。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · collate_fn 与自动组批",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#automatic-batching-default"
+        },
+        {
+          "label": "PyTorch 2.15 · pad_sequence",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.utils.rnn.pad_sequence.html"
+        }
+      ]
+    },
+    {
+      "id": "data-collate-heterogeneous-namedtuple",
+      "title": "统一样本字段顺序后再默认组批",
+      "question": "两个样本都有 temp 和 pressure，为什么直接按批次属性会读到错列？",
+      "prerequisites": [
+        "data-collate-named-tuple",
+        "data-collate"
+      ],
+      "steps": [
+        {
+          "title": "从每个原样本按名称取字段",
+          "focus": "normalized = [Reading(item.temp, item.pressure) for item in samples]",
+          "explanation": "两份样本的字段名相同，声明顺序却相反。显式读取属性、统一成 Reading 后，两份样本拥有相同的字段位置。"
+        },
+        {
+          "title": "观察默认组批的类型和列值",
+          "focus": "print(\"批次类型\", type(batch).__name__)",
+          "explanation": "默认的具名元组路径按位置收集样本，然后以首样本的类型构造结果。直接交 [A,B] 能成功，却会用 B 的首字段 200 拼进温度列。适配后温度是 [10,20]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 normalize，核对看似合法的字段如何混入对方的列。",
+        "from": "normalize = True",
+        "to": "normalize = False",
+        "output": "批次类型 A\n温度和压力 [10, 200] [100, 20]\n"
+      },
+      "quiz": {
+        "question": "两个具名元组类的字段名相同，就能依赖默认组批对齐吗？",
+        "choices": [
+          "能",
+          "先检查字段位置或显式统一结构"
+        ],
+        "answer": 1,
+        "explanation": "默认路按字段位置归并，首条名义结构不能保证后续每条的语义。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · default_collate",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.default_collate"
+        }
+      ]
+    },
+    {
+      "id": "data-pad-sequence-first-dtype",
+      "title": "在补齐变长批之前统一每条的类型",
+      "question": "同样两条样本，只换谁先来，为什么后续小数会被抹掉？",
+      "prerequisites": [
+        "data-collate",
+        "storage-copy-broadcast",
+        "storage-to"
+      ],
+      "steps": [
+        {
+          "title": "先确定补齐缓冲区的类型",
+          "focus": "return pad_sequence(ready, batch_first=True)",
+          "explanation": "pad_sequence 用首条序列的 dtype 创建输出，再写入每一行和右侧填充值。padding_value 缺省为 0，也会转成输出 dtype。整数放在前时，后续小数向零截断。交换顺序仍是同一组长度 2、3、同一最终宽度 3，却因为首条类型换了而保住小数。 padding_value 接收一个标量。若每个特征需要不同的占位值，组批函数可先用占位行 expand 出目标批形状并 clone，再将真实帧放到各行后部。用原始长度决定有效掩码，避免和占位值恰好相同的真实帧被丢掉。"
+        },
+        {
+          "title": "按输入合同显式统一类型",
+          "focus": "ready = [wave.to(torch.float32) for wave in samples] if normalize else samples",
+          "explanation": "每条都先转换为 float32 后，再把这批补成宽度 3。两种顺序只改变样本所在的行。原来的长度与填充值规则保持一致。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 normalize。用相同两条数据验证两种组批顺序的 dtype 和内容。",
+        "from": "normalize = True",
+        "to": "normalize = False",
+        "output": "torch.int64 [[4, 0, 0], [1, 0, -2]]\ntorch.float32 [[1.5, -0.75, -2.25], [4.0, 0.0, 0.0]]\n"
+      },
+      "quiz": {
+        "question": "想让任意读取顺序都保留这里的小数，在什么时点做 dtype 转换？",
+        "choices": [
+          "补齐之前逐条转换",
+          "补齐之后只转换最终批次",
+          "只转换排在最后的样本"
+        ],
+        "answer": 0,
+        "explanation": "一旦把小数写进整数批，后续转换已经无法还原。"
+      },
+      "references": [
+        {
+          "label": "torch.nn.utils.rnn.pad_sequence",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.utils.rnn.pad_sequence.html"
+        }
+      ]
+    },
+    {
+      "id": "data-collate-optional-value",
+      "title": "把缺测字段组批为值和掩码",
+      "question": "两条记录有相同的字典键，其中一条值为 None。怎样让它和实测零一起组批？",
+      "prerequisites": [
+        "data-collate",
+        "data-collate-collections",
+        "data-drop-last"
+      ],
+      "steps": [
+        {
+          "title": "先判定哪些观测存在",
+          "focus": "values = [row[\"value\"] for row in batch]",
+          "explanation": "默认组批先从两条记录的 value 字段收集 [None,0.]，再给这组字段值组批。遇到 None 叶节点会抛 TypeError，循环体尚未执行。自定义函数收到原始样本列表，能先记录缺测位置。"
+        },
+        {
+          "title": "返回两份位置一致的一维张量",
+          "focus": "return {\"value\": filled, \"observed\": observed}",
+          "explanation": "先保存观测标记，再用 0 填补缺测。第一批 value 都是 0，observed 是 [False,True]。尾批的 3 对应 True。循环按字典中实际存在的字段打印值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将 collate_fn 改为 None 以启用默认组批，观察拒绝原因。",
+        "from": "collate_fn=assemble",
+        "to": "collate_fn=None",
+        "error": "TypeError",
+        "errorMessage": "NoneType"
+      },
+      "quiz": {
+        "question": "为什么用 filled != 0 判断观测位置会出错？",
+        "choices": [
+          "实测 0 与缺测填充值是同一个数",
+          "DataLoader 会隐藏每批第一条"
+        ],
+        "answer": 0,
+        "explanation": "构造值张量前保留存在性，读数才能同时含缺测和实测零。"
+      },
+      "references": [
+        {
+          "label": "torch.utils.data.default_collate",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.default_collate"
+        }
+      ]
+    },
+    {
+      "id": "data-unpad-left-prefix",
+      "title": "按原长度还原左补齐的序列",
+      "question": "数据已保留真实长度，为什么 unpad_sequence 还会读进左侧的填充值？",
+      "prerequisites": [
+        "data-collate",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "明确补齐位置和还原的取值方向",
+          "focus": "padded = pad_sequence(rows,batch_first=True,padding_side=\"left\")",
+          "explanation": "每行右端是原序列的尾项。unpad_sequence 接到实际长度时读的是每行前缀，适合右补齐数据。这里第二行 [0,0,4] 取长度 2 的前缀，得到 [0,0]。"
+        },
+        {
+          "title": "用宽度减原长度得到源序列起点",
+          "focus": "restored = [row[width-length:] for row,length in zip(padded,lengths.tolist())]",
+          "explanation": "从 width−length 取到末尾，不依赖填充值等于 0，也能保住真实的 0。空序列从 width 开始切，返回空张量。每行顺序保持不变。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 left_aware，比较直接调用 unpad_sequence 得到的第二行。",
+        "from": "left_aware = True",
+        "to": "left_aware = False",
+        "output": "补齐 [[0, 8, 9], [0, 0, 4], [0, 0, 0]]\n还原 [[0, 8, 9], [0, 0], []]\n"
+      },
+      "quiz": {
+        "question": "左补后想同时还原含真实零的序列和空序列，如何确定起点？",
+        "choices": [
+          "固定宽度减真实长度",
+          "找第一个非零元素",
+          "总是取真实长度的前缀"
+        ],
+        "answer": 0,
+        "explanation": "原长度明确时，可直接得到右侧真实区域。"
+      },
+      "references": [
+        {
+          "label": "torch.nn.utils.rnn.unpad_sequence",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.utils.rnn.unpad_sequence.html"
+        }
+      ]
+    },
+    {
+      "id": "data-dataclass-collate",
+      "title": "把 dataclass 样本组装成张量批",
+      "question": "Dataset 返回两个带字段的对象时，为什么 DataLoader 无法默认叠成批次？",
+      "prerequisites": [
+        "data-collate",
+        "data-collate-collections"
+      ],
+      "steps": [
+        {
+          "title": "先说明 DataLoader 收到哪种样本",
+          "focus": "class Sample:",
+          "explanation": "dataclass 为这个类生成构造函数。列表中的每个对象有一个张量字段和一个整数标签字段。默认组批处理支持张量、数值、映射和指定序列等类型，普通 dataclass 实例会被拒绝。"
+        },
+        {
+          "title": "明确每个字段怎样变成一个批",
+          "focus": "def collate(samples):",
+          "explanation": "自动组批时 collate_fn 接收同一批的样本列表。这里用 stack 给特征增加批次轴，再把整数标签合为一维张量。迭代 DataLoader 时就能直接解包两个批张量。 如果 Dataset 中的一个 dataclass 本身已经是一批，可改用 batch_size=None，回调接收单个对象。默认 default_convert 不递归普通 dataclass 的自定义字段，会原样交付该对象。需要把其中的标签列表转为 int64 时，在单样本回调中显式转换，然后保留原有特征批轴。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 group 改成 None，观察默认组批接到 Sample 时的诊断。",
+        "from": "group = collate",
+        "to": "group = None",
+        "error": "TypeError"
+      },
+      "quiz": {
+        "question": "自定义 collate 接收的 samples 有几个对象？",
+        "choices": [
+          "2 个 Sample",
+          "1 个二维特征张量",
+          "整个 DataLoader"
+        ],
+        "answer": 0,
+        "explanation": "这里 batch_size=2，DataLoader 先取两个样本再调用 collate。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.utils.data.default_collate",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.default_collate"
+        }
+      ]
+    },
+    {
+      "id": "data-collate-local-type-map",
+      "title": "组批时先匹配字段的精确类型",
+      "question": "两家设备都按十分之一上报，为什么扩展子类被当成整数读数？",
+      "prerequisites": [
+        "data-dataclass-collate",
+        "data-collate-collections"
+      ],
+      "steps": [
+        {
+          "title": "给局部类型映射一个明确的顺序",
+          "focus": "handlers = {Tenths: tenths, Reading: whole} if precise_first else {Reading: whole, Tenths: tenths}",
+          "explanation": "collate 可传本次组批的类型映射。递归到 value 字段时，它查看这一列第一项的类型，选一次处理器，再把整列与映射传给处理器。本例同一列的类型一致。Tenths 有精确条目，无论基类在前还是在后，仍先用 tenths。"
+        },
+        {
+          "title": "看未登记的子类落在哪个匹配项",
+          "focus": "print(kind.__name__, next(iter(loader))[\"value\"].tolist())",
+          "explanation": "VendorTenths 没有精确条目，collate 按注册顺序取首个匹配的基类。具体类优先时两路都是 [12,15]。若 Reading 提前，厂商子类会误选 whole，得到 [120,150]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 precise_first，比较精确类型与未登记子类各自的输出。",
+        "from": "precise_first = True",
+        "to": "precise_first = False",
+        "output": "Tenths [12.0, 15.0]\nVendorTenths [120, 150]\n"
+      },
+      "quiz": {
+        "question": "要让每次组批都优先用已登记的精确类型，是否需要把它在列表中移到第一位？",
+        "choices": [
+          "不需要，精确匹配在枚举基类之前",
+          "需要，所有匹配都按列表顺序"
+        ],
+        "answer": 0,
+        "explanation": "注册顺序决定的是没有精确类型条目时的第一个匹配。"
+      },
+      "references": [
+        {
+          "label": "PyTorch collate",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data._utils.collate.collate"
+        }
+      ]
+    },
+    {
+      "id": "data-collate-global-dispatch",
+      "title": "让两个加载器各自使用组批规则",
+      "question": "加载器已经交过一批，改全局类型映射为什么仍能影响它？",
+      "prerequisites": [
+        "data-collate-local-type-map",
+        "data-collate"
+      ],
+      "steps": [
+        {
+          "title": "区分绑定的函数和函数每次查询的表",
+          "focus": "iterator = iter(loader)",
+          "explanation": "迭代器已绑定组批函数。在默认路径，该函数每次调用时查询进程内的 default_collate_fn_map。当前示例限定单进程，替换全局条目会影响这个已有迭代器的下一批。"
+        },
+        {
+          "title": "给这个加载器传入独立映射",
+          "focus": "collate_fn=(lambda batch: collate(batch, collate_fn_map={Reading: raw})) if local_rule else None,",
+          "explanation": "显式组批回调把映射限定在本次组批。训练路径能一直输出原值，另一个加载器可以单独用 scaled。示例把全局条目在 finally 中复原。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 local_rule，观察同一个迭代器的次批。",
+        "from": "local_rule = True",
+        "to": "local_rule = False",
+        "output": "首批 [1, 2]\n次批 [30, 40]\n"
+      },
+      "quiz": {
+        "question": "默认组批已交了首批，改默认映射是否可能影响次批？",
+        "choices": [
+          "可能影响次批",
+          "必须重新建迭代器才影响"
+        ],
+        "answer": 0,
+        "explanation": "默认函数在处理下一个批次时还会查询共享的分派表。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · default_collate",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.default_collate"
+        }
+      ]
+    },
+    {
+      "id": "data-sparse-coo-collate",
+      "title": "为稀疏词频组批时保留稀疏布局",
+      "question": "两条词频字段都长四项，默认 DataLoader 为什么不能直接将它们堆成一个批次？",
+      "prerequisites": [
+        "data-collate",
+        "storage-sparse-observed-zero",
+        "tensor-stack"
+      ],
+      "steps": [
+        {
+          "title": "区分组批输入的形状和存储布局",
+          "focus": "loader = DataLoader(samples, batch_size=2, collate_fn=stack_sparse if custom else None)",
+          "explanation": "shape 相同仍可能有不同组批规则。默认 DataLoader 的张量组批器会拒绝 sparse COO。这是布局的限制，即使每条词表宽度相同也会失败。"
+        },
+        {
+          "title": "自定义组批为坐标增加样本轴",
+          "focus": "batch = torch.stack(terms).coalesce()",
+          "explanation": "对两条 COO 直接 stack，引入样本轴，原列坐标移到第二行。coalesce 后可用公开的 indices 和 values 读取。第一条的两项分别是 (0,0)、(0,2)，第二条是 (1,1)。标签按原样本顺序组为 int64。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关掉 custom，核对默认组批的稀疏布局诊断。",
+        "from": "custom = True",
+        "to": "custom = False",
+        "error": "RuntimeError",
+        "errorMessage": "sparse"
+      },
+      "quiz": {
+        "question": "希望保留稀疏且继续使用 DataLoader，应在哪个入口安排堆叠？",
+        "choices": [
+          "提供自定义 collate_fn",
+          "仅调整 batch_size",
+          "将所有词频先转为稠密再恢复"
+        ],
+        "answer": 0,
+        "explanation": "自定义组批可以返回正确的稀疏批次。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · DataLoader collate_fn",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#working-with-collate-fn"
+        }
+      ]
+    },
+    {
+      "id": "data-resize-image-and-label",
+      "title": "缩放图像时保住标签的类别",
+      "question": "图像和分割标签都要扩大两倍，为什么不能给两者使用同一种插值？",
+      "prerequisites": [
+        "data-tensor-dataset",
+        "data-batches",
+        "module-upsample-align-corners"
+      ],
+      "steps": [
+        {
+          "title": "连续像素允许相邻读数混合",
+          "focus": "image = F.interpolate(image, size=(4, 4), mode=\"bilinear\", align_corners=False)",
+          "explanation": "双线性插值在两根空间轴上使用邻近像素。输入是 (N,C,H,W)。align_corners=False 按格边界对齐；输出像素 (1,1) 对应源像素位置 (.25,.25)，四个邻点线性混合得到 3。"
+        },
+        {
+          "title": "类别标签用最近邻保留原值",
+          "focus": "resized = F.interpolate(labels.float(), size=(4, 4), mode=\"nearest\")",
+          "explanation": "分割标签的 0、4、255 表示类别或未标注。最近邻为每个输出位置选一个原标签，插值后转回 int64 再组批，三种值都保留。对标签使用双线性时同一位置变为 48.8125，转成整数 48 仍是非法类别。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 use_nearest，比较标签位置与组批后的值集。",
+        "from": "use_nearest = True",
+        "to": "use_nearest = False",
+        "output": "标签位置 1,1 转整数前 48.8125\n图像形状与像素 (1, 1, 4, 4) 3.0\n标签形状、类型和值集 (1, 4, 4) torch.int64 [0, 1, 3, 4, 18, 48, 50, 63, 66, 144, 191, 192, 255]\n"
+      },
+      "quiz": {
+        "question": "标签 255 表示未标注。给标签放大时应采用什么做法？",
+        "choices": [
+          "用最近邻，再按类别要求转回整数",
+          "用双线性，再截成整数",
+          "用双线性，再将所有大值截成 255"
+        ],
+        "answer": 0,
+        "explanation": "最近邻选取已有类别。数值截断无法修复在插值阶段混出来的类别。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · interpolate",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.interpolate.html"
+        }
+      ]
+    },
+    {
+      "id": "data-packed-label-order",
+      "title": "压紧变长批次后按同样顺序打包标签",
+      "question": "标签用掩码去除补齐后与打包帧数相同，为什么逐项计算损失仍会配错？",
+      "prerequisites": [
+        "data-collate",
+        "module-rnn-bidirectional",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "先读打包后的行顺序",
+          "focus": "packed_frames = pack_padded_sequence(frames, lengths, batch_first=True, enforce_sorted=False)",
+          "explanation": "允许输入未按长度排好时，打包先按长度整理记录。实际 data 以时间步为外层：先读两个序列的第 0 项，再读两条的第 1 项，最后只读最长序列的第 2 项。batch_sizes 列出每个时间步的有效序列数。 PackedSequence.to(dtype=...) 可以转换 data 并留着 sorted_indices、unsorted_indices。batch_sizes 始终是 CPU 的 int64 时间步计数。用新 data 与旧 batch_sizes 直接重建会少掉这两份索引，pad_packed_sequence 将按长度排序输出，原来的样本顺序无法由计数推回。"
+        },
+        {
+          "title": "用同一长度和选项打包关联标签",
+          "focus": "aligned = packed_labels.data",
+          "explanation": "对同批同序标签使用同样的长度与选项，帧和标签的每个位置可一一对应。这里 data 是 PackedSequence 的数据字段。普通 labels[mask] 按原批次顺序扫完整条序列才进入下一条，因此元素总数虽相同，排列却不同。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只将 aligned 改成 labels[mask]，先找出第一处配对错误。",
+        "from": "aligned = packed_labels.data",
+        "to": "aligned = labels[mask]",
+        "output": "逐时有效数 [2, 2, 1]\n帧与标签 [(20, 100), (10, 110), (21, 200), (11, 210), (22, 220)]\n逐项匹配 False\n"
+      },
+      "quiz": {
+        "question": "如果打包帧和布尔索引标签的元素数相同，怎样进一步验收？",
+        "choices": [
+          "逐项检查样本 ID 与帧号对应",
+          "只检查类型",
+          "将两边排序后只检查有相同值"
+        ],
+        "answer": 0,
+        "explanation": "逐帧损失需要同一行的标签，排序会掩盖当前位置错配。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · pack_padded_sequence",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.utils.rnn.pack_padded_sequence.html"
+        }
+      ]
+    },
+    {
+      "id": "data-packed-rnn-state-order",
+      "title": "将压紧批的循环层末态按原编号交付",
+      "question": "压紧时样本按长度重排。RNN 返回的末态要手工换回原顺序吗？",
+      "prerequisites": [
+        "data-packed-label-order",
+        "module-rnn-chunks"
+      ],
+      "steps": [
+        {
+          "title": "先区分输入顺序和打包内部顺序",
+          "focus": "packed = pack_padded_sequence(signals, lengths, batch_first=True, enforce_sorted=False)",
+          "explanation": "内部先放最长样本 42，再放 23 和 17。批的原顺序依然是 17、42、23。各样本只处理 lengths 指定的有效前缀。"
+        },
+        {
+          "title": "在 RNN 返回值上直接对齐原编号",
+          "focus": "values = hidden[0, :, 0]",
+          "explanation": "RNN 用打包对象的恢复索引把末态的批轴排回原输入顺序。比较编号和读数的手算总和，依次得 (17,2)、(42,12)、(23,7)。再次用 unsorted_indices 交换会给编号配错末态。 sorted_indices=[1,2,0] 用于从原批取出打包次序，unsorted_indices=[2,0,1] 用于把打包次序复原。若为 RNN 额外提供每条的初态，仍按调用方的原批位置给。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 reorder_again，核对哪条末态被错配。",
+        "from": "reorder_again = False",
+        "to": "reorder_again = True",
+        "output": "打包内部次序 [1, 2, 0]\n恢复输入次序 [2, 0, 1]\n各样本末态 [(17, 7.0), (42, 2.0), (23, 12.0)]\n"
+      },
+      "quiz": {
+        "question": "这一路怎样给末态带上业务编号？",
+        "choices": [
+          "直接与原输入编号配对",
+          "先重新做一次未排序索引恢复"
+        ],
+        "answer": 0,
+        "explanation": "PyTorch RNN 对含排序元数据的压紧批会把返回的末态恢复到输入顺序。"
+      },
+      "references": [
+        {
+          "label": "torch.nn.RNN",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.RNN.html"
+        }
+      ]
+    },
+    {
+      "id": "data-pack-with-empty",
+      "title": "滤掉打包时的空序列并按原位置回填",
+      "question": "PackedSequence 需要正的序列长度。怎样给空样本也保留一条预测记录？",
+      "prerequisites": [
+        "data-collate",
+        "data-packed-label-order",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "把长度零和数值零区分开",
+          "focus": "positions = [i for i, seq",
+          "explanation": "PackedSequence 的每条输入都至少有一个时点，长度为零会被拒绝。只取真实非空序列参与打包，同时保留从压紧后批次到原行的映射。单项为 0 的序列长度是 1，可以正常打包。 还要核对长度小于等于输入时间轴。把长度 [2,4] 给只有三个时点的两行输入时，本机可能得到 batch_sizes=[2,2,1,1]，但 data 只有五条。先检查每项长度落在 [1,T]，避免把无效压紧结果交给循环层。"
+        },
+        {
+          "title": "取出真实末项并恢复原行",
+          "focus": "result[positions] =",
+          "explanation": "pad_packed_sequence 还原调用方的输入顺序和实际长度。每条最后一个合法位置为 lengths−1。使用保存的行号写回结果，空行保持默认 −1。所有行都为空时直接跳过这段。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 filter_empty，让空样本进入打包，核对诊断。",
+        "from": "filter_empty = True",
+        "to": "filter_empty = False",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "如果只有第 0、2 行进入打包，怎么恢复结果？",
+        "choices": [
+          "按保存的 [0,2] 写回",
+          "直接给 [0,1] 赋值",
+          "按末项数值重新排序"
+        ],
+        "answer": 0,
+        "explanation": "打包内部的顺序与需要交付的原批次顺序要分别处理。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.nn.utils.rnn.pack_sequence",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.utils.rnn.pack_sequence.html"
+        }
+      ]
+    },
+    {
+      "id": "data-collate-missing-keys",
+      "title": "默认字典组批如何处理缺字段",
+      "question": "两个样本的字典字段不完全相同，为什么交换它们的顺序后组批结果也变了？",
+      "prerequisites": [
+        "data-collate-collections",
+        "data-collate",
+        "data-without-batching"
+      ],
+      "steps": [
+        {
+          "title": "用两个顺序检查默认字典结构",
+          "focus": "print(\"默认字段\", list(next(iter(DataLoader(rows, batch_size=2)))))",
+          "explanation": "默认组批读取第一条字典的键，再从批内各条取同名字段。首条只有 temperature，所以 humidity 不进入结果。交换顺序后，首条有 humidity，但另一条缺失，因此触发 KeyError。"
+        },
+        {
+          "title": "让缺失字段有固定且可判别的结果",
+          "focus": "def collate(batch):",
+          "explanation": "先规定批输出的字段，再用值与存在性一起保存。湿度缺失使用零作占位，has_humidity 仍记录 False。这样交换样本只改变对应行的顺序。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只交换显式组批的输入顺序。预测湿度与存在位的对应关系。",
+        "from": "DataLoader(rows, batch_size=2, collate_fn=collate)",
+        "to": "DataLoader(rows[::-1], batch_size=2, collate_fn=collate)",
+        "output": "默认字段 ['temperature']\n反序缺键 'humidity'\n完整批次 {'temperature': [5, 2], 'humidity': [8, 0], 'has_humidity': [True, False]}\n"
+      },
+      "quiz": {
+        "question": "为什么缺字段的记录放在首位可能没有报错？",
+        "choices": [
+          "默认组批只遍历首条记录已有的键",
+          "默认组批会先补齐所有缺字段",
+          "DataLoader 先转成了训练模式"
+        ],
+        "answer": 0,
+        "explanation": "只有首条给出的字段才被要求从后续记录读取。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · default_collate",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.default_collate"
+        }
+      ]
+    },
+    {
+      "id": "data-iterable",
+      "title": "从数据流逐条读样本",
+      "question": "一份日志只支持从下一条开始读。怎样让这种没有索引的数据源也能分批交给训练循环？",
+      "prerequisites": [
+        "data-batches"
+      ],
+      "steps": [
+        {
+          "title": "定义如何顺序读出样本",
+          "explanation": "IterableDataset 是迭代式数据集。它通过 __iter__ 提供可逐条读取的迭代器。这里用固定数字代替日志，yield from 依次产生括号里的每个值。",
+          "focus": "yield from (18, 20, 21, 19)"
+        },
+        {
+          "title": "继续用 DataLoader 组批",
+          "explanation": "这个 DataLoader 从迭代器连续取样本来组批，源头读完时停止。原例读到 [18, 20] 和 [21, 19] 两批。普通 IterableDataset 由 __iter__ 决定取样顺序。需要用 shuffle=True 打乱访问索引时，可以用映射式数据集。 本课普通 IterableDataset 不提供按行号索引的契约，向 DataLoader 传自选 sampler 会在构造时被拒绝。需要按行号 2、0 回放时，可将内存表封装成映射式 TensorDataset，再将 [2,0] 交给 sampler。",
+          "focus": "DataLoader(dataset, batch_size=2)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只去掉源头的最后一条读数 19。先预测这次会产出几批、各有几个值，再运行。",
+        "from": "yield from (18, 20, 21, 19)",
+        "to": "yield from (18, 20, 21)",
+        "output": "readings: [18, 20]\nreadings: [21]\n"
+      },
+      "quiz": {
+        "question": "一个日志文件只能从头顺序解压，读取记录时又不知道总条数。要让 DataLoader 开始工作，先实现哪个入口？",
+        "choices": [
+          "__iter__，让它逐条产生记录",
+          "__getitem__，但给所有索引返回同一条记录",
+          "__len__，只返回每条记录的长度"
+        ],
+        "answer": 0,
+        "explanation": "顺序数据源可以实现 IterableDataset 的 __iter__。加载器通过迭代器消费记录，源头耗尽后结束。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · 迭代式数据集",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#iterable-style-datasets"
+        }
+      ]
+    },
+    {
+      "id": "data-chain-historical-stream",
+      "title": "把映射记录和实时记录接成一个迭代源",
+      "question": "加载器要让历史和实时记录跨来源组批，为什么直接 ConcatDataset 会失败？",
+      "prerequisites": [
+        "data-iterable",
+        "data-concat-shards",
+        "data-batches"
+      ],
+      "steps": [
+        {
+          "title": "根据输入接口选择组织方式",
+          "focus": "combined = ConcatDataset([history, LiveRows()])",
+          "explanation": "ConcatDataset 计算全局下标再访问其中一段，构造期间会拒绝 IterableDataset。实时源只有 __iter__，无法在全局位置回查。"
+        },
+        {
+          "title": "先用顺序迭代统一两份来源",
+          "focus": "combined = ChainDataset([HistoricalRows(), LiveRows()])",
+          "explanation": "历史表仍由下标读取，只在外层包装成逐条产出的源。ChainDataset 顺序迭代每个 IterableDataset。首批 [10,20,30] 跨过来源边界，尾批 [40] 保留。 ChainDataset 会在进入每个来源时检查它是不是 IterableDataset。若第一段能顺序读取，第二段直接接 TensorDataset，创建链和第一次读取可以成功，切换到第二段的 next 才抛 AssertionError。包装映射式来源后，再让两段都逐条产出同形的样本。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_chain，尝试把两种数据集直接按下标拼接。",
+        "from": "use_chain = True",
+        "to": "use_chain = False",
+        "error": "AssertionError"
+      },
+      "quiz": {
+        "question": "至少一路只能迭代读取，需要依序消费两个源，如何连接？",
+        "choices": [
+          "将两路都作为 IterableDataset 交给 ChainDataset",
+          "直接用 ConcatDataset",
+          "将同一批多拷一次"
+        ],
+        "answer": 0,
+        "explanation": "统一成同样的顺序读取合同后，组批可跨来源。"
+      },
+      "references": [
+        {
+          "label": "torch.utils.data.ChainDataset",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.ChainDataset"
+        }
+      ]
+    },
+    {
+      "id": "data-chain-length-consumes-source-list",
+      "title": "查询批数前保留可重读的片段清单",
+      "question": "每个片段能重读，为什么进度条却让整个数据流变空？",
+      "prerequisites": [
+        "data-chain-historical-stream"
+      ],
+      "steps": [
+        {
+          "title": "列表只保留片段对象",
+          "focus": "sources = segments",
+          "explanation": "实际样本仍在迭代各片段时读取。len(loader) 向 ChainDataset 查询长度，后者遍历片段并相加。 这里每段的 __len__ 单独给出自己的数据条数，ChainDataset 要先取到每个片段才能相加。"
+        },
+        {
+          "title": "查完批数继续读取",
+          "focus": "print(\"预计批数\", len(loader))",
+          "explanation": "列表可反复遍历，两轮都是 [10,20] 和 [21]。换成单次迭代器后，第一次查询长度消耗了外层片段清单。此后加载器已经找不到片段。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把外层清单改成单次迭代器。",
+        "from": "sources = segments",
+        "to": "sources = iter(segments)",
+        "output": "预计批数 2\n读取 []\n读取 []\n"
+      },
+      "quiz": {
+        "question": "哪份对象必须能重读？",
+        "choices": [
+          "外层片段清单",
+          "只需要每个片段能重读"
+        ],
+        "answer": 0,
+        "explanation": "长度查询也遍历外层清单。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.ChainDataset"
+        }
+      ]
+    },
+    {
+      "id": "data-worker-shards",
+      "title": "给每个读取进程分配不同样本",
+      "question": "两个进程各有同一份迭代式数据集，怎样让它们一起读完 0 到 5，每个数字只出现一次？",
+      "prerequisites": [
+        "data-iterable"
+      ],
+      "steps": [
+        {
+          "title": "在迭代器里取得当前进程编号",
+          "explanation": "worker 是 DataLoader 启动的读取进程。每个 worker 各自调用一份迭代式数据集的 __iter__。get_worker_info() 在 worker 里提供编号和进程总数，在主进程里返回 None。主进程路径从头读完整范围。",
+          "focus": "worker = get_worker_info()"
+        },
+        {
+          "title": "按编号错开起点",
+          "explanation": "将 worker.id 当作起点，以 worker.num_workers 为步长。两个 worker 分别处理 0、2、4 和 1、3、5。打印总数和排序后的数字，便于核对有没有重复或遗漏。",
+          "focus": "return iter(range(worker.id, 6, worker.num_workers))"
+        },
+        {
+          "title": "启动两个 worker，逐条看覆盖结果",
+          "explanation": "这个只读取小整数的独立 CPU 脚本用 macOS 或 Linux 的 fork 启动两个 worker。batch_size=None 关闭自动组批，每次返回一个 Python 整数。prefetch_factor 表示每个 worker 预取的批次数。单进程调试时用 num_workers=0，省略 multiprocessing_context 和 prefetch_factor，保持 persistent_workers=False、timeout=0。额外传预取或常驻设置，构造加载器会报 ValueError；正 timeout 会在创建单进程迭代器时被拒绝。pin_memory 默认为 False。开启后加载器会在支持的设备路径上为 CPU 张量使用页锁定内存，数据仍需由训练代码显式移动到 CUDA。",
+          "focus": "multiprocessing_context=\"fork\""
+        },
+        {
+          "title": "只在启动脚本的进程创建加载器",
+          "explanation": "if __name__ == \"__main__\" 将启动逻辑放在脚本入口。切到 spawn 时，子进程会重新导入脚本寻找顶层的 ReadingStream。这个入口保护让导入只定义数据集类，避免子进程再次启动加载器。两种启动方式下，worker 都用相同的编号和总数进行分片。",
+          "focus": "if __name__ == \"__main__\":"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 worker 分支改为 return iter(range(6))。先预测总数及排序结果，再运行比较两个 worker 读取同一范围时会发生什么。",
+        "from": "return iter(range(worker.id, 6, worker.num_workers))",
+        "to": "return iter(range(6))",
+        "output": "read count: 12\nsorted indices: [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5]\n"
+      },
+      "quiz": {
+        "question": "三个 worker 按相同的起点和步长规则读取 range(8)。编号为 1 的 worker 会读取哪些索引？",
+        "choices": [
+          "1、4、7",
+          "1、2、3",
+          "0、3、6"
+        ],
+        "answer": 0,
+        "explanation": "编号 1 决定第一个索引。随后每次加 3，依次取 1、4、7，下一个 10 超过范围。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · IterableDataset 的 worker 分片示例",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.IterableDataset"
+        },
+        {
+          "label": "PyTorch 2.15 · 单进程与多进程加载",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#single-and-multi-process-data-loading"
+        },
+        {
+          "label": "PyTorch 2.15 · 内存页锁定",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#memory-pinning"
+        }
+      ]
+    },
+    {
+      "id": "data-position-sampler",
+      "title": "按加载位置取样并按 ID 配对",
+      "question": "特征与标签的行序不同，加载器如何重复或重排位置而保持配对？",
+      "prerequisites": [
+        "data-map-dataset",
+        "data-without-batching"
+      ],
+      "steps": [
+        {
+          "title": "查标签时使用稳定 ID",
+          "focus": "self.labels[sample_id]",
+          "explanation": "Dataset 的位置取决于特征表的行序，跨表配对要查样本 ID。构造时提前核对三条记录均有标签。"
+        },
+        {
+          "title": "由 sampler 提供 Dataset 的位置",
+          "focus": "sampler=[2, 0, 2]",
+          "explanation": "map-style DataLoader 的 sampler 可使用位置可迭代对象。它会按该次迭代得到的 2、0、2 取数据，顺序和重复都会保留。batch_size=None 让每次读出一条样本。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将采样位置换成 [1, 1, 0]，预测各次的 ID。",
+        "from": "sampler=[2, 0, 2]",
+        "to": "sampler=[1, 1, 0]",
+        "output": "10 [1.0] 1\n10 [1.0] 1\n30 [3.0] 1\n"
+      },
+      "quiz": {
+        "question": "位置 0 的样本 ID 是 30 时，要在 sampler 写哪个值来取得它？",
+        "choices": [
+          "0",
+          "30"
+        ],
+        "answer": 0,
+        "explanation": "sampler 交给 Dataset 的是访问位置。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · DataLoader",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.DataLoader"
+        }
+      ]
+    },
+    {
+      "id": "data-index-stopiteration",
+      "title": "把已知缺失记录从取数计划中移除",
+      "question": "随机访问一条记录时抛 StopIteration，会跳过这条还是停掉整轮？",
+      "prerequisites": [
+        "data-subset",
+        "data-position-sampler",
+        "data-collate"
+      ],
+      "steps": [
+        {
+          "title": "把可读范围交给加载器",
+          "focus": "dataset = Subset(archive, [0, 1, 2, 4, 5]) if filter_positions else archive",
+          "explanation": "上游已知位置 3 缺页。这里用 Subset 按给定顺序交付其余五条数据，每份索引仍映射到正确工单。"
+        },
+        {
+          "title": "分开观察访问位置与实际到达的批",
+          "focus": "received = [batch.tolist() for batch in DataLoader(dataset, batch_size=2, num_workers=0)]",
+          "explanation": "本机单进程映射式 DataLoader 在索引操作抛 StopIteration 时会结束当前迭代。关闭过滤后只交付第一批。第二批第一个位置虽然已读出，遇到缺页时整批未交付，后续也未读取。不要把这个迭代结束信号用于单条缺页。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 filter_positions。比较已经访问的位置和交付过的记录。",
+        "from": "filter_positions = True",
+        "to": "filter_positions = False",
+        "output": "实际访问位置 [0, 1, 2, 3]\n交付批次 [[10, 20]]\n"
+      },
+      "quiz": {
+        "question": "有一批记录了一次访问，就能确认那条一定参与了训练吗？",
+        "choices": [
+          "能",
+          "还要核对加载器交付的批次"
+        ],
+        "answer": 1,
+        "explanation": "取到某条记录与完成整批是两个步骤。"
+      },
+      "references": [
+        {
+          "label": "torch.utils.data.DataLoader",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.DataLoader"
+        }
+      ]
+    },
+    {
+      "id": "data-string-key-sampler",
+      "title": "让采样器交付数据集需要的业务键",
+      "question": "取数接口只能接收字符串，如何让 DataLoader 按指定业务键组批？",
+      "prerequisites": [
+        "data-position-sampler",
+        "data-batches"
+      ],
+      "steps": [
+        {
+          "title": "把采样器输出直接交给取数入口",
+          "focus": "loader = DataLoader(records, sampler=keys, batch_size=2)",
+          "explanation": "映射式 Dataset 用 __getitem__ 读样本；默认顺序采样从整数 0 开始。用显式 sampler 交付字符串时，DataLoader 直接把每个键传入这个方法。 sampler=None 让加载器采用默认 SequentialSampler。构造加载器时还没有访问样本。开始迭代后才把整数 0 送给 __getitem__，因此 KeyError 出现在取批次时。"
+        },
+        {
+          "title": "在保持业务键顺序的同时自动组批",
+          "focus": "print(\"复核批\", [batch.tolist() for batch in loader])",
+          "explanation": "三个键按给定次序读取 5、8、3。batch_size=2 把前两个放一批，最后一个正常交付。关闭显式 sampler 时，数据集收到整数键 0。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 use_business_keys，运行验证默认采样传来的首个键和类型。",
+        "from": "use_business_keys = True",
+        "to": "use_business_keys = False",
+        "output": "实际收到的键 0 int\n"
+      },
+      "quiz": {
+        "question": "映射式数据集只接受外部记录号时，谁决定实际交给 __getitem__ 的键？",
+        "choices": [
+          "采样器",
+          "自动组批函数"
+        ],
+        "answer": 0,
+        "explanation": "采样器先选择键，组批接到的已是用键查出的样本。"
+      },
+      "references": [
+        {
+          "label": "PyTorch DataLoader",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.DataLoader"
+        }
+      ]
+    },
+    {
+      "id": "data-sampler-without-dataset-size",
+      "title": "用显式名单读取无总量的点查数据",
+      "question": "Dataset 可以按 ID 取记录，为什么默认加载器到取首批才报无长度？",
+      "prerequisites": [
+        "data-position-sampler",
+        "data-map-dataset",
+        "data-batches"
+      ],
+      "steps": [
+        {
+          "title": "找到默认顺序需要长度的时点",
+          "focus": "first = next(batches)",
+          "explanation": "这份映射式数据集只有 __getitem__。单进程、无洗牌时可以构造加载器和迭代器，但默认 SequentialSampler 真正被驱动取索引时需调用 len(dataset)，首次取样因此失败。 在本机单进程、无洗牌的自动组批中，顺序位置范围在首次取批时确定。当前迭代过程中再给源列表追加，len(loader) 会反映新长度，已开始的迭代器仍用旧范围。重新迭代才会得到新增位置。"
+        },
+        {
+          "title": "把已知的样本名单交给加载器",
+          "focus": "manifest = [3, 1, 4] if use_manifest else None",
+          "explanation": "显式名单直接出 ID 3、1、4。加载器每批取两个 ID，按输入次序得到 [30,10]、[40]。len(loader) 来自该名单长度和批策略，不需要遍历全量点查源。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_manifest，看看错误在构造还是取首批。",
+        "from": "use_manifest = True",
+        "to": "use_manifest = False",
+        "error": "TypeError",
+        "errorMessage": "has no len()"
+      },
+      "quiz": {
+        "question": "数据源只能按给定 ID 点查，应怎样定义本轮样本？",
+        "choices": [
+          "提供显式有限 sampler",
+          "假定每个 ID 都从 0 连续排列",
+          "把 num_workers 提高到 2"
+        ],
+        "answer": 0,
+        "explanation": "采样名单决定要取的键和这个例子的轮次长度。"
+      },
+      "references": [
+        {
+          "label": "PyTorch DataLoader",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.DataLoader"
+        }
+      ]
+    },
+    {
+      "id": "data-weighted-active-iterator",
+      "title": "确认权重更新何时进入下一次采样",
+      "question": "第一批交付后修改采样权重，正在遍历的加载器下一批会用新权重吗？",
+      "prerequisites": [
+        "data-weighted-sampler",
+        "data-weighted-zero-without-replacement",
+        "data-position-sampler"
+      ],
+      "steps": [
+        {
+          "title": "在第一次取索引时生成本轮抽样",
+          "focus": "active = iter(loader)",
+          "explanation": "在本例第一次取样后，WeightedRandomSampler 已生成本轮的整组索引。原地修改权重不会改掉剩余的两个索引，重新开始遍历才读取新配置。这里传入 CPU float64 权重，采样器使用这份张量。 在本机 num_workers=0 的这个入口，光调用 iter(loader) 还没有向采样器取索引。可以先建两个迭代器，只让第一个 next 一次，再把 sampler.weights 从 [1,0] 原地改为 [0,1]。第一个保留之前抽出的剩余索引，第二个尚未开始抽样，首次 next 才读取新权重。"
+        },
+        {
+          "title": "改为每次请求时重新读取权重",
+          "focus": "yield torch.multinomial(weights, 1, replacement=True).item()",
+          "explanation": "这个最小采样器一次只抽一个位置。在 num_workers=0、batch_size=1 的条件下，下一批才会要求产生下一项索引，本轮中间更新因此立即生效。多进程预取路径须另测生效边界。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_batch_draw，比较本轮和新一轮的输出。",
+        "from": "use_batch_draw = True",
+        "to": "use_batch_draw = False",
+        "output": "第一批 101\n本轮剩余 [202, 202]\n新的一轮 [202, 202, 202]\n"
+      },
+      "quiz": {
+        "question": "为何本例的新一轮两种方案都读到 202？",
+        "choices": [
+          "新迭代才开始使用更新后的权重来抽样",
+          "抽样器改写了原始订单列表",
+          "加载器改变了订单号映射"
+        ],
+        "answer": 0,
+        "explanation": "新迭代不沿用旧索引序列。"
+      },
+      "references": [
+        {
+          "label": "WeightedRandomSampler",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.WeightedRandomSampler"
+        }
+      ]
+    },
+    {
+      "id": "data-weighted-construction-dtype",
+      "title": "重用采样器前检查构造时的权重副本",
+      "question": "同样原地修改权重，为什么旧加载器在不同输入 dtype 下会读到不同的下一轮样本？",
+      "prerequisites": [
+        "data-weighted-active-iterator",
+        "storage-to"
+      ],
+      "steps": [
+        {
+          "title": "记录构造时使用哪一份缓冲",
+          "focus": "sampler = WeightedRandomSampler(weights, 2, replacement=True)",
+          "explanation": "CPU PyTorch 2.15 的 WeightedRandomSampler 构造时会将权重转为 float64。CPU float32 源因此产生另一份存储；原来就是 CPU float64 时，这个示例的采样器沿用同一份存储。"
+        },
+        {
+          "title": "分别发起一次遍历",
+          "focus": "second = next(iter(loader))",
+          "explanation": "第二次遍历会重新按采样器自己的权重抽取。float32 源被修改时，已转换的旧副本没有更新；float64 的同一缓冲能看到修改。每轮明确用最新权重构造新采样入口，可避免依赖这种别名关系。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只将 dtype 切成 float64，预测第二轮工单和共享检查。",
+        "from": "dtype = torch.float32",
+        "to": "dtype = torch.float64",
+        "output": "是否共用数据 True\n两轮样本 [101, 101] [303, 303]\n"
+      },
+      "quiz": {
+        "question": "每轮必须使用调用方给出的新权重，应怎样处理？",
+        "choices": [
+          "每轮从最新权重构造采样器",
+          "假定修改任何源张量都会生效",
+          "只设置 DataLoader 的 batch_size"
+        ],
+        "answer": 0,
+        "explanation": "明确交付本轮权重，避免源和采样器各持一份不一致的值。"
+      },
+      "references": [
+        {
+          "label": "WeightedRandomSampler",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.WeightedRandomSampler"
+        }
+      ]
+    },
+    {
+      "id": "data-budget-batches",
+      "title": "按总长度预算组批",
+      "question": "固定条数经常挤不进预算，怎样告诉 DataLoader 每批的样本位置？",
+      "prerequisites": [
+        "data-position-sampler",
+        "data-collate"
+      ],
+      "steps": [
+        {
+          "title": "先计算每批位置列表",
+          "focus": "batches = pack(lengths, 5)",
+          "explanation": "每批保持输入顺序。下一条会超预算时先发出已有批；最后的非空批也必须保留。单条就超预算时报错，避免发出不符合约定的批。"
+        },
+        {
+          "title": "由 batch_sampler 指定批次边界",
+          "focus": "DataLoader(data, batch_sampler=batches)",
+          "explanation": "sampler 每次给一个位置；batch_sampler 每次给一组位置。使用 batch_sampler 时，不再传固定 batch_size、sampler、shuffle 或 drop_last。这里 batches 是有长度的列表，len(loader) 等于位置组数。 自定义 batch_sampler 可以显式给出 []。本机 map-style DataLoader 仍会把空样本列表交给 collate_fn，默认组批不能从空列表确定首项类型。若空组是有效回执，自定义组批应构造所需 dtype 和形状的零行张量。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把每批预算改到 6，先预测哪些记录会分到同一批。",
+        "from": "batches = pack(lengths, 5)",
+        "to": "batches = pack(lengths, 6)",
+        "output": "3\n[0, 1] 5\n[2, 3] 6\n[4, 5] 4\n"
+      },
+      "quiz": {
+        "question": "已按总长度形成位置组，哪个参数负责把位置组交给 DataLoader？",
+        "choices": [
+          "sampler",
+          "batch_sampler"
+        ],
+        "answer": 1,
+        "explanation": "batch_sampler 每次产出的是一个完整批次的位置列表。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.utils.data",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#data-loading-order-and-sampler"
+        }
+      ]
+    },
+    {
+      "id": "data-random-sampler-round-boundary",
+      "title": "在无放回排列的边界结束当前批",
+      "question": "数据集只有三项，为什么无放回采样的一个两条批里还有重复？",
+      "prerequisites": [
+        "data-position-sampler",
+        "data-budget-batches",
+        "data-weighted-zero-without-replacement"
+      ],
+      "steps": [
+        {
+          "title": "把超过数据量的抽样理解成多轮排列",
+          "focus": "sampler = RandomSampler",
+          "explanation": "本课的 PyTorch RandomSampler 在 replacement=False 且 num_samples 大于样本量时，生成若干完整无放回排列，再加最后一轮的前缀。每个排列内部位置不重复，跨排列可以重复。 省略 num_samples 时，RandomSampler 的采样数随当前 len(dataset) 变化。显式给定值则维持固定计数。单进程场景下，两轮之间把底表由 3 项扩成 5 项，保持默认的加载器会交付 5 项，设 num_samples=3 的仍交付 3 项。每批 2 项且保留尾批时，总批数分别变为 3 和 2。"
+        },
+        {
+          "title": "显式地按每轮的边界切出子批",
+          "focus": "loader = DataLoader(records, batch_sampler=batches)",
+          "explanation": "普通 batch_size=2 继续取下一个索引，不知道第三项与第四项属于两轮。用 batch_sampler 在完整排列和最后前缀内部各自切批，保住尾项和全部八条。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 keep_rounds，对比哪次普通组批正好跨了排列边界。",
+        "from": "keep_rounds = True",
+        "to": "keep_rounds = False",
+        "output": "[[20, 30], [10, 10], [20, 30], [20, 30]]\n"
+      },
+      "quiz": {
+        "question": "无放回问的是这个例子的哪个阶段？",
+        "choices": [
+          "每个完整排列内部",
+          "全部八条",
+          "一切可能的加载批"
+        ],
+        "answer": 0,
+        "explanation": "组批边界需要额外编码。"
+      },
+      "references": [
+        {
+          "label": "RandomSampler",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.RandomSampler"
+        }
+      ]
+    },
+    {
+      "id": "data-worker-file",
+      "title": "在工作进程内建立文件读取器",
+      "question": "spawn 加载数据时，如何给每个 worker 自己的文件句柄？",
+      "prerequisites": [
+        "data-worker-shards",
+        "data-map-dataset"
+      ],
+      "steps": [
+        {
+          "title": "在主进程只保存可序列化的路径",
+          "focus": "self.file = None",
+          "explanation": "spawn 需要把 Dataset 传给工作子进程。已打开的 Python 文件对象无法通过 pickle 传递。类和初始化函数放在模块顶层，创建临时文件和开始加载都放在主入口。 num_workers 增大后会多出启动进程、传递样本及组批的成本。数据本来很小且已在内存时，单进程可能更快。实测时用相同的数据次序、批大小和处理步数，分别记录首批等待和后续批次，不能假定 worker 越多越快。 遇到 DataLoader worker exited unexpectedly，可先用 num_workers=0 和相同样本复现。在单进程路径里，数据集和组批抛出的异常直接出现在当前进程的调用栈中。只在子进程触发的问题还需单独核对启动方式和资源。"
+        },
+        {
+          "title": "在每个 worker 中打开独立句柄",
+          "focus": "dataset = get_worker_info().dataset",
+          "explanation": "worker_init_fn 在工作进程开始取样之前运行。get_worker_info().dataset 指向本进程的数据集副本。每个副本独立 seek，避免共用文件位置。示例使用有序采样，结果不依赖哪个进程先完成。进程结束时操作系统会关闭该进程的文件句柄。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只开一个 worker，预测读出记录和实际参与的 worker 编号。",
+        "from": "num_workers=2",
+        "to": "num_workers=1",
+        "output": "['A', 'B', 'C', 'D']\n[0]\n"
+      },
+      "quiz": {
+        "question": "应该在主进程构造时打开文件并把句柄发给 spawn worker 吗？",
+        "choices": [
+          "可以，所有对象都能序列化",
+          "应传路径并在 worker 内部打开"
+        ],
+        "answer": 1,
+        "explanation": "spawn 不会把这个已打开的 Python 文件对象变成可用资源。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · DataLoader",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.DataLoader"
+        }
+      ]
+    },
+    {
+      "id": "data-ordered-loader-generator",
+      "title": "隔离顺序加载器的随机流",
+      "question": "验证加载器不洗牌、也没有工作进程，为何多遍历一次仍能影响训练批次？",
+      "prerequisites": [
+        "data-reproducible",
+        "data-without-batching"
+      ],
+      "steps": [
+        {
+          "title": "测试是否消耗了默认随机状态",
+          "focus": "before = torch.get_rng_state()",
+          "explanation": "实测 PyTorch 2.15 CPU 的 DataLoader 在创建迭代器时会为加载过程取 base_seed。即使 shuffle=False 且 num_workers=0，这一步也会发生。未指定 generator 时使用默认随机流。"
+        },
+        {
+          "title": "将验证加载的随机消耗移到独立流",
+          "focus": "num_workers=0, generator=generator",
+          "explanation": "显式 generator 将这一消耗与其他 PyTorch 操作隔离。用有无额外遍历的两次轨迹，比较全局状态、下一轮训练索引和下一个随机数，不依赖某个固定排列。"
+        }
+      ],
+      "experiment": {
+        "prompt": "让额外遍历的验证加载器也使用默认随机流，检查相等性。",
+        "from": "visit = trace(True, True)",
+        "to": "visit = trace(True, False)",
+        "output": "False False\nFalse False\n"
+      },
+      "quiz": {
+        "question": "shuffle=False 是否意味着创建迭代器不改变默认 RNG？",
+        "choices": [
+          "是",
+          "不是，默认生成 base_seed 仍会用到"
+        ],
+        "answer": 1,
+        "explanation": "用迭代前后的 RNG 状态即可检验。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · DataLoader",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.DataLoader"
+        }
+      ]
+    },
+    {
+      "id": "data-loader-sampler-generator",
+      "title": "让加载器与随机采样器各用自己的种子",
+      "question": "只想更换加载器的基础种子，为什么样本顺序也变了？",
+      "prerequisites": [
+        "data-ordered-loader-generator",
+        "data-reproducible"
+      ],
+      "steps": [
+        {
+          "title": "核对 shuffle 路径的两个随机数消费者",
+          "focus": "loader = DataLoader(rows, batch_size=2, shuffle=True, generator=loader_source)",
+          "explanation": "加载器创建迭代器会从 generator 取基础种子。shuffle=True 时由它构造的 RandomSampler 也用这个 generator。变动 loader_seed 会同时影响这一个流里的两项工作。"
+        },
+        {
+          "title": "让采样单独读取一个随机流",
+          "focus": "sampler = RandomSampler(rows, generator=sample_source)",
+          "explanation": "构造自己的 RandomSampler，用种子 7 启动它，再把另一份生成器交给 DataLoader。每次从相同采样种子开始，加载器的基础种子改变时仍交付同一个采样次序。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 separate_seeds。比较种子 13 和 29 的实际抽样次序。",
+        "from": "separate_seeds = True",
+        "to": "separate_seeds = False",
+        "output": "[4, 2, 0, 5, 1, 3]\n[0, 3, 4, 5, 2, 1]\n样本顺序相同 False\n"
+      },
+      "quiz": {
+        "question": "哪种配置允许更换加载器种子同时保留本轮采样顺序？",
+        "choices": [
+          "为显式采样器与加载器各设一个生成器",
+          "只传 shuffle=True 和一个生成器"
+        ],
+        "answer": 0,
+        "explanation": "两个消费者共享生成器时，只改变这一种子也会改变采样。"
+      },
+      "references": [
+        {
+          "label": "DataLoader 和 RandomSampler",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.DataLoader"
+        }
+      ]
+    },
+    {
+      "id": "data-worker-seed-owned-rng",
+      "title": "让每个读取进程初始化自己的增强随机流",
+      "question": "两个 worker 从同一个数据集复制私有随机数生成器，为什么会给不同样本抽出同一串值？",
+      "prerequisites": [
+        "data-worker-file",
+        "data-ordered-loader-generator",
+        "data-reproducible"
+      ],
+      "steps": [
+        {
+          "title": "在真正读取样本的副本上初始化",
+          "focus": "worker.dataset.rng.seed(worker.seed)",
+          "explanation": "worker 拿到 Dataset 副本时，里面自建的 Random(7) 也带着同样的初态。DataLoader 的 worker.seed 是从加载器的 generator 派生的本进程种子。用 worker_init_fn 把它赋给该副本自己的 RNG，在取样前区分两条流。"
+        },
+        {
+          "title": "在相同配置下复放整次读取",
+          "focus": "generator=torch.Generator().manual_seed(seed))",
+          "explanation": "从同一加载器种子和相同 worker 设置重跑，索引和增强应逐条复现。改加载器种子会改变本例的结果。关闭初始化时，两个 worker 各自推进同样的默认流，偶数和奇数行重复。具体随机数字用于当前运行对照。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 setup 换成 None，观察不同 worker 的值和换种子结果。",
+        "from": "setup = seed_reader",
+        "to": "setup = None",
+        "output": "索引、worker 和增强值 [[0, 0, 339563], [1, 1, 339563], [2, 0, 993908], [3, 1, 993908]]\n同种子重跑相同 True\n换种子后改变 False\n"
+      },
+      "quiz": {
+        "question": "Dataset 内另有一个 random.Random 实例，怎样让它随每个 worker 的加载器种子独立？",
+        "choices": [
+          "在 worker_init_fn 中用 get_worker_info().seed 初始化该实例",
+          "只在主进程设置一次 Random(7)",
+          "仅给 Dataset 分配不同的行索引"
+        ],
+        "answer": 0,
+        "explanation": "给加载器设置 seed 不会自动改对象内自建的独立发生器。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · DataLoader randomness",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#randomness-in-multi-process-data-loading"
+        }
+      ]
+    },
+    {
+      "id": "data-worker-tail",
+      "title": "把各 worker 的尾批合成全局批次",
+      "question": "两个 worker 均有尾批，怎样得到全局范围内仅一个尾批？",
+      "prerequisites": [
+        "data-worker-shards",
+        "data-without-batching",
+        "data-budget-batches"
+      ],
+      "steps": [
+        {
+          "title": "先分片，再看自动组批边界",
+          "focus": "Rows(), num_workers=2, batch_size=4, drop_last=False,",
+          "explanation": "两个 worker 处理偶数和奇数 ID，各有 7 与 6 条。IterableDataset 的多 worker 自动组批在各 worker 内完成。四条一批时，各自的尾批分别为 3 与 2，加载器不会再次把它们拼在一起。drop_last=True 分别舍弃两个尾批。 可迭代数据集提供 __len__ 时，len(loader) 会用数据集长度和 batch_size 做批次数估计，drop_last=True 时向下取整。这一估计不知道各 worker 分到多少记录。两路各拿 3 条、batch_size=4 时，len(loader) 为 1，实际两路都只有短尾而丢掉，得到 0 批。"
+        },
+        {
+          "title": "需要全局尾批就由主进程组批",
+          "focus": "batches = [merged[i:i+4] for i in range(0, len(merged), 4)]",
+          "explanation": "关闭自动组批仍可让两个 worker 并行读取。合流后统一组四条，得到 4、4、4、1。这里只为检查大小才全部读进列表。连续输入可在主进程维护最多四条的临时缓冲。"
+        }
+      ],
+      "experiment": {
+        "prompt": "仅改自动组批路径为 drop_last=True，比较两种路径的批次大小。",
+        "from": "batch_size=4, drop_last=False",
+        "to": "batch_size=4, drop_last=True",
+        "output": "[4, 4]\n[4, 4, 4, 1] True\n"
+      },
+      "quiz": {
+        "question": "多 worker 自动组批会把两个局部尾批拼成一个全局批次吗？",
+        "choices": [
+          "会",
+          "不会"
+        ],
+        "answer": 1,
+        "explanation": "每个 worker 先按自己的迭代数据组批。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · DataLoader",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.DataLoader"
+        }
+      ]
+    },
+    {
+      "id": "data-persistent-workers",
+      "title": "把每轮信息交给持久读取进程",
+      "question": "读取进程跨 epoch 保留后，主进程更新数据集字段，工作进程为何仍读到旧值？",
+      "prerequisites": [
+        "data-worker-file",
+        "data-position-sampler",
+        "data-without-batching"
+      ],
+      "steps": [
+        {
+          "title": "观察工作进程保留的字段",
+          "focus": "data.epoch = 1",
+          "explanation": "spawn 用序列化得到自己的 Dataset 对象。persistent_workers=True 让工作进程及其 Dataset 实例跨遍历存活。修改主进程对象上的普通 Python 字段时，第一次和第二次读取都得到 [0,1,2]。若关闭持久模式，首轮完全结束后下一轮启动新的工作进程，它会拿到主进程更新后的 Dataset，得到 [10,11,12]。"
+        },
+        {
+          "title": "次轮由采样器提供新键",
+          "focus": "keys[:] = [(1, i) for i in range(len(data))]",
+          "explanation": "对于 map-style Dataset，主进程让 sampler 提供访问键，再把键交给工作进程。这里用 (epoch,index) 替代纯整数。开始第二轮之前更新采样器数据，worker 从收到的键得到 epoch，结果变成 [10,11,12]。示例关闭自动组批，输出用 Python int。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭第一个加载器的持久模式。预测主对象修改后新一轮的输出，比较第二个加载器的输出。",
+        "from": "data, num_workers=1, multiprocessing_context=\"spawn\",\n        batch_size=None, persistent_workers=True,",
+        "to": "data, num_workers=1, multiprocessing_context=\"spawn\",\n        batch_size=None, persistent_workers=False,",
+        "output": "首次 [0, 1, 2]\n改主对象后 [10, 11, 12]\n标签 0 [0, 1, 2]\n标签 1 [10, 11, 12]\n"
+      },
+      "quiz": {
+        "question": "读取进程还活着，修改主进程普通字段后，怎样把新 epoch 送进 __getitem__？",
+        "choices": [
+          "使用携带 epoch 的 sampler 访问键",
+          "调用 eval()",
+          "将 shuffle 设为 False"
+        ],
+        "answer": 0,
+        "explanation": "map-style 的采样器提供访问键。把每轮信息编码到键里后，工作进程读取的是当轮收到的值。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · DataLoader 与多进程读取",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#multi-process-data-loading"
+        }
+      ]
+    },
+    {
+      "id": "data-loader-ready-order",
+      "title": "区分采样顺序和 worker 的交付顺序",
+      "question": "shuffle=False 时，后一个样本仍可能比第一个先交付吗？",
+      "prerequisites": [
+        "data-worker-shards",
+        "data-batches"
+      ],
+      "steps": [
+        {
+          "title": "固定生成的索引顺序",
+          "focus": "num_workers=2, multiprocessing_context=context, in_order=in_order,",
+          "explanation": "shuffle=False 保持采样索引 0、1。两名 worker 可交错开始读取。索引 1 的事件只表示它到达读样本的那一步。in_order=True（默认）要求按采样次序交付，本次放开前一项后先读到 0。"
+        },
+        {
+          "title": "只有先收到 1 才放行 0",
+          "focus": "first = next(batches)",
+          "explanation": "in_order=False 时允许按就绪交付。实验里索引 0 仍被事件挡住，主进程读到索引 1 后才放行它，实际顺序是 [1,0]。组批函数只返回整数编号。此 CPU 脚本使用 macOS 和 Linux 提供的 fork 启动方式。"
+        }
+      ],
+      "experiment": {
+        "prompt": "保持 shuffle=False，改 in_order 为 False，观察索引顺序。",
+        "from": "in_order = True",
+        "to": "in_order = False",
+        "output": "交付索引 [1, 0]\n"
+      },
+      "quiz": {
+        "question": "哪一项控制多 worker 是否遵循采样顺序交付？",
+        "choices": [
+          "in_order",
+          "只看 shuffle",
+          "batch_size"
+        ],
+        "answer": 0,
+        "explanation": "采样决定请求哪些位置，交付规则决定何时可读到它们。"
+      },
+      "references": [
+        {
+          "label": "torch.utils.data.DataLoader",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.DataLoader"
+        }
+      ]
+    },
+    {
+      "id": "data-persistent-iterator-reset",
+      "title": "让调试预览使用独立的加载器",
+      "question": "为什么用同一个常驻 DataLoader 试读一批，会改变训练还没读到的数据？",
+      "prerequisites": [
+        "data-persistent-workers",
+        "data-batches"
+      ],
+      "steps": [
+        {
+          "title": "观察调用 iter 是否得到新的读取位置",
+          "focus": "preview_iterator = iter(preview)",
+          "explanation": "在本例的多进程常驻配置下，同一个 DataLoader 保留其迭代器。再次 iter(train) 会重置并返回同一个对象，因此预览先把它移回起点，再消耗前两批。训练恢复时只剩最后一批。"
+        },
+        {
+          "title": "按用途持有不同的加载器",
+          "focus": "preview = make_loader() if separate else train",
+          "explanation": "让预览拥有自己的加载器和迭代器，可以从头读取而不影响训练进度。两条路径看到相同的训练首批和预览批次，区别在训练是否还能读到 [2,3]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 separate，先预测训练的中间批是否仍会出现。",
+        "from": "separate = True",
+        "to": "separate = False",
+        "output": "同一个迭代器 True\n预览批次 [[0, 1], [2, 3]]\n训练批次 [[0, 1], [4, 5]]\n"
+      },
+      "quiz": {
+        "question": "训练迭代器仍在使用时，怎样让常驻加载器的调试预览从头读？",
+        "choices": [
+          "用一个独立预览加载器",
+          "对同一个加载器再次 iter",
+          "只保留同一个迭代器的第二个引用"
+        ],
+        "answer": 0,
+        "explanation": "两个引用如果指向同一个迭代器，就共同使用同一读取位置。"
+      },
+      "references": [
+        {
+          "label": "torch.utils.data.DataLoader",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.DataLoader"
+        }
+      ]
+    },
+    {
+      "id": "data-spawn-autograd-boundary",
+      "title": "让读取进程交付原始值，主进程建立训练图",
+      "question": "带梯度的特征在当前进程可组批，为什么启用 spawn worker 后连加载器都启动不了？",
+      "prerequisites": [
+        "data-persistent-iterator-reset",
+        "grad-square",
+        "data-collate"
+      ],
+      "steps": [
+        {
+          "title": "找出 worker 创建时必须传输的对象",
+          "focus": "dataset = raw if calculate_in_main else gain * torch.tensor(raw)",
+          "explanation": "spawn 创建新 Python 进程，需要传入数据集。本例能普通序列化的是原始浮点列表。另一条路径预先得到的特征是带自动求导依赖的非叶子张量，目标运行时拒绝将这样的对象序列化到新进程。"
+        },
+        {
+          "title": "把可训练的计算留在拥有参数的一侧",
+          "focus": "predicted = gain * torch.tensor(rows)",
+          "explanation": "读取端用简单列表交付原始值。主进程把值转换为张量并与 gain 相乘，得 [2,4]。损失依赖它自己的 gain，反传得 10。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 calculate_in_main，核对错误是在启动迭代器还是执行反传时出现。",
+        "from": "calculate_in_main = True",
+        "to": "calculate_in_main = False",
+        "error": "RuntimeError",
+        "errorMessage": "non-leaf tensor"
+      },
+      "quiz": {
+        "question": "数据加载可以并行，但需要训练增益参数。哪一侧构建这个乘法的图？",
+        "choices": [
+          "实际持有参数并反传的主进程",
+          "预先构图再把非叶子发送给 worker",
+          "把参数作为文本打印一遍"
+        ],
+        "answer": 0,
+        "explanation": "worker 负责读取数据，参数和训练图留在使用它们的进程。"
+      },
+      "references": [
+        {
+          "label": "PyTorch multiprocessing",
+          "url": "https://docs.pytorch.org/docs/2.15/multiprocessing.html"
+        }
+      ]
+    },
+    {
+      "id": "data-iterable-length",
+      "title": "从已读条数统计没有长度的流",
+      "question": "流式验证可以读出数据，为什么 len(loader) 失败？",
+      "prerequisites": [
+        "data-iterable",
+        "data-without-batching"
+      ],
+      "steps": [
+        {
+          "title": "识别数据源是否提供长度",
+          "focus": "print(\"预计条数\", len(loader))",
+          "explanation": "此数据集只有 __iter__，没有 __len__。len(loader) 不会预先遍历数据来猜长度，因此这里抛出 TypeError。拥有长度的可迭代数据集也应独立核对真实产出。 若实现了 __len__，单进程加载器用上报长度和组批策略估算批数，照常迭代到源结束。本机 PyTorch 2.15 对上报 2 条却交付 3 批的例子，先调用 len(loader) 时第三批会发出警告；直接迭代没有这条告警。此处比较交付次数和上报条数，真实进度应单独计数。"
+        },
+        {
+          "title": "在实际遍历中计数",
+          "focus": "count += 1",
+          "explanation": "这里关闭自动组批，每次交出一条记录。普通 IterableDataset 自己决定迭代顺序，DataLoader 的 shuffle=True 会拒绝此配置。需要变更流式顺序时在数据源设计，而每轮处理量直接数实际记录。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将 shuffle 改成 True。预测是顺序被打乱，还是加载配置报错。",
+        "from": "shuffle=False",
+        "to": "shuffle=True",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "对一个没有长度的流统计本轮有效样本，应选择什么？",
+        "choices": [
+          "len(loader) × batch_size",
+          "在消费时按有效样本计数",
+          "将 shuffle 设为 True"
+        ],
+        "answer": 1,
+        "explanation": "从真实产出计算样本数。批次长度与有效条数可能不同。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · IterableDataset",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.IterableDataset"
+        }
+      ]
+    },
+    {
+      "id": "data-concat-resize",
+      "title": "分片长度改变后重建全局索引",
+      "question": "组合后的第一组新增一个样本，为什么全局位置 2 仍读到第二组的第一条？",
+      "prerequisites": [
+        "data-concat-shards"
+      ],
+      "steps": [
+        {
+          "title": "按构造时各分片长度记录边界",
+          "focus": "combined = ConcatDataset([first, second])",
+          "explanation": "ConcatDataset 保留各源数据集引用，构造时累加各分片长度。本例累计边界是 [2,4]，位置 0 和 1 访问第一组，位置 2 开始访问第二组。"
+        },
+        {
+          "title": "源长度变化后重新计算位置映射",
+          "focus": "refreshed = ConcatDataset([first, second])",
+          "explanation": "更新第一组列表不会更新已有组合的累计边界。旧对象长度仍为 4，索引 2 读 20。重新构造后边界成为 [3,5]，索引 2 才能读到 12。训练阶段通常固定分片长度。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 first.append(12) 改成 first[1] = 12，观察长度和位置有没有变。",
+        "from": "first.append(12)",
+        "to": "first[1] = 12",
+        "output": "原边界 [2, 4]\n变更后 4 20\n重建后 4 20 [10, 12, 20, 21]\n"
+      },
+      "quiz": {
+        "question": "为第一组新增一条记录后，如何让组合数据集按新长度索引它？",
+        "choices": [
+          "重建 ConcatDataset",
+          "只把 shuffle 改为 False",
+          "对旧对象重复调用 len"
+        ],
+        "answer": 0,
+        "explanation": "构造新对象会按当前的各分片长度重建累计边界。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · ConcatDataset",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.ConcatDataset"
+        }
+      ]
+    },
+    {
+      "id": "data-batched-fetch",
+      "title": "批量读取时按请求顺序还原样本",
+      "question": "数据后端支持按一组记录编号读取，但会排序并合并重复编号。怎样让 DataLoader 仍按请求顺序组批？",
+      "prerequisites": [
+        "data-map-dataset",
+        "data-budget-batches",
+        "data-batches"
+      ],
+      "steps": [
+        {
+          "title": "让数据集接收整组索引",
+          "focus": "def __getitems__(self, indices):",
+          "explanation": "映射式 Dataset 可以实现可选的 __getitems__。开启自动组批时，加载器把一组索引交给该方法，再把返回的样本列表交给 collate_fn。单个样本的 __getitem__ 仍适用于普通索引读取。"
+        },
+        {
+          "title": "用请求编号还原顺序与重复值",
+          "focus": "return [fetched[index] for index in indices]",
+          "explanation": "后端只取一次 0、2 的数据。按原请求 [2,0,2] 组织返回列表得到 [12,10,12]，加载器默认组批后同样保持位置对应。本例在主进程读数据，因此能直接读取 backend_calls。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只用 list(fetched.values()) 返回已去重结果，预测批次大小和顺序哪里发生变化。",
+        "from": "return [fetched[index] for index in indices]",
+        "to": "return list(fetched.values())",
+        "output": "组批 [10, 12]\n批量读取次数 1\n"
+      },
+      "quiz": {
+        "question": "__getitems__ 应把哪一项交给默认组批器？",
+        "choices": [
+          "与请求一一对应的样本列表",
+          "按唯一索引排序后的集合",
+          "索引列表本身"
+        ],
+        "answer": 0,
+        "explanation": "每个请求都应有一个响应，原顺序和重复项影响下游的样本对应。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Dataset",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.Dataset"
+        }
+      ]
+    },
+    {
+      "id": "data-concat-batched-fetch",
+      "title": "拼接以后，把一个批次内的请求按分片批读",
+      "question": "每个源都有批读入口，外面增加 ConcatDataset 后还会批读吗？",
+      "prerequisites": [
+        "data-concat-resize",
+        "data-batched-fetch"
+      ],
+      "steps": [
+        {
+          "title": "先观察加载器直接收到的对象",
+          "focus": "wrapper = BatchConcat(shards)",
+          "explanation": "自动组批先找传给 DataLoader 的外层对象。源数据集即使实现了 __getitems__，PyTorch 2.15 的原生 ConcatDataset 也只会通过 __getitem__ 逐项转发。这里的子类显式提供一次批读入口。"
+        },
+        {
+          "title": "把全局位置改成本片下标",
+          "focus": "shard = bisect_right(self.cumulative_sizes, index)",
+          "explanation": "本例只接收有效非负索引。累计结束位置为 [2,2,4]。bisect_right 找第一个严格大于 index 的结束位置，所以位置 2 越过两处相同边界并读到右片下标 0。groups 按分片保存请求槽位和局部下标。"
+        },
+        {
+          "title": "按原槽位交付样本列表",
+          "focus": "rows[slot] = value",
+          "explanation": "每个触及的源只批读一次。右片收到 [0,1,0]，左片收到 [0]。按先前保存的槽位回填后，自动组批仍收到 [20,10,21,20]。此示例的源均保证按请求顺序完整返回。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把外层 BatchConcat 改为 ConcatDataset。先预测输出值会不会变，再核对实际读取次数。",
+        "from": "wrapper = BatchConcat(shards)",
+        "to": "wrapper = ConcatDataset(shards)",
+        "output": "右 单读 0\n左 单读 0\n右 单读 1\n右 单读 0\n交付 [20, 10, 21, 20]\n"
+      },
+      "quiz": {
+        "question": "请求顺序为右、左、右。按片批读后可直接把两组返回列表依次拼起来吗？",
+        "choices": [
+          "可以",
+          "应回填到原请求槽位"
+        ],
+        "answer": 1,
+        "explanation": "默认组批沿用返回样本的顺序，按片直接拼会打乱批内记录。"
+      },
+      "references": [
+        {
+          "label": "torch.utils.data.ConcatDataset",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.ConcatDataset"
+        }
+      ]
+    },
+    {
+      "id": "data-subset-both-getters",
+      "title": "让 Subset 的单条与组批读取采用相同逻辑",
+      "question": "继承 Subset 想给每条选中读数加 1，为什么仅重写 __getitem__ 还不能创建子集？",
+      "prerequisites": [
+        "data-subset",
+        "data-batched-fetch"
+      ],
+      "steps": [
+        {
+          "title": "保留父子集的索引映射",
+          "focus": "return super().__getitem__(index) + 1",
+          "explanation": "第 0 个子集位置经父类读取底表位置 2，得到原读数 30，然后返回 31。该加法只产生新值。"
+        },
+        {
+          "title": "将同一逻辑用于批量读取路径",
+          "focus": "def __getitems__(self, indices):",
+          "explanation": "自动组批可以使用 __getitems__，直接传递一批子集位置。PyTorch 2.15.0 的 Subset 构造会拒绝只重写单条接口的子类。这里让批量入口依次调用单条入口，得到 [31,11]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只恢复父类的 __getitems__，从构造阶段观察诊断。",
+        "from": "def __getitems__(self, indices):\n        return [self[index] for index in indices]",
+        "to": "__getitems__ = Subset.__getitems__",
+        "error": "NotImplementedError"
+      },
+      "quiz": {
+        "question": "给 Subset 自定义单条读取以后，怎样保证组批也执行转换？",
+        "choices": [
+          "同步实现 __getitems__，按位置调用单条入口",
+          "只把 batch_size 设得更大",
+          "在底表中就地改正记录"
+        ],
+        "answer": 0,
+        "explanation": "两个读取入口需要保持同样的顺序和转换语义。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.utils.data.Subset",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.Subset"
+        }
+      ]
+    },
+    {
+      "id": "data-subset-list-index",
+      "title": "区分 Subset 的手工列表索引和加载器组批",
+      "question": "底表只能按一个下标读，加载器能组批时，为什么手工传列表还会出错？",
+      "prerequisites": [
+        "data-subset-both-getters",
+        "data-batches"
+      ],
+      "steps": [
+        {
+          "title": "先映射子集下标",
+          "focus": "chosen = Subset(Readings(), [2, 0])",
+          "explanation": "子集位置 0、1 分别指向底表 2、0。底表只支持单个整数。用循环读取可以保留这一接口。"
+        },
+        {
+          "title": "区分直接读取与批量读取",
+          "focus": "print(\"自动组批\", next(iter(DataLoader(chosen, batch_size=2))).tolist())",
+          "explanation": "直接列表索引从 Subset.__getitem__ 进入底表 __getitem__，底表一次收到整个列表。自动组批先调用 Subset.__getitems__，这里会逐条调用底表的 __getitem__，最后由加载器叠放样本。"
+        }
+      ],
+      "experiment": {
+        "prompt": "直接以列表索引代替逐项读取，看拒绝来自哪一层。",
+        "from": "[chosen[i].item() for i in positions]",
+        "to": "chosen[positions]",
+        "error": "TypeError",
+        "errorMessage": "需要单个整数下标"
+      },
+      "quiz": {
+        "question": "相同底表在自动组批时为什么可以成功？",
+        "choices": [
+          "组批路径能逐项取",
+          "底表因此会接受列表"
+        ],
+        "answer": 0,
+        "explanation": "调用路径决定底表接到整数还是下标列表。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Subset",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.Subset"
+        }
+      ]
+    },
+    {
+      "id": "data-empty-loader",
+      "title": "在创建随机加载器前检查空训练集",
+      "question": "数据过滤后没有样本。为什么顺序验证能结束，随机训练却在创建加载器时失败？",
+      "prerequisites": [
+        "data-reproducible",
+        "data-batches",
+        "data-tensor-dataset"
+      ],
+      "steps": [
+        {
+          "title": "观察默认顺序路径处理空输入",
+          "focus": "loader = DataLoader(dataset, batch_size=2, shuffle=False)",
+          "explanation": "普通映射式空数据集能构造顺序加载器，迭代出零批。相同数据集设置 shuffle=True 会构造 RandomSampler，它要求正的采样数，因此加载器此时就报 ValueError。"
+        },
+        {
+          "title": "根据业务含义处理零记录",
+          "focus": "metric = None if consumed == 0 else consumed",
+          "explanation": "需要训练时，在创建随机加载器前检查过滤后的 len(dataset)，报出阶段和原因。验证若允许空集，可按实际条数为零返回无指标，避免对零作分母。"
+        }
+      ],
+      "experiment": {
+        "prompt": "改成 shuffle=True。先预测报错在构造加载器时出现，还是在开始遍历后出现。",
+        "from": "shuffle=False",
+        "to": "shuffle=True",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "要求空训练集给一条业务提示，应在哪一步先检查？",
+        "choices": [
+          "创建随机加载器之前",
+          "首次 optimizer.step 之后",
+          "只在浏览器页面上检查"
+        ],
+        "answer": 0,
+        "explanation": "默认 RandomSampler 的检查发生在构造时。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · DataLoader",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.DataLoader"
+        }
+      ]
+    },
+    {
+      "id": "data-subset-sampler-counts",
+      "title": "区分数据量、采样量和实际处理量",
+      "question": "数据集有八条，验证只抽三条。开启丢尾后，样本平均应该除以几？",
+      "prerequisites": [
+        "data-position-sampler",
+        "data-drop-last",
+        "data-tensor-dataset"
+      ],
+      "steps": [
+        {
+          "title": "为采样器指定原数据位置",
+          "focus": "sampler = SubsetRandomSampler([1, 3, 6], generator=torch.Generator().manual_seed(4))",
+          "explanation": "SubsetRandomSampler 随机排列给定清单的各个位置槽。本例三个清单值不同，因此每个数据集位置只读取一次。若清单给 `[3,0,3]`，一次排列仍会交付两次数据集位置 3，要求每项一次时先去重。完整数据集仍有 8 条，采样器长度是清单长度 3。 已提供显式 sampler 时，DataLoader 由它选择索引和顺序。再加 shuffle=True 会在构造时抛出 ValueError。保留采样器并省略 shuffle，子集随机顺序仍由 SubsetRandomSampler 产生。"
+        },
+        {
+          "title": "从当前迭代得到分母",
+          "focus": "seen = [ids.numel() for ids, in loader]",
+          "explanation": "batch_size=2 时默认得到大小为 2 和 1 的两批，实际处理 3 条。丢弃尾批后只交付 2 条。len(loader) 表示当前规则下的批次数，样本平均要按实际处理的条数计算。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 drop_last 改成 True。预测四个计数中哪两个会变化。",
+        "from": "drop_last=False",
+        "to": "drop_last=True",
+        "output": "数据集 8\n采样器 3\n加载器 1\n批大小与实际条数 [2] 2\n"
+      },
+      "quiz": {
+        "question": "使用这个加载器算逐样本平均时，丢尾后的分母是几？",
+        "choices": [
+          "8",
+          "3",
+          "2"
+        ],
+        "answer": 2,
+        "explanation": "只统计加载器真正交付并参与计算的样本。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · SubsetRandomSampler",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.SubsetRandomSampler"
+        }
+      ]
+    },
+    {
+      "id": "data-distributed-sampler-padding",
+      "title": "按样本 ID 核对分片取样补齐的重复项",
+      "question": "把五条验证记录分给两个读取者，为什么两个本地平均合在一起会少算或重复一条？",
+      "prerequisites": [
+        "data-position-sampler",
+        "data-drop-last",
+        "data-subset-sampler-counts"
+      ],
+      "steps": [
+        {
+          "title": "先看取样器分配了哪些 ID",
+          "focus": "sampler = DistributedSampler(ids, num_replicas=2, rank=rank,",
+          "explanation": "rank 是读取者编号。本例禁用洗牌且取样器的 drop_last=False，为让两个 rank 各得三项，先把开头的 0 补到末尾，再按 rank 以步长 2 取位置。两份索引分别是 [0,2,4] 和 [1,3,0]。"
+        },
+        {
+          "title": "再看本地组批是否交出尾部",
+          "focus": "drop_last=drop_local_tail)",
+          "explanation": "DataLoader 的 drop_last 作用于这个 rank 已经拿到的索引。保留尾批时重复读取 ID 0，若要求全局原样本等权，先按 ID 去重并核实完整，再算 [1,2,3,4,5] 的平均 3。丢本地尾批时还会漏 ID 4，单靠去重无法恢复漏测样本。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只启用 drop_local_tail，观察两个尾批各丢了什么，并核对剩余 ID。",
+        "from": "drop_local_tail = False",
+        "to": "drop_local_tail = True",
+        "output": "rank 0 [[0, 2]]\nrank 1 [[1, 3]]\n实际读取 [0, 2, 1, 3]\n覆盖全部 False\n实际读到的平均 2.5\n"
+      },
+      "quiz": {
+        "question": "两个目标都是五条原记录，每条只计一次。为什么只看本地记录数不足以验收？",
+        "choices": [
+          "取样可补重复 ID，本地组批还可能丢掉真实 ID",
+          "两个 rank 一定各持有一半无重复数据",
+          "取样器与加载器的 drop_last 含义相同"
+        ],
+        "answer": 0,
+        "explanation": "应该与原样本 ID 集合和出现次数核对，再计算等权指标。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · DistributedSampler",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.distributed.DistributedSampler"
+        }
+      ]
+    },
+    {
+      "id": "data-distributed-sampler-epoch",
+      "title": "让两个 rank 在同一轮使用同一份随机排列",
+      "question": "各 rank 内部都没有重复，为什么合并后仍可能丢样本？",
+      "prerequisites": [
+        "data-distributed-sampler-padding",
+        "data-reproducible"
+      ],
+      "steps": [
+        {
+          "title": "在下一轮开始前设置同一个 epoch",
+          "focus": "sampler.set_epoch(selected_epoch)",
+          "explanation": "开启 shuffle 后，DistributedSampler 用 seed+epoch 生成底层排列，再按 rank 取自己的位置。若从未调用 set_epoch，同一对象会反复使用默认的轮次 0。相同 seed 与 epoch 可复放同一排列。"
+        },
+        {
+          "title": "联合核对两个分片",
+          "focus": "sorted(shards[0] + shards[1]) == list(source)",
+          "explanation": "样本数正好可除且两个 rank 基于同一个排列时，所有 ID 恰好出现一次。自行给每个 rank 另一个 epoch，意味着从不同排列抽不同位置，即使各自没有重复，合并后也可能遗漏或重复。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 same_epoch 改为 False，比较两个轮次的分片和合并验收。",
+        "from": "same_epoch = True",
+        "to": "same_epoch = False",
+        "output": "轮次 0 分片 [[4, 7, 2, 1], [4, 6, 3, 0]]\n全体各出现一次 False\n轮次 1 分片 [[5, 2, 7, 1], [4, 2, 5, 3]]\n全体各出现一次 False\n"
+      },
+      "quiz": {
+        "question": "为了分割同一份随机排列，两个 rank 每轮应如何配置？",
+        "choices": [
+          "使用相同 seed 和相同 epoch",
+          "用同一 epoch 但各自给不同 seed",
+          "保留相同 seed 但让 epoch 依赖 rank"
+        ],
+        "answer": 0,
+        "explanation": "rank 决定抽取位置，随机排列的输入应一致。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · DistributedSampler",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.distributed.DistributedSampler"
+        }
+      ]
+    },
+    {
+      "id": "data-collate-float-dtype",
+      "title": "只转换送入浮点模型的特征字段",
+      "question": "Python 浮点特征组批后与线性层类型不符，怎样保留整型标签并修正特征？",
+      "prerequisites": [
+        "data-without-batching",
+        "storage-to",
+        "module-linear",
+        "tensor-unsqueeze"
+      ],
+      "steps": [
+        {
+          "title": "检查 Python 标量的组批类型",
+          "focus": "print(\"原批次类型\", batch[\"feature\"].dtype, batch[\"label\"].dtype)",
+          "explanation": "默认组批按字典键整理样本。Python float 字段会组为 float64 张量，Python int 标签组为 int64。这里的 Python float 规则由默认组批定义，即使平时 torch.tensor([1.25]) 默认用 float32。 同一字段混有 Python float 与 NumPy float32 标量时，本机的默认组批按首项类型分派。Python float 在首得到 float64，NumPy float32 在首可得到 float32。需要稳定模型类型时，在返回单条时就统一成 float32 Tensor。"
+        },
+        {
+          "title": "按模型输入契约转换单个字段",
+          "focus": "features = batch[\"feature\"].to(layer.weight.dtype).unsqueeze(1)",
+          "explanation": "模型参数是 float32，特征转换后增加长度为 1 的末轴。现有整数标签按类别编号使用，仍是 int64。预测依次是 2.5 和 5。"
+        }
+      ],
+      "experiment": {
+        "prompt": "保留 unsqueeze，只去掉 dtype 转换。先预测是哪一层操作报错。",
+        "from": ".to(layer.weight.dtype).unsqueeze(1)",
+        "to": ".unsqueeze(1)",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "特征应为模型的 float32，标签用于类别索引，应该整批都转成 float32 吗？",
+        "choices": [
+          "只转换 feature 字段",
+          "把标签也转成 float32",
+          "把模型参数转成 int64"
+        ],
+        "answer": 0,
+        "explanation": "字段契约分别检查，整数类别编号要保留整型。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · default_collate",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.default_collate"
+        }
+      ]
+    },
+    {
+      "id": "data-collate-mixed-tensors",
+      "title": "把不同采集类型统一为模型输入",
+      "question": "同一个顺序 DataLoader 的两个批次，为什么有时是整数，有时是 float32？",
+      "prerequisites": [
+        "data-collate-float-dtype",
+        "tensor-promote"
+      ],
+      "steps": [
+        {
+          "title": "单进程组批由本批张量决定类型",
+          "focus": "collate_fn=as_float if normalize else None)",
+          "explanation": "这里同形的张量字段由默认组批调用 torch.stack。num_workers=0 时，这个操作按本批张量选择公共 dtype。两个 int16 叠成 int16；若同批有 int16 和 float32 则提升到 float32，不能假定每批都有同样来源。"
+        },
+        {
+          "title": "在堆叠前明确输入合同",
+          "focus": "converted = [(values.to(torch.float32), label) for values, label in rows]",
+          "explanation": "只转换特征，再让默认组批处理形状、样本顺序和整数标签。特征为 float32，标签仍为 int64。输入里的张量 dtype 保持原值。多 worker 路径可能使用已有共享输出缓冲，混合 dtype 数据也应先统一。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 normalize，对照纯整数首批、混合第二批和只剩一条的尾批的 dtype。",
+        "from": "normalize = True",
+        "to": "normalize = False",
+        "output": "特征 (2, 2) torch.int16 [[1, 2], [3, 4]]\n标签 torch.int64 [0, 1]\n特征 (2, 2) torch.float32 [[5.5, 6.5], [7.0, 8.0]]\n标签 torch.int64 [0, 1]\n特征 (1, 2) torch.int16 [[9, 10]]\n标签 torch.int64 [0]\n源 dtype [torch.int16, torch.int16, torch.float32, torch.int16, torch.int16]\n"
+      },
+      "quiz": {
+        "question": "未统一输入类型时，如果首批包含 int16 和 float32，目标 CPU 单进程会输出何种特征类型？",
+        "choices": [
+          "float32",
+          "int16",
+          "由数据集第一条确定"
+        ],
+        "answer": 0,
+        "explanation": "单进程 torch.stack 在同批输入之间选择公共 dtype。"
+      },
+      "references": [
+        {
+          "label": "DataLoader 的组批规则",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.default_collate"
+        }
+      ]
+    }
+  ]
+}

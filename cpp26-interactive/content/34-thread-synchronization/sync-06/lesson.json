@@ -1,0 +1,77 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "sync-06",
+  "title": "shared_mutex：共享读取与独占修改",
+  "intro": "允许多个读者同时读，怎样阻止写者与读者重叠？",
+  "steps": [
+    {
+      "title": "区分读到的中间值与最终值",
+      "body": "输出 9 true。9 是任务结束后的最终值，true 表示读者可能合法读到 5 或 9，两项都允许。接下来检查共享锁与独占锁分别保护哪次访问。",
+      "focus": [
+        "observed == 5 || observed == 9"
+      ]
+    },
+    {
+      "title": "多个读者可同时持锁",
+      "body": "reader 用 shared_lock 读取 value，不在共享锁下修改该字段。observed 是这个线程单独写、主线程 join 后才读的输出槽，不是多个共享读者同时修改的缓存；共享锁只能允许协议内的并发只读访问。",
+      "focus": [
+        "std::shared_lock lock(mutex)"
+      ]
+    },
+    {
+      "title": "写者必须遵守独占协议",
+      "body": "writer 用 unique_lock 独占同一 shared_mutex，更新 value 不会与 reader 的读取重叠。任何其他写者也必须用该独占锁，不能只在部分入口加锁；mutex 对未遵守协议的普通访问不会自动施加保护。\n\n从读锁切换到写锁并不是一次原子升级。释放 shared_lock 后，其他线程可先取得独占锁修改缓存。随后取得 unique_lock 时，应在锁内再次检查缺值条件，再决定是否写入。不能拿着该 shared_mutex 的共享锁直接锁同一互斥量的独占模式；两种锁都受同线程不得递归持有的前置条件约束。",
+      "focus": [
+        "std::unique_lock lock(mutex)"
+      ]
+    },
+    {
+      "title": "输出性质不假定线程次序",
+      "body": "reader 可以先读到 5，也可以在写入后读到 9；两者都合法，所以只打印可证明性质 true，不固定调度顺序。join 后 value 必为 9，两个线程结束前数据与 mutex 一直存活；锁对象不自动延长其寿命。",
+      "focus": [
+        "observed == 5 || observed == 9"
+      ]
+    }
+  ],
+  "trap": "在 shared_lock 下修改共享缓存，误认为持任意锁就能保护写操作。",
+  "experiment": "先只把 writer 的 value = 9 改成 value = 12。最终 value 变成 12，但旧的观察判断还只接受 5 或 9，布尔项不再有固定结果。再把判断中的 observed == 9 改为 observed == 12，预测输出 12 true；这两步说明测试也必须匹配新状态，不固定读者先后。",
+  "quiz": {
+    "question": "读者想顺便更新共享命中次数，在同一 shared_lock 下做普通 ++ 是否安全？",
+    "options": [
+      "多个共享锁互相排斥，所以安全",
+      "不安全，写计数需独占或独立原子协议",
+      "只要计数很小就安全"
+    ],
+    "correct": 1,
+    "explanation": "共享锁允许读者同时运行，普通计数写仍可竞争。应改用独占锁或将独立计数设为原子，并保持所有访问的一致协议。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/thread/shared_mutex.html"
+    },
+    {
+      "label": "C++ 标准草案 [thread.sharedmutex.requirements]",
+      "url": "https://eel.is/c++draft/thread.sharedmutex.requirements"
+    }
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "在 shared_lock 下修改共享缓存，误认为持任意锁就能保护写操作。",
+      "reason": "共享锁允许读者同时运行，普通计数写仍可竞争。应改用独占锁或将独立计数设为原子，并保持所有访问的一致协议。",
+      "prevention": "共享锁区域只读共享数据；所有写者独占同一锁，独立统计可另用原子，持锁与对象寿命分别保证。"
+    }
+  ],
+  "followup": {
+    "question": "shared_mutex 保证公平或写者不饥饿吗？",
+    "answer": "标准不提供通用的公平或排队顺序承诺。选择它要按实际读写比例和实现行为衡量，不能依赖固定读写获锁次序。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "ch17-03",
+    "sync-01"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "切片转数组指针",
+  "intro": "转换成数组指针时，结果指向切片的底层数组。",
+  "prerequisites": [
+    "arrays",
+    "loops"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tp[0] = 9",
+      "text": "修改指针所指的元素会修改原切片。"
+    }
+  ],
+  "experiment": {
+    "before": "\tp[0] = 9\n",
+    "after": "\tp[1] = 9\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[1 9]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "(*[2]int)(s) 会复制两个元素吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "转换成数组指针时，结果指向切片的底层数组。修改指针所指的元素会修改原切片。"
+  },
+  "reference": "https://go.dev/ref/spec#Slice_types"
+}

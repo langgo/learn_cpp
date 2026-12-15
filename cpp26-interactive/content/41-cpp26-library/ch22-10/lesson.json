@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch22-10",
+  "title": "SIMD：一次表达多个元素的算术",
+  "intro": "四个数据通道做同样算术，是否就等于创建四个线程？",
+  "steps": [
+    {
+      "title": "先确认实际执行的分支与结果",
+      "body": "本例的接口可用时运行，输出 5 4。2 被广播到四个整数通道，每项加 3；第一项为 5，通道数为 4。先验证这一个算术操作，头文件检测通过本身不证明其他 SIMD 接口可用，也没有测量速度。",
+      "focus": [
+        "result[0]"
+      ]
+    },
+    {
+      "focus": [
+        "vec<int, 4>"
+      ],
+      "title": "明确四个整数数据通道",
+      "body": "构造参数 2 广播到四个通道。vec 的长度写在类型中，不是四个线程对象。"
+    },
+    {
+      "focus": [
+        "values + 3"
+      ],
+      "title": "对各通道表达同样算术",
+      "body": "这里 3 按相应运算接口参与各通道计算，结果四项均为 5。具体机器指令由实现决定。"
+    },
+    {
+      "focus": [
+        "result[0]"
+      ],
+      "title": "核对通道值和宽度",
+      "body": "第一个通道为 5，size 为 4。只展示确定数值，不用运行耗时宣称一定更快。"
+    }
+  ],
+  "trap": "头文件存在不代表所有 SIMD 功能都已实现；默认 GCC 只支持部分新接口。数据类型、ABI 与指令选择还需核对。",
+  "experiment": "接口可用时，只把 values(2) 改为 values(4)，预测输出 7 4。保持新初值，再把加 3 改为乘 2，预测第一通道为 8。最后逐项输出四个通道，核对均为 8；头文件缺失提示与完整 SIMD 支持是不同结论。",
+  "quiz": {
+    "question": "SIMD 运算是否自动启动四个线程？",
+    "options": [
+      "是",
+      "不是"
+    ],
+    "correct": 1,
+    "explanation": "数据通道并行和线程并发是不同机制。"
+  },
+  "refs": [
+    {
+      "label": "WG21 · P1928R15 SIMD",
+      "url": "https://wg21.link/P1928R15"
+    },
+    {
+      "label": "GCC 16 · SIMD 支持说明",
+      "url": "https://gcc.gnu.org/gcc-16/changes.html"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "网页 GCC 16.2 已实跑本例使用的 vec 和标量加法。<simd> 头文件检测只是入口，不能据此判断完整 C++26 接口的支持范围。",
+  "level": "frontier",
+  "prerequisites": [
+    "array-01"
+  ],
+  "fallbackOutputs": [
+    "simd unavailable: standard branch not executed"
+  ]
+}

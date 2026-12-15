@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "format-path-escaped",
+  "title": "C++26 路径格式化：文件名含换行时怎样保留一行日志？",
+  "intro": "路径中有一个真实换行。用路径格式说明保留可读文字，并让整条日志仍只有一行。",
+  "steps": [
+    {
+      "title": "路径里先保留真实字符",
+      "body": "stored 包含 cache 目录和含真实换行的末层名称。构造 path 不会把换行变成反斜杠和字母 n。",
+      "focus": [
+        "std::filesystem::path stored"
+      ]
+    },
+    {
+      "title": "用问号转义路径内容",
+      "body": "问号要求以转义字符串输出，路径中的换行写成可见的反斜杠和 n，路径文字用引号包围。格式串末尾的换行单独输出，作为这条记录的终止。",
+      "focus": [
+        "std::format(\"restore={:?g}"
+      ]
+    },
+    {
+      "title": "g 选择通用路径形式",
+      "body": "g 使用通用路径表示。组合规范按 ?g 的顺序书写。仅写 g 会保留路径内的真实换行。只需确认记录边界时，可在结果中统计真实换行字符。",
+      "focus": [
+        "std::format(\"restore={:?g}"
+      ]
+    }
+  ],
+  "trap": "转义后的字段用于显示日志，原 path 的内容不因格式化改变。",
+  "experiment": "只从格式规范中删掉问号，保留 g。观察路径内部的换行。",
+  "experimentGuide": {
+    "focus": "std::cout << std::format(\"restore={:?g}\\n\", stored);",
+    "prediction": "去掉问号后，日志变成几行？",
+    "observation": "路径里的真实换行和格式末尾换行都出现，输出跨越两行。"
+  },
+  "quiz": {
+    "question": "保留 g 能否让路径里的换行自动变成可见的转义形式？",
+    "options": [
+      "能",
+      "需要 ? 才以转义字符串输出"
+    ],
+    "correct": 1,
+    "explanation": "g 选择路径表示，问号处理字符转义。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [fs.path.fmtr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.path.fmtr"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "path-anatomy",
+    "dynamic-format-string"
+  ],
+  "outputNote": "GCC 16.2 实际调用 C++26 的路径 formatter。"
+}

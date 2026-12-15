@@ -1,0 +1,38 @@
+{
+  "title": "把计算写成有参数和返回值的函数",
+  "intro": "函数声明参数和返回值。每次调用把实参按顺序传给参数。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "从签名读出输入和输出",
+      "anchor": "func multiply",
+      "text": "n 和 factor 是两个参数，共用类型 int。右括号后的 int 是返回值类型。基本类型的参数按值传递，在函数中修改参数不会改动调用方变量。 参数名也可以写成空白标识符 _，但这个参数仍属于函数签名，调用时仍要传入实参。调用按位置传参，Go 没有用 n: 3 指定形参名称的调用语法。"
+    },
+    {
+      "title": "拿到本次调用的结果",
+      "anchor": "return n",
+      "text": "return 带着计算值结束这次调用。每次调用都以自己收到的实参计算。multiply(3, 250) 的返回值传给 Println。"
+    }
+  ],
+  "experiment": {
+    "before": "multiply(2, 120)",
+    "after": "multiply(5, 120)",
+    "prompt": "只改第二次调用的数量，判断第一行是否一起变化。",
+    "output": "750\n600\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "调用 multiply(120, 5) 时，哪个参数收到 120？",
+    "options": [
+      "factor",
+      "n",
+      "两者都收到"
+    ],
+    "correct": 1,
+    "explanation": "Go 按实参的顺序绑定形参。同类型也无法靠名称自动匹配。"
+  },
+  "reference": "https://go.dev/ref/spec#Function_declarations",
+  "sourceRevision": 2
+}

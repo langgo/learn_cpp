@@ -1,0 +1,31 @@
+{
+  "title": "递归调用与终止条件",
+  "intro": "函数可以调用自身，每次调用都有本次的形参和局部变量。",
+  "prerequisites": ["functions", "return-paths"],
+  "steps": [
+    {
+      "title": "为每次调用绑定形参",
+      "anchor": "\tcountdown(n - 1)\n",
+      "text": "下一次调用收到 n-1，不会改写上一层调用的 n。局部函数字面量需要调用自身时，先用 var 声明函数变量，再把函数字面量赋给它；若直接用 :=，新名字在右侧函数体中尚不可见。"
+    },
+    {
+      "title": "到达终止条件",
+      "anchor": "\tif n == 0 {\n",
+      "text": "n 为 0 时 return，不再调用自身。递归必须有可到达的终止条件。"
+    }
+  ],
+  "experiment": {
+    "before": "\tcountdown(3)\n",
+    "after": "\tcountdown(2)\n",
+    "prompt": "把起点改为 2，观察调用层数。",
+    "output": "210\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "如果 n==0 时仍继续调用 countdown(n-1)，递归会自动停止吗？",
+    "correct": 0,
+    "options": ["不会", "会"],
+    "explanation": "递归需要可到达的终止条件。"
+  },
+  "reference": "https://go.dev/ref/spec#Calls"
+}

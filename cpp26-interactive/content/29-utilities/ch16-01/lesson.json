@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch16-01",
+  "title": "chrono：1500 毫秒为什么既能变成 1 秒，也能变成 1.5 秒？",
+  "intro": "本章从一段确定的时长开始，不先读取真实时钟。把 1500ms 分别转为整数秒和浮点秒，观察单位与计数类型各自决定什么，再进入时间点和日历。",
+  "steps": [
+    {
+      "title": "先从毫秒字面量读出计数",
+      "body": "1500ms 创建以毫秒计数的 duration。直接读取 count() 得到 1500。",
+      "focus": [
+        "1500ms"
+      ]
+    },
+    {
+      "title": "转换为整数秒",
+      "body": "duration_cast<seconds> 的目标计数是整数，1500 毫秒转换后得到 1 秒。这里向零舍弃不足一秒的部分。\n\n整数 duration_cast 向零截断，-1ms 转成整秒得到 0。若每个桶是 [k s, (k+1) s)，负偏移也要向下取整。C++17 起用 std::chrono::floor<std::chrono::seconds>(offset).count() 取得对应的桶号。-1ms 与 -1000ms 都进入 -1，999ms 进入 0。\n\nC++20 的 hh_mm_ss 将时长分解为幅度分量，负号要用 is_negative() 单独读取。负 90067 秒对应 25 小时、1 分、7 秒，hours() 并不是负数。to_duration() 恢复带符号的时长，并采用分解保存的精度。\n\n整型 duration 的跨单位隐式构造要求源周期与目标周期之比为整数，且计数类型满足转换要求。例如 milliseconds m = 2s 可保留完整值，得到 2000。seconds s = 1500ms 不接受隐式舍去小数部分的转换，业务明确允许向零截断时才用 duration_cast<seconds>。",
+      "focus": [
+        "std::chrono::duration_cast"
+      ]
+    },
+    {
+      "title": "换单位时保留小数",
+      "body": "duration<double> 默认以秒计数，允许 1.5。打印 count() 时同时标注单位，便于比较两种表示。",
+      "focus": [
+        "std::chrono::duration<double> fractional_seconds",
+        "fractional_seconds.count()"
+      ]
+    }
+  ],
+  "trap": "count() 的裸数要结合 duration 的单位读取。整数表示转换到较粗单位时会丢弃小数部分。",
+  "experiment": "只把 1500ms 改为 2500ms。输出变为 2500 ms, 2 s, 2.5 s。整数秒舍弃不足一秒的部分，浮点秒保留这半秒。",
+  "quiz": {
+    "question": "duration_cast 到整数秒会保留 0.5 秒吗？",
+    "options": [
+      "会",
+      "不会"
+    ],
+    "correct": 1,
+    "explanation": "目标 duration 的整数表示不能保存那部分小数。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · chrono：用类型区分时间单位",
+      "url": "https://en.cppreference.com/w/cpp/chrono/duration.html"
+    },
+    {
+      "label": "C++ 工作草案 [time.duration.cast]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/time.duration.cast"
+    },
+    {
+      "label": "C++ 工作草案 [time.hms]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/time.hms"
+    },
+    {
+      "label": "C++ 工作草案 [time.duration.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/time.duration.cons"
+    }
+  ],
+  "standard": 14,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "ch02-03",
+    "ch02-06"
+  ]
+}

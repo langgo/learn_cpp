@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ctest-command-and-output",
+  "title": "CTest 运行哪份程序，重定向由谁处理？",
+  "intro": "先观察测试程序收到的实参和输出，再用 CTest 检查旧二进制和 Shell 重定向。",
+  "steps": [
+    {
+      "title": "先确定测试的执行产物",
+      "body": "普通 ctest --test-dir build 执行在这个构建目录登记的测试命令，本身不按源码时间重建目标。编辑恢复函数后单独跑测试，可能仍在测试旧二进制。用 cmake --build build 重新生成，再在同一构建目录运行 ctest 并核对退出状态。",
+      "focus": [
+        "int main(int argc, char **)"
+      ]
+    },
+    {
+      "title": "看程序实际收到的参数",
+      "body": "CTest 的 add_test(NAME … COMMAND …) 将后续参数传给目标程序。直接在参数列写 > report.txt 时，程序会收到这两个参数，CTest 不做 shell 重定向。需要保存 stdout 时显式调用 /bin/sh -c，并分别传递目标路径和输出路径，再在 shell 命令中按位置参数加引号，保留文件名里的空格。",
+      "focus": [
+        "argc - 1"
+      ]
+    },
+    {
+      "title": "分别核对两个输出通道",
+      "body": "示例把 ready 写到 stdout，把额外实参个数写到 stderr。网页可改变 ready 文本后运行。配套 CTest 启动能验证带空格的路径、实际生成文件和文件内容。",
+      "focus": [
+        "std::cout << \"ready",
+        "std::cerr << \"extra="
+      ]
+    }
+  ],
+  "trap": "测试成功表示被执行的程序返回了预期状态，若期望得到文件，应另行核对文件是否创建及内容。",
+  "experiment": "只将 ready 改为 checked，再观察 stdout 和 stderr。",
+  "experimentGuide": {
+    "focus": "std::cout << \"ready\\n\";",
+    "prediction": "改变业务输出是否会改变收到的实参数量？",
+    "observation": "标准输出变为 checked；实参诊断仍以实际启动方式为准。"
+  },
+  "quiz": {
+    "question": "add_test 的 COMMAND 写 report > log.txt，程序会收到什么？",
+    "options": [
+      "两个普通参数 > 和 log.txt",
+      "只收到重定向后的标准输出文件"
+    ],
+    "correct": 0,
+    "explanation": "CTest 直接启动进程。需要 shell 解析重定向时，明确启动 shell。"
+  },
+  "refs": [
+    {
+      "label": "CMake · add_test",
+      "url": "https://cmake.org/cmake/help/latest/command/add_test.html"
+    },
+    {
+      "label": "CMake · CTest 运行模式",
+      "url": "https://cmake.org/cmake/help/latest/manual/ctest.1.html"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "tool-04"
+  ],
+  "outputNote": "网页只运行报告程序。实际 CTest 命令见配套多文件示例。",
+  "relatedExample": "examples/cmake-test-binary/README.md"
+}

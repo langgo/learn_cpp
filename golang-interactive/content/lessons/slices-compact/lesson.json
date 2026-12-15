@@ -1,0 +1,31 @@
+{
+  "title": "Compact 仅合并相邻的重复值",
+  "intro": "Compact 仅折叠相邻且相等的元素并返回缩短的切片。",
+  "prerequisites": [
+    "slices-delete"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ts := []string{\"a\", \"b\", \"a\", \"a\"}",
+      "text": "要按首次出现顺序去掉间隔重复，可以用 map 记下已经见过的值。"
+    }
+  ],
+  "experiment": {
+    "before": "\ts := []string{\"a\", \"b\", \"a\", \"a\"}\n",
+    "after": "\ts := []string{\"a\", \"a\", \"a\", \"b\"}\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[a b]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "[a b a] 直接 Compact 后还有几个 a？",
+    "correct": 1,
+    "options": [
+      "一个",
+      "两个"
+    ],
+    "explanation": "Compact 仅折叠相邻且相等的元素并返回缩短的切片。要按首次出现顺序去掉间隔重复，可以用 map 记下已经见过的值。"
+  },
+  "reference": "https://pkg.go.dev/slices#Compact"
+}

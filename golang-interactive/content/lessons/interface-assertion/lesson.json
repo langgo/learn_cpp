@@ -1,0 +1,32 @@
+{
+  "title": "断言到另一个接口",
+  "intro": "变量的静态接口决定可直接使用的方法。",
+  "prerequisites": [
+    "type-assertion",
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvar v interface{ Value() int } = &a",
+      "text": "断言的目标为接口时，检查动态具体类型是否实现该接口。断言成功的新接口值仍持有原动态值。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvar v interface{ Value() int } = &a\n",
+    "after": "\tvar v interface{ Value() int } = a\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "false 2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "v 的静态接口只声明 Value 时，能否直接写 v.Set(5)？",
+    "correct": 0,
+    "options": [
+      "不能",
+      "能"
+    ],
+    "explanation": "变量的静态接口决定可直接使用的方法。断言的目标为接口时，检查动态具体类型是否实现该接口。断言成功的新接口值仍持有原动态值。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_assertions"
+}

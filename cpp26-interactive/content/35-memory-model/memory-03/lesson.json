@@ -1,0 +1,92 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "memory-03",
+  "title": "数据竞争与逻辑竞争：原子步骤不等于事务",
+  "intro": "两个原子步骤都合法，为什么两次加一只留下 1？",
+  "steps": [
+    {
+      "title": "让两个任务都先读到 0",
+      "body": "第一组用屏障使两个任务都读到 0，再分别写入 1，最终只留下 1。第二组各执行一个 fetch_add，留下 2。两组的计数访问都是原子的。",
+      "focus": [
+        "count.store(previous + 1)"
+      ]
+    },
+    {
+      "title": "让两个任务读取同一个旧值",
+      "body": "barrier 保证两次 load 都先于任一 store。默认内存序的两次 load 都读出 0，再分别 store(1)，最终值为 1。",
+      "focus": [
+        "count.load()",
+        "both_read.arrive_and_wait()",
+        "count.store(previous + 1)"
+      ]
+    },
+    {
+      "title": "用单次读改写更新",
+      "body": "等第一组结束后重置为零。第二组每个任务执行一次 fetch_add(1)，最终计数为 2。",
+      "focus": [
+        "count.store(0)",
+        "count.fetch_add(1)"
+      ]
+    },
+    {
+      "title": "区分数据竞争与业务结果",
+      "body": "两次访问同一内存位置，其中有一次修改，就是一对冲突动作。在重叠存储中开始或结束对象生命周期，也可能和读、写或另一个生命周期动作冲突。\n\n数据竞争（data race）要求两个冲突动作可能并发发生、至少一个不是原子操作，且任何一方都没有先发生于（happens-before）另一方。第一组所有 count 访问都是原子的，因此没有数据竞争。它仍然少了一次增量，因为完整的加一被拆成了两步，两个任务都用同一个旧值计算。\n\n相邻的非零宽度位域组成一个内存位置。两个线程即使各写其中一个位域，也可能在同一内存位置产生数据竞争。无名零宽位域（unsigned : 0;）能划开这个位置。两边各在不同内存位置、各只有一个写入者，主线程再等两个 join 后读结果，就能得到各自写入的值。违规并发不执行。",
+      "focus": [
+        "first.join(); second.join()"
+      ]
+    }
+  ],
+  "trap": "认为每步都是 atomic 或 seq_cst，整组 load-modify-store 就不会丢更新。",
+  "experiment": "第一组原本已使用默认 seq_cst。将它的 load() 与 store(previous + 1) 显式指定同一内存序，预测两行仍为 1、2。保留屏障：两次都先读到零，所以更强的单步排序也不能把两步变成一次增量。",
+  "quiz": {
+    "question": "两个线程要增加同一个独立计数，如何避免分开的 load/store 丢更新？",
+    "options": [
+      "使用 fetch_add 或正确 CAS 循环",
+      "只把 load/store 都改为 seq_cst",
+      "先 sleep 让它们尽量错开"
+    ],
+    "correct": 0,
+    "explanation": "单一 RMW 或正确 CAS 循环使增量不可被覆盖；内存序安排可见性与顺序，不能让分开的两个操作自动成为事务。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/atomic/atomic/fetch_add.html"
+    },
+    {
+      "label": "C++ 标准草案 [atomics.order]",
+      "url": "https://eel.is/c++draft/atomics.order"
+    },
+    {
+      "label": "C++ 工作草案 [intro.memory]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intro.memory"
+    },
+    {
+      "label": "C++ 工作草案 [intro.races]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intro.races"
+    },
+    {
+      "label": "C++ 工作草案 [thread.thread.member]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.thread.member"
+    }
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为每步都是 atomic 或 seq_cst，整组 load-modify-store 就不会丢更新。",
+      "reason": "单一 RMW 或正确 CAS 循环使增量不可被覆盖；内存序安排可见性与顺序，不能让分开的两个操作自动成为事务。",
+      "prevention": "独立增量用 RMW；跨字段变化放在同一锁事务内，区分没有 data race 与符合业务不变量。"
+    }
+  ],
+  "followup": {
+    "question": "没有 data race 是否就代表并发算法正确？",
+    "answer": "不代表。原子步骤仍可发生丢更新、重复执行或不一致快照等逻辑问题，需要针对完整协议证明结果。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "ch17-04",
+    "sync-08"
+  ]
+}

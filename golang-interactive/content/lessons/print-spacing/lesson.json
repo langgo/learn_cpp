@@ -1,0 +1,43 @@
+{
+  "title": "Print 与 Println 插入空格的规则",
+  "intro": "Print 和 Fprint 只在两个相邻数据实参都不是字符串时加空格。",
+  "prerequisites": [
+    "var-explicit",
+    "pointers",
+    "quoted-text"
+  ],
+  "steps": [
+    {
+      "title": "准备可直接写入的缓冲区",
+      "anchor": "\tvar out bytes.Buffer",
+      "text": "var out bytes.Buffer 声明一个初始为空的缓冲区，零值可直接使用。&out 取得它的地址，供 Fprint 和 Fprintln 写入。每次写入都会追加到已有内容后面。"
+    },
+    {
+      "title": "区分空格和自动换行",
+      "anchor": "\tfmt.Fprint(&out, \"x\", 1, 2)",
+      "text": "Print 和 Fprint 只在两个相邻数据实参都不是字符串时加空格，不在末尾自动换行。Println 和 Fprintln 在相邻数据实参之间加空格，并在末尾换行。不同调用之间不额外加分隔符；F 版本将文本写入第一个参数指定的 Writer。"
+    },
+    {
+      "title": "读出并显示完整文本",
+      "anchor": "\tfmt.Printf(\"%q\\n\", out.String())",
+      "text": "out.String() 返回缓冲区内累计的文本，不清空缓冲区。%q 用双引号显示字符串，把其中的换行显示为可见的 \\n；格式串末尾的 \\n 则真正换行。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Fprint(&out, \"x\", 1, 2)\n",
+    "after": "\tfmt.Fprintln(&out, \"x\", 1, 2)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "\"x 1 2\\n\"\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "Fprint 输出字符串 x 后紧跟整数 1 时，会在它们之间加空格吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "Print 和 Fprint 只在两个相邻数据实参都不是字符串时加空格。Println 和 Fprintln 总在相邻数据实参之间加空格，并在末尾加换行。F 版本把输出写入指定 Writer，所以可以用内存缓冲区核对实际文本。"
+  },
+  "reference": "https://pkg.go.dev/fmt#Print"
+}

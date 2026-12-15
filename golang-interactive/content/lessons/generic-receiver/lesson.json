@@ -1,0 +1,33 @@
+{
+  "title": "泛型类型的方法接收者",
+  "intro": "泛型类型方法的接收者带上类型参数。",
+  "prerequisites": [
+    "functions",
+    "slices",
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tb := Box[int]{2}",
+      "text": "接收者里的 T 是这条方法声明引入的类型参数名，方法的参数和返回值可使用它。参数名由方法自行选择，约束来自泛型类型本身。若把接收者写成 Box[string]，这里的 string 也会声明一个类型参数名，遮蔽预声明类型。调用 Box[int] 的方法时，对应的类型实参仍是 int。"
+    }
+  ],
+  "experiment": {
+    "before": "\tb := Box[int]{2}\n",
+    "after": "\tb := Box[int]{3}\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "3\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "把 b 换成 Box[string] 时 Value 返回什么类型？",
+    "correct": 1,
+    "options": [
+      "any",
+      "string"
+    ],
+    "explanation": "泛型类型方法的接收者带上类型参数。接收者声明引入名称 T，方法参数和返回值可使用 T。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_parameter_declarations"
+}

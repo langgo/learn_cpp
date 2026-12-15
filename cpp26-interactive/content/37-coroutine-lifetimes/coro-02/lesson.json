@@ -1,0 +1,85 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "coro-02",
+  "title": "跨暂停的对象寿命：下次恢复时还能读到谁？",
+  "intro": "numbers(source) 已调用，循环还没开始。这时把 source 的首项从 1 改成 9，恢复后的协程读到的是 1 还是 9？",
+  "steps": [
+    {
+      "focus": [
+        "auto sequence = numbers(source);",
+        "source.front() = 9;",
+        "for (int value : sequence)"
+      ],
+      "title": "先确认修改发生在第一次恢复之前",
+      "body": "numbers(source) 创建生成器，用户函数体仍停在起点。main 随即把 source 的首项改成 9。等范围 for 开始迭代 sequence，生成器才首次恢复。"
+    },
+    {
+      "focus": [
+        "std::generator<int> numbers(std::vector<int> values)",
+        "for (int value : values)",
+        "co_yield value;"
+      ],
+      "title": "按值参数保存独立的数据",
+      "body": "形参 std::vector<int> values 按值接收容器。调用时从 source 复制数据，协程状态保存自己的参数对象。以后恢复时，函数体从这个对象读取，所以依次产出 1、2、3。\n\n普通协程参数副本持续到帧销毁。正常 co_return 先清理协程体内已构造的自动局部对象，再最终挂起。值形参 shared_ptr 若未移出，最终暂停时仍保有资源，销毁暂停帧时先清理 promise，再清理参数副本。若在协程体把它移入局部 guard，离开协程体时就先释放 guard 对资源的所有权。\n\n值实参先用于初始化普通形参。建立协程时，按值形参的帧内副本再由该形参的 xvalue 初始化，此步骤先于 promise 构造。若复制左值实参成功、移动入帧时抛出，调用者可以在提交表达式外捕获，协程体和 unhandled_exception 都尚未开始。可以只把后续需要的简单值传入协程，减少让带资源对象跨入帧的要求。参数副本的省略仍受标准条件约束，不能改变这里的异常交付。"
+    },
+    {
+      "focus": [
+        "std::vector<int> source",
+        "auto sequence = numbers(source);"
+      ],
+      "title": "改用引用，寿命由调用者负责",
+      "body": "把形参改为 const std::vector<int>& values。帧里保留的是对 source 的引用，本例会产出 9、2、3。这个实验安全，因为 source 在 sequence 之前构造，且整个遍历期间仍活着。如果传入临时容器，被引用对象可能在调用语句结束时就销毁。\n\n普通成员协程同样借用发起调用的对象。调用 old.read_later() 后若用移动构造创建新对象，已创建的任务仍使用 old。只要 old 仍活着，恢复后就读到 old 当时的成员状态，包括移动构造改过的值。若需要捕获调用当下的快照，写普通成员函数立即读取 value，再调用按值接参的自由协程，将该值存入帧。\n\nC++23 可将成员协程声明为 Task read(this Quota snapshot)，让显式对象形参按值接收。左值调用仍写 q.read()。构建帧时保存的是 snapshot 副本，稍后修改原 q 或结束其寿命，不影响快照。普通隐式对象成员协程仍须遵守对 q 的借用寿命。"
+    }
+  ],
+  "trap": "生成器能活过调用语句，被引用的容器不一定能。即使容器仍活着，暂停后继续使用已被修改操作失效的迭代器也有问题。这里只在第一次迭代前改一个元素。",
+  "experiment": "保持 main 完全不动，只把 numbers 的形参从 std::vector<int> values 改为 const std::vector<int>& values。两次运行各自应输出 1 2 3 和 9 2 3。实验使用右侧的具名 source。",
+  "quiz": {
+    "question": "把形参改为 const 引用后，为何能看到修改后的 9？",
+    "options": [
+      "因为复制动作延迟到了第一次迭代",
+      "因为同一份容器仍活着，函数体从它读取数据",
+      "因为首次恢复会重新执行 numbers(source) 调用"
+    ],
+    "correct": 1,
+    "explanation": "引用保留了对原容器的访问。修改发生在函数体第一次读取容器之前。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 协程函数",
+      "url": "https://eel.is/c++draft/dcl.fct.def.coroutine"
+    },
+    {
+      "label": "cppreference · C++23 std::generator",
+      "url": "https://en.cppreference.com/w/cpp/coroutine/generator.html"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.fct.def.coroutine]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.def.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.fct]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct"
+    },
+    {
+      "label": "C++ 工作草案 [expr.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.call"
+    },
+    {
+      "label": "C++ 工作草案 [class.copy.elision]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.copy.elision"
+    }
+  ],
+  "standard": 23,
+  "level": "advanced",
+  "prerequisites": [
+    "ch18-06",
+    "ch04-02",
+    "ch05-06",
+    "container-02"
+  ],
+  "fallbackOutputs": [
+    "generator unavailable: standard branch not executed"
+  ],
+  "outputNote": "标准分支需要实现 <generator> 的 C++23 标准库。若只打印 generator unavailable，说明本次仅执行了特性检测分支。",
+  "quizRevision": 3
+}

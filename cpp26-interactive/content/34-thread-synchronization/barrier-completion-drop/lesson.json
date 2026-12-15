@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "barrier-completion-drop",
+  "title": "barrier 完成函数：汇总阶段结果与退出参与者",
+  "intro": "每条线程各写一个槽位，两阶段写入分别为 1、2 和 3、4。把读取汇总放进屏障完成函数，下一阶段会不会覆盖尚未读完的数据？一条线程退出后计数怎样变化？",
+  "steps": [
+    {
+      "title": "用完成函数汇总每个阶段",
+      "body": "phases 初始期待两次到达。完成函数是无参数的 noexcept 闭包，计数到零后每阶段执行一次，把两个槽位的和加入 total。它只读取槽位；两条线程分别写不同的数组元素。完成函数需要满足不抛异常的调用要求。这里不依赖它由哪条线程执行。",
+      "focus": ["std::barrier phases{2", "[&]() noexcept", "total += slots[0] + slots[1]"]
+    },
+    {
+      "title": "先写本阶段数据，再到达屏障",
+      "body": "各线程先写自己的槽位，再 arrive_and_wait。到达操作强先发生于本阶段完成步骤开始，因此完成函数观察到本阶段的 1、2 或 3、4。这是屏障的同步保证，不是用调度先后猜测。第一阶段加入 3，第二阶段加入 7。",
+      "focus": ["slots[0] = 1", "slots[1] = 2", "phases.arrive_and_wait()"]
+    },
+    {
+      "title": "完成读取后才放行下一阶段",
+      "body": "完成步骤结束强先发生于被该步骤放行的 wait 返回。两个 arrive_and_wait 返回后才写 3、4，因此下一阶段写入不会与上一阶段完成函数的读取冲突。本例全部汇总读取都在完成函数中；若各线程在 wait 返回后另行读取彼此槽位，仍要防止别人提前写下一阶段，不能直接套用这个单次会合结构。",
+      "focus": ["total += slots[0] + slots[1]", "slots[0] = 3", "slots[1] = 4"]
+    },
+    {
+      "title": "退出时同时调整当前与以后阶段的计数",
+      "body": "drop_first 为 true 时，first 写完 1 后 arrive_and_drop 并返回。该操作把当前阶段剩余到达计数减一，并把以后阶段的期待数永久减一；它不需要再补一次 arrive。第一阶段仍汇总 1+2，以后阶段仅由 second 到达。first 不再使用屏障，也不改仍被完成函数读取的 slots[0]；第二阶段汇总 1+4，total 因而是 8。arrive_and_drop 本身不等待当前阶段完成。",
+      "focus": ["constexpr bool drop_first = false", "phases.arrive_and_drop()", "return;"]
+    },
+    {
+      "title": "线程结束后读取最终累计值",
+      "body": "主线程分别 join 两条线程，随后读取 total。默认没有退出，两个阶段都完成，输出 total 10。join 前不在主线程读取正在由完成函数修改的 total；屏障和数组都活到全部相关操作结束。",
+      "focus": ["first.join()", "second.join()", "\"total \" << total"]
+    }
+  ],
+  "trap": "未定义行为：退出者在 arrive_and_drop 后继续无同步修改仍被完成函数读取的槽位。还要避免只 return 而不 drop：以后阶段仍等待原来的到达次数，可能阻塞。不要运行数据竞争变体。",
+  "experiment": "只把 drop_first 从 false 改成 true。先预测 first 是否还写 3、下一阶段需要几次到达，再运行。first 写 1 后退出，second 写 2、4，两个完成步骤累计 3+5，输出 total 8。",
+  "experimentGuide": {
+    "focus": "constexpr bool drop_first = false;",
+    "prediction": "下一阶段的期待数是多少？退出者的槽位在第二次汇总中是什么值？",
+    "observation": "以后阶段期待一次到达，slots[0] 保持 1，total 8。"
+  },
+  "quiz": {
+    "question": "三条线程的屏障中，一条在第一阶段写完主线程数组内的槽位后 arrive_and_drop 并退出，槽位保持有效且不再修改。第二阶段剩余两条线程应怎样完成会合？",
+    "options": ["各自履行一次到达；期待数为 2，完成函数仍可读取那个有效且不变的退出者槽位", "各到达两次，补上退出者的计数", "期待数自动变为 0，完成函数也不再读取数组"],
+    "correct": 0,
+    "explanation": "drop 已调整当前剩余计数和以后阶段的期待数，第二阶段不再等待退出者。它只调整屏障协议，不删除应用数据；是否读取旧槽位由完成函数决定，仍需保证其寿命和访问同步。"
+  },
+  "ruleTable": {
+    "caption": "本例的阶段同步链",
+    "headers": ["关系", "作用"],
+    "rows": [
+      ["本阶段写入 → 到达 → 完成步骤开始", "完成函数可读取本阶段已发布的槽位"],
+      ["完成步骤结束 → 被放行的 wait 返回 → 下阶段写入", "下阶段不会覆盖上一完成函数尚在读取的数据"],
+      ["arrive_and_drop", "当前剩余计数减一，以后期待数减一；调用方不再参与"],
+      ["退出后的槽位", "不自动删除或冻结；本例由主线程保存，退出者不再修改"],
+      ["所有相关线程 join → 主线程读取 total", "最终累计结果安全可见，随后才能销毁屏障与数组"]
+    ]
+  },
+  "followup": {
+    "question": "能否把完成函数中的读取挪到每条线程的 wait 返回后，同时仍只保留每阶段一次会合？",
+    "answer": "不能直接这样改。完成函数读取在放行之前结束，而线程自身在返回后读取时，另一条线程可能已经写下一阶段。应增加读后会合、读取独立快照或另建同步关系。"
+  },
+  "refs": [
+    {"label": "C++ 工作草案 · barrier 阶段和完成步骤", "url": "https://eel.is/c++draft/thread.barrier"},
+    {"label": "C++ 工作草案 · barrier arrive 与 arrive_and_drop", "url": "https://eel.is/c++draft/thread.barrier.class"},
+    {"label": "C++20 工作草案 N4861 · barrier", "url": "https://timsong-cpp.github.io/cppwp/n4861/thread.barrier"}
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "level": "advanced",
+  "prerequisites": ["sync-08"],
+  "outputNote": "GCC 16.2 的 C++26、C++20 与本机 C++20 均已实跑。原例为 total 10，单点退出实验为 total 8。验收稳定累计值，不依赖线程调度或完成函数的执行线程；不运行数据竞争。"
+}

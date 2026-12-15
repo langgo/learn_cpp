@@ -1,0 +1,32 @@
+{
+  "title": "条件等待会释放并重新取得锁",
+  "intro": "持锁调用 Wait 时，它原子地释放关联锁并等待。",
+  "prerequisites": [
+    "mutex-protection",
+    "channels"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t\tc.Signal()",
+      "text": "Wait 被通知后也必须先重新取得锁才能返回。Signal 不释放锁；通知方可以继续更新状态直到 Unlock。等待时用循环复查条件。"
+    }
+  ],
+  "experiment": {
+    "before": "\t\tc.Signal()\n\t\tn = 8\n",
+    "after": "\t\tn = 8\n\t\tc.Signal()\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "8\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "Signal 后通知方仍持锁，Wait 能直接返回吗？",
+    "correct": 0,
+    "options": [
+      "不能，要重新取得锁",
+      "能"
+    ],
+    "explanation": "持锁调用 Wait 时，它原子地释放关联锁并等待。Wait 被通知后也必须先重新取得锁才能返回。Signal 不释放锁；通知方可以继续更新状态直到 Unlock。等待时用循环复查条件。"
+  },
+  "reference": "https://pkg.go.dev/sync#Cond.Wait"
+}

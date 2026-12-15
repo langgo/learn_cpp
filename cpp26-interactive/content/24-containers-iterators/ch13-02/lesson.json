@@ -1,0 +1,69 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch13-02",
+  "title": "at 与 []：边界处理要明确",
+  "intro": "下标 2 超过两个元素时，怎样用两种接口处理？先让 [] 在调用前跳过，再让 at 报告异常，避免通过危险访问猜结果。",
+  "steps": [
+    {
+      "title": "先确定有效下标",
+      "body": "size 为 2，下标 0 和 1 有效。示例将同一个下标 2 分别交给两种访问方式。",
+      "focus": [
+        "const std::size_t index = 2"
+      ]
+    },
+    {
+      "title": "在成功分支使用下标",
+      "body": "先判断 index < size()，条件成立才执行 []。本例条件不成立，输出 [] skipped。",
+      "focus": [
+        "index < values.size()",
+        "values[index]"
+      ]
+    },
+    {
+      "title": "由 at 检查并报告越界",
+      "body": "try 内的 at 发现越界时抛出 out_of_range，跳过后面的正常输出。catch 接住这种错误并打印 out of range。",
+      "focus": [
+        "values.at(index)",
+        "catch (const"
+      ]
+    }
+  ],
+  "trap": "[] 要求下标有效，不能靠它抛异常。C++26 硬化是否启用与违反契约后的行为仍依赖实现配置。",
+  "experiment": "只把 index 的初值 2 改为 1。两行应为 [] 2 和 at 2；同一个合法下标通过两条访问路径读到同一元素。",
+  "quiz": {
+    "question": "保持 values{1,2}，把 values.at(2) 改成 values[2]，仍只 catch out_of_range。能依赖该 catch 处理越界吗？",
+    "options": [
+      "能，两个接口必须有完全相同的异常",
+      "不能；[] 有下标前置条件，硬化也不等于 at 的异常接口",
+      "能，[] 必须自动创建第三个元素"
+    ],
+    "correct": 1,
+    "explanation": "at 明确提供 out_of_range，operator[] 要求下标有效。C++26 未硬化时违反会导致 UB；硬化实现的契约处理也不能当成必然可捕获的越界异常。危险访问不执行。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · at 与 []：边界处理要明确",
+      "url": "https://en.cppreference.com/w/cpp/container/vector/at.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为at取得的引用会永远保持有效",
+      "reason": "at检查取得时的下标，但返回的仍是借用；后续重分配或擦除可使引用失效。",
+      "prevention": "检查当前位置并维持存储有效；容器修改后按失效规则重新取得元素。"
+    }
+  ],
+  "followup": {
+    "question": "先以合法 at(0) 得到引用，再 reserve(capacity()+1) 成功重新分配，at 的检查能保活旧引用吗？",
+    "answer": "不能。at 只检查取得时的下标，返回的引用仍依赖元素存储。重分配后旧引用失效，需重新取得；边界检查与生命期保证是不同条件。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "ch13-01",
+    "ch03-02"
+  ]
+}

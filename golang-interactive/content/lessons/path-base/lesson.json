@@ -1,0 +1,32 @@
+{
+  "title": "取路径的最后一段",
+  "intro": "path.Base 清理末尾斜杠后返回最后一段。",
+  "prerequisites": [
+    "strings",
+    "multi-results"
+  ],
+  "steps": [
+    {
+      "title": "区分基名和原样切分",
+      "anchor": "\t_, tail := path.Split(s)",
+      "text": "path.Split 在最后一个斜杠后切分原路径，因此 a/b/ 的 tail 为空。path.Base 会先清理末尾斜杠，再返回最后一段 b。没有末尾斜杠时，两者都得到 b。"
+    }
+  ],
+  "experiment": {
+    "before": "\ts := \"a/b/\"\n",
+    "after": "\ts := \"a/b\"\n",
+    "prompt": "去掉末尾斜杠，预测 Base 和 Split 尾段。",
+    "output": "\"b\" \"b\"\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "path.Base(\"a/b/\") 返回什么？",
+    "options": [
+      "b",
+      "空字符串"
+    ],
+    "correct": 0,
+    "explanation": "Base 会清理末尾斜杠，再取最后一段。"
+  },
+  "reference": "https://pkg.go.dev/path#Base"
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch20-01",
+  "title": "反射值：用 ^^ 描述程序实体",
+  "intro": "想知道类型的名字，必须先创建该类型的对象吗？",
+  "steps": [
+    {
+      "title": "只描述 Point 类型并输出名字",
+      "body": "main 未创建 Point 对象。它用元信息描述类型，再提取并打印名字 Point。接下来的步骤分别检查描述、类别和名字。",
+      "focus": [
+        "std::cout << name"
+      ]
+    },
+    {
+      "title": "先看被描述的声明",
+      "body": "Point 是含两个整数成员的类型。反射类型时，无需构造该类型的实例。",
+      "focus": [
+        "struct Point"
+      ]
+    },
+    {
+      "title": "用 info 保存反射值",
+      "body": "^^Point 形成 std::meta::info 值，描述的是 Point 类型。is_type 在编译期检查反射值的类别。",
+      "focus": [
+        "constexpr std::meta::info reflected = ^^Point",
+        "std::meta::is_type(reflected)"
+      ]
+    },
+    {
+      "title": "提取运行期可以使用的字符",
+      "body": "identifier_of 在常量求值时取得标识符。输出语句读取字符序列 Point，反射值继续留在常量求值中。通用查询先用 has_identifier 确认标识符存在。display_string_of 适合调试，其展示文字不宜作为持久格式。",
+      "focus": [
+        "std::meta::identifier_of(reflected)",
+        "std::cout << name"
+      ]
+    }
+  ],
+  "trap": "反射值有 consteval-only 使用约束。应在常量求值中查询，再把允许的结果交给运行期使用。",
+  "experiment": "把类型的两处名字 Point 同步改为 Pixel，预测输出 Pixel。^^ 描述的仍是同一个类型声明，不需要新增 Pixel 对象；漏改其中一处会成为名字查找错误。",
+  "quiz": {
+    "question": "^^Point 会创建 Point 对象吗？",
+    "options": [
+      "会",
+      "不会"
+    ],
+    "correct": 1,
+    "explanation": "它形成描述实体的编译期反射值。"
+  },
+  "refs": [
+    {
+      "label": "WG21 · P2996R13 反射",
+      "url": "https://wg21.link/P2996R13"
+    },
+    {
+      "label": "公开草案 · 反射",
+      "url": "https://eel.is/c++draft/expr.reflect"
+    }
+  ],
+  "standard": 26,
+  "flags": "-freflection",
+  "outputNote": "需要支持 C++26 静态反射的编译器。网页默认验证使用 GCC 16.2 和 -freflection。",
+  "level": "frontier",
+  "prerequisites": [
+    "ch06-01",
+    "ch11-05"
+  ]
+}

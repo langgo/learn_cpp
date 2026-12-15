@@ -1,0 +1,32 @@
+{
+  "title": "常量的默认类型",
+  "intro": "无类型常量用于短变量声明时取得默认类型。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tconst x = 1",
+        "text": "无类型整数、浮点、字符串、布尔和字符常量的默认类型依次是 int、float64、string、bool 和 rune。把无类型常量装入接口时，先按默认类型形成动态值。默认类型由语言决定。此处的局部别名 int 遮蔽同名标识符，因此显式写 int 声明 s 时得到 string。由整数常量推导 v 时仍使用预声明的 int 类型。"
+    }
+  ],
+  "experiment": {
+    "before": "\tconst x = 1\n",
+    "after": "\tconst x = 'a'\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "int32 string\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "x := 1.0 中 x 的默认类型是什么？",
+    "correct": 0,
+    "options": [
+      "float64",
+      "int"
+    ],
+    "explanation": "无类型常量用于短变量声明时取得默认类型。整数字面量默认 int，字符字面量默认 rune。"
+  },
+  "reference": "https://go.dev/ref/spec#Declarations_and_scope",
+  "sourceRevision": 2
+}

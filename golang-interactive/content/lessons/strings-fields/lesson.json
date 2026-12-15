@@ -1,0 +1,32 @@
+{
+  "title": "按空白或字面分隔符切分",
+  "intro": "Fields 按连续的 Unicode 空白分组，忽略首尾空白，不产生空字段。",
+  "prerequisites": [
+    "strings-cut",
+    "quoted-text"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tparts := strings.Fields(s)",
+      "text": "指定非空分隔符给 Split 时，只有字面匹配才切分，连续分隔符和首尾也可留下空字段。FieldsSeq 与 Fields 一样跳过首尾和连续 Unicode 空白，但返回可用 range 逐项取得 string 的迭代序列。 SplitN 第三个参数大于 0 时至多产生这么多项，最后一项保留剩余内容及未拆的分隔符。传 -1 时拆开所有匹配，传 0 得到 nil。"
+    }
+  ],
+  "experiment": {
+    "before": "\tparts := strings.Fields(s)\n",
+    "after": "\tparts := strings.Split(s, \" \")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "5 [\"\" \"\" \"a\\tb\" \"\" \"\"]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "输入只有两个空格时，Fields 是否产生字段？",
+    "correct": 0,
+    "options": [
+      "不产生",
+      "产生空字段"
+    ],
+    "explanation": "Fields 按连续的 Unicode 空白分组，忽略首尾空白，不产生空字段。指定非空分隔符给 Split 时，只有字面匹配才切分，连续分隔符和首尾也可留下空字段。"
+  },
+  "reference": "https://pkg.go.dev/strings#Fields"
+}

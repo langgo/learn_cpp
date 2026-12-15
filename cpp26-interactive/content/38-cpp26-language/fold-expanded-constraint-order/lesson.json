@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "fold-expanded-constraint-order",
+  "title": "C++26 折叠约束：空批次应选择哪个重载？",
+  "intro": "让普通批次和不抛异常的批次共享入口，观察空包和两种单项输入。",
+  "steps": [
+    {
+      "title": "先明确内部约束关系",
+      "body": "SafeRun 显式包含 Runnable，再加运行调用必须不抛的条件。MayFail 只满足 Runnable。Fast 同时满足两者。",
+      "focus": [
+        "concept Runnable",
+        "concept SafeRun"
+      ]
+    },
+    {
+      "title": "比较展开约束内部的关系",
+      "body": "C++26 对兼容、同一个运算符的折叠展开约束比较其内部涵盖。这里 SafeRun 涵盖 Runnable，选择更受约束的 noexcept 重载。空包满足两个 && 折叠，按同一排序仍选择 noexcept。",
+      "focus": [
+        "requires (Runnable<R> && ...)",
+        "requires (SafeRun<R> && ...)",
+        "inspect();"
+      ]
+    },
+    {
+      "title": "区分草案结果与实现支持",
+      "body": "只支持旧排序行为的实现可能把空包和 Fast 判为歧义。inspect 先检查能否调用，将这两次具体失败显示为 ambiguous。MayFail 只走 checked，抛出的整数由外层捕获。",
+      "focus": [
+        "requires { batch(rows...); }",
+        "std::cout << \"ambiguous\\n\"",
+        "inspect(failing);"
+      ]
+    }
+  ],
+  "trap": "空折叠求值得到真，并不取消两个重载的约束偏序。旧实现的歧义是本次工具链表现。",
+  "experiment": "只把 inspect(failing) 改成 inspect(fast)，观察第三次调用采用哪条路径。注意没有抛出后的 caught。",
+  "experimentGuide": {
+    "focus": "inspect(failing);",
+    "prediction": "改用 Fast 后，会走 checked、noexcept 还是实现检测？",
+    "observation": "支持规则的环境得到三条 noexcept；旧排序实现得到三条 ambiguous。"
+  },
+  "quiz": {
+    "question": "按 N5050，空包符合两个约束时选择哪一个？",
+    "options": [
+      "SafeRun 折叠的重载",
+      "Runnable 折叠的重载",
+      "一律歧义"
+    ],
+    "correct": 0,
+    "explanation": "C++26 用内部约束涵盖区分兼容的折叠展开约束。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [temp.constr.fold]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.constr.fold"
+    },
+    {
+      "label": "C++ 工作草案 [temp.constr.order]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.constr.order"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "embed-resource-bytes",
+    "template-10"
+  ],
+  "outputNote": "Clang 20 的 C++26 模式支持目标排序。GCC 16.2 实际显示前两次 ambiguous，未运行这部分目标分支。",
+  "fallbackOutputs": [
+    "ambiguous\nambiguous\nchecked\ncaught"
+  ]
+}

@@ -1,0 +1,9 @@
+prefix=${pcfiledir}/..
+libdir=${prefix}/build/pkg
+includedir=${prefix}/include
+
+Name: hello_math
+Description: Toolchain basics arithmetic example
+Version: 0.1.0
+Libs: -L${libdir} -lhello_math
+Cflags: -I${includedir}

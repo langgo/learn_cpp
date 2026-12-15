@@ -1,0 +1,32 @@
+{
+  "title": "重置已到期的计时器",
+  "intro": "Timer.Reset 返回调用前计时器是否仍活跃。",
+  "prerequisites": [
+    "channels",
+    "context-deadline"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tif true {",
+      "text": "第一轮信号已经接收，重置会返回 false，同时照常开始一轮新的计时。接收下一次信号不应由这个 bool 决定。"
+    }
+  ],
+  "experiment": {
+    "before": "\tif true {\n",
+    "after": "\tif wasActive {\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "刚读完上一轮信号，Reset 返回 false。新的计时还会开始吗？",
+    "correct": 1,
+    "options": [
+      "不会，false 表示重置失败",
+      "会，false 描述旧状态"
+    ],
+    "explanation": "Timer.Reset 返回调用前计时器是否仍活跃。第一轮信号已经接收，重置会返回 false，同时照常开始一轮新的计时。接收下一次信号不应由这个 bool 决定。"
+  },
+  "reference": "https://pkg.go.dev/time#Timer.Reset"
+}

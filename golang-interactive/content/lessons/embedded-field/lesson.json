@@ -1,0 +1,31 @@
+{
+  "title": "嵌入字段",
+  "intro": "嵌入字段使用类型名作字段名。",
+  "prerequisites": [
+    "arrays"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tx := Outer{Inner: Inner{3}}",
+      "text": "没有歧义时，外层选择器可直接访问被提升的字段。 嵌入只增加通过外层选择字段和方法的途径。若函数实参必须是 Word，外层的 Line 不能自动变成 Word，应传 line.Word。"
+    }
+  ],
+  "experiment": {
+    "before": "\tx := Outer{Inner: Inner{3}}\n",
+    "after": "\tx := Outer{Inner: Inner{4}}\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "4 4\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "能否用 x.Inner.N 写出完整路径？",
+    "correct": 1,
+    "options": [
+      "不能",
+      "能"
+    ],
+    "explanation": "嵌入字段使用类型名作字段名。没有歧义时，外层选择器可直接访问被提升的字段。"
+  },
+  "reference": "https://go.dev/ref/spec#Struct_types"
+}

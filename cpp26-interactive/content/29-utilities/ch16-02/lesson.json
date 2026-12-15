@@ -1,0 +1,56 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch16-02",
+  "title": "path：把 drafts/.. 消掉，就真的移动了文件吗？",
+  "intro": "时间工具的例子都只操作确定的值，路径也可以这样理解。把 folder 与 drafts/../lesson.cpp 拼接、规范化，为什么能得到 folder/lesson.cpp，却不需要真的存在这个文件？",
+  "steps": [
+    {
+      "title": "先拼出一个相对路径值",
+      "body": "先构造相对路径 folder，再用 /= 接上 drafts/../lesson.cpp。构造和拼接都只操作路径值。",
+      "focus": [
+        "path{\"folder\"}",
+        "path /="
+      ]
+    },
+    {
+      "title": "进行词法规范化",
+      "body": "lexically_normal 根据路径片段消去 drafts/..，得到 folder/lesson.cpp。generic_string 使用斜杠输出通用格式。",
+      "focus": [
+        "path.lexically_normal()",
+        "normalized.generic_string()"
+      ]
+    },
+    {
+      "title": "读取末尾文件名和扩展名",
+      "body": "filename() 得到 lesson.cpp，extension() 得到 .cpp。这些结果来自路径结构，不需要文件存在。",
+      "focus": [
+        "normalized.filename()",
+        "normalized.extension()"
+      ]
+    }
+  ],
+  "trap": "词法规范化只处理路径字符串的结构。实际解析还要考虑符号链接、权限和文件系统状态。",
+  "experiment": "只把拼接文本中的 lesson.cpp 改为 lesson.txt。两行应是 folder/lesson.txt 与 lesson.txt .txt。这是路径值的词法操作，不执行创建、重命名或移动。",
+  "quiz": {
+    "question": "构造 path 会创建对应文件吗？",
+    "options": [
+      "会",
+      "不会"
+    ],
+    "correct": 1,
+    "explanation": "path 是路径值，文件创建需要另行执行相应操作。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · filesystem::path：操作路径结构",
+      "url": "https://en.cppreference.com/w/cpp/filesystem/path.html"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "ch12-01"
+  ]
+}

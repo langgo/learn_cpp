@@ -1,0 +1,32 @@
+{
+  "title": "OnceFunc 重新触发首次 panic",
+  "intro": "OnceFunc 的回调最多执行一次。",
+  "prerequisites": [
+    "sync-once",
+    "panic-recover"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\trun := sync.OnceFunc(action)",
+      "text": "若它发生 panic，返回的函数每次调用都会用同一个值触发 panic。Once.Do 也将发生 panic 的首次调用视为已执行，但后续调用不会重抛。"
+    }
+  ],
+  "experiment": {
+    "before": "\trun := sync.OnceFunc(action)\n",
+    "after": "\tvar once sync.Once\n\trun := func() { once.Do(action) }\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "panic x\nok\n1\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "OnceFunc 首次调用触发 panic 后，第二次调用还会执行回调吗？",
+    "correct": 0,
+    "options": [
+      "不会，但会用同一个值触发 panic",
+      "会重新执行"
+    ],
+    "explanation": "OnceFunc 的回调最多执行一次。若它发生 panic，返回的函数每次调用都会用同一个值触发 panic。Once.Do 也将发生 panic 的首次调用视为已执行，但后续调用不会重抛。"
+  },
+  "reference": "https://pkg.go.dev/sync#OnceFunc"
+}

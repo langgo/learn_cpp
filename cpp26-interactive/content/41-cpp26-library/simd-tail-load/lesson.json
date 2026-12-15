@@ -1,0 +1,61 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "simd-tail-load",
+  "title": "SIMD 尾段载入：补出的零和实际零该怎样区分？",
+  "intro": "四通道 SIMD 只剩两项输入。用支持短范围的载入读取它们，再按实际输入长度交付。",
+  "steps": [
+    {
+      "title": "明确输入数量与通道数",
+      "body": "Four 提供四个通道，只给出 0 和 9 两项。unchecked_load 要求输入至少覆盖四路，该短范围不能使用它。",
+      "focus": [
+        "std::simd::vec<int, 4>",
+        "std::array source"
+      ]
+    },
+    {
+      "title": "对尾段使用 partial_load",
+      "body": "partial_load 从现有范围读取前两项，其他两路对应 int 的值初始化零。本例真正的第一项也恰好是 0。",
+      "focus": [
+        "std::simd::partial_load<Four>",
+        "values[3]"
+      ]
+    },
+    {
+      "title": "按输入长度输出有效元素",
+      "body": "循环只走 source.size() 项，按次序发出 0 和 9。依据数值是否为零过滤会误丢真实读数。",
+      "focus": [
+        "i < source.size()",
+        "int(values[i])"
+      ]
+    }
+  ],
+  "trap": "本例仅使用不超过目标宽度的短范围。处理任意大输入时，应先决定各块及尾段的边界。",
+  "experiment": "只把输入改为 0、9、5 三项。",
+  "experimentGuide": {
+    "focus": "const std::array source{0, 9};",
+    "prediction": "载入的四路与实际交付的项数怎样变化？",
+    "observation": "先输出 0 9 5 0，再输出 0 9 5。"
+  },
+  "quiz": {
+    "question": "能否通过找第一个零判断尾段里有几项？",
+    "options": [
+      "不能，零可来自输入",
+      "可以，输入中的零一律由填充产生"
+    ],
+    "correct": 0,
+    "explanation": "使用原范围的长度决定有效项。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [simd.loadstore]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/simd.loadstore"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "simd-masked-reduce",
+    "ch05-05"
+  ],
+  "outputNote": "GCC 16.2 实测支持 partial_load。越界的 unchecked_load 只分析前置条件，不运行。"
+}

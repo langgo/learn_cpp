@@ -1,0 +1,75 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch05-02",
+  "title": "指针改地址，和通过指针写值有什么不同？",
+  "intro": "引用绑定后不能改绑。指针却能先访问 first，再改为指向 second：哪一步让 first 变为 5，哪一步决定最后读取 7？",
+  "steps": [
+    {
+      "focus": [
+        "int* pointer"
+      ],
+      "title": "取得并保存地址",
+      "body": "&first 取得 first 的地址。int* 表示指向 int 的指针，pointer 自身也是一个对象。"
+    },
+    {
+      "focus": [
+        "*pointer ="
+      ],
+      "title": "通过地址访问对象",
+      "body": "*pointer 解引用当前指针，得到 first 的访问路径。赋值 5 修改 first，不是修改地址。\n\n对象指针可以隐式转为 void*，例如 void* erased = &first。若已知它保存的是 first 的地址，可用 static_cast<int*>(erased) 恢复类型再解引用。void* 没有所指对象的大小和类型，标准 C++ 不允许直接解引用或做指针加减。恢复类型不会让已销毁的对象重新有效。"
+    },
+    {
+      "focus": [
+        "pointer = &second"
+      ],
+      "title": "指针可以改变指向",
+      "body": "这里把 second 的地址写进 pointer。之后解引用读到 7；first 已经修改为 5，不会被重定向操作恢复。\n\n从 int** 取得只读访问时，可以转换到 const int *const*。这里中间层也带 const，避免通过新指针把真正只读整数的地址写进旧 int*。直接转换到 const int** 时缺少这一层保护，编译器会拒绝。"
+    }
+  ],
+  "trap": "指针非空也不保证有效：它可能指向已经销毁的对象。有效性依赖生命周期。",
+  "experiment": "只在 pointer = &second; 后加 *pointer = 9;。输出从 5 7 变为 5 9，first 不再变化，写入目标已经是 second。",
+  "quiz": {
+    "question": "在 pointer 指向 first 时新增 int* alias = pointer；执行 *pointer = 5 后再令 pointer = &second。最后 *alias 与 *pointer 分别是多少？",
+    "options": [
+      "5 和 7；重定向 pointer 不改变 alias 的地址",
+      "7 和 7；所有别名会一起重定向",
+      "3 和 7；复制指针会复制被指整数"
+    ],
+    "correct": 0,
+    "explanation": "指针副本保存原地址，alias 仍指向 first；first 和 second 在本例整个作用域均存活。复制地址不同于复制对象或联动重绑定。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 指针：保存对象地址",
+      "url": "https://en.cppreference.com/w/cpp/language/pointer.html"
+    },
+    {
+      "label": "C++ 工作草案 [conv.qual]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.qual"
+    },
+    {
+      "label": "C++ 工作草案 [conv.ptr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.ptr"
+    },
+    {
+      "label": "C++ 工作草案 [expr.static.cast]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.static.cast"
+    },
+    {
+      "label": "C++ 工作草案 [expr.add]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.add"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "把 pointer 复制给另一个指针后，再改写 pointer 的地址，会同时改写副本吗？",
+    "answer": "每个指针是一个独立的变量。副本仍保存复制时的地址；两个变量恰好保存同一地址时，通过任一个解引用访问的都是同一整数。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "ch02-01"
+  ]
+}

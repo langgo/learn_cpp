@@ -1,0 +1,83 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch03-05",
+  "title": "范围 for：逐个访问元素",
+  "intro": "第一遍输出四、八、十二，为什么第二遍还是二、四、六？在复制出的 value 上做一次修改，再观察原数组，区分副本与引用。",
+  "steps": [
+    {
+      "title": "先固定原数组",
+      "body": "数组保存二、四、六三个整数。范围 for 是语言机制：对内建数组从首元素到末元素取值，不需要自己调用容器库的 begin/end。\n\n对类对象，范围 for 若同时在类作用域找到 begin 和 end 两个名称，就形成对象.begin() 和对象.end()。即使同名成员是数据，也不会改用自由函数，因此会报错。若类内没有同时找到两个名称，则用实参关联查找取得 begin(对象) 和 end(对象)。\n\n范围 for 从 C++20 起可以写初始化语句，例如 for (Trace trace{}; int id : ids)。trace 活到循环结束。若把它改成 for (int id : (Trace{}, ids))，在 C++20 中临时 Trace 会在范围初始化表达式结束时先销毁。C++23 延长该位置符合条件的临时对象寿命，直到循环结束。跨版本需稳定控制清理时点时，优先用具名的初始化语句。\n\n语言的范围 for 展开只用 ++begin、比较和解引用，本身不要求 begin++。一个自定义游标可能足以用于这条循环，但因缺失后置递增无法满足 ranges::range 的库定制点。后者取得的游标须满足 input_or_output_iterator，其中 weakly_incrementable 要求 i++ 能形成，允许它返回 void。",
+      "focus": [
+        "int values[]"
+      ]
+    },
+    {
+      "title": "先修改本轮副本",
+      "body": "int value 每轮由当前元素复制初始化，value *= 2 只修改这份副本。第一行输出 4 8 12，不能仅凭它判断原数组也已变成这些值。\n\n范围 for 进入循环时分别取得 begin 和 end，并保存下来。若自定义范围的 end() 由一个逻辑长度决定，而底层数组不动、原边界仍有效，在循环中把逻辑长度从四改为一，这一轮遍历仍比较最初保存的末尾。下一次遍历才会取得新的末尾。容器修改使旧迭代器失效时，不能继续用这个已保存的边界。",
+      "focus": [
+        "for (int value : values)"
+      ]
+    },
+    {
+      "title": "再遍历原对象观察写回",
+      "body": "第二次遍历只读取 values，输出 2 4 6，确认第一轮没有写回。若只将第一处 int value 改成 int& value，每轮绑定原元素，两次输出都会成为 4 8 12。",
+      "focus": [
+        "for (int original : values)"
+      ]
+    }
+  ],
+  "trap": "按值变量的修改不会修改容器元素。需要修改原元素时使用引用，后面会专门讲解。",
+  "experiment": "只把第一处 for (int value : values) 改成 for (int& value : values)，第一行不变，第二行变成 4 8 12。还原后第二行回到 2 4 6。",
+  "quiz": {
+    "question": "在循环体开头加上 value = 0;，循环结束后，原数组中的值是什么？",
+    "options": [
+      "2、4、6",
+      "0、0、0",
+      "数组中只剩下一个 0"
+    ],
+    "correct": 0,
+    "explanation": "每次修改的是本轮的副本。原数组仍保存最初的三个值。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 范围 for：逐个访问元素",
+      "url": "https://en.cppreference.com/w/cpp/language/range-for.html"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.ranged]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.ranged"
+    },
+    {
+      "label": "C++ 工作草案 [class.temporary]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.temporary"
+    },
+    {
+      "label": "C++ 工作草案 [range.range]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.range"
+    },
+    {
+      "label": "C++ 工作草案 [range.access.begin]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.access.begin"
+    },
+    {
+      "label": "C++ 工作草案 [iterator.concept.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/iterator.concept.iterator"
+    },
+    {
+      "label": "C++ 工作草案 [iterator.concept.winc]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/iterator.concept.winc"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "只想看第二个元素时，也要用范围 for 吗？",
+    "answer": "已知数组至少有两个元素，可以直接读 values[1]。需要按顺序遍历所有元素时，范围 for 更直接。"
+  },
+  "quizRevision": 3,
+  "level": "core",
+  "prerequisites": [
+    "types-01"
+  ]
+}

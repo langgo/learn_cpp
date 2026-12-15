@@ -1,0 +1,31 @@
+{
+  "title": "调用接口的动态方法",
+  "intro": "接口方法调用依据实际存入值的动态类型选择实现。",
+  "prerequisites": [
+    "methods"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvar x I = A(3)",
+      "text": "变量 x 的静态类型保持 I。 用结构体值赋给接口时，接口保存赋值那一刻的结构体副本。以后改原变量的普通字段，接口里的副本不会改变。若把结构体指针赋给接口，接口保存的地址仍指向原变量，方法可读到更新后的字段。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvar x I = A(3)\n",
+    "after": "\tvar x I = B(3)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "6\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "给 x 换一个实现后，x 的静态类型会改变吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "接口方法调用依据实际存入值的动态类型选择实现。变量 x 的静态类型保持 I。"
+  },
+  "reference": "https://go.dev/ref/spec#Interface_types"
+}

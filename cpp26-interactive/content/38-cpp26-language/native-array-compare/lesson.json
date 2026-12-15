@@ -1,0 +1,62 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "native-array-compare",
+  "title": "C++26 原生数组：直接比较为什么要改？",
+  "intro": "两份数组含有同样的数据。分别查询起始地址和完整范围，观察结果。",
+  "steps": [
+    {
+      "title": "两份数组拥有独立存储",
+      "body": "两个局部数组各含 4、7。取首元素地址再比较，结果为 false。",
+      "focus": [
+        "&saved[0] == &incoming[0]"
+      ]
+    },
+    {
+      "title": "内容比较接收两段范围",
+      "body": "ranges::equal 要求长度相等且位置一一相等。原例得到 true。缩短 incoming 后，长度已经不同，等值前缀也无法让整段相等。",
+      "focus": [
+        "std::ranges::equal(saved, incoming)"
+      ]
+    },
+    {
+      "title": "按语言版本处理旧表达式",
+      "body": "在 C++23，内建 saved == incoming 仍可通过数组到指针转换比较地址，但这种数组间的写法已经弃用。N5050 的 C++26 删除该写法。只有一侧为数组时仍可转换，例如 saved == &incoming[0] 比较地址。",
+      "focus": [
+        "&saved[0] == &incoming[0]",
+        "std::ranges::equal(saved, incoming)"
+      ]
+    }
+  ],
+  "trap": "指针相等只比较地址。要验证两份内容一致，交给算法两段完整范围。",
+  "experiment": "只删除 incoming 中的末项 7，比较地址检查和内容检查。",
+  "experimentGuide": {
+    "focus": "const int incoming[]{4, 7};",
+    "prediction": "剩下一项后，两个布尔结果怎么变？",
+    "observation": "输出 false false。起始地址仍不同，长度也不再相等。"
+  },
+  "quiz": {
+    "question": "C++26 应如何核对两个原生数组的长度和内容？",
+    "options": [
+      "ranges::equal(saved, incoming)",
+      "saved == incoming"
+    ],
+    "correct": 0,
+    "explanation": "ranges::equal 接收两份完整范围，内建数组间比较已删除。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [diff.cpp23.expr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/diff.cpp23.expr"
+    },
+    {
+      "label": "C++ 工作草案 [alg.equal]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.equal"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "array-02",
+    "equal-prefix-whole-range"
+  ]
+}

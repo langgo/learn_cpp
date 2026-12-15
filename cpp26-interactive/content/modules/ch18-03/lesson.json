@@ -1,0 +1,82 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch18-03",
+  "title": "命名模块：export 与 import 划分接口",
+  "intro": "看到输出 6，就能证明 import 已经成功了吗？",
+  "steps": [
+    {
+      "title": "先确认实际执行的分支与结果",
+      "body": "先运行网页原例，得到 6。未定义选择宏时，程序直接执行右侧的 namespace 分支，3 乘 2 得到 6，导入行没有参与这次编译。先分清结果来自哪里，再用配套入口实际测试导入。",
+      "focus": [
+        "math::twice(3)"
+      ]
+    },
+    {
+      "title": "区分公开接口与模块实现",
+      "body": "配套 course_math.cppm 用 export module course_math 声明接口，用 export namespace math 公开 twice。twice 的实现会调用辅助函数 double_value，模块没有导出这个辅助名。\n\n模块名和分区名应直接写标识符。按 N5050，当前定义为对象式宏的标识符不可出现在模块声明名称中。全局片段定义 MODULE_NAME 后再写 export module MODULE_NAME 会被 GCC 16.2 拒绝。Clang 20.1.8 在本次构建仍接受并展开了宏。写出 course_math 后，本机模块构建、导入和链接均通过。",
+      "focus": [
+        "import course_math"
+      ]
+    },
+    {
+      "title": "确认网页实际运行的路径",
+      "body": "默认分支在单个源文件中定义 math::twice，直接运行可得到 6。用 CPP26_USE_MODULE 选择导入路径时，使用方不再定义 twice。",
+      "focus": [
+        "CPP26_USE_MODULE",
+        "namespace math"
+      ]
+    },
+    {
+      "title": "导出模板可调用模块里的辅助函数",
+      "body": "配套接口在 math 中用 export template <typename T> 定义 add_two。导入方写 math::add_two(4)，推导出 T 为 int，从接口可达的定义实例化模板。模板体对 double_value(1) 的调用用的是定义所在模块已声明的辅助函数，结果为 6。\n\n在 named-main.cpp 的副本里，把 math::add_two(4) 改成 math::double_value(3)。导入方直接用限定名查找时需要该名可见。double_value 没有导出，Clang 在编译阶段拒绝。还原模板调用可编译，但最终链接仍需 course_math.o。",
+      "focus": [
+        "import course_math"
+      ]
+    },
+    {
+      "title": "先让编译器读到接口，再链接定义",
+      "body": "准备 course_math 的 BMI 和目标文件。使用方通过 BMI 检查 math::twice(3)，链接时需要目标文件提供定义。两条路径都可观察到 6。\n\n编译器找到 BMI 后，还要检查它的生成配置。用 Clang 20 读取 C++20 生成的 PCM，但将客户端改用 C++23，会在编译阶段得到 module file … cannot be loaded due to a configuration mismatch。随后出现的 math 未声明是导入失败的后续诊断。用 C++23 重新生成 BMI 与模块目标文件，再编译、链接客户端，输出 6。",
+      "focus": [
+        "math::twice(3)"
+      ]
+    },
+    {
+      "title": "两个导入入口复用同一份接口产物",
+      "body": "用文本包含时，翻译每个包含者都要处理头文件提供的记号。沿用多文件 add 示例，分别预处理调用方和实现方，各自生成的 .ii 都有来自 calc.hpp 的声明。头保护作用于各自的翻译单元。\n\n按配套命令只预编译一次 course_math.cppm。用同一份 course_math.pcm 分别编译 named-main.cpp 和启用 CPP26_USE_MODULE 的右侧源码。两份使用方各自生成目标文件，再分别与 course_math.o 链接，都输出 6。\n\n这个实验验证当前工具链可复用接口产物。标准规定导入可见性和可达性，编译耗时还取决于实际构建和缓存策略。",
+      "focus": [
+        "import course_math",
+        "CPP26_USE_MODULE"
+      ]
+    }
+  ],
+  "trap": "单独写 import 时仍须让编译器找到匹配的 BMI，并把被调用接口的目标文件交给链接器。",
+  "experiment": "先只把网页里的 math::twice(3) 改成 math::twice(4)，预测输出 8；这仍是单文件路径。还原后按配套说明构建真正的导入入口。每次只省略一种输入：先不指定 BMI，观察编译诊断；恢复后遗漏模块目标文件，观察链接诊断。最后尝试调用未导出的 double_value，观察接口边界。",
+  "quiz": {
+    "question": "当前网页输出 6 能证明 import 分支已经运行吗？",
+    "options": [
+      "能",
+      "不能，默认用了明确标出的单文件路径"
+    ],
+    "correct": 1,
+    "explanation": "输出相同不等于构建路径相同，模块需另行验证。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 命名模块：export 与 import 划分接口",
+      "url": "https://en.cppreference.com/w/cpp/language/modules.html"
+    },
+    {
+      "label": "C++ 工作草案 [cpp.module]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/cpp.module"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "网页默认输出来自单文件路径。本地配套示例可分别验证导入、链接与导出边界。",
+  "level": "advanced",
+  "prerequisites": [
+    "tool-01",
+    "pp-07"
+  ],
+  "relatedExample": "examples/modules/README.md"
+}

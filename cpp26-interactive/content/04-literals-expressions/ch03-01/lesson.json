@@ -1,0 +1,68 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch03-01",
+  "title": "整数除法与浮点除法",
+  "intro": "同样赋给 double，为什么第一次得到三，第二次得到三点五？只改变除数的类型，观察右侧计算和随后保存的先后关系。",
+  "steps": [
+    {
+      "title": "先完成整数表达式",
+      "body": "七和二都是 int，因此右侧先做整数除法得到三，再转换为 double 保存。第一行显示 3；目标变量的 double 类型不会倒过来改变已经完成的除法。",
+      "focus": [
+        "double result = 7 / 2"
+      ]
+    },
+    {
+      "title": "保持目标，换一个操作数",
+      "body": "2.0 是 double，语言的常用算术转换先把七也变为 double，因此右侧进行浮点除法，保存 3.5。这里改变的是参与计算的类型，而非 cout 的显示设置。\n\n进行内建加减乘除时，只有一个操作数是浮点类型，通常算术转换会把另一个整数操作数转成该浮点类型。例如 int pieces = 3，float unit = 1.25f，auto weight = pieces * unit。weight 推导为 float，值为 3.75。先确定运算类型，再看结果初始化。",
+      "focus": [
+        "result = 7 / 2.0"
+      ]
+    },
+    {
+      "title": "在两次输出行核对状态",
+      "body": "两次都读取同一个 result，结果先为三，再为三点五。它们在常见二进制 double 中可精确表示；如果只把整数除法结果再 cast 成 double，也不能恢复已丢掉的小数。",
+      "focus": [
+        "std::cout << result"
+      ]
+    }
+  ],
+  "trap": "除数为 0 不属于有效整数除法，不要通过运行危险例子验证规则。",
+  "experiment": "只把第一处 7 / 2 改成 7 / 2.0，两行都应输出 3.5。还原后，只把第二处 2.0 改成 2，两行都应输出 3。",
+  "quiz": {
+    "question": "在本例增加 double a = static_cast<double>(7 / 2); 与 double b = static_cast<double>(7) / 2;。两者分别为多少？",
+    "options": [
+      "都是 3.5",
+      "都是 3",
+      "a 为 3，b 为 3.5"
+    ],
+    "correct": 2,
+    "explanation": "a 的整数除法先结束，之后转换不能恢复小数；b 在除法之前把操作数变为 double，执行浮点除法。这两个值都可精确表示。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 整数除法与浮点除法",
+      "url": "https://en.cppreference.com/w/cpp/language/operator_arithmetic.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.arith.conv]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.arith.conv"
+    },
+    {
+      "label": "C++ 工作草案 [conv.fpint]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.fpint"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "普通有符号整数除法除“除数不为零”之外，还需排除什么边界？",
+    "answer": "需排除数学商超出结果类型范围的情况，典型为该类型最小值除以 -1。负数除法本身并不非法；危险除法只分析，不执行。"
+  },
+  "quizRevision": 2,
+  "level": "reference",
+  "prerequisites": [
+    "expr-06",
+    "ch02-06"
+  ]
+}

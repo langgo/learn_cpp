@@ -1,0 +1,61 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "entry-arguments",
+  "title": "main 的参数：启动时怎样拿到命令行实参？",
+  "intro": "在程序开始运行前，能从命令行交给它一段文字吗？把之前无形参的 main 换成带 argc 和 argv 的入口，先看网页输出，再用两条本地命令只改实参。",
+  "steps": [
+    {
+      "title": "先运行网页版，看执行器传来的计数",
+      "body": "main 可以写成 int main()，也可以用右侧的带参数形式。argc 是参数项数。网页当前没有给本例传额外实参，所以看到 argc: 1。重复更改标准输入框，程序仍显示同一个计数。",
+      "focus": [
+        "int main(int argc, char *argv[])",
+        "std::cout << \"argc: \""
+      ]
+    },
+    {
+      "title": "在有额外实参时读取第一项",
+      "body": "argv 保存各项字符串的地址。当 argc 大于零时，第 0 项通常是程序名，也可能是空字符串。第一个额外实参从 argv[1] 取。先检查 argc > 1，再读取它。",
+      "focus": [
+        "if (argc > 1)",
+        "std::cout << \"first: \" << argv[1]"
+      ]
+    },
+    {
+      "title": "让终端在启动时传入文字",
+      "body": "在已安装 C++ 编译器的 macOS 或 Linux 终端，把右侧源码保存为 main.cpp。执行 c++ -std=c++98 main.cpp -o main，然后分别运行 ./main Ada 和 ./main \"two words\" Ada。两次都走打印 first 的路径，引号让 two words 作为同一项传入。",
+      "focus": [
+        "int main(int argc, char *argv[])",
+        "argv[1]"
+      ]
+    }
+  ],
+  "trap": "命令行实参随程序启动传入。网页的标准输入供程序运行后读取，例如后面用 cin 的例子。本例先检查数量，保证 argv[1] 可作为第一段额外文字使用。",
+  "experiment": "本地先不带参数运行 ./main，预计输出 argc: 1。再运行 ./main Ada，预计输出 argc: 2 和 first: Ada。最后只把 Ada 换成带引号的 \"two words\"，计数保持 2，首项内容变成 two words。",
+  "quiz": {
+    "question": "执行 ./main Ada 时，从哪里读取 Ada？",
+    "options": [
+      "argv[1]",
+      "argv[0]",
+      "argc"
+    ],
+    "correct": 0,
+    "explanation": "argv[0] 是程序名对应的一项。argc 计数，argv[1] 才是第一个额外参数。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · main 的形式和实参约定",
+      "url": "https://eel.is/c++draft/basic.start.main"
+    },
+    {
+      "label": "cppreference · main 函数",
+      "url": "https://en.cppreference.com/w/cpp/language/main_function.html"
+    }
+  ],
+  "standard": 98,
+  "level": "reference",
+  "prerequisites": [
+    "ch01-01",
+    "ch01-06"
+  ],
+  "outputNote": "网页执行器当前不传额外命令行实参。带实参的输出通过本地命令验证，标准输入框保持其原有用途。"
+}

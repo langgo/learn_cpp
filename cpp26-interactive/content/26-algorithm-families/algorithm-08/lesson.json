@@ -1,0 +1,75 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "algorithm-08",
+  "title": "排序以后，同组记录还能保留原来先后吗？",
+  "intro": "前面压缩时保留了元素的相对顺序。现在按 group 排列 A、B、C、D，同组内是否还要保留输入先后？用 stable_sort 把这一要求写进算法选择，先核对 B 在 D 前、A 在 C 前。",
+  "steps": [
+    {
+      "title": "先记下各组记录的输入先后",
+      "body": "记录同时有 group 和 name，算法重排完整对象，字段不会被分离。输入中 B 在 D 前、A 在 C 前；业务若要求同组保持到达顺序，就不能只关注 group 升序，还要把稳定性作为明确需求。",
+      "focus": [
+        "std::vector<Record>"
+      ]
+    },
+    {
+      "title": "等价以比较关系定义",
+      "body": "比较器只比较 group，等组元素两方向比较都为 false，构成排序意义的等价。它使用严格小于而非小于等于，满足严格弱序要求；比较器不得因调用次数或外部变化而改变同一对记录的结果。\n\n比较由整数分段组成的版本时，ranges::lexicographical_compare 从左到右比较对应分段。首个不等价分段决定顺序；所有共有分段相等且一条是真前缀时，较短的在前。完全相等时不满足严格小于。仅比较总段数无法处理前部分段已经不同的输入。",
+      "focus": [
+        "return left.group < right.group"
+      ]
+    },
+    {
+      "title": "稳定保证来自所选算法",
+      "body": "stable_sort 输出 B、D 与 A、C，保留等组元素的原顺序。普通 sort 没有这个保证，即便一次运行恰好相同也不证明稳定。算法要求随机访问迭代器，本例 vector 满足；节点 list 应使用适合结构的成员 sort。",
+      "focus": [
+        "std::stable_sort"
+      ]
+    }
+  ],
+  "trap": "普通 sort 在本机一次保留顺序，就认定所有实现与输入都稳定。",
+  "experiment": "只改 records 的初始化行，交换 A 与 C 两条同组记录：{{2,\"C\"},{1,\"B\"},{2,\"A\"},{1,\"D\"}}。输出应为 1:B 1:D 2:C 2:A；稳定性保留的是这次输入的组内顺序。",
+  "quiz": {
+    "question": "按等级排序但同等级保留报名先后，应采用哪项？",
+    "options": [
+      "std::sort，默认总是稳定",
+      "std::stable_sort，并提供严格弱序比较器",
+      "比较器使用 <= 保证相同项不交换"
+    ],
+    "correct": 1,
+    "explanation": "stable_sort 对比较器的等价类提供顺序保留。<= 违反严格弱序，不能作为稳定性补丁；普通 sort 无稳定保证。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/stable_sort.html"
+    },
+    {
+      "label": "C++ 标准草案 [stable.sort]",
+      "url": "https://eel.is/c++draft/stable.sort"
+    },
+    {
+      "label": "C++ 工作草案 [alg.lex.comparison]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.lex.comparison"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "普通 sort 在本机一次保留顺序，就认定所有实现与输入都稳定。",
+      "reason": "stable_sort 对比较器的等价类提供顺序保留。<= 违反严格弱序，不能作为稳定性补丁；普通 sort 无稳定保证。",
+      "prevention": "把稳定性写入算法选择；使用仅由确定键决定的严格比较，按完整记录重排并核对等价项的顺序。"
+    }
+  ],
+  "followup": {
+    "question": "先按次键稳定排序再按主键稳定排序有何作用？",
+    "answer": "第二次保持主键等价组里的次键顺序，能形成多键排序。通常直接比较键元组更清晰，只有分阶段规则需要时才采用多次稳定排序。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "algorithm-01",
+    "ch04-06",
+    "ch06-01"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "单向通道参数",
+  "intro": "chan<- T 只允许发送。",
+  "prerequisites": [
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "func f(ch chan<- int) { ch <- 2 }",
+      "text": "<-chan T 只允许接收。双向通道可传给对应的单向参数。 close 需要可发送的通道；用 <-chan T 作为参数的接收方不能关闭这条通道。"
+    }
+  ],
+  "experiment": {
+    "before": "func f(ch chan<- int) { ch <- 2 }\n",
+    "after": "func f(ch <-chan int) { ch <- 2 }\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "receive-only channel"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "向 <-chan int 发送时会发生什么？",
+    "correct": 0,
+    "options": [
+      "编译错误",
+      "变成双向通道"
+    ],
+    "explanation": "chan<- T 只允许发送。<-chan T 只允许接收。双向通道可传给对应的单向参数。"
+  },
+  "reference": "https://go.dev/ref/spec#Channel_types"
+}

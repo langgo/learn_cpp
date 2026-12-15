@@ -1,0 +1,54 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch01-05",
+  "title": "标准输入校验：先检查读取，再检查整数范围",
+  "intro": "输入零是失败吗，21abc 又算读到了什么？先用一次整数提取观察库状态，再用 if 和范围检查选择输出，每次只改标准输入。",
+  "steps": [
+    {
+      "title": "先准备可观察的初值",
+      "body": "number 用空花括号初始化为零。默认输入为21；整数提取成功时，cin 把解析出的整数写入 number。输入解析由标准库执行，不能仅凭变量值判断读取是否成功。",
+      "focus": [
+        "int number"
+      ]
+    },
+    {
+      "title": "再判断库提取状态",
+      "body": "operator>> 返回输入流，if 按流的真假状态判断是否成功，这是标准库提供的转换接口。合法的零也走成功分支；hello 无法提取整数，走 invalid input 分支。",
+      "focus": [
+        "std::cin >> number"
+      ]
+    },
+    {
+      "title": "最后检查本例的计算范围",
+      "body": "成功后再由语言比较检查 -1000 到1000，满足才倍增，避免 int 溢出。21 输出42，1001 输出 input out of range；21abc 能先提取21，后面的abc仍未读，不能据此说整行合法。",
+      "focus": [
+        "number * 2"
+      ]
+    }
+  ],
+  "trap": "读取失败时，别再使用 number。这里检查的是第一次整数提取及其数值范围。输入 21abc 也会先读到 21，尾部 abc 仍在输入流里。",
+  "experiment": "先保持代码只把标准输入改成0，输出0；再分别换成hello、1001、21abc，输出依次为 invalid input、input out of range、42。每次独立运行。",
+  "quiz": {
+    "question": "输入 0 时会走哪一个分支？",
+    "options": [
+      "成功分支，输出 0",
+      "失败分支"
+    ],
+    "correct": 0,
+    "explanation": "条件检查流状态，0 是合法整数。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 标准输入：把数据交给程序",
+      "url": "https://en.cppreference.com/w/cpp/io/basic_istream/operator_gtgt.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "types-04",
+    "expr-12"
+  ]
+}

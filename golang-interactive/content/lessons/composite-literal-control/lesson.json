@@ -1,0 +1,32 @@
+{
+  "title": "在控制语句中括起复合字面量",
+  "intro": "控制子句中的复合字面量可能需要圆括号。",
+  "prerequisites": [
+    "branches",
+    "struct-comparable"
+  ],
+  "steps": [
+    {
+      "title": "分开字面量和语句体",
+      "anchor": "if size == (Size{3}) {",
+      "text": "在 if、for 或 switch 的控制子句中，以类型名开头的复合字面量可能与后面的语句块花括号混淆。写 (Size{3}) 明确这是条件表达式的一部分；去掉圆括号会产生语法错误。"
+    }
+  ],
+  "experiment": {
+    "before": "if size == (Size{3}) {",
+    "after": "if size == Size{3} {",
+    "prompt": "去掉字面量外的圆括号，观察解析失败的位置。",
+    "diagnostic": "syntax error: unexpected { at end of statement"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "if x == (T{N: 1}) 中圆括号的主要作用是什么？",
+    "options": [
+      "区分复合字面量与 if 的语句体",
+      "把结构体转成指针"
+    ],
+    "correct": 0,
+    "explanation": "圆括号消除类型名后花括号在控制子句中的解析歧义。"
+  },
+  "reference": "https://go.dev/ref/spec#Composite_literals"
+}

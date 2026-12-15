@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "map-duplicate-move",
+  "title": "键已存在，emplace 还能保证源对象没有被移动吗？",
+  "intro": "把两个独占指针交给 map。键 1 已存在，键 2 缺失。观察容器的插入结果，也观察两个源指针是否仍有值。",
+  "steps": [
+    {
+      "title": "同键时保留源指针",
+      "body": "try_emplace 找到键 1，返回 false，原值 10 保持。std::move(duplicate) 形成可移动的表达式，该分支不会构造新的映射对象，因此 duplicate 仍拥有 20。",
+      "focus": [
+        "values.try_emplace(1, std::move(duplicate))"
+      ]
+    },
+    {
+      "title": "新键时移动资源",
+      "body": "try_emplace 插入键 2 时实际移动构造 unique_ptr。它接管 30，fresh 变为空。两行分别是 0 1 10 和 1 0 30。",
+      "focus": [
+        "values.try_emplace(2, std::move(fresh))"
+      ]
+    },
+    {
+      "title": "替换接口，核对标准给出的保证",
+      "body": "将同键调用改用 emplace 后，插入仍失败，键 1 仍对应 10。emplace 可以先构造候选元素再发现键冲突，随后销毁候选，因而可能已移动 duplicate。标准允许第一行是 0 1 10 或 0 0 10。",
+      "focus": [
+        "const bool inserted_duplicate",
+        "static_cast<bool>(duplicate)"
+      ]
+    }
+  ],
+  "trap": "try_emplace 的插入路径必须能构造映射值，即使这次运行会遇到重复键。去掉 std::move(duplicate) 会令插入路径尝试复制 unique_ptr，编译失败。传工厂调用仍会先求值。",
+  "experiment": "只把 values.try_emplace(1, std::move(duplicate)) 中的 try_emplace 改成 emplace。确认第一行的插入标记与已有值保持 0 和 10，记录当前库实际得到的中间项。无论中间项是多少，第二行均为 1 0 30。",
+  "quiz": {
+    "question": "键已存在且必须保留传入的 unique_ptr，应选择哪一个接口？",
+    "options": [
+      "try_emplace",
+      "emplace",
+      "insert_or_assign"
+    ],
+    "correct": 0,
+    "explanation": "try_emplace 在找到等价键时不构造映射值。emplace 允许构造后丢弃候选。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 关联容器 emplace",
+      "url": "https://eel.is/c++draft/associative.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 · map::try_emplace",
+      "url": "https://eel.is/c++draft/map.modifiers"
+    }
+  ],
+  "standard": 17,
+  "level": "reference",
+  "prerequisites": [
+    "container-06",
+    "ch08-03"
+  ]
+}

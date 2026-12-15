@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "union-common-initial-members",
+  "title": "联合体的共同初始序列：怎样先读标志再选记录？",
+  "intro": "两种标准布局记录都从一个整型标志开始。读出标志后，通过活动成员访问该记录的载荷。",
+  "steps": [
+    {
+      "title": "先构造一条活动记录",
+      "body": "指定初始化 .ok 创建成功记录，失败记录不活动。两种记录的首字段都是 int kind，其后的字段分别是 int 与 double。",
+      "focus": [
+        "Reply reply{.ok = {1, 7, 42}};"
+      ]
+    },
+    {
+      "title": "通过共同的首字段读取标志",
+      "body": "两个结构体的共同初始序列从第一项开始，到首个不符合规则的成员之前为止。这里仅有 kind。运行时即使 failure 不活动，读取 failure.kind 仍等价于读取活动记录对应的 kind。\n\n若把 reply 改为 constexpr 对象，并在 static_assert 中读取 kind，常量求值要求走活动成员。对 .ok 初始化的对象，static_assert(reply.ok.kind == 1) 合法，改读 reply.failure.kind 时编译器拒绝。",
+      "focus": [
+        "const int kind = reply.failure.kind;"
+      ]
+    },
+    {
+      "title": "按标志访问活动记录",
+      "body": "kind 为 1 时输出 1 42。切换为失败记录后输出 2 0.5。第三项 sequence 虽有相同类型和名称，位于不匹配的第二项之后，所以要通过活动成员读取。",
+      "focus": [
+        "reply.ok.sequence",
+        "reply.failure.retry_after"
+      ]
+    }
+  ],
+  "trap": "访问非活动成员的非共同字段属于未定义行为。若没有保持标签与活动记录一致的手段，可用 variant 让活跃类型由容器管理。",
+  "experiment": "把初始化改为 Reply reply{.failure = {2, 0.5, 18}};，再运行。",
+  "experimentGuide": {
+    "focus": "Reply reply{.ok = {1, 7, 42}};",
+    "prediction": "标志和载荷各从哪一项读取？",
+    "observation": "输出 2 0.5，选择失败记录及其等待时间。"
+  },
+  "quiz": {
+    "question": "活动成员是 ok 时，能否读取 failure.sequence？",
+    "options": [
+      "不能，第二项不匹配已经结束了共同初始序列",
+      "可以，sequence 的类型和名称相同"
+    ],
+    "correct": 0,
+    "explanation": "共同初始序列是从首项开始的前缀。须通过活动的 ok 读取 sequence。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [class.mem.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.mem.general"
+    },
+    {
+      "label": "C++ 工作草案 [class.union]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.union"
+    },
+    {
+      "label": "C++ 工作草案 [expr.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.const"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "model-01",
+    "ch06-04"
+  ],
+  "outputNote": "程序只访问共同的标志和活动载荷。示例用 C++20 指定初始化选择联合体成员。"
+}

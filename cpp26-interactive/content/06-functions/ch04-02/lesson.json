@@ -1,0 +1,64 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch04-02",
+  "title": "函数里加一，原变量为什么没变？",
+  "intro": "void 函数也能修改自己的参数。传入 number 后，increase 打印 8，main 却打印 7：这两处读取的是同一个整数吗？",
+  "steps": [
+    {
+      "title": "先复制实参值",
+      "body": "increase(int value) 按值接收 number 的当前值。进入本次调用时 value 是 7，但它是另一个整数对象；形参名字与调用方变量名字也不必相同。\n\n形成函数类型时忽略按值形参的顶层 cv。void read(int* const p) 和 void read(int* p) 声明同一个函数，不能各自提供定义；const 仍可限制函数体内给 p 重新赋值。void read(const int* p) 的 const 限定所指对象，构成不同重载。传 int* 时优先使用无需添加所指 const 的版本，传 const int* 只能选保留该限定的版本。",
+      "focus": [
+        "void increase(int value)"
+      ]
+    },
+    {
+      "title": "函数只修改形参",
+      "body": "++value 将形参改为 8，函数先输出 8。修改对象是 value，没有写入 main 的 number；这里初值和增量在 int 范围内。",
+      "focus": [
+        "++value"
+      ]
+    },
+    {
+      "title": "返回后读取原对象",
+      "body": "调用结束后，main 输出 number，仍为 7。把初值单独换成 10 后，两行分别为 11、10；这个差一的对照证明形参副本与原对象分开。",
+      "focus": [
+        "std::cout << number"
+      ]
+    }
+  ],
+  "trap": "调用 increase(number) 只用 number 初始化形参。形参的改动不会自动写回 number。",
+  "experiment": "只把 number 的初值 7 改为 10。预测函数打印 11，main 打印 10；不要改变参数类型，同时比较这两行。",
+  "quiz": {
+    "question": "原例从 number{7} 开始，连续调用两次 increase(number)，再输出 number。三个值是什么？",
+    "options": [
+      "8、9、9",
+      "8、8、7",
+      "7、7、7"
+    ],
+    "correct": 1,
+    "explanation": "每次调用都从未修改的 number 复制出新的 int 形参。各自增到 8，调用方的 number 一直是 7。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 按值参数：修改副本",
+      "url": "https://en.cppreference.com/w/cpp/language/function.html"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.fct]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "如果希望调用者拿到增加后的整数，可以怎样设计函数？",
+    "answer": "可以改成 int increased(int value) 并返回 value + 1。调用方显式写 number = increased(number)，才把结果写回原变量。"
+  },
+  "quizRevision": 3,
+  "level": "core",
+  "prerequisites": [
+    "types-09",
+    "expr-08"
+  ]
+}

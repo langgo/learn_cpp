@@ -1,0 +1,75 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "expr-10",
+  "title": "位掩码与合法移位",
+  "intro": "设置一个标志再清除它，原来的读标志还在吗？按 before、设置后、清除后逐行观察 flags，移位位置作为另一个单独实验。",
+  "steps": [
+    {
+      "title": "先建立类型明确的掩码",
+      "body": "1U 是 unsigned int，左移二位得到四；read_mask 为一。before 行显示 flags 为一。内建位运算是语言机制，移位合法性取决于提升后的左操作数类型及位数。",
+      "focus": [
+        "1U << 2"
+      ]
+    },
+    {
+      "title": "设置后立即观察",
+      "body": "位或设置写标志但保留读标志，下一行输出 5 true；五的二进制为 101。括号先计算 flags & write_mask，再与零比较，true 表示写标志已存在。\n\n相等运算符 == 比按位与 & 的优先级高。flags & mask == mask 会先比较两个 mask，再把布尔结果作为按位与的操作数。检查掩码里的每一位都置位，应写 (flags & mask) == mask；只检查有任何一位则与 0 比较。",
+      "focus": [
+        "flags |= write_mask"
+      ]
+    },
+    {
+      "title": "清除后再次观察",
+      "body": "取反掩码后位与清除写标志，随后输出一，读标志仍保留。操作数都是 unsigned int；对更小整数类型取反，还要先考虑整数提升。",
+      "focus": [
+        "flags &= ~write_mask"
+      ]
+    },
+    {
+      "title": "移位前检查另一项边界",
+      "body": "最后一行八来自合法的 1U << 3。numeric_limits 提供数值位查询，if 只在 position 小于上限时执行移位；等于位宽的移位无效，无符号模运算也不能补救。",
+      "focus": [
+        "position < std::numeric_limits<unsigned int>::digits"
+      ]
+    }
+  ],
+  "trap": "1U << width 在 width 等于左操作数宽度时无效；换成无符号类型也不能取消移位数范围要求。",
+  "experiment": "只把 position{3} 改成 position{4}，仅最后一行由 8 变成 16。还原后只改为 std::numeric_limits<unsigned int>::digits，最后一行不再执行，前三行不变。",
+  "quiz": {
+    "question": "对 unsigned int 做移位，移位数等于其位宽时怎样？",
+    "options": [
+      "自动得到零",
+      "仍是未定义行为",
+      "自动按位宽取模"
+    ],
+    "correct": 1,
+    "explanation": "无符号模规则不能修正非法移位数。若改成小于位宽的合法移位，才按对应无符号规则分析结果；若操作数是小整数，还要先检查提升后的类型。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/operator_arithmetic.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把移位数边界写成小于等于宽度",
+      "reason": "等于宽度已经越过合法范围，且无符号类型也无例外。",
+      "prevention": "在计算前检查 position < 合适的类型位宽，避免执行无效分支。"
+    }
+  ],
+  "followup": {
+    "question": "把 write_mask 换成 1U << 0 后，清除写标志还会保留读标志吗？",
+    "answer": "不会。两种标志此时使用同一个位，清除其中一个也会清除另一个。给独立标志分配不同位。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "expr-02",
+    "expr-06",
+    "expr-09",
+    "ch02-04"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "static-assert-generated-message",
+  "title": "static_assert：用常量表达式生成诊断文字",
+  "intro": "同一检查用于几种配置时，可以给不同失败原因。C++26 允许用满足要求的常量表达式提供诊断文字。",
+  "steps": [
+    {
+      "title": "选择一条诊断文字",
+      "body": "message 是 string_view。make_message 根据编译期已知的宽度选择诊断内容。示例的文字来自字符串字面量，在常量求值中可读。",
+      "focus": [
+        "constexpr std::string_view make_message"
+      ]
+    },
+    {
+      "title": "把对象传给 static_assert",
+      "body": "条件失败时读取消息的 size() 和 data()，按长度取字符。消息类型要提供可转换为 std::size_t 的长度和可转换为 const char* 的数据指针，字符也须能在常量求值中读到。",
+      "focus": [
+        "static_assert(width >= 8, make_message(width))"
+      ]
+    },
+    {
+      "title": "先有编译结果，再有运行输出",
+      "body": "原宽度 8 检查通过，运行输出 8。将宽度改小后，编译器诊断包含所选消息，程序不进入 main。\n\n当 static_assert 使用未求值字符串语法时，消息即使不输出也受词法限制。\\n 是简单转义，可以使用；用 \\x0A 或八进制数字转义表示换行会使程序不合式。Clang 20.1.8 在 C++26 模式拒绝这个变体。GCC 16.2 可能给警告后继续，不能据此判断标准接受该写法。",
+      "focus": [
+        "constexpr int width{8}",
+        "std::cout << width"
+      ]
+    }
+  ],
+  "trap": "把运行时产生的字符串交给失败的断言，不能满足消息的常量求值要求。C++26 新增的是诊断消息的表达能力。",
+  "experiment": "把 width 从 8 改为 4，观察失败诊断包含 buffer needs eight slots。再改为 0，诊断包含 width must be positive。恢复 8 后运行仍输出 8。",
+  "quiz": {
+    "question": "失败断言的消息对象须满足什么？",
+    "options": [
+      "能在常量求值中提供长度和字符",
+      "一定要是 std::string_view",
+      "一定要由 main 从标准输入取得"
+    ],
+    "correct": 0,
+    "explanation": "消息对象的接口和消息内容需要满足常量求值要求。string_view 只是本例的一种选型。"
+  },
+  "refs": [
+    {
+      "label": "WG21 P2741R3 · static_assert 消息",
+      "url": "https://wg21.link/P2741R3"
+    },
+    {
+      "label": "C++ 工作草案 · static_assert 声明",
+      "url": "https://eel.is/c++draft/dcl.pre"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.pre]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.pre"
+    },
+    {
+      "label": "C++ 工作草案 [lex.string.uneval]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/lex.string.uneval"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "ch11-06",
+    "ch05-06"
+  ]
+}

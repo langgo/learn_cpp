@@ -1,0 +1,31 @@
+{
+  "title": "fallthrough 的作用",
+  "intro": "fallthrough 直接进入下一个 case 的语句体。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t\tfallthrough",
+      "text": "下一个 case 的条件不会重新判断。fallthrough 必须是当前 case 语句列表中最后一个非空语句，不能放进嵌套块，也不能在它后面继续写语句。"
+    }
+  ],
+  "experiment": {
+    "before": "\t\tfallthrough\n",
+    "after": "\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "最后一个 case 可以使用 fallthrough 吗？",
+    "correct": 1,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "fallthrough 直接进入下一个 case 的语句体。下一个 case 的条件不会重新判断。"
+  },
+  "reference": "https://go.dev/ref/spec#Statements"
+}

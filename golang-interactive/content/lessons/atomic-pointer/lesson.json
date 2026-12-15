@@ -1,0 +1,37 @@
+{
+  "title": "原子指针的零值与存取",
+  "intro": "atomic.Pointer[T] 的零值可直接使用，初始 Load 返回 nil。",
+  "prerequisites": [
+    "pointers",
+    "atomic-value-type"
+  ],
+  "steps": [
+    {
+      "title": "读取零值",
+      "anchor": "\tfmt.Println(slot.Load() == nil)\n",
+      "text": "尚未存入指针时，Load 返回 nil。atomic.Pointer[T] 不需要额外初始化。"
+    },
+    {
+      "title": "保存并读取同类型指针",
+      "anchor": "\tslot.Store(value)\n",
+      "text": "Store 原子地保存一个 *T，Load 原子地读出当前的 *T。Store(nil) 也合法，之后 Load 再次返回 nil。"
+    }
+  ],
+  "experiment": {
+    "before": "\tslot.Store(value)\n",
+    "after": "\tslot.Store(nil)\n",
+    "prompt": "改为保存 nil，观察后续 Load 的结果。",
+    "output": "true\nempty\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "atomic.Pointer[int] 的零值第一次 Load 返回什么？",
+    "correct": 1,
+    "options": [
+      "指向 0 的非 nil 指针",
+      "nil"
+    ],
+    "explanation": "atomic.Pointer[T] 的零值可直接使用，初始 Load 返回 nil。Store 也允许保存 nil。"
+  },
+  "reference": "https://pkg.go.dev/sync/atomic#Pointer"
+}

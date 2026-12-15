@@ -1,0 +1,84 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch22-07",
+  "title": "indirect：动态对象的值语义",
+  "intro": "动态对象被包装成值，复制后修改副本会改到原件吗？",
+  "steps": [
+    {
+      "title": "先确认实际执行的分支与结果",
+      "body": "支持接口时运行，first 初值 7，复制后只把 second 改为 9，所以输出 7 9。先用这一处修改检验两个对象是否独立，再阅读动态存储由谁释放。若只见 unavailable，复制分支尚未执行。",
+      "focus": [
+        "*second = 9"
+      ]
+    },
+    {
+      "focus": [
+        "indirect<int>"
+      ],
+      "title": "创建一个动态存储的值",
+      "body": "in_place 参数构造所管理的 int 为 7。indirect 负责资源，调用方不用裸 delete。\n\n通过 const indirect<T> 解引用或成员访问时，只能以 const T 访问所持对象。const shared_ptr<T> 则只限制指针包装器自身，对象仍按 T 的限定访问。用 auto&& 保存解引用结果时，左值绑定会折叠成引用并保留目标的 const。"
+    },
+    {
+      "focus": [
+        "auto second"
+      ],
+      "title": "拷贝形成独立对象",
+      "body": "拷贝包装会拷贝所含 int。两个包装有不同的值对象，不增加某个共享强引用计数。"
+    },
+    {
+      "focus": [
+        "*second = 9"
+      ],
+      "title": "修改副本验证值语义",
+      "body": "second 变为 9，first 仍为 7。存储方式是间接的，但使用语义仍像普通独立值。\n\n对间接值做普通移动构造，如 auto target = std::move(first);，会把原来的动态对象交给 target，移动前保存的值对象地址等于 &*target。原包装进入 valueless_after_move() 为 true 的状态，此时不可解引用。可把另一个仍持值的包装复制赋给原包装，例如 first = target;，原包装重新持有独立拷贝。带指定分配器的移动构造是另一种重载。\n\n普通 indirect 移动构造为 noexcept。另给分配器的移动构造，其 noexcept 条件是 allocator_traits<Allocator>::is_always_equal::value。两个实际分配器相等时可以交接资源，却不会改变重载的静态异常规格。例如从同一 PMR 资源传入两个 polymorphic_allocator 对象，值相等，带分配器的移动构造仍不保证不抛。"
+    }
+  ],
+  "trap": "移动后的 valueless_after_move 状态与 optional 的普通无值状态不同。使用前要遵守相应访问前置条件。",
+  "experiment": "支持接口时，只把 *second = 9 改为 *second = 11，预测输出 7 11。然后用两个拷贝得到的 shared_ptr 对照共享同一整数的修改；先分清值拷贝与指针所有权拷贝。",
+  "quiz": {
+    "question": "indirect 的普通拷贝会共享同一个 int 吗？",
+    "options": [
+      "会",
+      "不会"
+    ],
+    "correct": 1,
+    "explanation": "它复制值对象，表达动态存储的值语义。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · indirect：动态对象的值语义",
+      "url": "https://en.cppreference.com/w/cpp/memory/indirect.html"
+    },
+    {
+      "label": "C++ 标准草案 [indirect.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/indirect.ctor"
+    },
+    {
+      "label": "C++ 标准草案 [indirect.assign]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/indirect.assign"
+    },
+    {
+      "label": "C++ 标准草案 [indirect.obs]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/indirect.obs"
+    },
+    {
+      "label": "C++ 工作草案 [indirect.observers]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/indirect.observers"
+    },
+    {
+      "label": "C++ 工作草案 [allocator.traits.types]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/allocator.traits.types"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "缺少本节接口时运行特性检测提示。标准分支的实际输出须在提供该接口的工具链上验证。",
+  "level": "frontier",
+  "prerequisites": [
+    "ch09-01",
+    "ch08-04"
+  ],
+  "fallbackOutputs": [
+    "indirect unavailable: standard branch not executed"
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "complex-tuple-access",
+  "title": "complex 的元组接口：实部引用与保存的副本",
+  "intro": "C++26 让复数也能使用标准元组访问接口。把实部保存为普通值或引用，后来修改复数时各读到什么？本节只检查两个分量，不做新的数学推导。",
+  "steps": [
+    {
+      "title": "先检查标准库是否提供接口",
+      "body": "tuple_like 功能宏达到 202311L 时，本例才使用 C++26 的复数元组接口。std::complex<double> 保存实部 2 和虚部 3；tuple_size 为 2。未提供接口时仅输出检测文本，不执行 get，也不使用自制函数代替。",
+      "focus": [
+        "#if __cpp_lib_tuple_like >= 202311L",
+        "std::complex<double> value{2.0, 3.0};",
+        "static_assert"
+      ]
+    },
+    {
+      "title": "get 返回分量的引用",
+      "body": "对非 const 的 complex 左值，get<0> 返回实部的 double&，get<1> 返回虚部的 double&；const 左值返回 const double&。auto real_copy 复制出独立的 2，auto& real_ref 则引用原实部。两个变量不是两份复数。",
+      "focus": [
+        "auto real_copy",
+        "auto &real_ref"
+      ]
+    },
+    {
+      "title": "沿修改时点读副本和原分量",
+      "body": "value.real(8.0) 先把原实部改为 8，real_copy 仍为 2。副本再加一变为 3；real_ref 加二把原实部改为 10。虚部一直为 3，所以前三项是 3 10 3。最后单独读取 real_ref 得到 10，完整输出 3 10 3 10；这样去掉引用后的独立结果也能被观察到。C++23 未提供这套标准元组接口，普通 real()/imag() 读取仍可用。",
+      "focus": [
+        "value.real(8.0);",
+        "real_copy += 1.0;",
+        "real_ref += 2.0;",
+        "std::cout << real_copy"
+      ]
+    }
+  ],
+  "trap": "引用借用复数分量，不拥有它；复数寿命结束后不能继续使用。下标只能为 0 或 1。接口与宏的支持依赖标准库版本，编译器支持 C++26 语法不代表库已实现。",
+  "experiment": "只把 auto &real_ref 改成 auto real_ref。先预测哪个加法还会修改 value，再运行。两份局部变量都是值副本，输出变为 3 8 3 4。",
+  "experimentGuide": {
+    "focus": "auto &real_ref = std::get<0>(value);",
+    "prediction": "去掉引用后，real_ref 的加法还会写回实部吗？",
+    "observation": "输出 3 8 3 4；value.real(8.0) 仍修改原实部，两份副本随后各自计算。 real_ref 从初次复制的 2 加二为 4，原实部仍为 8。"
+  },
+  "quiz": {
+    "question": "保持 auto& 实部引用，把 value.real(8.0) 改成 value.imag(8.0)，原例最后输出什么？",
+    "options": [
+      "3 4 8 4",
+      "3 10 8 10",
+      "3 8 3 4"
+    ],
+    "correct": 0,
+    "explanation": "副本从 2 加一为 3，原实部从 2 加二为 4，虚部改为 8。 最后一项再次读取 real_ref，也为 4。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · complex 声明与元组访问",
+      "url": "https://eel.is/c++draft/complex.syn"
+    },
+    {
+      "label": "P2819R2：complex 的 tuple-like 访问",
+      "url": "https://wg21.link/P2819R2"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "功能宏不满足时只检测接口，实部、虚部访问分支未执行。",
+  "fallbackOutputs": [
+    "complex tuple unavailable\n"
+  ],
+  "level": "reference",
+  "prerequisites": [
+    "numeric-04",
+    "deduce-02",
+    "deduce-13"
+  ],
+  "quizRevision": 2
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "clang-exception-modes",
+  "title": "Clang 禁用异常后，未调用的内联 throw 为何报错？",
+  "intro": "兼顾旧的抛异常接口与新的无异常入口，用真实目标文件验证选项边界。",
+  "steps": [
+    {
+      "title": "让无异常入口先检查再写入",
+      "body": "try_port 在非法输入时返回 false，port 仍为 80。网页先观察这个入口本身。",
+      "focus": [
+        "bool try_port",
+        "port = raw;"
+      ]
+    },
+    {
+      "title": "按翻译单元判断编译选项",
+      "body": "普通 inline 函数定义也会进入包含方的翻译单元。即使它未被调用，Clang 用 -fno-exceptions 编译时仍拒绝其 throw 表达式。将抛异常函数的定义移到开启异常的 port.cpp，公共头只保留声明。",
+      "focus": [
+        "try_port(0, port)"
+      ]
+    },
+    {
+      "title": "分别编译，再链接同一实现",
+      "body": "配套工程的两个客户端采用各自选项。无异常客户端只调用 try_port；旧客户端调用 read_port 并捕获范围异常。两条路径分别输出 default 80 和 bad port。",
+      "focus": [
+        "const bool updated",
+        "std::cout <<"
+      ]
+    }
+  ],
+  "trap": "选项作用于当前翻译单元。禁止异常的客户只走不抛的入口，不能让异常穿过这个调用路径。",
+  "experiment": "按配套项目比较内联 throw 的编译诊断与分源修复。网页只把输入 0 改为 443。",
+  "experimentGuide": {
+    "focus": "try_port(0, port)",
+    "prediction": "有效输入会改写默认端口吗？",
+    "observation": "网页输出 value 443。"
+  },
+  "quiz": {
+    "question": "为什么新客户没有调用 read_port，仍在它的定义处报错？",
+    "options": [
+      "头文件中的普通定义也由这个翻译单元检查",
+      "链接器总是执行头文件",
+      "函数体只在运行时解析"
+    ],
+    "correct": 0,
+    "explanation": "禁止异常的选项会检查当前编译单元内的 throw 表达式。"
+  },
+  "refs": [
+    {
+      "label": "Clang · Command Line Reference",
+      "url": "https://clang.llvm.org/docs/ClangCommandLineReference.html"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "tool-02"
+  ],
+  "relatedExample": "examples/clang-exception-modes/README.md",
+  "outputNote": "网页运行一个无异常示例，异常选项与链接另由配套工程验证。"
+}

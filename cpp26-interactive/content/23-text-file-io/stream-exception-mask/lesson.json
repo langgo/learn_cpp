@@ -1,0 +1,57 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "stream-exception-mask",
+  "title": "流异常掩码：读取失败何时会抛异常？",
+  "intro": "前面的读取失败通过 fail() 检查。如果希望在失败处转入 catch，需要设置什么？先给 failbit 和 badbit 开启异常，再观察状态是否仍保留。",
+  "steps": [
+    {
+      "title": "设置哪些状态需要异常报告",
+      "body": "默认流状态主要由调用者检查。exceptions 指定 failbit 或 badbit 出现时抛出 ios_base::failure；本例设置时流仍正常，先输出 mask set。",
+      "focus": [
+        "input.exceptions(std::ios::failbit | std::ios::badbit);"
+      ]
+    },
+    {
+      "title": "读取触发失败并转入处理器",
+      "body": "oops 不能作为整数提取，操作设置 failbit 并抛出异常。value 输出语句被跳过，失败后没有把目标变量当成有效输入。",
+      "focus": [
+        "input >> value;"
+      ]
+    },
+    {
+      "title": "异常不会自动恢复状态",
+      "body": "catch 内 fail() 仍为 true。若要重试，需要按协议处理状态和剩余字符；设置掩码时若流已经带有匹配状态，设置操作本身也会抛出。\n\nexceptions(new_mask) 先保存新掩码，然后用已有状态检查是否抛异常。所以先读取 bad 失败、再设置 failbit 掩码时，设置语句立即抛出，新的掩码仍然生效。恢复可先 clear() 清状态，再 ignore 到换行，随后尝试读取下一行。",
+      "focus": [
+        "input.fail()"
+      ]
+    }
+  ],
+  "trap": "不能因为启用 exceptions 就忽略流状态、文件关闭和业务校验。读取到 EOF 也可能与 failbit 同时出现，异常掩码应根据接口策略选择。",
+  "experiment": "只把 input >> value; 移到 try 之前，其他语句保持不变。默认掩码下这次读取只设置失败状态；进入 try 后，exceptions 立即因已有 failbit 抛出，mask set 那行不再出现。另把原例输入改成 7，则得到 mask set 和 value 7。",
+  "quiz": {
+    "question": "catch 执行后 input.fail() 为什么仍为 true？",
+    "options": [
+      "异常报告不等于自动 clear，状态仍保留",
+      "catch 会再次读取 oops",
+      "所有 catch 都必然设置 failbit"
+    ],
+    "correct": 0,
+    "explanation": "异常只改变控制流，不会替输入恢复策略清除状态或丢弃坏字符。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/io/basic_ios/exceptions.html"
+    },
+    {
+      "label": "C++ 工作草案 [basic.ios.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.ios.members"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "io-05",
+    "ch15-05"
+  ]
+}

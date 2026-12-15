@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "class-02",
+  "title": "默认与委托构造：让初始化规则集中一处",
+  "intro": "默认的 Counter 要取得 3，又不想重复初始化规则，该怎样调用已有带参构造？从 target 与 default body 的先后顺序读一次委托。",
+  "steps": [
+    {
+      "focus": [
+        "Counter() : Counter(3)"
+      ],
+      "title": "默认入口先委托目标",
+      "body": "Counter first 不传实参，进入委托构造。Counter(3) 先初始化 value_ 并输出 target，再返回到默认入口输出 default body；这一顺序发生在同一个对象上。\n\n能在不传实参时调用的构造函数就是默认构造函数。例如 Counter(int value = 3) 虽然有一个形参，也允许 Counter first;。若同时让 Counter() 和该版本可用，无实参调用会出现歧义。"
+    },
+    {
+      "focus": [
+        "explicit Counter(int value)"
+      ],
+      "title": "直接构造只走目标",
+      "body": "Counter second{7} 明确调用带参构造，所以只再输出一次 target。它不经过默认入口。委托初始化列表只能包含同类目标调用，不能同时另写成员初始化。"
+    },
+    {
+      "focus": [
+        "first.value()"
+      ],
+      "title": "只改委托初值验证共享规则",
+      "body": "末行原为 3 7。把委托的 3 改成 5 后只改变 first，second 仍为 7，前三行顺序不变。默认构造与带参构造因此复用初始化，而不是分别维护两份成员规则。"
+    }
+  ],
+  "trap": "添加一个带参构造后，原来的 T value; 可能失去可调用的默认构造；委托构造也不能再初始化其他成员。",
+  "experiment": "只把 Counter() : Counter(3) 中的 3 改为 5。前三行仍是 target、default body、target，末行从 3 7 变为 5 7。",
+  "quiz": {
+    "question": "执行 Counter first; 时，哪条语句给 first 的 value_ 提供初值？",
+    "options": [
+      "被委托调用的 Counter(int value) 的成员初始化列表",
+      "默认构造函数体里输出 default body 的语句",
+      "main 中之后的 Counter second{7}"
+    ],
+    "correct": 0,
+    "explanation": "Counter() 先调用 Counter(3)。目标构造函数的 value_(value) 初始化成员，随后才运行默认构造函数体。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/constructor.html"
+    },
+    {
+      "label": "C++ 标准草案 [class.base.init]",
+      "url": "https://eel.is/c++draft/class.base.init"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "在构造函数体内调用同类构造，误认为初始化了当前对象",
+      "reason": "这只构造一个独立临时对象，当前对象的成员早已进入初始化阶段。",
+      "prevention": "在初始化列表中委托；有默认使用需求时保留明确的无参入口。"
+    }
+  ],
+  "followup": {
+    "question": "如果删除无参 Counter()，还能写 Counter first; 吗？",
+    "answer": "不能。本例已声明带参构造，编译器不会自动再提供隐式默认构造；要保留无参用法就需明确提供入口。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch07-02",
+    "ch07-03"
+  ],
+  "quizRevision": 2
+}

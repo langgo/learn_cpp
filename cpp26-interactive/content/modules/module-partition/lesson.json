@@ -1,0 +1,20 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "module-partition",
+  "title": "模块分区：partition_math:add 是独立公共模块吗？",
+  "intro": "接口分区导出 add 声明，主接口再 export import :add。外部使用者只导入 partition_math。",
+  "steps": [
+    {"title": "接口分区属于同一命名模块", "body": "partition_add.cppm 声明 export module partition_math:add。冒号后的 add 是分区名，不是目录或父子模块。", "focus": ["import partition_math"]},
+    {"title": "主接口决定哪些分区公开", "body": "partition_math.cppm 通过 export import :add 把分区声明纳入公共接口。外部入口不能把分区当普通模块直接 import partition_math:add。", "focus": ["CPP26_USE_PARTITION_MODULE"]},
+    {"title": "构建图先分区、再主接口、再使用者", "body": "主接口编译依赖分区 BMI；实现与 main 又依赖主接口 BMI，最终链接全部目标文件。网页路径只输出同样的 42。", "focus": ["add(20, 22)"]}
+  ],
+  "trap": "模块名中的点没有目录层级语义，分区名也不是外部可独立导入的公共模块。导入图必须能按依赖排序。",
+  "experiment": "真模块完整构建输出 42。删除主接口中的 export import :add 后重建，main 不再看见 add；先于接口分区构建主接口也会缺少分区元数据。",
+  "quiz": {"question": "外部使用者应导入哪个名字？", "options": ["partition_math", "partition_math:add", ":add"], "correct": 0, "explanation": "分区通过主接口组织，对外仍导入命名模块的主接口。"},
+  "refs": [{"label": "cppreference · module partitions", "url": "https://en.cppreference.com/w/cpp/language/modules.html"}],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": ["module-implementation-unit"],
+  "relatedExample": "examples/modules/README.md"
+}
+

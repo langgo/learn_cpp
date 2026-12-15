@@ -1,0 +1,59 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch14-06",
+  "title": "accumulate：初值只差 0 与 0.0，为什么总和不同？",
+  "intro": "前面处理的是范围的形状，最后两节把元素归成一个值。对 1.5、2.5 求和，为什么用 0.0 得到 4，用 0 却得到 3？先沿每轮保存的累加器类型推导，不只看最终变量。",
+  "steps": [
+    {
+      "focus": [
+        "vector<double>"
+      ],
+      "title": "先确认输入包含不能丢掉的小数",
+      "body": "输入为 1.5 和 2.5。如果累加器使用整数，计算过程中可能丢掉小数。"
+    },
+    {
+      "focus": [
+        "0.0"
+      ],
+      "title": "初值确定 double 累加器",
+      "body": "0.0 是 double，accumulate 使用相应类型保存累计结果。这里每一步保持浮点计算。"
+    },
+    {
+      "focus": [
+        "std::cout"
+      ],
+      "title": "输出最终总和",
+      "body": "结果为 4。把初值改为整数 0 后，逐步转换可能产生不同结果，不只是最后一次转换。"
+    }
+  ],
+  "trap": "浮点累加受顺序和舍入影响。并行 reduce 的结果不能直接假定与顺序 accumulate 完全相同。",
+  "experiment": "只把 accumulate 的初值 0.0 改成 0，输出从 4 变成 3。每轮结果都要存回 int：1.5 先截成 1，下一轮 3.5 再截成 3。",
+  "quiz": {
+    "question": "只把本例 accumulate 的初值从 0.0 改成 0，仍累加 double 元素 1.5 和 2.5。total 的类型和值怎样？",
+    "options": [
+      "double，4.0，因为元素决定累加器类型",
+      "int，4，因为最后才转换",
+      "int，3，因为每轮都保存回整数累加器"
+    ],
+    "correct": 2,
+    "explanation": "初值 0 决定累加器为 int。先得到 1.5 并保存为 1，再计算 1+2.5=3.5 并保存为 3；最后变量类型和值均为 int 与 3。所有当前转换均在范围内。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · accumulate：显式选择累加器类型",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/accumulate.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "将接收变量写成 double total，能补回已截去的小数吗？",
+    "answer": "不能。算法内部的累加器类型仍由初值决定，最后转换到 double 不恢复中间丢失信息。并行或重组 reduce 还涉及顺序和浮点舍入的独立边界。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "ch13-05"
+  ]
+}

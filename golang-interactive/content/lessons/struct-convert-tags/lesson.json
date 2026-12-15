@@ -1,0 +1,31 @@
+{
+  "title": "结构体转换忽略标签",
+  "intro": "显式转换比较结构体底层类型时可忽略标签。",
+  "prerequisites": [
+    "arrays"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ta := A{2}",
+      "text": "其他结构规则仍需满足。"
+    }
+  ],
+  "experiment": {
+    "before": "\ta := A{2}\n",
+    "after": "\ta := A{3}\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "3\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "不同标签会阻止此处的显式转换吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "显式转换比较结构体底层类型时可忽略标签。其他结构规则仍需满足。"
+  },
+  "reference": "https://go.dev/ref/spec#Struct_types"
+}

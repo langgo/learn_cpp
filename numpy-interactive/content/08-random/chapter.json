@@ -1,0 +1,1290 @@
+{
+  "title": "随机数组与常用采样",
+  "summary": "使用生成器创建随机数组，理解种子、状态、形状、候选轴、概率参数和不同采样方法的返回行为。",
+  "lessons": [
+    {
+      "id": "random-generator",
+      "title": "用生成器模拟掷骰子",
+      "question": "要生成两轮掷骰子的记录，每轮掷三次，怎样设定点数范围和输出形状？",
+      "steps": [
+        {
+          "title": "创建生成器",
+          "explanation": "default_rng 返回一个随机数生成器。后续用 rng 的方法生成样本。这里传入整数 42 作为种子，方便重现本例。 需要测试报文的原始载荷时，可以用 rng.bytes(6)。返回 Python bytes 对象，长度参数以字节计；不是 ndarray。可用 len 验证字节数，并用 hex() 编码成文本。",
+          "focus": "rng = np.random.default_rng(42)"
+        },
+        {
+          "title": "把上界设为 7",
+          "explanation": "integers 默认包含下界、排除上界，所以 1 到 6 对应区间 [1, 7)。size=(2, 3) 指定返回 2 行 3 列，每行表示一轮。 传 endpoint=True 后可以取到上界，例如 integers(-2, 2, endpoint=True) 的合法范围为 -2 到 2。有限批次中某个合法值仍可能一次也没抽到。",
+          "focus": "rolls = rng.integers(1, 7, size=(2, 3))"
+        },
+        {
+          "title": "检查每个点数",
+          "explanation": "两个比较分别生成布尔数组。& 把同一位置的条件合在一起，np.all 检查是否每个位置都满足。",
+          "focus": "np.all((rolls >= 1) & (rolls < 7))"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测把上界改为 1 后，[1, 1) 中有哪些合法整数。再运行并查看异常。",
+        "from": "rolls = rng.integers(1, 7, size=(2, 3))",
+        "to": "rolls = rng.integers(1, 1, size=(2, 3))",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "生成 5 个随机编号，每个编号允许取 10 到 19，应该传哪些参数？",
+        "choices": [
+          "rng.integers(10, 19, size=5)",
+          "rng.integers(10, 20, size=5)",
+          "rng.integers(11, 20, size=5)"
+        ],
+        "answer": 1,
+        "explanation": "下界 10 可以取到。上界 20 被排除，所以最大合法值是 19。"
+      },
+      "references": [
+        {
+          "label": "NumPy 随机数生成器",
+          "url": "https://numpy.org/doc/2.4/reference/random/generator.html"
+        },
+        {
+          "label": "Generator.integers",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.integers.html"
+        }
+      ],
+      "prerequisites": [
+        "shape"
+      ]
+    },
+    {
+      "id": "random-state",
+      "title": "重现连续两次抽样",
+      "question": "一个测试连续抽两批随机数。怎样在另一次运行中重现这两批？",
+      "steps": [
+        {
+          "title": "记录生成器的初始状态",
+          "explanation": "种子用于初始化生成器。bit_generator.state 提供底层随机数生成器的当前状态。这里保留一份初始状态，用于和抽样后的状态比较。",
+          "focus": "initial_state = rng.bit_generator.state"
+        },
+        {
+          "title": "用同一个生成器抽两批",
+          "explanation": "每次抽样都会消费随机流。第二次调用从第一次抽样后的状态继续。示例用较大的整数范围，每批取 3 个样本。",
+          "focus": "second = rng.integers(2**40, size=3)"
+        },
+        {
+          "title": "按原顺序重放",
+          "explanation": "在同一运行环境里，用相同的种子创建新生成器，再按相同顺序调用相同方法和参数，两批整数都能重现。跨 NumPy 版本重现时，还需要留意生成器及其随机流的兼容性条件。 传入现有 Generator 时，default_rng(rng) 返回原对象。从返回值抽样会推进 rng 的同一份状态。直接传整数种子则创建新生成器。",
+          "focus": "replay = np.random.default_rng(42)"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测让 replay 直接引用抽过两批的 rng 后，重放会从哪个状态开始。再运行，核对初始状态与两批整数。",
+        "from": "replay = np.random.default_rng(42)",
+        "to": "replay = rng"
+      },
+      "quiz": {
+        "question": "想记录一场连续模拟的两个回合，应该怎样使用固定种子和生成器？",
+        "choices": [
+          "每个回合都用相同种子创建新生成器",
+          "在第二回合直接把第一回合的样本当作种子",
+          "开局用固定种子创建一次生成器，两个回合都用它继续抽样"
+        ],
+        "answer": 2,
+        "explanation": "同一生成器保留随机流的位置。每回合重建相同初始状态会从随机流开头抽起。"
+      },
+      "references": [
+        {
+          "label": "NumPy 随机流兼容性",
+          "url": "https://numpy.org/doc/2.4/reference/random/compatibility.html"
+        },
+        {
+          "label": "BitGenerator.state",
+          "url": "https://numpy.org/doc/2.4/reference/random/bit_generators/generated/numpy.random.BitGenerator.state.html"
+        }
+      ],
+      "prerequisites": [
+        "random-generator"
+      ]
+    },
+    {
+      "id": "seedsequence-spawn",
+      "title": "从一棵种子树创建多条随机流",
+      "question": "用同一个根种子启动多个生成器，怎样给每条随机流独立的派生位置？",
+      "steps": [
+        {
+          "title": "让根种子派生子种子",
+          "explanation": "SeedSequence.spawn 返回指定数量的 SeedSequence。每个子节点的 spawn_key 是它在种子树中的位置。第一次派生两个，键是 (0,) 和 (1,)；同一根随后继续派生，键从 (2,) 开始。",
+          "focus": "first, second = root.spawn(2)"
+        },
+        {
+          "title": "用子种子启动生成器",
+          "explanation": "把各自的子 SeedSequence 传给 default_rng，得到由派生位置区分的随机流。重建相同根种子并使用相同路径，在当前环境可复现该生成器的同一调用。",
+          "focus": "sample = np.random.default_rng(second).integers(1000, size=4)"
+        }
+      ],
+      "experiment": {
+        "from": "later, = root.spawn(1)",
+        "to": "later, = second.spawn(1)",
+        "prompt": "改从第二个子节点派生一条，预测路径如何追加。"
+      },
+      "quiz": {
+        "question": "根的第二个子种子第一次派生一个子节点，哪个是其 spawn_key？",
+        "choices": [
+          "(1, 0)",
+          "(2,)",
+          "(0, 1)"
+        ],
+        "answer": 0,
+        "explanation": "父节点的位置是 (1,)，其首个子节点追加索引 0。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/bit_generators/generated/numpy.random.SeedSequence.html"
+        }
+      ],
+      "prerequisites": [
+        "random-state"
+      ]
+    },
+    {
+      "id": "random-checkpoint",
+      "title": "用状态检查点重放后续抽样",
+      "question": "已经生成了几批数，怎样回到刚才的位置？",
+      "steps": [
+        {
+          "title": "保存已经推进的状态",
+          "explanation": "读取 bit_generator.state 得到位生成器的当前状态。deepcopy 保存一个独立检查点，里面包含继续生成随机流所需的信息。",
+          "focus": "checkpoint = deepcopy(rng.bit_generator.state)"
+        },
+        {
+          "title": "写回状态再重复同一次调用",
+          "explanation": "写回同类型位生成器的 state，生成从保存位置继续。这里仍用同一个生成器。按相同方法和参数调用可重放保存点之后的样本。重新用种子初始化会回到随机流起点。",
+          "focus": "rng.bit_generator.state = checkpoint"
+        }
+      ],
+      "experiment": {
+        "from": "repeated = rng.random(4)",
+        "to": "repeated = rng.random(3)",
+        "prompt": "把重放的样本数改为 3，比较形状以及 array_equal 的结果。"
+      },
+      "quiz": {
+        "question": "只保存原始种子，能直接跳到这个检查点吗？",
+        "choices": [
+          "需要按原路径消费前缀，或者直接恢复位生成器状态",
+          "重新用原始种子创建生成器就从检查点开始"
+        ],
+        "answer": 0,
+        "explanation": "种子初始化随机流，保存的状态记录当前进度。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/bit_generators/generated/numpy.random.BitGenerator.state.html"
+        }
+      ],
+      "prerequisites": [
+        "random-state"
+      ]
+    },
+    {
+      "id": "random-distributions",
+      "title": "生成均匀样本和正态样本",
+      "question": "模拟需要一批 [0, 1) 内的均匀随机数，以及一批均值设在 10 的正态随机数。分别用哪个方法？",
+      "steps": [
+        {
+          "title": "规定均匀样本的形状",
+          "explanation": "random 从 [0, 1) 上的均匀分布取样。size 指定返回形状，用区间比较可以检查每个样本的取值范围。",
+          "focus": "uniform = rng.random(size=(2, 3))"
+        },
+        {
+          "title": "为正态分布指定均值和标准差",
+          "explanation": "normal 的 loc 是分布的均值，scale 是标准差。标准差必须大于或等于 0。正态样本可以落在均值两侧，有限批次的样本均值通常会偏离 loc。",
+          "focus": "normal = rng.normal(loc=10.0, scale=2.0, size=(2, 3))"
+        },
+        {
+          "title": "核对两批样本的形状",
+          "explanation": "这两个调用都使用 size=(2, 3)。它们的输出形状相同，分布参数决定各自如何取值。",
+          "focus": "print(\"正态样本形状\", normal.shape)"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测把 scale 改成 -2.0 后正态采样能否继续。再运行，看看程序停在哪个调用。",
+        "from": "normal = rng.normal(loc=10.0, scale=2.0, size=(2, 3))",
+        "to": "normal = rng.normal(loc=10.0, scale=-2.0, size=(2, 3))",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "rng.normal(loc=5, scale=3, size=4) 描述的是哪一批样本？",
+        "choices": [
+          "4 个取值在 [2, 8] 内的均匀样本",
+          "来自均值为 5、标准差为 3 的正态分布的 4 个样本",
+          "一组算术平均值必为 5 的 4 个样本"
+        ],
+        "answer": 1,
+        "explanation": "loc 和 scale 指定取样所用的正态分布，size 指定抽取 4 个值。"
+      },
+      "references": [
+        {
+          "label": "Generator.random",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.random.html"
+        },
+        {
+          "label": "Generator.normal",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.normal.html"
+        }
+      ],
+      "prerequisites": [
+        "random-generator",
+        "mean-std-ddof"
+      ]
+    },
+    {
+      "id": "random-out-dtype",
+      "title": "生成随机数组时让 dtype 匹配输出缓冲",
+      "question": "已有 float32 数组，random 能直接写入吗？",
+      "steps": [
+        {
+          "title": "让生成方法按缓冲的类型写入",
+          "explanation": "Generator.random 默认生成 float64。给出 out 时，缓冲的形状须匹配所需输出，dtype 也须匹配所选生成类型。这里显式传 float32。省略 dtype 后会抛 TypeError。",
+          "focus": "rng.random(size=buffer.shape, dtype=np.float32, out=buffer)"
+        },
+        {
+          "title": "确认返回结果就是缓冲",
+          "explanation": "out 给出实际写入位置，result 是同一个对象。检查形状、dtype 和取值范围即可，无需固定随机数组的具体值。",
+          "focus": "print(result is buffer, buffer.shape, buffer.dtype)"
+        }
+      ],
+      "experiment": {
+        "from": "dtype=np.float32, out=buffer",
+        "to": "out=buffer",
+        "prompt": "省略 dtype，让默认类型与缓冲不一致，观察提示。",
+        "error": "TypeError"
+      },
+      "quiz": {
+        "question": "提供 float32 的 out 时，Generator.random 默认会自动采用 float32 吗？",
+        "choices": [
+          "需要显式指定 float32",
+          "默认按缓冲自动决定"
+        ],
+        "answer": 0,
+        "explanation": "random 的默认 dtype 仍是 float64。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.random.html"
+        }
+      ],
+      "prerequisites": [
+        "random-distributions",
+        "array-dtype"
+      ]
+    },
+    {
+      "id": "normal-dtype",
+      "title": "生成 float32 的标准正态样本",
+      "question": "需要减少随机样本占用时，两个正态采样接口都能指定 dtype 吗？",
+      "steps": [
+        {
+          "title": "为标准正态指定输出精度",
+          "explanation": "standard_normal 生成均值 0、标准差 1 的样本。它的 dtype 可选 float32 或 float64，默认 float64。 standard_normal 可以接收预分配的 out。size=None 时使用 out.shape。显式 size 应与 out.shape 完全相同，即使元素总数相同，(3, 2) 配 (2, 3) 也会抛 ValueError。out 的 dtype 要匹配指定 dtype。",
+          "focus": "standard = rng.standard_normal(4, dtype=np.float32)"
+        },
+        {
+          "title": "用 normal 设置均值和标准差",
+          "explanation": "normal 的数组样本为 float64，它没有 dtype 参数。需要 float32 时，可以转换采样结果；也可以从 float32 的标准正态样本开始，再乘目标标准差并加上目标均值。",
+          "focus": "shifted = rng.normal(loc=10, scale=2, size=4)"
+        }
+      ],
+      "experiment": {
+        "from": "shifted = rng.normal(loc=10, scale=2, size=4)",
+        "to": "shifted = rng.normal(loc=10, scale=2, size=4, dtype=np.float32)",
+        "prompt": "给 normal 增加 dtype，观察参数错误。",
+        "error": "TypeError"
+      },
+      "quiz": {
+        "question": "需要标准正态且直接生成 float32 数组，应选哪种调用？",
+        "choices": [
+          "rng.standard_normal(4, dtype=np.float32)",
+          "rng.normal(size=4, dtype=np.float32)"
+        ],
+        "answer": 0,
+        "explanation": "dtype 由 standard_normal 支持。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.standard_normal.html"
+        }
+      ],
+      "prerequisites": [
+        "random-distributions",
+        "array-dtype"
+      ]
+    },
+    {
+      "id": "random-choice",
+      "title": "按行或按列无放回抽样",
+      "question": "有一张测量表，每行是一条记录。怎样随机抽出两条完整记录？",
+      "steps": [
+        {
+          "title": "用轴指定抽样对象",
+          "explanation": "记录表有 2 行 3 列。choice 的 axis=0 表示候选对象是行，axis=1 表示候选对象是列。选中某个位置时，会保留该行或该列的全部值。",
+          "focus": "sample_axis = 0"
+        },
+        {
+          "title": "限制候选位置最多被抽中一次",
+          "explanation": "replace=False 表示无放回抽样，size=2 表示抽取两个位置。无放回时，抽取数量最多等于所选轴的长度。replace=True 允许同一位置被抽中多次。 省略 p 时各候选位置等概率。输入为 [10, 10, 20] 时，均匀抽一次得到 10 的概率为 2/3。无放回抽出全部 3 个位置时仍会得到两个 10。 无放回会改变后续的候选集合，不能直接按固定候选的有放回独立抽样模型处理。",
+          "focus": "rng.choice(records, size=2, replace=False, axis=sample_axis)"
+        },
+        {
+          "title": "核对形状和内容",
+          "explanation": "只替换所选轴的长度，另一个轴的长度保持原样。本例的各行、各列内容都不同，所以也能用 unique 核对选出的内容。候选位置不同的两行仍可能有相同的值。 size 为元组时，元组中的轴整体替代候选轴。例如从 (3, 5) 的数组沿 axis=1 无放回抽样，size=(2, 2) 产生 (3, 2, 2)。四个抽中的列位置在本次调用内互异，各行沿用同一组列下标。",
+          "focus": "np.unique(samples, axis=sample_axis).shape[sample_axis]"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测把 axis 改为 1 后，抽到的是行还是列，输出形状又是多少。再运行核对。",
+        "from": "sample_axis = 0",
+        "to": "sample_axis = 1"
+      },
+      "quiz": {
+        "question": "records.shape 为 (4, 3)。调用 rng.choice(records, size=4, replace=False, axis=1) 会怎样？",
+        "choices": [
+          "抛出 ValueError，因为只有 3 个候选列",
+          "返回形状为 (4, 4) 的随机样本",
+          "恰好抽出 4 个候选行"
+        ],
+        "answer": 0,
+        "explanation": "axis=1 按列抽样。无放回时至多抽取 3 个位置。"
+      },
+      "references": [
+        {
+          "label": "Generator.choice",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.choice.html"
+        }
+      ],
+      "prerequisites": [
+        "random-generator",
+        "two-axis-index",
+        "unique"
+      ]
+    },
+    {
+      "id": "choice-batches",
+      "title": "每组无放回抽样需要独立调用",
+      "question": "六个候选编号要抽三组，每组四个，组内不重复、组间可重复。一次二维size能表达吗？",
+      "steps": [
+        {
+          "title": "一次调用的无放回覆盖全部结果",
+          "explanation": "choice(6)把0到5作为候选位置。size=(3,4)一次要求抽12个不重复位置，不会每行重新开始，超过6个候选会报ValueError。",
+          "focus": "rng.choice(6, size=4, replace=False)"
+        },
+        {
+          "title": "每组调用一次再 stack",
+          "explanation": "这里三个调用分别从同一候选集合取4个位置；各组可再次选到此前组里的位置。stack将三个一维组组织成(3,4)，每一行都有4个不同编号。",
+          "focus": "print(groups.shape)"
+        }
+      ],
+      "experiment": {
+        "from": "np.stack([rng.choice(6, size=4, replace=False) for _ in range(3)])",
+        "to": "rng.choice(6, size=(3, 4), replace=False)",
+        "prompt": "改成一次抽12个，预测无放回是否还可能。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "三组各抽4个，组内无重复意味着全部12个也不重复吗？",
+        "choices": [
+          "不意味着，组间允许重选",
+          "意味着，生成器始终记住已选位置"
+        ],
+        "answer": 0,
+        "explanation": "无放回只约束每次调用的候选抽取。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.choice.html"
+        }
+      ],
+      "prerequisites": [
+        "random-choice",
+        "stack"
+      ]
+    },
+    {
+      "id": "weighted-choice",
+      "title": "设置候选位置的抽样概率",
+      "question": "三个候选值的概率已知，怎样让生成器用这三个概率取样？",
+      "steps": [
+        {
+          "title": "给每个候选位置对应的概率",
+          "explanation": "p 的每一项对应一个候选位置。概率必须非负且在数值容差内总和为 1。这里最后一个位置必被选中。 使用相对权重时要先除以权重总和，choice 不会自动归一化，概率和无效会抛出 ValueError。当 replace=False 时，概率为 0 的位置不能选，抽取数量超过非零概率位置的数量也会抛出 ValueError。",
+          "focus": "p=[0, 0, 1]"
+        },
+        {
+          "title": "区分概率与抽样次数",
+          "explanation": "size=4表示四次抽样，默认有放回。概率为1的位置四次都得到30。省略p时各位置等概率；p不会承诺每一批的固定出现次数。",
+          "focus": "size=4"
+        }
+      ],
+      "experiment": {
+        "from": "p=[0, 0, 1]",
+        "to": "p=[1, 0, 0]",
+        "prompt": "把概率 1 移到第一项。先预测四个值会怎样。"
+      },
+      "quiz": {
+        "question": "希望候选位置的概率比是 2、3、5，应传什么？",
+        "choices": [
+          "[0.2, 0.3, 0.5]",
+          "[2, 3, 5]"
+        ],
+        "answer": 0,
+        "explanation": "先将权重除以总和转成概率。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.choice.html"
+        }
+      ],
+      "prerequisites": [
+        "random-choice"
+      ]
+    },
+    {
+      "id": "binomial-count",
+      "title": "用二项分布模拟多次独立试验的成功次数",
+      "question": "每天有8次独立机会，每次成功概率0.25。怎样一次模拟100天的成功次数？",
+      "steps": [
+        {
+          "title": "n 和 p 描述每一天的试验",
+          "explanation": "binomial(n,p,size)每项返回n次机会中的成功计数；每次成功概率为p，各次机会不相互改变概率。本例n=8、p=.25，结果范围0到8，含两端。",
+          "focus": "rng.binomial(n=8, p=probability, size=100)"
+        },
+        {
+          "title": "size 描述要模拟多少个计数",
+          "explanation": "size=100表示100天，每项已经是当天8次的成功总数。平均成功次数的理论期望为n*p=2，有限样本的均值不保证正好2。n须非负，本例使用整数；p须在[0,1]。",
+          "focus": "print(8 * probability)"
+        }
+      ],
+      "experiment": {
+        "from": "probability = 0.25",
+        "to": "probability = 1.0",
+        "prompt": "让每次机会都成功，预测范围检查和计数数组的含义。"
+      },
+      "quiz": {
+        "question": "每天8次、模拟100天，需要n和size分别是什么？",
+        "choices": [
+          "n=8,size=100",
+          "n=100,size=8"
+        ],
+        "answer": 0,
+        "explanation": "n决定每项统计的试验次数，size决定输出形状。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.binomial.html"
+        }
+      ],
+      "prerequisites": [
+        "random-generator",
+        "weighted-choice",
+        "mask-combine"
+      ]
+    },
+    {
+      "id": "permutation-shuffle",
+      "title": "随机重排时保留原数组",
+      "question": "随机改变一份读数的顺序。怎样拿到重排结果，同时保留原始顺序？",
+      "steps": [
+        {
+          "title": "用 permutation 返回重排后的副本",
+          "explanation": "对数组调用 permutation 会得到独立结果，原 data 保留原有排列。默认沿轴 0 重排。",
+          "focus": "rng.permutation(data)"
+        },
+        {
+          "title": "用 shuffle 就地重排",
+          "explanation": "shuffle 直接修改输入数组并返回 None。两种方式都保留元素的多重集合，输出按值排序后用来核对元素。",
+          "focus": "print(sorted(ordered.tolist()))"
+        }
+      ],
+      "experiment": {
+        "from": "ordered = rng.permutation(data)",
+        "to": "rng.shuffle(data)\nordered = data",
+        "prompt": "改用原地重排后直接使用 data，预测共享内存的结果和排序后的列表。"
+      },
+      "quiz": {
+        "question": "用 result = rng.shuffle(data) 会得到什么？",
+        "choices": [
+          "result 为 None，data 已原地重排",
+          "result 是一个独立副本"
+        ],
+        "answer": 0,
+        "explanation": "shuffle 用副作用更新原数组。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.permutation.html"
+        }
+      ],
+      "prerequisites": [
+        "random-state",
+        "view-copy"
+      ]
+    },
+    {
+      "id": "permuted-axis",
+      "title": "区分整列共用排列与每行单独排列",
+      "question": "同一列的记录有关联，怎样打乱又不破坏对应？",
+      "steps": [
+        {
+          "title": "沿列轴搬动整列",
+          "explanation": "permutation(axis=1) 为列轴生成一份排列并搬动整列。上下两行共用索引，因此列的配对关系保持，差值始终为 100。",
+          "focus": "rng.permutation(values, axis=1)"
+        },
+        {
+          "title": "按切片独立打乱",
+          "explanation": "permuted(axis=1) 分别打乱每一行。这保留每行的元素集合，但两行不保证按同一顺序排列。若两行恰好抽到同一个排列，配对仍可能保留。out 可以接收打乱后的结果。",
+          "focus": "rng.permuted(values, axis=1, out=separate)"
+        }
+      ],
+      "experiment": {
+        "from": "axis=1, out=separate",
+        "to": "axis=1",
+        "prompt": "让 permuted 自行分配输出，观察返回对象是否仍是预先准备的数组。"
+      },
+      "quiz": {
+        "question": "要让同一列中的两行一起移动，选哪个调用？",
+        "choices": [
+          "permutation(values, axis=1)",
+          "permuted(values, axis=1)"
+        ],
+        "answer": 0,
+        "explanation": "前者对整个列轴使用同一个排列。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.permuted.html"
+        }
+      ],
+      "prerequisites": [
+        "permutation-shuffle"
+      ]
+    },
+    {
+      "id": "shuffle-pairs",
+      "title": "用同一随机排列同步重排关联数组",
+      "question": "特征表与标签按行对应。怎样打乱记录后仍保留一一对应关系？",
+      "steps": [
+        {
+          "title": "给记录位置生成一个排列",
+          "explanation": "permutation接收整数n时返回0到n-1的随机排列，每个位置出现一次。这里order是记录位置，不是特征值或标签值。",
+          "focus": "rng.permutation(len(labels))"
+        },
+        {
+          "title": "所有关联数据共用位置",
+          "explanation": "两个数组都用order取值，原来的第order[i]条被一起放到新第i条。整数索引读取产生副本，原数据保持。分别随机打乱两个数组不能保证对应关系。",
+          "focus": "shuffled_labels = labels[order]"
+        }
+      ],
+      "experiment": {
+        "from": "shuffled_labels = labels[order]",
+        "to": "shuffled_labels = labels",
+        "prompt": "只不重排标签。预测关系检查和共享状态。"
+      },
+      "quiz": {
+        "question": "三张按行关联的数组怎样同步打乱？",
+        "choices": [
+          "生成一次索引排列，三张表共用",
+          "分别对三张表调用shuffle"
+        ],
+        "answer": 0,
+        "explanation": "要保留同一记录的位置映射。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.permutation.html"
+        }
+      ],
+      "prerequisites": [
+        "permutation-shuffle",
+        "fancy-index",
+        "two-axis-index"
+      ]
+    },
+    {
+      "id": "normal-broadcast",
+      "title": "为每列指定不同的正态分布",
+      "question": "要模拟两台仪器，一台固定输出 10，另一台以 20 为均值、标准差为 3。怎样一次生成四轮记录？",
+      "steps": [
+        {
+          "title": "把分布参数与最后一个轴配对",
+          "explanation": "两个参数数组都是 (2,)，与结果的末轴对齐。四轮采样的每一行都用同一组列参数。",
+          "focus": "samples = rng.normal(loc=means, scale=deviations, size=(4, 2))"
+        },
+        {
+          "title": "用可预测的性质做检查",
+          "explanation": "第一列的标准差为 0，样本恒为对应均值 10。第二列的分布方差等于标准差的平方 9。这里只核对参数决定的性质，有限样本的方差会波动。",
+          "focus": "np.all(samples[:, 0] == means[0])"
+        }
+      ],
+      "experiment": {
+        "from": "[0.0, 3.0]",
+        "to": "[1.0, 3.0]",
+        "prompt": "把第一台的标准差设为 1。预测第一列恒等于 10 的检查会怎样变化。"
+      },
+      "quiz": {
+        "question": "把第二台标准差设成 4，第二列所用分布的方差是多少？",
+        "choices": [
+          "16",
+          "4",
+          "每次都等于样本方差"
+        ],
+        "answer": 0,
+        "explanation": "scale 是标准差，平方得到分布方差。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.normal.html"
+        }
+      ],
+      "prerequisites": [
+        "random-distributions",
+        "broadcast-columns"
+      ]
+    },
+    {
+      "id": "random-lognormal",
+      "title": "对数正态采样在取指数前设置参数",
+      "question": "目标因子的中位数为 5，零波动时为何不能把 5 直接传给 mean？",
+      "steps": [
+        {
+          "title": "传入对数空间的均值和标准差",
+          "explanation": "lognormal 的 mean 与 sigma 作用于取指数前的正态变量。若目标给的是最终中位数，按 exp(mean) 换算，传 log(median)。",
+          "focus": "mean=np.log(median)"
+        },
+        {
+          "title": "用零标准差确定结果",
+          "explanation": "第三列的 sigma 是 0，正态变量固定为 log(5)，取指数后恒为 5。参数沿列广播到四轮。",
+          "focus": "np.round(samples[:, 2], 6)"
+        }
+      ],
+      "experiment": {
+        "from": "mean=np.log(median)",
+        "to": "mean=median",
+        "prompt": "把最终中位数直接传给 mean，观察第三列的数。"
+      },
+      "quiz": {
+        "question": "mean=2 且 sigma=0 会采出什么？",
+        "choices": [
+          "exp(2)",
+          "2",
+          "0"
+        ],
+        "answer": 0,
+        "explanation": "接口最终会对正态值取指数。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.lognormal.html"
+        }
+      ],
+      "prerequisites": [
+        "normal-broadcast"
+      ]
+    },
+    {
+      "id": "uniform-bounds",
+      "title": "用数组指定均匀采样的上下界",
+      "question": "每列的有效区间不同，怎样为每个区间取一项或取多批？",
+      "steps": [
+        {
+          "title": "省略 size 时从边界形状确定输出",
+          "explanation": "uniform 按给定下界和上界取均匀样本。本例两个边界各有 3 项，省略 size 会得到 3 个样本，每对边界对应一项。一般地，数组边界先广播，对广播后的每个位置生成一项；两个边界都是标量时省略 size 返回一个数。",
+          "focus": "single = rng.uniform(low, high)"
+        },
+        {
+          "title": "给 size 时检查参数能否广播到目标",
+          "explanation": "size=(2, 3) 让两批共用同一组列边界。边界形状 (3,) 从末轴与目标对齐。size=(2,) 的末轴与 3 冲突，抛出 ValueError。接口区间为左闭右开，浮点舍入在某些边界尺度下可能得到上界。",
+          "focus": "batches = rng.uniform(low, high, size=(2, 3))"
+        }
+      ],
+      "experiment": {
+        "from": "size=(2, 3)",
+        "to": "size=(2,)",
+        "prompt": "把目标形状改成 (2,)，先找出与 low、high 冲突的轴。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "给三个区间各取四批样本，对三个区间的边界数组应传哪个 size？",
+        "choices": [
+          "(4, 3)",
+          "(3, 4)"
+        ],
+        "answer": 0,
+        "explanation": "边界形状为 (3,)，放在末轴按列复用。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.uniform.html"
+        }
+      ],
+      "prerequisites": [
+        "normal-broadcast",
+        "broadcast-mismatch"
+      ]
+    },
+    {
+      "id": "binomial-columns",
+      "title": "随机分布参数按列广播",
+      "question": "三列各有不同成功概率，怎样一次生成四行计数，观察概率0与1的确定结果？",
+      "steps": [
+        {
+          "title": "让p数组对应输出末轴",
+          "explanation": "p形状(3,)与结果的三列匹配，四行共用这三列概率。binomial返回每项10次机会的成功计数，不同的p不会改变返回形状。",
+          "focus": "rng.binomial(10, probabilities, size=(4, 3))"
+        },
+        {
+          "title": "用极端参数核对列对应关系",
+          "explanation": "第一列p=0，所以都为0；改为p=1会都为10。所有计数仍在0到10范围，普通概率列不要求固定的计数或精确样本均值。",
+          "focus": "print(np.all(counts[:, 0] == 0))"
+        }
+      ],
+      "experiment": {
+        "from": "probabilities = np.array([0.0, 0.3, 0.8])",
+        "to": "probabilities = np.array([1.0, 0.3, 0.8])",
+        "prompt": "只把第一列概率从0改成1。预测形状、范围检查和首列零值检查。"
+      },
+      "quiz": {
+        "question": "相同size和取值范围，binomial与integers返回的分布一定相同吗？",
+        "choices": [
+          "不一定，方法的参数和概率规则不同",
+          "一定，形状和范围相同即可"
+        ],
+        "answer": 0,
+        "explanation": "随机方法决定生成值的分布，size只描述返回形状。",
+        "revision": 2
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.binomial.html"
+        }
+      ],
+      "prerequisites": [
+        "binomial-count",
+        "broadcast-columns",
+        "mask-combine"
+      ]
+    },
+    {
+      "id": "poisson-size",
+      "title": "让泊松参数按列或按行生成计数",
+      "question": "已知每台设备的平均事件数，怎样模拟多轮？",
+      "steps": [
+        {
+          "title": "查省略 size 时的输出",
+          "explanation": "poisson 生成非负整数计数。lam 是预期发生次数，应非负。省略 size 时每个参数位置给一个样本，lam=0 时计数恒为 0。",
+          "focus": "rng.poisson(expected)"
+        },
+        {
+          "title": "把参数广播到请求的完整形状",
+          "explanation": "长度 2 的参数与 (4, 2) 的末轴对齐，四行复用同一组参数。size=4 等价于 (4,)，与 (2,) 冲突。要按行复用参数，可先给参数添加末轴再指定 (2, 4)。",
+          "focus": "rng.poisson(expected, size=(4, 2))"
+        }
+      ],
+      "experiment": {
+        "from": "size=(4, 2)",
+        "to": "size=4",
+        "prompt": "尝试省去列维度，观察为何参数无法广播到目标。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "两个 lam 参数加 size=(4,2) 时，会给每个参数生成几条计数？",
+        "choices": [
+          "4 条",
+          "2 条"
+        ],
+        "answer": 0,
+        "explanation": "参数沿最后轴对齐。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.poisson.html"
+        }
+      ],
+      "prerequisites": [
+        "binomial-columns",
+        "broadcast-mismatch"
+      ]
+    },
+    {
+      "id": "random-geometric",
+      "title": "区分首次成功的位置和失败次数",
+      "question": "每次尝试的成功率是 1 时，几何采样返回 0 还是 1？",
+      "steps": [
+        {
+          "title": "让返回值表示第一次成功的尝试序号",
+          "explanation": "geometric 以 1 开始计数。p=1 时每轮第一次就成功，结果全是 1。用减 1 可以得到成功前的失败次数。",
+          "focus": "rng.geometric(1.0, size=4)"
+        },
+        {
+          "title": "检查参数开闭区间",
+          "explanation": "允许 0 < p <= 1。p=0 不合法，会报告 ValueError。",
+          "focus": "print((trials - 1).tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "geometric(1.0",
+        "to": "geometric(0.0",
+        "prompt": "把成功率换成 0，检查允许的范围。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "首次成功出现在第 3 次时，geometric 返回什么？",
+        "choices": [
+          "3",
+          "2",
+          "1"
+        ],
+        "answer": 0,
+        "explanation": "返回值包含成功的那次尝试。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.geometric.html"
+        }
+      ],
+      "prerequisites": [
+        "poisson-size"
+      ]
+    },
+    {
+      "id": "triangular-interval",
+      "title": "给三角采样指定下界、众数和上界",
+      "question": "两列各有自己的误差范围，众数能恰好取边界吗？",
+      "steps": [
+        {
+          "title": "检查三个参数的顺序",
+          "explanation": "triangular 的参数依次为下界、众数、上界。要求 low <= mode <= high 且 low < high；众数可以等于边界，本例第二列就等于下界。",
+          "focus": "mode = np.array([0., 0.])"
+        },
+        {
+          "title": "让每列使用自己的参数",
+          "explanation": "三个长度为 2 的参数沿末轴与 size=(4, 2) 对齐。四轮各用同两套参数。检验形状和值域即可，无需固定每个随机值。",
+          "focus": "rng.triangular(low, mode, high, size=(4, 2))"
+        }
+      ],
+      "experiment": {
+        "from": "mode = np.array([0., 0.])",
+        "to": "mode = np.array([0., -1.])",
+        "prompt": "把第二组众数移出区间，观察输入约束。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "low=1、mode=3、high=3 合法吗？",
+        "choices": [
+          "合法，众数可以等于上界",
+          "不合法，众数必须严格在内部",
+          "不合法，众数需要等于均值"
+        ],
+        "answer": 0,
+        "explanation": "上下界不同，众数落在闭区间内。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.triangular.html"
+        }
+      ],
+      "prerequisites": [
+        "poisson-size"
+      ]
+    },
+    {
+      "id": "vonmises-angles",
+      "title": "给圆周采样指定中心和集中程度",
+      "question": "用相同方向做中心，怎样让角度均匀或集中？",
+      "steps": [
+        {
+          "title": "辨认圆周参数",
+          "explanation": "vonmises 的 mu 是中心角度，使用弧度。kappa 控制集中程度，kappa=0 时为圆周均匀分布。返回角度采用 -π 到 π 的表示。",
+          "focus": "rng.vonmises(mu=0.0, kappa=concentration, size=10000)"
+        },
+        {
+          "title": "观察一批样本的方向",
+          "explanation": "本例固定种子便于比较。增大 kappa，使角度更集中到中心；打印的余弦指标只是对当前样本的观察。",
+          "focus": "bool(np.mean(np.cos(headings)) > 0.5)"
+        }
+      ],
+      "experiment": {
+        "from": "concentration = 0.0",
+        "to": "concentration = 4.0",
+        "prompt": "提高集中程度，看样本是否更接近中心方向。"
+      },
+      "quiz": {
+        "question": "要在圆周上均匀采样，哪项参数取 0？",
+        "choices": [
+          "kappa",
+          "size",
+          "mu"
+        ],
+        "answer": 0,
+        "explanation": "集中度为 0 时没有偏好的中心方向。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.vonmises.html"
+        }
+      ],
+      "prerequisites": [
+        "triangular-interval"
+      ]
+    },
+    {
+      "id": "exponential-scale",
+      "title": "给指数采样传入平均等待时间",
+      "question": "每列用不同的平均等待时间时，scale 和 size 分别填写什么？",
+      "steps": [
+        {
+          "title": "辨认 scale 的单位",
+          "explanation": "Generator.exponential 采样得到非负值。scale 是指数分布的平均值。若题面给出单位时间内的发生率，并约定平均等待时间为其倒数，应先换算后再传给 scale。",
+          "focus": "average_wait = np.array([0.25, 4.0])"
+        },
+        {
+          "title": "让参数列对齐输出",
+          "explanation": "两项 scale 沿末轴广播到 size=(3, 2)，每列得到三次采样。每列的有限样本均值可以和 scale 不同。",
+          "focus": "rng.exponential(scale=average_wait, size=(3, 2))"
+        }
+      ],
+      "experiment": {
+        "from": "size=(3, 2)",
+        "to": "size=(4, 2)",
+        "prompt": "多抽一轮，预测哪一条轴会变长。"
+      },
+      "quiz": {
+        "question": "平均等待时间为 4 秒，想得到以秒为单位的样本，应给什么 scale？",
+        "choices": [
+          "4.0",
+          "0.25",
+          "由 size 决定"
+        ],
+        "answer": 0,
+        "explanation": "scale 采用输出单位下的平均值。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.exponential.html"
+        }
+      ],
+      "prerequisites": [
+        "poisson-size",
+        "broadcast-columns"
+      ]
+    },
+    {
+      "id": "gamma-zero-scale",
+      "title": "省略 size 时由 Gamma 参数确定样本形状",
+      "question": "一组尺度里有两个零值，能否一次输出三个通道的样本？",
+      "steps": [
+        {
+          "title": "区分分布 shape 和结果 shape",
+          "explanation": "gamma 的 shape=2.0 是分布的形状参数。省略 size 时，分布参数共同广播后的形状决定输出形状，所以这里返回 (3,)。",
+          "focus": "rng.gamma(shape=2.0, scale=scale)"
+        },
+        {
+          "title": "核对零尺度的边界结果",
+          "explanation": "合法输出为非负值。scale=0 时对应位置恒为零。在结果的末轴选择第 0、2 项，可同时支持原例和带批次轴的实验。",
+          "focus": "print(result[..., [0, 2]].tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "rng.gamma(shape=2.0, scale=scale)",
+        "to": "rng.gamma(shape=2.0, scale=scale, size=(2, 3))",
+        "prompt": "显式增加采样维度，观察结果形状。"
+      },
+      "quiz": {
+        "question": "shape 参数用 2.0，scale 有 3 个值且省略 size，输出几项？",
+        "choices": [
+          "3 项",
+          "2 项",
+          "6 项"
+        ],
+        "answer": 0,
+        "explanation": "标量 shape 广播到尺度数组的 3 项。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.gamma.html"
+        }
+      ],
+      "prerequisites": [
+        "exponential-scale"
+      ]
+    },
+    {
+      "id": "multinomial-counts",
+      "title": "生成分类计数数组",
+      "question": "一次分到三个类别的10项记录，怎样得到四组各类别计数并检查每组总数？",
+      "steps": [
+        {
+          "title": "n指定总次数，p指定类别概率",
+          "explanation": "multinomial(n,p,size)每组返回各类别出现次数。推荐传入非负且总和为1的规范概率；本例三类概率为.2、.3、.5。",
+          "focus": "rng.multinomial(trials, probabilities, size=4)"
+        },
+        {
+          "title": "从返回形状核对类别轴",
+          "explanation": "size=4返回四组，最后一轴长度为类别数3，所以shape=(4,3)。每行计数和为10；这不是要求每类每批固定有2、3、5项。",
+          "focus": "print(counts.sum(axis=1).tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "trials = 10",
+        "to": "trials = 20",
+        "prompt": "只改总次数，预测返回形状与每行计数之和。"
+      },
+      "quiz": {
+        "question": "三类、生成5组，每组12次分类，返回什么形状？",
+        "choices": [
+          "(5,3)",
+          "(12,3)"
+        ],
+        "answer": 0,
+        "explanation": "size决定组数，p决定类别数，n决定每组计数和。",
+        "revision": 2
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.multinomial.html"
+        }
+      ],
+      "prerequisites": [
+        "binomial-count",
+        "weighted-choice",
+        "sum-axis"
+      ]
+    },
+    {
+      "id": "multinomial-batches",
+      "title": "为每批订单给出独立的次数和类别概率",
+      "question": "批次试验次数与概率都不同，怎样一次生成计数表？",
+      "steps": [
+        {
+          "title": "把类别概率的末轴留给类别",
+          "explanation": "multinomial把n与p除末轴之外的形状广播，最后追加类别轴。这里n是(2,)，p是(2,3)，输出(2,3)，每行总计数对应本行的n。",
+          "focus": "rng.multinomial(trials, probabilities)"
+        },
+        {
+          "title": "检查概率不满足约束时的错误",
+          "explanation": "确定项可用于检查抽样语义。首行全部进入第一类，类别3在两行都为0。应传非负且归一化的概率。如果前面的类别概率和已大于1，例如[.7,.5,0.]，会抛ValueError。末类别按剩余概率处理。",
+          "focus": "counts[0].tolist()"
+        }
+      ],
+      "experiment": {
+        "from": "[.4, .6, 0.]",
+        "to": "[.7, .5, 0.]",
+        "prompt": "给第二批设置超出1的概率和，观察输入错误。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "有批次维度的p，哪条轴仍表示类别？",
+        "choices": [
+          "最后一轴",
+          "第一轴"
+        ],
+        "answer": 0,
+        "explanation": "除末轴外的p形状负责与n广播。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.multinomial.html"
+        }
+      ],
+      "prerequisites": [
+        "multinomial-counts",
+        "binomial-columns"
+      ]
+    },
+    {
+      "id": "multinomial-size-broadcast",
+      "title": "为多组类别概率指定共同的采样形状",
+      "question": "三组参数各有一套次数与概率，每组重复抽两轮时 size 应该怎么写？",
+      "steps": [
+        {
+          "title": "给样本轴指定目标形状",
+          "explanation": "显式 size=(2, 3) 给出两轮、每轮三个样本。n 的形状 (3,) 和 p 的非类别轴 (3,) 都要能广播到这个形状。",
+          "focus": "size=(2, 3)"
+        },
+        {
+          "title": "检查最后追加的类别轴",
+          "explanation": "p 的末轴长度为 2，它给出每组计数的类别数，所以结果形状为 (2, 3, 2)。沿类别轴求和，两轮都得到 [0, 4, 2]。",
+          "focus": "counts.sum(axis=-1).tolist()"
+        }
+      ],
+      "experiment": {
+        "from": "size=(2, 3)",
+        "to": "size=2",
+        "prompt": "去掉参数组所在的轴，观察形状冲突。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "n 和 p 的批次形状为 (3,)，每组想取四轮，哪个 size 合适？",
+        "choices": [
+          "(4, 3)",
+          "(3, 4)",
+          "(4,)"
+        ],
+        "answer": 0,
+        "explanation": "参数形状从末轴对齐，类别轴由 p 决定。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.multinomial.html"
+        }
+      ],
+      "prerequisites": [
+        "multinomial-batches",
+        "broadcast-grid"
+      ]
+    },
+    {
+      "id": "hypergeometric-inventory",
+      "title": "从有限库存按类返回无放回计数",
+      "question": "抽若干件物品，怎样判断每类计数是否合法？",
+      "steps": [
+        {
+          "title": "按类别现有库存约束无放回计数",
+          "explanation": "colors给每类可取的件数。每个输出向量沿末轴记录各类抽到几件，计数不超过该类库存，行和等于nsample。",
+          "focus": "rng.multivariate_hypergeometric(inventory, nsample=4, size=2)"
+        },
+        {
+          "title": "多行都从同一初始库存独立生成",
+          "explanation": "size=2产生两次完整抽样，每轮内部不放回。第二轮仍从原库存生成。应检验结果形状、总件数和每类上界，而不是固定抽中数组。",
+          "focus": "draws.sum(axis=1)"
+        }
+      ],
+      "experiment": {
+        "from": "nsample=4",
+        "to": "nsample=3",
+        "prompt": "减少单轮件数，预测每行加总会如何变化。"
+      },
+      "quiz": {
+        "question": "库存的第三类只有3件，单轮可能抽到4件这一类吗？",
+        "choices": [
+          "不可能",
+          "可能，取决于随机状态"
+        ],
+        "answer": 0,
+        "explanation": "轮内最多取完该类现有库存。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.multivariate_hypergeometric.html"
+        }
+      ],
+      "prerequisites": [
+        "multinomial-batches",
+        "choice-batches"
+      ]
+    },
+    {
+      "id": "hypergeometric-first",
+      "title": "不放回抽取并统计其中一类",
+      "question": "一箱有 4 件次品、3 件合格品，从中抽 5 件，如何一次生成多轮次品计数？",
+      "steps": [
+        {
+          "title": "在第一个参数传入被计数的一类",
+          "explanation": "hypergeometric 从 ngood+nbad 件物品中不放回地抽 nsample 件，返回第一类被抽中的件数。这里第一类是次品。",
+          "focus": "rng.hypergeometric(ngood=4, nbad=3, nsample=5, size=number)"
+        },
+        {
+          "title": "用边界验证每轮输出",
+          "explanation": "每轮从原总量开始。另一类只有 3 件，所以第一类至少抽到 2 件；第一类总量为 4，所以至多抽到 4 件。",
+          "focus": "bool(np.all((2 <= count) & (count <= 4)))"
+        }
+      ],
+      "experiment": {
+        "from": "number = 8",
+        "to": "number = 3",
+        "prompt": "把轮数改成 3，核对形状和值域。"
+      },
+      "quiz": {
+        "question": "只有两类且只关心第一类计数，应读结果的第几列？",
+        "choices": [
+          "每轮直接给一个计数",
+          "读第 0 列",
+          "读第 1 列"
+        ],
+        "answer": 0,
+        "explanation": "该接口每轮只返回第一类计数。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.hypergeometric.html"
+        }
+      ],
+      "prerequisites": [
+        "hypergeometric-inventory"
+      ]
+    },
+    {
+      "id": "integers-per-column",
+      "title": "每列用不同的随机整数范围",
+      "question": "四行记录要使用三组不同的取值范围。怎样给每一列传不同的下界和上界？",
+      "steps": [
+        {
+          "title": "把区间参数沿最后一个轴配对",
+          "explanation": "low、high 各有三个值，与输出的三列对应。广播让四行共用这些按列设置的下界和上界。",
+          "focus": "rng.integers(low, high, size=(4, 3))"
+        },
+        {
+          "title": "先核对唯一可能的首列，再检查每项范围",
+          "explanation": "默认是左闭右开区间。首列 [5, 6) 只可能得到 5。第二列范围是 10 到 11，第三列是 20 到 22。用逐项检查避免依赖某次随机结果的排列。 边界检查还取决于 endpoint 和输出 dtype。对 uint8，默认半开上界可以是 256，因为最大可能输出是 255。开启 endpoint=True 后 256 会成为候选值，超出 uint8 范围，会抛 ValueError。要保留闭区间 [254,255]，就指定 high=255。",
+          "focus": "np.all((draws >= low) & (draws < high))"
+        }
+      ],
+      "experiment": {
+        "from": "high = [6, 12, 23]",
+        "to": "high = [5, 12, 23]",
+        "prompt": "将首列上界降到 5，判断这一列还有没有合法的值。运行后核对异常类型。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "要让第二列只可能取到 10 或 11，默认的上界应写多少？",
+        "choices": [
+          "12",
+          "11"
+        ],
+        "answer": 0,
+        "explanation": "默认不包含上界。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/random/generated/numpy.random.Generator.integers.html"
+        }
+      ],
+      "prerequisites": [
+        "random-generator",
+        "broadcast-columns",
+        "mask-combine"
+      ]
+    }
+  ]
+}

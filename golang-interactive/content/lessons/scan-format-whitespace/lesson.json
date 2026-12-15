@@ -1,0 +1,32 @@
+{
+  "title": "格式扫描中的 %c 与 %s",
+  "intro": "Fscanf 的 %c 读取下一个 Unicode 码点，遇到空格也照读。",
+  "prerequisites": [
+    "scan-line-boundary",
+    "rune-literal"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tinput := \" 中 a\"",
+      "text": "%s 先跳过前导空白，再读取一段不含空白的文本。扫描的 %c 可写入 rune 指针。打印时 %q 对 rune 加单引号，对字符串加双引号。 输入已经在字符串中时可用 fmt.Sscanf。格式里的普通字符必须与输入匹配。指定的目标读完后，即使输入还剩文本也可以成功。若要确认整个输入符合要求，另外检查剩余文本。"
+    }
+  ],
+  "experiment": {
+    "before": "\tinput := \" 中 a\"\n",
+    "after": "\tinput := \"中 a\"\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "2 '中' \"a\" <nil>\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "%c 会跳过开头的空格吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "Fscanf 的 %c 读取下一个 Unicode 码点，遇到空格也照读。%s 先跳过前导空白，再读取一段不含空白的文本。扫描的 %c 可写入 rune 指针。打印时 %q 对 rune 加单引号，对字符串加双引号。"
+  },
+  "reference": "https://pkg.go.dev/fmt#hdr-Scanning"
+}

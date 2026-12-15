@@ -1,0 +1,39 @@
+{
+  "title": "排序后输出分组结果",
+  "intro": "map 的遍历顺序没有保证。收集键、排序，再按排序结果取值。",
+  "prerequisites": [
+    "maps",
+    "slices"
+  ],
+  "steps": [
+    {
+      "title": "收集 map 的键",
+      "anchor": "make([]string",
+      "text": "make 创建长度 0、容量足够的切片。后续逐项 append，不会留下前置空字符串。range map 得到键，规范不保证遍历顺序。"
+    },
+    {
+      "title": "先排序再按键取值",
+      "anchor": "sort.Strings(keys)",
+      "text": "sort.Strings 按字符串升序就地排序。按排序后的切片遍历键并查值，输出顺序才由程序约定。 也可用 slices.Sorted(maps.Keys(totals))。maps.Keys 返回键迭代器，maps.Values 返回值迭代器；两者都沿用 map 未指定的遍历顺序。只做计数、求和等顺序无关归约时仍可得到稳定结果。slices.Sort 就地排序切片，slices.Sorted 则收集迭代器并返回已排序的切片。若想拼接键，strings.Join(keys, \",\" ) 会在相邻字符串之间插入逗号。"
+    }
+  ],
+  "experiment": {
+    "before": "\"C\": 30",
+    "after": "\"D\": 30",
+    "prompt": "只改一个键，预测哪行会变。",
+    "output": "A 10\nB 20\nD 30\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "遍历 map 两次，碰巧得到同一顺序。能拿这种无排序输出当接口契约吗？",
+    "options": [
+      "可以，只要 map 没改",
+      "可以，只要键是字符串",
+      "不能，map 遍历顺序无保证"
+    ],
+    "correct": 2,
+    "explanation": "相邻实跑可以碰巧一致，顺序仍需显式建立。"
+  },
+  "reference": "https://go.dev/ref/spec#For_statements",
+  "sourceRevision": 2
+}

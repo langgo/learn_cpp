@@ -1,0 +1,38 @@
+{
+  "title": "包装错误并保留可判断的原因",
+  "intro": "用 fmt.Errorf 包装错误，比较 %v 和 %w 对 errors.Is 的影响。",
+  "prerequisites": [
+    "errors"
+  ],
+  "steps": [
+    {
+      "title": "用 %w 在错误里保留原值",
+      "anchor": "fmt.Errorf(",
+      "text": "Errorf 按格式创建一条错误。%w 除了输出原错误的文字，还让新错误保存对原错误的包装关系。%v 只格式化文字。 一次 Errorf 也可用多个 %w，结果用 Unwrap() []error 保存包装分支。errors.Is 会检查这些分支。errors.Unwrap 只处理返回单个 error 的 Unwrap 方法。 err 为 nil 时，fmt.Errorf(\"读取: %w\", err) 仍生成非 nil 错误。先判断 err，再决定是否包装。errors.New(message) 原样保留消息；若用 Errorf 加上下文，给它固定格式，把消息作为 %s 的实参。"
+    },
+    {
+      "title": "沿错误链匹配原因",
+      "anchor": "errors.Is(",
+      "text": "errors.Is(err, target) 用于判断错误或其包装链中是否匹配 target。单用 err == target 只比较当前错误。对照程序会看到错误文字相同但匹配结果不同。 target 为 nil 时，只有 err 本身为 nil 才返回 true；不会因为 Unwrap 得到 nil 而命中。 errors.Is 从第一个参数的错误开始查找。一个错误可用 Is(error) bool 自定义与目标的匹配；调换两个参数会改变检查路径，不会反过来调用目标的 Is。"
+    }
+  ],
+  "experiment": {
+    "before": "check: %w",
+    "after": "check: %v",
+    "prompt": "把 %w 换成 %v。分别预测错误文本和错误判定。",
+    "output": "check: 值必须为正\nfalse\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "想区分不同的错误原因，同时保留可读文字，应该用哪种组合？",
+    "options": [
+      "按字符串长度判断",
+      "用 %w 包装，再用 errors.Is 判断",
+      "用 %v 包装，再用 == 判断"
+    ],
+    "correct": 1,
+    "explanation": "%w 保留对原错误的包装关系，errors.Is 能沿关系查找。"
+  },
+  "reference": "https://pkg.go.dev/errors#Is",
+  "sourceRevision": 2
+}

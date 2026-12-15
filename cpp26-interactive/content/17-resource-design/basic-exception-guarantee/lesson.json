@@ -1,0 +1,78 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "basic-exception-guarantee",
+  "title": "基本异常保证：没有泄漏，为何内容还是变了？",
+  "intro": "一次操作想追加两个整数，追加完第一个后抛出异常。vector 会自动撤销第一次追加吗？先观察失败后的大小和尾元素，再与候选副本提交的强保证对照。",
+  "steps": [
+    {
+      "title": "先修改调用方的容器",
+      "body": "把 vector<int> 看成可以追加整数的序列。push_back(2) 把 2 加到末尾。append_two 通过引用接收它，所以这次追加直接把调用方的 {1} 改成 {1, 2}。",
+      "focus": [
+        "values.push_back(2);"
+      ]
+    },
+    {
+      "title": "中途失败不会撤销已完成的修改",
+      "body": "模拟失败在第二次追加前抛出，catch 输出 failed。随后仍能安全查询容器，得到 size 2、last 2；原值已改变，容器仍满足其不变量。",
+      "focus": [
+        "throw std::runtime_error",
+        "values.back()"
+      ]
+    },
+    {
+      "title": "区分有效状态与原状态",
+      "body": "这个操作提供基本保证：失败后资源受管理、对象有效，但内容可能改变。前面的强保证例子先改候选副本，提交前失败时原内容不变。RAII 本身不提供业务修改的自动回滚。",
+      "focus": [
+        "append_two(values, true);"
+      ]
+    }
+  ],
+  "trap": "异常保证应声明覆盖哪些可观察状态。内存中的候选副本不会自动回滚文件写入、日志或远端请求。",
+  "experiment": "只把 append_two(values, true) 改成 append_two(values, false)。不再输出 failed，size 变为 3，last 变为 3。还原后，与「强异常保证：先准备候选，再提交」的失败结果比较。",
+  "quiz": {
+    "question": "失败后 values 为 {1, 2}，可以说明什么？",
+    "options": [
+      "满足强保证，catch 自动回滚了",
+      "对象仍有效，但内容改变，符合本例的基本保证",
+      "只要抛异常，vector 就不能再使用"
+    ],
+    "correct": 1,
+    "explanation": "基本保证允许内容变化，强保证才要求约定的可观察状态在失败时不受影响。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/exceptions.html"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "resource-09"
+  ],
+  "ruleTable": {
+    "caption": "异常保证约束的是失败后的行为",
+    "headers": [
+      "保证",
+      "可以依赖的性质"
+    ],
+    "rows": [
+      [
+        "无保证",
+        "接口没有承诺失败后的状态或清理结果"
+      ],
+      [
+        "基本保证",
+        "不泄漏资源，不变量保持；内容可以改变"
+      ],
+      [
+        "强保证",
+        "失败时，对约定的可观察状态没有影响"
+      ],
+      [
+        "不抛出保证",
+        "异常不从该操作传播出去；仍可用返回值报告失败"
+      ]
+    ]
+  }
+}

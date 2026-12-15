@@ -1,0 +1,32 @@
+{
+  "title": "default 实现非阻塞选择",
+  "intro": "select 有可执行通信时选一个分支。",
+  "prerequisites": [
+    "channels",
+    "channel-close"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tch <- 2",
+      "text": "没有通信就绪时，有 default 才立即执行它。"
+    }
+  ],
+  "experiment": {
+    "before": "\tch <- 2\n",
+    "after": "\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "empty\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "没有 default 且无分支就绪时会怎样？",
+    "correct": 0,
+    "options": [
+      "阻塞等待",
+      "立即退出"
+    ],
+    "explanation": "select 有可执行通信时选一个分支。没有通信就绪时，有 default 才立即执行它。"
+  },
+  "reference": "https://go.dev/ref/spec#Select_statements"
+}

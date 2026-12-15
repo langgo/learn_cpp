@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "func-01",
+  "title": "函数能扣减原库存，同时保证失败不改吗？",
+  "intro": "只读参数用 const T&，需要写回则用 T&。take 接收 stock 的引用，第一笔成功、第二笔失败：返回状态与库存两项怎样一起证明接口行为？",
+  "steps": [
+    {
+      "title": "引用形参允许原位修改",
+      "body": "stock 参数绑定调用方的整数对象，不创建另一份库存。T& 在接口中表达可修改性；本例接受一个具名 int 左值，不能把数字字面量直接绑定到这个非 const 左值引用参数。",
+      "focus": [
+        "bool take(int& stock"
+      ]
+    },
+    {
+      "title": "先验证修改的前置条件",
+      "body": "函数拒绝负库存、负数量和超出库存的数量，失败时还没有写入，所以原对象保持不变。检查通过后 stock 与 amount 都非负且数量不大于库存，后面的减法结果可表示，不会触发有符号溢出。",
+      "focus": [
+        "stock < 0 || amount < 0 || amount > stock"
+      ]
+    },
+    {
+      "title": "状态与返回值一起表达结果",
+      "body": "把 take 的返回值先存成 bool，再观察调用后的 stock。第一次返回 true，库存变成 2；第二次返回 false，库存仍为 2。",
+      "focus": [
+        "const bool first = take",
+        "const bool second = take"
+      ]
+    }
+  ],
+  "trap": "把修改型参数改为按值会只修改副本；使用引用又不说明失败是否保留原值，会让接口难以正确调用。",
+  "experiment": "只把第二次 take(stock, 4) 改为 take(stock, 2)。第一行仍是 true 和库存 2，第二行变为 true 和库存 0；检查通过后才进行减法。",
+  "quiz": {
+    "question": "扣减失败时必须保持库存原样，函数最合适的执行顺序是什么？",
+    "options": [
+      "先修改库存，再返回失败",
+      "先校验参数，成功才写入引用对象",
+      "按值参数修改副本，忽略结果"
+    ],
+    "correct": 1,
+    "explanation": "先校验建立失败不修改的保证。T& 让写入发生在原对象上；若按值传入，需要返回新库存并由调用方采用，才能实现另一种有效接口。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/reference.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/function.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "在检查数量之前先减库存，失败后试图恢复",
+      "reason": "先写入可能溢出，也会破坏失败不修改的接口约定。",
+      "prevention": "检查所有前置条件后一次提交修改，并说明失败时对象保持不变。"
+    }
+  ],
+  "followup": {
+    "question": "两个修改型引用参数绑定同一对象时，能否当成两个独立变量？",
+    "answer": "不能。引用可能别名同一个对象，一处写入会影响另一处读取。接口需要明确是否允许别名，计算时根据需求先保存旧值，或拒绝无法满足的别名关系。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "ch04-03",
+    "expr-12"
+  ]
+}

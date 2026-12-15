@@ -1,0 +1,40 @@
+{
+  "title": "用 channel 等到 goroutine 的结果",
+  "intro": "go 启动一个 goroutine。用通道传递整数结果。",
+  "prerequisites": [
+    "functions",
+    "variables",
+    "structs"
+  ],
+  "steps": [
+    {
+      "title": "启动任务并传递通道",
+      "anchor": "go calculate",
+      "text": "go 语句让调用在另一条 goroutine 中运行。goroutine 是由 Go 运行时调度的执行单元。main 返回时整个程序结束，不能靠假定谁先执行来等结果。"
+    },
+    {
+      "title": "用发送和接收建立等待",
+      "anchor": "fmt.Println(<-result)",
+      "text": "make(chan int) 创建无缓冲 int 通道。发送与接收须配对才能继续。chan<- int 是只发送的通道参数，result <- value 发送，<-result 接收。此处接收完成后才打印。 如果改为普通调用，这个发送会留在 main 所在的 goroutine，main 走不到后续的接收。 <-chan int 参数只能接收。普通的 chan int 可传给只发或只收的形参。两个发送任务各自完成时，接收方应按消息里的编号识别来源，例如发送包含 ID 和乘积的结构体。不能用接收次序推断任务身份。"
+    }
+  ],
+  "experiment": {
+    "before": "calculate(result, 3)",
+    "after": "calculate(result, 4)",
+    "prompt": "只换数量。即使任务调度顺序变化，输出能由谁确定？",
+    "output": "1000\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "将 go calculate(result, 3) 改为普通调用，下一行才接收。会发生什么？",
+    "options": [
+      "能正常打印 750",
+      "发送阻塞，main 走不到接收",
+      "发送的值变为 0"
+    ],
+    "correct": 1,
+    "explanation": "无缓冲发送要等接收。同一 goroutine 在发送处等候，无法继续执行下一行。"
+  },
+  "reference": "https://go.dev/ref/spec#Channel_types",
+  "sourceRevision": 2
+}

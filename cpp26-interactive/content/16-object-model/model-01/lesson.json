@@ -1,0 +1,103 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "model-01",
+  "title": "标准布局与对齐：对象大小不等于成员大小之和",
+  "intro": "Packet 的字段大小相加，为什么不能直接当成整个对象大小？先读带名称的三个性质，再只调换普通成员顺序观察首成员偏移。",
+  "steps": [
+    {
+      "focus": [
+        "std::is_standard_layout<Packet>"
+      ],
+      "title": "先比较布局类别",
+      "body": "layout 行的两个值按 Packet、Polymorphic 的顺序出现。普通 Packet 是标准布局，带虚函数的 Polymorphic 不是；traits 说明语言性质，不描述虚表内部结构。"
+    },
+    {
+      "focus": [
+        "sizeof(Packet) >="
+      ],
+      "title": "只观察有保证的大小关系",
+      "body": "size bounds 两项分别检查对象至少能容纳普通成员，以及 Aligned 大小满足其对齐。它们不输出具体字节数；实现可能插入成员间和末尾填充，不能由成员大小之和定义协议。\n\n同一实体有多个对齐说明时，最严格的非零要求生效，alignas(0) 不产生对齐效果。若支持相关对齐且类型自身没有更高要求，alignas(16) alignas(64) alignas(0) 的 AuditSlot 采用 64；把 64 改为 0 后采用 16。用 alignof(AuditSlot) 查询类型要求。"
+    },
+    {
+      "focus": [
+        "offsetof(Packet, tag)"
+      ],
+      "title": "换成员顺序检查首项",
+      "body": "tag at zero 原为 true，因为 tag 是首成员。只把 count 声明移到它前面后变为 false，其他两行不变。offsetof 在这里针对标准布局类使用，不推广到任意多态类。\n\nC++17 起，对非标准布局类使用 offsetof 属于有条件支持。带虚函数的记录不再是标准布局，就算编译器接受也不能依赖它的偏移。用 Clang 的 -Werror=invalid-offsetof 可在构建时检查此用法。把用于偏移计算的字段放在独立的标准布局对象中，以该对象起点为基准。"
+    },
+    {
+      "focus": [
+        "std::memcpy(saved, &source, sizeof source)",
+        "std::memcpy(&target, &source, sizeof source)"
+      ],
+      "title": "复制完整对象的字节表示",
+      "body": "完整对象的表示占 sizeof(T) 个字节，可能含填充。平凡可复制类型包括标量、平凡可复制类、这些类型的数组及其 cv 限定版本。平凡可复制类须有至少一个合格的复制或移动构造或赋值操作，所有合格的这些操作都须平凡，析构也须平凡且未删除。用 std::is_trivially_copyable<T> 查询。\n\n在源码开头加入 #define COURSE_TRACE_BYTE_COPY 后，两个完整的 Packet 已经存在。把 source 的表示复制到 target 后，target 持有同样的值。source 改为 0 后，从原先保存的 unsigned char 数组恢复，count 又为 7。新增输出 byte copy: 7 7。两个保证都排除潜在重叠子对象，例如基类子对象和带 [[no_unique_address]] 的成员。memcpy 还要求源、目标字节范围不重叠。"
+    }
+  ],
+  "trap": "不能用类对象原始字节直接定义跨平台网络协议；填充、整数表示和 ABI 都可能改变。非标准布局类的 offsetof 也不具备通用保证。",
+  "experiment": "只把 Packet 的两个成员声明改成 int count; char tag;。layout 与 size bounds 两行仍不变，tag at zero 变为 false；不要把本机具体偏移当成跨平台规则。",
+  "quiz": {
+    "question": "要设计可长期兼容的二进制协议，应该怎样处理 Packet？",
+    "options": [
+      "直接发送 sizeof(Packet) 字节，标准布局保证所有平台一致",
+      "根据明确字节序和字段宽度逐字段编码",
+      "只移除虚函数，就自动得到无填充协议"
+    ],
+    "correct": 1,
+    "explanation": "标准布局不是序列化协议。成员表示、字节序和填充仍需要独立定义，逐字段编码才能形成明确可移植约定。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/object.html"
+    },
+    {
+      "label": "C++ 标准草案 [class.prop]",
+      "url": "https://eel.is/c++draft/class.prop"
+    },
+    {
+      "label": "C++ 工作草案 [basic.types.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.types.general"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.align]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.align"
+    },
+    {
+      "label": "C++ 工作草案 [expr.alignof]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.alignof"
+    },
+    {
+      "label": "C++ 工作草案 [support.types.layout]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/support.types.layout"
+    },
+    {
+      "label": "C++ 工作草案 [class.prop]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.prop"
+    },
+    {
+      "label": "Clang · offsetof 诊断",
+      "url": "https://clang.llvm.org/docs/DiagnosticsReference.html#winvalid-offsetof"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "本例输出的是标准性质的真假关系，未输出 ABI 数值。若扩展打印大小、偏移、type_info 名称或虚表信息，这些仅是当前编译器与目标平台的观察。alignas(16) 要求实现支持该对齐。",
+  "pitfalls": [
+    {
+      "mistake": "把标准布局类当成无填充且固定 ABI 的字节串",
+      "reason": "标准布局提供有限性质，不保证字节序、成员大小及跨实现对象布局相同。",
+      "prevention": "用 traits 与有效 offsetof 核查语言性质；协议逐字段编码，ABI 数值仅作为本机观察。"
+    }
+  ],
+  "followup": {
+    "question": "多态类是否标准保证有一个位于开头的 vptr？",
+    "answer": "没有这种保证。标准规定虚调用语义；常见 ABI 的表、指针数量、位置和编码属于实现方案。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "types-07",
+    "ch06-01",
+    "ch07-05"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "有类型与无类型常量",
+  "intro": "无类型常量可在可表示时用于不同类型。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tconst two = 2",
+      "text": "给常量加上具体类型后，赋值按该类型的规则进行。 const 的初始值须为常量表达式。const n = 3 + 1 合法，const n = base() 不合法，即使 base 每次都返回同一个整数。部分内建函数可产生常量，具体规则见 len 一节。"
+    }
+  ],
+  "experiment": {
+    "before": "\tconst two = 2\n",
+    "after": "\tconst two int = 2\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "cannot use two"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "const n = 3 能给 float64 变量作初值吗？",
+    "correct": 1,
+    "options": [
+      "不能",
+      "能"
+    ],
+    "explanation": "无类型常量可在可表示时用于不同类型。给常量加上具体类型后，赋值按该类型的规则进行。"
+  },
+  "reference": "https://go.dev/ref/spec#Declarations_and_scope"
+}

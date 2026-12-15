@@ -1,0 +1,56 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "requires-call-body-boundary",
+  "title": "调用检查通过：为什么真正调用仍会编译失败？",
+  "intro": "requires 检查能调用 read_size<int>，是否就证明它的函数体也正确？让声明有明确的返回类型，分别观察调用表达式检查和实际实例化。",
+  "steps": [
+    {
+      "title": "声明已经给出参数和返回类型",
+      "body": "read_size 的返回类型明确为 std::size_t，对 int 代入后的声明可以形成。这里没有约束要求 T 必须有 size 成员。",
+      "focus": [
+        "std::size_t read_size(const T &value)"
+      ]
+    },
+    {
+      "title": "requires 检查的是此调用表达式",
+      "body": "CanCall<int> 查询参数匹配和调用是否合法。由于返回类型已知，这里不需要实例化函数体，因此输出 true；数组查询也为 true。",
+      "focus": [
+        "read_size(value);",
+        "CanCall<int>"
+      ]
+    },
+    {
+      "title": "真正调用才发现函数体的依赖错误",
+      "body": "read_size(values) 实例化数组版本，返回 2。若实际调用 read_size(7)，实例化 value.size() 时才发现 int 没有这个成员，编译失败。",
+      "focus": [
+        "return value.size();",
+        "read_size(values)"
+      ]
+    }
+  ],
+  "trap": "这个结论依赖本例的显式返回类型等条件。若返回类型需要从函数体推导，检查调用也可能触发函数体实例化；requires 不是对全部实现的证明。",
+  "experiment": "在 main 末尾加 read_size(7);，检查函数体的成员访问错误。还原后，在 read_size 的 template<class T> 后、返回类型前加 requires requires(const T& value) { value.size(); }。接口有了这个约束，第一项查询变为 false，数组仍能返回 2。",
+  "quiz": {
+    "question": "原例 CanCall<int> 为 true 能证明哪件事？",
+    "options": [
+      "read_size<int> 的全部函数体都正确",
+      "按本例声明形成调用表达式满足检查",
+      "int 类型隐式获得了 size 成员"
+    ],
+    "correct": 1,
+    "explanation": "需要的声明可形成，不等于函数体中的依赖操作在具体实例里都合法。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/temp.constr"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "template-08",
+    "template-09",
+    "template-10"
+  ]
+}

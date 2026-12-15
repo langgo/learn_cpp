@@ -1,0 +1,32 @@
+{
+  "title": "向 nil 切片追加",
+  "intro": "nil 切片支持 append。",
+  "prerequisites": [
+    "arrays",
+    "loops"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ts = append(s, 3)",
+      "text": "追加后需要接住返回值，它记录新长度。"
+    }
+  ],
+  "experiment": {
+    "before": "\ts = append(s, 3)\n",
+    "after": "\ts = append(s, 4)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[4] false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "第一次追加前必须调用 make 吗？",
+    "correct": 0,
+    "options": [
+      "不必",
+      "必须"
+    ],
+    "explanation": "nil 切片支持 append。追加后需要接住返回值，它记录新长度。"
+  },
+  "reference": "https://go.dev/ref/spec#Slice_types"
+}

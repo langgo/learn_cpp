@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "container-owned-elements",
+  "title": "容器销毁元素：unique_ptr 管的对象何时释放？",
+  "intro": "vector 删除一个 unique_ptr 元素，会只删除指针值，还是释放它拥有的对象？让两个被管对象打印编号，观察 erase 与 clear 的实际清理。",
+  "steps": [
+    {
+      "title": "容器保存的是独占所有者对象",
+      "body": "每个元素都是一个 unique_ptr<Item>，分别管理编号 1 和 2。容器负责管理元素对象，unique_ptr 再负责其所管 Item，两层职责相连。\n\n引用不能作为 vector 的元素类型。容器要为每个元素对象取得存储并构造、销毁它，int& 只是引用类型，不能用作可分配的元素对象。若需要保存一组借用，可用 vector<reference_wrapper<int>> 并通过 std::ref 加入已有整数。容器拥有引用包装器，每个整数仍须活到最后一次通过包装器访问它。",
+      "focus": [
+        "std::vector<std::unique_ptr<Item>> owners;"
+      ]
+    },
+    {
+      "title": "擦除之后资源清理已经完成",
+      "body": "erase 移除第一个所有者，编号 1 被释放。后续元素仍管理编号 2，所以输出 remaining 2；使用的是操作后重新取得的 front。",
+      "focus": [
+        "owners.erase(owners.begin());",
+        "owners.front()->id"
+      ]
+    },
+    {
+      "title": "clear 销毁全部元素但容器本身仍存在",
+      "body": "clear 释放剩下的编号 2，再查询容器得到 empty true。容器类型能声明，不代表所有操作都适合元素；复制这个 vector 会需要不可用的 unique_ptr 复制。",
+      "focus": [
+        "owners.clear();",
+        "owners.empty()"
+      ]
+    }
+  ],
+  "trap": "如果元素只是 Item* 裸指针，容器删除的是指针元素，不会自动 delete 目标对象。clear 也不承诺把 vector 容量降为零。",
+  "experiment": "在 erase 之前只加 auto copy = owners;，检查复制 unique_ptr 元素被拒绝。还原后另删除 erase 和 remaining 输出两行：clear 负责释放两个对象，各释放一次；不要据此依赖容器清理多个元素的日志顺序。",
+  "quiz": {
+    "question": "原例 clear 之后为什么仍能调用 owners.empty()？",
+    "options": [
+      "销毁的是所有元素，vector 对象本身还在作用域内",
+      "clear 没有真正清理资源",
+      "unique_ptr 永远不释放动态对象"
+    ],
+    "correct": 0,
+    "explanation": "clear 清空元素；容器自身的生命周期由所在作用域或其所有者决定。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/vector/clear.html"
+    },
+    {
+      "label": "C++ 工作草案 [basic.types]",
+      "url": "https://eel.is/c++draft/basic.types"
+    },
+    {
+      "label": "C++ 工作草案 [container.alloc.reqmts]",
+      "url": "https://eel.is/c++draft/container.alloc.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 [refwrap]",
+      "url": "https://eel.is/c++draft/refwrap"
+    }
+  ],
+  "standard": 14,
+  "level": "core",
+  "prerequisites": [
+    "ch13-06",
+    "ch08-02"
+  ]
+}

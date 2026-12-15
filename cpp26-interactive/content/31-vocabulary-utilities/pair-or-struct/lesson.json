@@ -1,0 +1,20 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "pair-or-struct",
+  "title": "pair 还是具名 struct：两个结果就一定用 first/second 吗？",
+  "intro": "同样返回整数和状态，pair 适合短小惯用组合，具名 struct 在长期接口中直接表达字段含义。比较两个调用点。",
+  "steps": [
+    {"title": "pair 直接拥有两个子对象", "body": "parse_pair 返回 pair<int,bool>。结构化绑定把两个位置分别命名为 value 和 ok，成功输入输出 42 true。", "focus": ["std::pair<int, bool>", "auto [value, ok]"]},
+    {"title": "一次赋值更新两个成员", "body": "parsed 已经是 pair<int,bool>。parsed = {7, true} 对整个 pair 赋值，分别将 7 和 true 写入 first 和 second，第二行输出 updated 7 true。此前按值分解的 value 和 ok 对应副本，仍保存 42 和 true。", "focus": ["parsed = {7, true}", "parsed.first", "parsed.second"]},
+    {"title": "具名 struct 把业务含义放进类型", "body": "ParseResult 的 value、valid 不依赖调用者记住 first/second。失败输入输出 0 false；这里仍用布尔状态，只比较接口可读性。", "focus": ["struct ParseResult", "named.valid"]},
+    {"title": "选择依据不是元素数量本身", "body": "标准库插入结果等惯用双结果适合 pair；稳定公共协议、同类型字段或会继续扩展的领域对象优先命名 struct。三项以上也不应机械改成嵌套 pair。", "focus": ["parse_pair", "parse_named"]}
+  ],
+  "trap": "pair<bool,bool> 或 pair<int,int> 很容易让位置语义混乱。结构化绑定改善局部名字，但不能为公共返回类型本身补上字段含义。",
+  "experiment": "只把 parsed = {7, true} 改成 parsed = {0, false}。第二行变为 updated 0 false，第一行和第三行不变。",
+  "quiz": {"question": "长期业务接口的两个字段含义容易混淆时，优先选择什么？", "options": ["具名 struct", "嵌套 pair", "void*"], "correct": 0, "explanation": "字段名把协议含义放进类型，减少位置记忆。"},
+  "refs": [{"label": "cppreference · pair", "url": "https://en.cppreference.com/w/cpp/utility/pair.html"}],
+  "standard": 17,
+  "level": "core",
+  "prerequisites": ["deduce-13"]
+}
+

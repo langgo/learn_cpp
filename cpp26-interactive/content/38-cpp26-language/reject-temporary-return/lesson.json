@@ -1,0 +1,57 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "reject-temporary-return",
+  "title": "C++26 拒绝在 return 中把返回引用绑定到临时量",
+  "intro": "同一个整数可以按值返回，也可以借用仍存活的对象。这一节用前章的寿命规则解释一条新增编译诊断。",
+  "steps": [
+    {
+      "title": "值结果由调用者接收",
+      "body": "make_value 直接返回 42，调用者接收一个 int，不依赖函数中的对象寿命。",
+      "focus": [
+        "int make_value()"
+      ]
+    },
+    {
+      "title": "引用结果需要存活对象",
+      "body": "borrow 接收由调用者持有的 source，并返回同一个引用。调用者能立即用它读取 7。",
+      "focus": [
+        "return source",
+        "borrow(source)"
+      ]
+    },
+    {
+      "title": "修改返回类型观察诊断",
+      "body": "只把 make_value 返回类型改成 const int&。return 42 会把返回引用绑定到临时对象，C++26 判为非良构。C++23 的这段函数体可被接受并给出警告，调用所得的引用会悬垂。",
+      "focus": [
+        "return 42"
+      ]
+    }
+  ],
+  "trap": "C++26 检查的是该 return 中发生的绑定。返回另一个函数提供的悬垂引用，或返回局部对象的引用，依然要按对象寿命检查。新版规则不能替代它们。",
+  "experiment": "只把 int make_value() 改成 const int& make_value()，使用网页语法检查观察拒绝。若比较旧标准，使用 -std=c++23 -fsyntax-only 检查相同变体，保持危险变体仅用于编译诊断。",
+  "quiz": {
+    "question": "把函数返回类型由 int 改成 const int& 并保留 return 42，C++26 结果是什么？",
+    "options": [
+      "非良构，需要诊断",
+      "把 42 延长到调用者作用域",
+      "语义相同，仅增加 const"
+    ],
+    "correct": 0,
+    "explanation": "C++26 禁止在 return 内将返回的引用绑定到临时表达式。"
+  },
+  "refs": [
+    {
+      "label": "WG21 P2748R5 · 返回绑定到临时量的引用",
+      "url": "https://wg21.link/P2748R5"
+    },
+    {
+      "label": "C++ 工作草案 · return",
+      "url": "https://eel.is/c++draft/stmt.return"
+    }
+  ],
+  "standard": 98,
+  "level": "advanced",
+  "prerequisites": [
+    "temporary-return-value"
+  ]
+}

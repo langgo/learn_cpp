@@ -1,0 +1,74 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "numeric-02",
+  "title": "inner_product：累加器是 long long，乘法也自动加宽吗？",
+  "intro": "上一节先检查公倍数的乘法范围，本节把乘法与累加拆开看。两组 1、2、3 和 4、5、6 的点积是 32；0LL 只决定累加器，每对元素的乘法还需要在运算之前转换。",
+  "steps": [
+    {
+      "title": "先核对两组各有三个对应输入",
+      "body": "第一范围的终点决定计算次数，第二范围只传起点。本例两个定长数组都含三项，因此每个输入都有对应项。\n\nstd::iota(first, last, seed) 依次写入当前 seed，再递增其本地副本。计数类型由第三个实参推导，与输出元素类型无关。用 uint8_t{254} 为四个 unsigned 元素编号，得到 254、255、0、1。改用 254u 后才得到 254、255、256、257。",
+      "focus": [
+        "std::array<int"
+      ]
+    },
+    {
+      "title": "分别确定乘法和加法的类型",
+      "body": "0LL 使累计结果为 long long，std::plus<long long> 用该类型相加。乘法的两个参数来自 int 数组，因此在相乘前显式转换一个操作数。",
+      "focus": [
+        "0LL",
+        "std::plus<long long>",
+        "static_cast<long long>(left)"
+      ]
+    },
+    {
+      "title": "核对整个点积",
+      "body": "本例得到 1×4 + 2×5 + 3×6 = 32。输入变大时，仍需分别检查每次乘积和累计总和的范围。",
+      "focus": [
+        "std::inner_product"
+      ]
+    }
+  ],
+  "trap": "仅把最后结果放进long long，不能补救已经发生的int乘法溢出。传统两范围算法还要求第二范围足够长。",
+  "experiment": "只把 first 数组的首项从 1 改成 30000，另两项与 second 不动。输出应为 120028，即 30000×4+2×5+3×6。保留乘法前的 long long 转换和足够长的第二范围。",
+  "quiz": {
+    "question": "0LL能保证默认int乘法在long long中执行吗？",
+    "options": [
+      "不能，乘法表达式要另行提升",
+      "能，所有内部算术自动改类型",
+      "能，算法对任意输入有强异常保证"
+    ],
+    "correct": 0,
+    "explanation": "累加器初值与乘法的参数类型分别决定各自步骤。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/inner_product.html"
+    },
+    {
+      "label": "C++ 工作草案 [numeric.iota]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/numeric.iota"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把累加器加宽误当所有中间运算都加宽",
+      "reason": "仅把最后结果放进long long，不能补救已经发生的int乘法溢出。传统两范围算法还要求第二范围足够长。",
+      "prevention": "在乘法前转换合适类型，并校验长度与数值范围。"
+    }
+  ],
+  "followup": {
+    "question": "为什么reduce不能直接代替需要固定顺序的浮点accumulate？",
+    "answer": "reduce允许按接口规则重组运算，浮点加法不满足数学上的任意结合。结果可能变化，不能把并行策略视为只改变速度。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch14-06",
+    "array-01",
+    "ch04-06",
+    "types-04"
+  ]
+}

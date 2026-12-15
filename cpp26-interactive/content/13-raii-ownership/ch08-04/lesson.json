@@ -1,0 +1,90 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch08-04",
+  "title": "shared_ptr：多个所有者共享生命周期",
+  "intro": "复制 shared_ptr 后，释放 first 会连带销毁 second 使用的对象吗？先观察两份强所有权，再让它们依次离开。",
+  "steps": [
+    {
+      "focus": [
+        "make_shared"
+      ],
+      "title": "创建一份共享所有权",
+      "body": "make_shared<Item>() 构造 Item 与关联控制信息，first 持有一份强所有权。Item 析构有 destroyed 输出，方便核对释放时机。\n\n用 shared_ptr(p, d, a) 接管有效裸指针时，a 用于内部存储。若这一步抛出分配异常，构造合同会调用 d(p)；在本例 d 中这已经关闭并销毁会话。捕获后不能再用原裸指针重试，应重新取得一个有效资源再接管。\n\nshared_ptr<Session>(new Session) 先由普通 new 表达式创建对象。若 Session 定义了匹配的类专属 operator new 和 operator delete，分配及默认删除可以经过它们。非数组 make_shared<Session> 在自己取得的存储内以全局定位构造创建对象，结束时直接调用其析构函数。两种入口都构造和析构 Session，类专属分配日志只出现在本例的裸指针入口。"
+    },
+    {
+      "focus": [
+        "auto second = first"
+      ],
+      "title": "复制所有者而不复制 Item",
+      "body": "auto second = first 让两者指向同一 Item，use_count 为 2。内层块结束只释放 second 的一份，外层仍有 first，所以计数回到 1，尚未出现 destroyed。\n\n可用“先取得新份额，再放弃旧份额”理解复制赋值。标准的 target = source 等效于复制构造临时句柄、与目标交换，然后销毁临时句柄。移动赋值使用移动临时句柄，来源变空，接管原所有权而不增加这一组的份额。两条路径都让目标先前的份额在临时句柄析构时释放。默认构造的空句柄没有需释放的强所有权。"
+    },
+    {
+      "focus": [
+        "first.reset"
+      ],
+      "title": "放弃最后一份才销毁",
+      "body": "first.reset() 放弃最后一份强所有权，因此输出 destroyed。use_count 在这里只作单线程教学观察；复杂并发中的某次计数不能当作访问安全性的充分证明。\n\n从 shared_ptr(p, cleanup) 接管时，按值传入的 cleanup 由共享所有权持有。修改调用方自己的 cleanup 不会改变这个保存的对象。get_deleter<Cleanup>(owner) 在删除器类型匹配时返回组内对象的地址，否则返回空指针。用返回的地址前要保有共享所有权。\n\nget_deleter<D> 匹配去掉顶层 cv 的准确删除器类型。保存的是 AuditDelete 时，查询 AuditDelete 得到地址，而查询它的基类 Delete 得到 nullptr，不执行继承转换。\n\nshared_ptr(p, deleter, polymorphic_allocator{&pool}) 用指定内存资源支持共享所有权的内部存储。到最后一个强所有者退出时，p 所指对象可先析构，但存活的 weak_ptr 仍需要该组信息。让 pool 活到相关强、弱句柄都已销毁或重置后，再释放 pool；不能从函数返回依赖其局部 pool 的弱引用。"
+    }
+  ],
+  "trap": "共享所有权不会自动解决对象内容的数据竞争。计数也不适合在并发中作为独占判断依据。",
+  "experiment": "只在内层复制 second 后增加 first.reset();。两次计数输出应变为 0、0，destroyed 出现在两次计数之间：内层 second 仍保活对象，块结束才销毁。",
+  "quiz": {
+    "question": "在本例内层 auto second = first 后立即 first.reset()；second 仍在内层作用域，且没有其他所有者。Item 何时销毁？",
+    "options": [
+      "first.reset 时立即销毁，second 变悬空",
+      "内层 second 释放最后一个强所有权时",
+      "只要有 weak_ptr，就永远不销毁"
+    ],
+    "correct": 1,
+    "explanation": "reset 只释放 first 的一份强所有权；second 仍保活同一 Item。对象在最后强所有者释放时销毁，弱观察不维持对象生命。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · shared_ptr：多个所有者共享生命周期",
+      "url": "https://en.cppreference.com/w/cpp/memory/shared_ptr.html"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.shared.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.shared.const"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.shared.create]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.shared.create"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.getdeleter]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.getdeleter"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.weak.obs]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.weak.obs"
+    },
+    {
+      "label": "C++ 工作草案 [mem.poly.allocator.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mem.poly.allocator.ctor"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.shared.assign]",
+      "url": "https://eel.is/c++draft/util.smartptr.shared.assign"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为shared_ptr自动给被指对象加锁",
+      "reason": "独立shared_ptr对象的控制块计数机制不等于所指普通数据同步；同一指针对象也有自己的访问条件。",
+      "prevention": "生命周期与数据访问分别设计，需要同步时使用互斥或合适的原子操作。"
+    }
+  ],
+  "followup": {
+    "question": "first.reset 后为什么 first.use_count() 为 0，不是 second 的 1？",
+    "answer": "first 已是空 shared_ptr，不再关联该控制块。second.use_count() 才会报告剩余的一份强所有权。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "ch08-02"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "title": "类型 switch 的重叠分支",
+  "intro": "类型 switch 按源码顺序执行第一个匹配的 case。",
+  "prerequisites": [
+    "type-switch",
+    "interfaces",
+    "errors"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tcase error:",
+      "text": "一个动态具体类型既可匹配自己的类型，又可匹配它实现的接口。BadText 的 Error() string 满足 error，所以两个分支都能匹配。"
+    }
+  ],
+  "experiment": {
+    "before": "\tcase error:\n\t\tfmt.Println(\"interface\")\n\tcase BadText:\n\t\tfmt.Println(\"concrete\")\n",
+    "after": "\tcase BadText:\n\t\tfmt.Println(\"concrete\")\n\tcase error:\n\t\tfmt.Println(\"interface\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "concrete\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "BadText 同时匹配前面的 error 和后面的 BadText，执行哪一支？",
+    "correct": 0,
+    "options": [
+      "先出现的 error",
+      "具体类型 BadText"
+    ],
+    "explanation": "类型 switch 按源码顺序执行第一个匹配的 case。一个动态具体类型既可匹配自己的类型，又可匹配它实现的接口。BadText 的 Error() string 满足 error，所以两个分支都能匹配。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_switches"
+}

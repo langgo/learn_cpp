@@ -1,0 +1,49 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "string-overwrite-contract",
+  "title": "resize_and_overwrite：回调返回多少字符才有效？",
+  "intro": "C++23 可以直接填充 string 的可写缓冲。请求五字符空间，只生成三个 x，最终 size 是五还是三？沿回调的返回长度和字符初始化核对契约。",
+  "steps": [
+    {
+      "title": "取得本次可写范围",
+      "body": "resize_and_overwrite(5, op) 给回调可写指针 p 和长度 n，本例 n 为 5。新扩展部分可能含未初始化字符，不能先读取再决定如何生成。回调只负责写入和返回最终长度；本例用 noexcept 表明它不会抛异常。接口自 C++23 提供，特性宏阈值为 202110L。",
+      "focus": ["text.resize_and_overwrite(5", "[](char *p, std::size_t n) noexcept"]
+    },
+    {
+      "title": "初始化前 r 项并返回合法长度",
+      "body": "回调返回整数长度 r，必须满足 0 <= r <= n，且 [p, p+r) 的每个字符都已初始化。这里 written 为 3，循环写入三个 x，返回 3；最终字符串长度是返回值，不是请求的 5。若 written 超过 n，本例改为返回 0，合法保留空前缀。操作不得抛异常，也不得修改传入的 p、n 对象本身；可以写入 p 指向的字符。违反回调契约不能用某次运行结果解释。",
+      "focus": ["const std::size_t written = 3", "p[index] = 'x'", "return written"]
+    },
+    {
+      "title": "返回后重新取得字符串借用",
+      "body": "函数采用回调生成的前 r 个字符，并使指向所给缓冲范围的指针和引用失效。不能保存 p 或它对应字符的引用，在调用返回后继续使用，即使实现碰巧沿用了同一地址。本例通过 text.data() 重新取得当前有效指针，在非空检查后读取 current[0]，输出 x。",
+      "focus": ["const char *current = text.data()", "if (!text.empty())"]
+    }
+  ],
+  "trap": "返回 r 合法还不够，保留前缀必须全部初始化；回调不能抛异常。调用后不要复用回调的指针或引用，重新从 string 取得借用。",
+  "experiment": "只把 written 从 3 改为 4。先预测最终 size 和文本，再运行；请求空间仍为五字符。",
+  "experimentGuide": {
+    "focus": "const std::size_t written = 3;",
+    "prediction": "返回值变为 4 后，循环会初始化哪些字符？剩下的第五个字符必须打印吗？",
+    "observation": "输出 text xxxx size 4 与 current x。只有前四个字符被保留；其余空间不属于字符串有效内容。unsupported 只表示检测分支。"
+  },
+  "quiz": {
+    "question": "请求 n=8，回调只初始化前两字符，却返回 r=4，并把 p 保存到外部准备调用后读取。哪些要求没有满足？",
+    "options": [
+      "r 不超过 n 就已合法，保存 p 也总是安全",
+      "保留的前四项没有全部初始化，返回后保存的 p 也不能继续使用",
+      "只要 string.size() 是 4，就能用运行输出证明回调正确"
+    ],
+    "correct": 1,
+    "explanation": "数值范围、保留前缀初始化和借用有效期是独立条件。此情境违反契约，不执行；正确做法初始化全部前 r 项，并在调用后重新使用 text.data()。"
+  },
+  "refs": [
+    {"label": "C++ 工作草案 [string.capacity]：resize_and_overwrite 的回调前提与失效", "url": "https://eel.is/c++draft/string.capacity"},
+    {"label": "WG21 P1072R10：basic_string::resize_and_overwrite", "url": "https://wg21.link/P1072R10"}
+  ],
+  "standard": 23,
+  "compiler": "g162",
+  "level": "reference",
+  "prerequisites": ["ch12-01", "ch05-06", "ch04-06"],
+  "fallbackOutputs": ["resize_and_overwrite unsupported"]
+}

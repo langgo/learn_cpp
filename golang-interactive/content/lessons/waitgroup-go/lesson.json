@@ -1,0 +1,32 @@
+{
+  "title": "用 WaitGroup 等待 goroutine",
+  "intro": "Go 1.25 起，WaitGroup.Go 启动并计入任务。",
+  "prerequisites": [
+    "channels",
+    "channel-close"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tgroup.Go(func() { out <- 2 })",
+      "text": "Wait 等待受跟踪任务全部结束。 计数为零时，新的 Go 调用必须在 Wait 前完成登记。已有任务时可嵌套调用 Go；被等待的函数返回，先行发生于因此解除等待的 Wait 返回。"
+    }
+  ],
+  "experiment": {
+    "before": "\tgroup.Go(func() { out <- 2 })\n",
+    "after": "\tgroup.Go(func() { out <- 4 })\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "4\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "Wait 返回后，还需要再 sleep 等任务返回吗？",
+    "correct": 1,
+    "options": [
+      "需要",
+      "不需要"
+    ],
+    "explanation": "Go 1.25 起，WaitGroup.Go 启动并计入任务。Wait 等待受跟踪任务全部结束。"
+  },
+  "reference": "https://pkg.go.dev/sync#WaitGroup.Go"
+}

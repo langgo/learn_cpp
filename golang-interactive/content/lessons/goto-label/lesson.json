@@ -1,0 +1,31 @@
+{
+  "title": "goto 与标签",
+  "intro": "goto 转到同一函数内的标签。",
+  "prerequisites": [
+    "branches"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn := 0",
+        "text": "标签可以位于跳转语句前面。标签声明后必须由带标签的 goto、break 或 continue 实际使用；普通 break 不算使用该标签，否则编译器报告标签未使用。 标签作用域是整个函数体，使用独立命名空间。同名局部变量不冲突，但同一函数不能在两个兄弟块声明同名标签。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn := 0\n",
+    "after": "\tn := 2\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "3\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "goto 能跳到另一个函数内吗？",
+    "correct": 0,
+    "options": [
+      "不能",
+      "能"
+    ],
+    "explanation": "goto 转到同一函数内的标签。标签可以位于跳转语句前面。"
+  },
+  "reference": "https://go.dev/ref/spec#For_statements"
+}

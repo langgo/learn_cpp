@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "pp-08",
+  "title": "在函数里 define，为什么 main 也能用？",
+  "intro": "条件编译发生在函数运行之前。configure 从未被调用，却在文本中定义了 COURSE_LIMIT：函数的花括号能限制宏的影响吗？",
+  "steps": [
+    {
+      "title": "函数里写指令也在预处理时生效",
+      "body": "指令在 C++ 函数文本中出现，仍是预处理定义。下面的函数即使从不调用，也不影响宏已经被定义这个事实。",
+      "focus": [
+        "#define COURSE_LIMIT"
+      ]
+    },
+    {
+      "title": "后续文本仍发生替换",
+      "body": "这个使用点位于另一个函数，但宏仍把名字替换为 9。C++ 的块和命名空间作用域不能限制普通宏替换。",
+      "focus": [
+        "std::cout << COURSE_LIMIT"
+      ]
+    },
+    {
+      "title": "显式取消后不再定义",
+      "body": "undef 改变后续预处理状态，后面的 ifndef 成立，输出 undefined。已处理过的前面文本不会倒退改变。",
+      "focus": [
+        "#undef COURSE_LIMIT"
+      ]
+    }
+  ],
+  "trap": "在头文件中随意定义通用宏名可能影响包含者。优先具名常量，并为必要配置宏使用明确前缀。",
+  "experiment": "只把 #undef COURSE_LIMIT 移到 main 的第一条输出之前。该输出中的名字不再被替换，会产生未声明名字的编译错误；恢复位置后输出 9 和 undefined。",
+  "quiz": {
+    "question": "不调用 configure，宏还会定义吗？",
+    "options": [
+      "会，指令已在预处理时执行",
+      "不会，定义必须等函数调用",
+      "只有优化开启才会"
+    ],
+    "correct": 0,
+    "explanation": "宏定义不属于运行期函数动作。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/preprocessor/replace.html"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为调用函数才执行其中的宏定义",
+      "reason": "预处理器在编译 C++ 函数之前，按源文件的文本位置处理 #define。指令不属于函数的运行期动作，因此函数是否被调用不会改变后续文本中的宏定义。",
+      "prevention": "按预处理位置理解宏；需要 C++ 作用域应使用普通声明。"
+    }
+  ],
+  "followup": {
+    "question": "undef 能改变前面已经展开进程序的数值吗？",
+    "answer": "不能。它只控制后续预处理文本。C++ 运行期的修改应通过对象和函数表达。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "pp-07"
+  ]
+}

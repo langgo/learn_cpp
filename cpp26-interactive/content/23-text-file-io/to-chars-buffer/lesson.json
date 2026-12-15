@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "to-chars-buffer",
+  "title": "to_chars：写入了几个字符，缓冲区够不够？",
+  "intro": "整数变成文本时，需要为结果分配 string 吗？让 to_chars 写入调用者提供的范围，检查结束位置，再用一个太小的缓冲区观察失败。",
+  "steps": [
+    {
+      "title": "把可写范围交给转换函数",
+      "body": "buffer 只有两个 char，范围为 [data, data + size)。42 的十进制表示需要两个字符，可以完整写入。整数 to_chars 自 C++17 引入。",
+      "focus": [
+        "std::array<char, 2> buffer{};",
+        "auto result = std::to_chars"
+      ]
+    },
+    {
+      "title": "先确认成功，再使用结束指针",
+      "body": "ec 表示成功后，ptr 指向已写字符之后。本例用 write 输出这两项，没有把 buffer.data() 当零终止 C 字符串。",
+      "focus": [
+        "result.ec != std::errc{}",
+        "std::cout.write"
+      ]
+    },
+    {
+      "title": "容量不足是一条明确的失败路径",
+      "body": "small 只有一个 char，无法容纳 42，错误码为 value_too_large。失败后不把其中的字节当成有效转换结果，也不试图补读缓冲区外的内容。\n\n缓冲不足时 ptr 等于 last，ec 为 std::errc::value_too_large，缓冲内容未指定。成功恰好写满时 ptr 同样等于 last。两字符缓冲写 17 和 170 都得到这个指针位置，却只有 17 的 ec 为空。先确认成功，再用 ptr - first 计算要复制的字节数。",
+      "focus": [
+        "std::array<char, 1> small{};",
+        "failed.ec == std::errc::value_too_large"
+      ]
+    }
+  ],
+  "trap": "to_chars 不分配目标缓冲区，也不自动追加零字符。失败时不能把缓冲内容当成完整或可用的数字文本；先按错误码决定下一步。",
+  "experiment": "只把 small 的长度从 1 改成 2。第二次转换也能容纳 42，第二行变为 small rejected: false。第一行不变。",
+  "quiz": {
+    "question": "成功后为什么按 [buffer.data(), result.ptr) 输出？",
+    "options": [
+      "这是函数报告的有效字符范围，末尾不保证有零字符",
+      "因为整个缓冲区始终都是有效文本",
+      "因为失败也总会产生一个完整前缀"
+    ],
+    "correct": 0,
+    "explanation": "先确认错误码成功，再使用返回的字符范围；不能把固定容量和实际写入长度混为一谈。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/to_chars.html"
+    },
+    {
+      "label": "C++ 工作草案 [charconv.to.chars]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/charconv.to.chars"
+    }
+  ],
+  "standard": 17,
+  "level": "reference",
+  "prerequisites": [
+    "io-12",
+    "array-01"
+  ]
+}

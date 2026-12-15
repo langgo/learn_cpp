@@ -1,0 +1,76 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "adl-size-fallback",
+  "title": "using std::size：标准后备与 ADL 怎样一起查长度？",
+  "intro": "Batch 没有 size 成员，但 app 命名空间提供自由函数 size。用同一个泛型函数查询它和 vector，为什么能分别输出 3、2？再对照限定调用与普通数组。",
+  "steps": [
+    {
+      "title": "先分清 std::size 的两个标准重载",
+      "body": "C++17 在 <iterator> 提供 std::size。容器重载接收 const C&，返回 c.size()；返回类型用 decltype(c.size()) 形成，所以没有可用 size 成员的类型不能通过这个重载。数组重载接收 const T(&)[N]，直接返回 N。Batch 自身没有 size 成员，batch.values 则是长度为 3 的数组，app::size 用标准数组重载得到 3。",
+      "focus": [
+        "int values[3]",
+        "std::size(batch.values)"
+      ]
+    },
+    {
+      "title": "保留无限定调用，让 ADL 加入定制",
+      "body": "using std::size 把标准候选带入当前普通查找，return size(value) 保持无限定依赖调用。实参为 app::Batch 时，ADL 在关联命名空间 app 找到自由函数 app::size，输出 3；实参为 vector 时，标准容器重载调用其 size 成员，输出 2。const T& 保留传入的数组类型，也可让标准数组重载推导 N。候选来自合法查找之后，再做重载选择。\n\n实参类型是类模板特化时，类型模板实参也会为实参关联查找增加关联实体。例如 vector<parser::Entry> 能使未限定调用查找 parser 中的适用重载，vector<int> 不会因 int 引入 parser。候选同等匹配时仍按普通重载规则选择。",
+      "focus": [
+        "using std::size",
+        "return size(value)",
+        "count_items(batch)"
+      ]
+    },
+    {
+      "title": "限定 std::size 就只查标准候选",
+      "body": "把返回语句改为 return std::size(value)，限定名调用不触发 ADL，app::size 不再参与。对 Batch，标准容器候选无法形成 c.size()，它本身又不是数组，因而编译失败。对 vector，标准容器候选仍有效；对 raw，标准数组候选返回 3。限定调用并非一概错误，差别是是否允许关联命名空间提供定制。",
+      "focus": [
+        "const std::vector<int> values",
+        "std::size(raw)"
+      ]
+    }
+  ],
+  "trap": "std::size 不是任意自由 size 函数的入口。using 声明提供标准后备，但必须保留 size(value) 的无限定调用才能让 ADL 提供类型定制。数组退化成指针后，也不能再从指针类型推导 N。",
+  "experiment": "只把泛型函数里的 return size(value) 改成 return std::size(value)。先预测 Batch 和 vector 哪个调用会出问题，再编译检查。",
+  "experimentGuide": {
+    "focus": "return size(value);",
+    "prediction": "Batch 只有 app::size，没有 size 成员。限定名还会找到这个自由函数吗？vector 的标准候选是否仍成立？",
+    "observation": "程序在 count_items<app::Batch> 的实例化中编译失败，诊断包含 no matching function for call to size 和 Batch 没有 size 成员。失败来自 Batch，vector 的标准容器重载仍有效；还原无限定调用后输出 3 2 与 3。"
+  },
+  "quiz": {
+    "question": "tools::Packet 没有 size 成员，tools::size(const Packet&) 返回 4；另有普通 int raw[2]。使用本节 count_items 分别调用两者，会怎样？若限定为 std::size 又怎样？",
+    "options": [
+      "无限定形式输出 4、2；限定形式对 Packet 失败，对 raw 仍可返回 2",
+      "两种形式都输出 4、2，std::size 会自动调用任何自由 size",
+      "只有 Packet 能用，普通数组必须有 size 成员"
+    ],
+    "correct": 0,
+    "explanation": "Packet 的无限定调用由 ADL 找到 tools::size。普通数组用标准 const T(&)[N] 重载取得 2。std::size 的限定调用不做 ADL；Packet 无成员且非数组，无可用标准候选。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [iterator.range]：std::size 的容器与数组重载",
+      "url": "https://eel.is/c++draft/iterator.range"
+    },
+    {
+      "label": "C++ 工作草案 [basic.lookup.argdep]：无限定函数调用的关联查找",
+      "url": "https://eel.is/c++draft/basic.lookup.argdep"
+    },
+    {
+      "label": "C++ 工作草案 [temp.dep.candidate]：依赖调用的候选查找",
+      "url": "https://eel.is/c++draft/temp.dep.candidate"
+    },
+    {
+      "label": "C++ 工作草案 [basic.lookup.argdep]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.lookup.argdep"
+    }
+  ],
+  "standard": 17,
+  "compiler": "g162",
+  "level": "advanced",
+  "prerequisites": [
+    "template-07",
+    "array-02",
+    "ch10-03"
+  ]
+}

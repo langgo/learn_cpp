@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "to-string-floating-format-change",
+  "title": "C++26 的浮点 to_string 与固定六位小数",
+  "intro": "同一费率写入缓存时，文本格式是接口的一部分。比较版本变化与显式指定精度。",
+  "steps": [
+    {
+      "title": "确定旧工具链在本例中的输出",
+      "body": "C++23 及更早版本的 double 转换沿用 sprintf 的 %f。本例将数值区域设置固定为 C，旧接口用小数点和默认六位小数，7.25 输出为 7.250000。",
+      "focus": [
+        "std::setlocale(LC_NUMERIC, \"C\")",
+        "std::to_string(rate)"
+      ]
+    },
+    {
+      "title": "核对 C++26 的默认格式",
+      "body": "C++26 规定 to_string 按 format(\"{}\", value) 生成结果。7.25 可输出为 7.25，2.0 可输出为 2。同一个二进制数值在两种环境中的文本不同。",
+      "focus": [
+        "const double rate = 7.25",
+        "std::to_string(rate)"
+      ]
+    },
+    {
+      "title": "显式保留协议字段的精度",
+      "body": "格式串 {:.6f} 用定点表示并保留六位小数。默认区域无关格式使用小数点。在两版库上都将 7.25 显示为 7.250000，可以用于保持本例文件协议。",
+      "focus": [
+        "std::format(\"{:.6f}\", rate)"
+      ]
+    }
+  ],
+  "trap": "已有文件要求固定小数位时，应明确指定格式。先核对工具链所执行的接口版本及真实输出。",
+  "experiment": "把 rate 改成 2.0。核对网页默认编译器的两个输出，再和标注的最低标准输出对照。",
+  "experimentGuide": {
+    "focus": "const double rate = 7.25",
+    "prediction": "率值改成 2.0 时，默认转换会补六个零吗？",
+    "observation": "支持 C++26 语义时第一行是 2，第二行仍是 2.000000。"
+  },
+  "quiz": {
+    "question": "文件必须保持六位小数，应怎么转换？",
+    "options": [
+      "std::format(\"{:.6f}\", rate)",
+      "只调用 C++26 的 std::to_string(rate)",
+      "改用 std::format(\"{}\", rate)"
+    ],
+    "correct": 0,
+    "explanation": "显式定点精度才保证这份文件的六位小数。"
+  },
+  "refs": [
+    {
+      "label": "C++23 工作草案 [string.conversions]",
+      "url": "https://timsong-cpp.github.io/cppwp/n4950/string.conversions"
+    },
+    {
+      "label": "C++26 工作草案 [string.conversions]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.conversions"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "dynamic-format-string"
+  ],
+  "outputNote": "默认 GCC 16.2 实跑新语义。最低标准运行用支持 C++20 format 的 LLVM 20，第一行采用旧转换规则。",
+  "minimumExpectedOutputs": [
+    "7.250000\n7.250000"
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch18-05",
+  "title": "只改一行：从 return 到 co_return",
+  "intro": "普通函数从哪一行把控制交还给调用者？如果只把 return; 换成 co_return;，编译器为什么开始找一个叫 promise_type 的类型？先用右侧能运行的普通函数做对照。",
+  "steps": [
+    {
+      "focus": [
+        "run();",
+        "std::cout << \"after"
+      ],
+      "title": "先运行普通函数",
+      "body": "main 先打印 before，再调用 run()。run 打印 body，遇到 return; 就提前结束这个 void 函数。调用完成后，main 接着打印 after，因此输出依次是 before、body、after。"
+    },
+    {
+      "focus": [
+        "void run() {",
+        "return;"
+      ],
+      "title": "只换关键字，观察编译器的诊断",
+      "body": "在 run 里用 co_return; 替换 return;。co_return 是 C++20 语言关键字，由编译器识别，和 return 一样属于语言语法，不是头文件定义的宏。这里的一行就足以让 run 成为协程函数。"
+    },
+    {
+      "focus": [
+        "void run() {"
+      ],
+      "title": "读诊断，找到缺失的 promise 类型",
+      "body": "以 C++20 或更新的模式检查。若编译器先提示需要 <coroutine>，按提示加上 #include <coroutine> 再检查。网页的 GCC 会报告 unable to find the promise type for this coroutine，Clang 会指出找不到 promise_type。它们都在说这次调用缺少一个协程所需的类型。下一节给 run 换成自定义返回类型，再补齐编译器所需的接口。"
+    }
+  ],
+  "trap": "将这行改成 co_return; 后，缺少 promise 类型属于预期的编译错误。当前编辑器里的原例仍是可以运行的普通函数，最低 C++98。",
+  "experiment": "先运行原例。① 只把 run 里的 return; 改成 co_return;，查看编辑器诊断或点运行。② 在文件开头加入 #include <coroutine>，再次检查，确认是否提示缺少 promise type 或 promise_type。最后还原，再进入下一节。",
+  "quiz": {
+    "question": "只把这个 void 函数的 return; 改为 co_return;，会发生什么？",
+    "options": [
+      "和原来一样运行，因为两者只是拼写不同",
+      "编译器尝试按协程编译，但此例缺少 promise 类型",
+      "预处理器把 co_return 展开为 return"
+    ],
+    "correct": 1,
+    "explanation": "co_return 是 C++20 关键字。编译器识别出协程，还需要找到这次协程调用所用的 promise 类型。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 关键字",
+      "url": "https://eel.is/c++draft/lex.key"
+    },
+    {
+      "label": "C++ 工作草案 · 协程函数",
+      "url": "https://eel.is/c++draft/dcl.fct.def.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 · co_return",
+      "url": "https://eel.is/c++draft/stmt.return.coroutine"
+    }
+  ],
+  "standard": 98,
+  "level": "advanced",
+  "prerequisites": [
+    "ch05-01"
+  ],
+  "quizRevision": 3
+}

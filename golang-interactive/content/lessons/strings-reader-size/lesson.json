@@ -1,0 +1,26 @@
+{
+  "title": "读取器的剩余长度与原始长度",
+  "intro": "strings.Reader 的 Len 返回剩余字节数，Size 返回原始长度。",
+  "prerequisites": ["io-reader", "strings"],
+  "steps": [
+    {
+      "title": "比较两个长度",
+      "anchor": "\tfmt.Printf(\"%q %d %d\\n\", buffer[:n], reader.Len(), reader.Size())\n",
+      "text": "读取会减少 Len；Size 记录创建 Reader 时底层字符串的字节长度，不随读取位置改变。"
+    }
+  ],
+  "experiment": {
+    "before": "reader.Len(), reader.Size()",
+    "after": "reader.Size(), reader.Size()",
+    "prompt": "把剩余长度改成原始长度，观察输出。",
+    "output": "\"ab\" 4 4\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "读取两个字节后，哪个方法仍返回原字符串长度？",
+    "correct": 1,
+    "options": ["Len", "Size"],
+    "explanation": "Len 随读取位置减少，Size 保持原始长度。"
+  },
+  "reference": "https://pkg.go.dev/strings#Reader.Size"
+}

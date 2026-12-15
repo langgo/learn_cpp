@@ -1,0 +1,59 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "forwarding-call-wrapper",
+  "title": "包装一次调用：参数和返回值都要保留",
+  "intro": "给函数多包一层后，原本能修改调用者的引用为什么失效？分别转发调用对象和参数，再用 decltype(auto) 保留被调用函数的引用返回。",
+  "steps": [
+    {
+      "title": "让实参类别穿过函数体",
+      "body": "function 和 argument 在函数体内有名字，都是左值表达式。forward 按 F、T 的推导结果传递调用者给出的左右值性质。第二次调用需要把 4 作为右值交给 int&& 参数。",
+      "focus": [
+        "std::forward<T>(argument)"
+      ]
+    },
+    {
+      "title": "让被调用函数的返回类型穿过包装",
+      "body": "identity 返回 int&。call_one 使用 decltype(auto)，返回调用表达式时也保留 int&；调用方因此能把 number 写成 9。普通 auto 返回会复制出 int。",
+      "focus": [
+        "decltype(auto) call_one",
+        "call_one(identity, number) = 9;"
+      ]
+    },
+    {
+      "title": "同一包装也能返回普通值",
+      "body": "next 接收 int&&，返回独立整数 5。call_one 对这一调用推导出 int，赋给 result，最终得到 9 5。包装函数不应强迫所有返回结果都变成引用。\n\n立即调用时，call_one 的模板形参 F 保留具体可调用类型。每种类型形成对应实例，编译器可以据此内联。若要在运行时替换或保存不同类型的回调，可用 <functional> 的 std::function<int(int)>。它用固定签名封装可复制目标，调用可能经间接分派，存储某些目标时可能分配内存。",
+      "focus": [
+        "int result = call_one(next, 4);"
+      ]
+    }
+  ],
+  "trap": "保留引用不等于保活对象。identity 这里引用的是 main 中仍存活的 number；如果目标函数返回悬垂引用，包装不会修复生命周期。",
+  "experiment": "先只把 call_one 的 decltype(auto) 改成 auto，检查对 call_one(identity, number) 的赋值被拒绝。还原后，另把 std::forward<T>(argument) 改成 argument，检查第二次调用不能把命名左值交给 int&&。",
+  "quiz": {
+    "question": "原例为什么同时需要 forward 与 decltype(auto)？",
+    "options": [
+      "前者保留实参的左右值性质，后者保留调用结果的引用或值类型",
+      "两者都只负责加快速度",
+      "decltype(auto) 会自动完成所有参数转发"
+    ],
+    "correct": 0,
+    "explanation": "形参在函数体内如何传下去，与结果如何返回给调用方，是两条不同的推导路径。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/temp.deduct.call"
+    },
+    {
+      "label": "C++ 工作草案 [func.wrap.func]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/func.wrap.func"
+    }
+  ],
+  "standard": 14,
+  "level": "reference",
+  "prerequisites": [
+    "deduce-06",
+    "func-07",
+    "ch04-05"
+  ]
+}

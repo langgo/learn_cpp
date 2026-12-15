@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f5f0">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Go 互动教程</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#lesson-title">跳到当前课节</a>
+  <header class="site-header">
+    <a class="brand" href="#hello" aria-label="Go 互动教程首页"><span class="brand-mark" aria-hidden="true">Go</span> Go 互动教程</a>
+    <button id="mobile-nav" class="mobile-nav" type="button" aria-expanded="false" aria-controls="sidebar">课程目录</button>
+  </header>
+  <div class="workspace">
+    <aside class="sidebar" id="sidebar">
+      <label for="search">课程目录</label>
+      <input id="search" type="search" placeholder="找课节，如 slice、错误处理">
+      <div class="course-progress">
+        <span id="progress-label">加载中</span>
+        <progress id="progress" value="0" max="1" aria-label="已学课节"></progress>
+      </div>
+      <nav id="catalog" aria-label="课程目录"></nav>
+    </aside>
+    <main id="lesson">
+      <p id="breadcrumb" class="breadcrumb"></p>
+      <h1 id="lesson-title" tabindex="-1">Go 互动教程</h1>
+      <p id="intro" class="intro" role="status">正在读取课程…</p>
+      <div id="prerequisites" class="prerequisites" hidden></div>
+      <button id="jump" class="text-btn" type="button">前往代码和运行 ↓</button>
+      <section class="lesson-section">
+        <h2>讲解</h2>
+        <div id="steps"></div>
+      </section>
+      <section class="lesson-section" id="experiment-section">
+        <h2>动手实验</h2>
+        <p id="experiment"></p>
+        <div class="lesson-actions">
+          <button id="locate-experiment" type="button">定位修改处</button>
+          <button id="apply-experiment" type="button">应用修改</button>
+        </div>
+        <details id="experiment-result"><summary>运行后核对</summary><pre id="experiment-expected"></pre></details>
+      </section>
+      <section class="lesson-section" id="challenge" hidden>
+        <h2>阶段练习</h2>
+        <p id="challenge-task"></p>
+        <details id="challenge-details"><summary>提示</summary><p id="challenge-hint"></p></details>
+        <div class="lesson-actions">
+          <button id="load-starter" type="button">载入起始代码</button>
+          <button id="grade" type="button">运行验收用例</button>
+        </div>
+        <details id="challenge-answer"><summary>查看参考实现</summary><pre id="challenge-reference"></pre></details>
+      </section>
+      <section class="lesson-section">
+        <h2>理解题</h2>
+        <p id="question"></p>
+        <div id="answers" role="group" aria-labelledby="question"></div>
+        <p id="feedback" role="status" hidden></p>
+        <details id="answer-details"><summary>看解析</summary><p id="explanation"></p></details>
+      </section>
+      <footer class="lesson-footer">
+        <a id="reference" target="_blank" rel="noopener noreferrer">Go 官方参考 ↗</a>
+        <div class="lesson-actions">
+          <button id="previous" type="button">← 上一节</button>
+          <button id="next" type="button" class="primary">标为已学并继续 →</button>
+        </div>
+      </footer>
+    </main>
+    <section class="workbench" aria-label="代码和运行结果">
+      <div class="code-card">
+        <div class="code-header">
+          <h2 id="filename">main.go</h2><span id="version"></span>
+          <button id="reset" type="button">还原</button>
+          <button id="export" type="button">下载代码</button>
+        </div>
+        <div class="editor-box">
+          <div id="gutter" class="gutter" aria-label="代码行号"></div>
+          <div class="editor-scroll">
+            <pre id="highlight" aria-hidden="true"></pre>
+            <textarea id="editor" aria-label="Go 代码编辑器" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+          </div>
+        </div>
+        <div id="focus-label" class="editor-status" role="status">点击讲解或代码行号定位</div>
+      </div>
+      <details id="input-details" class="input-card">
+        <summary>标准输入</summary>
+        <label class="sr-only" for="stdin">标准输入</label>
+        <textarea id="stdin" spellcheck="false" placeholder="运行时交给程序读取的文本"></textarea>
+      </details>
+      <div class="run-bar">
+        <button id="run" class="primary" type="button" title="Ctrl 或 ⌘ + Enter">▶ 运行</button>
+        <button id="check" type="button">编译检查</button>
+        <label class="auto"><input id="auto" type="checkbox" checked> 自动检查</label>
+      </div>
+      <div class="output-card">
+        <div class="output-heading"><h2>运行结果</h2><span id="run-status" role="status">尚未运行</span></div>
+        <pre id="stdout">点击「运行」查看实际输出。</pre>
+        <div id="diagnostics" hidden>
+          <h3 id="diagnostic-title">诊断</h3><pre id="stderr"></pre>
+          <button id="diagnostic-jump" type="button" hidden>定位诊断行</button>
+        </div>
+        <details id="expected-details">
+          <summary>原例参考输出</summary>
+          <pre id="expected"></pre>
+        </details>
+      </div>
+      <button id="back" class="text-btn" type="button">返回讲解 ↑</button>
+    </section>
+  </div>
+</body>
+</html>

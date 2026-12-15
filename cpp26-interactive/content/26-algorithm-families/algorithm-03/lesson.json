@@ -1,0 +1,76 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "algorithm-03",
+  "title": "transform：复制时怎样把每一项乘二？",
+  "intro": "上一节已经把结果追加到空容器。现在在同样的输出位置上增加一个计算：把 2、3 变成 4、6。随后改动来源首项，确认结果是已保存的值，而不是会自动更新的处理管道。",
+  "steps": [
+    {
+      "title": "先计算两项分别会变成什么",
+      "body": "输入 2、3，lambda 将当前值乘以 2，得到 4、6。变换函数只使用当前输入值。\n\n普通 transform 保证每个输出位置对应相应输入，不规定各次回调的调用次序。若回调每次执行 ++next 来发连续编号，不能据此断言第一项先得到号。需按输入顺序分配状态时，用显式从头到尾的循环，或使用顺序调用的 ranges::for_each 并维护输出位置。",
+      "focus": [
+        "std::transform",
+        "return value * 2"
+      ]
+    },
+    {
+      "title": "通过插入迭代器追加结果",
+      "body": "doubled 初始为空。back_inserter 将写入变成 push_back，使计算后的值由 doubled 保存。",
+      "focus": [
+        "std::back_inserter(doubled)"
+      ]
+    },
+    {
+      "title": "检查结果已经独立保存",
+      "body": "把 source[0] 改成 5，doubled 仍保留 4、6。下一章会对照读取时才计算的视图。\n\nC++20 的双输入 std::ranges::transform 逐对调用变换函数，任一输入耗尽即停止。返回对象的 in1、in2 指向各自下一项，out 指向输出后的下一位置。例如 {20, 30, 40} 与 {3, 4} 逐项相加得到 {23, 34}，in1 指向 40，in2 等于第二段的 end()。",
+      "focus": [
+        "source[0] = 5",
+        "doubled[0]"
+      ]
+    }
+  ],
+  "trap": "将普通 begin() 作为空 vector 的输出位置，或以为修改输入会重新计算已经写出的值。",
+  "experiment": "只把 lambda 的 return value * 2 改为 return value * 3。输出应是 6 9 5：前两项由变换函数决定，第三项是后来修改的原数据。",
+  "quiz": {
+    "question": "结果需脱离输入保存，随后输入会销毁，应选什么流程？",
+    "options": [
+      "只返回借用输入的 transform_view",
+      "执行 transform 并收集到拥有的容器",
+      "保存 lazy.begin 的裸迭代器"
+    ],
+    "correct": 1,
+    "explanation": "拥有容器保存已经计算的独立元素，能脱离输入寿命；借用视图及其迭代器需底层所有者持续有效。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · transform",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/transform.html"
+    },
+    {
+      "label": "C++ 标准草案 [alg.transform]",
+      "url": "https://eel.is/c++draft/alg.transform"
+    },
+    {
+      "label": "C++ 工作草案 [alg.transform]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.transform"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把惰性视图当作独立结果快照，或在视图函数中依赖固定副作用次数。",
+      "reason": "拥有容器保存已经计算的独立元素，能脱离输入寿命；借用视图及其迭代器需底层所有者持续有效。",
+      "prevention": "惰性计算使用无副作用变换；需要跨输入寿命保存时显式收集结果，建立独立所有权。"
+    }
+  ],
+  "followup": {
+    "question": "transform 能原地更新 source 吗？",
+    "answer": "可以把输出位置设为 source.begin()。本例的变换函数只计算并返回新值，写入由算法完成。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "algorithm-02",
+    "ch04-06"
+  ]
+}

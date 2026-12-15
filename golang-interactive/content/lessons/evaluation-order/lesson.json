@@ -1,0 +1,31 @@
+{
+  "title": "函数调用求值顺序",
+  "intro": "表达式中的函数调用依照从左到右的词法顺序求值。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t_ = f(1) + f(2)",
+      "text": "普通表达式中的其他操作不一定有同样的排序保证。"
+    }
+  ],
+  "experiment": {
+    "before": "\t_ = f(1) + f(2)\n",
+    "after": "\t_ = f(3) + f(2)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "32\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "f(1)+g(2) 里的两个函数哪个先调用？",
+    "correct": 1,
+    "options": [
+      "g",
+      "f"
+    ],
+    "explanation": "表达式中的函数调用依照从左到右的词法顺序求值。普通表达式中的其他操作不一定有同样的排序保证。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

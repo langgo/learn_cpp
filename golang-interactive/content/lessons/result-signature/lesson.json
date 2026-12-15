@@ -1,0 +1,32 @@
+{
+  "title": "函数结果全命名或全不命名",
+  "intro": "同一个结果列表必须全部命名或全部不命名。",
+  "prerequisites": [
+    "named-results",
+    "multi-results"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "func size() (n int, err error) { return 3, nil }",
+      "text": "(int, error) 中两个类型没有结果名。写 (n int, err error) 则为两个结果命名。写 (int, err error) 时 int 和 err 都被解析为名字，两者共用 error 类型。"
+    }
+  ],
+  "experiment": {
+    "before": "func size() (n int, err error) { return 3, nil }\n",
+    "after": "func size() (int, err error) { return 3, nil }\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "cannot use 3"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "(int, err error) 的第一个结果类型是什么？",
+    "correct": 0,
+    "options": [
+      "error",
+      "int"
+    ],
+    "explanation": "同一个结果列表必须全部命名或全部不命名。(int, error) 中两个类型没有结果名。写 (n int, err error) 则为两个结果命名。写 (int, err error) 时 int 和 err 都被解析为名字，两者共用 error 类型。"
+  },
+  "reference": "https://go.dev/ref/spec#Function_types"
+}

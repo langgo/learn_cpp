@@ -1,0 +1,123 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "owner-identity-hash",
+  "title": "owner_hash 与 owner_equal：别名指针按哪一组去重？",
+  "intro": "a、b 分别访问 Whole 的两个 int 字段。普通 shared_ptr 相等比较为 false，为何用 C++26 的所有权哈希容器只存一项？",
+  "steps": [
+    {
+      "title": "区分访问地址与共享所有权组",
+      "body": "owner 管理一份 Whole。a、b 通过别名构造共享它的控制块，但分别保存 first、second 的地址。普通 shared_ptr 的 operator== 比较存储指针 get()，两个字段地址不同，所以第一项为 false。所有权组由控制块关系确定，不按字段值或访问地址判断。",
+      "focus": [
+        "a{owner, &owner->first}",
+        "b{owner, &owner->second}",
+        "(a == b)"
+      ]
+    },
+    {
+      "title": "给容器指定所有权哈希与相等调用对象",
+      "body": "unordered_set 的第二、第三模板参数分别是 Hash、KeyEqual。这里使用 C++26 的 std::owner_hash 和 std::owner_equal；它们不需要保存本例状态，可作为调用对象复制给容器。std::owner_equal{}(a,b) 是先构造临时调用对象，再调用它的 operator()，本例为 true。插入 a、b 只保留一个所有权组，因此 size 为 1。标准接口还支持 shared_ptr 与 weak_ptr 的所有权比较。",
+      "focus": [
+        "std::unordered_set<std::shared_ptr<int>, std::owner_hash, std::owner_equal>",
+        "std::owner_equal{}(a, b)",
+        "groups.insert(b)"
+      ]
+    },
+    {
+      "title": "哈希保证只从等价推到相同",
+      "body": "owner_equal(x,y) 为 true 时，owner_hash(x) 与 owner_hash(y) 必须相同。不同所有权组仍允许哈希碰撞，不能反向由相同哈希推出等价，也不能要求不同组哈希不同。本例不打印具体哈希数值，只核对相等关系和容器数量。__cpp_lib_smart_ptr_owner_equality >= 202306L 检测 C++26 标准库支持；没有接口时只报告 unsupported，不用自制实现替代。\n\nowner_equal 也把两个空句柄判为等价。两个曾指向同一控制块的 weak_ptr 即使都已过期，仍有共同的所有权组；它们也可与默认构造的空弱指针区别开。对其中一份调用 reset() 后，它才变为空观察者，此时与默认空句柄等价，而与原组的另一个弱指针不再等价。",
+      "focus": [
+        "__cpp_lib_smart_ptr_owner_equality >= 202306L",
+        "groups.size()"
+      ]
+    }
+  ],
+  "ruleTable": {
+    "caption": "所有权相等也适用于 weak_ptr，不以是否过期代替身份判断",
+    "headers": [
+      "情境",
+      "owner_equal",
+      "哈希保证"
+    ],
+    "rows": [
+      [
+        "共享同一组的不同成员别名",
+        "true",
+        "必须相同"
+      ],
+      [
+        "两个无所有权的默认空 shared_ptr/weak_ptr",
+        "true",
+        "必须相同"
+      ],
+      [
+        "同一组的两个 weak_ptr，强所有者已销毁",
+        "仍为 true，过期不丢失原组身份",
+        "必须相同"
+      ],
+      [
+        "过期但保留原组的 weak_ptr 与默认空 weak_ptr",
+        "false",
+        "允许碰撞，不保证不同"
+      ]
+    ]
+  },
+  "trap": "普通 shared_ptr 相等比较按存储指针，owner_equal 按共享所有权关系；哈希碰撞不是所有权相等。weak_ptr 过期后仍可保留原组身份，但不能据此访问已销毁的对象。默认空句柄没有所有权组，空访问地址的共享别名则未必没有所有权。",
+  "experiment": "只把 b 的初始化改为 const std::shared_ptr<int> b = std::make_shared<int>(9);。先预测三个结果，再运行；a 仍借用原 Whole 的字段。",
+  "experimentGuide": {
+    "focus": "const std::shared_ptr<int> b{owner, &owner->second};",
+    "prediction": "独立 make_shared 创建了另一所有权组，普通指针相等、owner_equal 和容器数量分别如何变化？",
+    "observation": "输出 false false 2。不等价的组可同时保留，无需断言它们的哈希数值不同；unsupported 只表示未执行标准接口分支。"
+  },
+  "quiz": {
+    "question": "r 是 shared_ptr a 的副本，b 则独立 make_shared 了一个与 *a 数值相同的整数。关于所有权相等与哈希，哪项有保证？",
+    "options": [
+      "r 与 a 所有权相等且哈希相同；a 与 b 所有权不同，但哈希仍可能碰撞",
+      "三个整数值相同，所以三个所有权组都相同",
+      "a 与 b 所有权不同，所以哈希值保证不同"
+    ],
+    "correct": 0,
+    "explanation": "复制 shared_ptr 保留原控制块；独立 make_shared 创建另一组。等价必须同哈希，不等价允许碰撞，元素值相同也不能改变控制块身份。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [util.smartptr.owner.hash]：所有权哈希与等价一致性",
+      "url": "https://eel.is/c++draft/util.smartptr.owner.hash"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.owner.equal]：所有权相等调用对象",
+      "url": "https://eel.is/c++draft/util.smartptr.owner.equal"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.shared.cmp]：普通 shared_ptr 比较 get()",
+      "url": "https://eel.is/c++draft/util.smartptr.shared.cmp"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.weak.obs]：弱所有权观察与身份比较",
+      "url": "https://eel.is/c++draft/util.smartptr.weak.obs"
+    },
+    {
+      "label": "C++ 工作草案 [version.syn]：smart_ptr_owner_equality 特性宏",
+      "url": "https://eel.is/c++draft/version.syn"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.owner.equal]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.owner.equal"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.weak.mod]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.weak.mod"
+    }
+  ],
+  "standard": 26,
+  "compiler": "g162",
+  "level": "frontier",
+  "prerequisites": [
+    "resource-05",
+    "shared-null-alias",
+    "container-07",
+    "hash-collision-equality"
+  ],
+  "fallbackOutputs": [
+    "owner identity hashing unsupported"
+  ]
+}

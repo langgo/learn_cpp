@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "generic-lambda-shared-type",
+  "title": "泛型 lambda 的两个形参如何共享一个类型？",
+  "intro": "同一个加法写两遍。第一种让两个形参独立推导，第二种让它们共享模板参数。",
+  "steps": [
+    {
+      "title": "用两个 auto 独立推导",
+      "body": "separate 的两个 auto 对应独立类型参数。这里先分别得到 int 和 double，再按通常算术转换求得 3.5。",
+      "focus": [
+        "[](auto left, auto right)"
+      ]
+    },
+    {
+      "title": "用 C++20 模板头共享类型参数",
+      "body": "same 的两个形参都使用 T。传两个整数时推导结果一致，可以求和得到 3。",
+      "focus": [
+        "[]<class T>(T left, T right)",
+        "same(1, 2)"
+      ]
+    },
+    {
+      "title": "不同实参会导致同一 T 推导冲突",
+      "body": "对于 same(1, 2.5)，int 和 double 都试图决定同一个 T，推导失败。先给出两个 double，可以核对选择同一类型后的结果。",
+      "focus": [
+        "separate(1, 2.5)"
+      ]
+    }
+  ],
+  "trap": "用两个 auto 表示参数可以各自推导。需要明确共享一个参数或给它命名时，可用 C++20 的 lambda 模板参数列表。它也可以声明编译期长度，例如 []<class T, std::size_t N>(const T (&)[N]) { return N; }。传数组时从类型推导 N，传指针会匹配失败，字符串字面量的长度含结尾零。",
+  "experiment": "给 main 追加 same(1, 2.5) 的调用，编译器会拒绝。从当前位置把 1 改为 1.0，两项均推导 double，结果为 3.5。",
+  "quiz": {
+    "question": "same(1, 2.5) 为什么不能直接调用？",
+    "options": [
+      "两个形参对同一个 T 分别推导出 int 和 double",
+      "C++ 不允许在 lambda 中做加法",
+      "泛型 lambda 的实参不能是浮点数"
+    ],
+    "correct": 0,
+    "explanation": "共享 T 要求各个推导位置得到一致的结果。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/expr.prim.lambda.closure"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "ch10-06"
+  ]
+}

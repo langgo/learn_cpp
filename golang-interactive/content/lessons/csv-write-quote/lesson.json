@@ -1,0 +1,31 @@
+{
+  "title": "按分隔符引用 CSV 字段",
+  "intro": "CSV Writer 会引用包含当前分隔符的字段。",
+  "prerequisites": [
+    "csv"
+  ],
+  "steps": [
+    {
+      "title": "让字段中的分隔符保留为内容",
+      "anchor": "w.WriteAll([][]string{{\"a,b\", \"c\"}})",
+      "text": "默认分隔符是逗号，所以字段 a,b 要写成带双引号的 CSV 字段。把 Comma 改成分号后，逗号只是普通内容，不再触发引用；两个字段由分号隔开。Writer 默认用 LF 结束记录；UseCRLF 设为 true 时改用 CRLF。WriteAll 写出全部记录并刷新 Writer，错误可由 Error 或返回值检查。"
+    }
+  ],
+  "experiment": {
+    "before": "\tw := csv.NewWriter(&dst)\n",
+    "after": "\tw := csv.NewWriter(&dst)\n\tw.Comma = ';'\n",
+    "prompt": "把分隔符改为分号，预测字段是否仍需双引号。",
+    "output": "\"a,b;c\\n\"\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "Comma 为分号时，字段 a,b 是否仅因逗号而加引号？",
+    "options": [
+      "不会",
+      "会"
+    ],
+    "correct": 0,
+    "explanation": "Writer 根据当前 Comma 判断字段是否包含分隔符。"
+  },
+  "reference": "https://pkg.go.dev/encoding/csv#Writer.Write"
+}

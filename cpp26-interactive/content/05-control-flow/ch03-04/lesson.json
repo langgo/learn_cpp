@@ -1,0 +1,54 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch03-04",
+  "title": "for 循环：初始化、条件、步进",
+  "intro": "总和六是在哪几轮形成的？每次累加后立即打印 i 和 sum，再只改上界，观察语言 for 的条件与步进顺序。",
+  "steps": [
+    {
+      "title": "先设定累加起点",
+      "body": "sum 初始化为零，位于循环外。它保存各轮累加状态；i 在 for 的初始化位置设为一，只执行一次，并且仅在这个循环内可见。",
+      "focus": [
+        "int sum"
+      ]
+    },
+    {
+      "title": "条件决定是否进入这一轮",
+      "body": "每轮先检查 i<=3，通过才执行循环体。完成循环体后执行 ++i，再检查下一轮条件；for 是语言结构，不是标准库迭代函数。",
+      "focus": [
+        "for (int i"
+      ]
+    },
+    {
+      "title": "在状态改变后观察每轮",
+      "body": "sum += i 后立即输出本轮 i 和新 sum，依次为 1 1、2 3、3 6。i 步进到四时条件失败，不再输出一轮；最终 sum: 6 来自循环外同一对象。",
+      "focus": [
+        "sum += i"
+      ]
+    }
+  ],
+  "trap": "<= 和 < 决定是否包含上界。索引容器时通常使用 i < size，避免访问末尾之外。",
+  "experiment": "只把 i <= 3 改成 i <= 4，前三轮不变，多一轮 4 10，最终 sum: 10。再还原，不同时改步进。",
+  "quiz": {
+    "question": "++i 在什么时候执行？",
+    "options": [
+      "每轮循环体之后",
+      "只在循环开始前"
+    ],
+    "correct": 0,
+    "explanation": "普通 for 每轮在循环体后执行步进表达式。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · for 循环：初始化、条件、步进",
+      "url": "https://en.cppreference.com/w/cpp/language/for.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch03-02",
+    "expr-08"
+  ]
+}

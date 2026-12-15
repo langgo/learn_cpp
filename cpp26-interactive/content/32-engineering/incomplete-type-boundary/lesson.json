@@ -1,0 +1,20 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "incomplete-type-boundary",
+  "title": "前置声明：什么时候指针够用，什么时候必须完整类型？",
+  "intro": "只有 class Device; 时可以声明和比较 Device*，却不能创建对象或访问成员。先让指针接口在定义前成立，再在完整定义后读取值。",
+  "steps": [
+    {"title": "前置声明先引入类型名字", "body": "class Device; 说明 Device 是类类型，但尚未给出大小、布局和成员。has_device 只接收指针并与 nullptr 比较，这些操作不需要完整定义。", "focus": ["class Device;", "const Device *device"]},
+    {"title": "按值对象和成员访问需要完整定义", "body": "类定义出现后，main 才能创建 Device object，read 才能访问 value。把这两项移到定义前会因类型不完整而失败。", "focus": ["class Device {", "Device device", "device.value"]},
+    {"title": "接口拆分仍须安排析构位置", "body": "真实 PImpl 例子在头文件只保存 unique_ptr<Impl>，把 Widget 析构定义放到能看见 Impl 完整定义的 .cpp。前置声明不是消除依赖的万能开关。", "focus": ["has_device(&device)", "read(device)"]}
+  ],
+  "trap": "不要自行前置声明标准库类型。智能指针与不完整类型的可用位置不同；销毁点、sizeof、按值成员和成员访问通常需要完整定义。",
+  "experiment": "只在 class Device; 后立即增加 Device object;，检查会报告不完整类型。改成 Device* object = nullptr; 则可编译，因为没有创建 Device 对象。",
+  "quiz": {"question": "只有 class Device; 时，哪种声明通常合法？", "options": ["Device* pointer", "Device object", "sizeof(Device)"], "correct": 0, "explanation": "指针大小不依赖 Device 的完整定义；按值对象和 sizeof 需要。"},
+  "refs": [{"label": "cppreference · class declaration", "url": "https://en.cppreference.com/w/cpp/language/class.html"}],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": ["tool-01", "ch05-03"],
+  "relatedExample": "examples/incomplete-types/README.md"
+}
+

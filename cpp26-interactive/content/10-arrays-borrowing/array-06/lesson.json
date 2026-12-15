@@ -1,0 +1,88 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "array-06",
+  "title": "末尾之后的指针，为什么能减却不能读？",
+  "intro": "引用保存整个数组类型，裸指针移动仍要自行维持边界。values + 3 没有指向第四个元素：为什么距离能是 3，而读取要先退回一项？",
+  "steps": [
+    {
+      "title": "起点指向第一项",
+      "body": "values 转换成首元素指针，first 指向 1。它本身不记录数组长度，后续移动要由程序维持同一数组范围；不能把两个无关对象当成连续元素。",
+      "focus": [
+        "auto first = values"
+      ]
+    },
+    {
+      "title": "形成末尾之后的边界",
+      "body": "values + 3 是三项数组的末尾之后位置，可以表示终点，但没有第四项可读取。这里把这个位置保存到 end，没有执行 *end。",
+      "focus": [
+        "auto end = values + 3"
+      ]
+    },
+    {
+      "title": "距离和元素访问分别核对",
+      "body": "end - first 得到 3；退回一项的 end - 1 指向最后元素，读取也得到 3。只把 end 改为 values + 2 后，距离与前一项的值都成为 2，仍在合法范围。\n\n对同一数组中的位置，内建 < 按下标顺序比较，尾后位置在最后一个元素之后。因此 first < end。两个无关整数对象的指针没有这种可移植的内建相对顺序。需要对指针建立全序的容器可用标准库的 std::less<T*>，不依赖某个具体地址大小。\n\n空指针加零仍是空指针，两个相同指针类型的空指针相减为 0。用空指针和长度表示空缓冲区时，允许计算 data + 0，再减去 data。若 data 为空而长度非零，加法本身就有未定义行为。\n\n内建 p[i] 的寻址等价于 *(p + i)。尾后指针 end 可以直接用 end[-1] 读取末项。若距离 n 是 unsigned int，end - n 在距离合法时可向前退，end[-n] 则先在无符号类型内对 n 取负。例如 n 为 2 时会得到一个很大的正偏移。构造越界指针已有未定义行为。",
+      "focus": [
+        "end - first",
+        "*(end - 1)"
+      ]
+    }
+  ],
+  "trap": "无关对象的指针相减不是通用地址距离运算。指针非空也不能证明所属对象仍然存活。 内建指针加法接受指针和整数偏移，不接受两个指针相加。对同一个有效数组，只在从首项到尾后的位置范围内形成偏移；读取时还须排除尾后位置。",
+  "experiment": "只把 auto end = values + 3 改为 auto end = values + 2。输出从 3 3 变为 2 2；两个位置仍属于同一数组范围，程序读取的是 end 前一项。",
+  "quiz": {
+    "question": "end 在本例可以做什么？",
+    "options": [
+      "与同数组位置比较或相减，不能解引用",
+      "可以读取第四个元素",
+      "可以在任意两个对象之间求距离"
+    ],
+    "correct": 0,
+    "explanation": "位置合法与可解引用是不同条件。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/operator_arithmetic.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.rel]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.rel"
+    },
+    {
+      "label": "C++ 工作草案 [comparisons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/comparisons"
+    },
+    {
+      "label": "C++ 工作草案 [expr.add]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.add"
+    },
+    {
+      "label": "C++ 工作草案 [expr.sub]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.sub"
+    },
+    {
+      "label": "C++ 工作草案 [expr.unary.op]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.unary.op"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把末尾终点误认为最后一个元素",
+      "reason": "values + 3 表示三项数组的末尾之后位置，不存在第四项可读取。它可以作为范围边界参与同数组位置的比较或相减，但不等于最后一个元素；end - 1 才指向本例的最后一项。",
+      "prevention": "所有指针移动与相减限定在同一有效数组范围，不解引用one-past。"
+    }
+  ],
+  "followup": {
+    "question": "一个对象的地址可以像长度1的数组做加一吗？",
+    "answer": "适用的指针算术规则把单个对象视作长度1的数组；仍只允许对象位置和one-past，不能借此跨入相邻独立对象。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "array-02",
+    "ch05-02",
+    "ch02-03"
+  ]
+}

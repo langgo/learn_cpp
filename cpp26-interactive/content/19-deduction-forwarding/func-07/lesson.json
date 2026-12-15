@@ -1,0 +1,78 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "func-07",
+  "title": "练习：为函数选择返回值或引用",
+  "intro": "函数返回值与返回引用只差声明写法吗？用同一个 original 调用三种接口，再看 copy 的修改和 alias 的修改分别影响谁。",
+  "steps": [
+    {
+      "title": "后置返回类型仍是显式类型",
+      "body": "trailing 的箭头后明确写 int，这属于显式后置返回类型。调用时按值返回整数，与没有箭头的 auto 返回推导分开看。",
+      "focus": [
+        "auto trailing(int value) -> int"
+      ]
+    },
+    {
+      "title": "auto 返回通常得到值",
+      "body": "copied 的 auto 返回 int，copy 是独立整数，改成 10 不影响 original。即使函数返回引用，调用处再用普通 auto 也会复制。",
+      "focus": [
+        "auto copied(int& value)"
+      ]
+    },
+    {
+      "title": "decltype(auto) 跟随表达式规则",
+      "body": "referred 的参数是 int&，return (value) 推导 int&。调用处保留引用，alias = 12 修改原整数；输出和两个类型查询分别确认这条路径。",
+      "focus": [
+        "decltype(auto) referred"
+      ]
+    }
+  ],
+  "trap": "未定义行为：函数返回后，继续访问指向已结束生命周期的自动局部对象的引用。decltype(auto)不是更安全的auto，应检查返回表达式和值的生命周期。",
+  "experiment": "只把 main 中 decltype(auto) alias 改成 auto alias。original 应保持 8，前两行变为 copy: 10 original: 8 和 trailing: 8；函数返回类型的两个查询仍为 true。",
+  "quiz": {
+    "question": "函数返回 int&，调用方写 auto result = function();，result 通常是什么？",
+    "options": [
+      "原对象的引用",
+      "独立的 int 值",
+      "必定为 const int&"
+    ],
+    "correct": 1,
+    "explanation": "普通 auto 变量推导去掉引用；函数保留引用不代表调用方也保留。需要继续引用时明确写 auto& 或采用正确的 decltype(auto)，并确认所引用对象仍存活。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/function.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/auto.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/decltype.html"
+    },
+    {
+      "label": "C++23 P2266R3：Simpler implicit move",
+      "url": "https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p2266r3.html"
+    }
+  ],
+  "standard": 14,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用 decltype(auto) 返回带括号的局部对象，调用后继续访问",
+      "reason": "局部对象离开函数即销毁，推导出的引用指向已结束生命周期的对象。",
+      "prevention": "返回局部计算结果采用值语义；引用返回仅用于生命周期由调用方保证的对象。"
+    }
+  ],
+  "followup": {
+    "question": "decltype(auto) return value 与 return (value) 一定不同吗？",
+    "answer": "本例 int& 参数的两种返回都推导 int&。若 value 是局部 int 或 int 值参数，未加括号的名字按声明类型得到 int；C++23 起满足隐式移动条件时 return (value) 按 xvalue 得到 int&&。返回的引用仍随局部或值参数销毁而悬空。C++14–20 在后一情形推导 int&；不要把普通 decltype((value)) 的左值规则直接套入 C++26 返回语境。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "deduce-03",
+    "ch04-04"
+  ]
+}

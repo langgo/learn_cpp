@@ -1,0 +1,102 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "container-10",
+  "title": "priority_queue：怎样让最小值先取出？",
+  "intro": "queue 按到达顺序取任务；若要按数值优先级处理，需换成 priority_queue。相同的 3、1、2 分别放进两个堆，为什么一个 top 是 3，另一个是 1？只改变比较器就能核对方向。",
+  "steps": [
+    {
+      "title": "同一输入先比较两个堆顶",
+      "body": "priority_queue 默认用 vector 存储元素，比较器为 less。本例的默认堆顶是最大的 3，greater 版本的堆顶是最小的 1。定义任务比较器时，可用两项数据核对排序关系与堆顶方向。\n\n比较复合任务键时，可用 std::tie(a.due, a.serial) > std::tie(b.due, b.serial)。元组比较从第一项开始，第一处不同的分量决定次序。这个大于关系让截止时间较小者先出。同一截止时间下，序号较小者先出。只比较截止时间时，堆不会保证相同时间按入队顺序取出。\n\ntop() 访问底层容器的首项，耗时常数。插入和移除分别用 push_heap 和 pop_heap 恢复堆序，各做 O(log n) 次比较，再计入底层容器的追加或删除成本。默认 vector 若在这次 push 中扩容，搬移元素可花 O(n) 时间。已有一批数据时，范围构造调用 make_heap，比较次数是 O(n)。",
+      "focus": [
+        "std::greater<int>>"
+      ]
+    },
+    {
+      "title": "堆顶可看不可随意改",
+      "body": "非空时，top 通过底层的 front() 取得堆顶，默认 vector 的访问成本为常数。返回类型是底层容器的 const_reference，本例为 const int&。适配器只维护堆性质，本例反复取 top 并 pop 才得到完整的升序输出。\n\n用数组存放默认最大堆时，下标 i 大于零的子节点以 (i - 1) / 2 为父节点，子节点的优先级不得大于父节点。C++20 的 std::ranges::is_heap_until(jobs, {}, &Job::priority) 按 priority 检查堆序，返回最长合法前缀的尾后位置。例如优先级为 50、30、40、45、10 时，45 大于父节点 30，返回下标 3 的位置。整段有效时返回 end。",
+      "focus": [
+        "smallest.top()"
+      ]
+    },
+    {
+      "title": "结构变化后不复用借用",
+      "body": "push 先调用底层的 push_back，再调用 push_heap。非空时，pop 先用 pop_heap 把原堆顶移到末尾，再用 pop_back 删除。两种堆调整的比较次数都是 O(log n)，另计底层尾部操作的成本。默认 vector 的 push_back 为摊销常数时间，遇到重分配仍可能线性搬迁。pop_back 为常数时间。\n\n循环判空后复制 top，再 pop，使用的是独立 value。push 可能重分配，堆调整会移动元素。若要追踪任务身份，应单独保存该任务所需的值。\n\n底层元素为 unique_ptr 时，std::move(queue.top()) 仍保留 const，不能转移这个指针，pop 也不交回元素。可直接以 vector 配合堆算法，调用 pop_heap 后从 back 移走指针，再 pop_back。建堆、压入和取出使用相同的比较器。",
+      "focus": [
+        "smallest.pop()"
+      ]
+    }
+  ],
+  "trap": "把 greater 当成最大值优先，或通过旧 top 引用跟踪同一个任务。 比较器认为优先级相同的元素不保证按插入顺序取出。",
+  "experiment": "只把 smallest 声明中的 std::greater<int> 改成 std::less<int>。第一行变为 3 3，之后取出顺序为 3、2、1。变量名不决定优先级，比较器才决定堆顶方向。",
+  "quiz": {
+    "question": "调度器要求最小截止时间先处理，整数堆应采用哪个比较器？",
+    "options": [
+      "std::less<int>",
+      "返回 a<=b 的比较器",
+      "std::greater<int>"
+    ],
+    "correct": 2,
+    "explanation": "greater 使最小值处于 top；less 默认最大值先出。比较器须满足严格弱序，<= 对自身也为真，不满足要求。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/priority_queue.html"
+    },
+    {
+      "label": "C++ 标准草案 [priority.queue]",
+      "url": "https://eel.is/c++draft/priority.queue"
+    },
+    {
+      "label": "C++ 工作草案 [tuple.rel]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/tuple.rel"
+    },
+    {
+      "label": "C++ 工作草案 [priqueue.overview]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/priqueue.overview"
+    },
+    {
+      "label": "C++ 工作草案 [pop.heap]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/pop.heap"
+    },
+    {
+      "label": "C++ 工作草案 [priqueue.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/priqueue.members"
+    },
+    {
+      "label": "C++ 工作草案 [priqueue.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/priqueue.cons"
+    },
+    {
+      "label": "C++ 工作草案 [alg.heap.operations]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.heap.operations"
+    },
+    {
+      "label": "C++ 工作草案 [alg.heap.operations.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.heap.operations.general"
+    },
+    {
+      "label": "C++ 工作草案 [is.heap]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/is.heap"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 greater 当成最大值优先，或通过旧 top 引用跟踪同一个任务。",
+      "reason": "greater 使最小值处于 top；less 默认最大值先出。比较器须满足严格弱序，<= 对自身也为真，不满足要求。",
+      "prevention": "先用已知优先级核对 top；本例在 pop 前复制 int。top 返回 const&，std::move(top()) 通常无法移出 unique_ptr 等不可复制值，需要另设计可取出拥有结果的接口；更新优先级时重建堆关系。"
+    }
+  ],
+  "followup": {
+    "question": "堆是否已把所有元素排成序列？",
+    "answer": "没有。堆只保证父子之间满足关系和堆顶最优，其他元素未保证有序。需要有序序列应复制到容器后排序，或逐项弹出。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "container-09",
+    "container-05"
+  ]
+}

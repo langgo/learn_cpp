@@ -1,0 +1,31 @@
+{
+  "title": "map 字面量和键类型",
+  "intro": "map[K]V 声明键和值的类型。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tm := map[string]int{\"a\": 1}",
+      "text": "键类型必须可比较。 map 字面量里的常量键不能重复。用非常量表达式计算出的键在运行时相同，则仍只有一个条目。 映射字面量的值类型已经是 []string 时，map[string][]string{\"x\": {\"go\"}} 可省略内层类型。普通赋值不支持这种省略，写 m[\"x\"] = []string{\"go\"}。"
+    }
+  ],
+  "experiment": {
+    "before": "\tm := map[string]int{\"a\": 1}\n",
+    "after": "\tm := map[string]int{\"a\": 2}\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "map[[]int]int 能作为类型吗？",
+    "correct": 0,
+    "options": [
+      "不能",
+      "能"
+    ],
+    "explanation": "map[K]V 声明键和值的类型。键类型必须可比较。"
+  },
+  "reference": "https://go.dev/ref/spec#Map_types"
+}

@@ -1,0 +1,137 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch01-04",
+  "title": "标准版本与特性检测：本次编译能用什么？",
+  "intro": "前几节能编译运行，还看不出编译器支持哪些新语法。先让程序报告本次编译的标准模式，再查询一个功能标记。只换被查询的名字，看看哪些输出会变。",
+  "steps": [
+    {
+      "focus": [
+        "std::cout << \"__cplusplus = \"",
+        "\"pack indexing available\\n\"",
+        "\"pack indexing unavailable\\n\""
+      ],
+      "title": "先找到网页这次用的编译工具和选项",
+      "body": "C++ 标准规定代码可以怎么写、程序按什么规则执行。C++98、C++23 和 C++26 表示不同年份对应的版本。编译器是按这些规则检查和处理源码的工具，菜单中的 GCC 和 Clang 是两种工具。\n\n网页把 -std=c++26 这个选项交给所选编译器，要求采用 C++26 模式。切换菜单里的编译器，两项此时都请求这个模式。小节标题旁的最低标准说明这份示例代码使用了哪些年代的语言规则。本例只用基础语法来探测，旧模式也可以编译这份源码。网页运行时实际传入的仍是 -std=c++26。"
+    },
+    {
+      "focus": [
+        "std::cout << \"__cplusplus = \" << __cplusplus << \"\\n\";"
+      ],
+      "title": "第一行，读出编译器实际提供的版本数字",
+      "body": "前一个 << 写出引号里的固定标签 __cplusplus = 。第二个 << 后面是没有引号的 __cplusplus，编译前会把这个名字换成工具提供的数字。这个名字前有两个下划线。先把它理解成编译前就能读取的标记，这类标记叫宏。\n\n网页默认 GCC 16.2 的这次实测打印 202400。不同标准模式有不同数字，处在实现或草案过渡期的工具也可能报告不同数值。学习这里无需背这个数字。应把传入的 -std 选项和工具报告的数字分别读出来，再看具体功能的检测结果。"
+    },
+    {
+      "focus": [
+        "#ifdef __cpp_pack_indexing",
+        "\"pack indexing available\\n\"",
+        "\"pack indexing unavailable\\n\""
+      ],
+      "title": "第二行，询问工具有没有公布包索引的标记",
+      "body": "__cpp_pack_indexing 是包索引的功能标记。包索引是在一组交给模板的类型或值中按位置取一项。本节只问工具是否公布了对应的宏。模板和这种新写法可以留到专题再练。\n\nC++ 新标准陆续增加功能，编译器往往分批实现。即使接收了 -std=c++26，也要针对自己要用的功能查支持情况。这段源码检查宏是否已经定义，检测到宏时，输出 available，也就是“可用”。"
+    },
+    {
+      "focus": [
+        "#ifdef __cpp_pack_indexing",
+        "#else",
+        "#endif"
+      ],
+      "title": "在程序运行前，#ifdef 决定留下哪一段源码",
+      "body": "上一节的 #include 也是编译前处理的指令。这次的 #ifdef 检查后面的宏名是否已定义。定义了，就保留 #ifdef 和 #else 之间的输出语句。没定义，就保留 #else 和 #endif 之间的语句。#endif 表示这次选择到此结束。\n\n这个选择发生在预处理阶段。编译器接下来只编译留下来的那一段。等真正运行时，第一条 cout 总会输出版本数字，两个提示中只会执行被留下的那个。unavailable 表示这次找不到对应的功能标记。"
+    },
+    {
+      "focus": [
+        "#ifdef __cpp_pack_indexing",
+        "\"pack indexing available\\n\""
+      ],
+      "title": "能检测到功能，与跑过实际功能是两份证据",
+      "body": "本例两条分支都只用基础的 cout 打印文字。available 表明这次编译环境公布了包索引标记。若想知道自己的包索引代码是否可用，还要拿一段实际使用该写法的程序，按需要的模式编译运行。\n\n有的工具在旧模式下会公布新功能的标记。例如本机的 Apple Clang 在 C++98 模式下报告 199711，同时这份探测程序打印 available。工具允许旧模式下用某些更新的写法时，这种做法称为扩展。它的行为属于该工具，移到别的工具前需要再次验证。"
+    },
+    {
+      "focus": [
+        "#include <iostream>",
+        "#ifdef __cpp_pack_indexing"
+      ],
+      "title": "标准库另有自己的功能标记",
+      "body": "包索引是给语言新增的写法，它的宏来自编译工具。cout 是标准库提供的输出工具，后续课程也会用到新增的库工具。遇到某个库工具找不到时，应检查所用标准库是否提供它。仅记得编译器的名字或模式，信息还不够。\n\n库特性宏通常有 __cpp_lib_ 前缀。宏由标准库提供，通常读入相应头文件，或包含用于查看特性宏的 <version>，再检查。本例只检查语言宏，开头的 <iostream> 是为了让 cout 能用。"
+    },
+    {
+      "focus": [
+        "std::cout << \"__cplusplus = \"",
+        "\"pack indexing unavailable\\n\""
+      ],
+      "title": "区分成功检测和编译选项本身被拒绝",
+      "body": "编译器如果接受了选项并成功构建本例，程序能运行。此时再看带 available 或 unavailable 的第二行，了解本次环境是否公布了标记。两项编译器也可能都打印同样的结果。\n\n若某个旧工具根本不接受 -std=c++26，这次构建会报错。程序没有启动，因而本次不会产生版本数字或功能提示。要看“编译与运行诊断”中对选项的说明。"
+    }
+  ],
+  "ruleTable": {
+    "caption": "保留原例源码时，按实际运行结果逐项判断",
+    "headers": [
+      "看到什么",
+      "这次能确定什么"
+    ],
+    "rows": [
+      [
+        "__cplusplus = …",
+        "程序读到了编译器提供的版本数字"
+      ],
+      [
+        "pack indexing available",
+        "包索引语言特性宏在本次构建中已定义"
+      ],
+      [
+        "pack indexing unavailable",
+        "本次没找到包索引语言特性宏，提示分支仍能执行"
+      ],
+      [
+        "编译器拒绝标准选项，构建失败",
+        "这次程序没有启动，无法凭它得到两行结果"
+      ]
+    ]
+  },
+  "trap": "查一项具体能力时，先用对应的特性标记确认，再运行使用该功能的程序。",
+  "experiment": "保留 GCC 16.2，先运行并记录两行输出。只把 #ifdef 后的名字改成 TUTORIAL_DEMO_MISSING，再运行。__cplusplus 这一行应保持不变，第二行应走 unavailable。还原原来的宏名后，再选 Clang trunk，比较两个编译器公布的结果。",
+  "quizRevision": 2,
+  "quiz": {
+    "question": "同一编译器、同一模式下，把 #ifdef 后面的名字换成一个明确未定义的名字。本例接下来怎样？",
+    "options": [
+      "版本数字保持不变，运行时会打印 unavailable，因为检查的是另一个名字",
+      "版本数字自动变小，因为未定义的名字会修改 -std 选项",
+      "两个功能提示都会打印，因为程序先执行 #ifdef 再执行 #else"
+    ],
+    "correct": 0,
+    "explanation": "#ifdef 只决定后面保留哪一段源码。换掉宏名不改变编译选项，第一行还会读取同一个 __cplusplus。"
+  },
+  "followup": {
+    "question": "为什么模拟走 unavailable 后，不能据此断定编译器真的不支持包索引？",
+    "answer": "因为此次判断换成了一个练习用的新名字。要判断包索引的支持情况，须重新检查准备好的 __cpp_pack_indexing，并在需要时编译真正使用包索引的程序。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 语言和库特性检测",
+      "url": "https://en.cppreference.com/w/cpp/feature_test.html"
+    },
+    {
+      "label": "GCC 手册 · 预定义宏与 __cplusplus",
+      "url": "https://gcc.gnu.org/onlinedocs/cpp/Standard-Predefined-Macros.html"
+    },
+    {
+      "label": "C++ 标准委员会 SD-6 · 特性宏建议",
+      "url": "https://isocpp.org/std/standing-documents/sd-6-sg10-feature-test-recommendations"
+    },
+    {
+      "label": "GCC · 各标准版本的功能支持",
+      "url": "https://gcc.gnu.org/projects/cxx-status.html"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "参考值来自当前 GCC 16.2 的 C++26 模式。其他版本或工具链的数字和功能判断可能不同。",
+  "level": "reference",
+  "prerequisites": [
+    "ch01-02"
+  ],
+  "minimumExpectedOutputs": [
+    "__cplusplus = 199711\npack indexing available",
+    "__cplusplus = 199711\npack indexing unavailable"
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch22-09",
+  "title": "views::concat：把多个范围接在一起",
+  "intro": "拼接视图建立之后，改原数组能改变遍历结果吗？",
+  "steps": [
+    {
+      "title": "先确认实际执行的分支与结果",
+      "body": "支持接口时运行，输出 9 2 3 4。视图创建后才把 first[0] 由 1 改为 9，遍历读的是当前源元素。先沿这一处修改验证借用关系，再看如何跨过两段边界。缺少支持时只输出提示。",
+      "focus": [
+        "first[0] = 9"
+      ]
+    },
+    {
+      "title": "准备两个独立的源范围",
+      "body": "first 和 second 各自拥有数组元素，存储彼此独立。",
+      "focus": [
+        "std::array<int, 2> first",
+        "std::array<int, 2> second"
+      ]
+    },
+    {
+      "title": "创建拼接视图后再修改源",
+      "body": "concat 依次借用两个数组。创建视图后把 first[0] 改成 9，修改的是原数组。\n\nviews::concat 只接收一个输入范围时等价于 views::all，所以临时 span 仍可能交给查找并取回有效迭代器，前提是底层存储仍有效。传两个输入时则构造 concat_view，其迭代器依赖视图。对临时拼接视图的范围版 find 返回 dangling。将其保存在局部变量 both，再从这个仍存活的左值取迭代器，并在解引用前核对 end。",
+      "focus": [
+        "std::views::concat",
+        "first[0] = 9"
+      ]
+    },
+    {
+      "title": "遍历时读取当前元素",
+      "body": "循环读取 9、2，再跨过第一段末尾，读到 3、4。两个源数组都存活。 concat把各输入的元素引用统一成common_reference_t；可写int&与只读const int&的共同引用是const int&。这时range_value_t仍为int，但每个子范围的解引用都只读，改成auto&&也不会去掉const。要修改独立值，应先复制到vector再更新。\n\n两段向量拼接后既能取 size()，也能用下标。把后段改为 list 后，两段仍有大小，size() 继续返回元素总数；list 不能随机访问，拼接结果也就不能用下标。要读第三项，可用 ranges::next(view.begin(), 2, view.end())，确认未到尾后再解引用。N5050 的拼接随机访问要求各分段能随机访问，除最后一段外还要求各段的起止类型相同。\n\n若拼接的一段提供 int&，另一段通过 transform 提供 int 值，它们的共同引用类型是 int，整个拼接视图每次解引用都按值返回。auto&& 循环变量可绑定并修改本次的临时值，不会写回原数组。再次遍历会重新取得原来的数据。写 int& 反而会因不能绑定这些右值而编译失败。",
+      "focus": [
+        "for (int value : combined)"
+      ]
+    }
+  ],
+  "trap": "拼接视图不承诺整体连续存储。元素类型与引用类型也必须满足 concat 的相容性要求。",
+  "experiment": "支持接口时，只把 first[0] = 9 改为 first[0] = 8，预测输出 8 2 3 4。再删去整条赋值，预测回到 1 2 3 4。这两次都读源数组当前值，不是视图建立时的副本。",
+  "quiz": {
+    "question": "concat 会自动生成独立拥有的 vector 吗？",
+    "options": [
+      "会",
+      "不会"
+    ],
+    "correct": 1,
+    "explanation": "它提供拼接视图，拥有结果还需明确收集。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · views::concat：把多个范围接在一起",
+      "url": "https://en.cppreference.com/w/cpp/ranges/concat_view.html"
+    },
+    {
+      "label": "C++工作草案 · concat共同引用类型",
+      "url": "https://eel.is/c++draft/range.concat.view"
+    },
+    {
+      "label": "C++ 工作草案 [range.concat.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.concat.view"
+    },
+    {
+      "label": "C++ 工作草案 [range.concat.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.concat.iterator"
+    },
+    {
+      "label": "C++ 工作草案 [view.interface]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/view.interface"
+    },
+    {
+      "label": "C++ 工作草案 [range.concat.overview]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.concat.overview"
+    },
+    {
+      "label": "C++ 工作草案 [range.dangling]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.dangling"
+    },
+    {
+      "label": "C++ 工作草案 [meta.trans.other]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.trans.other"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "缺少本节接口时运行特性检测提示。标准分支的实际输出须在提供该接口的工具链上验证。",
+  "level": "frontier",
+  "prerequisites": [
+    "ch14-04",
+    "array-01"
+  ],
+  "fallbackOutputs": [
+    "concat unavailable: standard branch not executed"
+  ]
+}

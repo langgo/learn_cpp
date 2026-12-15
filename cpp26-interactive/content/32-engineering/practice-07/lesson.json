@@ -1,0 +1,137 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "practice-07",
+  "title": "阶段练习：编译、链接与多文件接口",
+  "intro": "把能运行的计算程序拆成三个文件，要补齐哪些构建输入？",
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "tool-02",
+    "tool-03"
+  ],
+  "steps": [
+    {
+      "title": "先在一个文件里验证接口",
+      "body": "网页参考程序同时包含声明和定义。输入 2 3 后先检查两个整数，再分别求和与乘积，得到 sum=5 product=6。练习再把这两次调用移到文件分开的工程中。",
+      "focus": [
+        "calc::multiply(left, right)"
+      ]
+    },
+    {
+      "title": "运算前验证输入边界",
+      "body": "字段用一个或多个空白字符分隔，可以有前后空白。每个字段是十进制整数，可带一个前导 + 或 -，符号后至少有一位数字。 先读完整字段，再由 istringstream 把该字段转换成整数。数字解析结束仍有字符时拒绝，例如 2-3 是一个粘连字段。随后检查值域和尾部，最后才运算。和在 -200 到 200，乘积在 -10000 到 10000，均能由 long long 表示。",
+      "focus": [
+        "return (fields >> value) && fields.eof()",
+        "left < -100 || left > 100"
+      ]
+    },
+    {
+      "title": "声明与定义职责分开",
+      "body": "声明让调用处知道参数和返回类型，定义提供函数体。网页main.cpp把定义也放在本文件中，不引用本机头文件；split目录另提供calc.hpp、calc.cpp和main.cpp作为真实多文件练习。",
+      "focus": [
+        "long long add(long long left"
+      ]
+    },
+    {
+      "title": "语法检查不替代链接",
+      "body": "split主文件只做语法检查可通过，因为声明足以检查调用类型；完整链接必须同时提供calc.cpp。漏掉定义会在链接阶段失败。本题参考实现和拆分版本用相同用例核对输出，不把单文件成功冒充跨文件验证。",
+      "focus": [
+        "calc::multiply(left, right)"
+      ]
+    }
+  ],
+  "trap": "fsyntax-only通过就认定可执行文件已构建，或头文件声明自动提供实现。",
+  "experiment": "先只把输入 2 3 改为 2 4，预测输出由 sum=5 product=6 变为 sum=6 product=8。然后按配套说明语法检查 split 主文件；只链接该文件观察缺实现诊断，补上 calc.cpp 后完成构建，并运行练习的全部验收输入。",
+  "quiz": {
+    "question": "split主文件语法检查成功，只链接它却缺calc函数，错误处于哪一阶段？",
+    "options": [
+      "语法检查必定也失败",
+      "链接阶段，声明不提供函数体",
+      "运行阶段，链接器自动忽略缺定义"
+    ],
+    "correct": 1,
+    "explanation": "语法检查验证单个编译单元，链接负责组合定义。声明让调用可检查，但被调用函数仍需实现参与链接。"
+  },
+  "quizRevision": 1,
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/translation_phases.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/definition.html"
+    },
+    {
+      "label": "Clang命令行：语法检查",
+      "url": "https://clang.llvm.org/docs/CommandGuide/clang.html"
+    }
+  ],
+  "pitfalls": [
+    {
+      "mistake": "fsyntax-only通过就认定可执行文件已构建，或头文件声明自动提供实现。",
+      "reason": "语法检查验证单个编译单元，链接负责组合定义。声明让调用可检查，但被调用函数仍需实现参与链接。",
+      "prevention": "输入校验先于运算；用头文件共享声明，让定义源文件参与链接，并分别记录语法检查和实际链接运行证据。"
+    }
+  ],
+  "followup": {
+    "question": "把calc.cpp里的函数定义放进普通头文件可以吗？",
+    "answer": "若多编译单元重复定义普通非inline函数，可能违反ODR。此拆分把普通函数定义留在calc.cpp；模板和满足要求的inline定义有不同规则。"
+  },
+  "challenge": {
+    "objective": "读取两个完整整数，先限制-100到100再计算和与乘积。网页参考程序在单文件提供全部定义；配套拆分将声明、定义和调用分开，实际区分语法检查与链接。",
+    "requirements": [
+      "用空白分隔两个完整十进制整数字段，可带前导 + 或 -。各数在 -100..100，拒绝粘连字段、缺失字段或尾随额外内容。",
+      "网页main.cpp单文件可运行且含全部被调用定义",
+      "split提供接口头、实现与调用，避免网页默认依赖本机头文件",
+      "实际执行语法检查、漏实现链接失败和完整链接成功，再运行同一用例"
+    ],
+    "hints": [
+      "可先提取两个 string 字段，再用 istringstream 逐个解析。每个字段必须完整消耗。",
+      "声明放calc.hpp，calc.cpp和main.cpp直接包含它",
+      "fsyntax-only只检查语法，不生成最终链接结果",
+      "完整构建命令列出两个.cpp，不能只给头文件"
+    ],
+    "starterFile": "starter.cpp",
+    "cases": [
+      {
+        "label": "两个正数",
+        "input": "cases/01.stdin",
+        "output": "cases/01.stdout"
+      },
+      {
+        "label": "带负数",
+        "input": "cases/02.stdin",
+        "output": "cases/02.stdout"
+      },
+      {
+        "label": "范围错误",
+        "input": "cases/03.stdin",
+        "output": "cases/03.stdout"
+      },
+      {
+        "label": "缺少字段",
+        "input": "cases/04.stdin",
+        "output": "cases/04.stdout"
+      },
+      {
+        "label": "拒绝尾随额外非空白数据",
+        "input": "cases/05.stdin",
+        "output": "cases/05.stdout"
+      },
+      {
+        "label": "拒绝粘连整数",
+        "input": "cases/06.stdin",
+        "output": "cases/06.stdout"
+      },
+      {
+        "label": "空白分隔与显式符号",
+        "input": "cases/07.stdin",
+        "output": "cases/07.stdout"
+      }
+    ]
+  },
+  "relatedExample": "content/32-engineering/practice-07/README.md"
+}

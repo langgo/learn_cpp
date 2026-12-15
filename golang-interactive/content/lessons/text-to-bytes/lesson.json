@@ -1,0 +1,31 @@
+{
+  "title": "字符串转 []byte",
+  "intro": "将字符串转成 []byte 得到可改写的字节切片。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tb[0] = 'c'",
+      "text": "string 转 []byte 会复制字节，改切片不会改变原字符串的值。[]byte 转 string 也复制当时的字节；之后修改原切片不会改变已得到的字符串。"
+    }
+  ],
+  "experiment": {
+    "before": "\tb[0] = 'c'\n",
+    "after": "\tb[0] = 'd'\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "ab db\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "s 转 []byte 后，改 b[0] 会改 s 吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "将字符串转成 []byte 得到可改写的字节切片。改切片不会改变原字符串的值。"
+  },
+  "reference": "https://go.dev/ref/spec#String_types"
+}

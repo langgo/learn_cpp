@@ -1,0 +1,32 @@
+{
+  "title": "取消时运行回调",
+  "intro": "Context 取消时，AfterFunc 在另一个 goroutine 中启动回调。",
+  "prerequisites": [
+    "cancel",
+    "channels"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tif true {",
+      "text": "返回的 stop 可以阻止仍未开始的回调，只有成功阻止时返回 true。回调已经开始或此前已停止时返回 false。stop 不等待回调完成；需要等待时另用通道等同步机制。"
+    }
+  ],
+  "experiment": {
+    "before": "\tif true {\n",
+    "after": "\tif false {\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "true\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "已经观察到回调发出的完成信号，这时 stop 会返回 true 吗？",
+    "correct": 1,
+    "options": [
+      "会，stop 总能解除回调",
+      "不会，回调已开始"
+    ],
+    "explanation": "Context 取消时，AfterFunc 在另一个 goroutine 中启动回调。返回的 stop 可以阻止仍未开始的回调，只有成功阻止时返回 true。回调已经开始或此前已停止时返回 false。stop 不等待回调完成；需要等待时另用通道等同步机制。"
+  },
+  "reference": "https://pkg.go.dev/context#AfterFunc"
+}

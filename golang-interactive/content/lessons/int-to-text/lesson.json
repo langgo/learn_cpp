@@ -1,0 +1,31 @@
+{
+  "title": "整数转字符串的码点语义",
+  "intro": "string(n) 把整数解释为 Unicode 码点。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn := 65",
+      "text": "需要十进制数字文字时用 strconv.Itoa。 整数若不是有效的 Unicode 码位，会转换成替代字符 U+FFFD。例如 string(rune(0xD800)) 得到替代字符，而 string(rune(0x1F642)) 得到该有效码点的 UTF-8 表示。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn := 65\n",
+    "after": "\tn := 66\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "B\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "string(49) 得到的是哪个字符串？",
+    "correct": 1,
+    "options": [
+      "\"49\"",
+      "\"1\""
+    ],
+    "explanation": "string(n) 把整数解释为 Unicode 码点。需要十进制数字文字时用 strconv.Itoa。"
+  },
+  "reference": "https://go.dev/ref/spec#String_types"
+}

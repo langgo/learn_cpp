@@ -1,0 +1,32 @@
+{
+  "title": "复制指定数量的字节",
+  "intro": "CopyN 要求复制指定字节数。",
+  "prerequisites": [
+    "read-limit",
+    "io-writer"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn, err := io.CopyN(&out, r, 2)",
+      "text": "已经复制足量数据时返回 nil，提前到达 EOF 时返回实际字节数与 EOF。已复制的数据仍留在 Writer 中。Copy 则一直复制到 EOF，并把正常 EOF 当作成功。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn, err := io.CopyN(&out, r, 2)\n",
+    "after": "\tn, err := io.CopyN(&out, r, 3)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "2 \"ab\" true\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "复制目标为 3 字节，输入只有 2 字节，Writer 里已经写入几个字节？",
+    "correct": 1,
+    "options": [
+      "0 个，失败会撤销写入",
+      "2 个，仍需检查 EOF"
+    ],
+    "explanation": "CopyN 要求复制指定字节数。已经复制足量数据时返回 nil，提前到达 EOF 时返回实际字节数与 EOF。已复制的数据仍留在 Writer 中。Copy 则一直复制到 EOF，并把正常 EOF 当作成功。"
+  },
+  "reference": "https://pkg.go.dev/io#CopyN"
+}

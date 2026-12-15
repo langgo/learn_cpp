@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "parameter-passing",
+  "title": "函数参数三种写法：副本、可写引用、只读引用",
+  "intro": "同一个整数交给三个函数，哪一个会写回调用方？先按值调用，再用可写引用加一，最后用只读引用读回结果。",
+  "steps": [
+    {
+      "title": "int value 接收自己的副本",
+      "body": "increase_copy 把自己的 value 加到 4 并返回。copy result 显示计算结果 4，after copy 显示调用方的 number 仍是 3。\n\n在函数定义中写 int next(const int value)，const 让函数中的副本只读。按值参数的顶层 const 不进入函数类型，因此 int next(int); 与 int next(const int); 声明同一函数，不能据此增加重载。const int& 的 const 则限定所引用对象，和 int& 是不同的参数类型。",
+      "focus": [
+        "int increase_copy(int value)",
+        "increase_copy(number)"
+      ]
+    },
+    {
+      "title": "int& value 可以写到调用方",
+      "body": "increase_reference 的 value 引用 number。自增通过它写回该对象，所以 after reference 显示 4。",
+      "focus": [
+        "void increase_reference(int &value)",
+        "increase_reference(number);"
+      ]
+    },
+    {
+      "title": "const int& value 从同一个对象读取",
+      "body": "read 的参数也借用 number，因此读到 4。const 限制通过这个引用写入。只改形参类型就可以让同一句自增被编译器拒绝。",
+      "focus": [
+        "int read(const int &value)",
+        "read(number)"
+      ]
+    }
+  ],
+  "trap": "可写引用用于接口有意修改调用方对象的情况。只需要读取时可以用 const 引用；像 int 这样的小标量也常直接按值传递。",
+  "experiment": "只把 increase_reference 的 int& 改为 const int&，保持函数体的 ++value，核对语法诊断。还原后重新运行，确认 copy result 为 4 时，调用方的值先保持 3，直到可写引用调用后才变成 4。",
+  "quiz": {
+    "question": "哪一次调用把 number 改成了 4？",
+    "options": [
+      "increase_copy",
+      "increase_reference",
+      "read"
+    ],
+    "correct": 1,
+    "explanation": "increase_reference 接收可写引用，自增作用到调用方的 number 上。"
+  },
+  "refs": [
+    {
+      "label": "C++ [dcl.fct]",
+      "url": "https://eel.is/c++draft/dcl.fct"
+    },
+    {
+      "label": "C++ 工作草案 · 函数调用",
+      "url": "https://eel.is/c++draft/expr.call"
+    },
+    {
+      "label": "C++ 工作草案 · 引用",
+      "url": "https://eel.is/c++draft/dcl.ref"
+    }
+  ],
+  "standard": 98,
+  "level": "core",
+  "prerequisites": [
+    "ch04-02"
+  ]
+}

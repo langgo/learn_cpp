@@ -1,0 +1,40 @@
+{
+  "title": "让空切片编码成 JSON 数组",
+  "intro": "nil 切片和非 nil 空切片都有长度 0。观察它们编码出的 JSON。",
+  "prerequisites": [
+    "slices",
+    "errors",
+    "json"
+  ],
+  "steps": [
+    {
+      "title": "看清切片零值与空切片",
+      "anchor": "var items []string",
+      "text": "切片的零值是 nil。[]string{} 或 make([]string, 0) 可创建非 nil 的零长度切片。两者 len 都是 0，也都可 append。"
+    },
+    {
+      "title": "把切片编码为 JSON 文本",
+      "anchor": "json.Marshal(items)",
+        "text": "Marshal 返回 JSON 字节和 error。先检查 error，再把字节转换为 string 显示。json.Valid 检查整个字节切片是否恰好是一个完整 JSON 值，允许值前后空白，但不允许连续两个顶层值。通道、函数和复数是不支持的值类型；直接或嵌套遇到它们时，Marshal 返回 nil 字节和 *json.UnsupportedTypeError。对于本例这样的普通切片，nil 编码为 null，非 nil 的空切片编码为 []。写 HTTP 响应时，Encoder.Encode 也使用相同的切片编码规则，并追加换行。 map 编码为对象时，键先转成文本并按文本排序；整数键按十进制文本排序，每层 map 独立处理。 字符串中的 <、> 和 & 默认转义为 Unicode 序列。用 Encoder.SetEscapeHTML(false) 可关闭这一类 HTML 转义，Encode 仍追加换行。 Marshal 构造结构体对象时只编码符合规则的导出字段。字段名为小写时，即使有 json 标签也不能使它进入输出。"
+    }
+  ],
+  "experiment": {
+    "before": "var items []string",
+    "after": "items := []string{}",
+    "prompt": "把 nil 切片的声明换成非 nil 的空切片。预测 JSON 的实际字面值。",
+    "output": "[]\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "items := make([]string, 0) 后还没有追加任何项，用 json.Marshal 会得到什么？",
+    "options": [
+      "null",
+      "[]",
+      "\"\""
+    ],
+    "correct": 1,
+    "explanation": "make 得到非 nil 的切片，长度仍为零，编码成空 JSON 数组。"
+  },
+  "reference": "https://pkg.go.dev/encoding/json#Marshal",
+  "sourceRevision": 2
+}

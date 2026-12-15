@@ -1,0 +1,77 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "sync-10",
+  "title": "call_once：成功一次，异常后可重试",
+  "intro": "初始化第一次失败，call_once 会不会永远不再尝试？",
+  "steps": [
+    {
+      "title": "区分三次调用与两次初始化",
+      "body": "第一次初始化抛异常，调用者打印 retry。第二次成功写入 42。第三次直接返回，所以末行是 2 42，分别记录初始化尝试数和结果。",
+      "focus": [
+        "std::cout << attempts"
+      ]
+    },
+    {
+      "title": "异常不把标志置为完成",
+      "body": "第一次主动执行 initialize，增加 attempts 后抛 retry，调用方实际捕获异常。once_flag 不因此完成，下一次 call_once 仍可尝试初始化；把“尝试过一次”理解成“不管失败都不再执行”会丢失恢复机会。",
+      "focus": [
+        "std::call_once(flag, initialize)"
+      ]
+    },
+    {
+      "title": "成功返回成为初始化边界",
+      "body": "第二次初始化正常返回并设置 42，此后同一 flag 的被动调用不再执行函数。成功调用与相关被动调用建立同步，可发布初始化结果。本例顺序发起以便确定 attempts 为 2，不通过并发谁先抢到的输出证明顺序。",
+      "focus": [
+        "value = 42"
+      ]
+    },
+    {
+      "title": "初始输入要避免竞争选择",
+      "body": "若多个线程为同一 flag 传不同函数或参数，哪一个成为最终成功初始化者没有固定保证。应把初始化配置先确定再启动竞争调用；成功后对 value 的后续修改也不会自动由 call_once 保护，仍需新的同步协议。",
+      "focus": [
+        "std::cout << attempts"
+      ]
+    }
+  ],
+  "trap": "认为异常后不能重试，或依赖特定线程的参数赢得初始化。",
+  "experiment": "只把第一次抛出条件 attempts == 1 改成 attempts == 0，预测不再输出 retry，最后为 1 42。第一次已成功返回，后两次 call_once 不会再次进入 initialize。",
+  "quiz": {
+    "question": "call_once 的主动初始化抛出异常后，下一次调用会怎样？",
+    "options": [
+      "标志已完成，永不执行",
+      "允许再次尝试，成功返回后才完成",
+      "异常会自动导致整个进程终止"
+    ],
+    "correct": 1,
+    "explanation": "异常从 call_once 传给调用者且未完成 flag，后续可重试。主动初始化成功才阻止再次执行，并建立结果发布关系。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/thread/call_once.html"
+    },
+    {
+      "label": "C++ 标准草案 [thread.once.callonce]",
+      "url": "https://eel.is/c++draft/thread.once.callonce"
+    }
+  ],
+  "standard": 11,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为异常后不能重试，或依赖特定线程的参数赢得初始化。",
+      "reason": "异常从 call_once 传给调用者且未完成 flag，后续可重试。主动初始化成功才阻止再次执行，并建立结果发布关系。",
+      "prevention": "在并发启动前确定统一配置；初始化失败清楚交付异常并允许重试，成功后可变数据改动另用锁或原子。"
+    }
+  ],
+  "followup": {
+    "question": "once_flag 能重置以重做初始化吗？",
+    "answer": "标准接口不支持重置。若需求是多次重新配置，应设计独立同步与版本机制，而不是销毁正在被并发使用的 flag。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "ch17-02",
+    "ch15-05"
+  ]
+}

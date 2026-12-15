@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "search-empty-pattern",
+  "title": "ranges::search：空匹配与未命中如何区分？",
+  "intro": "搜索的结果是一个区间，长度为零并不总表示失败。先用空模式查找，再改成有内容但不存在的模式。",
+  "steps": [
+    {
+      "title": "用空模式查找",
+      "body": "ranges::search 返回第一次匹配的子区间。空模式在起点匹配，返回 [first,first)，所以两个偏移都为 0。即使原文本也空，这条规则仍成立。",
+      "focus": [
+        "std::string_view pattern",
+        "std::ranges::search(text, pattern)"
+      ]
+    },
+    {
+      "title": "非空模式找不到时检查尾后位置",
+      "body": "找不到非空模式会返回 [last,last)。如果改为 bb，原例的两端偏移都是 3。若改为 ba，则命中 [1,3)，其起点 1 在末尾之前。\n\n判断同一个值连续出现多次时，可用 ranges::search_n(range, 3, failed)。它报告第一段含三项匹配值的半开区间。没有连续匹配时，两个端点都等于范围末尾。ranges::count 只数总出现次数，不能证明相邻。例如 failed、ok、failed、failed 共三次，但没有连续三次。\n\n想保留最后一个匹配时，用 ranges::find_end。它返回最后一个完整匹配的子范围，即使两个候选重叠也按起始位置选择靠后的。例如在 \"aaaa\" 中找 \"aa\"，最后匹配从下标 2 开始。非空模式未命中时，返回范围的两个端点都等于被搜索范围的 end()。",
+      "focus": [
+        "match.begin() - text.begin()",
+        "match.end() - text.begin()"
+      ]
+    },
+    {
+      "title": "把空模式规则写入命中判定",
+      "body": "先判断 pattern.empty()，然后才判断返回起点是否不同于 text.end()。这样不会把空文本上的空模式判为失败。范围重载的返回类型是 borrowed_subrange_t；具名范围或可借用范围能得到子区间，临时拥有型范围的结果为 dangling。即使用 string_view 得到子区间，也要保证原有字符仍活着。",
+      "focus": [
+        "bool found = pattern.empty() || match.begin() != text.end();"
+      ]
+    }
+  ],
+  "trap": "单测 match.empty() 无法区分空模式命中和失败。结果结束位置是尾后，不应解引用。",
+  "experiment": "只把 pattern 的初值从空串改成 bb。预测两个偏移和布尔结果，再运行。",
+  "experimentGuide": {
+    "focus": "std::string_view pattern = \"\";",
+    "prediction": "不存在的非空模式返回的长度仍为零，两个位置会改为多少？",
+    "observation": "输出 3 3 false。返回的是文本终点，空模式条件也为假。"
+  },
+  "quiz": {
+    "question": "text 和 pattern 都为空。返回起点等于 text.end()，这次按接口规则命中吗？",
+    "options": [
+      "命中",
+      "失败"
+    ],
+    "correct": 0,
+    "explanation": "空模式匹配起点；空文本的起点恰好也是尾后位置。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · search 的结果与空模式",
+      "url": "https://eel.is/c++draft/alg.search"
+    },
+    {
+      "label": "C++ 工作草案 [alg.search]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.search"
+    },
+    {
+      "label": "C++ 工作草案 [alg.find.end]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.find.end"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "algorithm-subrange",
+    "ch05-06"
+  ]
+}

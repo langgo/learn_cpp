@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "coro-pause",
+  "title": "怎样在函数体的两行之间暂停？",
+  "intro": "上一节只能在开头和结尾停。如果需要先执行 start，把控制还给 main，下一次恢复才执行 finish，该在哪一行暂停？",
+  "steps": [
+    {
+      "focus": [
+        "co_await std::suspend_always{};"
+      ],
+      "title": "把暂停放进用户函数体",
+      "body": "co_await 是 C++20 关键字。co_await 表达式根据操作数的等待规则决定是否暂停。这里的 std::suspend_always 来自标准库，花括号构造一个该类型的对象，表示走到这里时暂停。"
+    },
+    {
+      "focus": [
+        "std::cout << \"start",
+        "std::cout << \"paused"
+      ],
+      "title": "第一次恢复，从起点走到函数体中的暂停",
+      "body": "run() 仍先在 initial_suspend 停下。main 第一次调用 task.resume()，执行到 start 和 co_await，然后控制回到 main，打印 paused。这里的恢复操作继续在 main 的线程执行。"
+    },
+    {
+      "focus": [
+        "task.resume();",
+        "std::cout << \"finish",
+        "co_return;"
+      ],
+      "title": "第二次恢复，在同一位置接着走",
+      "body": "main 第二次调用 task.resume()，协程从 co_await 处继续，打印 finish，执行 co_return; 并停在最终暂停点。Task 沿用上一节的销毁方式。"
+    }
+  ],
+  "trap": "co_await 是否暂停取决于操作数。此处能否看到 paused 插在中间，由右边的 std::suspend_always 决定。",
+  "experiment": "只把函数体那一行改为 co_await std::suspend_never{};，保留两次 task.resume()。预测再运行。输出应改为 start、finish、paused，第二次调用因任务已完成而立即返回。",
+  "quiz": {
+    "question": "原例的第一次 task.resume() 返回时，帧停在哪里？",
+    "options": [
+      "用户函数体之前的 initial_suspend",
+      "用户函数体里的 co_await",
+      "函数体之后的 final_suspend"
+    ],
+    "correct": 1,
+    "explanation": "第一次恢复越过起点并打印 start，然后停在第一次遇到的函数体内暂停点。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · co_await 表达式",
+      "url": "https://eel.is/c++draft/expr.await"
+    },
+    {
+      "label": "C++ 工作草案 · suspend_always 和 suspend_never",
+      "url": "https://eel.is/c++draft/coroutine.trivial.awaitables"
+    },
+    {
+      "label": "C++ 工作草案 · 关键字",
+      "url": "https://eel.is/c++draft/lex.key"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "coro-owner"
+  ]
+}

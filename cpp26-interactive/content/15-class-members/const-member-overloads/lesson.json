@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "const-member-overloads",
+  "title": "成员 const 重载：同名接口为何选中不同函数？",
+  "intro": "同一个对象，通过普通引用和 const 引用调用 value()，会选中同一个函数吗？分别给两个版本加日志，观察访问路径怎样影响选择。",
+  "steps": [
+    {
+      "title": "普通对象优先匹配非 const 版本",
+      "body": "cell 是可修改的左值，本例两个 value 都可参与匹配，非 const 版本更合适。它输出 mutable access，并返回可写的 int&。",
+      "focus": [
+        "int &value()",
+        "int &editable = cell.value();"
+      ]
+    },
+    {
+      "title": "const 访问路径只能选择 const 版本",
+      "body": "view 没有复制 cell。它限制通过这个名字修改 Cell，只能调用尾部带 const 的版本，输出 const access。这里返回 const int&，也限制了通过返回引用写入。",
+      "focus": [
+        "const Cell &view = cell;",
+        "const int &value() const"
+      ]
+    },
+    {
+      "title": "同一份状态可以经不同接口读取",
+      "body": "editable 把原值写成 9，readonly 读到相同值，最后输出 9 9。函数末尾的 const 约束隐含对象参数；返回类型上的 const 则约束返回的引用，二者作用不同。",
+      "focus": [
+        "editable = 9;",
+        "const int &readonly = view.value();"
+      ]
+    }
+  ],
+  "trap": "不能只靠返回类型形成重载。本例区别在成员函数尾部的 const；返回可写引用也会开放直接修改，本例没有额外数值不变量。",
+  "experiment": "只把 const Cell &view 改成 Cell &view。前两行都成为 mutable access，最后仍是 9 9。还原后另试在末尾加 readonly = 1;，检查会拒绝通过 const int& 赋值。",
+  "quiz": {
+    "question": "原例 view 引用的对象并非 const，为什么仍选 const value()？",
+    "options": [
+      "调用依据 view 这条 const 访问路径",
+      "const 引用会复制对象",
+      "只要函数有返回值就选择 const 版本"
+    ],
+    "correct": 0,
+    "explanation": "通过 view 调用时对象访问路径为 const，不能选择需要可修改 Cell 的普通版本。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/class.mfct.non.static"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "class-04",
+    "ch07-03"
+  ],
+  "followup": {
+    "question": "const 成员函数能否修改指针成员所指的外部对象？",
+    "answer": "可以，若指针指向可修改对象且访问有效。成员函数的 const 不会自动把所指对象也变成 const；若接口要求只读借用，指针本身应指向 const 类型。"
+  }
+}

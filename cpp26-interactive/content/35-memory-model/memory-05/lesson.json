@@ -1,0 +1,80 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "memory-05",
+  "title": "relaxed：独立计数与完成边界",
+  "intro": "只统计次数，relaxed 保留了什么保证？",
+  "steps": [
+    {
+      "title": "两个任务结束后再核对计数",
+      "body": "两个任务各递增 100 次，主线程在 join 后读到 200。这里只统计次数，没有随计数交付其他字段。",
+      "focus": [
+        "count.load(std::memory_order_relaxed)"
+      ]
+    },
+    {
+      "title": "仍保证原子增量",
+      "body": "relaxed 不是普通访问，fetch_add 仍是不可分的原子更新，两个线程各加一百次后不会丢失计数。它不为别的普通字段排序或发布数据，适用于只要求统计自身数值的计数器，不能把计数变化当作附带任务数据已可读取的信号。\n\n同一原子对象仍有修改顺序；relaxed 省去的是额外排序与发布保证，不是原子性。\n\n同一线程按顺序读取同一个原子时，第二次不能从该原子的修改顺序退回到更早的写入，这叫读读一致性。两次读取即使用 relaxed 也满足。若只有一个写线程依次写 1、2，看到 2 以后下一次不会读到先前的 1。这里比较的是写入顺序；如果后续又写入数值 1，仍允许读到新的 1。",
+      "focus": [
+        "std::memory_order_relaxed"
+      ]
+    },
+    {
+      "title": "join 证明所有工作完成",
+      "body": "主线程等待两个任务完成后读取最终 count，得到确定的 200。若任务仍运行，load 可以合法得到中间计数，但不能据某个时刻的值断言全部任务结束；完成条件应由明确等待或任务协议建立，而不是猜测计数增长速度。",
+      "focus": [
+        "first.join(); second.join()"
+      ]
+    },
+    {
+      "title": "完整结果需要范围条件",
+      "body": "本例增量和总数都在 int 范围内，统计与其他共享数据无关联。更大的计数要按业务选择类型与溢出策略；如果用某个原子字段发布数据，应另采用相应 release/acquire 或锁，不直接复用 relaxed 统计的语义。",
+      "focus": [
+        "count.load(std::memory_order_relaxed)"
+      ]
+    }
+  ],
+  "trap": "把 relaxed 完成计数当成其他普通字段已经发布的信号。",
+  "experiment": "只把循环的 index != 100 改成 index != 50，预测等待后总数由 200 变为 100。更新仍是 relaxed 原子操作，读取最终值仍在两个 join 之后。",
+  "quiz": {
+    "question": "只需要独立记录任务次数，所有线程结束后输出总数，哪种协议合适？",
+    "options": [
+      "普通 int，无锁同时 ++",
+      "volatile int，同时 ++",
+      "atomic fetch_add(relaxed)，完成 join 后 load"
+    ],
+    "correct": 2,
+    "explanation": "独立原子计数可用 relaxed；join 建立任务完成边界。普通或 volatile 并发更新不提供原子性，统计也不能发布其他普通数据。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/atomic/memory_order.html"
+    },
+    {
+      "label": "C++ 标准草案 [atomics.order]",
+      "url": "https://eel.is/c++draft/atomics.order"
+    },
+    {
+      "label": "C++ 工作草案 [intro.races]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intro.races"
+    }
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 relaxed 完成计数当成其他普通字段已经发布的信号。",
+      "reason": "独立原子计数可用 relaxed；join 建立任务完成边界。普通或 volatile 并发更新不提供原子性，统计也不能发布其他普通数据。",
+      "prevention": "将独立统计与数据发布分开；计数用 RMW，最终统计在明确完成后读取，数据交付用独立同步关系。"
+    }
+  ],
+  "followup": {
+    "question": "relaxed load 能读到中间值吗？",
+    "answer": "可以，任务仍在更新时读取原子值本身合法，但结果可能是尚未完成的统计。它不表示其他数据可读，也不自动构成业务完成证明。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "memory-03"
+  ]
+}

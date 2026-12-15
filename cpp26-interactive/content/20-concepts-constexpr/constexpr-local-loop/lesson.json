@@ -1,0 +1,55 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "constexpr-local-loop",
+  "title": "编译期循环：局部变量也能逐步更新",
+  "intro": "编译期结果一定要写成一条公式吗？用普通循环从 1 加到 4，让局部累加器在常量求值期间逐步变化。",
+  "steps": [
+    {
+      "title": "建立本次求值的局部状态",
+      "body": "total 是 sum_to 本次求值中的局部变量，从零开始。它没有声明为 const；constexpr 函数不要求内部所有局部变量都不可修改。",
+      "focus": [
+        "int total{0};"
+      ]
+    },
+    {
+      "title": "在循环中累加",
+      "body": "C++14 起的 constexpr 函数规则允许这里的局部变量和循环。四次累加得到 1、3、6、10，执行的是普通 C++ 控制流。",
+      "focus": [
+        "for (int value = 1;",
+        "total += value;"
+      ]
+    },
+    {
+      "title": "用常量上下文要求求值结果",
+      "body": "main 的 constexpr 初始化要求求出结果，static_assert 检查得到 10。运行时的 cout 只输出已得到的值，不是靠输出时机证明常量求值。",
+      "focus": [
+        "constexpr int total = sum_to(4);",
+        "static_assert(total == 10"
+      ]
+    }
+  ],
+  "trap": "编译期计算仍有数值范围和实现资源限制。本例函数只用于小范围输入，不能把任意大 limit 直接代入并假定总和可表示。",
+  "experiment": "只把 sum_to(4) 改成 sum_to(5)，保留原断言。检查会因结果为 15 而不是 10 失败；再将断言的 10 改成 15，即可运行并输出 15。",
+  "quiz": {
+    "question": "constexpr 函数里 total 为什么可以修改？",
+    "options": [
+      "局部变量在本次常量求值中可以按规则改变",
+      "constexpr 自动忽略变量写入",
+      "只有循环恰好四次才允许修改"
+    ],
+    "correct": 0,
+    "explanation": "C++14 起允许这里的局部状态和循环；要求最终求值满足常量表达式规则。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/constexpr.html"
+    }
+  ],
+  "standard": 14,
+  "level": "reference",
+  "prerequisites": [
+    "ch11-04",
+    "ch11-06"
+  ]
+}

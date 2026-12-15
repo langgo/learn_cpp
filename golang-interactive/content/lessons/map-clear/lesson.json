@@ -1,0 +1,31 @@
+{
+  "title": "clear 清空 map",
+  "intro": "clear 移除 map 的所有键。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tclear(m)",
+      "text": "通过别名观察到同一映射已变化。"
+    }
+  ],
+  "experiment": {
+    "before": "\tclear(m)\n",
+    "after": "\tdelete(m, \"b\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "clear 之后还能往原 map 写入吗？",
+    "correct": 0,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "clear 移除 map 的所有键。通过别名观察到同一映射已变化。"
+  },
+  "reference": "https://go.dev/ref/spec#Map_types"
+}

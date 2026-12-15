@@ -1,0 +1,32 @@
+{
+  "title": "整数解析的位宽限制",
+  "intro": "ParseInt 的第三个参数检查有符号值是否落在指定范围内，返回值的类型始终是 int64。",
+  "prerequisites": [
+    "parse-int",
+    "int-conversion"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn, err := strconv.ParseInt(\"12\", 10, 8)",
+      "text": "超范围报错且返回当前符号下的边界值。检查 err 后，再按自己所需的类型显式转换。 第二个参数为 0 时按前缀判定进制，01 按八进制、0x1 按十六进制，08 无效。显式用 10 时，08 按十进制解析，0x1 不合法。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn, err := strconv.ParseInt(\"12\", 10, 8)\n",
+    "after": "\tn, err := strconv.ParseInt(\"128\", 10, 8)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "int64 127 true\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "ParseInt(\"12\",10,8) 的返回整数能直接赋给 int8 吗？",
+    "correct": 0,
+    "options": [
+      "不能，需显式转换",
+      "能，第三参数使类型变为 int8"
+    ],
+    "explanation": "ParseInt 的第三个参数检查有符号值是否落在指定范围内，返回值的类型始终是 int64。超范围报错且返回当前符号下的边界值。检查 err 后，再按自己所需的类型显式转换。"
+  },
+  "reference": "https://pkg.go.dev/strconv#ParseInt"
+}

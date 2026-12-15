@@ -1,0 +1,115 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "sync-01",
+  "title": "thread 与 jthread：等待、析构与合作停止",
+  "intro": "joinable 为真，是说线程仍在运行，还是对象仍关联线程？",
+  "steps": [
+    {
+      "title": "用 join 结束关联并读取结果",
+      "body": "普通 thread 在 join 前仍关联线程，输出 true。等待并解除关联后输出 false 7。后半段的 false true 9 分别记录了 jthread 关联、停止请求和任务结果。\n\nstd::thread 可运行有返回值的入口，入口的返回值会被丢弃。join() 负责等待线程结束，返回类型是 void。可让线程函数用引用捕获把结果写入外层仍存活的整数，再在 join 返回后读取。需要通过专门的结果接口领取返回值或异常时，可用后面的 future。",
+      "focus": [
+        "worker.joinable()"
+      ]
+    },
+    {
+      "title": "检查对象是否关联线程",
+      "body": "创建 worker 后 joinable() 为 true。工作函数返回不会解除关联。必须在析构前 join、detach 或将关联转交给另一 thread 对象。析构时若仍 joinable，std::thread 调用 std::terminate。\n\n普通 std::thread 的移动赋值也要求目标不再关联线程。即使工作函数已结束，若目标仍 joinable，移动赋值会调用 terminate。可先 join 再移交。需要同时保留两个关联以分别等待时，也可以 swap，交换后旧关联由另一个对象持有。\n\nstd::thread 的构造完成与工作函数开始执行同步。创建线程前将 atomic<int> 用 relaxed 写为 9，工作函数中的读取也能依据写读一致性看到这次写入。若写入移到线程创建之后且没有其他同步，工作函数可能先读原值。join 让主线程取得已完成的工作结果，不会改变工作者先前读到的值。\n\nauto source = worker.get_stop_source() 复制 worker 的停止源，两份源关联同一状态。成功 join 只结束线程关联。此时 jthread 析构不会自动申请停止，存留的 source 仍可发出请求。用它的令牌登记 stop_callback 后，首次成功的 source.request_stop() 在请求线程同步执行回调。",
+      "focus": [
+        "worker.joinable()"
+      ]
+    },
+    {
+      "title": "建立完成与读取之间的同步",
+      "body": "join 返回后才能读取工作线程写入的 value。此时 joinable() 为 false，输出 false 7。若只 detach，调用方没有获得 join 的同步关系，直接读取这个普通整数会与工作线程写入构成数据竞争。等待时应释放工作线程完成所需的锁。\n\n线程不能通过自己的句柄等待自身完成。在当前线程调用指向自身的 worker.join()，会报告 system_error，错误条件为 resource_deadlock_would_occur。让线程先完成回调，再由协调线程 join。\n\n成功 join 后 get_id() 返回默认构造的 thread::id，表示没有关联线程。需要记录本次实际关联的 ID 时，在 join 前取得。实现可以在旧线程终止且不能再 join 后复用它的线程 ID。长时间关联业务日志时，用应用分配的任务 ID 保存身份。\n\n成功 join 后若又对同一对象调用 join()，这次会抛出 std::system_error，错误条件是 std::errc::invalid_argument。正常清理时可在协调线程先判断 joinable() 再调用，且不能让多个线程并发操作同一个 thread 对象。",
+      "focus": [
+        "worker.join()"
+      ]
+    },
+    {
+      "title": "分别记录停止请求与完成",
+      "body": "对 managed 提出停止请求，返回 true 表示这次设置成功。任务自身没有检查令牌，仍按函数体写入 9。等待后输出 false true 9，分别表示关联已解除、请求已设置、结果已完成。\n\n可联结的 jthread 被移动赋值时，会先对原线程 request_stop，再 join，然后接管右侧的线程。active = std::jthread(scan) 的右侧构造发生在赋值之前，已经让新 scan 有机会开始。若新任务必须等旧任务归还独占资源，先对 active 请求停止并 join，再构造新线程。\n\n构造 std::jthread 时，若带其 stop_token 作为第一个实参的调用可成立，就优先使用该形式。只有带令牌的调用不成立，才只传调用方原来的实参。任务若同时重载 operator()() 和 operator()(std::stop_token)，直接传任务对象会选后者。要保留无参入口，可以传无参 lambda，并在其中显式调用 task()。\n\ndetach 后 jthread 不再 joinable。析构只在仍 joinable 时才对自己的线程发出停止请求并 join；因此分离后的任务不因包装器离开作用域而收到自动请求。detach 本身保留 jthread 持有的停止源，若包装器仍活着，可以显式 request_stop()。任务及它使用的数据必须活到任务实际完成。\n\njthread::swap 一起交换所管理的线程和停止源。之前取得的 stop_token 仍关联它原来的停止状态。交换后从当前对象调用 request_stop() 与 join()，都会作用于接管来的任务。需要判断哪份旧令牌已收到请求时，按交换前后各自的停止状态对应。",
+      "focus": [
+        "managed.request_stop()",
+        "managed.join()",
+        "second_value = 9"
+      ]
+    }
+  ],
+  "trap": "把线程输出结束当作可析构条件，或认为 jthread request_stop 强制结束任务。",
+  "experiment": "在 const bool requested = managed.request_stop(); 后添加 std::cout << managed.request_stop() << \"\\n\";，预测新增一行 false：同一停止状态已经请求过。保留 managed.join()，原末行仍为 false true 9。",
+  "quiz": {
+    "question": "局部 thread 已完成工作但尚未 join，函数结束前应怎样处理？",
+    "options": [
+      "输出已结束即可让它析构",
+      "明确 join，或按有保证的独立寿命设计 detach",
+      "调用 joinable，它会自动回收线程"
+    ],
+    "correct": 1,
+    "explanation": "joinable 表示 thread 仍关联线程，完成工作不会自动解除关联。join 回收并同步完成；detach 要另保任务与数据寿命，通常优先 jthread 或显式等待。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/thread/jthread.html"
+    },
+    {
+      "label": "C++ 标准草案 [thread.jthread.cons]",
+      "url": "https://eel.is/c++draft/thread.jthread.cons"
+    },
+    {
+      "label": "C++ 工作草案 [thread.jthread.mem]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.jthread.mem"
+    },
+    {
+      "label": "C++ 工作草案 [thread.thread.assign]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.thread.assign"
+    },
+    {
+      "label": "C++ 工作草案 [thread.thread.member]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.thread.member"
+    },
+    {
+      "label": "C++ 工作草案 [thread.stoptoken]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.stoptoken"
+    },
+    {
+      "label": "C++ 工作草案 [thread.thread.constr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.thread.constr"
+    },
+    {
+      "label": "C++ 工作草案 [intro.races]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intro.races"
+    },
+    {
+      "label": "C++ 工作草案 [thread.jthread.stop]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.jthread.stop"
+    },
+    {
+      "label": "C++ 工作草案 [thread.jthread.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.jthread.cons"
+    },
+    {
+      "label": "C++ 工作草案 [stopstate]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stopstate"
+    }
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把线程输出结束当作可析构条件，或认为 jthread request_stop 强制结束任务。",
+      "reason": "joinable 表示 thread 仍关联线程，完成工作不会自动解除关联。join 回收并同步完成；detach 要另保任务与数据寿命，通常优先 jthread 或显式等待。",
+      "prevention": "优先用 jthread 或作用域等待；在不持有任务所需锁时 join，并让停止检查覆盖长任务及阻塞退出路径。"
+    }
+  ],
+  "followup": {
+    "question": "为什么 join 时持锁可能死锁？",
+    "answer": "若工作线程必须取得同一锁才能完成，主线程持锁等待工作完成，双方形成循环等待。先退出锁作用域，再 join。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "ch17-01",
+    "ch17-06"
+  ]
+}

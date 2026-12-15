@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "types-13",
+  "title": "wchar_t 与 L 宽字符字面量",
+  "intro": "L\"A\" 的元素就是 char16_t 吗？先查询当前 wchar_t 大小，再用数组元素数和终止位置检查宽字面量；把实现结果与固定编码前缀区别开。",
+  "steps": [
+    {
+      "title": "L 前缀选择宽字符类型",
+      "body": "L'A' 是 wchar_t，L\"A\" 是包含终止零的宽字符数组。L 前缀不是 char16_t 或 char32_t 的别名。",
+      "focus": [
+        "wchar_t letter"
+      ]
+    },
+    {
+      "title": "宽度不能替代编码约定",
+      "body": "wchar_t 的大小和宽字面量编码取决于实现。第一行只报告当前大小，不能用它宣称各平台统一采用 UTF-16 或 UTF-32。",
+      "focus": [
+        "sizeof(wchar_t)"
+      ]
+    },
+    {
+      "title": "标准性质与当前结果分开",
+      "body": "第二行检查字面量类型大小、数组两项和终止位置，均为 true。元素计数按 sizeof 比值，避免把字节数当成显示字符数。",
+      "focus": [
+        "sizeof(text) / sizeof(text[0])"
+      ]
+    }
+  ],
+  "trap": "不能因为 Windows 上 wchar_t 常为十六位，就把所有 L 字符串当作 UTF-16；宽字符接口的编码仍需查平台约定。",
+  "experiment": "只把 letter 的 L'A' 改为 L'B'，保留 text。第二行应从 true true true 变为 true true false，当前 wchar_t 字节数不变。",
+  "quiz": {
+    "question": "L\"A\" 的元素类型与编码承诺是什么？",
+    "options": [
+      "wchar_t，采用实现的宽字面量编码",
+      "char16_t，所有平台保证 UTF-16",
+      "char32_t，所有平台保证 UTF-32"
+    ],
+    "correct": 0,
+    "explanation": "L 前缀使用 wchar_t 和宽字面量编码。若前提改成 u\"A\"，元素为 char16_t、编码为 UTF-16；改成 U\"A\" 则为 char32_t、UTF-32，不能只靠 sizeof 替代前缀含义。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/types.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/character_literal.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/string_literal.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "第一行是当前网页 GCC16.1 x86/Linux 的结果，sizeof(wchar_t) 为 4；其他实现可不同，且 sizeof 单位为 C++ 字节。第二行三项是本例确定性质，不承诺统一 UTF-16 或 UTF-32。",
+  "pitfalls": [
+    {
+      "mistake": "把 wchar_t 缓冲区直接解释成固定编码数据",
+      "reason": "类型宽度、宽字面量编码和平台接口约定存在实现差异。",
+      "prevention": "查明目标平台接口的编码，跨平台存储与交换明确使用 UTF 编码和转换规则。"
+    }
+  ],
+  "followup": {
+    "question": "sizeof(wchar_t) 为四，是否保证每个元素都是有效 Unicode 码点？",
+    "answer": "不保证。对象大小只描述存储空间，任意整数值不自动满足编码有效性；即使平台采用 UTF-32，输入仍需校验，显示字符也可能由多个码点构成。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "types-11"
+  ]
+}

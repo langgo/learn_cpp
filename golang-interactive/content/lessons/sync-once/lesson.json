@@ -1,0 +1,32 @@
+{
+  "title": "sync.Once 只执行一次",
+  "intro": "同一个 Once 只执行首次 Do 的回调。",
+  "prerequisites": [
+    "channels",
+    "channel-close"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tonce.Do(func() { fmt.Println(1) })",
+      "text": "后续把不同函数传给它也不会再次执行。 执行回调的 Do 在回调结束后返回；同时进入的其他 Do 也等待这次回调结束。"
+    }
+  ],
+  "experiment": {
+    "before": "\tonce.Do(func() { fmt.Println(1) })\n",
+    "after": "\tonce.Do(func() { fmt.Println(3) })\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "3\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "同一个 Once 能用第二次 Do 改写已有结果吗？",
+    "correct": 1,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "同一个 Once 只执行首次 Do 的回调。后续把不同函数传给它也不会再次执行。"
+  },
+  "reference": "https://pkg.go.dev/sync#Once.Do"
+}

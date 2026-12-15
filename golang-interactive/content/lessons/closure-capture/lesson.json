@@ -1,0 +1,31 @@
+{
+  "title": "闭包捕获变量",
+  "intro": "函数字面量可引用外部变量。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn = 2",
+      "text": "调用闭包时看到变量当时的值。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn = 2\n",
+    "after": "\tn = 3\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "3\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "创建闭包后再改 n，闭包会看到旧值吗？",
+    "correct": 0,
+    "options": [
+      "会看到改后的值",
+      "总会看到旧值"
+    ],
+    "explanation": "函数字面量可引用外部变量。调用闭包时看到变量当时的值。"
+  },
+  "reference": "https://go.dev/ref/spec#Function_declarations"
+}

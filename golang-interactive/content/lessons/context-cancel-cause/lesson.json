@@ -1,0 +1,32 @@
+{
+  "title": "保留首次取消的原因",
+  "intro": "Err 报告取消状态，Cause 给出取消原因。",
+  "prerequisites": [
+    "cancel",
+    "errors"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tcancel(errors.New(\"first\"))",
+      "text": "第一次取消确定原因，后续取消不会覆盖。首次传 nil 时 Cause 返回 context.Canceled。父子上下文之间，先使该上下文取消的一方决定它的原因。"
+    }
+  ],
+  "experiment": {
+    "before": "\tcancel(errors.New(\"first\"))\n",
+    "after": "\tcancel(nil)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "context canceled\ncontext canceled\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "第一次 cancel(nil) 之后能否补写原因？",
+    "correct": 0,
+    "options": [
+      "不能，第一次取消已结束状态转换",
+      "能，第一次的原因尚未写入"
+    ],
+    "explanation": "Err 报告取消状态，Cause 给出取消原因。第一次取消确定原因，后续取消不会覆盖。首次传 nil 时 Cause 返回 context.Canceled。父子上下文之间，先使该上下文取消的一方决定它的原因。"
+  },
+  "reference": "https://pkg.go.dev/context#WithCancelCause"
+}

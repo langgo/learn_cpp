@@ -1,0 +1,81 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "sync-07",
+  "title": "counting_semaphore：许可计数与发布",
+  "intro": "没有许可时怎样等结果，发布许可后能读哪些数据？",
+  "steps": [
+    {
+      "title": "用一份许可交付数据",
+      "body": "ready 从零许可开始。生产者写入 42，再发布许可。主线程取得许可以后输出 42。后半段再用两份许可观察数量的减少与恢复。\n\ntry_acquire 返回 false 表示本次未扣减许可。即使计数为正，它也允许虚假失败。若必须取得已发布的一个许可后才继续，使用 acquire，正常返回才表示许可已被消费。不要用 try 的一次失败证明没有可用名额。",
+      "focus": [
+        "ready.acquire()"
+      ]
+    },
+    {
+      "title": "许可数量是明确资源状态",
+      "body": "ready 从零许可开始，acquire 必须等到有许可。producer 只发布一次，主线程只消费一次。C++20 的 binary_semaphore 是 counting_semaphore<1> 的别名，模板参数是实现所支持上限的下界。累积 release 也不能越过实际 max()。",
+      "focus": [
+        "std::counting_semaphore<1> ready{0}"
+      ]
+    },
+    {
+      "title": "发布信号也传递数据",
+      "body": "producer 先写 payload 后 release，主线程成功消费该发布许可后才读取，所以普通整数不竞争且为 42。不能把 semaphore 当作只控制数量却忽略数据关系，也不能在发布后继续无同步修改同一 payload。",
+      "focus": [
+        "ready.release()"
+      ]
+    },
+    {
+      "title": "许可没有线程所有权",
+      "body": "slots 消耗两个许可后准确返还两个。semaphore 允许一线程 acquire、另一线程 release，与 mutex 持有者解锁规则不同。二元许可没有 mutex 的线程所有权，资源协议仍需独立定义。",
+      "focus": [
+        "slots.release(2)"
+      ]
+    }
+  ],
+  "trap": "一个 release 增加一个许可，至多使一个 acquire 消耗它。即使先通知再开始等待，许可也会保留。多个消费者竞争时，标准未规定获许可的线程或 FIFO 顺序。release 超过合法计数，或认为二元 semaphore 具备 mutex 相同的线程所有权。",
+  "experiment": "只把 payload = 42 改成 payload = 99，预测第一行变为 99，第二行仍为 two permits restored。保持普通写入先于 release，读取仍在 acquire 成功之后。",
+  "quiz": {
+    "question": "一个线程完成数据准备，另一个线程读取，正确的许可顺序是什么？",
+    "options": [
+      "先写数据再 release；读者 acquire 成功后读取",
+      "先 release 后无同步写入数据",
+      "notify 一下许可计数会自动变为一"
+    ],
+    "correct": 0,
+    "explanation": "正确发布在 release 前完成普通写入，读者消费许可后读取。release 需保持计数合法，不能代替没有定义的数据协议。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/thread/counting_semaphore.html"
+    },
+    {
+      "label": "C++ 标准草案 [thread.sema.cnt]",
+      "url": "https://eel.is/c++draft/thread.sema.cnt"
+    },
+    {
+      "label": "C++ 工作草案 [thread.sema.cnt]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.sema.cnt"
+    }
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "release 超过合法计数，或认为二元 semaphore 具备 mutex 相同的线程所有权。",
+      "reason": "正确发布在 release 前完成普通写入，读者消费许可后读取。release 需保持计数合法，不能代替没有定义的数据协议。",
+      "prevention": "按资源上限维护 acquire/release 配对；用发布许可传数据时写入在 release 前，读取在对应 acquire 后。"
+    }
+  ],
+  "followup": {
+    "question": "try_acquire 失败能证明没有许可吗？",
+    "answer": "不能作通用证明，它允许伪失败。失败分支应按未取得许可处理，不据此推断其他线程进度或永久空状态。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "ch17-02",
+    "sync-01"
+  ]
+}

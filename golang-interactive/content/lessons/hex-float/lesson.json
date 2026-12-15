@@ -1,0 +1,31 @@
+{
+  "title": "十六进制浮点字面量",
+  "intro": "十六进制浮点字面量用 p 表示以 2 为底的指数。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(0x1p2)",
+      "text": "0x1p2 表示 1 乘以 2 的平方。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(0x1p2)\n",
+    "after": "\tfmt.Println(0x1p3)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "8\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "0x1p0 等于多少？",
+    "correct": 0,
+    "options": [
+      "1",
+      "0"
+    ],
+    "explanation": "十六进制浮点字面量用 p 表示以 2 为底的指数。0x1p2 表示 1 乘以 2 的平方。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

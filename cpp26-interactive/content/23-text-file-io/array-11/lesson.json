@@ -1,0 +1,74 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "array-11",
+  "title": "string_view::data 不保证视图末尾零终止",
+  "intro": "视图只覆盖 hel，为什么输出 view.data() 却得到 hello？把带长度的范围输出与读取到零的 C 字符串输出并排比较。",
+  "steps": [
+    {
+      "title": "视图只覆盖前面三个字符",
+      "body": "view 只覆盖 hello 的前三项，原 string 仍拥有整个文本。视图的起点和长度是两项信息，不会在第三项后插入零。",
+      "focus": [
+        "view{text.data(), 3}"
+      ]
+    },
+    {
+      "title": "范围接口尊重长度",
+      "body": "按 string_view 输出时使用长度，第一行只有 hel。这个读取没有复制或修改原字符串。\n\nstring_view::rfind(needle, pos) 从后往前找，pos 是匹配起点的上限。匹配结尾可以超过 pos，只要整个 needle 仍在视图内。对于 job::ok::retry，rfind(\"::\", 7) 可以命中下标 7、8。若只查 [0,8) 中的完整分隔符，先用 substr(0,8) 限定视图，此时只能命中起点 3。",
+      "focus": [
+        "std::cout << view"
+      ]
+    },
+    {
+      "title": "C字符串接口不认识视图长度",
+      "body": "data() 只给起点，C 字符串输出继续读到原 string 的终止零，得到 hello。本例底层确实有可访问的零；任意视图不保证这一点。",
+      "focus": [
+        "view.data()"
+      ]
+    }
+  ],
+  "trap": "不能以这次底层string零终止为由，假定所有string_view::data可用于要求C字符串的接口。",
+  "experiment": "只把第二条输出的 view.data() 改成 std::string(view).c_str()。第二行应变为 hel，第一行仍为 hel；临时 string 在这条输出的完整表达式结束前存活。",
+  "quiz": {
+    "question": "为什么第二次输出超出hel？",
+    "options": [
+      "C字符串接口读到零字符，不知道视图长度",
+      "view自动扩展了长度",
+      "data复制了整段字符串"
+    ],
+    "correct": 0,
+    "explanation": "data只给起点，长度与终止约定属于不同接口。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/string/basic_string_view/data.html"
+    },
+    {
+      "label": "C++ 工作草案 [string.view.find]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.view.find"
+    },
+    {
+      "label": "C++ 工作草案 [string.view.ops]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.view.ops"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "将任意string_view::data当零终止字符串",
+      "reason": "不能以这次底层string零终止为由，假定所有string_view::data可用于要求C字符串的接口。",
+      "prevention": "需要零终止时先创建并保存string；有长度的接口直接接收string_view。"
+    }
+  ],
+  "followup": {
+    "question": "构造std::string(view).c_str()后长期保存该指针是否安全？",
+    "answer": "不安全。新string如果是临时对象，表达式结束后仍会销毁。必须先保存拥有的string，再在其生命周期内借用地址。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch05-06",
+    "array-10"
+  ]
+}

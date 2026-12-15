@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch15-05",
+  "title": "throw 与 catch：异常如何越过调用边界",
+  "intro": "除数为 0 时，怎样把失败交给调用方而不执行除法？先让函数抛出原因，再只换一个实参走正常返回路径。",
+  "steps": [
+    {
+      "focus": [
+        "if (divisor == 0)"
+      ],
+      "title": "在危险操作之前判断",
+      "body": "divide_twelve 先检查 divisor 是否为 0。原例实参为 0，进入 if 后立即抛出异常，不会执行 return 12 / divisor，所以没有实际进行零除。"
+    },
+    {
+      "focus": [
+        "throw std"
+      ],
+      "title": "由异常离开正常调用路径",
+      "body": "throw 构造 std::invalid_argument，并保存 zero divisor 这个原因。异常离开函数后，调用表达式不能正常交回一个整数；输出语句也不会继续插入结果和换行。"
+    },
+    {
+      "focus": [
+        "catch (const"
+      ],
+      "title": "在匹配处理器输出原因",
+      "body": "catch 以 const 引用接受 invalid_argument，不复制或改写异常对象。error.what() 读出所保存的原因，原例输出 zero divisor；合法输入时则不会进入此处理器。\n\nerror.what() 给的是借用指针，通常只在异常对象存活且未调用它的非 const 成员期间有效。把指针或 string_view 放进队列，并不能把寿命延长到 catch 外。只需要文字时在处理器内复制为 string。需要后来按实际异常类型处理时，捕获 std::current_exception() 并交给另一处 rethrow_exception。"
+    }
+  ],
+  "trap": "异常类型、对象生命周期和资源清理需要共同考虑。未捕获异常会导致程序终止，不能靠“抛了就有人处理”。",
+  "experiment": "只把 divide_twelve(0) 改成 divide_twelve(3)。运行应输出 4，catch 不执行；再还原为 0，输出恢复为失败原因。",
+  "quiz": {
+    "question": "只把调用中的除数 0 改成 3，保留 try/catch，程序输出什么？",
+    "options": [
+      "zero divisor",
+      "4",
+      "先输出错误，再输出 4"
+    ],
+    "correct": 1,
+    "explanation": "检查通过后返回 12 / 3，正常输出 4，没有异常进入 catch。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 异常：失败沿调用链传递",
+      "url": "https://en.cppreference.com/w/cpp/language/exceptions.html"
+    },
+    {
+      "label": "C++ 工作草案 [exception]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/exception"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch04-04"
+  ],
+  "followup": {
+    "question": "抛出异常以后，同一个函数的 return 还能继续执行吗？",
+    "answer": "本例不会。throw 离开当前正常路径，由匹配的处理器接续；若需要重试或返回后备值，应在适当处理器中显式实现。"
+  },
+  "quizRevision": 2
+}

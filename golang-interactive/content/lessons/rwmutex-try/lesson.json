@@ -1,0 +1,31 @@
+{
+  "title": "读锁与写锁的非阻塞尝试",
+  "intro": "RWMutex 允许多个读者，但写锁排斥所有读者和其他写者。",
+  "prerequisites": [
+    "mutex-protection"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tok := mu.TryRLock()",
+      "text": "TryRLock 和 TryLock 不等待。本例已有读锁且无等待写者，再试读锁成功，试写锁失败。若已有写者等待，新的读者会受到限制；不要依赖递归 RLock。"
+    }
+  ],
+  "experiment": {
+    "before": "\tok := mu.TryRLock()\n",
+    "after": "\tok := mu.TryLock()\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "已持有读锁时用 TryLock()，会等自己释放读锁吗？",
+    "correct": 0,
+    "options": [
+      "不会，它立即返回 false",
+      "会"
+    ],
+    "explanation": "RWMutex 允许多个读者，但写锁排斥所有读者和其他写者。TryRLock 和 TryLock 不等待。本例已有读锁且无等待写者，再试读锁成功，试写锁失败。若已有写者等待，新的读者会受到限制；不要依赖递归 RLock。"
+  },
+  "reference": "https://pkg.go.dev/sync#RWMutex"
+}

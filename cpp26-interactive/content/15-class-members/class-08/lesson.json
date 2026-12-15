@@ -1,0 +1,84 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "class-08",
+  "title": "继承访问：public 替代关系与 private 实现复用",
+  "intro": "Private 内部能调用 Base 功能，为什么外部却不能把它转成 Base*？先比较 public 与 private 的访问路径，再只改继承权限。",
+  "steps": [
+    {
+      "title": "公开继承提供基类接口",
+      "body": "struct 的默认继承访问为 public，Public 通过 Base& 可被作为 Base 使用。可访问且无歧义是转换前提；若有多个同名非虚基类子对象，还必须另外处理歧义。\n\nclass 省略基类访问说明时默认为 private。有意公开基类接口时，写 class Derived : public Base。该访问规则也会影响依赖公开基类接口的库设施，例如 enable_shared_from_this 的自动关联。",
+      "focus": [
+        "struct Public : Base"
+      ]
+    },
+    {
+      "title": "内部复用不公开转换",
+      "body": "Private 内部仍能调用 protected 的 doubled，外部却不能隐式转换成 Base*。输出 8 说明实现复用可用；false 说明外部接口不因此自动承诺基类替代关系。 仅持有 Base 成员的组合类型不会自动转换成 Base；若只需复用操作，也可通过该成员显式转发接口。\n\nis_base_of_v<Report, Hidden> 对私有基类也能为真，所以它不保证函数体能把 Hidden 转成 Report&。公开发布接口可改用 std::derived_from<T, Report>。这个 C++20 concept 要求公开无二义性的基类关系，或同一类类型；它能在挑选重载时排除不可公开转换的类型。\n\n公开继承允许按基类接口调用，接口承诺仍要由派生类型兑现。例如列表接口允许在任意有效位置插入并返回该位置。若有序列表会忽略这个位置并自行重排，就无法兑现该接口。可持有列表作为成员，并只提供明确按排序插入的操作。",
+      "focus": [
+        "class Private : private Base"
+      ]
+    },
+    {
+      "title": "成员权限与继承权限分层判断",
+      "body": "Base 的 value 虽然是 public，经 private 继承后也不成为 Private 的外部公开接口。protected 允许相应派生类代码访问，不表示外部调用方可以直接读取这些成员。\n\n对于基类原有的 public 和 protected 成员，公开继承分别保留这两种访问权限，保护继承都按 protected 访问，私有继承都按 private 访问。基类自己的 private 成员在这三种继承下仍不能由派生类直接访问。\n\n例如 struct Middle : protected Base {} 后，struct Leaf : Middle 的成员可直接读取 value，普通类外代码不能从 Middle 直接读取该字段。若将 Middle 的继承改为 private，Middle 自己仍可访问，但 Leaf 无法直接读取。",
+      "focus": [
+        "std::is_convertible<Private*"
+      ]
+    }
+  ],
+  "trap": "继承访问和成员原来的访问权限共同决定外部能力；强制转换不是修补设计不合适的替代关系的方法。",
+  "experiment": "只将 class Private : private Base 改为 class Private : public Base。值输出仍为 4 8 8，转换查询由 true false 变成 true true。",
+  "quiz": {
+    "question": "库需要向外公开 Base 接口，应选择什么方案？",
+    "options": [
+      "private 继承后要求用户强制转型",
+      "protected 继承，外部都会得到 Base&",
+      "public 继承并检查替代关系成立"
+    ],
+    "correct": 2,
+    "explanation": "可访问且无歧义的 public 基类允许外部上行转换。private/protected 继承并不为普通外部用户提供同样转换能力。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/derived_class.html"
+    },
+    {
+      "label": "C++ 标准草案 [class.access.base]",
+      "url": "https://eel.is/c++draft/class.access.base"
+    },
+    {
+      "label": "C++ 工作草案 [concept.derived]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/concept.derived"
+    },
+    {
+      "label": "C++ 工作草案 [class.access.base]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.access.base"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.shared.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.shared.const"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 private 继承理解为外部也能使用的基类替代关系",
+      "reason": "外部访问检查拒绝该基类转换；内部可用不等于外部接口公开。",
+      "prevention": "需要替代关系时用 public 继承；仅复用实现时优先比较组合方案。"
+    }
+  ],
+  "followup": {
+    "question": "Base 的 value 是 public，为什么不能通过 private 派生对象从外面读它？",
+    "answer": "private 继承改变该基类成员作为派生外部接口的可访问性。成员原权限与继承权限必须一起判断。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch07-01",
+    "ch05-01",
+    "ch05-02",
+    "ch07-03"
+  ]
+}

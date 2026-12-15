@@ -1,0 +1,31 @@
+{
+  "title": "尝试取得 Mutex",
+  "intro": "TryLock 成功时返回 true 并持有锁，之后应调用 Unlock。",
+  "prerequisites": [
+    "mutex-protection"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvar mu sync.Mutex",
+      "text": "无法立即取得锁时返回 false，不等待，也不改变锁状态。失败的 TryLock 不建立内存模型的同步关系。普通的等待场景仍用 Lock。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvar mu sync.Mutex\n\tfmt.Println(mu.TryLock())\n",
+    "after": "\tvar mu sync.Mutex\n\tfmt.Println(mu.TryLock())\n\tmu.Unlock()\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "true\ntrue\ntrue\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "TryLock 返回 false 的这次调用是否需要配对 Unlock？",
+    "correct": 1,
+    "options": [
+      "需要，每次尝试都要解锁",
+      "不需要，这次没有取得锁"
+    ],
+    "explanation": "TryLock 成功时返回 true 并持有锁，之后应调用 Unlock。无法立即取得锁时返回 false，不等待，也不改变锁状态。失败的 TryLock 不建立内存模型的同步关系。普通的等待场景仍用 Lock。"
+  },
+  "reference": "https://pkg.go.dev/sync#Mutex.TryLock"
+}

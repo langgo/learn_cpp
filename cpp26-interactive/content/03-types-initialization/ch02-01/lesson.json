@@ -1,0 +1,55 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch02-01",
+  "title": "声明变量：类型、名字和初值",
+  "intro": "只把 count 的初值从 3 改成 8，另外两个输出会变吗？先从一条声明读出类型、名字和初值，再逐项对应输出。",
+  "steps": [
+    {
+      "title": "先创建一个有初值的变量",
+      "body": "int count{3} 创建名为 count 的 int，初值为三。输出语句读取这个名字时得到当前值；第一项的 3 不来自变量名字，也不是编译器替你猜出的业务默认值。",
+      "focus": [
+        "int count"
+      ]
+    },
+    {
+      "title": "用同一读法看第二个变量",
+      "body": "double price{2.5} 的类型、名字和初值依次为 double、price、2.5。第二项输出 2.5；这个值在常见二进制浮点中可精确表示，一般小数不都具有这种性质。",
+      "focus": [
+        "double price"
+      ]
+    },
+    {
+      "title": "逐项核对输出和显示设置",
+      "body": "available 的类型为 bool，初值 true，对应最后一项。std::boolalpha 是标准库的格式设置，只让这项显示为 true；三个声明互不改写对方的值。",
+      "focus": [
+        "bool available"
+      ]
+    }
+  ],
+  "trap": "把 count 的初值改成 8，只会影响它保存的值。声明中的 int 仍然决定它的类型。",
+  "experiment": "只把 int count{3} 改成 int count{8}，输出应为 8 2.5 true。还原后只把 available{true} 改成 available{false}，最后一项才改变。",
+  "quiz": {
+    "question": "在 double price{2.5} 中，类型、名字和初值依次是什么？",
+    "options": [
+      "double、price、2.5",
+      "price、double、2.5",
+      "2.5、price、double"
+    ],
+    "correct": 0,
+    "explanation": "double 决定变量的类型，price 是之后读写这个变量所用的名字，2.5 是创建时赋给它的初值。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 变量保存值，类型约束操作",
+      "url": "https://en.cppreference.com/w/cpp/language/types.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "types-05"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "atomic.Value 的具体类型",
+  "intro": "atomic.Value 保存同一具体类型的值。",
+  "prerequisites": [
+    "atomic-cas",
+    "panic-recover"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tstore(&v, 2)",
+      "text": "第一次 Store 决定具体类型，本例是 int，后续仍须传 int。传 string 会 panic，前一次成功存入的值仍在。空的 atomic.Value 可用，第一次成功存值前 Load 返回 nil，Store(nil) 会 panic。"
+    }
+  ],
+  "experiment": {
+    "before": "\tstore(&v, 2)\n",
+    "after": "\tstore(&v, \"2\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "panic true\n1\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "已存过 int(1)，能否直接改存 string？",
+    "correct": 0,
+    "options": [
+      "不能，Store 会 panic",
+      "能，参数类型是 any"
+    ],
+    "explanation": "atomic.Value 保存同一具体类型的值。第一次 Store 决定具体类型，本例是 int，后续仍须传 int。传 string 会 panic，前一次成功存入的值仍在。空的 atomic.Value 可用，第一次成功存值前 Load 返回 nil，Store(nil) 会 panic。"
+  },
+  "reference": "https://pkg.go.dev/sync/atomic#Value.Store"
+}

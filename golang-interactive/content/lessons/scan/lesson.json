@@ -1,0 +1,40 @@
+{
+  "title": "从标准输入读取并检查整数",
+  "intro": "fmt.Fscan 从标准输入读取值。检查成功赋值的项数和错误。",
+  "prerequisites": [
+    "errors",
+    "pointers"
+  ],
+  "steps": [
+    {
+      "title": "把输入交给扫描器",
+      "anchor": "fmt.Fscan(os.Stdin",
+      "text": "os.Stdin 是标准输入。Fscan 按空白分隔读取值。&n 和 &factor 提供存放整数的地址，空格和换行都可以分开两个数。 读取时用 &n 让扫描器能写入原变量。计算时用 n 取变量中保存的整数。"
+    },
+    {
+      "title": "用 err 区分读取失败",
+      "anchor": "if err != nil",
+      "text": "Fscan 返回成功赋值的项数和错误。读到 EOF，或遇到不能解析为 int 的文本时会报错。如果第二项出错，第一项可能已经写入。 fmt.Scan 和 Fscan 的扫描目标都是 ...any。只传一个普通 int 值能编译，但无法写入目标，扫描返回错误且成功项数为 0。写入 int 变量时传 &value。"
+    }
+  ],
+  "experiment": {
+    "before": "2 250",
+    "after": "2 语",
+    "prompt": "只把第二个输入换成语，预测成功读入了几个数。",
+    "target": "input",
+    "output": "读取失败 1\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "输入只有 2，之后是文件结束。n 应是多少？",
+    "options": [
+      "0",
+      "1",
+      "2"
+    ],
+    "correct": 1,
+    "explanation": "第一个值已经赋给 n，第二个读取遇到 EOF。"
+  },
+  "reference": "https://pkg.go.dev/fmt#Fscan",
+  "sourceRevision": 2
+}

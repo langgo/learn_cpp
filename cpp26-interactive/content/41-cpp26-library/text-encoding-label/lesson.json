@@ -1,0 +1,61 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "text-encoding-label",
+  "title": "text_encoding：标签拼写不同，怎样识别同一个编码？",
+  "intro": "收到一个编码标签。先判断它是否指向 UTF-8，再打印原标签供日志核对。",
+  "steps": [
+    {
+      "title": "按标签构造编码描述",
+      "body": "C++26 的 <text_encoding> 根据名称查找注册编码。此处三段分隔符、大小写以及 8 前的前导零不影响匹配，u_t-f.0008 与 UTF-8 可匹配同一项。",
+      "focus": [
+        "const std::text_encoding encoding(label);"
+      ]
+    },
+    {
+      "title": "从注册编号判断编码",
+      "body": "mib() 返回匹配到的编码编号。与 std::text_encoding::id::UTF8 比较得到 true。这一步只识别标签，不检查数据字节是否符合 UTF-8。\n\nmib() 可区分未报告、未登记和已登记。默认构造得到 id::unknown，按 id::other 直接构造表示未登记，它们的 name() 都是空字符串。按未识别的标签字符串构造时，也得到 id::other，但 name() 保留输入标签，所以名称是否为空不足以分类。",
+      "focus": [
+        "encoding.mib()"
+      ]
+    },
+    {
+      "title": "原始拼写用于日志",
+      "body": "由标签名称构造时，name() 返回输入的拼写，因此仍打印 u_t-f.0008。若从标准编号构造，则可取得该注册编号的标签。\n\n默认构造没有提供标签，编号是 unknown，名字为空。传入一个有效但未注册的短标签时，编号为 other，仍可记录原名，aliases() 为空。不要把 other 误当成断定输入数据有错。",
+      "focus": [
+        "encoding.name()"
+      ]
+    }
+  ],
+  "trap": "标签匹配成功不能代替对实际字节有效性的检查。",
+  "experiment": "只把 label 改为 UTF-16，再观察编号判断和原拼写。",
+  "experimentGuide": {
+    "focus": "constexpr std::string_view label = \"u_t-f.0008\";",
+    "prediction": "改用 UTF-16 后，编号判断和显示标签分别怎样？",
+    "observation": "输出 false UTF-16。"
+  },
+  "quiz": {
+    "question": "用 u_t-f.0008 构造后，name() 是否改为 UTF-8？",
+    "options": [
+      "保留 u_t-f.0008",
+      "一定改为 UTF-8"
+    ],
+    "correct": 0,
+    "explanation": "编码语义从 mib() 判断。由名称构造时 name() 保留实参。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [text.encoding]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/text.encoding"
+    },
+    {
+      "label": "C++ 工作草案 [text.encoding.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/text.encoding.members"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "types-10"
+  ],
+  "outputNote": "GCC 16.2 实际调用标准 text_encoding。示例只接受短小的固定标签。"
+}

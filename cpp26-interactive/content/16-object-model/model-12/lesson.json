@@ -1,0 +1,79 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "model-12",
+  "title": "初始化形式与 most vexing parse：声明先按语法解释",
+  "intro": "Label declared(); 看起来像默认构造，为什么类型查询却说它是函数？把声明形式与实际对象初始化分开，再只换花括号验证。",
+  "steps": [
+    {
+      "title": "先按初始化形式建立有效值",
+      "body": "zero 值初始化为零，copied 是复制初始化，direct 是直接初始化，均有明确值。没有初始化器的自动 int 则不能当成默认置零；本例不读取未建立有效值的整数。",
+      "focus": [
+        "int zero{}"
+      ]
+    },
+    {
+      "title": "类的花括号仍取决于构造规则",
+      "body": "Plain 的空聚合初始化让 value 得到零；Label 的花括号调用可用默认构造，得到 4。UserProvided 的用户提供构造未初始化 value，写成 {} 也不会替它补零，不能统一说花括号总清零成员。\n\n例如 struct Limits { int retries; int batch = 3; }; 中，constexpr Limits limits; 需要对 const 类对象做默认初始化。retries 是没有默认成员初始化器的 int，Limits 不满足这里的 const 默认可构造要求。写 constexpr Limits limits{}; 则改走聚合初始化。batch 使用声明中的 3，retries 从空列表初始化为 0，整个对象完成常量初始化。",
+      "focus": [
+        "Plain aggregate{}"
+      ]
+    },
+    {
+      "title": "括号可能声明函数",
+      "body": "Label declared(); 按语法是无参函数声明，不是默认构造变量，trait 因此为 true。写 Label label{}; 才建立对象；更复杂的 T object(U()); 同样可能被解析成函数声明。\n\n例如 Policy local(RetryCount()); 可解析为返回 Policy 的函数声明。参数 RetryCount() 在这里是函数类型，声明时调整为指向无参、返回 RetryCount 的函数指针，可写成 Policy local(RetryCount (*)());。若要创建对象，用 Policy local{RetryCount{}};。",
+      "focus": [
+        "Label declared()"
+      ]
+    }
+  ],
+  "trap": "T value(); 声明函数而非默认对象。C++26 对未初始化值还区分 indeterminate 与 erroneous 情况，不能把所有未初始化读取统一标成同一行为。",
+  "experiment": "只把 Label declared(); 改为 Label declared{};。这一行现在定义全局对象，首行数值保持不变，末行从 true 变为 false；它不再是函数类型。",
+  "quiz": {
+    "question": "希望定义一个默认 Label 对象，哪种写法明确满足任务？",
+    "options": [
+      "Label value();",
+      "Label value{};",
+      "Label value(Label());"
+    ],
+    "correct": 1,
+    "explanation": "第一种是函数声明，第三种也可能按函数声明解析。花括号形式在本例明确创建对象，构造函数给 value 初值 4。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/initialization.html"
+    },
+    {
+      "label": "C++ 标准草案 [dcl.init]",
+      "url": "https://eel.is/c++draft/dcl.init"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.init.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init.general"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.fct]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为 T value() 定义对象，或认为所有 T{} 都将成员清零",
+      "reason": "声明语法和初始化规则分别判断，用户提供构造可能保留未初始化成员。",
+      "prevention": "默认对象使用明确的 {} 形式，同时检查构造与成员初值；不读取尚未建立有效值的标量。"
+    }
+  ],
+  "followup": {
+    "question": "所有类写 T{} 都会把所有整数成员清零吗？",
+    "answer": "不会。规则还取决于聚合、默认成员初值和构造是否用户提供。本例 UserProvided 的空构造不初始化 value，程序没有读取这种状态。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch02-02",
+    "class-02",
+    "types-02"
+  ]
+}

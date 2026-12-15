@@ -1,0 +1,32 @@
+{
+  "title": "切片迭代器的索引与值",
+  "intro": "Values 依序 yield 元素；All 依序 yield 索引、元素。",
+  "prerequisites": [
+    "range-function",
+    "slices"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfor item := range slices.Values(ns) {",
+      "text": "用两个变量遍历 All 时可同时接收索引与值。仅写一个变量时得到第一个产出值。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfor item := range slices.Values(ns) {\n",
+    "after": "\tfor item := range slices.All(ns) {\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0\n1\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "for i,v := range slices.All(ns) 中 v 代表什么？",
+    "correct": 0,
+    "options": [
+      "元素",
+      "索引"
+    ],
+    "explanation": "Values 依序 yield 元素；All 依序 yield 索引、元素。用两个变量遍历 All 时可同时接收索引与值。仅写一个变量时得到第一个产出值。"
+  },
+  "reference": "https://pkg.go.dev/slices#All"
+}

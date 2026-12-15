@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ranges-copy-result",
+  "title": "ranges 算法结果：in 与 out 分别走到哪里？",
+  "intro": "copy 不只返回一个位置，而是同时报告输入和输出进度。把三项写进五项数组，检查两个成员后再查看未写位置。",
+  "steps": [
+    {
+      "title": "range 版本减少起点与终点配对",
+      "body": "std::ranges::copy 直接接收 source 范围，仍然立即执行复制。target.begin() 只是输出起点，调用者必须保证后面至少有三项可写空间。",
+      "focus": [
+        "std::ranges::copy(source, target.begin())"
+      ]
+    },
+    {
+      "title": "分别读取输入和输出进度",
+      "body": "result.in 等于 source.end，表示输入全部处理；result.out 位于 target.begin()+3，表示写了三项。结果对象不是复制后的容器。 std::ranges::copy_if(source, target.begin(), predicate) 则只写入满足谓词的元素，保留这些元素的相对顺序。其返回类型 copy_if_result 同样保存 in 与 out：in 是输入处理后的位置，out 是最后一次写入之后的输出位置。匹配少于输入数量时，要从输出起点到 out 计算有效数量，不能使用 in 推定写入数。\n\nranges::replace_copy_if 也返回 in 和 out。它对每个输入项恰好写一项，符合谓词则用替换值，否则写原值。处理四个输入后 out 越过四个输出位置。若输出缓冲区更长，余下位置保持原值。这与只输出命中项的 copy_if 不同。\n\n已有的判定函数若表示「应该去掉」，用 std::ranges::remove_copy_if 写出剩下的元素。它按输入顺序复制谓词为 false 的元素，输入内容保持原样。例如从 7、0、9、0 排除零后，有效输出为 7、9。in 指向输入末尾，out 指向最后写入的下一项，未写的输出槽保留原值。全部被排除时，out 等于原输出起点。\n\n需要保留来源并生成一份逆序结果时，用 std::ranges::reverse_copy。它倒序读取来源，在输出起点向前连续写入目标。将 3、5、8 从五个 -1 的缓冲区下标 1 开始写，结果为 -1、8、5、3、-1。out 位于下标 4，是写入段的尾后位置。输入与输出范围不能重叠。",
+      "focus": [
+        "result.in == source.end()",
+        "result.out - target.begin()"
+      ]
+    },
+    {
+      "title": "未写位置保持原有值",
+      "body": "target 值初始化为五个零，前三项被写成 1、2、3，后两项仍为 0。算法不会从输出迭代器自动发现任意目标容器的剩余容量。 copy_if 没有写入的现有目标元素也不会自动清空；它们保留原值，不属于筛选结果。",
+      "focus": [
+        "for (int value : target)"
+      ]
+    }
+  ],
+  "trap": "不同 ranges 算法返回不同结果类型。必须按成员含义读取，并保证输出范围足够；结果中的位置还依赖底层范围继续有效。",
+  "experiment": "只把 source 改成四项 {1,2,3,4}。第一行变为 true 4，第二行变为 1 2 3 4 0；目标仍有足够空间。",
+  "quiz": {
+    "question": "result.out 表示什么？",
+    "options": [
+      "最后一次写入之后的输出位置",
+      "复制后的新容器",
+      "输入范围的起点"
+    ],
+    "correct": 0,
+    "explanation": "copy_result 分别保存输入处理位置和输出写入位置。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · ranges::copy",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/ranges/copy.html"
+    },
+    {
+      "label": "C++ 工作草案 [alg.replace]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.replace"
+    },
+    {
+      "label": "C++ 工作草案 [alg.remove]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.remove"
+    },
+    {
+      "label": "C++ 工作草案 [alg.reverse]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.reverse"
+    }
+  ],
+  "standard": 20,
+  "level": "core",
+  "prerequisites": [
+    "ch14-01",
+    "algorithm-02"
+  ]
+}

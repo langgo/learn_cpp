@@ -1,0 +1,79 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "tool-04",
+  "title": "调试与边界测试：观察状态的变化",
+  "intro": "结果少加了一项，怎样找到第一次出错的循环？",
+  "steps": [
+    {
+      "title": "用输入 3 追踪三次累计",
+      "body": "输出每行的左侧是输入，右侧是累计结果。先只观察 3 6 这一行，沿循环跟踪三次加法；其他三行覆盖空、单项和较长的累计。",
+      "focus": [
+        "const int cases[]"
+      ]
+    },
+    {
+      "title": "先列出要验证的边界",
+      "body": "主程序传入 0、1、3、100，分别观察空和、单项、普通值和允许的上限。每行记录输入与结果。",
+      "focus": [
+        "const int cases[]",
+        "sum_to(upper)"
+      ]
+    },
+    {
+      "title": "在累计语句观察局部状态",
+      "body": "在 sum += value 所在行加条件断点 upper == 3。每次停在语句执行前，可看到 (value, sum) 依次是 (1, 0)、(2, 1)、(3, 3)。",
+      "focus": [
+        "sum += value"
+      ]
+    },
+    {
+      "title": "把调用栈与外部结果对应",
+      "body": "用 thread backtrace 核对当前路径从 main 进入 sum_to。令程序继续运行，输入 3 的一行最终输出 3 6。",
+      "focus": [
+        "int sum_to",
+        "std::cout << upper"
+      ]
+    }
+  ],
+  "trap": "调试器的地址、耗时和线程先后是当前执行观察。标准保证、当前结果与需求正确性应分别核对。",
+  "experiment": "先只把测试数组里的 3 改成 2，预测该行由 3 6 变为 2 3，其他三行不变。还原后跟踪输入 3 的三轮加法：在互动教程目录创建 .agents/debugging/build，再运行 clang++ -std=c++11 -g -O0 content/32-engineering/tool-04/main.cpp -o .agents/debugging/build/observe。用 LLDB 打开该程序，执行 breakpoint set -f main.cpp -p \"sum \\\\+= value\" -c \"upper == 3\"，再用 run、frame variable upper value sum、continue 观察三轮。",
+  "quiz": {
+    "question": "断点单步可以证明所有并发调度都安全吗？",
+    "options": [
+      "不能，观察只是本次运行",
+      "可以，所有调度会重复",
+      "只有开启优化才可以"
+    ],
+    "correct": 0,
+    "explanation": "并发正确性需同步规则，不能仅靠某次观察。"
+  },
+  "refs": [
+    {
+      "label": "Clang command options",
+      "url": "https://clang.llvm.org/docs/CommandGuide/clang.html"
+    },
+    {
+      "label": "LLDB tutorial",
+      "url": "https://lldb.llvm.org/use/tutorial.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "只看最终输出或一次单步就宣称所有输入正确",
+      "reason": "调试器的地址、耗时和线程先后是当前执行观察。标准保证、当前结果与需求正确性应分别核对。",
+      "prevention": "用边界输入结合源码规则验证，生产输入限制范围并检查溢出。"
+    }
+  ],
+  "followup": {
+    "question": "为何调试版本正常不表示优化版本一定正确？",
+    "answer": "若程序含未定义行为，优化可改变表现；还可能有未初始化、数据竞争或实现依赖。正确程序应满足规则，不靠关闭优化掩盖问题。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "tool-02",
+    "ch03-04"
+  ]
+}

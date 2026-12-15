@@ -1,0 +1,31 @@
+{
+  "title": "常量的可表示性",
+  "intro": "常量赋给具体类型时必须可表示。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tconst n = 255",
+      "text": "uint8 的范围是 0 到 255。"
+    }
+  ],
+  "experiment": {
+    "before": "\tconst n = 255\n",
+    "after": "\tconst n = 256\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "overflows"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "常量 -1 能直接赋给 uint8 吗？",
+    "correct": 1,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "常量赋给具体类型时必须可表示。uint8 的范围是 0 到 255。"
+  },
+  "reference": "https://go.dev/ref/spec#Declarations_and_scope"
+}

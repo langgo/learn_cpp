@@ -1,0 +1,19 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "expected-recover-error-type",
+  "title": "expected::or_else：恢复结果能更换哪一种类型？",
+  "intro": "源结果保存文本错误，下一步需要整数错误码。用 or_else 恢复一个默认数量，再观察源状态、恢复后的值和下一次变换。",
+  "steps": [
+    {"title": "把错误交给恢复函数", "body": "source 保存 missing 错误。or_else 在错误时把 error() 传给回调；这里用 const std::string& 接受。若源已经有值，则不调用回调，直接用已有值构造返回结果。", "focus": ["source = std::unexpected", "source.or_else"]},
+    {"title": "保留成功值类型，允许更换错误类型", "body": "or_else 的回调必须返回 expected，且 value_type 与源相同。回调返回 expected<int,int>，所以 recovered 的值类型仍为 int，错误类型从 string 改为 int。这里返回成功值 6。此调用没有给 source 赋值，其原错误仍在。", "focus": ["return std::expected<int, int>{6};"]},
+    {"title": "继续处理新结果", "body": "transform 只处理成功值，并保留当前 expected 的错误类型。回调返回另一个 int，所以 adjusted 也是 expected<int,int>，持有 7。三项输出为 false 6 7；前一项仍读 source 自己的状态。", "focus": ["recovered.transform", "source.has_value()", "adjusted.value()"]}
+  ],
+  "trap": "or_else 的返回类型约束在编译时检查，有值时不调用恢复函数也绕不过约束。这里两次 value() 都有成功状态；不能对仍保存错误的 source 直接取值。",
+  "experiment": "只把 source 的初始化从 std::unexpected(\"missing\") 改成 4。预测回调是否执行，再运行，输出应为 true 4 5。还原后可另外只把回调返回类型的第一个 int 改成 long，仅做语法检查，观察成功类型不一致的诊断。",
+  "experimentGuide": {"focus": "source = std::unexpected", "prediction": "直接给 source 一个成功值 4，recovered 和 adjusted 分别得到多少？", "observation": "true 4 5。源成功时跳过恢复回调，变换继续对恢复结果中的 4 加一。"},
+  "quiz": {"question": "源为 expected<int,string>，回调返回 expected<double,int>。即便源总有值，or_else 能否按此编译？", "options": ["能，回调运行时不会执行", "不能，返回 expected 的成功值类型必须保持 int"], "correct": 1, "explanation": "回调只在错误时被调用，但类型要先检查；double 不等于源成功类型 int。"},
+  "refs": [{"label": "C++ 工作草案 · expected 组合接口", "url": "https://eel.is/c++draft/expected.monadic"}],
+  "standard": 23,
+  "level": "reference",
+  "prerequisites": ["ch15-03"]
+}

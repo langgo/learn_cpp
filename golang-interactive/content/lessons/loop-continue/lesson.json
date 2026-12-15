@@ -1,0 +1,31 @@
+{
+  "title": "continue 跳过本轮剩余语句",
+  "intro": "continue 开始下一轮。",
+  "prerequisites": [
+    "branches"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t\tif i == 2 {",
+      "text": "三段式 for 会先执行后置语句，再检查条件。 不带标签的 continue 继续包围它的最内层 for。写在循环内的 switch 时，仍跳到这个 for 的下一轮。单独的 switch 不能作为 continue 的目标。"
+    }
+  ],
+  "experiment": {
+    "before": "\t\tif i == 2 {\n",
+    "after": "\t\tif i == 1 {\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "023\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "continue 会使整个 for 结束吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "continue 开始下一轮。三段式 for 会先执行后置语句，再检查条件。"
+  },
+  "reference": "https://go.dev/ref/spec#For_statements"
+}

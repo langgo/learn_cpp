@@ -1,0 +1,68 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "prospective-destructor-selection",
+  "title": "约束析构：一个类怎样选出析构函数？",
+  "intro": "同一个类模板里有两个 ~AuditTrail()。离开作用域时会执行哪一个？保留 AuditTrail<true>，只改候选的约束，再看输出。",
+  "steps": [
+    {
+      "title": "声明两个无参候选",
+      "body": "C++20 起，类模板可以用 requires 区分多个候选析构函数（prospective destructor）。这里的 Audited 是模板的布尔形参。第一个候选要求它为 true，第二个候选没有约束。两个析构声明都使用空形参列表。",
+      "focus": [
+        "requires(Audited)",
+        "~AuditTrail() {"
+      ]
+    },
+    {
+      "title": "用空实参列表做重载决议",
+      "body": "在类定义的末尾，用空实参列表在该类声明的候选之间做重载决议。没有可行候选，或没有唯一的最佳候选，程序都不合法。AuditTrail<true> 的两个候选都可行，约束更强的候选成为选定的析构函数。",
+      "focus": [
+        "requires(Audited)",
+        "AuditTrail<true> guard"
+      ]
+    },
+    {
+      "title": "观察退出作用域时的输出",
+      "body": "程序先输出 use guard。退出 main 时，guard 调用选定的析构函数，输出 audit cleanup。只反转第一个候选的约束后，它对 AuditTrail<true> 不再可行，第二行改为 plain cleanup。",
+      "focus": [
+        "std::puts(\"audit cleanup\")",
+        "std::puts(\"plain cleanup\")"
+      ]
+    }
+  ],
+  "trap": "编译错误：给候选析构函数添加普通形参，例如把第二个 ~AuditTrail() 写成 ~AuditTrail(int code)。候选析构函数不能接收实参，不能用普通形参区分它们。",
+  "experiment": "只把 requires(Audited) 改成 requires(!Audited)，保留 AuditTrail<true> guard，再运行。",
+  "experimentGuide": {
+    "focus": "requires(Audited)",
+    "prediction": "反转约束后，退出 main 会输出 audit cleanup 还是 plain cleanup？",
+    "observation": "第一行仍是 use guard，第二行变成 plain cleanup。无约束的候选成为选定的析构函数。"
+  },
+  "quiz": {
+    "question": "原例中两个候选都可行，退出 main 时会输出哪一行？",
+    "options": [
+      "audit cleanup",
+      "plain cleanup",
+      "两行都输出"
+    ],
+    "correct": 0,
+    "explanation": "对 AuditTrail<true> 做重载决议时，受约束的候选胜出。销毁 guard 时只调用这个选定的析构函数。"
+  },
+  "refs": [
+    {
+      "label": "C++20 工作草案 [class.dtor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n4861/class.dtor"
+    },
+    {
+      "label": "C++20 工作草案 [over.match.best]",
+      "url": "https://timsong-cpp.github.io/cppwp/n4861/over.match.best"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "model-05"
+  ],
+  "followup": {
+    "question": "选定的析构函数可以是 = delete 吗？",
+    "answer": "可以。挑选析构函数本身不构成引用或 ODR 使用。若随后在必须能够调用析构函数的场景使用该类，例如声明一个自动局部对象，才会因选定的析构函数被删除而报错。"
+  }
+}

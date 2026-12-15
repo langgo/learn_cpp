@@ -1,0 +1,31 @@
+{
+  "title": "导入与限定名",
+  "intro": "import 使包名可用于限定标识符。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(\"x\")",
+      "text": "fmt.Println 中，fmt 是包名，Println 是它导出的函数。 package 子句标明当前文件属于哪个包，但不会声明一个可作限定名的标识符。访问本包的包级变量直接写名字。例如 main 函数中引用 total 时写 total。main.total 中的 main 会解析为入口函数。 不写显式别名时，限定名取被导入文件的 package 声明，不一定等于导入路径最后一段。例如 import \"math/rand/v2\" 通过 rand.IntN 使用。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(\"x\")\n",
+    "after": "\tfmt.Println(\"y\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "y\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "打印后自动换行的是哪个函数？",
+    "correct": 0,
+    "options": [
+      "Println",
+      "Print"
+    ],
+    "explanation": "import 使包名可用于限定标识符。fmt.Println 中，fmt 是包名，Println 是它导出的函数。"
+  },
+  "reference": "https://go.dev/ref/spec#Lexical_elements"
+}

@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>公共类与宏配置的一致性</title>
+<style>body{max-width:900px;margin:40px auto;padding:0 24px;font:16px/1.8 system-ui;color:#243138;background:#fbfaf7}pre{overflow:auto;background:#eee;padding:18px;border-radius:6px;font-size:13px}p{margin:16px 0}a{color:#924d34}code{font-family:monospace}</style>
+<meta name="markdown-sha256" content="cc9e9c0df2a8feedf87f048fd9fc6cec45d8c2c6c4f15688adb32bdc5152f3a9"><p><a href="../../index.html">返回课程</a> · <a href="README.md" download>下载 Markdown 原文</a></p><h1>公共类与宏配置的一致性</h1>
+<p><code>config.hpp</code> 定义公共 <code>Config</code> 类。<code>main.cpp</code> 构造对象，<code>library.cpp</code> 按引用读取。 <code>FEATURE_EXTRA</code> 为 0 时只含 <code>value</code>；为 1 时还含 <code>extra</code>。</p>
+<p>在互动教程目录执行。每组都重新编译两份源文件，使用同一个宏值。</p>
+<pre><code>mkdir -p .agents/macro-class-odr/build
+for feature in 0 1; do
+    clang++ -std=c++23 -Wall -Wextra -pedantic -DFEATURE_EXTRA=$feature \
+        -c examples/macro-class-odr/main.cpp \
+        -o .agents/macro-class-odr/build/main-$feature.o
+    clang++ -std=c++23 -Wall -Wextra -pedantic -DFEATURE_EXTRA=$feature \
+        -c examples/macro-class-odr/library.cpp \
+        -o .agents/macro-class-odr/build/library-$feature.o
+    clang++ .agents/macro-class-odr/build/main-$feature.o \
+        .agents/macro-class-odr/build/library-$feature.o \
+        -o .agents/macro-class-odr/build/example-$feature
+    .agents/macro-class-odr/build/example-$feature
+done</code></pre>
+<pre><code>extra 0 7
+extra 1 9</code></pre>
+<p>完整代码最低需要 C++11。使用 <code>-std=c++11</code> 时，其余命令和两组输出相同。</p>
+<p>普通跨翻译单元的公共类多份定义，需要满足 ODR 的条件，包括相同的预处理后记号序列以及相应一致的名字查找。 保护宏防止同一翻译单元重复包含；它不在不同编译命令之间同步 <code>FEATURE_EXTRA</code>。</p>
+<p><strong>非良构且不要求诊断（IFNDR）</strong>：一份目标文件按 <code>FEATURE_EXTRA=0</code> 编译，另一份按 <code>FEATURE_EXTRA=1</code> 编译，却共同使用这个公共类。 编译和链接可能成功；这些结果不能证明程序有效。该混合配置不运行，不根据它的输出推导语言规则。</p>
+<p>修正配置后，应重编本例的两个目标文件，再重新链接。 实际工程中，所有依赖这个公共定义的翻译单元都要按新配置重编；只替换一份对象仍可能保留旧定义。</p>
+<p>网页课节的单文件程序只展示一致配置下的读取结果。 跨文件条件以两份源文件的实际预处理定义、编译配置和构建结果核对。</p>
+<p>依据：<a href="https://eel.is/c++draft/basic.def.odr">C++ 标准草案 · ODR</a>。</p></html>

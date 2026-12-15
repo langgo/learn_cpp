@@ -1,0 +1,31 @@
+{
+  "title": "零值",
+  "intro": "声明没有初值的变量会自动取得该类型的零值。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(n, b)",
+      "text": "int 的零值为 0，bool 的零值为 false。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(n, b)\n",
+    "after": "\tfmt.Println(n, !b)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0 true\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "没有初值的 string 变量是什么？",
+    "correct": 1,
+    "options": [
+      "nil",
+      "空字符串"
+    ],
+    "explanation": "声明没有初值的变量会自动取得该类型的零值。int 的零值为 0，bool 的零值为 false。"
+  },
+  "reference": "https://go.dev/ref/spec#Declarations_and_scope"
+}

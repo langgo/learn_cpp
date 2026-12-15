@@ -1,0 +1,94 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch19-03",
+  "title": "展开语句：逐项生成适合各类型的代码",
+  "intro": "元组有整数、文本和浮点数，能用一段循环分别输出吗？",
+  "steps": [
+    {
+      "title": "从一个三项元组生成三次输出",
+      "body": "display(1) 输出 1、hello、2.5。首项来自参数 number，其余两项写在元组中。编译器按三项结构生成三份代码，每次调用再读取实际值。",
+      "focus": [
+        "display(1)"
+      ]
+    },
+    {
+      "title": "准备形状固定的异构数据",
+      "body": "values 有三个元素，分别保存 int、const char* 和 double。元素数量和类型由元组类型确定。",
+      "focus": [
+        "std::tuple{number, \"hello\", 2.5}"
+      ]
+    },
+    {
+      "title": "为元组的每一项实例化语句",
+      "body": "本例按元组的分解规则展开。每份语句的 item 都绑定自己的元素，编译器分别检查它对应的输出操作。\n\nC++26 的枚举式展开语句允许 template for (const auto& item : {7, std::string_view{\"audit\"}}) 逐项实例化声明和语句。两项可具有不同类型。普通范围 for 会先由花括号推导一个统一的 initializer_list 元素类型，这组异构初始化无法满足。\n\ntemplate for 也可对编译期已确定元素个数的范围做迭代展开。N5050 识别到 std::array 的成员 begin/end 条件后采用迭代展开，即使它还提供 tuple-like 接口。对 constexpr 的宽度数组写 template for (constexpr int width : widths)，每次生成的 width 可用作 send_empty_frame<width>() 的常量模板实参。删掉循环变量的 constexpr，该模板调用就不合法。",
+      "focus": [
+        "template for (const auto &item : values)"
+      ]
+    },
+    {
+      "title": "在运行期使用实际元素",
+      "body": "number 来自 display 的普通参数。编译时确定要生成三个操作，运行时才读本次调用传入的数并将各项写到输出流。\n\n展开体里的 break 可以结束本次运行。例如先处理 42，再检查标记 \"stop\" 后 break，末项的代码不会执行。编译器仍要为末项的类型生成并检查展开体。若末项调用选中了已删除的重载，运行时提前停止也不能使程序合法。",
+      "focus": [
+        "void display(int number)",
+        "std::cout << item",
+        "display(1)"
+      ]
+    }
+  ],
+  "trap": "此处元组的元素数量由类型决定。任意长度的运行期 vector 依然适用普通范围 for。",
+  "experiment": "只把 display(1) 改为 display(7)，预测输出 7、hello、2.5，只有首行变化。还原后在元组末尾添加 true，预测多出一行 1。最后可用经过检查的 cin 整数作为参数，比较运行期值与固定类型结构。",
+  "quiz": {
+    "question": "template for 中的异构类型如何处理？",
+    "options": [
+      "编译期分别展开",
+      "运行时把同一变量改成不同类型"
+    ],
+    "correct": 0,
+    "explanation": "每个展开实体按具体元素类型检查。"
+  },
+  "refs": [
+    {
+      "label": "WG21 · P1306R5 展开语句",
+      "url": "https://wg21.link/P1306R5"
+    },
+    {
+      "label": "GCC · C++26 实现状态",
+      "url": "https://gcc.gnu.org/projects/cxx-status.html"
+    },
+    {
+      "label": "C++ 工作草案 · 展开语句",
+      "url": "https://eel.is/c++draft/stmt.expand"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.expand]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.expand"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.ranged]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.ranged"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.spec.auto]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.spec.auto"
+    },
+    {
+      "label": "C++ 工作草案 [temp.arg.nontype]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.arg.nontype"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.break]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.break"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.fct.def.delete]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.def.delete"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "",
+  "level": "frontier",
+  "prerequisites": [
+    "ch19-02"
+  ]
+}

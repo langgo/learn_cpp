@@ -1,0 +1,57 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch14-05",
+  "title": "ranges::to：怎样把惰性计算变成独立结果？",
+  "intro": "上一节确认管道范围有限，现在要把筛选和平方后的 9、16 带走。仅保存 view 仍依赖来源；用 ranges::to 收集后，再把原来的 3 改成 5，为什么结果没有跟着变？",
+  "steps": [
+    {
+      "title": "先复用已经学过的筛选与平方",
+      "body": "values 中大于 2 的 3、4 会被保留，平方得到 9、16。此时 view 仍是一条处理管道。",
+      "focus": [
+        "std::views::filter",
+        "std::views::transform"
+      ]
+    },
+    {
+      "title": "执行计算并收集",
+      "body": "to 遍历有限的 view，将 9、16 写入新 vector。对无界输入先使用 take 等操作限制范围。",
+      "focus": [
+        "std::ranges::to<std::vector<int>>(view)"
+      ]
+    },
+    {
+      "title": "验证结果独立于输入",
+      "body": "收集后把源中的 3 改为 5。程序仍从 result 读到 9、16，再从原范围输出 5。",
+      "focus": [
+        "values[2] = 5",
+        "for (int value : result)"
+      ]
+    }
+  ],
+  "trap": "目标容器拥有自己的元素，元素本身可能仍在借用。例如 vector<string_view> 依然需要保证每个视图指向的字符存储有效。",
+  "experiment": "只把收集后的 values[2] = 5 改为 values[2] = 6。结果仍是 9 16，最后一行变为 6。修改发生在收集完成之后，result 已经保存独立的整数值。",
+  "quiz": {
+    "question": "result 是原数据的借用视图吗？",
+    "options": [
+      "是",
+      "不是，是拥有元素的 vector"
+    ],
+    "correct": 1,
+    "explanation": "ranges::to 把结果实际存入目标容器。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · ranges::to：把视图收集成拥有的结果",
+      "url": "https://en.cppreference.com/w/cpp/ranges/to.html"
+    }
+  ],
+  "standard": 23,
+  "flags": "",
+  "outputNote": "需要实现 C++23 ranges::to 的标准库，可通过 __cpp_lib_ranges_to_container 检查支持。",
+  "level": "reference",
+  "prerequisites": [
+    "ch14-04",
+    "algorithm-11",
+    "algorithm-12"
+  ]
+}

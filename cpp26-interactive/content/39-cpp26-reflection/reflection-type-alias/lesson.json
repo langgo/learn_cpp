@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "reflection-type-alias",
+  "title": "反射类型别名时，名字和目标类型怎样区分？",
+  "intro": "using Count = int 不会创建新类型。反射仍能单独描述别名声明，用 dealias 可以继续找到它指代的类型。",
+  "steps": [
+    {
+      "title": "分别取得别名与目标的描述",
+      "body": "^^Count 和 ^^int 得到两个反射值。前者保留别名实体；比较它们的反射身份得到 false。",
+      "focus": [
+        "constexpr auto alias = ^^Count",
+        "constexpr bool same_reflection"
+      ]
+    },
+    {
+      "title": "跟随别名找到目标",
+      "body": "dealias(alias) 返回目标 int 的反射，比较结果为 true。",
+      "focus": [
+        "std::meta::dealias(alias)",
+        "constexpr bool same_target"
+      ]
+    },
+    {
+      "title": "核对 C++ 类型仍相同",
+      "body": "原来的 Count 和 int 仍是同一个 C++ 类型，第三项为 true。反射身份比较还能区分类型别名这一声明。",
+      "focus": [
+        "std::is_same_v<Count, int>"
+      ]
+    }
+  ],
+  "trap": "用反射值比较时先决定要比较声明还是别名指代的类型。如果要比较类型别名的目标，先按需要对该描述 dealias。",
+  "experiment": "只把 using Count = int 改成 using Count = long。三个结果都为 false。再将 constexpr bool same_target 那行和 is_same_v 里的目标改成 long，后两项恢复 true。",
+  "quiz": {
+    "question": "Count 是 int 的类型别名时，怎样得到与 ^^int 相同的反射值？",
+    "options": [
+      "对 ^^Count 使用 std::meta::dealias",
+      "把 ^^Count 作为运行期值复制一遍",
+      "比较两次 ^^Count 就会将其转换为 ^^int"
+    ],
+    "correct": 0,
+    "explanation": "dealias 将别名反射转换为其目标的反射，保留原查询时仍能看到别名身份。"
+  },
+  "refs": [
+    {
+      "label": "WG21 P2996R13 · 静态反射",
+      "url": "https://wg21.link/P2996R13"
+    },
+    {
+      "label": "C++ 工作草案 · 反射查询",
+      "url": "https://eel.is/c++draft/meta.reflection.queries"
+    }
+  ],
+  "standard": 26,
+  "level": "frontier",
+  "prerequisites": [
+    "reflection-entity-type"
+  ],
+  "flags": "-freflection",
+  "outputNote": "示例使用 GCC 16.2 的 -freflection 实际执行。"
+}

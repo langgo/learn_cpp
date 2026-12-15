@@ -1,0 +1,85 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "class-13",
+  "title": "三种比较类别：strong、weak 与 partial",
+  "intro": "两条记录 id 不同，为什么分组比较却等价？再看跨组的 id 比较如何给出 unordered，区分“等价”和“无法比较”。",
+  "steps": [
+    {
+      "title": "用整数观察强排序",
+      "body": "3 <=> 5 得到 strong_ordering。结果小于 0 表示 3 排在 5 前面。在这个例子里，整数相等与排序等价一致。\n\n默认化的比较按直接基类及成员处理对应子对象。若类含引用类型的非静态成员，默认化比较函数被定义为删除，即使引用目标是可比较的 int。需要按值比较引用目标时，显式写 operator== 并比较两个引用访问到的值。",
+      "focus": [
+        "3 <=> 5"
+      ]
+    },
+    {
+      "title": "弱排序按分组编号决定等价",
+      "body": "first 和 second 的 id 不同，group 都是 1。by_group 只比较 group，所以两条记录落在同一个等价组。",
+      "focus": [
+        "by_group(first, second)"
+      ]
+    },
+    {
+      "title": "部分排序可以拒绝比较",
+      "body": "by_id_within_group 只在 group 相同时比较 id。first 和 outside 分属不同组，返回 unordered；is_eq 对这个结果返回 false。\n\n浮点 <=> 的结果也是 partial_ordering。NaN 与有限值比较会得到 unordered；对这个结果检查 < 0、> 0 或 == 0 均为 false。若用两个大小分支加一个默认相等分支，会把无序误判为相等。可用 result == std::partial_ordering::unordered 单独处理。",
+      "focus": [
+        "by_id_within_group(first, outside)",
+        "std::partial_ordering::unordered"
+      ]
+    }
+  ],
+  "trap": "equivalent 表明比较规则认可两个值排序等价。unordered 表明当前比较规则给不出先后或等价关系。",
+  "experiment": "只把 Entry outside{2, 8}; 改成 Entry outside{1, 8};。首行仍 true true，末行从 true false 变为 false true：相同组内相同 id 可以等价。",
+  "quiz": {
+    "question": "first 和 second 的 id 不同、group 相同。by_group 返回 equivalent 表示什么？",
+    "options": [
+      "两条记录的所有字段相同",
+      "按分组规则排序时，它们等价",
+      "这两条记录不可比较"
+    ],
+    "correct": 1,
+    "explanation": "by_group 只看 group。两条记录可以有不同的 id，同时属于同一个排序等价组。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/header/compare.html"
+    },
+    {
+      "label": "C++ 工作草案 [class.compare.default]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.compare.default"
+    },
+    {
+      "label": "C++ 工作草案 [class.eq]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.eq"
+    },
+    {
+      "label": "C++ 工作草案 [expr.spaceship]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.spaceship"
+    },
+    {
+      "label": "C++ 工作草案 [cmp.partialord]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/cmp.partialord"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把同组等价当成记录内容完全相同",
+      "reason": "by_group 只比较 group，id 可以不同。",
+      "prevention": "先核对比较函数使用哪些字段，再理解 equivalent 的含义。"
+    }
+  ],
+  "followup": {
+    "question": "unordered 是小于、等价或大于中的一种吗？",
+    "answer": "不是。partial_ordering 额外表示不能按此规则比较；is_eq 对它为 false，不能据此当成大于。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch09-05",
+    "ch06-01",
+    "ch03-02"
+  ],
+  "quizRevision": 2
+}

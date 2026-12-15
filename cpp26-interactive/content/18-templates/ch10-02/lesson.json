@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch10-02",
+  "title": "类模板：数据结构也可以参数化",
+  "intro": "一个盒子有时存整数、有时存文本，能否复用同一份类定义？先观察 7 hello，再把函数模板的类型参数用到成员上。",
+  "steps": [
+    {
+      "focus": [
+        "template<class T>"
+      ],
+      "title": "描述一组 Box 类型",
+      "body": "Box 模板包含 T 类型成员 value。模板本身不是一个已经确定成员类型的普通类。"
+    },
+    {
+      "focus": [
+        "Box<int>"
+      ],
+      "title": "选择整数实例",
+      "body": "Box<int> 的 value 是 int。类型参数明确写在尖括号中，初始化遵守 int 的规则。\n\n同一个类模板的 Cursor<int> 与 Cursor<const int> 是两个类。前者的普通隐式复制可读取同类私有字段，成员构造函数模板不取代这次复制。后者用转换构造读取 Cursor<int>::current_ 时，需要额外的访问授权。可在 Cursor 内写 template<class> friend class Cursor;，让 Cursor 的所有特化都获得本类的私有访问权限。\n\n构造函数可另外声明模板形参。例如在 Cursor<T> 中写 template<class U> explicit Cursor(const Cursor<U>& other) : current_(other.current_) {}。构造 Cursor<const int> 时，T 由目标类型给出，U 从实参 Cursor<int> 推导为 int。成员指针可从 int* 转成 const int*。构造函数模板不属于复制构造函数，但仍可参与构造时的重载决议。"
+    },
+    {
+      "focus": [
+        "Box<std::string>"
+      ],
+      "title": "不同参数形成不同类型",
+      "body": "这个 Box 的成员是 string，与 Box<int> 不是同一类型。各自资源管理沿用成员类型行为。\n\n类模板里的普通成员函数可以是虚函数。例如在 Base<T> 中写 virtual void read(T);。若成员自身也声明了模板形参，例如 template<class U> void read(U);，它就不能声明为 virtual。即使某个实例的签名与基类虚函数匹配，也不会形成覆盖。"
+    }
+  ],
+  "trap": "Box<int> 与 Box<double> 不会因为同一个模板就自动互相转换。转换关系需要明确设计。",
+  "experiment": "只把整数盒子的初值 7 改为 9。输出应为 9 hello，文本盒子不受影响；两个盒子的类型仍各自确定。",
+  "quiz": {
+    "question": "Box<int> 与 Box<string> 是同一个类型吗？",
+    "options": [
+      "是",
+      "不是"
+    ],
+    "correct": 1,
+    "explanation": "不同模板实参形成不同类模板特化。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 类模板：数据结构也可以参数化",
+      "url": "https://en.cppreference.com/w/cpp/language/class_template.html"
+    },
+    {
+      "label": "C++ 工作草案 [class.copy.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.copy.ctor"
+    },
+    {
+      "label": "C++ 工作草案 [temp.friend]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.friend"
+    },
+    {
+      "label": "C++ 工作草案 [temp.mem]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.mem"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "advanced",
+  "prerequisites": [
+    "ch10-01",
+    "ch06-01",
+    "ch04-04"
+  ]
+}

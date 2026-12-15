@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "map-transparent-query",
+  "title": "透明比较器：map 能直接接收 string_view 查询吗？",
+  "intro": "map 拥有 string 键，查询文本只有一个 string_view。让 std::less<> 比较两种类型，查到 beta 对应的 5，再对照限定为 string 的比较器。",
+  "steps": [
+    {
+      "title": "用 is_transparent 标记支持异构查询",
+      "body": "std::less<> 是 std::less<void>，提供嵌套类型 is_transparent。map 的异构查找模板在 Compare::is_transparent 是有效类型时参与重载，允许查询类型不同于 key_type；比较器仍须支持键与查询值之间的一致比较。透明有序查询从 C++14 提供，本例 string_view 需 C++17，所以完整示例最低为 C++17。",
+      "focus": [
+        "std::map<std::string, int, std::less<>>"
+      ]
+    },
+    {
+      "title": "直接以 string_view 比较拥有的键",
+      "body": "query 借用字符串字面量 beta。counts.find(query) 用 string 与 string_view 的比较，不要求在查询调用处创建 string。找到后返回指向 map 元素的迭代器；读取 second 得到 5。find 只查询，不插入，size 仍为 2。\n\n有序关联容器要求同一容器中两键的比较结果保持一致。std::string_view 作键时只保存借用的字符范围。缓冲区虽仍存活，把原 low 改成 zow 后，与键 mid 的排序关系反转，随后查找结果没有标准保证。要保留登记时的键，用 std::map<std::string, int, std::less<>> 存下独立文本，查询处仍可直接用 string_view。",
+      "focus": [
+        "std::string_view query",
+        "counts.find(query)",
+        "found->second"
+      ]
+    },
+    {
+      "title": "特定 string 比较器不会开启透明重载",
+      "body": "std::less<std::string> 没有 is_transparent，异构 find 模板不参与。剩余 find(const std::string&) 要求可传入 string 键；string_view 不能隐式转换成 string，因此本例改用该比较器会编译失败。显式构造 string(query) 可调用普通重载，但改变了本节直接借用查询的方式。",
+      "focus": [
+        "std::map<std::string, int, std::less<>>",
+        "counts.find(query)"
+      ]
+    }
+  ],
+  "trap": "is_transparent 只开启候选，不会自动保证所有类型都能比较。std::less<std::string> 与 std::less<> 不同；string_view 仍需有效的字符存储，透明查询不会延长其寿命。",
+  "experiment": "只把比较器 std::less<> 改为 std::less<std::string>。先预测现有 string_view 查询还能否匹配 find，再检查编译诊断。",
+  "experimentGuide": {
+    "focus": "std::map<std::string, int, std::less<>>",
+    "prediction": "键类型仍为 string，但比较器没有 is_transparent 后，string_view 能否通过普通 find(const string&)？",
+    "observation": "编译失败，诊断包含 no matching function for call to find。还原 std::less<> 后输出 beta 5 与 size 2。"
+  },
+  "quiz": {
+    "question": "map<string, int, less<>> 只有 red、blue 两个键，使用有效 string_view 查询 green。透明查询会怎样？",
+    "options": [
+      "自动构造并插入 green，size 变为 3",
+      "合法查找返回 end，size 仍为 2，调用处无须构造 string",
+      "键与查询类型不同，一定编译失败"
+    ],
+    "correct": 1,
+    "explanation": "透明比较器允许这组 string/string_view 异构比较。find 缺失时返回 end，不会像 operator[] 那样插入新键。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [associative.reqmts]：透明查询候选与查找语义",
+      "url": "https://eel.is/c++draft/associative.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 [comparisons]：less<void> 的 is_transparent",
+      "url": "https://eel.is/c++draft/comparisons"
+    },
+    {
+      "label": "C++ 工作草案 [map.overview]：异构 find 重载",
+      "url": "https://eel.is/c++draft/map.overview"
+    }
+  ],
+  "standard": 17,
+  "compiler": "g162",
+  "level": "reference",
+  "prerequisites": [
+    "container-06",
+    "ordered-key-equivalence",
+    "ch05-06"
+  ]
+}

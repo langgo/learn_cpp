@@ -1,0 +1,54 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "deleted-move-candidate",
+  "title": "删除 move 与没有 move：为什么复制回退不同？",
+  "intro": "一个类型只支持复制，std::move 后也能构造；再明确写一个删除的移动构造，为什么反而不能构造？对照候选函数是否参与选择。",
+  "steps": [
+    {
+      "title": "没有移动构造，仍可能用复制接收右值",
+      "body": "CopyOnly 声明了复制构造，不隐式生成移动构造。std::move(first) 仍可绑定到 const CopyOnly&，因此创建 second 时输出 copy。",
+      "focus": [
+        "CopyOnly(const CopyOnly &)",
+        "CopyOnly second = std::move(first);"
+      ]
+    },
+    {
+      "title": "显式删除的移动参与重载选择",
+      "body": "DeletedMove 同时有 const& 复制和 && 移动声明。用该类型的非 const 右值构造时，&& 匹配更好；但所选函数被删除，调用编译失败，不能再换一个候选。",
+      "focus": [
+        "DeletedMove(DeletedMove &&) = delete;"
+      ]
+    },
+    {
+      "title": "trait 检查的是可调用的表达式",
+      "body": "is_move_constructible 测试能否从 T&& 构造 T。CopyOnly 可以用复制完成，得到 true；DeletedMove 被已删除的最佳候选拦住，得到 false。",
+      "focus": [
+        "std::is_move_constructible<CopyOnly>",
+        "std::is_move_constructible<DeletedMove>"
+      ]
+    }
+  ],
+  "trap": "本例是显式 = delete。= default 的移动构造因为成员条件而被定义为删除时，有特殊的忽略规则，不能套用本例。",
+  "experiment": "只删除 DeletedMove(DeletedMove &&) = delete;。此时它也只提供可接收右值的复制，最后一行成为 true true。还原后，在 main 末尾加入 DeletedMove source; DeletedMove target = std::move(source); static_cast<void>(target);，验证实际调用因已删除移动构造失败。",
+  "quiz": {
+    "question": "DeletedMove 从非 const 右值构造失败时，为什么不退回复制？",
+    "options": [
+      "std::move 总是禁止所有复制",
+      "已删除移动仍参与重载且被选中，所选函数不可调用",
+      "默认复制会自动创建无限个对象"
+    ],
+    "correct": 1,
+    "explanation": "先进行重载选择，再检查所选函数是否可用；= delete 不等于从候选列表中移除。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/class.copy.ctor"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "model-08"
+  ]
+}

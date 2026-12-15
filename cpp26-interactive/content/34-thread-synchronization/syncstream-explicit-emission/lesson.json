@@ -1,0 +1,82 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "syncstream-explicit-emission",
+  "title": "osyncstream 的 flush 与 emit 分别做什么？",
+  "intro": "两线程同时写入同一个目标流。先控制观察时点，再核对每行是否完整。",
+  "steps": [
+    {
+      "title": "先写本地缓冲",
+      "body": "osyncstream 将字符保存在各自的缓冲区。普通 flush 默认记住刷新请求，不向目标发布。两个 written 信号都已就绪时，原例仍看到目标为空。\n\n以 target 构造 std::osyncstream line(target) 时，line 包装 target.rdbuf()，但创建自己的格式状态。只给 target 设置 std::hex，line 仍会用默认进制。让每条同步输出使用相同格式时，可给 line 执行 line.copyfmt(target)。格式复制保留 line 自己的缓冲区，整段提交规则仍适用。",
+      "focus": [
+        "std::osyncstream line(output)",
+        "<< std::flush",
+        "written.set_value();"
+      ]
+    },
+    {
+      "title": "读完状态再放行发布",
+      "body": "主线程等两个写入完成，再确认目标状态。release 允许两次 emit，随后等待线程结束。只经指向同一底层缓冲区的同步流输出时，各次发布的字符段不会相互穿插。",
+      "focus": [
+        "output.str().empty()",
+        "release.set_value()",
+        "line.emit()"
+      ]
+    },
+    {
+      "title": "核对不依赖调度的结果",
+      "body": "两行进度的先后未固定，程序检查两种完整顺序，输出 true。将 flush 改为 flush_emit 后，每个线程发出 written 前已发布，第一行变为 false。\n\n同步缓冲区析构时也尝试发布已缓冲字符。若已经写了日志前缀，后续生成详情抛出异常，栈展开仍可能发布半条记录。需要整条日志提交时，先在局部字符串中完整生成，再创建 osyncstream 发送这一段。",
+      "focus": [
+        "const bool complete",
+        "std::cout << complete"
+      ]
+    }
+  ],
+  "trap": "普通 flush 和显式发布的时点不同。不能并发直写底层流来获取这里的整段发布保证。",
+  "experiment": "只把写进度的 std::flush 改成 std::flush_emit。确认第一次观察是否仍为空。",
+  "experimentGuide": {
+    "focus": "<< std::flush;",
+    "prediction": "两个写入完成信号发出后，记录已经交给目标了吗？",
+    "observation": "输出 false、true。"
+  },
+  "quiz": {
+    "question": "采用默认配置时，普通 flush 后为何仍可能看不到进度？",
+    "options": [
+      "此时还未 emit",
+      "flush 会丢掉整行",
+      "osyncstream 永远不能把信息交给原流"
+    ],
+    "correct": 0,
+    "explanation": "原例将显式发布控制在第一次观察之后。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [syncstream.syncbuf.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/syncstream.syncbuf.members"
+    },
+    {
+      "label": "C++ 工作草案 [syncstream.syncbuf.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/syncstream.syncbuf.members"
+    },
+    {
+      "label": "C++ 工作草案 [syncstream.osyncstream.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/syncstream.osyncstream.cons"
+    },
+    {
+      "label": "C++ 工作草案 [basic.ios.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.ios.cons"
+    },
+    {
+      "label": "C++ 工作草案 [basic.ios.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.ios.members"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "promise-publication"
+  ],
+  "fallbackOutputs": [
+    "syncstream unavailable: standard branch not executed"
+  ],
+  "outputNote": "支持时运行两个同步流。若只显示 unavailable，当前标准库没有执行同步流路径。"
+}

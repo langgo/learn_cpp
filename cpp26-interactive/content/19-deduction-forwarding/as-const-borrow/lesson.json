@@ -1,0 +1,52 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "as-const-borrow",
+  "title": "as_const：只读引用为什么能读到原变量的新值？",
+  "intro": "需要把一个可修改整数交给只读接口时，可以取得它的 const 引用。先核对地址相同，再修改原变量，判断 std::as_const 返回的是副本还是同一对象的引用。",
+  "steps": [
+    {
+      "title": "从左值取得同一对象的 const 引用",
+      "body": "C++17 的 std::as_const 在 <utility> 中定义。它接收 T&，返回添加 const 后的 T&；这里 T 是 int，结果为 const int&。auto& 继续保留引用，类型断言检查这一点。地址比较为 true，readonly 最初读到 4，没有创建整数副本。",
+      "focus": ["auto &readonly = std::as_const(value);", "static_assert(std::is_same_v<decltype(readonly)", "(&readonly == &value)"]
+    },
+    {
+      "title": "通过原变量修改，再从只读引用观察",
+      "body": "value = 9 修改同一个整数，所以 readonly 随后读到 9。const 限制经 readonly 修改，不会把原变量 value 变成 const。这个引用也不延长被引用对象的寿命，必须在原对象存活时使用。",
+      "focus": ["value = 9;", "std::cout << readonly << '\\n';"]
+    },
+    {
+      "title": "把具名右值引用作为左值传入",
+      "body": "named 的声明类型是 int&&，但函数实参表达式 named 是左值。as_const 因此接收它并返回 const int&，named_view 读到 12。它不执行移动，也不保留右值类别；直接传 12 或 std::move(named) 则会选到已删除的右值重载。",
+      "focus": ["int &&named = 12;", "auto &named_view = std::as_const(named);", "static_assert(std::is_same_v<decltype(named_view)"]
+    }
+  ],
+  "trap": "编译错误：readonly = 9; 尝试经 const int& 修改对象。编译错误：std::as_const(12) 和 std::as_const(std::move(named)) 传入右值，选择已删除的 const T&& 重载。as_const 不管理寿命；即使函数中的具名右值引用能传入，也不能据此安全地向外返回临时对象的引用。",
+  "experiment": "只把 value = 9; 改成 readonly = 9;。先预测是运行时输出变化，还是编译阶段拒绝，再检查诊断所在行。应因经 const 引用赋值而编译失败；还原后核对 true 4、9、12。",
+  "experimentGuide": {
+    "focus": "value = 9;",
+    "prediction": "经原变量赋值合法，改成经 readonly 赋值后还能编译吗？",
+    "observation": "检查赋值行的 const 诊断。as_const 限制的是这个访问路径，原对象仍可以通过 value 修改。"
+  },
+  "quiz": {
+    "question": "只检查类型：decltype(auto) read(int&& item) { return std::as_const(item); } 中，decltype(read(21)) 是什么？若实际保存 read(21) 的返回引用供下一条语句读取，有什么限制？",
+    "options": [
+      "const int&；item 是具名左值，返回引用不延长实参临时对象的寿命",
+      "const int&&；参数声明中的 && 会一直保留，临时对象也随引用存活",
+      "int；as_const 会创建只读整数副本"
+    ],
+    "correct": 0,
+    "explanation": "item 作为表达式是左值，as_const(item) 返回 const int&，decltype(auto) 保留这个类型。decltype 的类型检查不执行调用。实际 read(21) 的实参临时对象在包含调用的完整表达式结束时销毁，返回引用没有把寿命延长到下一条语句。"
+  },
+  "followup": {
+    "question": "把原例 auto& readonly 改成 auto readonly，去掉类型断言后，再修改 value，readonly 会读到 9 吗？",
+    "answer": "不会。普通 auto 按值推导，得到独立的 int，最初复制 4。as_const 的返回引用仍正确，但接收端没有保留它。"
+  },
+  "refs": [
+    {"label": "C++ 标准草案 · as_const 返回同一对象", "url": "https://eel.is/c++draft/utility.as.const"},
+    {"label": "C++ 标准草案 · as_const 声明与删除的右值重载", "url": "https://eel.is/c++draft/utility.syn"},
+    {"label": "C++17 P0007R1 · as_const", "url": "https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2015/p0007r1.html"}
+  ],
+  "standard": 17,
+  "level": "core",
+  "prerequisites": ["deduce-01", "deduce-03"]
+}

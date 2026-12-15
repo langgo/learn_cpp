@@ -1,0 +1,29 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "clock-choice",
+  "title": "选择时钟：经过 250ms 与日期加一天是同一问题吗？",
+  "intro": "超时需要单调经过时间，日期需要系统时间线。用两个固定起点分别加长度，不读取真实当前时间或等待调度。",
+  "steps": [
+    {"title": "steady_clock 适合测量间隔和截止点", "body": "从固定 start 加 250ms 得到 deadline，相减恢复 250。steady_clock::is_steady 为 true，不受系统墙上时间回拨的语义影响。", "focus": ["steady_clock::time_point start", "deadline - start"]},
+    {"title": "system_clock/sys_time 适合时间戳与日历", "body": "sys_seconds 的固定纪元点加 24h，差值为 24 小时。这里没有把 time_since_epoch 的裸数当日期字符串。\n\nC++20 规定 sys_time 以 1970-01-01 00:00:00 UTC 为纪元，计数不含闰秒。sys_seconds 和 sys_time<milliseconds> 使用同一纪元但每计数一格的单位不同。用 time_since_epoch() 取时长，再转为序列化协议要求的单位。C++20 以前，标准未指定 system_clock 的纪元。", "focus": ["sys_seconds epoch", "next_day - epoch"]},
+    {"title": "时钟类型不能随意混合", "body": "steady_clock 与 system_clock 是不同类型，比较结果为 false。high_resolution_clock 可能只是其他时钟别名，也不保证单调。", "focus": ["std::is_same<steady_clock, system_clock>"]}
+  ],
+  "trap": "真实 now、系统校时和调度不适合固定输出测试。不同 clock 的 time_point 不能直接相减；睡眠恢复也可能晚于请求时刻。",
+  "experiment": "只把 deadline 增量改成 400ms。第一行变为 400，系统时间线的 24 小时和时钟类型判断不变。",
+  "quiz": {"question": "实现超时截止点通常优先选哪个时钟？", "options": ["steady_clock", "system_clock", "名字最长的时钟"], "correct": 0, "explanation": "超时关心经历的单调间隔，不应受墙上时间调整影响。"},
+  "refs": [{"label": "C++ 工作草案 [time.clock.system]", "url": "https://timsong-cpp.github.io/cppwp/n5050/time.clock.system"}, {"label": "cppreference · chrono clocks", "url": "https://en.cppreference.com/w/cpp/chrono.html"}],
+  "standard": 20,
+  "level": "core",
+  "prerequisites": ["utility-03"],
+  "ruleTable": {
+    "caption": "先按问题选择时钟",
+    "headers": ["问题", "工具与边界"],
+    "rows": [
+      ["经过时间、超时", "steady_clock；单调，但真实等待恢复可能更晚"],
+      ["时间戳、日期", "system_clock / sys_time；系统校时可能改变墙上时间"],
+      ["高分辨率名称", "high_resolution_clock 由实现定义，可能是别名且不保证 steady"],
+      ["本地时区显示", "zoned_time 与时区数据库；环境版本不同，基础测试不依赖默认时区"]
+    ]
+  }
+}
+

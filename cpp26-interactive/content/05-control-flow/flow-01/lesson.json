@@ -1,0 +1,97 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "flow-01",
+  "title": "while：每轮先检查条件",
+  "intro": "最后一个整数会被循环再输出一次吗？用一次提取的库状态决定是否进入 while，随后只换一个输入字符观察停止的位置。",
+  "steps": [
+    {
+      "title": "先准备可重复的输入",
+      "body": "istringstream 来自 <sstream>，把字符串当成输入流。原例依次可提取四、七、九；固定文本让实验无需同时修改网页输入和代码。",
+      "focus": [
+        "std::istringstream input"
+      ]
+    },
+    {
+      "title": "先提取，再决定进入循环",
+      "body": "每轮调用标准库 operator>> 更新 value，返回流的真假状态交给语言 while。成功才执行输出；九之后的下一次提取失败，不会再打印旧的九。\n\nwhile 的条件也可声明变量。while (const int code = read_code()) 每次检查先重新调用 read_code 初始化 code，再按整数转 bool 的规则测试它。若零本身是有效记录、负一才是结束标志，应先读取编号，再明确比较结束值。",
+      "focus": [
+        "while (input >> value)"
+      ]
+    },
+    {
+      "title": "观察停止后的位置",
+      "body": "三次成功各输出一行 value，失败后控制来到 done。若文本改成 \"4 x 9\"，第二次提取遇到 x 失败，只打印四；这是提取状态，不是用 eof 预测下一个值。\n\nC++26 对空循环的特殊规则要求转换后的控制条件是值为 true 的常量表达式。例如 const bool enabled = true; while (enabled) {} 满足这条条件。只去掉普通局部 bool 变量的 const 后，即使没有改写它，读取它也不是该常量表达式。两类探针只编译，不运行。",
+      "focus": [
+        "std::cout << \"done"
+      ]
+    }
+  ],
+  "trap": "每轮先尝试提取。用上一次读取留下的行尾或 EOF 状态代替本次读取，可能在提取失败后重复处理旧值。",
+  "experiment": "只把固定输入 \"4 7 9\" 改成 \"4 x 9\"，输出应为 value: 4 和 done。还原后只改成 \"x 7 9\"，直接输出 done。 选做：另将输入改成 \"4 7 -1 9\"，先核对会读到四个整数。保持这段输入，只把 while 条件改为 (input >> value) && value != -1，输出只保留 4、7 和 done。",
+  "quiz": {
+    "question": "读文件时最后一个整数被重复统计，循环写成 while (!stream.eof())，应怎么改？",
+    "options": [
+      "把读取放进 while (stream >> value) 条件",
+      "在循环体最后无条件加一次",
+      "每次读取前清除 EOF 状态"
+    ],
+    "correct": 0,
+    "explanation": "EOF 是已发生读取的状态，不是下一次读取的预测。提取作为条件才能把成功值送进循环体；格式错误要另行处理，不能不断 clear 后重复读取同一坏字符。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/while.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/io/basic_istream/operator_gtgt.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/io/basic_ios/operator_bool.html"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.while]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.while"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.pre]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.pre"
+    },
+    {
+      "label": "C++ 工作草案 [conv.bool]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.bool"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.iter.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.iter.general"
+    },
+    {
+      "label": "C++ 工作草案 [intro.progress]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intro.progress"
+    },
+    {
+      "label": "C++ 工作草案 [expr.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.const"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用 EOF 的旧状态驱动循环，失败后继续使用上一次的值",
+      "reason": "尚未执行下一次提取，eof 不能预告此次提取成功。",
+      "prevention": "把提取放进 while 条件，循环体只处理本次成功读到的值。"
+    }
+  ],
+  "followup": {
+    "question": "看到 done，能知道是读完了还是输错了吗？",
+    "answer": "两种情况都会使提取失败并退出 while。本例只观察循环何时停止。需要区分失败原因时，再检查流的状态和输入格式。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "ch01-05"
+  ]
+}

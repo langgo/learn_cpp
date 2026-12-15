@@ -1,0 +1,32 @@
+{
+  "title": "Printf 格式动词",
+  "intro": "格式动词决定输出形式。",
+  "prerequisites": [
+    "strings",
+    "errors"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Printf(\"%d\\n\", 65)",
+      "text": "%d 输出十进制整数，%c 按字符解释该整数。 %b 输出二进制整数。%04b 指定最少四位，左侧不足时补 0。 %x 用小写十六进制，%X 用大写十六进制。%04X 表示至少四位，不足从左补 0。 对字符串的 %s，%4s 用空格补到最少四个字符，%-4s 改为左对齐。%.2s 最多保留两个字符。这里的字符串宽度和精度都按 Unicode 码点数计算。 格式 %[2]s 会直接读第二个数据实参，并把下一个未编号动词的位置移到第三个。若随后写 %[1]s，又会回到第一个，接下来的普通 %s 就读第二个。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Printf(\"%d\\n\", 65)\n",
+    "after": "\tfmt.Printf(\"%c\\n\", 65)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "A\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "要查看参数类型，用 %T 还是 %c？",
+    "correct": 0,
+    "options": [
+      "%T",
+      "%c"
+    ],
+    "explanation": "格式动词决定输出形式。%d 输出十进制整数，%c 按字符解释该整数。"
+  },
+  "reference": "https://pkg.go.dev/fmt"
+}

@@ -1,0 +1,32 @@
+{
+  "title": "泛型调用的返回类型不能反推类型实参",
+  "intro": "泛型调用可从值实参和约束推导类型实参。",
+  "prerequisites": [
+    "partial-type-argument",
+    "infer-type-argument"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvar result int64 = convert[int64](n)",
+      "text": "这里 n 的类型确定 From 为 int。即使结果赋给 int64 变量，调用的目标类型也不会反推 To。泛型函数值本身赋给完整的函数类型时，可以用那个函数类型推导实参。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvar result int64 = convert[int64](n)\n",
+    "after": "\tvar result int64 = convert(n)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "cannot infer To"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "To 只出现在结果里且约束不能唯一确定，可仅凭赋值目标推断吗？",
+    "correct": 0,
+    "options": [
+      "不能，显式写 To",
+      "能，使用目标变量类型"
+    ],
+    "explanation": "泛型调用可从值实参和约束推导类型实参。这里 n 的类型确定 From 为 int。即使结果赋给 int64 变量，调用的目标类型也不会反推 To。泛型函数值本身赋给完整的函数类型时，可以用那个函数类型推导实参。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_inference"
+}

@@ -1,0 +1,75 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "constexpr-map-local",
+  "title": "constexpr map：把局部统计移到编译期",
+  "intro": "用 map 统计一个短序列中键 1 出现的次数，并用 static_assert 迫使计算发生在编译期。",
+  "steps": [
+    {
+      "title": "在函数内创建临时容器",
+      "body": "count_one 是 constexpr 函数。C++26 提供 constexpr map 操作，循环用下标访问插入或修改计数。",
+      "focus": [
+        "std::map<int, int> counts",
+        "++counts[key]"
+      ]
+    },
+    {
+      "title": "离开函数时释放临时节点",
+      "body": "函数返回键 1 的计数。局部 map 在同一次求值中析构，分配的节点不需要在求值结束后保存。\n\nC++26 也为 unordered_map 提供 constexpr 容器操作。编译期使用时，哈希和键比较也要能在常量求值中运行。标准没有保证默认 std::hash<int> 可常量求值，可给 unordered_map<int, int, Hash> 提供 constexpr 的整数哈希，同样在函数内创建和析构，返回普通计数。C++23 的 unordered_map 仍可用于运行期查询。",
+      "focus": [
+        "return counts.at(1)"
+      ]
+    },
+    {
+      "title": "由断言验证常量求值结果",
+      "body": "constexpr 初始化和 static_assert 强制编译期求值。支持接口的实现输出 2。当前 GCC 若仅打印检测提示，这条路径未执行。",
+      "focus": [
+        "constexpr int result",
+        "static_assert(result == 2)"
+      ]
+    }
+  ],
+  "trap": "constexpr map 支持常量求值中的容器操作。使用动态分配的节点时，必须在同一次常量求值内释放，不能直接将这些节点留到运行期。",
+  "experiment": "在支持该分支的工具链上把输入中的 2 改成 1。先保留断言观察失败，再把断言改成 3，核对输出 3。",
+  "quiz": {
+    "question": "为什么这个 map 能在常量求值中分配节点？",
+    "options": [
+      "局部 map 在同一次常量求值内析构并释放节点",
+      "constexpr 自动取消节点分配",
+      "map 把节点永久保留到运行期"
+    ],
+    "correct": 0,
+    "explanation": "例中跨出常量求值的是一个整数结果，节点存储在求值结束前已释放。"
+  },
+  "refs": [
+    {
+      "label": "WG21 P3372R3 · constexpr 容器与适配器",
+      "url": "https://wg21.link/P3372R3"
+    },
+    {
+      "label": "C++ 工作草案 · map",
+      "url": "https://eel.is/c++draft/map"
+    },
+    {
+      "label": "C++ 工作草案 · 常量表达式",
+      "url": "https://eel.is/c++draft/expr.const.core"
+    },
+    {
+      "label": "N5050 [unord.map]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unord.map"
+    },
+    {
+      "label": "N5050 [unord.hash]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unord.hash"
+    }
+  ],
+  "standard": 26,
+  "level": "frontier",
+  "prerequisites": [
+    "ordered-key-equivalence",
+    "ch11-04"
+  ],
+  "fallbackOutputs": [
+    "constexpr map unavailable: standard branch not executed"
+  ],
+  "outputNote": "默认 GCC 16.2 只执行检测提示。标准分支已用 Compiler Explorer 的 Clang trunk 配合 -stdlib=libc++ 编译并运行。unordered_map 的独立探针使用 constexpr 整数哈希，GCC 16.2、GCC snapshot 与 Clang trunk 仍未通过编译期断言。在 GCC 16.2 删除断言后仅执行了运行期查表，得到 7。"
+}

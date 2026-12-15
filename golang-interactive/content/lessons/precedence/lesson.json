@@ -1,0 +1,31 @@
+{
+  "title": "运算符的优先级",
+  "intro": "乘除比加减优先。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(1 + 2*3)",
+      "text": "可用括号指定求值分组。 移位 <<、>> 与乘除同级，高于加减。同优先级的二元运算从左到右结合，所以 24/3<<1 按 (24/3)<<1 计算。 混写逻辑运算时，&& 比 || 优先，a || b && c 按 a || (b && c) 分组。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(1 + 2*3)\n",
+    "after": "\tfmt.Println((1 + 2) * 3)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "9\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "2+4/2 的结果是什么？",
+    "correct": 0,
+    "options": [
+      "4",
+      "3"
+    ],
+    "explanation": "乘除比加减优先。可用括号指定求值分组。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

@@ -1,0 +1,33 @@
+{
+  "title": "用 ~T 匹配底层类型",
+  "intro": "约束中的 ~int 允许底层类型为 int 的类型。",
+  "prerequisites": [
+    "functions",
+    "slices",
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "func f[T interface{ ~int }](v T) T { return v }",
+      "text": "没有 ~ 时 int 项只表示该确切类型。 ~ 之后的类型必须以自身为底层类型。用 type Index int 定义的 Index 不能出现在 ~Index 中；应按需求使用 Index 或 ~int。 ~ 后面的类型也不能是接口或类型参数。"
+    }
+  ],
+  "experiment": {
+    "before": "func f[T interface{ ~int }](v T) T { return v }\n",
+    "after": "func f[T interface{ int }](v T) T { return v }\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "possibly missing ~"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "底层是 uint 的类型符合 ~int 吗？",
+    "correct": 1,
+    "options": [
+      "符合",
+      "不符合"
+    ],
+    "explanation": "约束中的 ~int 允许底层类型为 int 的类型。没有 ~ 时 int 项只表示该确切类型。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_parameter_declarations"
+}

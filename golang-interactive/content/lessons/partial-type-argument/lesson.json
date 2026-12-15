@@ -1,0 +1,33 @@
+{
+  "title": "省略末尾的类型实参",
+  "intro": "显式类型实参可以只给前缀。",
+  "prerequisites": [
+    "functions",
+    "slices",
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ta, b := pair[int](1, \"x\")",
+      "text": "剩余参数可由值实参推断。"
+    }
+  ],
+  "experiment": {
+    "before": "\ta, b := pair[int](1, \"x\")\n",
+    "after": "\ta, b := pair[int](1, true)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "int bool\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "能否只显式传 B 而跳过列表开头的 A？",
+    "correct": 0,
+    "options": [
+      "不能",
+      "能"
+    ],
+    "explanation": "显式类型实参可以只给前缀。剩余参数可由值实参推断。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_parameter_declarations"
+}

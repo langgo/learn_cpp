@@ -1,0 +1,32 @@
+{
+  "title": "过期截止时间",
+  "intro": "为 Context 设置已过去的截止时间，Context 会立即结束。",
+  "prerequisites": [
+    "channels",
+    "defer"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(ctx.Err() == context.DeadlineExceeded)",
+      "text": "Err 区分到期和主动取消。 子 Context 的截止时间不晚于父级截止时间。为子级设置更晚的时间仍会保留较早的父级时间。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(ctx.Err() == context.DeadlineExceeded)\n",
+    "after": "\tfmt.Println(ctx.Err() == context.Canceled)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "达到截止时间后 Err 对应哪个错误？",
+    "correct": 0,
+    "options": [
+      "DeadlineExceeded",
+      "Canceled"
+    ],
+    "explanation": "为 Context 设置已过去的截止时间，Context 会立即结束。Err 区分到期和主动取消。"
+  },
+  "reference": "https://pkg.go.dev/context"
+}

@@ -1,0 +1,39 @@
+{
+  "title": "读完缓冲中的值再结束接收",
+  "intro": "关闭通道后，接收端仍可读完缓冲。观察排空后接收的第二个结果。",
+  "prerequisites": [
+    "channels",
+    "slices"
+  ],
+  "steps": [
+    {
+      "title": "先向缓冲区发送，再关闭",
+      "anchor": "make(chan int, 2)",
+      "text": "本例缓冲容量为 2，可先放两项。发送方通常负责在确认不会再发送后关闭；关闭后再发送或再次关闭会 panic。接收仍能取走先前缓冲的值。 goroutine 返回不会自动关闭通道。"
+    },
+    {
+      "title": "区分发送的零值和关闭状态",
+      "anchor": "value, ok := <-values",
+      "text": "range 会接收直到关闭且缓冲排空。关闭且排空后的接收立即返回元素类型零值，第二个值为 false。真正发送的 0 在接收时 ok 为 true。"
+    }
+  ],
+  "experiment": {
+    "before": "values <- 0",
+    "after": "values <- 100",
+    "prompt": "只改第一笔乘积，观察 range 与关闭后的读取各自变化。",
+    "output": "收到 100\n收到 250\n0 false\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "容量改为 1，其他代码不变。第二次发送会怎样？",
+    "options": [
+      "缓冲区自动扩为 2",
+      "阻塞，直到接收方腾出空间",
+      "覆盖已有的 0"
+    ],
+    "correct": 1,
+    "explanation": "此时容量已满，发送等待。示例没有其他 goroutine 接收，下一行的 close 也执行不到。"
+  },
+  "reference": "https://go.dev/ref/spec#Close",
+  "sourceRevision": 2
+}

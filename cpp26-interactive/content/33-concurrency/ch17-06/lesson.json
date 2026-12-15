@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch17-06",
+  "title": "stop_token：停止是协作请求",
+  "intro": "提出停止请求，任务为什么还需要自己检查？",
+  "steps": [
+    {
+      "title": "先记录停止请求，再让任务观察",
+      "body": "第一次查询令牌得到 false。随后提出停止请求，再启动任务。任务读到状态后打印 stop observed 并主动 return。删除请求后会进入程序中的另一分支。",
+      "focus": [
+        "source.request_stop()"
+      ]
+    },
+    {
+      "title": "同一状态的请求方与观察方",
+      "body": "外部 stop_source 提出请求。get_token() 提供关联到该状态的 stop_token，初次查询为 false。",
+      "focus": [
+        "std::stop_source source",
+        "source.get_token()"
+      ]
+    },
+    {
+      "title": "明确安排先请求再启动",
+      "body": "request_stop() 将同一状态标为已请求。本例先提出请求，再把令牌按值捕获进任务。此令牌来自外部 source。\n\n默认构造另一个 stop_source 会建立新状态。用 source = std::stop_source{} 替换来源，已有令牌仍关联原状态，该状态的停止请求不会撤回。给重启后的工作线程应传新来源的 get_token()。\n\nstop_requested() 只报告该状态是否已收到请求。stop_possible() 还判断能否请求：无关联状态时为 false；有关联时，已请求或至少有一个关联 stop_source 都能使它为 true。最后一个来源析构后，未请求的旧令牌两项均为 false；已请求的旧令牌两项均为 true。",
+      "focus": [
+        "source.request_stop()",
+        "std::jthread worker([token]"
+      ]
+    },
+    {
+      "title": "由任务根据状态选择路径",
+      "body": "任务检查从 source 捕获的令牌，看到请求后输出 stop observed 并返回。jthread 还拥有自己的停止状态，析构时对自己的状态请求停止，再等待任务完成。这里的 lambda 没有接收 jthread 提供的令牌，因此它看不到析构提出的请求。",
+      "focus": [
+        "if (token.stop_requested())",
+        "\"continue work"
+      ]
+    }
+  ],
+  "trap": "不检查停止状态的任务可能继续运行。jthread 自动请求停止，也无法强制中止任意函数。",
+  "experiment": "只删除 source.request_stop();，预测首行仍为 false，第二行变为 continue work。worker 析构时依然会请求自己的停止状态，任务检查的是外部 source 的令牌。想让 worker.request_stop() 对任务生效，可以对照后面的可停止条件等待小节，让 lambda 接收一个 std::stop_token 参数。",
+  "quiz": {
+    "question": "request_stop 会立即强杀线程吗？",
+    "options": [
+      "会",
+      "不会"
+    ],
+    "correct": 1,
+    "explanation": "停止机制是协作式，任务需要响应状态。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · stop_token：停止是协作请求",
+      "url": "https://en.cppreference.com/w/cpp/thread/stop_token.html"
+    },
+    {
+      "label": "C++ 工作草案 [stoptoken.mem]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stoptoken.mem"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch17-01"
+  ]
+}

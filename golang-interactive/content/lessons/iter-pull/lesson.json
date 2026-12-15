@@ -1,0 +1,32 @@
+{
+  "title": "用 next 和 stop 驱动迭代",
+  "intro": "Pull 把 push 序列转成 next 与 stop。",
+  "prerequisites": [
+    "iterator-early-stop",
+    "defer"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tnext, stop := iter.Pull(seq)",
+      "text": "next 每次推进到下一个值。在序列结束前用 stop 让当前 yield 返回 false。已停止或耗尽时，next 返回零值和 false。"
+    }
+  ],
+  "experiment": {
+    "before": "\tnext, stop := iter.Pull(seq)\n\tfmt.Println(next())\n",
+    "after": "\tnext, stop := iter.Pull(seq)\n\tfmt.Println(next())\n\tfmt.Println(next())\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1 true\n2 true\nend\n0 false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "只取一个值就离开时，需要调用哪个函数？",
+    "correct": 0,
+    "options": [
+      "stop",
+      "再调用 yield"
+    ],
+    "explanation": "Pull 把 push 序列转成 next 与 stop。next 每次推进到下一个值。在序列结束前用 stop 让当前 yield 返回 false。已停止或耗尽时，next 返回零值和 false。"
+  },
+  "reference": "https://pkg.go.dev/iter#Pull"
+}

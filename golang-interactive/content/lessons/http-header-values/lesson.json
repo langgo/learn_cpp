@@ -1,0 +1,32 @@
+{
+  "title": "HTTP 请求头的追加与替换",
+  "intro": "http.Header 能为同一个字段名存多个值。",
+  "prerequisites": [
+    "http-route",
+    "slice-make"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\theaders.Add(\"Accept\", \"application/json\")",
+      "text": "Add 在现有值后追加，Set 替换该键全部值。Values 取得该键的值切片。只要第一个值时可以用 Get。"
+    }
+  ],
+  "experiment": {
+    "before": "\theaders.Add(\"Accept\", \"application/json\")\n",
+    "after": "\theaders.Set(\"Accept\", \"application/json\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[\"application/json\"]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "要保留 Accept 的已有值并追加一项，用什么？",
+    "correct": 1,
+    "options": [
+      "Set",
+      "Add"
+    ],
+    "explanation": "http.Header 能为同一个字段名存多个值。Add 在现有值后追加，Set 替换该键全部值。Values 取得该键的值切片。只要第一个值时可以用 Get。"
+  },
+  "reference": "https://pkg.go.dev/net/http#Header.Add"
+}

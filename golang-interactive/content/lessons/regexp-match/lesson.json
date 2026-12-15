@@ -1,0 +1,32 @@
+{
+  "title": "用正则表达式匹配字符串",
+  "intro": "Compile 检查正则表达式的语法。",
+  "prerequisites": [
+    "strings-fields",
+    "string-escapes"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(re.MatchString(\"abba\"))",
+      "text": "MatchString 判断是否存在匹配。^ 和 $ 约束本例必须匹配整段文本。[ab]+ 要求一个或多个 a 或 b。固定且已验证的模式也可用 MustCompile，模式错误时它会 panic。 要匹配输入字符串本身，可用 regexp.QuoteMeta 将文本转义后嵌入模式。例如 QuoteMeta(\"a.b\") 会让点号按字面匹配，最终模式 ^a\\.b$ 不匹配 axb。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(re.MatchString(\"abba\"))\n",
+    "after": "\tfmt.Println(re.MatchString(\"ab c\"))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "按这个模式，空文本会匹配吗？",
+    "correct": 1,
+    "options": [
+      "会，字符集合允许零次",
+      "不会，+ 至少要一次"
+    ],
+    "explanation": "Compile 检查正则表达式的语法。MatchString 判断是否存在匹配。^ 和 $ 约束本例必须匹配整段文本。[ab]+ 要求一个或多个 a 或 b。固定且已验证的模式也可用 MustCompile，模式错误时它会 panic。"
+  },
+  "reference": "https://pkg.go.dev/regexp#Regexp.MatchString"
+}

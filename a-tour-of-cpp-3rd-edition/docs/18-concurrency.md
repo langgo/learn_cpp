@@ -3,40 +3,38 @@
 > 尽可能保持简洁，同时保留必要的完整性。——原书题辞，A. Einstein。
 
 依据《A Tour of C++》第 3 版，2022 年出版，2023 年版权。
-正文沿用原书的 C++20 语境，并明确标注后续变化。
-完整模块示例按 C++23 编译运行；不含模块导入的版本另标最低标准。
+正文按原书的 C++20 背景讲解，后续标准的变化会另行标明。
+完整模块示例用 C++23 编译运行；去掉模块导入后的版本会另写最低标准。
 
 示例保留原书的 `import std;` 入口，采用官方标准库模块。
-头文件兼容构建由 CMake 显式启用，不替换正式代码。
+需要用头文件兼容构建时，由 CMake 明确启用；正式源码仍保留模块入口。
 
-在教程根目录运行命令，二进制及日志保存在被忽略的 `.agents/`。
+在教程根目录运行命令；编译出的程序和日志保存在 Git 忽略的 `.agents/` 目录。
 
-本章只核对确定结果，不对耗时、线程次序或加速比作断言。
-协程示例是真实 C++20 协程，并显式管理帧的生命周期。
+本章只断言能够确定的计算结果，不要求固定耗时、线程先后顺序或加速比。
+协程示例使用真实的 C++20 协程，并写清谁负责保存和释放协程帧。
 
 ## 18.1 引言（Introduction）
 
 原书第 237—238 页；PDF 第 250—251 页。
 
-并发（concurrency）让多个任务同时推进。
-它可利用多个处理器提高吞吐量，也可改善响应性。
-等待外部响应时，其他任务仍能继续工作。
+并发（concurrency）让多个任务在同一段时间内推进，不要求它们每一刻都同时运行。
+有多个处理器时，任务可能一起计算，提高处理量；等待外部响应时，其他任务也可以继续工作，让程序及时响应。
 
-标准库提供可移植、类型安全的系统级并发接口。
-高层并发模型可由库在这些接口之上构建。
-原书指出，相似机制此前已在 C++ 中使用二十多年。
+标准库提供线程、锁等接口，编译器会检查参数类型，同一套写法可以用于不同系统。
+其他库可以在这些接口上继续包装任务调度和结果等待。
+原书指出，类似做法在此之前已用于 C++ 二十多年。
 
-线程共享地址空间，内存模型规定各线程访问对象时的关系。
-避免数据竞争后，多数程序员无需直接推理机器架构。
-原子操作支持无锁编程，但不保证每个原子类型都无锁。
+同一进程的线程可以访问同一份内存。C++ 内存模型规定哪些访问会冲突，以及一个线程何时能看到另一个线程的写入。
+先避免数据竞争，多数程序就不用直接推算具体处理器怎样访问内存。
+原子操作可用于无锁算法，但某个 atomic 类型的实现仍可能在内部使用锁。
 
-本章覆盖线程、互斥量、锁、任务包装和结果传递。
-这些接口建立在操作系统机制上，并不必然增加性能开销，
-也不意味着它们比操作系统接口更快。
+本章讲线程、互斥量、锁，以及怎样安排任务和取回结果。
+这些接口通常使用操作系统提供的能力。封装不一定增加开销，也不能据此断定它比直接调用系统接口更快。
 
-顺序代码有时更短、执行更快，跨线程传递信息也有成本。
-可先考虑并行算法，再考虑显式组织线程。
-协程则保存函数状态，并不自动创建线程。
+按顺序计算有时写得更短，也跑得更快，因为线程间传数据和等待也要花时间。
+可以先看标准并行算法能否完成任务，再决定是否自己创建线程。
+协程只是保存函数暂停时的状态，不会自动创建线程。
 
 示例：[引言示例](../examples/18_concurrency/18_01_isolated_tasks_and_future_results.cpp)。完整模块补充：C++23；不含模块导入：C++11。
 
@@ -50,14 +48,14 @@ import std;
 int main()
 {
     const std::vector<int> values{1, 2, 3, 4};
-    // 值捕获隔离任务输入；显式 async 要求另一个线程执行。
+    // lambda 复制 values；launch::async 让另一个线程用副本计算。
     auto squares = std::async(std::launch::async, [values] {
         int total = 0;
         for (int value : values) total += value * value;
         return total;
     });
     const int sum = std::accumulate(values.begin(), values.end(), 0);
-    const int square_sum = squares.get(); // get 等待并读取结果，也会传播任务异常。
+    const int square_sum = squares.get(); // get 等到结果写好再取值；任务的异常会在这里重新抛出。
     assert(sum == 10 && square_sum == 30);
     std::cout << "sum=" << sum << " squares=" << square_sum << '\n';
 }
@@ -103,28 +101,27 @@ void raii_join()
 ```
 
 原书随后令 f 写 `Hello `，F 写 `Parallel World!\n`。
-字符交错是可能结果，不是应当复现或断言的固定输出。
-下方将两个结果合并后输出，是该场景的确定性对照。
+两个线程输出的字符可能混在一起，不能要求每次都出现同一种交错。
+下方先等待两段文本写好，再由主线程连起来输出，因此可以核对固定结果。
 
-任务（task）是可能与其他计算并发执行的计算。
-线程（thread）在系统中承载任务的执行。
-构造 `std::thread` 或 `std::jthread` 可启动任务。
+任务（task）是要完成的一段计算，它可能与其他任务一起推进。
+线程（thread）负责在系统中执行任务；构造 `std::thread` 或 `std::jthread` 就可以让一个新线程开始执行指定任务。
 
-任务可为函数，也可为带 `operator()` 的函数对象。
-`join()` 等待线程结束，并同步该线程的结果。
-销毁仍可连接的 `thread` 会调用 `std::terminate()`。
+任务可以写成普通函数，也可以写成带 `operator()` 的函数对象。
+`join()` 等到线程结束后才返回，并保证调用者能看到该线程此前的写入。
+如果 `thread` 仍处于可 join 状态就被销毁，析构会调用 `std::terminate()`，终止程序。
 
-`jthread` 自 C++20 提供 RAII 管理。
-它在析构时先请求停止，再等待结束；任务需主动响应停止请求。
-局部线程按逆构造顺序析构，这不规定任务执行顺序。
+`jthread` 从 C++20 提供。离开作用域时，它先请求停止，再等待线程结束，这种由析构自动清理的方式叫 RAII。
+停止请求不会强行中断线程，任务要自己检查并响应。
+局部线程对象按创建的逆序析构，但工作线程不一定按这个顺序开始或完成。
 
-线程共享对象；进程通常不直接共享地址空间。
-共享可变数据需要同步。独立任务应有明确输入和结果。
-可选择进程隔离，但本章不提供进程管理接口。
+同一进程的线程可以使用同一个对象，不同进程通常不直接共用地址空间。
+线程一起读写可变数据时，要用锁等方式协调；能独立计算的任务应写清输入和返回结果。
+也可以用不同进程隔开任务，但本章不讲进程管理接口。
 
 原书两个任务同时输出 `Hello ` 与 `Parallel World!`。
-默认保持同步的标准流可避免流内部的数据竞争，但字符仍可能交错。
-可集中输出，或用 C++20 `osyncstream` 保持一段输出完整。
+标准流在默认同步设置下不会因这些输出造成流内部的数据竞争，但两个线程的字符仍可能混在一起。
+可以由一个线程集中输出，或用 C++20 `osyncstream` 把一整段输出保持在一起。
 
 示例：[任务与线程示例](../examples/18_concurrency/18_02_thread_callables_and_raii_joining.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
@@ -137,22 +134,22 @@ import std;
 
 void greet(std::string& text) { text = "Hello "; }
 struct Greeting {
-    std::string& text; // 借用结果对象；线程结束前对象必须存活。
+    std::string& text; // 使用原字符串，线程结束前不能销毁它。
     void operator()() const { text = "Parallel World!"; }
 };
 int main()
 {
     std::string first;
     std::string second;
-    // thread 启动函数；这里只有一个 thread，立即 join。
+    // 用 thread 执行 greet，下一步就等待这个线程结束。
     std::thread first_worker{greet, std::ref(first)};
     first_worker.join();
     {
-        // jthread 启动函数对象，析构时请求停止并等待结束。
+        // jthread 执行函数对象；离开作用域时先请求停止，再等待线程结束。
         std::jthread second_worker{Greeting{second}};
     }
     assert(first == "Hello " && second == "Parallel World!");
-    // 汇合后统一输出，不依赖线程调度次序。
+    // 先等线程结束，再由主线程输出两段文本，输出不受工作线程先后顺序影响。
     std::cout << first << second << '\n';
 }
 ```
@@ -195,24 +192,22 @@ void user()
 }
 ```
 
-两个任务借用不同向量，向量在线程对象之前构造。
-下方 int 的倍增与加一是用来补充具体行为的另一个例子；原书未指定这些修改或结果。
+两个任务分别使用原来的两个向量，不负责释放它们；先创建向量，再创建线程对象，向量会在两个线程结束后才销毁。
+下方的 int 乘二和加一是另一个补充例子；原书没有指定这些修改或结果。
 
-线程构造函数可接受任意数量的参数，并检查可调用性。
-构造函数默认保存参数的衰减副本；`std::ref` 可保留引用语义。
-需要只读引用时，用 `std::cref`。
+线程构造函数可以把多个参数交给任务，编译时会检查这些参数能否调用该任务。
+默认会复制或移动参数，保存去掉引用等修饰后的类型，这叫衰减副本。想让线程使用原对象，就传 `std::ref`。
+只读原对象时传 `std::cref`。
 
-函数对象也能在成员中保存引用。
-这两种方式都会将可调用对象及参数交给线程执行。
-引用不拥有对象，使用时必须保证对象的寿命，并同步冲突访问。
+函数对象也可以用引用成员记住原容器，线程调用这个对象时就会使用原容器。
+无论传 `ref` 还是保存引用，都不会替你释放或延长原对象的寿命。线程使用期间对象必须还在，其他线程的冲突读写也要加锁或等待。
 
-按值传递容器时，任务操作自己的副本。
-这种方式可减少共享风险，也会带来复制成本。
-下例按引用传递，但两条线程分别写不同容器。
+如果复制容器传给任务，任务就只改自己的副本，避免两边一起修改原数据，但复制本身需要时间和存储。
+下例使用引用，不过两个线程各改一个不同容器。
 
-原书说漏掉 ref 会按值传递，但还需考虑函数形参的类型。
-此处 `f(vector&)` 漏掉 ref 后无法调用，不会自动改为修改副本。
-若函数接收 `vector` 值形参，才可直接传递容器副本。
+原书说不写 ref 就按值传递，还要结合函数参数来看。
+这里的 `f(vector&)` 要求可修改的引用；漏掉 ref 会编译失败，不会自动改成修改副本。
+目标函数能接收线程保存的副本就可以，例如 `vector` 值参数、`const vector&` 或 `vector&&`。本例要修改原容器，参数是 `vector&`，因此仍需使用 `ref`。
 
 示例：[传递参数示例](../examples/18_concurrency/18_02_01_reference_arguments_and_function_objects.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
@@ -236,10 +231,10 @@ int main()
     std::vector<int> first{1, 2, 3};
     std::vector<int> second{10, 11};
     {
-        // 线程参数默认保存副本；ref 明确借用 first。
+        // 线程默认复制参数；ref 让它直接修改原来的 first。
         std::jthread worker1{double_values, std::ref(first)};
         std::jthread worker2{Increment{second}};
-        // 两个任务写不同容器；容器在线程之前构造。
+        // 两个线程各改一个容器；先创建容器，线程结束后才销毁它们。
     }
     assert((first == std::vector<int>{2, 4, 6}));
     assert((second == std::vector<int>{11, 12}));
@@ -269,7 +264,7 @@ ctest --test-dir build --output-on-failure -R "^(18_02_01_reference_arguments_an
 编译错误示例（已用 C++23 验证拒绝编译）：
 
 ```cpp
-// 编译错误：线程保存衰减参数，不能把存储后的参数绑定到 vector&。
+// 编译错误：线程保存的是参数副本，不能把供线程调用的这个参数绑定到可修改的 vector&。
 #include <thread>
 #include <vector>
 void modify(std::vector<int>& values) { values.push_back(1); }
@@ -314,16 +309,15 @@ void user(vector<double>& vec1, vector<double> vec2, vector<double> vec3)
 }
 ```
 
-每个任务必须写入自己的结果，之后才允许主线程读取。
-下方整数求和、零初始化和 jthread 是安全补充；原书 double 与显式 join 的机制在此保留。
+每个任务写入自己的结果变量，主线程先等任务结束，再读取这些变量。
+下方用整数求和、初值零和 jthread 补成可运行例子；上方仍保留原书的 double 和显式 join 写法。
 
-非 `const` 引用可用于修改输入，也可间接返回结果。
-原书将只读输入与结果地址分开，以明确数据流向。
-函数、函数对象和引用捕获的 lambda 都可采用此方式。
+函数接收非 `const` 引用时，可以修改传入的对象，也可以把计算结果写回那个对象。
+原书把只读输入和结果地址分开，让调用者看出读哪里、写哪里。普通函数、函数对象和引用捕获的 lambda 都能这样写。
 
-主线程应先等待任务结束，再读结果。
-结果槽及被借用的输入必须在任务结束前始终存活。
-§18.5 将用 `future` 返回结果，减少手工维护结果地址。
+主线程先等工作线程结束，再读结果变量。
+工作线程使用的输入和结果变量在这之前都不能销毁。
+§18.5 会用 `future` 取结果，减少自己保存结果地址的需要。
 
 示例：[返回结果示例](../examples/18_concurrency/18_02_02_const_inputs_and_joined_result_slots.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
@@ -356,11 +350,11 @@ int main()
     int result2 = 0;
     int result3 = 0;
     {
-        // const 输入与独立结果槽分别表示输入和输出。
+        // 每个线程只读输入，把和写进自己的结果变量。
         std::jthread worker1{sum_values, std::cref(first), &result1};
         std::jthread worker2{SumValues{second, &result2}};
         std::jthread worker3{[&] { sum_values(third, &result3); }};
-    } // 等待全部结束后才能读取结果槽。
+    } // 等三个线程全部结束后，才能读取结果变量。
     assert(result1 == 6 && result2 == 9 && result3 == 13);
     std::cout << result1 << ' ' << result2 << ' ' << result3 << '\n';
 }
@@ -384,13 +378,13 @@ ctest --test-dir build --output-on-failure -R "^(18_02_02_const_inputs_and_joine
 
 原书第 241—241 页；PDF 第 254—254 页。
 
-任务有时必须共享数据，此时要同步冲突访问。
-最直接的策略是一次只允许一个任务访问受保护对象。
-多个任务同时读取不再变化的数据，则通常无需互斥。
+任务有时要使用同一份数据。一边修改、一边读写时会冲突，需要先加锁或用其他同步方式。
+最直接的做法是一次只让一个任务访问这份数据。
+数据已经写好、对读者可见且不再变化时，多个任务通常可以一起读取，不必彼此互斥。
 
-锁与数据之间的对应关系由程序约定，语言不会自动建立。
-可把它们放在同一个类中，通过成员函数执行受保护操作。
-下例中的读取操作也遵守同一加锁约定。
+mutex 不会自动知道自己保护哪个对象，程序必须约定所有访问都使用同一把锁。
+可以把锁和数据放进同一个类，让成员函数先锁住 mutex 再访问数据。
+下例的 read 和 add 都这样做。
 
 示例：[共享数据示例](../examples/18_concurrency/18_03_shared_record_and_mutex_invariant.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
@@ -406,7 +400,7 @@ public:
     void add(int amount)
     {
         std::scoped_lock lock{mutex_};
-        total_ += amount; // 对共享数据的全部访问都由同一把锁保护。
+        total_ += amount; // 读取和修改 total_ 都要先取得同一把锁。
     }
     int read() const
     {
@@ -470,31 +464,29 @@ void reader() { shared_lock lck{mx}; }
 void writer() { unique_lock lck{mx}; }
 ```
 
-原书 Record 将 rm 与待保护字段放在同一类中，仍要求调用者遵守约定。
-下方账户转账与 Catalog 是具体补充，不把它们称为原书对象。
+原书的 Record 把 rm 和数据字段放在一个类中，但调用者仍要遵守加锁约定。
+下方的账户转账和 Catalog 是本教程补充的例子，不是原书的对象。
 
-互斥量（mutex）控制多个线程对共享数据的访问。常用的加锁构造会获取互斥量；析构时，锁对象释放仍拥有的锁。
-默认构造或使用 `defer_lock` 等方式时，并不会立即加锁。`scoped_lock` 的模板实参可由构造参数推导。
+多个线程使用同一把互斥量（mutex）时，只有拿到锁的线程才能执行约定的数据访问。常见锁对象在构造时加锁，析构时自动放开仍持有的锁。
+不过默认构造或传入 `defer_lock` 时，不会立即加锁。`scoped_lock` 可从构造参数推导模板实参。
 
 | 机制 | 行为及条件 |
 |---|---|
 | `scoped_lock` | C++17；退出作用域时自动释放锁。 |
-| 多参数 `scoped_lock` | 用避免死锁的算法获取多把不同的锁。 |
-| `shared_mutex` | C++17；允许多个读者共享访问，或一个写者独占访问。 |
-| `shared_lock` | C++14；以共享方式获取支持共享的互斥量。 |
-| `unique_lock` | C++11；独占锁，支持移动、手工释放及重新获取。 |
+| 多参数 `scoped_lock` | 一起取得多把不同的锁，算法会避免相反加锁顺序造成的死锁。 |
+| `shared_mutex` | C++17；多个读者可以同时持锁，写者则要独占这把锁。 |
+| `shared_lock` | C++14；取得共享读锁，其他共享读者仍可同时持锁。 |
+| `unique_lock` | C++11；一次独占一把锁，可以移动、手动解锁和再次加锁。 |
 
-两个线程以相反顺序逐一获取锁，可能各自等待对方。
-多参数 `scoped_lock` 避免这种加锁顺序死锁。
-它不保证整个程序不存在其他死锁，也不保证公平唤醒。
+两个线程若各拿到一把锁，再等对方那把锁，就可能一直互相等待。
+多参数 `scoped_lock` 的取锁算法会避免这种死锁。
+但它不能保证程序的其他地方没有死锁，也不保证等待者按公平顺序被唤醒。
 
-原书说多锁获取不会持有一把锁而阻塞。
-这应理解为避免死锁的策略，并非标准规定的具体调度过程。
-锁和数据最好一起声明，且全部访问遵守同一个约定。
+原书说取多把锁时不会拿着一把锁阻塞，这里是在解释避免死锁的思路，不是在规定实现每一步怎么调度。
+把锁和它保护的数据放在一起，并确保所有访问都先拿同一把锁。
 
-共享状态还需表示工作是否完成，通常比函数调用与返回复杂。
-共享大型输入可能减少复制，但加锁也有成本。
-紧凑容器的复制可能很快，应在测量后再选择实现方式。
+共享数据时，还要让读取方知道工作何时完成，因此通常比普通函数调用和返回更难管理。
+共用大型输入可以少复制一次，但加锁和等待也要花时间。连续存放的小容器可能复制得很快，测量后再决定用哪种方式。
 
 示例：[互斥量与锁示例](../examples/18_concurrency/18_03_01_multi_mutex_transfer_and_shared_reading.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
@@ -511,7 +503,7 @@ struct Account {
 };
 void transfer(Account& source, Account& destination, int amount)
 {
-    assert(&source != &destination); // 同一互斥量不能重复传入 scoped_lock。
+    assert(&source != &destination); // 不能把同一把 mutex 重复传给 scoped_lock。
     std::scoped_lock lock{source.mutex, destination.mutex};
     source.balance -= amount;
     destination.balance += amount;
@@ -529,7 +521,7 @@ int main()
     Account first{{}, 100};
     Account second{{}, 100};
     {
-        // 交叉转账共同使用多锁算法，避免相反加锁顺序导致死锁。
+        // 两个反向转账都用 scoped_lock 一起取锁，避免一边各拿一把锁、再互相等待。
         std::jthread worker1{[&] { transfer(first, second, 10); }};
         std::jthread worker2{[&] { transfer(second, first, 20); }};
     }
@@ -573,39 +565,38 @@ import std;
 using namespace std;
 struct X { int value = 0; };
 mutex mut;
-atomic<bool> init_x; // C++20 起默认初始化为 false
+atomic<bool> init_x; // 从 C++20 起，默认初始化这个 atomic<bool> 会得到 false
 X x;
 void user()
 {
     if (!init_x) {
         lock_guard lck{mut};
         if (!init_x) {
-            x.value = 42; // 补齐原书省略的非平凡初始化位置
+            x.value = 42; // 在原书省略初始化的位置补入这个赋值
             init_x = true;
         }
     }
-    // 此后只读 x，不再无锁修改它
+    // 初始化完成后只读 x，不继续无锁修改它
 }
 ```
 
-下方 release/acquire 是同一发布场景的内存顺序对照。
-不能只把 init_x 改为普通 bool，也不能任意去掉发布与读取之间的同步。
+下方仍是先初始化、再通知其他线程，只是改用 release/acquire 写出内存顺序。
+不能把 init_x 换成普通 bool，也不能随意去掉写入和读取之间的同步。
 
-原子变量（atomic）为少量共享状态提供不可分割的操作。
-互斥量可保护任意大小的临界区；原子操作不能替代它的一切用途。
-原书用双重检查初始化说明原子标记的作用。
+原子变量（atomic）的单次读写只会让其他线程看到完整值，不会看到写了一半的结果；原子读改写也作为一个整体完成，可以用来共享少量状态。
+mutex 可以保护一整段操作，这段持锁代码叫临界区；一个原子操作不能替代任意临界区。
+原书用“先检查、加锁后再检查”的双重检查初始化说明原子标记怎么用。
 
-第一次检查避免每次都加锁，第二次检查防止重复初始化。
-若标记是普通 `bool`，并发读写该标记会产生数据竞争。
-即使将标记设为原子变量，也不能任意选择内存顺序。
+第一次检查发现已初始化，就不用再加锁；第二次检查防止另一个线程已经完成初始化后又做一次。
+普通 `bool` 不能这样并发读写，否则有数据竞争。换成 atomic 也不够，还要选对内存顺序。
 
-原书采用默认顺序一致操作，能发布初始化结果。
-下例用 release/acquire 明确表达发布与读取关系。
-锁内的第二次检查已有互斥量提供同步，因此可用 relaxed。
+原书用默认的顺序一致操作，保证其他线程检查标记后可以读取初始化结果。
+下例先写 value_，再用 release 存入 true；acquire 读到这次 true 后，就能看到此前写入。
+锁内第二次检查时，mutex 已保证能看到此前持锁线程的写入，所以那次 load 可以使用 relaxed。
 
-标记发布后，实际数据保持只读。
-若只需一次初始化，局部静态对象或 `call_once` 往往更合适。
-原子是否无锁由类型和实现决定；无锁算法需要专门论证。
+标记通知初始化完成后，实际数据不再修改。
+只想初始化一次时，局部静态对象或 `call_once` 往往更容易写对。
+atomic 是否在内部用锁，要看类型和实现；要证明整个算法无锁，还需另外分析。
 
 示例：[原子操作示例](../examples/18_concurrency/18_03_02_atomic_publication_and_double_checked_initialization.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
@@ -620,7 +611,7 @@ class PublishedValue {
 public:
     int get()
     {
-        // acquire 读取发布标记，使初始化写入对当前线程可见。
+        // acquire 读到 release 写入的 true 后，当前线程能看到初始化写入。
         if (!ready_.load(std::memory_order_acquire)) {
             std::lock_guard lock{mutex_};
             if (!ready_.load(std::memory_order_relaxed)) {
@@ -629,7 +620,7 @@ public:
                 ready_.store(true, std::memory_order_release);
             }
         }
-        return value_; // 发布后保持只读，不能在这里继续无锁修改。
+        return value_; // 通知初始化完成后只读数据，不能继续无锁修改。
     }
     int initializations() const { return initializations_; }
 private:
@@ -647,7 +638,7 @@ int main()
         std::jthread worker1{[&] { first = published.get(); }};
         std::jthread worker2{[&] { second = published.get(); }};
     }
-    const int count = published.initializations(); // join 后才能读这个普通计数器。
+    const int count = published.initializations(); // 先 join 等线程结束，再读这个非原子计数。
     assert(first == 42 && second == 42 && count == 1);
     std::cout << "values=" << first << ',' << second << " initializations=" << count << '\n';
 }
@@ -695,7 +686,7 @@ void consumer()
 void producer()
 {
     while (true) {
-        Message m; // 补入消息内容
+        Message m; // 在原书省略消息内容的位置补入这个对象
         scoped_lock lck{mmutex};
         mqueue.push(m);
         mcond.notify_one();
@@ -703,32 +694,30 @@ void producer()
 }
 ```
 
-这是原书持续服务的协议片段，不作为有限教程程序直接运行。
-下方 closed 标记提供结束协议，并把通知放在解锁后；原例在锁内通知也合法。
+原书的生产者和消费者一直运行，这个片段没有退出条件，所以不直接当作有限教程程序运行。
+下方增加 closed，让消费者知道不会再有新消息；通知放在解锁后，原书在锁内通知也合法。
 
-线程可等待任务完成、外部事件或一段时间。
-`this_thread` 指当前线程，单线程程序也可使用它。
-`sleep_for` 接受时长；实际返回时刻受调度影响。
+线程可以等任务完成、等外部事件，也可以休眠一段时间。
+`this_thread` 中的操作作用于当前线程，单线程程序也能调用。
+`sleep_for` 指定请求休眠多久，但何时再次获得执行机会仍由系统调度决定。
 
-原书用 `high_resolution_clock::now()` 在等待前后计时。
-`duration_cast<nanoseconds>(t1-t0)` 转换输出单位。
-时钟是否单调取决于实现，测量间隔更适合 `steady_clock`。
+原书在等待前后调用 `high_resolution_clock::now()`，用 `duration_cast<nanoseconds>(t1-t0)` 把差值换成纳秒。
+这种时钟不一定一直向前走，要看实现；测量一段操作用了多久时，更适合用单调的 `steady_clock`。
 
-条件变量（condition variable）让线程等待共享条件成立。
-队列、条件谓词和关闭标记都由同一互斥量保护。
-`wait` 释放锁并等待，返回前重新获取锁。
+条件变量（condition variable）让线程在条件未满足时等待。这里等待“队列有消息”或“生产者已关闭”。
+检查队列和关闭标记的谓词必须持有同一把 mutex。
+条件不成立时，`wait` 放开锁并阻塞；醒来后重新拿锁，再检查条件。
 
-谓词处理虚假唤醒，也处理消息已被其他消费者取走的情况。
-通知本身不保存消息；可观察的状态由队列保存，并通过谓词检查。
-下例增加关闭协议：生产结束后先排空队列，再结束消费者任务。
+即使没收到有效通知，等待也可能醒来，这叫虚假唤醒；也可能醒来时消息已被其他消费者拿走。因此每次都要重新检查谓词。
+通知不保存消息，消息保存在队列里。
+下例生产者关闭后，消费者先处理完队列中的剩余消息，再退出。
 
-原书使用无限生产与消费循环，本示例需要正常退出。
-取出消息后先解锁，再处理消息，缩短临界区。
-`notify_one` 唤醒等待者，不保证其立即执行。
+原书的生产和消费循环不会自行结束，本示例增加正常退出的条件。
+取出消息后先放开锁再处理，让生产者不必等处理完成才能入队。
+`notify_one` 会通知一个等待者，但不保证它立刻开始执行。
 
-`condition_variable::wait` 需要 `unique_lock<mutex>&`。
-这是因为等待操作需要释放并重新获取互斥量，无需复制锁对象。
-`unique_lock` 可移动但不可复制，且一次管理一把锁。
+`condition_variable::wait` 接收 `unique_lock<mutex>&`，因为等待过程中要放开锁，再重新取得它。
+传入引用就够了，不用复制锁。`unique_lock` 本来也不能复制，只能移动，一次管理一把锁。
 
 示例：[等待事件示例](../examples/18_concurrency/18_04_condition_variable_queue_and_close_protocol.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
@@ -750,26 +739,26 @@ int main()
         std::jthread consumer{[&] {
             for (;;) {
                 std::unique_lock lock{mutex};
-                // 谓词处理虚假唤醒；关闭后仍先处理队列中的消息。
+                // 醒来后重新检查是否有消息或已经关闭；关闭后先处理剩下的消息，再退出。
                 ready.wait(lock, [&] { return closed || !messages.empty(); });
                 if (messages.empty()) break;
                 const int message = messages.front();
                 messages.pop();
-                lock.unlock(); // 处理消息不占用队列锁。
+                lock.unlock(); // 先放开队列锁，再处理消息，生产者此时仍能入队。
                 processed.push_back(message * 2);
             }
         }};
         std::jthread producer{[&] {
             for (int message : {1, 2, 3}) {
                 { std::scoped_lock lock{mutex}; messages.push(message); }
-                ready.notify_one(); // 通知可以在锁外进行；状态受同一把锁保护。
+                ready.notify_one(); // 可以放开锁后再通知；队列和 closed 的读写仍要加同一把锁。
             }
             { std::scoped_lock lock{mutex}; closed = true; }
             ready.notify_one();
         }};
     }
     assert((processed == std::vector<int>{2, 4, 6}));
-    // sleep_for 表达等待时长；实际耗时受调度影响，不能用于正确性断言。
+    // sleep_for 请求休眠这段时间；实际多久后继续执行由调度决定，不能断言耗时精确相等。
     const std::chrono::milliseconds pause{20};
     const auto before = std::chrono::steady_clock::now();
     std::this_thread::sleep_for(pause);
@@ -799,18 +788,16 @@ ctest --test-dir build --output-on-failure -R "^(18_04_condition_variable_queue_
 
 原书第 245—245 页；PDF 第 258—258 页。
 
-`<future>` 支持按任务和结果组织程序。
-这些接口可减少用户直接操作线程和锁的需要。
+`<future>` 提供安排任务、等待结果和读取结果的接口，让程序少写一些线程和锁的管理代码。
 
-| 设施 | 职责 |
+| 接口 | 做什么 |
 |---|---|
-| `promise` / `future` | 写入结果或异常，并在另一端读取。 |
-| `packaged_task` | 包装可调用对象，把返回值或异常写入共享状态。 |
-| `async` | 启动可能异步执行的任务，并返回 future。 |
+| `promise` / `future` | promise 写入值或异常，future 等待并取出它。 |
+| `packaged_task` | 保存要调用的函数，执行后把返回值或异常存起来，供 future 读取。 |
+| `async` | 安排任务执行并返回 future；是否在新线程执行取决于启动策略。 |
 
-使用任务抽象，并不意味着每个对象都会自行启动线程。
-包装任务可以在调用线程执行，也可以移交给工作线程。
-下面分别展示这三个层次的结果传递。
+这些对象不都创建线程。packaged_task 可以在当前线程直接调用，也可以移入另一个线程。
+下面分别用 promise、packaged_task 和 async 产生结果，再用 future 读取。
 
 示例：[任务通信示例](../examples/18_concurrency/18_05_task_abstractions_and_value_channels.cpp)。完整模块补充：C++23；不含模块导入：C++11。
 
@@ -825,10 +812,10 @@ int main()
 {
     std::promise<int> promise;
     auto promised = promise.get_future();
-    promise.set_value(10); // promise 写入共享状态，future 读取它。
+    promise.set_value(10); // promise 保存 10，future 从同一共享状态取出它。
     std::packaged_task<int()> packaged{[] { return 20; }};
     auto wrapped = packaged.get_future();
-    packaged(); // 包装器也可以在当前线程执行，并不自行创建线程。
+    packaged(); // 直接调用 packaged 就在当前线程计算，不创建新线程。
     auto launched = std::async(std::launch::async, [] { return 30; });
     const int first = promised.get();
     const int second = wrapped.get();
@@ -856,22 +843,23 @@ ctest --test-dir build --output-on-failure -R "^(18_05_task_abstractions_and_val
 
 原书第 245—247 页；PDF 第 258—260 页。
 
-`promise` 的写入端与 `future` 的读取端共享一个状态。
-任务可调用 `set_value`，或调用 `set_exception`。
-`get` 等待状态就绪，返回值或重新抛出异常。
+`promise` 和 `future` 指向同一块结果存储，称为共享状态。
+任务用 `set_value` 写值，或用 `set_exception` 写异常。
+读取方调用 `get`，等内容写好后拿到值；存的是异常时，get 会重新抛出它。
 
 | 原书图中的关系 | 数据流 |
 |---|---|
 | 任务 2 → promise | `set_value()` 或 `set_exception()`。 |
-| promise → 共享状态 → future | 实现负责传递结果并建立同步关系。 |
-| future → 任务 1 | `get()` 消费结果；尚未就绪时阻塞。 |
+| promise → 共享状态 → future | promise 写好后，future 等待并读取，标准库保证读取方能看到这个结果。 |
+| future → 任务 1 | `get()` 取走结果；还没写好时就等待。 |
 
-因此，用户无需显式加锁来传递这一个结果。
-`current_exception()` 在 catch 内取得当前异常。
-接收者可在调用 `get()` 时处理异常，也可继续向调用者传播。
+传这一个结果时，用户不用另写一把锁。
+`current_exception()` 在 catch 中取得正在处理的异常。
+读取方可以在 `get()` 外面 catch，也可以不处理，让异常继续交给它的调用者。
 
-普通 `future` 的结果只能读取一次，调用 `get()` 后不再有效。`std::shared_future` 则允许重复调用 `get()`。
-任务不能让异常逃出线程入口；此处在 catch 中将异常写入共享状态。原书指出，这些术语是历史命名，并非作者创造。
+普通 `future` 只能 get 一次，之后它不再有效；`std::shared_future` 可以重复 get。
+异常若跑出线程入口会终止程序，所以这里在工作线程中 catch，再把异常存给 future。
+原书指出，future 和 promise 是沿用的历史名称，不是作者创造的术语。
 
 示例：[future 与 promise示例](../examples/18_concurrency/18_05_01_promise_value_and_exception_transfer.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
@@ -888,7 +876,7 @@ void compute(std::promise<int>& result, bool fail)
         if (fail) throw std::runtime_error{"calculation failed"};
         result.set_value(42);
     } catch (...) {
-        // current_exception 保留被捕获的异常，get 在接收线程重抛。
+        // current_exception 取出 catch 中的异常，set_exception 保存它，接收线程在 get 时重新抛出它。
         result.set_exception(std::current_exception());
     }
 }
@@ -905,7 +893,7 @@ int main()
     try { static_cast<void>(bad.get()); }
     catch (const std::runtime_error& exception) { error = exception.what(); }
     assert(value == 42 && error == "calculation failed");
-    assert(!good.valid() && !bad.valid()); // 普通 future 的 get 消费其共享状态。
+    assert(!good.valid() && !bad.valid()); // get 后普通 future 不再有效，不能再取一次结果。
     std::cout << "value=" << value << " error=" << error << '\n';
 }
 ```
@@ -931,7 +919,7 @@ ctest --test-dir build --output-on-failure -R "^(18_05_01_promise_value_and_exce
 **原书包装任务（第 247 页）：**以下保留其类型不一致和资源边界，不能运行。
 
 ```cpp
-// 未定义行为：&*end 解引用尾后迭代器；类型不一致还使 comp2 无法编译。
+// 未定义行为：&*end 读取了不能解引用的尾后位置；参数类型不一致还会让 comp2 编译失败。
 double accum(vector<double>::iterator beg, vector<double>::iterator end, double init)
 {
     return accumulate(&*beg, &*end, init);
@@ -949,25 +937,24 @@ double comp2(vector<double>& v)
 }
 ```
 
-即使修好签名，空 v 的 v[0] 仍不合法，且未 join 的 thread 在析构时会调用 terminate。
-原教学目标是两半 double 求和与 future 收集；应直接传递迭代器并确保两条线程结束。
-下方 int 验证是同一分割策略的补充，不把整数数据当作原参数类型。
+即使改对参数类型，空 v 也不能访问 v[0]；thread 若还可 join 就析构，也会调用 terminate。
+原例想让两个线程各算半个 double 向量，再用 future 取回和。可以直接传迭代器，并明确等待两个线程结束。
+下方用 int 验证同样的分段做法，是另一个补充例子，不把整数写法当作原书的参数类型。
 
-`packaged_task` 将函数返回值或异常送入其共享状态。
-`get_future()` 获得对应的读取端。
-模板实参指定函数签名，构造参数传入实际的可调用对象。
+`packaged_task` 调用保存的函数，然后把返回值或异常存起来。
+调用 `get_future()` 拿到读取这份结果的 future。
+模板实参写清函数的参数和返回类型，构造时传入实际要执行的函数或函数对象。
 
-包装任务拥有共享状态，不可复制，但可移动。
-移动给线程后，用户只需从 future 收集结果。
-这种机制也适合表达外部服务请求及其响应。
+packaged_task 管理结果存储，不能复制，但能移动。
+把它移入线程后，调用者保留 future，等任务算完再取结果。
+请求外部服务、等响应回来，也可以用这套写法。
 
-原书把向量分为两半，并调用 `accumulate`。
-这里保留分割策略，直接传递迭代器，并增加空范围验证。
-使用整数验证确定结果，不以浮点精确相等判断正确性。
+原书把向量一分为二，每段用 `accumulate` 求和。这里保留这个划分，直接传迭代器，并检查空输入。
+验证使用整数；不要求浮点结果精确相等。
 
-**原书修正：**印出的函数解引用尾迭代器，且调用参数类型不一致。
-原例还销毁了尚未 join 的 `thread`；即使 future 已取得结果，也会终止程序。
-此处统一迭代器签名，并用 `jthread` 确保等待线程结束。
+**原书修正：**印出的函数读取了不能解引用的尾后位置，调用时又传入不匹配的参数类型。
+原例还会销毁仍可 join 的 `thread`；future 取到结果不等于已经 join，析构仍会终止程序。
+这里让函数与调用都使用迭代器，并改用 `jthread` 在析构时等待线程结束。
 
 示例：[包装任务示例](../examples/18_concurrency/18_05_02_packaged_task_split_ranges_and_join.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
@@ -981,7 +968,7 @@ import std;
 using Iterator = std::vector<int>::const_iterator;
 int sum_range(Iterator first, Iterator last, int initial)
 {
-    // 直接传递迭代器；last 可以是 end，但不能解引用尾后迭代器。
+    // 直接传入迭代器，last 可以等于 end；算法不读取这个尾后位置。
     return std::accumulate(first, last, initial);
 }
 int split_sum(const std::vector<int>& values)
@@ -991,7 +978,7 @@ int split_sum(const std::vector<int>& values)
     std::packaged_task<int(Iterator, Iterator, int)> second_task{sum_range};
     auto first = first_task.get_future();
     auto second = second_task.get_future();
-    // 包装任务不可复制；移动后由线程拥有。jthread 保证异常路径也等待结束。
+    // 任务不能复制，move 后由线程保存；即使后续抛异常，jthread 析构也会等线程结束。
     std::jthread worker1{std::move(first_task), values.begin(), middle, 0};
     std::jthread worker2{std::move(second_task), middle, values.end(), 0};
     return first.get() + second.get();
@@ -1046,36 +1033,31 @@ double comp4(vector<double>& v)
 }
 ```
 
-短路径不解引用 end，长路径至少有 10,000 项，data 指向真实数组。
-默认策略可能选择 deferred；下方显式 launch::async 是另一个执行策略对照。
+少于 10,000 项时，算法直接处理迭代器区间，不读取 end；分四段的路径至少有 10,000 项，data 指向已有数组。
+原书的默认策略可能选 deferred。下方明确写 launch::async，用来对照另一种执行方式。
 
-可把任务看作可能与调用者同时执行的函数。
-`async` 将任务启动、实际执行和结果读取分开。
-调用者可以集中组织任务，通常无需手工管理线程，也无需为结果传递加锁。
+可以把任务看成一个可能与调用者一起计算的函数。
+`async` 先安排执行并返回 future，调用者以后再等结果，不必自己写线程管理，也不用为传回这个结果另加锁。
 
 | 策略 | 标准保证 |
 |---|---|
 | `launch::async` | 在另一个线程执行。 |
-| `launch::deferred` | 首次进行非定时等待时，在等待者的线程中执行。 |
-| 默认策略 | 允许实现从 async 和 deferred 中选择。 |
+| `launch::deferred` | 第一次调用 get 或不带超时的 wait 时，才在等待者线程执行；wait_for 不会触发计算。 |
+| 默认策略 | 实现可以选 async，也可以选 deferred，所以不保证新建线程或并行计算。 |
 
-普通 `future` 析构通常只释放共享状态，不要求等待任务。
-若状态由采用 `launch::async` 的 `std::async` 创建，规则不同。
-释放最后一个引用时，可能等待尚未完成的后台任务。
+普通 `future` 析构通常只放弃结果存储，不一定等待任务。
+如果结果来自采用 `launch::async` 的 `std::async`，最后一个引用释放时可能要等后台任务结束。
 
-采用 `deferred` 的状态无需等待这类后台线程。
+deferred 任务没有启动这类后台线程，销毁状态不必等它。
 
-原书描述实现可依据空闲处理器决定执行方式。
-这是一种可能的实现策略；标准不保证检测处理器，也不保证使用线程池。
-`async` 可以配合锁，但共享资源会削弱此节的独立任务模型。
+原书说实现可以根据空闲处理器选择执行方式，这是可能的做法，不是标准要求。标准不保证检测处理器，也不保证使用线程池。
+`async` 也可以在任务中加锁，不过任务共用数据后就不再像本节的只读分段任务那样独立。
 
-原书以 10,000 个元素为启动阈值，并分四段求和。
-阈值只是未经性能证明的估计，不能作为通用调优规则。
-对标准算法，可优先研究并行算法的适用条件。
+原书在元素达到 10,000 时分四段求和。这个阈值只是估计，没有性能测量支持，不能直接用在所有程序里。
+任务能用标准算法完成时，可以先看它的并行版本是否适用。
 
-`async` 也可执行输入或外部信息请求，以保持主程序响应。
-下例验证短路径、四分区路径和 deferred 策略。
-它不测量加速比，也不保证任务运行次序。
+`async` 也能把读取输入或等待外部响应交给任务，让主程序继续响应。
+下例检查直接求和、四段求和和 deferred 三种路径，不测加速比，也不要求任务按固定顺序执行。
 
 示例：[异步调用示例](../examples/18_concurrency/18_05_03_async_partitioning_and_launch_policies.cpp)。完整模块补充：C++23；不含模块导入：C++14。
 
@@ -1096,7 +1078,7 @@ int partition_sum(const std::vector<int>& values)
     if (values.size() < 10'000) return sum_range(values.begin(), values.end());
     const auto size = static_cast<std::ptrdiff_t>(values.size());
     const auto first = values.begin();
-    // 明确要求异步执行；四个任务只读各自范围，不访问共享可变状态。
+    // launch::async 要求另一个线程执行；四个任务各读一段，期间不修改输入。
     auto part1 = std::async(std::launch::async, sum_range, first, first + size / 4);
     auto part2 = std::async(std::launch::async, sum_range, first + size / 4, first + size / 2);
     auto part3 = std::async(std::launch::async, sum_range, first + size / 2, first + size * 3 / 4);
@@ -1107,7 +1089,7 @@ int main()
 {
     const int small = partition_sum({1, 2, 3});
     const int large = partition_sum(std::vector<int>(10'003, 1));
-    // 调用 get 时，deferred 策略在调用线程执行任务；默认策略不保证并行。
+    // deferred 任务等 get 时才在当前线程计算；async 的默认策略也可能选择这种做法。
     auto deferred = std::async(std::launch::deferred, [] { return 7; });
     const bool pending = deferred.wait_for(std::chrono::seconds{0}) == std::future_status::deferred;
     const int later = deferred.get();
@@ -1147,7 +1129,7 @@ void find(stop_token tok, const string* base, const Range<string> r, const strin
 {
     for (string* p = r.first; p != r.last && !tok.stop_requested(); ++p) {
         if (match(*p, target)) {
-            result = static_cast<int>(p - base); // 原例直接窄化，要求下标可由 int 表示
+            result = static_cast<int>(p - base); // 原例直接转为 int，要求下标不能超出 int 范围
             return;
         }
     }
@@ -1155,7 +1137,7 @@ void find(stop_token tok, const string* base, const Range<string> r, const strin
 void find_all(vector<string>& vs, const string& key)
 {
     int mid = static_cast<int>(vs.size()/2);
-    string* pvs = &vs[0]; // 前提：vs 非空
+    string* pvs = &vs[0]; // 前提：vs 不能是空容器
     stop_source ss1{};
     jthread t1(::find, ss1.get_token(), pvs, Range{pvs, pvs + mid}, key);
     stop_source ss2{};
@@ -1166,31 +1148,28 @@ void find_all(vector<string>& vs, const string& key)
 }
 ```
 
-原页在线程构造处直接写 find；引入 std 名称后会与 std::find 的重载集合冲突，无法推导可调用参数。
-这里用 `::find` 指定原全局搜索函数。
-这个片段不作为一般教程入口运行：未命中时永久等待；全局 result 未重置也妨碍重复调用。
-两个命中线程可覆盖彼此的下标，原子赋值只消除数据竞争，不选择首个或最小结果。
-下方改用每次调用的局部原子、共享停止状态和 join，明确支持空输入与未命中。
+原页创建线程时直接写 find；引入 std 名称后，还会找到 std::find 的多个重载，编译器无法确定传给线程的是哪个函数。这里用 `::find` 明确选择全局搜索函数。
+这段代码不作为一般入口运行：没找到时一直等，全局 result 又没有重置，重复调用也会受影响。
+两个线程若都找到匹配，原子赋值仍可能互相覆盖下标；它避免了该变量的数据竞争，却没有规定选第一个或最小结果。
+下方每次调用创建自己的原子结果，两个线程共用停止状态，并用 join 等它们结束，也处理空输入和未命中。
 
-强行终止线程可能遗留锁、子线程或数据库连接。
-收到停止请求后，任务应自行清理资源并正常退出。
-`stop_source` 创建停止状态，`stop_token` 观察该状态。
+强行中断线程可能来不及释放锁、结束子线程或关闭数据库连接。
+更合适的做法是请求停止，让任务自己清理资源后退出。
+`stop_source` 保存是否已请求停止，`stop_token` 让任务检查这个状态。
 
-任务在循环中检查 `stop_requested()`。
-请求不会强制中断任务，也不保证其立即返回。
-`jthread` 可自动把自己的 token 传给相应入口函数。
+任务在循环中调用 `stop_requested()`，发现请求后主动退出。请求不会中断正在执行的语句，也不保证函数立刻返回。
+入口函数接收相应参数时，`jthread` 可以自动把自己的 token 传给它。
 
-原书的搜索器分成两段，用原子下标传回命中位置。
-调用者每 10 ms 轮询，再向两个 stop source 请求停止。
-若没有命中，原书循环永远不退出；空输入也不能取 `&v[0]`。
+原书让两个线程各搜半个向量，用原子下标报告匹配位置。
+调用者每 10 ms 看一次结果，看到命中后再向两个 stop source 请求停止。
+如果始终没命中，这个等待循环就不会结束；输入为空时也不能取 `&v[0]`。
 
-下例共享停止状态，命中者请求停止其他搜索器。
-调用者等待各任务完成有限范围的搜索，因此没有结果时也能退出。
-原子结果只接受第一个发布者的结果，不保证返回最小匹配下标。
+下例两个搜索线程使用同一个停止状态，找到结果的线程会请求另一个线程停止。
+调用者等两个线程结束；没有命中时，它们会把各自有限区间搜完，因此也能返回。
+比较交换只保存第一个成功写入的下标，它不一定是最小的匹配下标。
 
-`stop_callback` 注册停止回调；第一次请求停止会执行它。
-重复请求不重复执行同一回调。
-示例用唯一匹配，避免对调度结果作断言。
+`stop_callback` 注册收到停止请求时要调用的函数。第一次请求会执行已注册的回调，重复请求不会再次执行同一个回调。
+示例只有一个匹配项，所以可以检查确定下标，不必猜线程谁先找到。
 
 示例：[停止线程示例](../examples/18_concurrency/18_05_04_cooperative_search_stop_and_no_match.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
@@ -1209,9 +1188,9 @@ int find_any(const std::vector<std::string>& values, const std::string& target)
         for (auto index = first; index != last && !token.stop_requested(); ++index) {
             if (values[index] == target) {
                 int expected = -1;
-                // 只发布第一个结果；多个匹配时结果下标不保证最小。
+                // 只有第一个成功写入的结果被保存；它的下标不一定最小。
                 result.compare_exchange_strong(expected, static_cast<int>(index));
-                stop.request_stop(); // 所有工作线程共享同一个停止状态。
+                stop.request_stop(); // 两个工作线程的令牌都观察同一个 stop_source。
                 return;
             }
         }
@@ -1220,7 +1199,7 @@ int find_any(const std::vector<std::string>& values, const std::string& target)
     std::jthread worker1{search, stop.get_token(), std::size_t{0}, middle};
     std::jthread worker2{search, stop.get_token(), middle, values.size()};
     worker1.join();
-    worker2.join(); // 未命中也会走完范围，正常结束，无需无限轮询。
+    worker2.join(); // 没找到时也会搜完自己的区间并结束，不会让调用者一直轮询等待。
     return result.load();
 }
 int main()
@@ -1260,10 +1239,10 @@ ctest --test-dir build --output-on-failure -R "^(18_05_04_cooperative_search_sto
 原书第 250—251 页；PDF 第 263—264 页。
 
 **原书 Fibonacci（第 250 页）：**generator 是当时未标准化、未给出实现的库类型。
-这里保留出版时的伪接口，不假定它就是 C++23 std::generator。
+这里保留出版时只有写法、没有实现的接口，不把它当作后来的 C++23 std::generator。
 
 ```cpp
-// 逻辑错误：第一次恢复后 a==b==1，while(a<b) 结束，不能产生书中后续序列。
+// 逻辑错误：第一次继续执行后 a 和 b 都是 1，while(a<b) 不再成立，因此只产生第一项。
 generator<long long> fib()
 {
     long long a = 0;
@@ -1282,47 +1261,45 @@ void user(int max)
 }
 ```
 
-再次调用 fib 会创建新协程，不是恢复同一个保存的对象。
-原 generator 还未指定 co_return 0 与流输出协议，不能据此要求标准 std::generator 支持它们。
-修正后的 C++23 用法是持有一个 `std::generator<long long>`，通过 range-for 消费它；结束使用 `co_return;`。
+每次重新调用 fib 都创建一个新协程，不会继续上一次的计算。
+原书没有说明 generator 如何处理 co_return 0 或流输出，不能要求标准 std::generator 支持这些写法。
+C++23 的正确用法是保存一个 `std::generator<long long>`，用范围 for 逐项读取，结束时写 `co_return;`。
 
-协程（coroutine）在挂起与恢复之间保存函数状态。
-局部变量和控制位置由协程帧保存，而非手工写入函数对象成员。
-`co_yield` 产生值并挂起，`co_return` 结束协程。
+协程（coroutine）可以暂停，之后从暂停位置继续执行。暂停时的局部变量和执行位置保存在协程帧里，不用手动写成函数对象的成员。
+`co_yield` 交出当前值并暂停，`co_return` 结束协程。
 
-原书用 Fibonacci 序列生成 1、2、3、5、8、13。
-必须保存同一个生成器对象，再重复恢复它。
-每次重新调用创建函数会得到新状态，不能推进原来的序列。
+原书想依次生成 Fibonacci 的 1、2、3、5、8、13。
+要保存同一个生成器，每次继续它才会得到下一项；重新调用创建函数会从新状态开始，不会推进原来的序列。
 
-协程可以同步使用，也可由异步机制在结果就绪后恢复。
-协程自身不保证并发，也不等同于线程。
-优化器可能内联或展开同步协程，但标准不保证进行这些优化。
+调用者可以在当前线程直接继续协程，也可以安排异步操作在结果写好后继续它。
+协程本身不会创建线程，也不保证并发运行。
+编译器可能内联或展开同步协程，但标准没有要求这些优化必须发生。
 
 | 接口 | 本例含义 |
 |---|---|
-| `get_return_object` | 建立拥有帧的返回对象。 |
-| `initial_suspend` | 创建后先挂起，由 `next()` 启动。 |
-| `yield_value` | 保存产出的值并挂起。 |
-| `final_suspend` | 结束后保留帧，等待拥有者释放。 |
-| `unhandled_exception` | 保存异常，恢复方重新抛出。 |
-| `destroy` | 析构时释放协程帧及其局部对象。 |
+| `get_return_object` | 创建返回给调用者的 Generator，由它负责释放这个帧。 |
+| `initial_suspend` | 协程创建后先暂停，第一次 `next()` 才开始执行函数体。 |
+| `yield_value` | 保存当前生成的值，然后暂停，等下一次继续。 |
+| `final_suspend` | 函数结束后先保留帧，由 Generator 析构时释放。 |
+| `unhandled_exception` | 保存协程异常，调用 next 的线程会收到重新抛出的异常。 |
+| `destroy` | 销毁帧里的局部对象，并释放帧占用的存储。 |
 
-原书指出 C++20 只有底层框架，未提供标准 generator。
-C++23 已加入 `std::generator`，但本地两套标准库均未实现它。
-下面的 `Generator` 是基于标准协程接口的教学类型。
+原书指出，C++20 提供协程的底层接口，但没有标准 generator。
+C++23 加入了 `std::generator`，不过本地两套标准库都还没有实现它。
+下面的 `Generator` 是用标准协程接口写的教学类型。
 
-这个类型并非 `std::generator`，也不是完整的生产库。
-它只支持本例按值生成整数，并以唯一所有权管理协程帧。
-实际项目应优先采用支持条件明确的协程库，如原书列出的 CppCoro。
+这个类型不是 `std::generator`，也没有实现完整生产库的功能。
+它只用于本例逐项返回整数，一个 Generator 负责释放一个帧，不能复制帧的释放责任。
+实际项目优先选工具链明确支持的协程库，例如原书列出的 CppCoro。
 
 **原书修正：**原例先产出 1，恢复后 `a`、`b` 都为 1。
 此时 `a<b` 为假，循环立即结束，无法生成后续各项。
 
-本例改为持续生成，并在每次加法前检查溢出边界。
-这项检查保护修正后的循环，不是原例提前结束的原因。
-`co_return;` 与本例的 `return_void` 协议一致。
+本例改成持续生成，每次相加前先检查会不会超出整数范围。
+这个检查防止修正后的循环溢出，原书循环提前结束则是 a<b 已经不成立，两件事不能混为一谈。
+本例 promise 定义了 `return_void`，所以结束时写 `co_return;`。
 
-本例不承诺协程帧大小或优化后的机器指令。
+这个例子不能保证协程帧占多少字节，也不能保证编译器生成哪种机器指令。
 
 示例：[协程示例](../examples/18_concurrency/18_06_coroutine_generator_state_and_frame_ownership.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
@@ -1337,7 +1314,7 @@ template<class T>
 class Generator {
 public:
     struct Promise;
-    using promise_type = Promise; // 编译器规定的接口名称。
+    using promise_type = Promise; // 编译器按 promise_type 这个名字查找协程的 promise 类型，不能任意改名。
     using Handle = std::coroutine_handle<Promise>;
     struct Promise {
         T value{};
@@ -1354,7 +1331,7 @@ public:
     Generator& operator=(const Generator&) = delete;
     Generator(Generator&& other) noexcept : handle_{std::exchange(other.handle_, {})} {}
     Generator& operator=(Generator&&) = delete;
-    ~Generator() { if (handle_) handle_.destroy(); } // 唯一所有者释放协程帧。
+    ~Generator() { if (handle_) handle_.destroy(); } // 这个 Generator 析构时释放它负责管理的协程帧。
     bool next()
     {
         if (!handle_ || handle_.done()) return false;
@@ -1362,7 +1339,7 @@ public:
         if (handle_.promise().error) std::rethrow_exception(handle_.promise().error);
         return !handle_.done();
     }
-    T value() const { return handle_.promise().value; } // 前提：刚调用的 next 返回成功。
+    T value() const { return handle_.promise().value; } // 先调用 next，只有返回 true 后才能读取当前值。
 private:
     Handle handle_;
 };
@@ -1371,7 +1348,7 @@ Generator<long long> fibonacci()
     long long first = 0;
     long long second = 1;
     for (;;) {
-        // 在相加前检查边界，不能先溢出再用比较判断结束。
+        // 先确认和不会超出 long long 范围，再相加；已经溢出后再检查来不及。
         if (first > std::numeric_limits<long long>::max() - second) co_return;
         const auto next = first + second;
         co_yield next;
@@ -1381,7 +1358,7 @@ Generator<long long> fibonacci()
 }
 int main()
 {
-    auto sequence = fibonacci(); // 保留同一个返回对象，下次恢复时继续使用已有状态。
+    auto sequence = fibonacci(); // 只创建一个 sequence，每次 next 都继续同一个协程，沿用上次的局部变量。
     const std::vector<long long> expected{1, 2, 3, 5, 8, 13};
     for (auto value : expected) {
         const bool available = sequence.next();
@@ -1389,7 +1366,7 @@ int main()
         std::cout << sequence.value() << ' ';
     }
     std::cout << '\n';
-    // 把剩余序列读完，验证协程可以在整数边界前正常结束。
+    // 继续读取剩余项，检查下一次加法会溢出前协程能正常结束。
     while (sequence.next()) {}
     const bool after_end = sequence.next();
     assert(!after_end);
@@ -1413,7 +1390,7 @@ ctest --test-dir build --output-on-failure -R "^(18_06_coroutine_generator_state
 **C++23 标准接口对照：**
 [18_06_cpp23_standard_generator.cpp](../examples/18_concurrency/18_06_cpp23_standard_generator.cpp)
 保留真实 `std::generator<long long>`，不使用同名替代实现。
-功能宏 `__cpp_lib_generator >= 202207L` 表示该组件可用；需要包含 `<generator>`。
+检查功能宏 `__cpp_lib_generator >= 202207L`，才能确认标准库提供这个组件；头文件写法需要包含 `<generator>`。
 
 ```cpp
 // 最低标准：C++23（标准库模块）。
@@ -1441,7 +1418,7 @@ std::generator<long long> fib()
 int main()
 {
 #if defined(__cpp_lib_generator) && __cpp_lib_generator >= 202207L
-    auto sequence = fib(); // 只创建一次，迭代时恢复同一协程。
+    auto sequence = fib(); // 只创建一次 sequence，循环每次都继续同一个协程。
     const long long expected[]{1, 2, 3, 5, 8, 13};
     int index = 0;
     for (long long value : sequence) {
@@ -1463,8 +1440,8 @@ int main()
 std::generator unavailable; standard branch not executed
 ```
 
-支持时，标准分支消费同一生成器并核对原书意图的六项序列。
-标准分支在当前环境未编译执行；C++20 教学类型的运行结果不能替它作证。
+标准库支持时，这个分支会读取同一生成器的六项，并核对原书想展示的序列。
+当前环境没有编译运行该标准分支；自写 C++20 Generator 跑通，不能证明标准 generator 也已验证。
 
 ### 18.6.1 协作式多任务（Cooperative Multitasking）
 
@@ -1490,12 +1467,12 @@ struct Event : Event_base {
 
 原调度数据为 `vector order{0,1,1,0,1,0,1,0,0}`。
 它依次调用 sequencer(10) 五次、char_seq('a') 四次；动作各自写 `value: ...`。
-原书先 new 两个 Event，再逐个 delete；异常安全补全应使用 unique_ptr。
+原书先 new 两个 Event，最后逐个 delete；补全可运行版本时，用 unique_ptr 自动释放，避免中途抛异常漏掉 delete。
 
-原 task 的核心协议如下，缺少帧的所有权处理：
+原 task 的主要接口如下，但没有说明谁来释放协程帧：
 
 ```cpp
-// 资源泄漏：task 不销毁 coroutine_handle 指向的帧，复制也未受限制。
+// 资源泄漏：task 没有释放 coroutine_handle 指向的帧，也没有禁止多个对象复制同一句柄。
 struct task {
     void operator()() { coro.resume(); }
     struct promise_type {
@@ -1512,48 +1489,43 @@ struct task {
 };
 ```
 
-两个动作的原循环都是无限循环，分别在 co_yield 0 后递增。
-调用者只恢复有限次；整数接近溢出时还需停止。下方限制五次与四次，保留原调度结果。
+原书的两个动作都是无限循环，每次 co_yield 0 后暂停，下次继续时再递增。
+调用者只继续它们有限次；若要一直继续，还要在整数溢出前停止。下方分别限制五项和四项，保持原来的调度输出。
 
-协作式多任务由任务主动交还控制权。
-英文术语为 cooperative multitasking。
+一个任务执行到暂停点就返回调用者，调用者再选择下一个任务。这叫协作式多任务（cooperative multitasking），不是在任意语句中强行抢占任务。
 
 原书借鉴 Simula 的思路，组织事件驱动的模拟系统。
 Knuth 也指出，协程往往在复杂系统中更能体现价值。
 
-系统可由许多小任务构成：生成请求、计算结果和输出。
-请求源可以是随机数，也可以是真实数据。
-作者倾向通过消息队列连接这些任务。
+可以把系统拆成生成请求、计算和输出等小任务。请求可以来自随机数，也可以来自真实数据；作者倾向用消息队列让它们交换信息。
 
-任务完成一次工作后，进入事件队列，等待下一次恢复。
-调度器从队列中选出待运行的任务，无需因此创建操作系统线程。
-此例按预定索引顺序调度两个协程。
+任务完成一段工作后暂停，等待调度器下一次选择它。调度器从事件队列取一个任务继续执行，不必因此创建操作系统线程。
+本例不用猜选择顺序，直接按 order 中的下标继续两个协程。
 
 | 原书设计要素 | 示例实现 |
 |---|---|
-| 多个保存状态的任务 | 整数序列与字符序列各自保存局部变量。 |
-| 统一调用不同类型 | `EventBase` 虚接口与 `Event<Act>`。 |
-| 调度器选择任务 | `order` 指定下一次恢复哪个事件。 |
+| 多个保存状态的任务 | 两个协程分别记住自己的整数或字符，下次从原值继续。 |
+| 统一调用不同类型 | 通过 `EventBase` 的虚函数调用不同的 `Event<Act>`。 |
+| 调度器选择任务 | 读取 `order` 的下一项，决定继续哪个事件的协程。 |
 | 事件的附加信息 | 名称随动作一起保存。 |
 
-原书给出线程栈约一至二 MB、协程约数十字节的量级估计。
-这些数值和切换成本均依赖实现，不是标准保证。
-大量小任务可能节省空间，但必须根据真实负载测量。
+原书估计线程栈约一至二 MB，协程约数十字节。这只是当时的量级比较，实际大小和切换成本都取决于实现，标准不保证这些数值。
+大量小任务使用协程可能少占空间，但还要用实际负载测量。
 
-`Task` 的 promise 类型规定挂起、恢复和异常处理协议。
-`coroutine_handle` 引用协程帧，本身不会自动释放帧。
-原书只展示实现提示，并建议普通用户采用协程库。
+`Task` 的 promise 类型告诉编译器何时暂停、怎样保存值和异常。
+`coroutine_handle` 只是访问协程帧的句柄，销毁句柄本身不会释放帧。
+原书只是提示怎么实现，普通用户优先用协程库。
 
-**原书修正：**原 `task` 没有销毁帧，也未限制复制。
-此处禁止复制、允许移动，并在析构时调用 `destroy()`。
-事件以 `unique_ptr` 管理，异常路径也不会漏掉事件对象。
+**原书修正：**原 `task` 不释放帧，也允许复制句柄。
+这里禁止复制，只允许移动释放责任，析构时调用 `destroy()`。
+Event 由 `unique_ptr` 管理，中途抛异常也会自动销毁它。
 
 原书两个生成函数实际都返回 `task`。
-本例保留两个 Event<Task>，由虚接口提供统一调度；不另加与原例无关的闭包类型。
-序列限制生成次数，避免无限递增最终导致溢出。
+本例仍保存两个 Event<Task>，通过同一个虚函数接口选择要继续的动作，不加入与原例无关的 lambda 类型。
+每个序列只生成指定次数，避免一直递增直到溢出。
 
-本例每次调用都执行一次恢复，不抢占正在运行的协程。
-两个事件分别拥有动作对象，事件销毁时也销毁相应协程帧。
+本例每次调用事件，只把其中的协程继续到下一次暂停或结束，不会中断另一个正在运行的协程。
+每个事件保存自己的 Task；事件销毁时，Task 也析构并释放对应帧。
 
 示例：[协作式多任务示例](../examples/18_concurrency/18_06_01_cooperative_events_and_coroutine_scheduler.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
@@ -1610,7 +1582,7 @@ Task sequencer(int start, int step = 1)
 {
     for (int value = start; value < start + step * 5; value += step) {
         std::cout << "value: " << value << '\n';
-        co_yield 0; // 交还控制权；下一次恢复时继续此处之后的操作。
+        co_yield 0; // 暂停并返回调用者；下次继续执行时从这里之后开始。
     }
 }
 Task char_seq(char start)
@@ -1624,7 +1596,7 @@ int main()
 {
     std::vector<std::unique_ptr<EventBase>> events;
     events.push_back(std::make_unique<Event<Task>>("integers ", sequencer(10)));
-    // 原书两个动作都返回 Task；分别拥有各自保存的协程状态。
+    // 原书的两个动作都返回 Task；整数和字符序列各保存自己的局部状态。
     events.push_back(std::make_unique<Event<Task>>("chars   ", char_seq('a')));
     const std::vector<int> order{0, 1, 1, 0, 1, 0, 1, 0, 0};
     int calls = 0;
@@ -1633,8 +1605,8 @@ int main()
         ++calls;
     }
     assert(calls == 9);
-    events.clear(); // 销毁两个事件，也释放它们各自拥有的协程帧。
-    // Event 和 Task 的所有者在退出时销毁对象和协程帧，释放 new 分配的资源。
+    events.clear(); // 销毁两个事件；其中的 Task 也随之析构并释放各自的协程帧。
+    // unique_ptr 负责销毁 Event，Event 中的 Task 负责释放协程帧，避免漏掉动态分配的资源。
 }
 ```
 
@@ -1664,48 +1636,47 @@ ctest --test-dir build --output-on-failure -R "^(18_06_01_cooperative_events_and
 
 原书第 253—254 页；PDF 第 266—267 页。
 
-以下保留原书 36 条建议及次序，并按标准接口修正锁复制的表述。
-有关无锁操作、协程帧大小和性能的建议，
-仍需满足正文说明的条件。
+下面仍按原书顺序列出 36 条建议，并把“复制锁”改成标准接口实际允许的“移动锁”。
+涉及无锁、帧大小和性能时，不能省掉正文中对类型、实现和测量的要求。
 
 | 序号 | 原书内容与必要修正 |
 |---|---|
-| 1 | 并发用于改善响应性或吞吐量；§18.1。 |
-| 2 | 在成本可承受的范围内，使用最高层抽象；§18.1。 |
-| 3 | 考虑进程作为线程的替代；§18.1。 |
-| 4 | 标准库并发接口具有类型安全性；§18.1。 |
-| 5 | 内存模型使多数程序员无需直接处理机器架构；§18.1。 |
-| 6 | 遵守内存模型后，内存访问行为接近通常预期；§18.1。 |
-| 7 | 原子操作支持无锁编程，但具体类型未必无锁；§18.1。 |
-| 8 | 把无锁编程交给专家；§18.1。 |
-| 9 | 顺序方案有时更短、更快；§18.1。 |
-| 10 | 避免数据竞争；§18.1、§18.2。 |
-| 11 | 优先考虑并行算法，再直接使用并发机制；§18.1、§18.5.3。 |
-| 12 | thread 是系统线程的类型安全接口；§18.2。 |
-| 13 | 用 join 等待线程结束；§18.2。 |
-| 14 | 优先 jthread，而非 thread；§18.2。 |
-| 15 | 尽可能避免显式共享数据；§18.2。 |
-| 16 | 用 RAII，而非手工 lock/unlock；§18.3；CG CP.20。 |
-| 17 | 用 scoped_lock 管理互斥量；§18.3。 |
-| 18 | 用 scoped_lock 获取多把锁；§18.3；CG CP.21。 |
-| 19 | 用 shared_lock 实现读写锁的读者侧；§18.3。 |
-| 20 | 把互斥量与受保护数据一起定义；§18.3；CG CP.50。 |
-| 21 | 只需共享极少量状态时，用原子操作；§18.3.2。 |
-| 22 | 用条件变量管理线程通信；§18.4。 |
-| 23 | 需要移动锁或低层控制时用 unique_lock；原书误写 copy，它不可复制；§18.4。 |
-| 24 | 条件变量配合 unique_lock，而非 scoped_lock；§18.4。 |
-| 25 | 等待必须带有条件谓词；§18.4；CG CP.42。 |
-| 26 | 缩短临界区；§18.4；CG CP.43。 |
-| 27 | 从并发任务的角度思考，减少直接操作线程；§18.5。 |
-| 28 | 保持设计简洁；§18.5。 |
-| 29 | 优先包装任务与 future，而非直接组织线程与锁；§18.5。 |
-| 30 | promise 返回结果，future 取得结果；§18.5.1；CG CP.60。 |
-| 31 | 用 packaged_task 处理任务异常；§18.5.2。 |
-| 32 | 用 packaged_task 与 future 表达外部服务请求及等待响应；§18.5.2。 |
-| 33 | 用 async 启动独立小任务；§18.5.3；CG CP.61。 |
-| 34 | 用 stop_token 实现协作终止；§18.5.4。 |
-| 35 | 协程可能比线程小得多，大小取决于实现；§18.6。 |
-| 36 | 优先协程支持库，而非手写底层框架；§18.6。 |
+| 1 | 需要更及时响应或处理更多任务时，再考虑并发；§18.1。 |
+| 2 | 只要成本可接受，优先用较高层的任务接口，少自己管理底层细节；§18.1。 |
+| 3 | 需要把数据隔开时，也可以考虑进程，而不只考虑线程；§18.1。 |
+| 4 | 标准库并发接口会检查参数类型，避免随意传错类型；§18.1。 |
+| 5 | 按照内存模型使用共享数据，多数程序不用直接推算机器架构；§18.1。 |
+| 6 | 遵守内存模型、避免数据竞争后，读取结果才能符合通常预期；§18.1。 |
+| 7 | 原子操作可写无锁程序，但某个 atomic 类型可能仍在内部用锁；§18.1。 |
+| 8 | 把无锁算法交给熟悉内存模型的人员设计和检查；§18.1。 |
+| 9 | 先比较顺序写法，它有时更短，也可能更快；§18.1。 |
+| 10 | 不能让多个线程对同一数据进行没有同步的冲突读写，避免数据竞争；§18.1、§18.2。 |
+| 11 | 先看并行算法是否适用，再决定是否自己创建线程、使用锁；§18.1、§18.5.3。 |
+| 12 | thread 封装系统线程，并检查传给任务的参数类型；§18.2。 |
+| 13 | 调用 join 等线程结束后，再读取它写出的数据；§18.2。 |
+| 14 | 通常优先用 jthread，让析构自动等待线程结束；§18.2。 |
+| 15 | 尽量让任务各自计算，再传结果，减少一起修改同一数据；§18.2。 |
+| 16 | 让锁对象在析构时自动解锁，采用 RAII，减少手工 lock/unlock；§18.3；CG CP.20。 |
+| 17 | 用 scoped_lock 在进入作用域时加锁，退出时自动解锁；§18.3。 |
+| 18 | 要同时取得多把锁时，用 scoped_lock 的避免死锁算法；§18.3；CG CP.21。 |
+| 19 | 读写锁中的读者用 shared_lock，共享读者可一起持锁；§18.3。 |
+| 20 | 把 mutex 和它保护的数据放在一起，并让访问者使用同一把锁；§18.3；CG CP.50。 |
+| 21 | 只共享少量状态时可用原子操作，但仍要选对内存序；§18.3.2。 |
+| 22 | 线程需要等共享条件成立时，用条件变量等待和通知；§18.4。 |
+| 23 | 需要移动锁、手动解锁或重新加锁时用 unique_lock；原书误写 copy，它不能复制；§18.4。 |
+| 24 | 条件变量等待要传 unique_lock，不能用 scoped_lock 替代；§18.4。 |
+| 25 | 等待时写出条件谓词，醒来后重新检查条件，避免虚假唤醒；§18.4；CG CP.42。 |
+| 26 | 尽早放开锁，缩短临界区，不把无关的慢操作放在锁内；§18.4；CG CP.43。 |
+| 27 | 先写清每个任务的输入和结果，再安排执行，减少直接操作线程；§18.5。 |
+| 28 | 只保留完成任务需要的结构，让设计容易读懂和检查；§18.5。 |
+| 29 | 优先用 packaged_task 和 future 执行任务、取回结果，少手工组织线程与锁；§18.5。 |
+| 30 | 用 promise 写入结果或异常，接收方用 future 等待并读取；§18.5.1；CG CP.60。 |
+| 31 | 让 packaged_task 保存任务异常，接收方在 future::get 时处理；§18.5.2。 |
+| 32 | 请求外部服务时，用 packaged_task 执行请求，用 future 等响应结果；§18.5.2。 |
+| 33 | 独立小任务可以用 async 安排执行，并用 future 取结果；§18.5.3；CG CP.61。 |
+| 34 | 任务主动检查 stop_token，收到请求后清理并退出；请求不会强行中止线程；§18.5.4。 |
+| 35 | 协程保存状态所需的空间可能比线程小很多，实际大小仍取决于实现；§18.6。 |
+| 36 | 优先使用工具链支持的协程库，少自己写底层协程框架；§18.6。 |
 
 示例：[建议示例](../examples/18_concurrency/18_07_isolated_results_and_scoped_shared_update.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
@@ -1719,7 +1690,7 @@ import std;
 int main()
 {
     auto result = std::async(std::launch::async, [] { return 42; });
-    const int value = result.get(); // 独立任务先返回值，再进行必要的共享更新。
+    const int value = result.get(); // 先取出独立任务的 42，再用锁保护后面的 total 更新。
     std::mutex mutex;
     int total = 0;
     {
@@ -1754,7 +1725,7 @@ ctest --test-dir build --output-on-failure -R "^(18_07_isolated_results_and_scop
 编译错误示例（已用 C++23 验证拒绝编译）：
 
 ```cpp
-// 编译错误：unique_lock 不能复制，只能移动。
+// 编译错误：不能把同一把锁复制给 second，unique_lock 只允许移动。
 #include <mutex>
 int main()
 {

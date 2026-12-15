@@ -1,0 +1,57 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch11-05",
+  "title": "consteval：要求调用成为常量表达式",
+  "intro": "上一课允许运行期平方；如果接口要求每次普通调用都必须常量求值，该改什么？用 consteval 先算出 49，运行期只负责输出。",
+  "steps": [
+    {
+      "focus": [
+        "consteval int"
+      ],
+      "title": "声明即时函数",
+      "body": "square 是即时函数。通常的潜在求值调用必须产生常量表达式结果，不作为普通运行期函数调用。"
+    },
+    {
+      "focus": [
+        "square(7)"
+      ],
+      "title": "提供常量实参",
+      "body": "7 是常量实参，运算满足常量表达式规则。结果在编译期用于初始化 answer。"
+    },
+    {
+      "focus": [
+        "std::cout"
+      ],
+      "title": "运行时使用已算好的结果",
+      "body": "输出语句在运行期执行，但输出值已经是 49。编译期计算不等于整个程序只在编译期运行。"
+    }
+  ],
+  "trap": "不能把从 cin 读取的普通运行期值直接交给这里的 consteval 调用。",
+  "experiment": "只把 square(7) 的实参改成一次运行期读取：先写 int value{}; std::cin >> value;，再调用 square(value)。编译应拒绝该即时调用；恢复常量实参后才能运行。 另做独立实验：保留 square(7)，把 constexpr int answer 改成 int answer，并在输出前加 ++answer。即时调用仍合法，普通变量之后可改，输出为 50。",
+  "quiz": {
+    "question": "consteval 与 constexpr 哪个通常更强制编译期调用？",
+    "options": [
+      "consteval",
+      "两者完全相同"
+    ],
+    "correct": 0,
+    "explanation": "consteval 声明即时函数，要求相应调用常量求值。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · consteval：要求调用成为常量表达式",
+      "url": "https://en.cppreference.com/w/cpp/language/consteval.html"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "level": "advanced",
+  "prerequisites": [
+    "ch11-04"
+  ],
+  "followup": {
+    "question": "把 constexpr int answer 改成 int answer，square(7) 仍能通过吗？",
+    "answer": "仍能通过。调用的参数是常量，即时调用满足常量表达式要求；接收它的普通变量可以在运行时重赋值。"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "constexpr-structured-binding",
+  "title": "constexpr 结构化绑定：解开的行列可用于静态断言吗？",
+  "intro": "从固定的网格尺寸取出行数和列数，在编译时检查网格能否等分成两组。",
+  "steps": [
+    {
+      "title": "分解 constexpr 的 pair",
+      "body": "C++26 允许给结构化绑定加 constexpr。这里先创建一个由声明隐含的 constexpr pair<int, int>，rows 和 columns 分别对应它的两个分量。",
+      "focus": [
+        "constexpr auto [rows, columns]"
+      ]
+    },
+    {
+      "title": "用两个绑定计算网格大小",
+      "body": "rows 和 columns 可在这里参与常量求值。2×3 是偶数，static_assert 通过。原例实际运行输出 6。",
+      "focus": [
+        "static_assert(rows * columns % 2 == 0);",
+        "std::cout << rows * columns"
+      ]
+    },
+    {
+      "title": "核对 const 和旧标准的写法",
+      "body": "在本例只把 constexpr 改为 const，pair 的分量读取就不能用于这条 static_assert。C++23 可先声明 constexpr auto grid = std::pair{2, 3};，再用 grid.first 和 grid.second 完成同样的检查。\n\n用原例的 constexpr 把行数改成 3 时，编译器能算出 3×3 是奇数，因条件为假而拒绝。改 const 后则是表达式无法常量求值。两次失败的诊断原因不同。",
+      "focus": [
+        "constexpr auto [rows, columns]",
+        "static_assert(rows * columns % 2 == 0);"
+      ]
+    }
+  ],
+  "trap": "只读的 const pair 并不因此成为本例静态断言可读的 constexpr 对象。把断言删掉只能移除这项编译期检查。",
+  "experiment": "只把列数从 3 改为 4，先判断断言是否仍成立，再运行。",
+  "experimentGuide": {
+    "focus": "std::pair{2, 3}",
+    "prediction": "改成 4 列后，静态断言和运行输出分别怎样？",
+    "observation": "8 仍能被 2 整除，断言通过，程序输出 8。"
+  },
+  "quiz": {
+    "question": "还原 3 列，只把行数从 2 改为 3，程序会输出 9 吗？",
+    "options": [
+      "会，两个绑定仍能参与常量求值",
+      "不会，断言条件为假，编译失败"
+    ],
+    "correct": 1,
+    "explanation": "3×3 得到常量 9，除以 2 余 1，因而静态断言失败。能在编译期求值只说明编译器能检查这个条件。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [dcl.struct.bind]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.struct.bind"
+    },
+    {
+      "label": "WG21 P2686R5 · constexpr 结构化绑定",
+      "url": "https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2024/p2686r5.pdf"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "deduce-13"
+  ],
+  "outputNote": "GCC 16.2 执行 C++26 constexpr 结构化绑定。缺少这项支持时，用正文中的 C++23 对照写法。"
+}

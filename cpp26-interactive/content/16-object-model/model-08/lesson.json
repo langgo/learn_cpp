@@ -1,0 +1,100 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "model-08",
+  "title": "析构声明会抑制隐式 move，trait 却可能仍为 true",
+  "intro": "代码写了 std::move，为什么 Logged 仍打印 member copy？先看它只有一个额外析构声明，再把 trait 查询与实际成员日志分开判断。",
+  "steps": [
+    {
+      "title": "用户声明也会改变隐式生成",
+      "body": "Logged 没有手写移动操作，但声明了析构。即使析构使用 = default，也属于用户声明，会抑制隐式移动构造和移动赋值；Quiet 没有这种声明，能够生成逐成员移动。",
+      "focus": [
+        "~Logged() = default"
+      ]
+    },
+    {
+      "title": "trait 检查表达式是否成立",
+      "body": "这个 trait 只检查能否用 Logged&& 构造，不要求真正存在移动构造。隐式复制可把右值绑定到 const Logged&，所以结果为 true，却仍复制成员，不表示资源转移。",
+      "focus": [
+        "std::is_move_constructible<Logged>"
+      ]
+    },
+    {
+      "title": "用实际成员操作核对重载",
+      "body": "Logged 从右值构造输出 member copy，Quiet 则输出 member move。成员复制未承诺 noexcept，所以 Logged 的无抛构造 trait 为 false；可从右值构造与无抛移动是不同条件。",
+      "focus": [
+        "Logged copied_from_rvalue"
+      ]
+    }
+  ],
+  "trap": "在本例这种有用户声明析构的类中，隐式定义的复制构造仍可用，但该隐式定义自 C++11 起已被弃用。is_move_constructible<T> 为 true 不能证明 T 有移动构造。记录型析构、甚至 =default 析构，都可能改变隐式生成结果。",
+  "experiment": "只删除 Logged 的 ~Logged() = default;。首行由 true false 变为 true true，后两行都变为 member move；隐式移动不再被用户声明析构抑制。",
+  "quiz": {
+    "question": "Logged 的 is_move_constructible 为 true，实际从 std::move(first) 构造为何复制成员？",
+    "options": [
+      "trait 检查错了，标准库存在错误",
+      "std::move 把右值变回 const 左值",
+      "复制构造能接收右值，trait 不要求真正移动构造"
+    ],
+    "correct": 2,
+    "explanation": "move_constructible 表示可从右值构造。用户声明析构抑制隐式移动，而可绑定右值的 const& 复制构造仍能使表达式成立。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/move_constructor.html"
+    },
+    {
+      "label": "C++ 标准草案 [class.copy.ctor]",
+      "url": "https://eel.is/c++draft/class.copy.ctor"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用 move_constructible 为 true 证明资源一定被移动",
+      "reason": "trait 判断可构造表达式，复制构造也能接收右值；特殊成员声明会改变生成规则。",
+      "prevention": "同时检查生成条件、候选签名、nothrow 性质及真实成员行为。"
+    }
+  ],
+  "followup": {
+    "question": "is_move_constructible 为 true 能单独证明有移动构造吗？",
+    "answer": "不能，它检查从右值构造是否可行。可绑定右值的复制构造也可能满足，所以本例用成员日志同时观察实际操作。"
+  },
+  "ruleTable": {
+    "caption": "用户声明如何改变移动与复制",
+    "headers": [
+      "声明方式",
+      "移动候选",
+      "右值构造"
+    ],
+    "rows": [
+      [
+        "不声明特殊成员",
+        "满足条件时隐式生成",
+        "可能逐成员移动"
+      ],
+      [
+        "用户声明析构（含 = default）",
+        "不隐式声明移动",
+        "有可用 const& 复制时可以复制"
+      ],
+      [
+        "显式 T(T&&) = delete",
+        "被删除的候选仍参与重载",
+        "若它被选中则编译错误，不自动退回复制"
+      ],
+      [
+        "默认化移动随后被定义为删除",
+        "按特殊规则在重载中忽略",
+        "存在合适复制候选时仍可能复制"
+      ]
+    ]
+  },
+  "level": "reference",
+  "prerequisites": [
+    "model-05",
+    "ch09-04"
+  ]
+}

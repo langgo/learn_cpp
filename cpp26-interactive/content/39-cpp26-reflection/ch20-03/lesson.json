@@ -1,0 +1,80 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch20-03",
+  "title": "查询成员：访问上下文决定可见结果",
+  "intro": "查询同一个类，为什么类外得到两个字段，类内却得到三个？",
+  "steps": [
+    {
+      "title": "从类外和类内分别统计成员",
+      "body": "类外只能查询公开的 x、y，得到 2。类内还可以查询私有成员 tag，得到 3。两次查询的类型相同，访问上下文不同。",
+      "focus": [
+        "std::cout << outside"
+      ]
+    },
+    {
+      "title": "准备两个公开字段和一个私有字段",
+      "body": "Point 的 x、y 是公开的非静态数据成员，tag 是私有字段。静态成员函数 member_count 不在查询目标之内。",
+      "focus": [
+        "struct Point",
+        "int tag",
+        "static consteval std::size_t member_count()"
+      ]
+    },
+    {
+      "title": "对比两处访问上下文",
+      "body": "main 中的查询只能访问 x 和 y。Point::member_count 的函数体属于类的成员上下文，还能访问 tag。两处查询的类型相同。",
+      "focus": [
+        "std::meta::access_context::current()",
+        "Point::member_count()"
+      ]
+    },
+    {
+      "title": "只把计数留给运行期输出",
+      "body": "两处在常量求值中拿到临时成员列表，并用 size() 得到普通整数。输出 2 3。",
+      "focus": [
+        "constexpr auto outside",
+        "constexpr auto inside"
+      ]
+    },
+    {
+      "title": "查询派生类直接声明的字段",
+      "body": "若 struct Derived : Base { int weight; }; 的 Base 有公开字段 id，nonstatic_data_members_of(^^Derived, ctx) 仍只列出 weight。bases_of(^^Derived, ctx) 列出可访问的直接基类关系。需要读继承字段时，对相应基类另做查询。subobjects_of 也只把直接基类关系和直接字段接在一起。\n\n同一上下文也可以用 static_data_members_of 查询直接声明的静态数据成员。例如给派生类增加 static inline int records 后，普通字段查询仍只列出 weight，静态数据成员查询列出 records。该类型的基类关系仍从 bases_of 查询。",
+      "focus": [
+        "std::meta::nonstatic_data_members_of"
+      ]
+    }
+  ],
+  "trap": "查询是否返回某个成员取决于传入的访问上下文。current() 采用当前位置的访问权限，unprivileged() 不赋予类内特权，unchecked() 显式关闭查询的访问检查。直接用 ^^Point::tag 写私有成员名仍受普通名称访问规则约束。",
+  "experiment": "在 x、y 的公开位置添加 int z;，预测输出从 2 3 变为 3 4。还原后只把 private: 改为 public:，预测 3 3。两次分别观察声明数量与访问上下文的影响。",
+  "quiz": {
+    "question": "访问检查会因为反射自动消失吗？",
+    "options": [
+      "会",
+      "不会"
+    ],
+    "correct": 1,
+    "explanation": "查询带有明确的访问上下文。"
+  },
+  "refs": [
+    {
+      "label": "WG21 · P2996R13 成员查询",
+      "url": "https://wg21.link/P2996R13"
+    },
+    {
+      "label": "C++ 工作草案 · 访问上下文",
+      "url": "https://eel.is/c++draft/meta.reflection.access.context"
+    },
+    {
+      "label": "N5050 [meta.reflection.member.queries]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.reflection.member.queries"
+    }
+  ],
+  "standard": 26,
+  "flags": "-freflection",
+  "outputNote": "需要支持 C++26 静态反射的编译器。网页默认验证使用 GCC 16.2 和 -freflection。",
+  "level": "frontier",
+  "prerequisites": [
+    "ch20-01",
+    "ch07-01"
+  ]
+}

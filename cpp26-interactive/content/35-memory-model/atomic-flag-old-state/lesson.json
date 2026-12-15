@@ -1,0 +1,90 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "atomic-flag-old-state",
+  "title": "atomic_flag：test_and_set 返回旧状态还是成功状态？",
+  "intro": "默认 clear 的标志，连续两次 test_and_set，再 clear 后尝试一次，会返回哪三个 bool？先只验证标志的状态协议。",
+  "steps": [
+    {
+      "title": "从 C++20 明确的 clear 状态开始",
+      "body": "atomic_flag 表示原子的两种状态：clear 对应 false，set 对应 true。C++20 默认构造明确为 clear，本例第一次操作之前还没有设置。这个默认构造保证带有标准版本条件。\n\n标准保证 atomic_flag 的原子操作无锁。若要直接保存任意 bool 并调用 load、store，可使用 atomic<bool>，再按需通过 is_lock_free() 检查实现。C++20 的 test 只读标志，clear 专门写入 false。无锁是原子操作的实现保证，不能据此推出对标志执行 wait() 会立即返回，或每个竞争者都能在固定步数内取得使用权。",
+      "focus": [
+        "std::atomic_flag flag"
+      ]
+    },
+    {
+      "title": "每次原子设置，返回修改前的状态",
+      "body": "test_and_set 是读改写操作，将标志原子地设为 true，返回的是旧状态。第一次旧状态为 false，设置后为 true；第二次旧状态已经 true，仍保持 true。返回 false 不表示这次没有设置，返回 true 也不是通用的成功结果。\n\nC++20 的 atomic_flag::test 只读取标志，不设置它。监控初始 clear 标志时，用 test() 得 false，之后仍为 clear；调用 test_and_set() 虽也返回 false，却把标志设成 true。只观察状态时，用 test。",
+      "focus": [
+        "const bool first = flag.test_and_set",
+        "const bool second = flag.test_and_set"
+      ]
+    },
+    {
+      "title": "清除后再读取旧状态",
+      "body": "clear 原子地设为 false，不返回旧值。随后第三次 test_and_set 读到 false，再设为 true，所以三个返回值是 false true false。程序只有一个线程，不通过调度证明这些结果。",
+      "focus": [
+        "flag.clear(std::memory_order_relaxed)",
+        "const bool third = flag.test_and_set",
+        "std::boolalpha << first"
+      ]
+    },
+    {
+      "title": "按约定解释使用权，不让失败者清除他人的标志",
+      "body": "如果约定 false 表示可进入，返回旧状态 false 的尝试把空闲标志设为 true，才取得使用权。读到 true 的失败者不能按该约定 clear 别人持有的标志，否则可能让其他参与者也误以为空闲。atomic_flag 本身不记录持有者，clear 不会检查调用者身份。本例只演示状态，不实现完整自旋锁。",
+      "focus": [
+        "const bool first = flag.test_and_set",
+        "flag.clear(std::memory_order_relaxed)"
+      ]
+    },
+    {
+      "title": "把标志变化与其他数据发布分开",
+      "body": "relaxed 仍提供标志自身的原子操作和修改顺序，不为其他普通字段提供发布或接收保证。若用标志保护共享数据，还需完整的同步和等待协议，不能把这里的 relaxed 状态示例直接当成锁实现。\n\ntest_and_set 是读改写，可用 acquire 取得进入权。clear 只写入 false，允许 relaxed、release、seq_cst，不能传 acquire 或 acq_rel。用 release 清除后，读到这一清除结果的 acquire 设置可以读取此前发布的普通数据。",
+      "focus": [
+        "std::memory_order_relaxed"
+      ]
+    }
+  ],
+  "trap": "不要把 test_and_set 的 bool 当作新状态或把 true 当取得使用权。失败者 clear 他人标志会破坏应用约定；relaxed 标志变化不证明其他数据已发布。",
+  "experiment": "只把 clear 语句移到第三次 test_and_set 之后。先预测第三次观察到什么，再运行。第三次仍观察旧 true，三个返回值变为 false true true；移后的 clear 不会改写已保存的 third。",
+  "experimentGuide": {
+    "focus": "flag.clear(std::memory_order_relaxed);",
+    "prediction": "第三次之前尚未 clear 时，third 是 true 还是 false？最后清除会改写已记录的值吗？",
+    "observation": "false true true，third 保存该次操作的旧状态，之后 clear 不改写它。"
+  },
+  "quiz": {
+    "question": "按 false 才取得使用权的约定，参与者 A 的 test_and_set 返回 false，B 的返回 true。B 为了马上重试而调用 clear，这样做符合约定吗？",
+    "options": [
+      "不符合；B 没有取得使用权，clear 可能抹去 A 的占用状态",
+      "符合，返回 true 的尝试才取得使用权",
+      "clear 会自动检查持有者并拒绝 B"
+    ],
+    "correct": 0,
+    "explanation": "返回值是旧状态。A 把 clear 改为 set，B 只观察到已被占用；clear 无持有者检查，失败者清除会使协议失去互斥条件。这里只讨论标志协议，不运行共享数据竞争。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · atomic_flag 初始化和操作",
+      "url": "https://eel.is/c++draft/atomics.flag"
+    },
+    {
+      "label": "C++ 工作草案 · 原子内存序",
+      "url": "https://eel.is/c++draft/atomics.order"
+    },
+    {
+      "label": "C++20 工作草案 N4861 · atomic_flag",
+      "url": "https://timsong-cpp.github.io/cppwp/n4861/atomics.flag"
+    },
+    {
+      "label": "C++ 工作草案 [atomics.flag]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.flag"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "level": "advanced",
+  "prerequisites": [
+    "memory-09",
+    "types-05"
+  ],
+  "outputNote": "GCC 16.2 的 C++26、C++20 与本机 C++20 均已实跑：原例 false true false，移 clear 变体 false true true。单线程只核对标志的旧状态，没有受保护的普通数据、完整锁或调度假设。"
+}

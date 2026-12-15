@@ -1,0 +1,150 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "resource-11",
+  "title": "分配与构造：管理两层生命周期",
+  "intro": "分配到 Item 的存储后，Item 是否已经构造？先用日志区分分配和构造，再比较普通 new 与 malloc。",
+  "steps": [
+    {
+      "focus": [
+        "allocator.allocate(1)"
+      ],
+      "title": "先取得尚未构造的存储",
+      "body": "allocate 成功后输出 allocated，尚未出现 construct。它提供容纳 Item 的存储，不等于已经运行非平凡构造，也不能此时读取 Item::value。\n\n类同时声明普通和带 std::align_val_t 的分配、释放函数时，普通对齐通常使用只接收大小的分配和只接收指针的释放。对齐要求超过 __STDCPP_DEFAULT_NEW_ALIGNMENT__ 时，匹配的带对齐参数入口优先。实现的默认阈值为 16 时，设为 alignas(32) 的类型会选择带对齐参数的一对。\n\nC++23 的 std::allocator<T>::allocate_at_least(n) 返回 ptr 和实际 count，count >= n，仍只分配存储。不构造所有槽。若只构造了 used 项，先 destroy_n(ptr, used)。回收时传原始 ptr 和 [n,count] 内的值，例如实际 count；不能把小于 n 的已构造项数作为归还容量。\n\n需要在已分配的 int 槽位上开始对象寿命时，uninitialized_default_construct_n 执行默认初始化，不把槽位置零。动态存储中得到的未初始化 int 不可读。若业务要求从零开始，改用 uninitialized_value_construct_n，或在读取前明确写入。对本次全部构造成功的对象调用 destroy_n，再按分配时的容量归还存储。"
+    },
+    {
+      "focus": [
+        "std::construct_at(storage, 7)"
+      ],
+      "title": "构造成功才能访问元素",
+      "body": "construct_at 调用 Item 构造，先看到 construct，再安全读取 7。把参数改为 -1 会在完成构造前抛出；内层 catch 归还已分配存储，再重抛给外层处理器。\n\n普通数组 new 或 make_unique<T[]>(n) 中若某一元素的构造抛异常，按构造顺序的逆序析构此前已经完成构造的元素，并释放这次分配的存储。抛异常的元素未完成构造，不调用完整元素的析构。若此表达式是 live = make_unique<T[]>(n) 的右侧，失败时赋值尚未发生，原数组仍由 live 管理。\n\n使用 <new> 提供的标准全局分配函数时，new (std::nothrow) Item(args) 通过非抛接口取得存储。标准非抛分配函数返回 nullptr 时，new 表达式直接返回 nullptr，不执行构造。分配成功后若构造抛异常，仍调用匹配的释放函数归还这块存储，异常继续传播。判空用于报告分配失败，构造异常按接口约定单独处理。\n\n定位分配 operator new(std::size_t, Slot&) 成功但对象构造抛异常时，new 表达式寻找配对的定位释放函数。除第一个参数外，调整后的形参类型须一致，例如 operator delete(void*, Slot&)；找到唯一匹配才调用它。未找到时异常仍传播，分配函数留下的槽位仍需另行处理。\n\nuninitialized_fill_n 将指定数量的值构造到尚未放置对象的存储中。复制构造抛异常时，算法销毁本次已经成功构造的对象，销毁顺序未指定。调用者继续负责归还这批存储，失败时无需再销毁这些槽。成功时先销毁所有活对象再归还存储。\n\n类类型的普通 new 首先在类作用域查找 operator new。类里若已有普通分配成员，new (slot) Item(...) 不会因缺少接收槽位的重载而转去寻找全局签名。写 ::new (slot) Item(...) 则明确从全局查找，可使用标准的定位分配函数。slot 必须提供足够且正确对齐的存储，构造成功后可显式 destroy_at。"
+    },
+    {
+      "focus": [
+        "std::destroy_at(storage)"
+      ],
+      "title": "分别结束元素与存储",
+      "body": "成功路径 destroy_at 输出 destroy，再 deallocate 并输出 deallocated。失败路径没有完整 Item 可析构，只输出 deallocated after failure 和 negative；两条路径都归还存储。\n\n也可以用 alignas(Item) std::byte storage[sizeof(Item)] 保留局部存储。数组大小和对齐足够时，可用 construct_at 在这里构造 Item。若构造抛异常，数组仍存活且没有可销毁的完整 Item，可以在同一地址重试。只用成功调用返回的指针访问和销毁对象。\n\n在原始缓冲区连续预留时，std::align(alignment, size, cursor, space) 成功只把 cursor 移到对齐起点，并从 space 扣去为对齐跳过的字节。要交出该块，再从起点向后推进 size 字节，并扣去这部分容量。失败返回 nullptr，cursor 和 space 都保持原值。"
+    },
+    {
+      "title": "对照普通 new 与 malloc",
+      "body": "new Item{9} 取得存储并构造 Item，返回 Item*。本例使用的标准抛出式分配函数在分配失败时抛 std::bad_alloc。delete created 执行析构并处理存储释放。\n\nstd::malloc(sizeof(Item)) 返回 void*，分配失败返回空指针。分配成功先输出 malloc allocated，随后 construct_at 才调用 Item 的非平凡构造并输出 construct。结束时先 destroy_at，再由存储所有者用 free 归还原始地址。构造抛出时，存储所有者仍会调用 free。",
+      "focus": [
+        "new Item{9}",
+        "std::malloc(sizeof(Item))",
+        "std::construct_at(static_cast<Item *>(bytes.get()), 9)",
+        "std::destroy_at(item)",
+        "bytes.reset()"
+      ]
+    }
+  ],
+  "trap": "本例手工拆开分配与构造，所以失败时自己归还存储。普通 new X 在成功分配但构造抛出时，会先清理已构造的子对象，再调用匹配的 operator delete。若使用特殊 placement new，还须确认有匹配的释放函数。\n\nmalloc 取得的存储须交给 free，普通标量 new 创建的对象交给 delete。类型正确的空指针（如 Item* p = nullptr）作为 delete 操作数时，不会调用对象的析构函数。标准未指定是否调用所选释放函数。",
+  "experiment": "只把 std::construct_at(storage, 7) 的 7 改成 -1。输出为 allocated、deallocated after failure、negative；没有 construct 或 destroy，因为 Item 未完成构造，但已取得的存储仍被归还。",
+  "quiz": {
+    "question": "什么时候才能读取Item::value？",
+    "options": [
+      "构造成功之后",
+      "只要拿到非空存储地址",
+      "deallocate之后"
+    ],
+    "correct": 0,
+    "explanation": "指针、有效存储和已构造对象是不同条件。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/memory/construct_at.html"
+    },
+    {
+      "label": "C++ 工作草案 [except.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/except.ctor"
+    },
+    {
+      "label": "C++ 工作草案 [expr.new]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.new"
+    },
+    {
+      "label": "C++ 工作草案 [intro.object]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intro.object"
+    },
+    {
+      "label": "C++ 工作草案 [specialized.construct]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/specialized.construct"
+    },
+    {
+      "label": "C++ 工作草案 [basic.life]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.life"
+    },
+    {
+      "label": "C++ 工作草案 [basic.align]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.align"
+    },
+    {
+      "label": "C++ 工作草案 [expr.delete]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.delete"
+    },
+    {
+      "label": "C++ 工作草案 [c.malloc]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/c.malloc"
+    },
+    {
+      "label": "C++ 工作草案 [ptr.align]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/ptr.align"
+    },
+    {
+      "label": "C++ 工作草案 [uninitialized.fill.n]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/uninitialized.fill.n"
+    },
+    {
+      "label": "C++ 工作草案 [specialized.algorithms.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/specialized.algorithms.general"
+    },
+    {
+      "label": "C++ 工作草案 [allocator.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/allocator.members"
+    },
+    {
+      "label": "C++ 工作草案 [allocator.requirements]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/allocator.requirements"
+    },
+    {
+      "label": "C++ 工作草案 [new.delete.placement]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/new.delete.placement"
+    },
+    {
+      "label": "C++ 工作草案 [uninitialized.construct.default]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/uninitialized.construct.default"
+    },
+    {
+      "label": "C++ 工作草案 [uninitialized.construct.value]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/uninitialized.construct.value"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.init]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init"
+    },
+    {
+      "label": "C++ 工作草案 [basic.indet]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.indet"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把已分配的存储直接当成已构造对象",
+      "reason": "分配空间不代表非平凡对象已初始化，析构也不代表空间已归还。allocate取得的空间不能随便用delete释放。",
+      "prevention": "分别维护元素和存储生命，构造失败后归还已获取存储。"
+    }
+  ],
+  "followup": {
+    "question": "为什么构造失败只 deallocate，没有 destroy_at？",
+    "answer": "完整 Item 未完成构造，没有一个已构造元素可销毁；存储分配却已成功，必须归还。成功路径则先结束元素生命，再释放存储。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "resource-01",
+    "resource-10",
+    "model-01"
+  ]
+}

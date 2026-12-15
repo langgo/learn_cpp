@@ -1,0 +1,79 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "model-04",
+  "title": "菱形继承：virtual 基类由最派生类初始化",
+  "intro": "Left 和 Right 都有 Root 路径，Diamond 为什么只共享一份值 7？先比较两条路径的身份，再只改最派生类的初值。",
+  "steps": [
+    {
+      "title": "两条继承路径共享根子对象",
+      "body": "Left 和 Right 都采用 virtual 继承时，Diamond 中这两条路径到达同一个 Root。因此两个 Root 指针相等；本例只比较身份，不假定基类子对象的偏移或对象包含几个 ABI 指针。\n\n多态对象同时实现公开的 Reader 与 Writer 接口时，可以从 Reader* 通过 dynamic_cast<Writer*> 查找同一个最派生对象的唯一公开 Writer 基类子对象。源指针指向公开基类且运行时条件成立时，结果指向实际 Writer 子对象；只读实现不具有这个接口时得到 nullptr。",
+      "focus": [
+        "struct Left : virtual Root"
+      ]
+    },
+    {
+      "title": "最派生构造提供虚基类初值",
+      "body": "创建完整 Diamond 时由 Diamond 初始化 Root，Left(1) 与 Right(2) 中对应初始化被忽略。单独创建完整 Left 时，Left 才是最派生类，会使用自己的 Root(1)。",
+      "focus": [
+        "Diamond() : Root(7)"
+      ]
+    },
+    {
+      "title": "非虚菱形仍是两个根",
+      "body": "PlainDiamond 保存两个 Root，各自得到 1 与 2，所以必须限定路径访问 value。共享虚基类只解决同一根子对象的重复，不会自动合并所有同名成员或消除所有覆盖歧义。\n\n默认生成的复制或移动赋值中，是否会对同一个虚基子对象赋值多次是未指定的。带 unique_ptr 的虚基若被移两次，第二次从已空的来源移动，可能清掉刚接管的指针。需要稳定保留该资源时，由最外层手写赋值，明确只把共享虚基的资源移动一次，再分别更新各分支自己的字段。",
+      "focus": [
+        "separate.PlainLeft::value"
+      ]
+    }
+  ],
+  "trap": "最派生类漏掉不能默认构造的虚基类初值，会编译失败；virtual 继承也不保证所有名字查找和虚覆盖冲突自动消失。",
+  "experiment": "只把 Diamond 初始化列表中的 Root(7) 改成 Root(9)。首行变为 9 true，非虚菱形的末行仍 1 2；中间层自己的 Root 初值不负责这个完整 Diamond。",
+  "quiz": {
+    "question": "Diamond 构造时 Root 取得 7 的原因是什么？",
+    "options": [
+      "由先构造的 Left 提供 1",
+      "由完整对象的最派生 Diamond 提供 7",
+      "由后构造的 Right 覆盖为 2"
+    ],
+    "correct": 1,
+    "explanation": "虚基类由完整对象的最派生类初始化；中间层的虚基类初始化只在该层本身是完整最派生对象时生效。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/derived_class.html"
+    },
+    {
+      "label": "C++ 标准草案 [class.base.init]",
+      "url": "https://eel.is/c++draft/class.base.init"
+    },
+    {
+      "label": "C++ 工作草案 [class.copy.assign]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.copy.assign"
+    },
+    {
+      "label": "C++ 工作草案 [expr.dynamic.cast]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.dynamic.cast"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "以为中间层构造必然负责其虚基类初值",
+      "reason": "在更派生的完整对象中，虚基类初始化转由最派生构造负责。",
+      "prevention": "检查最派生类初始化列表；非虚菱形先明确路径，虚菱形先明确共享状态的责任。"
+    }
+  ],
+  "followup": {
+    "question": "如果单独创建 Left，Root 由谁初始化？",
+    "answer": "Left 本身成为最派生类，用自己的 Root(1)。虚基类初始化责任取决于当前完整对象的最派生类型。"
+  },
+  "quizRevision": 2,
+  "level": "reference",
+  "prerequisites": [
+    "class-08",
+    "class-01"
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "classic-remove",
+  "title": "remove：删掉所有零，为什么 size 仍是五？",
+  "intro": "清单中的 0 表示空项。调用经典 std::remove 后，先看保留的 4、7、2 与容器数量，再删除整个逻辑尾段。",
+  "steps": [
+    {
+      "title": "按值相等压缩，接住一个末尾迭代器",
+      "body": "std::remove(first, last, target) 用 *it == target 判断要移走的元素，不接收谓词。本例 target 是独立的整数 0。返回值是一个迭代器 logical_end，不是删除数量，也不是 ranges::remove 返回的尾段范围。std::remove 自 C++98 提供；完整示例使用 C++11 的列表初始化、auto 和范围 for。",
+      "focus": [
+        "std::remove(values.begin()"
+      ]
+    },
+    {
+      "title": "核对稳定前缀，保留原有 size",
+      "body": "算法把未匹配元素依原相对次序搬到 [begin, logical_end)，所以前缀确定为 4、7、2。distance 给出保留数量 3；size 仍为 5。算法不销毁容器元素。[logical_end, end) 中的对象仍有效，值未指定；本例不打印尾段，也不拿某次尾值推导规则。\n\n[begin, logical_end) 是半开区间：包含起点，排除 logical_end 指向的位置。循环在 it 等于 logical_end 时停止，因而不读取未指定的尾段。",
+      "focus": [
+        "std::distance(values.begin(), logical_end)",
+        "it != logical_end"
+      ]
+    },
+    {
+      "title": "用区间 erase 实际缩短容器",
+      "body": "values.erase(logical_end, values.end()) 删除整个尾段，之后 size 为 3，完整容器是 4、7、2。单参数 erase(logical_end) 只删除那个位置的一项；若 logical_end == end()，该单位置调用违反前提。区间 erase(end(), end()) 则可删除空区间。结构修改后不再使用旧 logical_end。C++20 的 std::erase(values, target) 可合并按值删除的两个步骤，返回删除数量。\n\nstd::erase(values, values.front()) 把比较值按 const 引用绑定到第一个元素。对 vector 压缩时，保留项可能搬进原首槽，后续比较于是读到变化后的值。要删除与调用前首项相等的所有元素，先检查非空，再用 const int target = values.front(); 保存独立值，最后 std::erase(values, target)。",
+      "focus": [
+        "values.erase(logical_end, values.end())"
+      ]
+    }
+  ],
+  "trap": "remove 不减少 size，也不保证尾段等于被移走的元素。erase(logical_end) 不能代替 erase(logical_end, end)。未指定值与未定义行为是不同概念。",
+  "experiment": "只把 target = 0 改成 target = 7。先预测保留顺序和两次 size，再运行。",
+  "experimentGuide": {
+    "focus": "const int target = 0;",
+    "prediction": "只移走 7 后，逻辑前缀是什么？erase 前后分别有几项？",
+    "observation": "第一行 size 5 kept 4，前缀 [4][0][0][2]；erase 后 size 4，完整内容仍是 [4][0][0][2]。两个零保留了相对次序。"
+  },
+  "quiz": {
+    "question": "对 {5, 0, 6, 0, 0, 8} 按值 remove(0) 得到 cut，随后只执行 erase(cut)。哪些结果能确定？",
+    "options": [
+      "size 为 3，完整内容必为 5、6、8",
+      "size 为 5，前三项是 5、6、8，其余两项值未指定",
+      "size 仍为 6，因为 erase 也只压缩"
+    ],
+    "correct": 1,
+    "explanation": "remove 保留稳定前缀，cut 的偏移为 3，原 size 为 6。单位置 erase 只删一项，所以 size 为 5；剩余尾段具体值仍无保证。要只留下三项，应使用 erase(cut, end)。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [alg.remove]：比较、返回位置与稳定性",
+      "url": "https://eel.is/c++draft/alg.remove"
+    },
+    {
+      "label": "C++ 工作草案 [vector.modifiers]：两种 erase 重载",
+      "url": "https://eel.is/c++draft/vector.modifiers"
+    },
+    {
+      "label": "C++ 工作草案 [vector.erasure]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/vector.erasure"
+    }
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": [
+    "ch13-06",
+    "algorithm-04"
+  ]
+}

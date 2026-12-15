@@ -1,0 +1,59 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "partial-sort-copy-result",
+  "title": "部分排序复制：只读本轮写出的最短耗时",
+  "intro": "面板有四个槽位，本轮只有两条记录。按实际写入边界读取，避开上轮留下的旧槽位。",
+  "steps": [
+    {
+      "title": "提供输入和已有输出容量",
+      "body": "samples 有两项，output 有四个可写槽位。算法只需要写两项，后两个槽位原有的 92 和 93 会保留。",
+      "focus": [
+        "std::array samples{12, 7};",
+        "std::array output{90, 91, 92, 93};"
+      ]
+    },
+    {
+      "title": "取得本次写完的位置",
+      "body": "ranges::partial_sort_copy 取输入长度与输出容量的较小值，将最小的这些元素按升序写入前缀。结果的 out 指向已写前缀的尾后位置。",
+      "focus": [
+        "std::ranges::partial_sort_copy(samples, output)"
+      ]
+    },
+    {
+      "title": "只输出已写前缀",
+      "body": "用 result.out 停止循环，原程序输出两条耗时 7、12。若面板只留一个槽位，则只写 7；输入与目标容量仍由两个独立区间决定。",
+      "focus": [
+        "it != result.out"
+      ]
+    }
+  ],
+  "trap": "程序可以复用输出容器。每次读取的边界取本次结果，容量本身不说明有多少值已经更新。",
+  "experiment": "只把输出数组改为 std::array output{90};，再运行。",
+  "experimentGuide": {
+    "focus": "std::array output{90, 91, 92, 93};",
+    "prediction": "一项容量会保留 12 还是 7？",
+    "observation": "只输出 7。已写边界等于这个单元素输出区间的结束位置。"
+  },
+  "quiz": {
+    "question": "输入不足四项时，应以哪个位置停止读取？",
+    "options": [
+      "结果的 out",
+      "始终用整个 output 的 end()"
+    ],
+    "correct": 0,
+    "explanation": "out 表示这一次实际写入的长度。输出区间更长时，尾部仍有原值。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [partial.sort.copy]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/partial.sort.copy"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "ch14-02",
+    "ranges-copy-result"
+  ],
+  "outputNote": "只打印已写入的元素，每行一项。"
+}

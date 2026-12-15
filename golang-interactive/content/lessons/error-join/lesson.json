@@ -1,0 +1,32 @@
+{
+  "title": "用 errors.Join 合并错误",
+  "intro": "Join 忽略 nil，全部为 nil 时返回 nil。",
+  "prerequisites": [
+    "error-wrap",
+    "error-as"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\terr := errors.Join(nil, a, b)",
+      "text": "合并结果实现 Unwrap() []error，errors.Is 可匹配各分支。errors.Unwrap 只调用 Unwrap() error，因此直接作用于合并结果返回 nil。"
+    }
+  ],
+  "experiment": {
+    "before": "\terr := errors.Join(nil, a, b)\n",
+    "after": "\terr := errors.Join(nil, a, nil)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "true false\ntrue true\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "要判断是否含 b，应用哪个函数？",
+    "correct": 1,
+    "options": [
+      "errors.Unwrap",
+      "errors.Is"
+    ],
+    "explanation": "Join 忽略 nil，全部为 nil 时返回 nil。合并结果实现 Unwrap() []error，errors.Is 可匹配各分支。errors.Unwrap 只调用 Unwrap() error，因此直接作用于合并结果返回 nil。"
+  },
+  "reference": "https://pkg.go.dev/errors#Join"
+}

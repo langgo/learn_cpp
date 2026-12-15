@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "cmake-generated-header-dependency",
+  "title": "CMake 生成头文件：为什么改输入后增量构建没更新？",
+  "intro": "先比较生成文件缺失时的构建，再比较输入已改时的增量构建。",
+  "steps": [
+    {
+      "title": "让构建图知道如何得到头文件",
+      "body": "配套工程用 add_custom_command 的 OUTPUT 声明 quota.hpp，再把它放入 quota 目标的源文件列表。read.cpp 包含生成头。第一次构建时没有该输出，CMake 生成的构建规则会先执行复制。\n\nfile(GENERATE) 登记的是生成阶段输出。若紧接着在同一次配置中用 file(READ) 读取，从干净目录配置时可能找不到文件，编译尚未开始。必须立即读取时，可以用 file(CONFIGURE OUTPUT ... CONTENT ...) 在配置阶段写出，再由后续命令读取。",
+      "focus": [
+        "constexpr int quota_value = 5"
+      ]
+    },
+    {
+      "title": "让构建图跟踪输入改动",
+      "body": "命令行引用了 quota.input 路径，但路径本身不会建立文件依赖。若缺少 DEPENDS，输出已存在时，修改该输入可能不触发重新生成。本例的 Unix Makefiles 增量构建仍输出 5。\n\n普通 file(GLOB ...) 在配置时收集文件。构建规则生成后，只往目录新增源文件不会让该清单自动更新。客户端可能先编译成功，随后在链接处缺少新实现。把新源显式加入 add_executable 或 target_sources 并重新生成，核对对应目标文件确实编译及链接。CONFIGURE_DEPENDS 可要求构建时重查匹配，但 CMake 建议源文件清单明确列出。\n\n把可执行工具写成自定义命令的 $<TARGET_FILE:quota>，CMake 会在生成命令之前构建 quota。要在 quota 重新链接后更新输出，还须声明 DEPENDS quota，建立产物级别的依赖。配套工程用新工具直接生成不同结果，再检查已有报告是否随构建更新。",
+      "focus": [
+        "return quota_value"
+      ]
+    },
+    {
+      "title": "分别核对生成、编译和运行",
+      "body": "将 quota.input 加入 DEPENDS，再修改输入为 8。CMake 重新生成 quota.hpp，编译依赖它的 read.cpp 并链接，程序输出 8。网页的 quota_value 来自单文件声明，只用于核对读取行为。\n\n如果生成脚本运行后才知道它读了哪些文件，可以用 DEPENDS 声明已知的入口与脚本，再让脚本写出 DEPFILE。该文件应记录生成头及实际读取的输入。对照工程只改一份动态输入。不读取依赖文件时仍输出 5，使用 DEPFILE 后重新生成与编译，输出 8。",
+      "focus": [
+        "std::cout << read_quota()"
+      ]
+    }
+  ],
+  "trap": "一次干净构建能生成文件，只证明已有生成步骤。必须改输入并重跑增量构建，才能验证依赖边。",
+  "experiment": "按配套说明分别核对缺少和保留 DEPENDS 的增量构建。网页可把 quota_value 改为 8，确认读取结果。",
+  "experimentGuide": {
+    "focus": "constexpr int quota_value = 5",
+    "prediction": "网页只把常量改成 8，输出是什么？",
+    "observation": "网页输出 8。生成依赖通过配套工程的增量构建检查。"
+  },
+  "quiz": {
+    "question": "生成文件已存在，修改生成命令读取的数据文件后怎样触发重建？",
+    "options": [
+      "用 DEPENDS 声明输入文件",
+      "只把输入路径放进 COMMAND 文本",
+      "只在运行程序时设置环境变量"
+    ],
+    "correct": 0,
+    "explanation": "DEPENDS 把输入的改动接到生成规则。"
+  },
+  "refs": [
+    {
+      "label": "CMake · add_custom_command 的 OUTPUT 与 DEPENDS",
+      "url": "https://cmake.org/cmake/help/latest/command/add_custom_command.html"
+    },
+    {
+      "label": "CMake · file(GLOB)",
+      "url": "https://cmake.org/cmake/help/latest/command/file.html#glob"
+    },
+    {
+      "label": "CMake · configure_file",
+      "url": "https://cmake.org/cmake/help/latest/command/configure_file.html"
+    },
+    {
+      "label": "CMake · file",
+      "url": "https://cmake.org/cmake/help/latest/command/file.html"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "cmake-public-compile-features"
+  ],
+  "relatedExample": "examples/cmake-generated-header/README.md",
+  "outputNote": "网页单文件无需生成头。配套工程采用 C++17，分别实跑干净构建和两种增量构建。"
+}

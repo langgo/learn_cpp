@@ -1,0 +1,31 @@
+{
+  "title": "正则替换中的捕获组引用",
+  "intro": "ReplaceAllString 会展开替换文本中的捕获组引用。",
+  "prerequisites": [
+    "regexp-empty-group"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(r.ReplaceAllString(text, \"$1x\"))",
+      "text": "$1x 读取最长的名字 1x，本例没有这个捕获，展开为空。${1}x 用花括号界定第 1 组，再追加 x。ReplaceAllLiteralString 直接写入替换文本。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(r.ReplaceAllString(text, \"$1x\"))\n",
+    "after": "\tfmt.Println(r.ReplaceAllString(text, \"${1}x\"))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "a12x b3x\na$1x b$1x\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "怎样保留第 1 组内容并立即接上字母 x？",
+    "correct": 0,
+    "options": [
+      "${1}x",
+      "$1x"
+    ],
+    "explanation": "ReplaceAllString 会展开替换文本中的捕获组引用。$1x 读取最长的名字 1x，本例没有这个捕获，展开为空。${1}x 用花括号界定第 1 组，再追加 x。ReplaceAllLiteralString 直接写入替换文本。"
+  },
+  "reference": "https://pkg.go.dev/regexp#Regexp.Expand"
+}

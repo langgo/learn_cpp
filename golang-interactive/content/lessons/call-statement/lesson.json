@@ -1,0 +1,32 @@
+{
+  "title": "调用语句与未使用的结果",
+  "intro": "普通函数调用可单独作语句，返回结果会被全部丢弃。",
+  "prerequisites": [
+    "functions",
+    "blank-identifier"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tcount(\"go\")",
+      "text": "len 等内建函数有专门限制，不能直接作为表达式语句。确需计算后丢弃时可写 _ = len(\"go\")。 len 等内建函数只能通过调用使用，不能把 len 本身保存为函数值或传作实参。需要传入给字符串计数的函数时，可写 func(s string) int { return len(s) }。"
+    }
+  ],
+  "experiment": {
+    "before": "\tcount(\"go\")\n",
+    "after": "\tlen(\"go\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "is not used"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "单独一行 count(\"go\") 返回 int，调用方必须接收结果吗？",
+    "correct": 0,
+    "options": [
+      "不必，调用语句丢弃结果",
+      "必须用变量保存它"
+    ],
+    "explanation": "普通函数调用可单独作语句，返回结果会被全部丢弃。len 等内建函数有专门限制，不能直接作为表达式语句。确需计算后丢弃时可写 _ = len(\"go\")。"
+  },
+  "reference": "https://go.dev/ref/spec#Expression_statements"
+}

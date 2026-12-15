@@ -1,0 +1,33 @@
+{
+  "title": "数组指针与切片指针的 range",
+  "intro": "数组指针可用作 range 操作数。",
+  "prerequisites": [
+    "array-range-copy",
+    "array-range-index",
+    "pointers"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\titems := [2]string{\"a\", \"b\"}",
+      "text": "*[]string 是切片的指针，不能直接对它 range。若 items 改成切片，则先解引用，写 range *p。数组、数组指针和切片的遍历索引都从 0 依次递增。"
+    }
+  ],
+  "experiment": {
+    "before": "\titems := [2]string{\"a\", \"b\"}\n",
+    "after": "\titems := []string{\"a\", \"b\"}\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "cannot range over p"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "变量 p 的类型为 *[]int，要怎样遍历它所指的切片？",
+    "correct": 1,
+    "options": [
+      "for i, v := range p {…}",
+      "for i, v := range *p {…}"
+    ],
+    "explanation": "数组指针可用作 range 操作数。*[]string 是切片的指针，不能直接对它 range。若 items 改成切片，则先解引用，写 range *p。数组、数组指针和切片的遍历索引都从 0 依次递增。"
+  },
+  "reference": "https://go.dev/ref/spec#For_range"
+}

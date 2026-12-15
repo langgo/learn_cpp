@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch22-03",
+  "title": "optional 作为范围：零个或一个元素",
+  "intro": "包含整数 0 的 optional，作为范围会有几个元素？",
+  "steps": [
+    {
+      "title": "先确认实际执行的分支与结果",
+      "body": "支持范围接口时，第一行 value: 0 来自一次遍历；reset 后第二次循环不进入，输出 empty count: 0。先区分元素值为零和范围没有元素。若只有 unavailable，循环所在分支没有执行。",
+      "focus": [
+        "std::optional<int> value{0}"
+      ]
+    },
+    {
+      "title": "用 0 构造一个有值状态",
+      "body": "value 含有整数 0，范围有一个元素。",
+      "focus": [
+        "std::optional<int> value{0}"
+      ]
+    },
+    {
+      "title": "有值时循环一次",
+      "body": "输出 value: 0。循环变量 item 是这次读取的整数副本。\n\nrange 支持和格式化资格分别判断。N5050 将 format_kind<std::optional<T>> 指定为 range_format::disabled，即使 int 自身支持格式化，std::formattable<std::optional<int>, char> 仍为 false。打印可选项时先检查是否有值，再格式化其中的值。",
+      "focus": [
+        "for (int item : value)"
+      ]
+    },
+    {
+      "title": "reset 后范围为空",
+      "body": "reset 结束所含值的寿命。第二次循环不进入，计数输出为 0。\n\n值特化 std::optional<T> 拥有所含值。把临时 std::optional<int>{3} 直接传给 ranges::find，算法可在调用中读取它，返回类型为 std::ranges::dangling。若需保留迭代器，先让 optional 成为仍存活的具名对象，并避免期间重置其值。",
+      "focus": [
+        "value.reset()",
+        "\"empty count: \""
+      ]
+    }
+  ],
+  "trap": "视图仍受 optional 对象及其值的生命周期约束。reset 会结束所含值生命周期，旧的引用和迭代器不能继续使用。",
+  "experiment": "支持接口时，只把 value{0} 改成 value{42}，预测首行变为 value: 42，第二行仍为 empty count: 0。再改成默认构造的无值状态，首行消失；只有 unavailable 时两次都未执行范围循环。",
+  "quiz": {
+    "question": "包含整数 0 的 optional 范围有几个元素？",
+    "options": [
+      "0",
+      "1"
+    ],
+    "correct": 1,
+    "explanation": "有无值决定元素数，整数内容不影响范围是否为空。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · optional 作为范围：零个或一个元素",
+      "url": "https://en.cppreference.com/w/cpp/utility/optional.html"
+    },
+    {
+      "label": "C++ 标准草案 [optional.syn]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/optional.syn"
+    },
+    {
+      "label": "C++ 工作草案 [format.syn]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/format.syn"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "缺少本节接口时运行特性检测提示。标准分支的实际输出须在提供该接口的工具链上验证。",
+  "level": "frontier",
+  "prerequisites": [
+    "ch15-01",
+    "ch03-05"
+  ],
+  "fallbackOutputs": [
+    "optional range unavailable: standard branch not executed"
+  ]
+}

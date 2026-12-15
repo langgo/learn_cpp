@@ -1,0 +1,87 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "deduce-06",
+  "title": "forward 保留实参类别，move 转成 xvalue",
+  "intro": "包装函数里的参数有名字后都是左值，怎样把调用者原来的类别传下去？先核对 const&、&& 两种输出，再对比 forward 和 move 是否选择同一重载。",
+  "steps": [
+    {
+      "title": "转发保留外层调用的类别",
+      "body": "std::forward<T> 的返回类型是 T&&。relay(text) 推导 T 为 string&，T&& 折叠为 string&；临时字符串调用推导 T 为 string，返回 string&&。两条静态断言检查精确类型，前两行输出再检查所选重载。\n\n转发外层对象并不会通过指针自动给所指对象加 const。表格的 rows 是 vector<string>* 时，const Table& 中指针成员不能改绑，但 rows->front() 仍返回 string&。用 std::forward_like<Self>(self.rows->front()) 将 Self 的 const 和左值或右值形式施加到目标表达式，适合明确规定要与表格视角一致的访问器。\n\n对模板推导出的函数引用，remove_cvref_t 去引用后仍是函数类型。decay_t 还会把函数类型变成对应的函数指针，数组类型则变成元素指针。普通闭包仍是类类型。需要区分传来的是函数名本身还是已经形成的指针时，先用 remove_cvref_t 分类。\n\nstd::forward<T> 有两个形参重载，形参类型分别为 typename std::remove_reference<T>::type& 和 typename std::remove_reference<T>::type&&。两者都返回 static_cast<T&&>(value)。参数中的去引用类型不参与 T 的推导，包装函数把外层推得的 T 显式传给 forward。具名的 value 是左值，调用的是前一个重载。若直接把右值传给后一个重载，T 不能是左值引用。",
+      "focus": [
+        "destination(std::forward<T>(value))",
+        "std::is_same<decltype(std::forward"
+      ]
+    },
+    {
+      "title": "move 不询问原始实参类别",
+      "body": "std::move(text) 无条件产生 xvalue，第三行选择 && 重载。若包装函数一律用 move，左值调用也会被转成可消耗的表达式。\n\n对对象，move 的转换可写成 static_cast<typename std::remove_reference<T>::type&&>(value)。先移除引用，T 为 string& 时也能转成 string&&。去引用会保留 const。C++14 起可把 typename std::remove_reference<T>::type 简写为 std::remove_reference_t<T>。",
+      "focus": [
+        "destination(std::move(text))"
+      ]
+    },
+    {
+      "title": "从输出区分重载选择和资源转移",
+      "body": "两个 destination 都只读取文本，没有构造新字符串，因此最后仍输出 hello。所选重载与是否真正移动资源，要分开判断。",
+      "focus": [
+        "std::cout << text"
+      ]
+    }
+  ],
+  "trap": "对通用包装参数无条件 move，可能意外消费调用方左值；forward 也不能代替被调用操作的寿命与状态约定。",
+  "experiment": "只把 relay 中 std::forward<T>(value) 改成 value。第二行应从 && world 变为 const& world，另三行不变；恢复后可单独试 std::move(value)，第一行将变成 && hello。",
+  "quiz": {
+    "question": "需要让包装器对左值仍借用、对右值允许下游消费，应传什么？",
+    "options": [
+      "std::move(value)",
+      "std::forward<T>(value)",
+      "value，具名 && 会自动保持右值"
+    ],
+    "correct": 1,
+    "explanation": "forward 根据推导出的 T 恢复外层实参类别；move 将左值也变成 xvalue；具名 value 则总是左值。类别影响重载，真正转移仍由所选操作实现。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/forward.html"
+    },
+    {
+      "label": "C++ 标准草案 [forward]",
+      "url": "https://eel.is/c++draft/forward"
+    },
+    {
+      "label": "C++ 工作草案 [forward]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/forward"
+    },
+    {
+      "label": "C++ 工作草案 [forward.like]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/forward.like"
+    },
+    {
+      "label": "C++ 工作草案 [meta.trans.other]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.trans.other"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "看到 std::move 就认定源对象已被清空",
+      "reason": "move 只是转换；当前选中的操作可能读取、复制、移动甚至什么也不做。",
+      "prevention": "沿调用链检查实际构造、赋值或资源接管行为，并遵守源对象的后续状态约定。"
+    }
+  ],
+  "followup": {
+    "question": "可以对同一个参数连续 forward 两次吗？",
+    "answer": "语法上可能可以，但第一次下游消费后，第二次看到的是移动后状态。包装器若要两次使用，就需明确下游是否修改或消费，不能把完美转发当成重复消费的安全保证。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "deduce-05",
+    "ch09-02"
+  ]
+}

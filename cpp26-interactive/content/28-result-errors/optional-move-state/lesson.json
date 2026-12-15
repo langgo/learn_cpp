@@ -1,0 +1,89 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "optional-move-state",
+  "title": "移动 optional：外层有值，内层指针为什么为空？",
+  "intro": "用 optional<unique_ptr<Resource>> 表示可有可无的资源拥有者。把它移动到 destination 后，分别检查有没有 unique_ptr 对象，以及这个指针是否管理资源，再观察两种 reset 清理哪一层。",
+  "steps": [
+    {
+      "title": "移动内部对象，保留源的有值状态",
+      "body": "source 的外层 optional 有值，里面的 unique_ptr 管理 Resource。optional 的移动构造用源的内部对象移动构造目标内部对象，不会把有值的源 optional 清空。unique_ptr 移动后源指针为空，所以 source 输出 true false；destination 输出 true true。这个指针状态来自 unique_ptr 的保证，其他 T 移动后的状态要看 T 自己的规则。",
+      "focus": [
+        "std::optional<std::unique_ptr<Resource>> source",
+        "auto destination = std::move(source);",
+        "<< (source && static_cast<bool>(*source))"
+      ]
+    },
+    {
+      "title": "检查两层状态后才读取资源",
+      "body": "destination && *destination 按短路规则先检查 optional，再检查 unique_ptr。两层都通过，**destination 得到 Resource，读取 value 为 7。只检查 source.has_value() 不够：源仍含有一个 unique_ptr 对象，但该指针为空，不能继续解引用到 Resource。\n\noptional<T> 的移动赋值要求 T 可从右值构造且可从右值赋值，不能凭本次目标为空跳过后一个条件。若 T 只能移动构造，可检查 staged 有值后用 active.emplace(std::move(*staged))；构造成功以后再 staged.reset()。移动内部对象本身不会清掉 staged 的有值标志。",
+      "focus": [
+        "if (destination && *destination)",
+        "(**destination).value"
+      ]
+    },
+    {
+      "title": "分别清空内层指针与外层 optional",
+      "body": "destination->reset() 调用内部 unique_ptr 的 reset，销毁 Resource 并输出 destroy 7；unique_ptr 自身仍活在 optional 中，所以随后是 true false。destination.reset() 才销毁这个空 unique_ptr，并把 optional 变为无值。source.reset() 同样销毁移动后留下的空指针对象，不再释放第二份资源。\n\noptional::emplace 在构造新值前先销毁已保存的旧值。传 slot->port 作为实参时，转发引用可能只绑定旧对象的成员，并未提前复制。随后构造新值读取这个成员会访问已结束寿命的对象。先把端口复制进独立的 int，再调用 emplace。",
+      "focus": [
+        "destination->reset();",
+        "destination.reset();",
+        "source.reset();"
+      ]
+    }
+  ],
+  "trap": "未定义行为：仅凭 source.has_value() 就读取 (**source).value，会解引用移动后为空的 unique_ptr。本课不执行这个危险变体。移动 optional 不等于 reset 源；源是否有值与内部 T 移动后的可用状态要分别判断。",
+  "experiment": "只把 destination->reset(); 改成 destination.reset();。先预测 destroy 7 的位置和 after first reset 的两个布尔值。资源仍在第一次 reset 时销毁，但外层这次也被清空，所以该行改为 after first reset false false。后续对空 optional 再 reset 合法，其余输出不变。",
+  "experimentGuide": {
+    "focus": "destination->reset();",
+    "prediction": "把内部指针的 reset 改为外层 optional 的 reset，资源销毁时点和外层有值状态各怎样变化？",
+    "observation": "核对 destroy 7 仍在相同位置，再比较 after first reset。不要在已清空的 optional 上继续使用 ->。"
+  },
+  "quiz": {
+    "question": "队列项已经建立，但不含资源：std::optional<std::unique_ptr<int>> job{std::unique_ptr<int>{}}; auto next = std::move(job); 此后 job 和 next 的两层状态分别是什么，能直接读取 **next 吗？",
+    "options": [
+      "两者外层都有值、内层都为空，不能读取 **next",
+      "job 外层变空，next 内层必定非空，可以读取",
+      "job 的空 unique_ptr 使 optional 移动构造失败"
+    ],
+    "correct": 0,
+    "explanation": "源 optional 最初确实含有一个 unique_ptr 对象，移动构造后它仍有值。移动一个空 unique_ptr 得到的目标指针也为空，两层状态为 true false，访问整数前仍必须检查内层。"
+  },
+  "followup": {
+    "question": "把 auto destination = std::move(source); 改成 auto destination = source;，会得到两份资源拥有者吗？",
+    "answer": "编译失败。unique_ptr 不可复制，使这份 optional 的拷贝构造也不可用。需要交付独占所有权时移动；如果需要共享所有权，应先明确另一种拥有关系。"
+  },
+  "refs": [
+    {
+      "label": "C++ 标准草案 · optional 移动构造",
+      "url": "https://eel.is/c++draft/optional.ctor"
+    },
+    {
+      "label": "C++ 标准草案 · optional::reset",
+      "url": "https://eel.is/c++draft/optional.mod"
+    },
+    {
+      "label": "C++ 标准草案 · unique_ptr 移动构造",
+      "url": "https://eel.is/c++draft/unique.ptr.single.ctor"
+    },
+    {
+      "label": "C++ 标准草案 · unique_ptr::reset",
+      "url": "https://eel.is/c++draft/unique.ptr.single.modifiers"
+    },
+    {
+      "label": "C++ 工作草案 [optional.assign]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/optional.assign"
+    },
+    {
+      "label": "C++ 工作草案 [optional.mod]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/optional.mod"
+    }
+  ],
+  "standard": 17,
+  "level": "reference",
+  "prerequisites": [
+    "ch15-01",
+    "resource-01",
+    "resource-06",
+    "deduce-07"
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "constexpr-placement-new",
+  "title": "常量求值中也能在原地址构造对象",
+  "intro": "先结束局部整数的生命周期，再在同一存储位置构造新整数。C++26 允许这一受限的原位构造进入常量求值。",
+  "steps": [
+    {
+      "title": "先取得本次求值中的存储",
+      "body": "value 由本次 replace_value 建立，address 保存它的地址。",
+      "focus": [
+        "int value = 3",
+        "auto *address = &value"
+      ]
+    },
+    {
+      "title": "结束旧对象，再在原处构造",
+      "body": "destroy_at 结束旧值的生命周期。标准非分配型 placement new 在 address 处构造一个同类型 int，使用返回的指针读取 7。\n\n旧的完整对象非 const，新旧完整对象占用完全相同的存储，且忽略顶层 cv 后类型相同时，透明替换使原指针、引用和对象名自动指代新对象。C++26 在常量求值中允许的这类 placement new 还要求目标存储在本次求值内开始。",
+      "focus": [
+        "std::destroy_at(address)",
+        "::new (address) int(7)"
+      ]
+    },
+    {
+      "title": "用编译期结果验证",
+      "body": "constexpr 初始化强制常量求值。程序编译成功后输出 result；修改构造值时也须调整断言。",
+      "focus": [
+        "constexpr int result",
+        "static_assert(result == 7)"
+      ]
+    },
+    {
+      "title": "重用地址时保留原位构造的返回值",
+      "body": "在源码开头加入 #define COURSE_TRACE_REUSE 执行运行期对照。先在缓冲区构造 Quota，保存其 int 成员的指针，再结束 Quota 的寿命并在同一地址构造一个完整 int。旧成员和新完整对象无法透明替换。优先用构造返回的新指针 replacement。\n\n仅保留旧地址时，C++17 的 std::launder 可重新取得指针。地址须已有生命周期内、类型相似的对象，且经返回指针可达的每个字节原先也须可达。本例新 int 恰好占原 int 成员的字节，先后两种合法读取给出 reuse: 9 9。launder 本身不会构造对象。",
+      "focus": [
+        "auto *replacement = ::new (slot) int(9);",
+        "std::launder(earlier)"
+      ]
+    }
+  ],
+  "trap": "原位 new 不分配存储。常量求值对可使用的存储和对象寿命另有限制。这里重用本次求值内开始生命周期的一处同类型存储。",
+  "experiment": "只将 int(7) 改为 int(9)，保留静态断言，预期编译拒绝。再让断言检查 9，编译通过并输出 9。",
+  "quiz": {
+    "question": "这个例子为什么能在编译期读到 7？",
+    "options": [
+      "本次求值建立存储，原位构造开始新对象的生命周期",
+      "placement new 在编译期自动向堆申请内存",
+      "destroy_at 把旧整数自动改成 7"
+    ],
+    "correct": 0,
+    "explanation": "读取通过 placement new 返回的指针，目标对象已在原位置构造。"
+  },
+  "refs": [
+    {
+      "label": "WG21 P2747R2 · 常量求值中的 placement new",
+      "url": "https://wg21.link/P2747R2"
+    },
+    {
+      "label": "C++ 工作草案 · 常量表达式",
+      "url": "https://eel.is/c++draft/expr.const.core"
+    },
+    {
+      "label": "C++ 工作草案 [basic.life]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.life"
+    },
+    {
+      "label": "C++ 工作草案 [ptr.launder]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/ptr.launder"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "ch11-04",
+    "model-12"
+  ]
+}

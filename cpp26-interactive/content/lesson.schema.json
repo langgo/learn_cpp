@@ -1,0 +1,363 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "C++ 教程知识点",
+  "description": "这里只编辑讲解、题目和引用。代码放 main.cpp，输出放 expected.txt，输入放 stdin.txt。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "title",
+    "intro",
+    "standard",
+    "steps",
+    "trap",
+    "experiment",
+    "quiz",
+    "refs"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "固定标识，已有知识点不要改名",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "页面标题"
+    },
+    "intro": {
+      "type": "string",
+      "minLength": 1
+    },
+    "standard": {
+      "enum": [
+        98,
+        11,
+        14,
+        17,
+        20,
+        23,
+        26
+      ],
+      "description": "示例完整代码的最低标准"
+    },
+    "flags": {
+      "type": "string"
+    },
+    "outputNote": {
+      "type": "string"
+    },
+    "trap": {
+      "type": "string",
+      "minLength": 1
+    },
+    "experiment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "experimentGuide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["focus", "prediction", "observation"],
+      "properties": {
+        "focus": { "type": "string", "minLength": 1 },
+        "prediction": { "type": "string", "minLength": 1 },
+        "observation": { "type": "string", "minLength": 1 }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    },
+    "quiz": {
+      "$ref": "#/$defs/quiz"
+    },
+    "quizRevision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "修改题目或答案后递增，保护旧作答"
+    },
+    "refs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "label",
+          "url"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "pitfalls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "mistake",
+          "reason",
+          "prevention"
+        ],
+        "properties": {
+          "mistake": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "prevention": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "followup": {
+      "type": "object",
+      "required": [
+        "question",
+        "answer"
+      ],
+      "properties": {
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "ruleTable": {
+      "type": "object",
+      "required": [
+        "caption",
+        "headers",
+        "rows"
+      ],
+      "properties": {
+        "caption": {
+          "type": "string",
+          "minLength": 1
+        },
+        "headers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "relatedExample": {
+      "type": "string",
+      "description": "相对网页根目录的配套文件路径",
+      "minLength": 1
+    },
+    "compiler": {
+      "type": "string",
+      "minLength": 1
+    },
+    "level": {
+      "enum": [
+        "core",
+        "reference",
+        "advanced",
+        "frontier"
+      ]
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "建议先学的知识点 ID"
+    },
+    "fallbackOutputs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "已明确说明的接口缺失检测输出"
+    },
+    "challenge": {
+      "$ref": "#/$defs/challenge"
+    },
+    "minimumExpectedOutputs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "最低标准模式下已核验的其他正常输出"
+    },
+    "minimumFallbackOutputs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "最低标准模式下已核验的未支持分支输出"
+    }
+  },
+  "$defs": {
+    "step": {
+      "type": "object",
+      "required": [
+        "title",
+        "body",
+        "focus"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1
+        },
+        "focus": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "focusInComments": {
+          "type": "boolean"
+        }
+      }
+    },
+    "quiz": {
+      "type": "object",
+      "required": [
+        "question",
+        "options",
+        "correct",
+        "explanation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "correct": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "challenge": {
+      "type": "object",
+      "required": [
+        "objective",
+        "requirements",
+        "hints",
+        "starterFile",
+        "cases"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "objective": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requirements": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "hints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "starterFile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cases": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "input",
+              "output"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "input": {
+                "type": "string",
+                "minLength": 1
+              },
+              "output": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

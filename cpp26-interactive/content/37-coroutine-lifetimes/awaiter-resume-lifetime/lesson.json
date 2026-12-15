@@ -1,0 +1,80 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "awaiter-resume-lifetime",
+  "title": "在 await_suspend 内恢复后，等待器还活着吗？",
+  "intro": "协程在 await_suspend 内立即恢复。记录临时等待器析构、续段执行和普通函数返回前打印的顺序。",
+  "steps": [
+    {
+      "title": "调用钩子前协程已挂起",
+      "body": "await_ready 返回 false。调用 await_suspend 之前，当前协程已完全挂起，因此钩子收到的句柄可以同步恢复本协程。",
+      "focus": [
+        "bool await_ready()",
+        "if (immediate)",
+        "handle.resume();"
+      ]
+    },
+    {
+      "title": "恢复后临时等待器可先于钩子返回而销毁",
+      "body": "resume 执行 await_resume，结束 co_await 的完整表达式，并销毁 Ticket 临时对象。随后输出 continue，协程在最终挂起点停下。此时控制流返回仍在调用栈中的 await_suspend。\n\n同样的完整表达式规则适用于操作数。设 co_await child(); 调用返回一个临时 Task，Task 独占子帧，operator co_await 产生的等待器只借用这个句柄。父协程暂停期间，临时 Task 仍然存活。子协程在最终暂停点把控制权交回父协程，父协程先执行 await_resume，再在该语句结束时销毁等待器和临时 Task。Task 此时可销毁已完成并暂停的子帧，父协程接着执行下一条语句。这里的寿命来自完整表达式尚未结束。",
+      "focus": [
+        "void await_resume()",
+        "~Ticket()",
+        "std::puts(\"continue\")"
+      ]
+    },
+    {
+      "title": "恢复前保存钩子剩余工作需要的数据",
+      "body": "number 是进入 resume 前复制出的普通局部整数。销毁等待器不影响这个存活的局部变量。因此最后能记录 record 7。这里不能在恢复之后通过 this 再读取 id。",
+      "focus": [
+        "int number = id;",
+        "std::printf(\"record %d\\n\", number)"
+      ]
+    }
+  ],
+  "trap": "将句柄交给任何可立即恢复的执行方后，都要考虑等待表达式已经结束。示例不执行恢复后再访问等待器成员的变体。",
+  "experiment": "只把 Ticket{7, true} 改成 Ticket{7, false}。预测钩子返回和 Task 退出时的输出，再运行。",
+  "experimentGuide": {
+    "focus": "co_await Ticket{7, true};",
+    "prediction": "改为不立即恢复后，还会打印 continue 吗？",
+    "observation": "先输出 record 7，再在 Task 析构时输出 destroy ticket。续段未执行。"
+  },
+  "quiz": {
+    "question": "需要在同步 resume 返回后打印票号，哪种数据来源仍有效？",
+    "options": [
+      "恢复前复制出的普通局部整数",
+      "已经析构的 Ticket 成员",
+      "只存住 Ticket 的 this 指针"
+    ],
+    "correct": 0,
+    "explanation": "等待器已可能销毁；普通函数局部数据在该调用返回前仍存活。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 等待表达式",
+      "url": "https://eel.is/c++draft/expr.await"
+    },
+    {
+      "label": "C++ 工作草案 · 临时对象",
+      "url": "https://eel.is/c++draft/class.temporary"
+    },
+    {
+      "label": "C++ 工作草案 [expr.await]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.await"
+    },
+    {
+      "label": "C++ 工作草案 [class.temporary]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.temporary"
+    },
+    {
+      "label": "C++ 工作草案 [coroutine.handle.resumption]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coroutine.handle.resumption"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "coro-01",
+    "coro-final",
+    "temporary-borrow-passage"
+  ]
+}

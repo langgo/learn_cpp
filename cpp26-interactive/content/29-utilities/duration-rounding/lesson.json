@@ -1,0 +1,19 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "duration-rounding",
+  "title": "时长舍入：-1500 毫秒为何既可能是 -1 秒又可能是 -2 秒？",
+  "intro": "转换成整数秒时，“朝零截断”和“向下取整”在负数上不同。把正负 1500 毫秒分别交给 cast、floor、ceil、round。",
+  "steps": [
+    {"title": "duration_cast 朝零截断", "body": "1500ms 转整数秒得到 1，-1500ms 得到 -1。它不是统一向下取整。", "focus": ["duration_cast<seconds>(positive)", "duration_cast<seconds>(negative)"]},
+    {"title": "floor 与 ceil 明确方向", "body": "floor 向负无穷取整，所以负值为 -2；ceil 向正无穷取整，所以正值为 2、负值为 -1。", "focus": ["floor<seconds>", "ceil<seconds>"]},
+    {"title": "round 使用就近及偶数规则", "body": "正负 1.5 秒都处在中点，round 选择偶数秒 2 和 -2。明确函数比手写 count 除法更能表达意图。", "focus": ["round<seconds>"]}
+  ],
+  "trap": "count() 脱离 duration 单位后容易误用。转换仍受表示类型范围限制，不能用舍入函数解决底层整数溢出。",
+  "experiment": "只把两项改为正负 1400ms。round 变为 1 和 -1；floor/ceil 的方向差异仍保留。",
+  "quiz": {"question": "duration_cast<seconds>(-1500ms) 为什么是 -1？", "options": ["整数时长转换朝零截断", "所有负时长都向下取整", "毫秒不能表示负数"], "correct": 0, "explanation": "朝零截断和 floor 在负数上得到不同整秒。"},
+  "refs": [{"label": "cppreference · chrono round", "url": "https://en.cppreference.com/w/cpp/chrono/duration/round.html"}],
+  "standard": 17,
+  "level": "core",
+  "prerequisites": ["ch16-01"]
+}
+

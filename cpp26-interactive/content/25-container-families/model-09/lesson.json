@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "model-09",
+  "title": "vector 搬迁元素时，为什么可能宁可复制？",
+  "intro": "前面已能判断一次扩容会重新分配。若元素的移动可能抛异常，搬到一半失败后怎样保留旧值？用 Risky 与 Safe 比较 move_if_noexcept 形成的引用，再扩容一项 vector；类型检查比统计某次移动次数更直接。",
+  "steps": [
+    {
+      "title": "先看可能抛出的移动带来什么问题",
+      "body": "Risky 移动可能抛出，而复制可用。若搬迁多个元素中途抛出，先前被移动的旧元素可能已变化；复制旧元素到新存储则能在失败时丢弃新存储，并保留原来的值与容器状态。",
+      "focus": [
+        "Risky(Risky&& other) noexcept(false)"
+      ]
+    },
+    {
+      "title": "条件转换并不执行搬迁",
+      "body": "move_if_noexcept 在移动非 noexcept 且能复制时返回 const T&，否则通常返回 T&&。两个类型检查为 true。它本身仍只是形成引用，实际复制或移动由后续初始化和可用重载决定。",
+      "focus": [
+        "std::move_if_noexcept(source)"
+      ]
+    },
+    {
+      "title": "强制需要扩容但不数移动次数",
+      "body": "新请求大于当前容量，reserve 成功后元素数量仍为 1，值仍为 7。对满足本例复制要求的类型，该操作有异常回滚保证；不可复制且移动可能抛出的类型若移动失败，保证会受限制。",
+      "focus": [
+        "values.reserve(values.capacity() + 1)"
+      ]
+    }
+  ],
+  "trap": "尾部单元素 emplace_back 也需看元素条件。类型满足复制插入要求或移动构造不抛异常时，该插入抛出后容器保持原状。不可复制插入且元素移动构造抛出时，效果可能未指定。只有真正不抛的移动才能承诺 noexcept。",
+  "experiment": "只把 Risky 移动构造函数的 noexcept(false) 改成 noexcept，函数体不动。第一行从 true true 变成 false true，第二行仍是 1 7。本例移动没有抛出；实际会抛异常的函数不能照此随意标记。",
+  "quiz": {
+    "question": "元素不可复制，移动又可能抛出，vector::reserve 搬迁中移动失败能否一律保证原状态不变？",
+    "options": [
+      "能，所有 vector 操作永远强保证",
+      "不能，规则对此条件有例外，效果可能未指定",
+      "必定产生未定义行为"
+    ],
+    "correct": 1,
+    "explanation": "reserve 的强保证对不可复制且移动构造抛出有特定例外，效果可未指定。它不是自动变成未定义行为，也不能承诺完整回滚。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/move_if_noexcept.html"
+    },
+    {
+      "label": "C++ 标准草案 [vector.capacity]",
+      "url": "https://eel.is/c++draft/vector.capacity"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "为了使 vector 快而无依据标注 noexcept，或忽略不可复制类型的抛出例外",
+      "reason": "noexcept 是异常契约，违反它会终止；容器保证还取决于元素复制与移动能力。",
+      "prevention": "只对真正不抛出的移动标注 noexcept；按具体容器操作和元素要求核查保证。"
+    }
+  ],
+  "followup": {
+    "question": "move_if_noexcept 返回 T&& 就能证明构造函数是 noexcept 吗？",
+    "answer": "不能。若类型不可复制，即使移动可能抛出，它也需要返回 T&&。此外右值仍可能由其他可用构造候选接收，应继续检查类型能力。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "model-08",
+    "container-02",
+    "ch09-06"
+  ]
+}

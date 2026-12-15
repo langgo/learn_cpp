@@ -1,0 +1,108 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "contract-evaluation-modes",
+  "title": "一个局部契约，四种求值语义",
+  "intro": "用同一个 contract_assert 观察检查、报告、继续和终止。默认示例以 observe 运行，改 GCC 选项即可对照其他语义。",
+  "steps": [
+    {
+      "title": "先跑满足条件的对照",
+      "body": "check(true) 满足断言。输出 before 和 after，处理器没有被调用。",
+      "focus": [
+        "check(true)",
+        "contract_assert(valid)"
+      ]
+    },
+    {
+      "title": "从处理器读取违反信息",
+      "body": "check(false) 触发违约。处理器检查 kind() 是否为局部断言，通过 location() 取得实现报告的源码位置，并刷新输出。",
+      "focus": [
+        "violation.kind()",
+        "violation.location()"
+      ]
+    },
+    {
+      "title": "跟踪失败后是否继续",
+      "body": "默认 observe 中处理器正常返回，check(false) 随后打印 after。终止语义下，这条 after 不会执行。\n\n按 N5050，谓词中的名字若指向契约断言外声明的普通整数 count，在谓词内按 const int 使用。先写 ++count; 再写 contract_assert(count > 0);。把递增移入 contract_assert(++count > 0) 会被拒绝。GCC 16.2 在默认配置和 ignore 下都拒绝。ignore 跳过谓词求值，源表达式仍须通过编译检查。",
+      "focus": [
+        "check(false)",
+        "std::cout << \"after\""
+      ]
+    }
+  ],
+  "trap": "选择哪种语义由实现配置。谓词可能跳过求值，也可能按标准允许的方式重复求值。程序必需的赋值、计数和 I/O 应写在普通语句里。",
+  "experiment": "网页使用本节配置。将右侧源码保存为 main.cpp，在支持契约的 GCC 上执行 g++ -std=c++26 -fcontracts -fcontract-evaluation-semantic=observe main.cpp -o demo，再运行 ./demo。依次把选项值改成 ignore、enforce、quick_enforce，重新编译运行。ignore 不报违反且两次都到达 after。enforce 报告后终止，quick_enforce 跳过处理器直接终止。两种终止语义都只打印第一次的 after。",
+  "quiz": {
+    "question": "失败时需要直接终止并跳过处理器，对应哪种语义？",
+    "options": [
+      "quick-enforce",
+      "observe",
+      "enforce"
+    ],
+    "correct": 0,
+    "explanation": "quick-enforce 在检测到运行期违约时执行契约终止。当前 GCC 的选项值以 quick_enforce 拼写。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 契约求值语义",
+      "url": "https://eel.is/c++draft/basic.contract.eval"
+    },
+    {
+      "label": "C++ 工作草案 · 违反信息",
+      "url": "https://eel.is/c++draft/contracts.syn"
+    },
+    {
+      "label": "GCC · C++ 方言选项",
+      "url": "https://gcc.gnu.org/onlinedocs/gcc/C_002b_002b-Dialect-Options.html"
+    },
+    {
+      "label": "C++ 工作草案 [basic.contract.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.contract.general"
+    },
+    {
+      "label": "C++ 工作草案 [basic.contract.eval]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.contract.eval"
+    },
+    {
+      "label": "C++ 工作草案 [expr.prim.id.unqual]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.id.unqual"
+    }
+  ],
+  "standard": 26,
+  "level": "frontier",
+  "prerequisites": [
+    "ch21-04",
+    "ch21-05"
+  ],
+  "flags": "-fcontracts -fcontract-evaluation-semantic=observe",
+  "outputNote": "参考输出来自 GCC 16.2 的 observe 配置。源码位置的具体表示与终止的退出码均由实现决定。",
+  "ruleTable": {
+    "caption": "处理器正常返回时的运行期行为",
+    "headers": [
+      "求值语义",
+      "失败时调用处理器",
+      "失败后的动作"
+    ],
+    "rows": [
+      [
+        "ignore",
+        "跳过求值",
+        "照常执行后续语句"
+      ],
+      [
+        "observe",
+        "是",
+        "继续"
+      ],
+      [
+        "enforce",
+        "是",
+        "契约终止"
+      ],
+      [
+        "quick-enforce",
+        "否",
+        "契约终止"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "title": "range 遍历无效 UTF-8",
+  "intro": "range 字符串时对无效 UTF-8 返回 U+FFFD。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ts := \"\\xff\"",
+      "text": "每个无效编码的步长为一个字节。"
+    }
+  ],
+  "experiment": {
+    "before": "\ts := \"\\xff\"\n",
+    "after": "\ts := \"\\x61\"\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0 U+0061\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "不合法的一个字节会让整个 range 停止吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "range 字符串时对无效 UTF-8 返回 U+FFFD。每个无效编码的步长为一个字节。"
+  },
+  "reference": "https://go.dev/ref/spec#String_types"
+}

@@ -1,0 +1,31 @@
+{
+  "title": "整数字面量的进制",
+  "intro": "前缀 0x、0b 和 0o 分别表示十六、二和八进制。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(0x10, 0b10, 0o10)",
+      "text": "下划线可用于数字分组。它可以分隔连续数字；带进制前缀的整数也允许在前缀之后紧跟一个下划线，例如 0b_1010。连续两个下划线不合法。 整数 010 也使用八进制，和 0o10 都等于十进制 8。以单个 0 开头的多位八进制写法不能包含 8 或 9，例如 08 会编译失败。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(0x10, 0b10, 0o10)\n",
+    "after": "\tfmt.Println(0x11, 0b10, 0o10)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "17 2 8\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "0b100 的十进制值是什么？",
+    "correct": 0,
+    "options": [
+      "4",
+      "100"
+    ],
+    "explanation": "前缀 0x、0b 和 0o 分别表示十六、二和八进制。下划线可分隔连续数字，也可紧跟进制前缀；连续两个下划线不合法。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

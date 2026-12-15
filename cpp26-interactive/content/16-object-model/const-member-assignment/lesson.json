@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "const-member-assignment",
+  "title": "const 成员：能拷贝构造，为何不能赋值？",
+  "intro": "同一个类型可以创建副本，却不能把副本赋给旧对象。用 const int 成员区分“初始化新值”和“修改已有值”，再让编译器验证。",
+  "steps": [
+    {
+      "title": "复制构造为新成员提供初值",
+      "body": "first.serial 初始化为 7。Stamp second = first 创建新的 Stamp，其 const 成员从 first.serial 初始化为 7；const 不禁止初始化。",
+      "focus": [
+        "Stamp second = first;"
+      ]
+    },
+    {
+      "title": "默认赋值需要修改已有成员",
+      "body": "second = first 是另一个动作。它需要对已经存在的 second.serial 赋值，const int 不支持这种修改，所以 Stamp 的默认复制赋值被定义为删除。",
+      "focus": [
+        "const int serial;"
+      ]
+    },
+    {
+      "title": "分别查询操作，再尝试实际调用",
+      "body": "两个 trait 分别检查复制构造和复制赋值，输出 true false。增加实际赋值语句时，编译器会指出赋值函数已被删除。",
+      "focus": [
+        "std::is_copy_constructible<Stamp>",
+        "std::is_copy_assignable<Stamp>"
+      ]
+    }
+  ],
+  "trap": "例如 int& count 与 const int id 没有各自的默认成员初值时，要在构造函数的成员初始化列表里绑定 count 并初始化 id。进入函数体后，给 count 赋值会修改它已经绑定的对象，不能让它重绑。默认复制赋值遇到引用成员也会被删除。",
+  "experiment": "在 second 定义后增加 second = first;，检查已删除赋值函数的诊断。还原后，只去掉 serial 前的 const，原例 trait 输出变成 true true；这时再增加同样赋值可以编译。",
+  "quiz": {
+    "question": "Stamp second = first; 为什么不触发已删除的赋值？",
+    "options": [
+      "这条定义调用复制构造，为新成员初始化",
+      "const 会被复制自动移除",
+      "只有运行到输出时才检查赋值"
+    ],
+    "correct": 0,
+    "explanation": "新对象初始化与已有对象赋值是不同操作，必须分别判断可用性。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/class.copy.assign"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "model-05"
+  ]
+}

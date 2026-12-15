@@ -1,0 +1,90 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch07-06",
+  "title": "运算符重载：保留操作原有含义",
+  "intro": "两个 Distance 怎样用 + 产生新距离，而不修改原值？同时输出两个操作数和结果，先验证这次加法是否保留原对象。",
+  "steps": [
+    {
+      "focus": [
+        "struct Distance"
+      ],
+      "title": "用类型表达单位",
+      "body": "Distance 用 metres 保存整数米数。在这个例子里，调用方用 Distance{2} 这样带有类型的值表示距离。"
+    },
+    {
+      "focus": [
+        "operator+"
+      ],
+      "title": "为相加定义合理行为",
+      "body": "函数接收两个 Distance 值，返回包含米数之和的新值。它不修改输入对象。"
+    },
+    {
+      "focus": [
+        "first + second"
+      ],
+      "title": "语法映射到自定义函数",
+      "body": "这条表达式调用 operator+，得到 5 米。运算符不会改变优先级，也不能发明新的符号。\n\n类对象写 proxy->field 时，先调用 proxy.operator->()。若结果还是提供 operator-> 的类对象，会继续应用箭头，直到得到原生指针。显式写 proxy.operator->().field 则只调用一次，接着按返回对象的类型查找 field。代理只转发访问时，返回的地址仍须指向有效对象。\n\nBase::used 是非静态成员时，用 &Derived::used 找到的仍是所属类 Base 的成员指针 int Base::*。对象若公开且无歧义派生自 Base，则可通过 derived.*member 使用。泛型函数可为对象类型和成员所属类用两个模板参数分别推导，避免同时把同一个参数推成 Derived 和 Base。\n\n类可重载一元 operator&，因此某个已存在对象的 &item 可能产生自定义地址甚至 nullptr。需要取对象本身的地址时，用 <memory> 的 std::addressof(item)，它忽略重载地址运算符。\n\n例如 Export 公开且非虚地从 Base 派生，static_cast<int Base::*>(&Export::pages) 可把派生成员指针转换成基类形式，仍指向 Export::pages。通过 Base& 应用这个成员指针时，实际最派生对象必须包含 pages。引用指向 Export 的基类子对象时可读；引用指向独立 Base 时行为未定义，不能执行这个变体。\n\n重载普通运算符时，至少有一个操作数是类或枚举类型。不能为两个 int 重新定义加法。[]、->、一元 * 和二元 * 都能按各自的声明规则重载。条件运算符 ?:、成员访问 .、成员指针访问 .* 和作用域限定 :: 不可重载。"
+    }
+  ],
+  "trap": "重载运算符不能改变参数个数、优先级或结合性。应让读者能预测行为。",
+  "experiment": "只把 Distance total = first + second; 改成 Distance total = first + second + Distance{4};。输出从 2 3 5 变为 2 3 9，原操作数仍不变。",
+  "quiz": {
+    "question": "重载 + 能改变它的运算优先级吗？",
+    "options": [
+      "能",
+      "不能"
+    ],
+    "correct": 1,
+    "explanation": "优先级由语言语法固定。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 运算符重载：保留操作原有含义",
+      "url": "https://en.cppreference.com/w/cpp/language/operators.html"
+    },
+    {
+      "label": "C++ 工作草案 [over.ref]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.ref"
+    },
+    {
+      "label": "C++ 工作草案 [expr.unary.op]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.unary.op"
+    },
+    {
+      "label": "C++ 工作草案 [expr.mptr.oper]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.mptr.oper"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.type]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.type"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.oper]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.oper"
+    },
+    {
+      "label": "C++ 工作草案 [specialized.addressof]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/specialized.addressof"
+    },
+    {
+      "label": "C++ 工作草案 [expr.static.cast]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.static.cast"
+    },
+    {
+      "label": "C++ 工作草案 [over.oper.general]",
+      "url": "https://eel.is/c++draft/over.oper.general"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "ch07-01",
+    "ch04-02"
+  ],
+  "followup": {
+    "question": "重载 + 能让它比乘法有更高优先级吗？",
+    "answer": "不能。重载决定相关类型的操作行为，不改变语言定义的符号优先级、结合性或操作数数量。"
+  }
+}

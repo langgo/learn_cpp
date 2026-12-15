@@ -1,0 +1,77 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "utility-04",
+  "title": "日历：构造了二月三十日，为什么还要检查 ok？",
+  "intro": "时间点与时长已有明确类型，但日历字段组合也可能无效。并列构造 2024 年二月三十日和二十九日，先看 ok()；只有有效日期才转为按天的时间点并加一天。",
+  "steps": [
+    {
+      "title": "先比较能构造与日期有效的区别",
+      "body": "year、month、day 组合出一个日期对象，但二月三十日不是有效日期。ok() 同时检查字段范围和该年月的天数；对象构造成功不能作为有效输入已经经过检查的证据。",
+      "focus": [
+        "invalid{year{2024}"
+      ]
+    },
+    {
+      "title": "闰年规则由日历类型处理",
+      "body": "二零二四年的二月二十九日有效，判断不需要手写闰年算法。本例使用明确字段构造，避免本地显示格式的歧义；解析文本日期时还须验证解析结果和完整消费。\n\nC++26 起，std::chrono::year_month_day 可以作为 std::unordered_set 的键。以同一日期对象查找刚插入的记录，即使该日期的 ok() 为 false，也能找到。例如 2023-02-29 可以被存入并查到。业务索引若只接受有效日历日期，应在插入前调用 ok()。两条路径已用 GCC 16.2 的 C++26 模式实跑。",
+      "focus": [
+        "leap.ok()"
+      ]
+    },
+    {
+      "title": "有效日期转日计数再做天算术",
+      "body": "把有效日期转换成 sys_days，加一天后转回日历字段，得到三月一日。这是日精度日期运算，不包含某个地区的时区规则，也不等于处理夏令时下的本地一天时长。",
+      "focus": [
+        "sys_days{leap} + days{1}"
+      ]
+    }
+  ],
+  "trap": "无效日期不应直接作为有效业务日期使用。月份算术可能产生不存在的日期，须再次检查 ok()；时区是另一层语义。",
+  "experiment": "只把 leap 构造中的 year{2024} 改为 year{2023}，invalid 那行不动。输出变为 false false，后面的日期行消失；检查失败后没有进入日期转换。",
+  "quiz": {
+    "question": "year_month_day 构造成功后能否直接认定日期有效？",
+    "options": [
+      "不能，应检查 ok()",
+      "能，所有无效字段都会抛异常",
+      "只有闰年不需要检查"
+    ],
+    "correct": 0,
+    "explanation": "日历字段是表示；ok() 才检查它们组合后是否构成有效日期。输入校验应发生在后续转换和运算之前。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/chrono/year_month_day.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/chrono/year_month_day/ok.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/chrono/time_point.html"
+    },
+    {
+      "label": "C++ 工作草案 [time.hash]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/time.hash"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "构造日期后跳过有效性检查直接转换",
+      "reason": "字段组合可以表示无效日期，构造并不提供业务不变量。",
+      "prevention": "解析与 ok() 都成功后再转换；月年算术后重新检查结果。"
+    }
+  ],
+  "followup": {
+    "question": "给 1 月 31 日加一个月能否直接得到有效日期？",
+    "answer": "按月改变字段可能得到不存在的二月三十一日。应检查结果并按业务规则选择报错、月末或其他调整，不能假定日历构造会自动采用期望策略。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "utility-03"
+  ]
+}

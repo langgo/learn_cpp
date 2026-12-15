@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-value-auto",
+  "title": "auto 值参数：同时拿到实参的值和类型",
+  "intro": "3 和 3u 看起来数值相同，传给同一个值模板会保留两种类型吗？让 C++17 的 auto 值形参分别接收 3、3u 和 true，再由重载打印它们的类型标签。",
+  "steps": [
+    {
+      "title": "把固定的形参类型换成 auto",
+      "body": "template <auto Value> 从模板实参推导 Value 的类型。第一次用整数字面量 3，所以 Value 是 int 类型的 3。",
+      "focus": [
+        "template <auto Value>",
+        "inspect<3>();"
+      ]
+    },
+    {
+      "title": "用重载观察类型变化",
+      "body": "3u 的后缀指定 unsigned int，因此调用 print(unsigned)。true 的类型是 bool，选择 print(bool)。std::boolalpha 让布尔值显示为 true 或 false。\n\n对于 auto 值形参，整数模板实参的类型和值共同决定特化。1 和 1+0 都是 int 的常量 1，对应同一个特化，1u 则是 unsigned 的另一特化。若业务只要同一个无符号版本号，可将主模板写为 template<unsigned Version>，可表示的常量实参先转为指定类型。\n\n常量模板参数也可以声明为左值引用。对已有全局变量 int quota = 4，template<int& Limit> struct Policy { static int read() { return Limit; } }; 中的 Policy<quota> 选择的是 quota 这个对象。把 quota 改成 7，继续调用同一个 Policy<quota>::read() 得到 7，不产生新的模板特化。",
+      "focus": [
+        "inspect<3u>();",
+        "inspect<true>();",
+        "print(Value);"
+      ]
+    },
+    {
+      "title": "看值在哪里传入",
+      "body": "inspect() 没有普通函数形参。要检查的值来自尖括号，哪一个 print 重载被选择由它推导出的类型决定。",
+      "focus": [
+        "void inspect()",
+        "void print(unsigned value)"
+      ]
+    }
+  ],
+  "trap": "auto 值形参从 C++17 开始可用。实参仍须满足该标准允许的常量模板实参规则。",
+  "experiment": "只把 inspect<3u>(); 改为 inspect<3>();。第二行从 unsigned 3 变为 int 3，第一行和第三行保持原样。",
+  "quiz": {
+    "question": "哪一处变化会从 unsigned 转为 int？",
+    "options": [
+      "在 inspect<3u>() 中去掉 u",
+      "把 3u 改成 4u",
+      "改写 boolalpha"
+    ],
+    "correct": 0,
+    "explanation": "去掉 u 后该字面量的类型是 int。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 模板形参",
+      "url": "https://eel.is/c++draft/temp.param"
+    },
+    {
+      "label": "C++ 工作草案 · 常量模板实参",
+      "url": "https://eel.is/c++draft/temp.arg.nontype"
+    },
+    {
+      "label": "C++ 工作草案 [temp.type]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.type"
+    },
+    {
+      "label": "C++ 工作草案 [temp.param]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.param"
+    },
+    {
+      "label": "C++ 工作草案 [temp.arg.nontype]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.arg.nontype"
+    }
+  ],
+  "standard": 17,
+  "level": "advanced",
+  "prerequisites": [
+    "template-value-fixed",
+    "ch10-04"
+  ]
+}

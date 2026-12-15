@@ -1,0 +1,68 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "release-acquire-fences",
+  "title": "发布与获取栅栏：隔着 relaxed 读写怎样同步？",
+  "intro": "普通数据写入后通过原子状态发布。本节让状态的读写保持 relaxed，用两个栅栏建立必要顺序。",
+  "steps": [
+    {
+      "title": "先写普通数据，再设置发布栅栏",
+      "body": "生产者给 summary 赋值 19，再执行 release 栅栏。在该栅栏之后，用 relaxed 写 ready。这个原子值提供消费者可观察的发布标记。",
+      "focus": [
+        "summary = 19;",
+        "std::atomic_thread_fence(std::memory_order_release)"
+      ]
+    },
+    {
+      "title": "从实际发布读取 ready",
+      "body": "消费者循环读同一个原子，直到读到唯一发布的 1。读取本身选择 relaxed。随后才执行 acquire 栅栏。\n\natomic_signal_fence 只在同一线程与运行在该线程上的信号处理器之间建立排序约束，不能替代跨线程的发布。若工作线程先写计数、再以 release 设置 ready，读取到这次 ready 写入的 acquire 才建立跨线程同步；已经同步的计数读取可使用 relaxed。",
+      "focus": [
+        "ready.load(std::memory_order_relaxed)",
+        "std::atomic_thread_fence(std::memory_order_acquire)"
+      ]
+    },
+    {
+      "title": "完成同步后读取普通数据",
+      "body": "发布栅栏排在写前，获取栅栏排在读到这次写的读之后。两栅栏通过该原子读写同步，普通 summary 写入先发生于随后读取。把获取栅栏移到读之前会破坏这条同步路径，该变体只作规则分析。\n\n也可以只保留一侧栅栏。发布侧执行 release 栅栏再 relaxed 写入，接收侧用 acquire 读取这次写入，发布栅栏与该读取同步。另一种写法是直接 release 写入，接收侧用 relaxed 读到这次写入后再执行 acquire 栅栏，原子写入与该栅栏同步。这里三种写法都需要一个原子标记传递读写关系。把标记换成普通共享变量并加栅栏，不能建立这里所需的同步。",
+      "focus": [
+        "std::cout << summary"
+      ]
+    }
+  ],
+  "trap": "危险的错序只按规则推导。随后调用 join 不能为此前已执行的普通读取补上同步。",
+  "experiment": "只把写入发布数据的 19 改成 23，保持内存顺序，再运行。",
+  "experimentGuide": {
+    "focus": "summary = 19;",
+    "prediction": "成功读到发布标记后读取什么数据？",
+    "observation": "输出 23。"
+  },
+  "quiz": {
+    "question": "若把获取栅栏移到读取 ready 之前，该栅栏还能依赖这次读取进行同步吗？",
+    "options": [
+      "不能，读必须先于获取栅栏",
+      "能，只要两个栅栏都存在"
+    ],
+    "correct": 0,
+    "explanation": "栅栏的同步依赖正确顺序且确实读到发布写。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [atomics.fences]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.fences"
+    },
+    {
+      "label": "C++ 工作草案 [intro.races]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intro.races"
+    },
+    {
+      "label": "C++ 工作草案 [atomics.order]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.order"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "memory-04"
+  ],
+  "outputNote": "最低标准 C++11 和默认网页模式均验证这条合法发布路径。",
+  "flags": "-pthread"
+}

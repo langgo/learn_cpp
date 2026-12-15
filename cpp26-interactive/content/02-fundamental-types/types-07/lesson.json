@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "types-07",
+  "title": "sizeof、CHAR_BIT 与 numeric_limits 各回答什么",
+  "intro": "sizeof(int) 给出的 4，与 int 的 31 个数值位是同一件事吗？先分别查询字节数、每字节位数和数值位，不用猜测固定的机器布局。",
+  "steps": [
+    {
+      "title": "先观察语言的大小查询",
+      "body": "sizeof 是语言运算符，结果以 C++ 字节计数。char 按定义占一个字节，int 的对象大小由实现决定；当前网页的两项分别为 1 和 4，不代表 int 在所有实现中都为四字节。 sizeof 的结果类型是 std::size_t，这是一种用于表示对象大小的标准无符号整数类型；需要在代码里使用这个标准名称时包含 <cstddef>。它不是固定的 int 类型，具体字节数和结果类型要分别判断。",
+      "focus": [
+        "sizeof(char)"
+      ]
+    },
+    {
+      "title": "再查每字节有多少位",
+      "body": "CHAR_BIT 来自标准库头 <climits>，给出一个 C++ 字节包含的位数。当前输出 8，标准只保证至少八位；sizeof(int) 乘它才得到对象占用的总位数。 CHAR_BIT 是头文件提供的整型常量表达式，在这里直接读取其位数，不调用函数。",
+      "focus": [
+        "CHAR_BIT"
+      ]
+    },
+    {
+      "title": "区分存储位和数值位",
+      "body": "numeric_limits 来自 <limits>，尖括号选择要查询的 int，digits 取出数值位数。当前输出 31，不包括符号位和可能的填充位；它不是另一次 sizeof 查询。 digits 是库预先提供的只读整数常量，接口声明为 static constexpr int；本节只读取它，无需创建 numeric_limits 对象。填充位（padding bits）是对象表示中不参与数值或符号编码的位，因此对象总位数不一定等于数值位数再加一个符号位。",
+      "focus": [
+        "std::numeric_limits<int>::digits"
+      ]
+    }
+  ],
+  "trap": "sizeof 的单位不是固定八位的网络字节；协议长度还需要明确编码和序列化。",
+  "experiment": "只在程序末尾加 std::cout << sizeof(short) << \"\\n\";，当前网页应多输出一行 2。前四行保持原样，说明一次新查询没有改写其他类型。",
+  "quiz": {
+    "question": "想判断 int 能否保存 1000，最直接查询哪一项？",
+    "options": [
+      "sizeof(int) 是否为 4",
+      "numeric_limits<int>::max()",
+      "sizeof 指针"
+    ],
+    "correct": 1,
+    "explanation": "范围查询直接回答能否表示。若任务改成固定长度的二进制文件布局，还必须额外规定字节宽度、填充和字节序，max() 不能独立解决布局问题。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/sizeof.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/types/climits.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/types/numeric_limits.html"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "第一项由标准确定。8、4、31 是当前网页 GCC16.1 x86/Linux 的字节位数、int 字节数和数值位数，其他实现可不同。",
+  "pitfalls": [
+    {
+      "mistake": "把 sizeof(T) * 8 当作通用数值位数",
+      "reason": "CHAR_BIT 不一定为八，存储位还可能包含填充位。",
+      "prevention": "用 CHAR_BIT 计算存储位，用 numeric_limits<T>::digits 查询数值位。"
+    }
+  ],
+  "followup": {
+    "question": "sizeof(expr) 是否通常会执行 expr？",
+    "answer": "一般不会求值，只查询表达式的类型大小。例如 sizeof(++count) 不会递增 count；不过仍要求相关表达式在语法和类型上有效。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "types-01"
+  ]
+}

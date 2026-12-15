@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "constexpr-virtual-base",
+  "title": "C++26 常量求值：能构造带虚基类的对象吗？",
+  "intro": "读取端和写入端共用额度。用同一个构造函数在编译期创建这种对象，并读取两条继承路径中的值。",
+  "steps": [
+    {
+      "title": "由最派生构造函数初始化共同基类",
+      "body": "Reader 和 Writer 都将 Quota 声明为虚基类。完整 Session 里这两条路径共用一个 Quota。最派生构造函数负责把额度传给 Quota。",
+      "focus": [
+        "constexpr explicit Session(int limit)"
+      ]
+    },
+    {
+      "title": "通过两个基类视角读取额度",
+      "body": "path_total 构造 Session，再从 Reader 和 Writer 视角各读取一次额度。两次读取都来自共享的 Quota。请求额度为 7，和为 14。",
+      "focus": [
+        "return read_side.limit + write_side.limit;"
+      ]
+    },
+    {
+      "title": "用静态断言验证常量求值",
+      "body": "C++23 禁止带虚基类的构造函数声明 constexpr。C++26 去掉这项限制，在其他操作也满足常量表达式规则时，构造与访问都可在常量求值中发生。static_assert 要求在编译期得到结果。",
+      "focus": [
+        "static_assert(path_total(requested_quota) == 2 * requested_quota);"
+      ]
+    }
+  ],
+  "trap": "constexpr 允许在符合条件时进行常量求值。非 constexpr 实参仍可在运行时调用这个函数。",
+  "experiment": "只把 requested_quota 从 7 改成 8，再运行。静态断言使用同一次额度设置。",
+  "experimentGuide": {
+    "focus": "constexpr int requested_quota = 7;",
+    "prediction": "共享的额度变成 8 后，两次读取的和是多少？",
+    "observation": "静态断言仍通过，输出 16。"
+  },
+  "quiz": {
+    "question": "把原例切到 GCC 的 C++23 模式，编译器先报告哪项问题？",
+    "options": [
+      "带虚基类的构造函数不能声明 constexpr",
+      "两条继承路径变成分别持有 Quota"
+    ],
+    "correct": 0,
+    "explanation": "C++26 才允许这里的 constexpr 构造，虚基类仍由最派生类型初始化。"
+  },
+  "refs": [
+    {
+      "label": "P3533R2 · constexpr virtual inheritance",
+      "url": "https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2025/p3533r2.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.const"
+    },
+    {
+      "label": "C++ 工作草案 [class.base.init]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.base.init"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "model-04",
+    "ch19-01"
+  ],
+  "outputNote": "GCC 16.2 在 C++26 模式执行并输出 14，同一编译器的 C++23 模式在 constexpr 构造处拒绝。"
+}

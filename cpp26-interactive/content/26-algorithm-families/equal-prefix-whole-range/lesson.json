@@ -1,0 +1,62 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "equal-prefix-whole-range",
+  "title": "equal：只比前缀，还是比较两份完整清单？",
+  "intro": "旧清单多一条末尾记录，两个相同的开头能否证明两份清单相等？用两次比较核对各自看到了哪些元素。",
+  "steps": [
+    {
+      "title": "先数两份清单有多少项",
+      "body": "incoming 有两项，saved 有三项。前两项位置和值相同，但 saved 还有 21。是否检查这项取决于算法收到的范围边界。",
+      "focus": [
+        "std::array saved",
+        "std::array incoming"
+      ]
+    },
+    {
+      "title": "只传第二段的起点",
+      "body": "三迭代器 std::equal 用第一个区间的长度决定要比较的元素数。这里只比较两对元素，所以 prefix 为 true。调用者须保证第二段起点之后至少有同样多的可读元素；该重载无法单凭起点检查边界。",
+      "focus": [
+        "bool prefix = std::equal"
+      ]
+    },
+    {
+      "title": "交给算法两段完整范围",
+      "body": "C++20 ranges::equal 比较完整范围。长度不同即为 false；长度相同还要检查各对应项。C++14 的四迭代器 std::equal 也可分别接收两段的起点和终点。\n\n两个 ranges::equal 输入都满足 sized_range 且长度不等时，返回 false，并且不调用比较谓词和投影。如果需要用回调统计共同前缀，不能依赖此接口会访问任意一对元素。",
+      "focus": [
+        "bool whole = std::ranges::equal",
+        "std::cout << std::boolalpha"
+      ]
+    }
+  ],
+  "trap": "三迭代器返回 true 只证明这一段匹配。第二个范围太短不满足调用条件，不能交换原例两个范围再运行来试探。",
+  "experiment": "只删掉 saved 初值末尾的 21，保留其他操作。预测两项并运行，得到 true true。两段长度此时也相同。",
+  "experimentGuide": {
+    "focus": "std::array saved{12, 18, 21};",
+    "prediction": "只缩短到与 incoming 等长，哪一个布尔结果会变？",
+    "observation": "true true。前缀仍相同，完整范围现在也相同。"
+  },
+  "quiz": {
+    "question": "第一个区间有三项，但从第二个起点只能读取两项。需要判断是否整体相等，应采用哪种调用？",
+    "options": [
+      "三迭代器 equal 会安全返回 false",
+      "提供两段边界，用 ranges::equal 判断"
+    ],
+    "correct": 1,
+    "explanation": "三迭代器调用要求第二段足够长。两段完整范围可以安全按长度和内容比较。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · equal 的各个重载",
+      "url": "https://eel.is/c++draft/alg.equal"
+    },
+    {
+      "label": "C++ 工作草案 [alg.equal]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.equal"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "algorithm-subrange"
+  ]
+}

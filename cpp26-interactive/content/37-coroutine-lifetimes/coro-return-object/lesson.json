@@ -1,0 +1,96 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "coro-return-object",
+  "title": "调用者收到的对象从哪里来？",
+  "intro": "上一节看到 get_return_object() 在 body 之前被调用。假如要给调用者一个带值的任务对象，应该在哪个方法里给它填值？给同一个 ImmediateTask 加一个 int 字段来观察。",
+  "steps": [
+    {
+      "focus": [
+        "int number;",
+        "ImmediateTask get_return_object()",
+        "return {7};"
+      ],
+      "title": "在准备返回对象时填入 7",
+      "body": "ImmediateTask 新增一个 int 字段 number。get_return_object() 用 return {7} 初始化 ImmediateTask，这个 7 进入 number。上一节的日志仍在，因此能看到这个方法在 initial_suspend 和 body 之前执行。\n\n协程不能用需要从函数体推导的 auto 返回类型。auto read() { co_return 7; } 会编译失败。可写 auto read() -> Task { co_return 7; }，实际返回类型由尾置的 Task 明确给出。数值 7 依旧交给 promise.return_value。\n\n构造函数不能是协程。把 co_await 移到独立的 Task 工厂后，可以先同步构造对象，再在任务中等待和修改已构造对象。全局 main 也不能是协程。普通 main 可以调用 Task 函数，并用该任务接口提供的同步入口取得完成结果或退出码。"
+    },
+    {
+      "focus": [
+        "co_return;",
+        "std::cout << \"return_void"
+      ],
+      "title": "沿用原来的无值完成路径",
+      "body": "run() 仍然使用无值的 co_return;。运行到这里，return_void() 打印自己的名字，只处理协程的完成事件。返回对象在更早的时候就准备好了。\n\n默认实参不能包含 co_await。需要 recover() 等待默认配额、recover(0) 明确保留零时，可把形参设为 optional<int>，默认 nullopt。先在协程体内判断 optional，只有无值分支才执行 co_await。整数 0 仍属于有值状态。\n\n普通非模板协程不能声明 constexpr。可把与暂停无关的计算写进普通 constexpr 辅助函数，再由协程体调用。即使初始和最终等待都不挂起，使用 co_return 的入口仍是协程。\n\n协程声明不能使用 C 风格可变实参的尾随省略号，如 Task log(int tag, ...)。模板参数包可以形成合法的多个具名函数形参。需要兼容原有 C 风格入口时，让普通函数解析实参，再将得到的具体值传给协程。\n\n外层 Task 协程里的 lambda 有自己的函数体。把 co_await 写到 lambda 体内会让 lambda 的调用运算符成为另一协程，必须按自己的返回和参数类型找 promise，不能用外层 Task 的 promise。若只需用 lambda 计算，可在外层先 co_await，再把得到的值传给普通 lambda。\n\nC++26 弃用非空形参列表与 C 风格变参之间省略逗号的旧写法。例如 int(int...) 改成 int(int, ...)，函数类型相同。独立的 (...) 和函数模板形参包 Args... args 不属于这项弃用。对于普通 C 风格接口，Clang 20 严格的弃用诊断可拒绝旧写法。\n\n协程中可用 int port = co_await query 初始化自动变量。若等待挂起，恢复后用 await_resume 的结果完成初始化。块作用域内具有静态或线程存储期的变量，其初始化器不得包含 co_await，即使等待器始终就绪。用测试的 Clang 20.1.8 和 GCC 16.2 编译时，两者接受了禁止变体。它只做编译对照，不据此当作合法用法。"
+    },
+    {
+      "focus": [
+        "ImmediateTask task = run();",
+        "std::cout << \"task.number"
+      ],
+      "title": "等当前调用返回后再读字段",
+      "body": "本例的起点和结束都没有暂停。虽然对象准备得早，main 仍要等 run() 完成才向下执行。最后一行读 task.number，得到刚才在 get_return_object() 里写入的 7。"
+    }
+  ],
+  "trap": "get_return_object() 的 return {7} 给调用者准备对象。run() 里的 co_return; 负责结束用户函数体，走 return_void()。",
+  "experiment": "只把 return {7}; 改为 return {9};，再运行。四个协议方法和 body 的输出顺序保持不变，最后一行变为 task.number: 9。",
+  "quiz": {
+    "question": "在这个立即执行的例子中，哪个顺序成立？",
+    "options": [
+      "get_return_object() → 用户函数体 → return_void()",
+      "用户函数体 → return_void() → get_return_object()",
+      "return_void() → get_return_object() → 用户函数体"
+    ],
+    "correct": 0,
+    "explanation": "协程先准备调用表达式的返回对象，再根据 initial_suspend 的策略进入函数体。co_return; 在函数体正常结束时调用 return_void()。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 协程函数",
+      "url": "https://eel.is/c++draft/dcl.fct.def.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 · co_return",
+      "url": "https://eel.is/c++draft/stmt.return.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.spec.auto]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.spec.auto"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.fct.def.coroutine]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.def.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 [expr.await]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.await"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.constexpr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.constexpr"
+    },
+    {
+      "label": "C++ 工作草案 [expr.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.call"
+    },
+    {
+      "label": "C++ 工作草案 [depr.ellipsis.comma]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/depr.ellipsis.comma"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.fct]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct"
+    },
+    {
+      "label": "C++ 工作草案 [basic.stc.auto]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.stc.auto"
+    },
+    {
+      "label": "C++ 工作草案 [basic.stc.static]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.stc.static"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "coro-promise"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "原子读改写",
+  "intro": "atomic.Int64.Add 对整数执行不可分割的读改写。",
+  "prerequisites": [
+    "channels",
+    "channel-close"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t\tgroup.Go(func() { n.Add(1) })",
+      "text": "并发增加不会把同一次读到的旧值覆盖掉。"
+    }
+  ],
+  "experiment": {
+    "before": "\t\tgroup.Go(func() { n.Add(1) })\n",
+    "after": "\t\tgroup.Go(func() { n.Add(2) })\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "4\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "Add(1) 与先 Load 再 Store(v+1) 的效果可以在并发时不同吗？",
+    "correct": 1,
+    "options": [
+      "不可能",
+      "可以"
+    ],
+    "explanation": "atomic.Int64.Add 对整数执行不可分割的读改写。并发增加不会把同一次读到的旧值覆盖掉。"
+  },
+  "reference": "https://go.dev/ref/spec#Select_statements"
+}

@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "map-node-key-collision",
+  "title": "节点句柄改键：重新插入失败后，节点归谁？",
+  "intro": "map 里的键不能直接改，提取节点后可以改吗？把键 1 改成已存在的 2，检查插入失败返回的节点，再改成空闲键重试。",
+  "steps": [
+    {
+      "title": "先从容器中提取节点，再改键",
+      "body": "C++17 的 extract(1) 取出原节点，由 node 句柄持有。节点暂时不在 map 中，才可通过 node.key() 改键，不会直接破坏容器的排序结构。\n\n提取前取得的元素指针和引用仍有效，但节点由句柄持有期间不能经它们访问元素。这段时间使用句柄的 key、mapped 或 value 接口。节点成功插入后，提取前的借用可以再次访问；在节点由句柄持有期间从这些接口取得的元素指针或引用会失效。",
+      "focus": [
+        "auto node = values.extract(1);",
+        "node.key() = 2;"
+      ]
+    },
+    {
+      "title": "重插入要检查冲突及所有权返回",
+      "body": "map 已有键 2，insert 返回 inserted=false。这个重载把未插入的节点放在 result.node 中，原值 one 没有覆盖已有的 two，也不能假定原 node 仍持有它。",
+      "focus": [
+        "auto result = values.insert(std::move(node));",
+        "result.node.mapped()"
+      ]
+    },
+    {
+      "title": "在返回的节点上修正并重试",
+      "body": "把 result.node 的键改为尚不存在的 3，重插入成功。最后只有 2:two 和 3:one；若放弃重试，非空节点句柄析构时会清理所持节点。",
+      "focus": [
+        "result.node.key() = 3;",
+        "values.insert(std::move(result.node))"
+      ]
+    }
+  ],
+  "trap": "extract 没找到键时返回空句柄，不能访问其 key 或 mapped。本例键 1 已知存在，跨不同容器转移还要满足对应的类型和分配器前提。",
+  "experiment": "只把第一次 node.key() = 2 改成 node.key() = 3。首次插入就成功，只有 inserted true 和最终 keys 两行；失败处理分支不会访问空的结果节点。",
+  "quiz": {
+    "question": "原例第一次插入冲突后，未插入的节点在哪里？",
+    "options": [
+      "values 中的键 2 已被覆盖",
+      "由 result.node 持有",
+      "被自动丢弃且无法恢复"
+    ],
+    "correct": 1,
+    "explanation": "插入节点句柄的这个重载用返回结果携带未插入节点，调用方可以修改后重试或让它正常清理。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/map/insert.html"
+    },
+    {
+      "label": "C++ 工作草案 [associative.reqmts.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/associative.reqmts.general"
+    }
+  ],
+  "standard": 17,
+  "level": "reference",
+  "prerequisites": [
+    "container-06",
+    "ch08-03"
+  ]
+}

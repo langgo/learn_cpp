@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch02-04",
+  "title": "const 与 constexpr：不可改与可常量求值",
+  "intro": "运行时读到的数能初始化 const，却不能直接初始化 constexpr，差别在哪里？先输入 6，分开观察运行期初值与编译期检查。",
+  "steps": [
+    {
+      "title": "先取得运行时数据",
+      "body": "默认标准输入为六，cin 的整数提取把它存入 input。const int runtime_value = input 可以使用这个运行时初值；本例仅观察合法整数，读取失败的判断在分支章练习。",
+      "focus": [
+        "std::cin >> input"
+      ]
+    },
+    {
+      "title": "再定义编译期可用的初值",
+      "body": "fixed_value 必须由常量表达式初始化，所以这里使用七。constexpr 同时使这个对象只读；const 也只读，但 const 声明本身并不要求初值在编译期可知。\n\n在同一翻译单元内，已见到初始化声明的非 volatile const 整数或枚举，满足常量初始化时可用于常量表达式。例如 const int count = 4 可用于 static_assert(count > 0)。仅写 const double ratio = 0.5 不具有这项资格，若需要编译期读它，声明 constexpr double。",
+      "focus": [
+        "constexpr int fixed_value"
+      ]
+    },
+    {
+      "title": "分清两种核验时机",
+      "body": "static_assert 是语言的编译期断言，条件为真才允许生成程序。运行后的 6 7 分别显示两份数据；输入改成九只影响第一项，不能改变已经通过的编译期检查。",
+      "focus": [
+        "static_assert"
+      ]
+    }
+  ],
+  "trap": "运行时读到的值可以初始化 const 变量。把同一条声明改成 constexpr 时，初值必须能在编译期求出。",
+  "experiment": "只把标准输入改成 9，输出应从 6 7 变为 9 7。还原输入后，单独把 fixed_value 的初值 7 改成 input，观察无法常量初始化的编译错误，再还原。",
+  "quiz": {
+    "question": "constexpr 对象初始化有什么额外要求？",
+    "options": [
+      "必须满足常量表达式要求",
+      "必须来自用户输入"
+    ],
+    "correct": 0,
+    "explanation": "constexpr 对象需要常量表达式初始化。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · const 与 constexpr：不可改与可常量求值",
+      "url": "https://en.cppreference.com/w/cpp/language/constexpr.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.const"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.constexpr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.constexpr"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "把 std::cin >> input; 换成 input = 6;，const 与 constexpr 的要求会变吗？",
+    "answer": "这次仍输出 6 7。input 仍是普通 int 变量，const int runtime_value = input 可以读取它的值。只把这条声明的 const 改成 constexpr，仍会编译失败：读取普通可变变量 input 不满足常量表达式要求。把六写在源码中，不会改变 input 的类型或常量表达式资格。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "ch02-02"
+  ]
+}

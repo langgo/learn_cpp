@@ -1,0 +1,32 @@
+{
+  "title": "用 Mutex 保护共享更新",
+  "intro": "每次更新都在同一个互斥锁保护下执行。",
+  "prerequisites": [
+    "channels",
+    "channel-close"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfor range 3 {",
+      "text": "等待任务结束后可以读取稳定总数。 锁占用时，另一次 Lock 会等待 Unlock。sync.Mutex 不绑定特定 goroutine，已加锁的 Mutex 也可由其他 goroutine 解锁。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfor range 3 {\n",
+    "after": "\tfor range 4 {\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "4\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "只有写方加锁，读方并发读取仍可能产生数据竞争吗？",
+    "correct": 1,
+    "options": [
+      "不可能",
+      "可能"
+    ],
+    "explanation": "每次更新都在同一个互斥锁保护下执行。等待任务结束后可以读取稳定总数。"
+  },
+  "reference": "https://pkg.go.dev/sync#Mutex.Unlock"
+}

@@ -1,0 +1,80 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "memory-06",
+  "title": "compare_exchange：失败更新 expected 与循环",
+  "intro": "比较失败时，为什么 expected 自己从 7 变成 10？",
+  "steps": [
+    {
+      "title": "从一次比较失败读出实际值",
+      "body": "第一次 strong 用 7 比较原子值 10，结果是 false 10 10。中间的 10 是写回 expected 的实际值。随后 weak 循环从这个值重新计算，最终得到 11。",
+      "focus": [
+        "value.compare_exchange_strong"
+      ]
+    },
+    {
+      "title": "失败返回真实观察值",
+      "body": "expected 为 7，与原子值 10 不匹配，strong 返回 false，value 仍为 10，expected 被写回 10。不能把 expected 当固定常量；失败后须由最新观察值计算下一次 desired。\n\nCAS 即比较并交换（compare-and-exchange）。expected 是可被失败结果改写的普通变量，不是固定常量。\n\nC++20 起 compare_exchange 比较值表示。支持 IEC 60559 的浮点实现中，-0.0f 与 +0.0f 用 == 比较为真，但它们的值表示不同。原子值为 -0.0f 且 expected 为 +0.0f 时，强比较交换失败并把 -0.0f 写回 expected。要识别正负零可用 std::signbit。",
+      "focus": [
+        "value.compare_exchange_strong"
+      ]
+    },
+    {
+      "title": "weak 允许伪失败",
+      "body": "直接复用第一次失败写回的 expected。weak 即使在值匹配且没有其他写者时也允许伪失败。失败会写回观察值，循环中据此重算 desired。只尝试一次且需要区分是否匹配时，通常用 strong。这里只核对最终值 11。",
+      "focus": [
+        "compare_exchange_weak(expected, expected + 1"
+      ]
+    },
+    {
+      "title": "成功与失败序分开选择",
+      "body": "示例只更新独立整数，成功和失败都选合法的 relaxed。失败分支是读取，不能选择 release 或 acq_rel；不要把 C++17 前关于失败序强弱的旧限制当成当前所有规则。发布复杂状态时需按实际数据协议选择两条路径的序。\n\n只传一种内存序时，成功使用该值。失败是读取：传 acq_rel 时失败用 acquire，传 release 时失败用 relaxed，其他合法值沿用。若要靠失败路径观察对端发布的普通数据，失败读取须具备相应 acquire 语义，并读到相应 release 写入或其释放序列。",
+      "focus": [
+        "std::memory_order_relaxed, std::memory_order_relaxed"
+      ]
+    }
+  ],
+  "trap": "限制计数不得超过 limit 时，先 load 判断再 fetch_add 可能让两个线程同时通过判断。CAS 循环可在 expected < limit 时尝试写入 expected + 1。失败会更新 expected，必须据此重新判断上限；也可以用同一把锁保护检查和更新。",
+  "experiment": "只把 int expected = 7 改为 int expected = 10，预测第一行 true 10 9，最后一行 10。首次 strong 成功后 expected 仍是 10；后续 weak 比较失败写回 9，再重算并递增到 10。",
+  "quiz": {
+    "question": "weak CAS 返回 false 后重试增量，应该怎样准备下一次期望与新值？",
+    "options": [
+      "使用失败写回的 expected 重新计算 desired",
+      "忽略写回，每次都用最早旧值",
+      "把失败序设为 release 修复伪失败"
+    ],
+    "correct": 0,
+    "explanation": "失败更新 expected，weak 可伪失败，正确循环基于最新观察值重算。失败序不能 release/acq_rel；本例两条路径 relaxed 合法且无需发布其他数据。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/atomic/atomic/compare_exchange.html"
+    },
+    {
+      "label": "C++ 标准草案 [atomics.types.operations]",
+      "url": "https://eel.is/c++draft/atomics.types.operations"
+    },
+    {
+      "label": "C++ 工作草案 [atomics.types.operations]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.types.operations"
+    }
+  ],
+  "standard": 11,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "CAS 失败后忽略 expected 已变化，或用 release/acq_rel 作为失败内存序。",
+      "reason": "失败更新 expected，weak 可伪失败，正确循环基于最新观察值重算。失败序不能 release/acq_rel；本例两条路径 relaxed 合法且无需发布其他数据。",
+      "prevention": "将 desired 由每次最新 expected 计算；回路不依赖失败次数副作用，分别按协议选成功/失败序并排除非法失败序。"
+    }
+  ],
+  "followup": {
+    "question": "CAS 是否自动解决 ABA？",
+    "answer": "不自动解决。值从 A 变成 B 再回 A 后比较仍可匹配，若业务需要区分这段历史，需版本等额外协议；指针 CAS 也不管理对象回收寿命。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "memory-09"
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "single-pass-input",
+  "title": "单遍输入：复制流迭代器等于复制输入吗？",
+  "intro": "istream_iterator 可以复制成两个对象，是否就能把同一输入独立遍历两次？先消费一次流，再把值存入支持多遍的 vector。",
+  "steps": [
+    {
+      "title": "输入迭代器连接同一个流",
+      "body": "两个 istream_iterator 对象都围绕 input 的读取状态工作。copy 一次读取 1、2、3，并用 back_inserter 创建 vector 元素；复制迭代器对象不复制底层字符来源。\n\n用流构造 istream_iterator<int> 时，构造函数立即尝试提取第一项并存在迭代器内部。解引用仅访问保存的项。若输入是 12 17 23，用同一流分别构造 first 和 second 会各读一次，之后 *first 仍为 12，而 *second 为 17。再用流的 >> 会取到 23。递增迭代器才会从流中尝试读取下一项。",
+      "focus": [
+        "std::istream_iterator<int>{input}",
+        "std::back_inserter(values)"
+      ]
+    },
+    {
+      "title": "一次遍历消费输入",
+      "body": "复制结束后 vector 有三项，读取在寻找下一整数时遇到末尾，所以 eof 为 true。不能拿先前复制的流位置当成独立快照重新读取。",
+      "focus": [
+        "values.size()",
+        "input.eof()"
+      ]
+    },
+    {
+      "title": "需要多遍时先物化为拥有型范围",
+      "body": "vector 的迭代器提供多遍保证，两次 count_if 都得到 2。物化会占用存储，但把一次性输入转换成了可重复处理的值序列。",
+      "focus": [
+        "std::count_if(values.begin(), values.end(), above_one)"
+      ]
+    }
+  ],
+  "trap": "输入迭代器不保证多遍语义。复制迭代器并不复制文件、网络或流状态；算法消费后不能依赖旧副本继续读取。",
+  "experiment": "只把输入改成 \"1 2 3 4\"。第一行变为 4 true，第二行变为 3 3；重复的是已保存的 vector，不是原始流。",
+  "quiz": {
+    "question": "为什么两次 count_if 都可靠，而不能直接假定流迭代器可重走？",
+    "options": [
+      "vector 提供多遍范围，流输入是单遍来源",
+      "count_if 会自动恢复流",
+      "istream_iterator 会缓存整个文件"
+    ],
+    "correct": 0,
+    "explanation": "先把输入值保存进拥有型容器，再在容器范围上重复算法。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · istream_iterator",
+      "url": "https://en.cppreference.com/w/cpp/iterator/istream_iterator.html"
+    },
+    {
+      "label": "C++ 工作草案 [istream.iterator.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/istream.iterator.cons"
+    },
+    {
+      "label": "C++ 工作草案 [istream.iterator.ops]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/istream.iterator.ops"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "algorithm-01",
+    "ch12-03"
+  ]
+}

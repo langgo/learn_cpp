@@ -1,0 +1,80 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch19-06",
+  "title": "未初始化读取：区分错误行为与未定义行为",
+  "intro": "未初始化整数的分类变了，就可以读取它了吗？",
+  "steps": [
+    {
+      "title": "先验证有效原例，再观察边界",
+      "body": "先运行只会得到 0，因为 safe 明确初始化。下面两段代码是注释，没有分配动态整数，也没有读取任何未初始化值。先验证推荐的初始化路径，再按字节来源比较两种危险读取的规则；运行输出不能证明危险行为合法。",
+      "focus": [
+        "int safe{}"
+      ]
+    },
+    {
+      "title": "给整数提供明确初值",
+      "body": "int safe{} 执行列表初始化，对于本例的 int 得到 0。程序读取这个有效值。",
+      "focus": [
+        "int safe{}",
+        "std::cout << safe"
+      ]
+    },
+    {
+      "title": "查看普通自动存储期的未初始化读取",
+      "body": "函数块内的 int missing; 没有初始化，也没有 [[indeterminate]]。在 C++26，读取这种 int 得到错误值并产生错误行为。编译器可以诊断，也可以在随后终止执行。\n\nC++26 要求实现独立于程序状态决定这些初始错误字节的值。标准不指定填充值，也不要求生成显式的填充指令。若通过左值到右值转换读取错误值，而位模式对该类型无效，例如某个 bool 的位模式没有表示 true 或 false，行为是未定义的。",
+      "focus": [
+        "int missing;"
+      ],
+      "focusInComments": true
+    },
+    {
+      "title": "对照动态存储期",
+      "body": "new int 分配动态存储，未给其中的 int 提供初值。这样的字节是 indeterminate。像片段这样读取 int 值会产生未定义行为。",
+      "focus": [
+        "new int",
+        "std::cout << *dynamic_value"
+      ],
+      "focusInComments": true
+    }
+  ],
+  "trap": "使用前初始化对象。动态存储和标注 [[indeterminate]] 的变量仍适用 indeterminate 值的规则。本例只讨论 int 的读取。",
+  "experiment": "只把 int safe{} 改为 int safe{7}，预测输出从 0 变为 7。两段危险片段保持注释，分别按自动和动态存储期推导读取规则，不运行它们来证明分类。",
+  "quiz": {
+    "question": "C++26 的变化是否允许正常使用未初始化 int？",
+    "options": [
+      "允许",
+      "不允许"
+    ],
+    "correct": 1,
+    "explanation": "规则分类改变不等于数据有效，仍应正确初始化。"
+  },
+  "refs": [
+    {
+      "label": "WG21 · P2795R5 未初始化读取",
+      "url": "https://wg21.link/P2795R5"
+    },
+    {
+      "label": "cppreference · 默认初始化",
+      "url": "https://en.cppreference.com/w/cpp/language/default_initialization.html"
+    },
+    {
+      "label": "C++ 工作草案 · 未初始化值",
+      "url": "https://eel.is/c++draft/basic.indet"
+    },
+    {
+      "label": "C++ 工作草案 [basic.indet]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.indet"
+    },
+    {
+      "label": "C++ 工作草案 [conv.lval]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.lval"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "有效示例最低需要 C++11，参考输出只验证明确初始化的 int。C++26 的变化体现在两段注释所说明的规则，危险读取均未执行。",
+  "level": "frontier",
+  "prerequisites": [
+    "ch02-02"
+  ]
+}

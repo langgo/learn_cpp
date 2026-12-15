@@ -1,0 +1,32 @@
+{
+  "title": "用 make 指定长度与容量",
+  "intro": "make 的第二个参数是长度，第三个参数是容量。",
+  "prerequisites": [
+    "arrays",
+    "loops"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ts := make([]int, 2, 4)",
+      "text": "容量不能小于长度；make([]T, 3, 2) 会在编译期因长度和容量颠倒而失败。可按下标访问索引小于长度的元素，这些元素先取零值。 索引等于或超过 len 时会 panic，即使它仍小于 cap。先重切片增加长度，才能访问仍在容量界限内的元素。"
+    }
+  ],
+  "experiment": {
+    "before": "\ts := make([]int, 2, 4)\n",
+    "after": "\ts := make([]int, 3, 4)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "3 4 [0 0 0]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "make([]int, 0, 5) 能直接写 s[0] 吗？",
+    "correct": 1,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "make 的第二个参数是长度，第三个参数是容量。可按下标访问索引小于长度的元素。"
+  },
+  "reference": "https://go.dev/ref/spec#Slice_types"
+}

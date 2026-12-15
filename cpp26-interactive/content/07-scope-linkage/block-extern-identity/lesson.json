@@ -1,0 +1,62 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "block-extern-identity",
+  "title": "局部 static 和块内 extern：作用域、存储期、链接怎样区分？",
+  "intro": "一个名字只写在函数块里，它所指的对象能否跨调用保留，或由块外的定义提供？同时观察块内 static 和 extern，随后试着在块外直接使用它们的名字。",
+  "steps": [
+    {
+      "title": "看局部 static 跨调用保留的数据",
+      "body": "visits 的名字在 report 的块内可见，名字无链接。它的对象有静态存储期，省略初始化器也从零开始。两次调用依次把它加到 1 和 2。",
+      "focus": [
+        "static int visits;",
+        "++visits;"
+      ]
+    },
+    {
+      "title": "找到块内 extern 对应的定义",
+      "body": "extern int shared; 在这个块中声明一个具有外部链接的名字，让报告函数能使用末尾定义的同一个对象。两次读取都是 7。",
+      "focus": [
+        "extern int shared;",
+        "int shared = 7;"
+      ]
+    },
+    {
+      "title": "分开检查可见性与链接",
+      "body": "main 的定义出现在全局 shared 的定义之前，也不处于 report 的块内。此处直接输出 shared 会因查找不到声明而编译失败。调用 report 能完成读取。",
+      "focus": [
+        "int main()",
+        "report();",
+        "int shared = 7;"
+      ]
+    }
+  ],
+  "trap": "静态存储期表明对象可跨调用保留。内部链接、外部链接和无链接讨论不同声明之间的关系。还要单独检查当前位置能否查找到该名字。",
+  "experiment": "只在 main 的第一行添加 std::cout << shared << '\\n';。观察编译器指出此处没有找到 shared 的声明。还原后两次报告仍读到 7。",
+  "quiz": {
+    "question": "visits 在整个程序运行期间保留。它的名字有什么链接？",
+    "options": [
+      "无链接",
+      "内部链接",
+      "外部链接"
+    ],
+    "correct": 0,
+    "explanation": "块内静态变量的对象具有静态存储期。它这里的名字局限在块作用域且无链接。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 名字链接",
+      "url": "https://eel.is/c++draft/basic.link"
+    },
+    {
+      "label": "C++ 工作草案 · 静态存储期",
+      "url": "https://eel.is/c++draft/basic.stc.static"
+    }
+  ],
+  "standard": 98,
+  "level": "core",
+  "prerequisites": [
+    "scope-03",
+    "scope-04",
+    "scope-05"
+  ]
+}

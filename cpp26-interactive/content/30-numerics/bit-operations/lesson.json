@@ -1,0 +1,81 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "bit-operations",
+  "title": "位工具：70 附近的二次幂、循环移位与字节交换",
+  "intro": "bit_floor、bit_ceil、bit_width 回答不同问题；rotl 循环移位不会丢掉最高位；byteswap 只交换字节次序。",
+  "steps": [
+    {
+      "title": "向下、向上二次幂和所需位数",
+      "body": "70 的 bit_floor 为 64，bit_ceil 为 128，bit_width 为 7。bit_ceil 结果必须能由类型表示。\n\nbit_ceil 的返回类型与输入无符号类型相同。对值 129 的 uint8_t，数学结果 256 超出该类型的范围，违反前置条件。这种调用也不能是核心常量表达式，constexpr 初始化会被拒绝。应先把输入转为能保存结果的 unsigned，再调用 bit_ceil；事后加宽返回值来不及。",
+      "focus": [
+        "std::bit_floor(value)",
+        "std::bit_ceil(value)",
+        "std::bit_width(value)"
+      ]
+    },
+    {
+      "title": "单置位与循环移位使用无符号类型",
+      "body": "64 只有一位置位；8 位模式 10000001 左旋一位得到 00000011，移出的最高位回到最低位。\n\nrotl 用实参类型的值位数决定循环宽度，步数按这个宽度取余，负值表示反向旋转。先把 uint8_t 的 0x81 转为更宽的 unsigned 再左旋一位，高位不会在八位边界处回卷，缩回八位得到 0x02。保持 uint8_t 类型左旋得到 0x03，再用同一接口传 -1 恢复 0x81。\n\nstd::countr_zero 从最低有效位数连续的零。0b1000u 的结果为 3，整个值为零时返回 std::numeric_limits<unsigned int>::digits。本机位宽为 32 时，结果 32 表示没有找到置位，不能用作 32 项数组的下标。",
+      "focus": [
+        "std::has_single_bit(64u)",
+        "std::rotl(std::uint8_t"
+      ]
+    },
+    {
+      "title": "byteswap 与 endian 解决不同问题",
+      "body": "0x11223344 字节交换为 0x44332211。endian 查询本机字节序，本例只检查常见纯大端或纯小端，不固定具体平台。\n\nmemcpy 将整数对象表示逐字节复制，直接复制的次序随本机。八位字节平台上的 uint32_t 0x12345678，要写成大端协议 12 34 56 78 时，先用 endian 判断。小端先 byteswap 再复制，大端直接复制。这里的移植断言只允许纯大端或纯小端。",
+      "focus": [
+        "std::byteswap(bytes)",
+        "std::endian::native"
+      ]
+    }
+  ],
+  "trap": "位工具主要约束无符号整数。位移量和 bit_ceil 可表示性仍有前置条件；字节序也不等于完整序列化格式。",
+  "experiment": "只把 value 改成 64。首行变为 64 64 7；其他行不变。",
+  "quiz": {
+    "question": "bit_width(70) 为何是 7？",
+    "options": [
+      "二进制表示 70 需要七位",
+      "70 有七个置位",
+      "unsigned 总是七位"
+    ],
+    "correct": 0,
+    "explanation": "bit_width 计算表示数值所需位数，不是 popcount。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · bit operations",
+      "url": "https://en.cppreference.com/w/cpp/numeric.html#Bit_manipulation"
+    },
+    {
+      "label": "C++ 工作草案 [bit.pow.two]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/bit.pow.two"
+    },
+    {
+      "label": "C++ 工作草案 [bit.rotate]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/bit.rotate"
+    },
+    {
+      "label": "C++ 工作草案 [bit.endian]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/bit.endian"
+    },
+    {
+      "label": "C++ 工作草案 [bit.byteswap]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/bit.byteswap"
+    },
+    {
+      "label": "C++ 工作草案 [basic.types.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.types.general"
+    },
+    {
+      "label": "C++ 工作草案 [bit.count]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/bit.count"
+    }
+  ],
+  "standard": 23,
+  "level": "reference",
+  "prerequisites": [
+    "ch16-05",
+    "numeric-07"
+  ]
+}

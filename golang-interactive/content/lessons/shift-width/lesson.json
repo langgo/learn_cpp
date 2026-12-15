@@ -1,0 +1,31 @@
+{
+  "title": "移位结果的类型",
+  "intro": "有类型整数移位后仍保留左操作数类型。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvar n uint8 = 1",
+      "text": "左移可能使一部分位超出该类型宽度。右操作数须为整数类型，或为可由 uint 表示的无类型常量，并且移位次数不能为负。常量负数在编译时被拒绝；整数变量运行时为负则会 panic。const steps = 2.0 时 steps 的值可作移位计数；steps := 2.0 则得到 float64 变量，不能直接写在移位右侧。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvar n uint8 = 1\n",
+    "after": "\tvar n uint8 = 2\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "uint8 0\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "uint16 变量左移后，结果变成 uint 吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "有类型整数移位后仍保留左操作数类型。左移可能使一部分位超出该类型宽度。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

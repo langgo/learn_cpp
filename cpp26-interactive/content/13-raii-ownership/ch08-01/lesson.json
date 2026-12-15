@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch08-01",
+  "title": "RAII：用对象生命周期管理资源",
+  "intro": "函数提前 return 时，谁把占用标记恢复成原值？先让作用域守卫设置标记，再用返回后的输出验证析构确实执行。",
+  "steps": [
+    {
+      "title": "进入时保存并修改标记",
+      "body": "ScopedUse 引用调用方的 in_use，先保存旧值 false，再写入 true。守卫不复制整个业务状态，只记录本次临时占用需要恢复的值。",
+      "focus": [
+        "explicit ScopedUse(bool &in_use)",
+        "in_use_ = true"
+      ]
+    },
+    {
+      "title": "在占用状态下提前返回",
+      "body": "inside: true 说明守卫存活时标记已设置。use_slot 的 true 实参选择提前 return，所以 finished 不出现；提前返回仍会清理已完成构造的局部 guard。",
+      "focus": [
+        "ScopedUse guard{in_use}",
+        "if (stop_early)"
+      ]
+    },
+    {
+      "title": "在调用方观察恢复结果",
+      "body": "guard 析构把旧值写回，main 因而输出 after: false。构造、使用与清理绑定在对象寿命中；删除复制能力是为了避免两份守卫各自恢复同一状态。 按值返回 int 时，返回结果的初始化先于该函数自动局部对象的销毁。例如 return report.value; 先保存成员的 6，再执行局部 report 的析构；析构把成员清零不会把调用方已经保存的整数也改成 0。返回局部对象的引用则仍需检查目标寿命，不能照搬这个值结果。",
+      "focus": [
+        "~ScopedUse()",
+        "in_use_ = previous_"
+      ]
+    }
+  ],
+  "trap": "守卫借用的变量必须覆盖整个守卫的使用期间。在本例中，变量在 main 内，而守卫随 use_slot 返回而销毁。",
+  "experiment": "只把 use_slot(in_use, true) 的第二个实参改为 false。会多出 finished，最后仍是 after: false；对照正常退出与提前返回的共同清理结果。",
+  "quiz": {
+    "question": "原例从 use_slot 提前返回后，main 看到的 in_use 是什么？",
+    "options": [
+      "false，守卫析构时恢复了旧值",
+      "true，提前返回跳过了析构",
+      "无法判断，要等到进程结束"
+    ],
+    "correct": 0,
+    "explanation": "提前返回也会销毁已经构造的自动局部对象。守卫析构时写回构造前保存的值。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · RAII：用对象生命周期管理资源",
+      "url": "https://en.cppreference.com/w/cpp/language/raii.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch05-04",
+    "ch05-01"
+  ],
+  "quizRevision": 2,
+  "followup": {
+    "question": "若进入 use_slot 前 in_use 已是 true，返回后会怎样？",
+    "answer": "守卫保存进入前的 true，析构时恢复 true。它恢复原状态，不是一律写 false。"
+  }
+}

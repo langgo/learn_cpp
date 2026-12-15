@@ -1,0 +1,126 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "tool-03",
+  "title": "assert、输入校验与检测工具各有职责",
+  "intro": "输入不合法时，即使关闭 assert，程序还能拒绝它吗？",
+  "steps": [
+    {
+      "title": "先验证输入，再建立数据",
+      "body": "默认输入 3 通过检查，程序创建三个元素并把首项设为 7，输出 3 7。读入检查处理用户输入，后面的断言检查程序已经写入的首项。",
+      "focus": [
+        "std::cin >> count"
+      ]
+    },
+    {
+      "title": "先核对数量和值域",
+      "body": "解析成功并且数量在 1 到 100 才能继续。数量后只接受空白，像 3x 或 3 4 都会被拒绝。\n\nClang 的 -Werror 把已经报告的警告升为错误。用 -I 加入普通头搜索目录时，本例第三方头未用参数会导致编译失败。把这处搜索改成 -isystem 后，该头被作为系统头处理，这类诊断默认抑制，程序可完成编译和链接。配套例保留同一头文件和编译选项，只替换搜索参数。\n\n为 Clang 构建启用 -Wswitch-enum 可在已有 default 时仍诊断漏处理的具名枚举值。-Werror=switch-enum 将这一类诊断升级为错误。补上遗漏的 case，保留 default 处理协议传来的未具名固定底层值。配套工程核对漏项诊断及两种运行输出。\n\n普通局部原生数组的界限需要编译期常量表达式。Clang 可将运行期长度数组作为扩展接受，但会发出诊断。本机 Homebrew Clang 20.1.8 在测试的 -std=c++23 -Wall -Wextra -pedantic-errors 组合下仍只警告。另加 -Werror=vla 才让该诊断成为错误。需要运行期长度时用 vector，再单独检查零长路径。\n\nClang 的 #pragma pack(push, 1) 保存旧设置，并限制后续结构成员的对齐。头文件末尾缺少配对的 #pragma pack(pop) 时，调用方在 include 之后定义的类型也可能采用打包布局。用 -Werror=pragma-pack 可在编译阶段发现状态泄漏。成对保存和恢复，并用 alignof 检查实际类型。该指令及具体布局由工具链规定。",
+      "focus": [
+        "count < 1",
+        "std::cin >> std::ws"
+      ]
+    },
+    {
+      "title": "在正常流程中完成修改",
+      "body": "通过输入校验才分配容器。元素写入始终执行，assert 只读取结果来检查内部状态。\n\nClang 的 -Werror 把所有已启用警告提升为错误。追加 -Wno-error=deprecated-declarations 可让这个组仍报告警告并继续编译，其他组保持为错误。若改用 -Wno-deprecated-declarations 则这条警告不再报告，效果不同。实际核对弃用例的成功运行及另一类未使用变量的失败。",
+      "focus": [
+        "values[0] = 7",
+        "assert(values[0]"
+      ]
+    },
+    {
+      "title": "区分输入验证与运行检测",
+      "body": "业务输入规则由程序主动检查。ASan、UBSan 和 TSan 分别检测部分实际执行中的问题，覆盖范围取决于工具和测试路径。\n\nClang 的 UBSan 普通报告模式会向目标文件插入对 __ubsan_handle_* 的调用。分两条命令构建时，编译用 -fsanitize=undefined -c，最终链接也传 -fsanitize=undefined，由 clang++ 驱动加入报告运行库。只在编译时指定，会出现目标文件已生成但报告符号无法解析的链接错误。\n\n跨文件的 printf 包装器可在公共声明加 [[gnu::format(printf, 1, 2)]]。Clang 按 printf 格式检查第 1 个实参，并从第 2 个实参校验对应的参数类型。调用方看见这个声明后，-Werror=format 能在编译时拒绝用 %d 输出 size_t 的调用。size_t 应使用 %zu。配套工程分开编译实现和调用，避免运行类型失配的变体。",
+      "focus": [
+        "std::cout << values.size()"
+      ]
+    },
+    {
+      "title": "从泄漏报告追到所有权丢失处",
+      "body": "用支持 LeakSanitizer 的 Clang 运行这项本地对照。在互动教程目录执行 mkdir -p .agents/lesson-leak，再用 clang++ -std=c++11 -O0 -g -fsanitize=leak -DCOURSE_TRACE_LOST_OWNER content/32-engineering/tool-03/main.cpp -o .agents/lesson-leak/lost 构建。给 lost 输入 3。运行时若报告直接泄漏，沿分配栈找到 first_value_with_lost_owner 中的 new[]。Clang 静态分析在该函数的 return 处报告潜在泄漏。这个出口只把首个整数交给调用者，释放数组所需的地址已经丢失。\n\n同样构建但去掉宏开关，输入仍为 3，程序同样输出 3 7。这次由局部 vector 持有并释放存储。用调试符号把报告对回分配位置，再追踪持有者、转移和各退出路径。\n\n动态检测只观察实际执行的路径。扫描时仍可从根访问的分配可能不进入报告，例如全局 shared_ptr 仍持有的对象。只由其他已泄漏分配引用的对象可被报告为间接泄漏。分配器会复用堆内存，单看堆大小变化无法定位所有权。",
+      "focus": [
+        "int *values = new int[count]{}",
+        "return values[0]"
+      ]
+    }
+  ],
+  "trap": "NDEBUG可使assert的整个表达式不执行。检测工具覆盖不同问题，不应被称作完整生命周期或并发证明。",
+  "experiment": "只把输入 3 改成 3x，预测输出由 3 7 变为 invalid input。随后添加 -DNDEBUG，用这两组输入各运行一次，核对成功与拒绝路径都没有改变。",
+  "quiz": {
+    "question": "用 assert((values[0] = 7, values[0] == 7)); 代替原来的赋值及断言。括号里的逗号先执行赋值，再用比较结果做断言。默认输入为 3 时，定义 NDEBUG 后会输出什么？",
+    "options": [
+      "3 0，因为首项初始为 0，断言中的赋值不执行",
+      "3 7，因为关闭断言只跳过比较",
+      "编译失败，因为 assert 表达式不能带副作用"
+    ],
+    "correct": 0,
+    "explanation": "vector 的三个 int 元素最初都是 0。断言启用时，逗号表达式先把首项改成 7，再比较。定义 NDEBUG 后，整个表达式都不求值，首项留在 0。这就是把必要赋值放在断言外的原因。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/error/assert.html"
+    },
+    {
+      "label": "Clang ASan",
+      "url": "https://clang.llvm.org/docs/AddressSanitizer.html"
+    },
+    {
+      "label": "Clang UBSan",
+      "url": "https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html"
+    },
+    {
+      "label": "Clang · User’s Manual",
+      "url": "https://clang.llvm.org/docs/UsersManual.html"
+    },
+    {
+      "label": "Clang · -Wswitch-enum",
+      "url": "https://clang.llvm.org/docs/DiagnosticsReference.html#wswitch-enum"
+    },
+    {
+      "label": "Clang · 诊断参考",
+      "url": "https://clang.llvm.org/docs/DiagnosticsReference.html#wvla"
+    },
+    {
+      "label": "Clang · 控制诊断",
+      "url": "https://clang.llvm.org/docs/UsersManual.html#controlling-diagnostics-via-command-line-flags"
+    },
+    {
+      "label": "Clang LeakSanitizer",
+      "url": "https://clang.llvm.org/docs/LeakSanitizer.html"
+    },
+    {
+      "label": "Clang · 打包布局诊断",
+      "url": "https://clang.llvm.org/docs/DiagnosticsReference.html#wpragma-pack"
+    },
+    {
+      "label": "Clang · format 属性",
+      "url": "https://clang.llvm.org/docs/AttributeReference.html#format"
+    },
+    {
+      "label": "C++ 工作草案 [c.files]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/c.files"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用调试断言执行必要动作或校验外部输入",
+      "reason": "NDEBUG可使assert的整个表达式不执行。检测工具覆盖不同问题，不应被称作完整生命周期或并发证明。",
+      "prevention": "必要操作与输入拒绝写正常控制流，断言只检查已建立性质。"
+    }
+  ],
+  "followup": {
+    "question": "std::span保存长度，ASan也启用，就能保证返回局部数组的span安全了吗？",
+    "answer": "不能。类型仍是借用，底层数组结束生命后就无效；检测器能捕获部分实际访问，不是静态借用证明。应返回拥有值或借用仍存活对象。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch15-06",
+    "ch01-05",
+    "model-11"
+  ],
+  "quizRevision": 2,
+  "relatedExample": "examples/clang-diagnostics/README.md"
+}

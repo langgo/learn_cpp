@@ -1,0 +1,39 @@
+{
+  "title": "安排函数退出时的清理",
+  "intro": "defer 把函数调用延后到所在函数返回前。观察执行次序。",
+  "prerequisites": [
+    "functions",
+    "errors"
+  ],
+  "steps": [
+    {
+      "title": "注册退出前的调用",
+      "anchor": "defer fmt.Println(\"结束\")",
+      "text": "执行 defer 语句时先求出被调用的函数和实参，等所在函数退出才执行调用。多个 defer 按注册的逆序执行。 如果希望到退出时才读取变量，可使用 defer func() { fmt.Println(n) }()。这个匿名函数体中读取的是调用时可见的 n，末尾的 () 表示这段函数作为延迟调用。"
+    },
+    {
+      "title": "观察早返回路径",
+      "anchor": "if true",
+      "text": "main 提前 return 前也会执行两个已注册的 defer。defer 绑定整个函数的退出，在循环里反复注册会累积到函数结尾。通常应在成功获得资源后立即注册清理。延迟调用的返回值会被丢弃。比如 defer finish() 不会把 finish 返回的 error 传给调用者。需要处理它时，可在延迟函数体内接收并检查这个错误。"
+    }
+  ],
+  "experiment": {
+    "before": "if true",
+    "after": "if false",
+    "prompt": "让程序跳过早返回，确认哪一行新增，以及延后调用的顺序。",
+    "output": "开始\n汇总\n写入日志\n结束\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "先令 n := 1，再 defer fmt.Println(n)，然后 n = 9。退出时打印什么？",
+    "options": [
+      "1",
+      "9",
+      "按调度决定"
+    ],
+    "correct": 0,
+    "explanation": "直接传给延后调用的实参在注册时就求值。"
+  },
+  "reference": "https://go.dev/ref/spec#Defer_statements",
+  "sourceRevision": 2
+}

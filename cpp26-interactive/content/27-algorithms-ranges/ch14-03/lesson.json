@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch14-03",
+  "title": "ranges::find：没排序的范围也能查到 4 吗？",
+  "intro": "上一节排序会改变数据；如果只想查找，6、2、4 是否必须先重排？分别查 4 与 5，观察返回元素位置或 end，并在读取前区分两个结果。",
+  "steps": [
+    {
+      "title": "先在原有顺序中逐项比较",
+      "body": "输入为 6、2、4。find 从开头逐项做等值比较，最坏遍历全部，并返回第一个匹配位置。若 users 存放带 id 的 User，std::ranges::find(users, 42, &User::id) 只比较 id，结果仍指向完整的 User。\n\n若 records 的类型是 std::vector<Fred*>，std::ranges::find(records, &target) 比较地址。两个对象即使有相同 id，也只有持有 target 地址的元素匹配。按字段找时，可用 std::ranges::find_if(records, [](const Fred* p) { return p && p->id == 7; })。它先跳过空指针，随后比较 id，找到的对象可以与 target 不同。调用方仍须保证非空指针指向活着的对象，取得迭代器后也要先排除 end()。\n\n自定义记录若只提供 Record::operator==(int)，经典 std::find(first, last, 42) 可以逐项执行这个表达式。ranges::find 默认用 ranges::equal_to，要求比较类型满足更完整的相等比较约束，包括两者各自可比较以及存在合适的公共引用类型。若只想查记录的 int 字段，传 &Record::id 作投影，让整数与整数比较。需要自定义匹配逻辑时可用 ranges::find_if。",
+      "focus": [
+        "std::ranges::find(values, target)"
+      ]
+    },
+    {
+      "title": "找到时读取元素",
+      "body": "查找 4 时，结果指向第三项。排除 end() 后才打印元素。",
+      "focus": [
+        "found != values.end()",
+        "*found"
+      ]
+    },
+    {
+      "title": "处理缺失分支",
+      "body": "查找 5 时，结果等于 end()，程序输出 5 not found。空范围也走这条路径。",
+      "focus": [
+        "<< target << \" not found"
+      ]
+    }
+  ],
+  "trap": "只在结果指向有效元素且底层范围仍有效时解引用。临时范围返回值的类型将在视图所有权小节细讲。",
+  "experiment": "只把 targets 中的第一个 4 改成 6。第一行变为 6，第二行仍是 5 not found。原容器没有重新排序，find 仍从开头逐项查找。",
+  "quiz": {
+    "question": "find 没找到时可以解引用结果吗？",
+    "options": [
+      "可以",
+      "不可以"
+    ],
+    "correct": 1,
+    "explanation": "返回终点，终点不对应元素。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [alg.find]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.find"
+    },
+    {
+      "label": "C++ 工作草案 [range.cmp]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.cmp"
+    },
+    {
+      "label": "C++ 工作草案 [concepts.compare]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/concepts.compare"
+    },
+    {
+      "label": "cppreference · find 与 end：找不到也有明确结果",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/ranges/find.html"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch13-05",
+    "algorithm-07"
+  ]
+}

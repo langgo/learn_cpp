@@ -1,0 +1,131 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "coro-promise",
+  "title": "补齐 promise_type，让第一个协程跑起来",
+  "intro": "上一节只换成 co_return 就报错。补齐编译器要找的接口后，哪些方法在函数体之前调用？哪些方法在 co_return 时或之后调用？先运行，用四行方法名把它们的位置标出来。",
+  "steps": [
+    {
+      "focus": [
+        "ImmediateTask run() {",
+        "struct promise_type {"
+      ],
+      "title": "给编译器一个可查找的返回类型",
+      "body": "把 void run() 改成 ImmediateTask run()。ImmediateTask 是本例自定义的类型。对于没有参数的 run，编译器从标准库的 std::coroutine_traits<ImmediateTask>::promise_type 找到里面的 promise_type。\n\n自由协程有形参时，用 std::coroutine_traits<R, P...>::promise_type。P... 来自声明中的精确形参类型，保留引用以及引用目标的 const。因此 Task restore(const Request&) 需要匹配 coroutine_traits<Task, const Request&> 的特化，Task, Request 的特化不参与。未匹配特化时，主模板使用可用的 R::promise_type。\n\n标准 std::future<int> 没有协程所需的 promise_type，std::promise<int> 是另一套交付共享状态的接口。如果直接让协程返回 std::future<int>，标准库不提供该 coroutine_traits 特化。std::async 返回的 future 也没有默认等待协议。需要用可返回的任务类型和等待适配器，后者可以由 operator co_await 或 promise 的 await_transform 提供。用户为标准库类模板提供的特化须至少依赖一个程序定义类型，还须满足原模板要求。"
+    },
+    {
+      "focus": [
+        "std::cout << \"get_return_object",
+        "std::cout << \"initial_suspend",
+        "std::cout << \"body"
+      ],
+      "title": "看进入 body 之前打印了什么",
+      "body": "每次调用 run() 时，编译器安排创建一个 promise 对象。先打印 get_return_object，准备交给调用者的 ImmediateTask，再打印 initial_suspend。std::suspend_never 是 <coroutine> 的标准库类型，表示到这个位置继续执行，所以紧接着看到 body。"
+    },
+    {
+      "focus": [
+        "co_return;",
+        "std::cout << \"return_void",
+        "std::cout << \"final_suspend",
+        "std::cout << \"after"
+      ],
+      "title": "跟踪 co_return 后的两行",
+      "body": "无值的 co_return; 调用 promise 的 return_void()，所以先打印 return_void。随后调用 final_suspend()。它也返回 std::suspend_never，本次调用继续退出，最后 main 打印 after。\n\n函数体中即使只有 if constexpr(false) 内出现 co_return，该函数仍按协程处理。调用者收到 get_return_object() 创建的对象。若函数体自然结束并且 promise 提供 return_void，按无值 co_return 完成。协程体内的普通 return 会导致编译失败。\n\n如果写 co_return record();，而 record 返回 void，先执行 record，再调用 promise.return_void()。一旦 record 改成返回 int，同一语句就需要 return_value(int)。仍要交付无结果时，可先执行 (void)record();，再单独写 co_return;。"
+    },
+    {
+      "focus": [
+        "void unhandled_exception()",
+        "std::terminate();"
+      ],
+      "title": "认识正常路径之外的方法",
+      "body": "若用户函数体中的异常向外传播，编译器安排调用 promise 的 unhandled_exception()。本例用标准库的 std::terminate() 结束进程。正常运行时这条路径没有执行。noexcept 表示标注的方法没有向调用方传播异常的接口。"
+    }
+  ],
+  "trap": "输出中的四个名字对应本例实际执行的四个协议方法。initial_suspend 和 final_suspend 都被调用了。它们返回 suspend_never，所以这两个位置都没有暂停。",
+  "experiment": "只删除整个 return_void() 定义，保留 co_return;，检查编译器指出缺少哪个成员。再还原并运行，核对 body 后先出现 return_void，紧接着才是 final_suspend。",
+  "quiz": {
+    "question": "run() 执行 co_return; 时调用哪个成员？",
+    "options": [
+      "initial_suspend()",
+      "return_void()",
+      "get_return_object()"
+    ],
+    "correct": 1,
+    "explanation": "无结果的 co_return; 走 return_void()，然后退出协程函数体。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 协程函数",
+      "url": "https://eel.is/c++draft/dcl.fct.def.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 · co_return",
+      "url": "https://eel.is/c++draft/stmt.return.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 · suspend_always 和 suspend_never",
+      "url": "https://eel.is/c++draft/coroutine.trivial.awaitables"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.fct.def.coroutine]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.def.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.return.coroutine]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.return.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.return.coroutine]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.return.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 [coroutine.traits]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coroutine.traits"
+    },
+    {
+      "label": "C++ 工作草案 [namespace.std]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/namespace.std"
+    },
+    {
+      "label": "C++ 工作草案 [futures.unique.future]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/futures.unique.future"
+    },
+    {
+      "label": "C++ 工作草案 [expr.await]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.await"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "ch18-05"
+  ],
+  "ruleTable": {
+    "caption": "右侧代码中的五个协议方法",
+    "headers": [
+      "方法",
+      "本例的处理"
+    ],
+    "rows": [
+      [
+        "get_return_object()",
+        "构造空的 ImmediateTask，作为调用表达式的结果"
+      ],
+      [
+        "initial_suspend()",
+        "进入用户函数体前继续执行"
+      ],
+      [
+        "return_void()",
+        "处理无结果的 co_return;"
+      ],
+      [
+        "final_suspend()",
+        "函数体完成后继续退出并清理状态"
+      ],
+      [
+        "unhandled_exception()",
+        "当用户函数体的异常未被处理时调用，本例用标准库的 std::terminate() 终止进程"
+      ]
+    ]
+  }
+}

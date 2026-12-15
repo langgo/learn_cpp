@@ -18,19 +18,18 @@ ISBN：9780136816485。
 
 书第 103 页起；PDF 第 116 页起。
 
-模板支持编译期计算与类型操作。
-类型、值、模板都可以作为实参，并保留各自的信息。
-具体的类型信息为实现提供了内联和优化机会。
+模板可以在编译时使用类型和值来计算。
+实参可以是 `int` 这样的类型、`3` 这样的值，也可以是 `vector` 这样的模板。
+编译器知道具体类型后，有机会把函数内联并优化，但是否这样做由实现决定。
 
-实例化将模板定义与调用处提供的信息结合起来。
+把调用处给出的类型和值代入模板，得到对应的具体类或函数，这个过程叫实例化。
 值模板实参可参与编译期计算。
 类类型还可以同时包含数据和可调用的代码。
 
-泛型编程围绕一般算法的设计、实现与使用展开。
-算法接受满足其要求的多种类型。
-模板与概念是 C++ 支持这种编程方式的主要机制。
+同一个算法可以处理多种类型，只要这些类型提供算法需要的操作，这种写法叫泛型编程。
+模板让类型成为参数，概念说明并检查这些类型要满足什么要求。
 
-这种机制也称为编译期参数多态（parametric polymorphism）。
+代码相同，类型由编译期实参决定，这也叫编译期参数多态（parametric polymorphism）。
 效率依赖具体算法和实现，不保证自动达到最佳性能。
 下例同时传递类型、固定大小和容器模板。
 
@@ -41,8 +40,10 @@ ISBN：9780136816485。
 // 对应《A Tour of C++》第三版 §8.1，书第 103 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；主题：引言。
 #include <cassert>
+
 import std;
 
+// Container 接收 vector 这样的模板；Container<T> 必须能用 (N,value) 创建 N 个元素，然后返回这个新容器。
 template<typename T, std::size_t N, template<typename...> class Container>
 Container<T> repeat(const T& value)
 {
@@ -50,16 +51,23 @@ Container<T> repeat(const T& value)
     return Container<T>(N, value);
 }
 
+// 按 size_t 计算三角数；N+1 和中间乘积不能超出 size_t 的范围，否则会发生无符号回绕，结果不再是数学上的三角数。
 template<std::size_t N>
 constexpr std::size_t triangle() { return N * (N + 1) / 2; }
 
 int main()
 {
     constexpr auto total = triangle<4>();
+
     static_assert(total == 10);
+
+    // 数量 3 是模板实参，但 vector 的内存分配发生在这次运行期构造中。
     auto values = repeat<int, 3, std::vector>(7);
+
     assert(values.size() == 3 && values.front() == 7);
+
     std::array<int, total> fixed{};
+
     std::cout << "compile-time=" << fixed.size() << " repeated=" << values.size() << '\n';
 }
 ```
@@ -74,9 +82,9 @@ compile-time=10 repeated=3
 
 书第 104 页起；PDF 第 117 页起。
 
-概念表达模板参数需要满足的使用要求。
+概念把模板对参数类型的要求写出来，让编译器检查。
 求和函数要求序列可以遍历，累加器可以接受元素的加法。
-前者涉及数据结构，后者涉及元素与累加器之间的关系。
+序列要能逐项读取；读出的元素还要能加进累加器，不能只检查其中一边。
 
 范围 for 依赖适当的 `begin()`、`end()`。
 `vector`、`list`、`map` 都是序列，但元素类型并不相同。
@@ -84,7 +92,7 @@ compile-time=10 repeated=3
 
 整数、浮点数及适当定义的 Matrix 都可能有数值操作。
 要用于求和，实际的 `accumulator += element` 也必须成立。
-算法同时泛化了存储形式和数值表示。
+因此，同一个求和算法既可以换容器，也可以换元素和累加器的数值类型。
 
 下例先使用未约束模板，将要求写在代码旁的注释中。
 后续小节把要求变为 C++20 可以检查的概念。
@@ -96,9 +104,11 @@ compile-time=10 repeated=3
 // 对应《A Tour of C++》第三版 §8.2，书第 104 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；主题：概念。
 #include <cassert>
+
 import std;
 
-// 要求：const Sequence 可范围遍历；Value 可用元素执行 +=，并支持返回构造。
+// const 序列必须能遍历，result += 元素必须能编译，最后也必须能创建 Value 返回结果。
+// 没有把这些要求写成概念；传入的类型做不到时，会在生成这个类型的具体函数时编译失败。
 template<typename Sequence, typename Value>
 Value sum(const Sequence& sequence, Value result)
 {
@@ -111,8 +121,12 @@ int main()
     std::vector<int> vector{1, 2, 3};
     std::list<int> list{4, 5};
     const int first = sum(vector, 0);
+
+    // 起点是已算出的 6，而非固定从零开始，所以第二次结果包含两段序列的总和。
     const int second = sum(list, first);
+
     assert(first == 6 && second == 15);
+
     std::cout << "vector=" << first << " list with initial=" << second << '\n';
 }
 ```
@@ -145,8 +159,8 @@ Num sum_abbreviated(const Seq& s, Num n);
 
 
 `typename` 只要求实参是类型。
-概念进一步说明它应具有的操作和领域含义。
-接口约束让不合适的调用在候选筛选阶段被拒绝。
+概念再检查类型要提供哪些操作，例如能否遍历、能否复制。
+编译器选择函数候选时就会排除不满足约束的调用，而不是先进入函数体再试。
 
 分别用 Sequence 和 Number 约束两种类型还不够。
 还需说明序列元素与累加器能够共同进行数值运算。
@@ -154,31 +168,31 @@ Num sum_abbreviated(const Seq& s, Num n);
 
 本例的 Number 检查算术、复合赋值、复制赋值和零值。
 Arithmetic 要求两个方向都符合这些操作。
-这组领域约束允许把 `+=` 改写为 `+` 与赋值的组合。
+这些要求不只检查 `+=`，还检查 `+` 和赋值，因此以后把累加改成先相加再赋值时，仍有相应检查。
 
 实际求和还检查 const 范围及解引用表达式上的 `+=`。
-程序使用 ranges 的 `begin`、`end` 定制点对象（CPO）。
-约束与函数体使用同一套遍历接口。
+程序统一调用 `std::ranges::begin/end`，它们能按规则找到适合范围的遍历接口，这些对象叫定制点对象（CPO）。
+约束检查和真正执行时都用它们，避免检查通过的接口与执行的接口不一致。
 
-可移动累加器保证函数的返回构造有效。
+累加器能移动，因此 `return result` 可以创建返回结果对象。
 
-仅检查值类型不能涵盖代理引用等实际解引用结果。
-具名参数在表达式中是左值，不能替代可能产生临时值的解引用结果。
-因此，要直接检查迭代器解引用表达式 `result += *position`。
+迭代器的值类型不一定就是 `*position` 的结果类型；解引用也可能返回代理对象。
+如果先给代理临时值取名字，再用这个名字检查，表达式会变成左值，可能选中另一组重载。
+所以直接检查算法实际使用的 `result += *position`，不能拿另一个表达式代替。
 
 | 约束记法 | 含义 |
 |---|---|
 | `template<Sequence Seq>` | 约束参数 `Seq` |
 | `template<typename Seq> requires Sequence<Seq>` | 上一写法的显式形式 |
-| `requires Arithmetic<Num, Element>` | 说明两个类型的关系 |
+| `requires Arithmetic<Num, Element>` | 检查 Num 与 Element 能否一起计算 |
 | `template<Arithmetic<Element> Num>` | 展开为 `Arithmetic<Num, Element>` |
 
-简写把被约束参数插入概念实参列表的第一位。
+简写中的被约束类型会成为概念的第一个实参，例如 `Arithmetic<Element> Num` 检查 `Arithmetic<Num,Element>`。
 使用不对称概念时，必须核对参数方向，不能随意交换参数。
 C++20 前可用名称、注释表达意图，但不会检查概念。
 
 部分约束有助于逐步设计，未覆盖的操作仍在实例化时检查。
-成熟接口应明确所有实际要求，并优先使用有语义的概念。
+对外提供的接口要说明实际使用的全部操作；优先使用含义清楚、已有规则的概念。
 本例拒绝字符串、指针数值，并接受适当的复数累加。
 
 完整补充示例：[源文件](../examples/08_concepts_and_generic_programming/08_02_01_related_numeric_ranges_and_accumulators_cpp20.cpp)。
@@ -188,13 +202,17 @@ C++20 前可用名称、注释表达意图，但不会检查概念。
 // 对应《A Tour of C++》第三版 §8.2.1，书第 104 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：使用概念。
 #include <cassert>
+
 import std;
 
+// 检查能否移动、计算和转换类型；不检查实际数值是否溢出，也不保证转换后精度不变。
 template<typename T, typename U = T>
 concept Number = std::movable<T> && requires(T& value, const T& copy, const U& other) {
     { value + other } -> std::convertible_to<T>;
     { value - other } -> std::convertible_to<T>;
     { value * other } -> std::convertible_to<T>;
+
+    // requires 中的除法不求值，不会真的除以某个数；结果可转换也不意味着转换没有信息损失。
     { value / other } -> std::convertible_to<T>;
     { value += other } -> std::same_as<T&>;
     { value -= other } -> std::same_as<T&>;
@@ -207,6 +225,8 @@ concept Number = std::movable<T> && requires(T& value, const T& copy, const U& o
 template<typename T, typename U = T>
 concept Arithmetic = Number<T, U> && Number<U, T>;
 
+// const 序列必须能遍历；Num 要能与元素类型一起计算，而且 result += *position 必须有效。
+// *position 可能返回代理对象，而不是元素引用；只检查 range_value_t 不足以证明这条累加语句能用。
 template<typename Seq, typename Num>
 concept Summable = std::ranges::input_range<const Seq> && std::movable<Num>
     && Arithmetic<Num, std::ranges::range_value_t<const Seq>>
@@ -214,12 +234,15 @@ concept Summable = std::ranges::input_range<const Seq> && std::movable<Num>
         { result += *position } -> std::same_as<Num&>;
     };
 
+// 从传入的 result 开始累加，返回 Num 结果；序列必须能安全遍历到终点，累加时还要避免所用数值类型不允许的溢出等情况。
 template<typename Seq, typename Num> requires Summable<Seq, Num>
 Num sum(const Seq& sequence, Num result)
 {
-    // CPO 与约束一致；保留解引用结果的实际值类别，不假设其一定是 value_type&。
+    // 检查和执行都使用 ranges::begin/end；直接使用 *iterator 的结果，不假定它一定返回普通元素引用。
     auto iterator = std::ranges::begin(sequence);
     const auto sentinel = std::ranges::end(sequence);
+
+    // 迭代器与哨兵只需可比较，终点类型不必与迭代器相同；不会解引用终点。
     for (; iterator != sentinel; ++iterator) result += *iterator;
     return result;
 }
@@ -230,11 +253,14 @@ int main()
     static_assert(!Summable<std::vector<std::string>, double>);
     static_assert(!Summable<std::vector<int*>, int>);
     static_assert(Summable<std::vector<std::complex<double>>, std::complex<double>>);
+
     std::vector<int> values{1, 2, 3};
     std::vector<std::complex<double>> complex_values{{1, 2}, {3, 4}};
     const auto integer_result = sum(values, 0);
     const auto complex_result = sum(complex_values, std::complex<double>{});
+
     assert(integer_result == 6);
+
     std::cout << "integer=" << integer_result << " complex=" << complex_result << '\n';
 }
 ```
@@ -264,9 +290,9 @@ advance(lsp,10);
 原书两个重载都按值接收 p，调用者迭代器不变；n=10 必须在有效范围内。forward 版本的 n 应非负；负数会走向无效访问和溢出。完整程序使用引用让位置变化可观察，并拒绝负距离，属于接口补充。list 实际提供双向迭代器，也满足前向要求。
 
 
-同名模板可以按约束重载。
+同名模板可以写不同约束，让编译器选择适合参数类型的版本。
 前向迭代器通过多次 `++` 前进；随机访问迭代器可用 `+=`。
-标准概念的包含关系让随机访问版本成为更具体的候选。
+随机访问概念已经包含前向概念的要求，因此两者都满足时，随机访问版本更具体。
 
 | 单参数候选情况 | 选择结果 |
 |---|---|
@@ -275,12 +301,12 @@ advance(lsp,10);
 | 同时满足且一个约束包含另一个 | 选择更受约束的候选 |
 | 同时满足但无法确定优先关系 | 可能产生歧义 |
 
-约束包含依据规范化后的原子约束关系判断。
-编译器不会证明任意布尔表达式的数学蕴含关系。
-复用同一个具名概念，可保留原子约束的身份，便于比较约束的包含关系。
+编译器会把约束按规则拆成基本检查项，称为原子约束，再判断一组检查是否包含另一组，这叫约束包含。
+它不会替任意布尔表达式证明数学上的蕴含关系。
+重复使用同一个具名概念，能保留这些检查项的身份，方便编译器识别包含关系。
 
 多个参数还要结合普通重载规则判断。
-候选应对所有参数有效，比较时还需在至少一项上更优。
+先比较所有参数的转换是否更合适。转换不分高下时，还可能按模板和约束规则选择，不能只看某一个参数。
 不能只凭某一个参数的约束更强就断言最终选择。
 
 本例对 vector 选择随机访问路径，对 list 选择前向路径。
@@ -289,7 +315,7 @@ advance(lsp,10);
 
 前向路径拒绝负距离；范围内有效前进仍由调用者保证。
 随机访问路径允许负距离，也不能越过有效范围。
-选择候选发生在编译期，不依赖运行期类型分派。
+编译时就选好对应版本，运行时不用再判断迭代器属于哪种类型。
 
 完整补充示例：[源文件](../examples/08_concepts_and_generic_programming/08_02_02_iterator_category_overload_selection_cpp20.cpp)。
 完整模块补充：C++23；不含模块导入时的最低标准为 C++20。
@@ -298,21 +324,28 @@ advance(lsp,10);
 // 对应《A Tour of C++》第三版 §8.2.2，书第 106 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：基于概念的重载。
 #include <cassert>
+
 import std;
 
+// 向前移动指定步数；步数为负就抛 invalid_argument，非负步数也不能越过有效序列范围。
 template<std::forward_iterator Iter>
 void advance_position(Iter& position, std::iter_difference_t<Iter> distance)
 {
     if (distance < 0) throw std::invalid_argument{"negative forward distance"};
+
+    // 前向路径通过反复递增迭代器实现位移。
     while (distance > 0) { ++position; --distance; }
+
     std::cout << "forward\n";
 }
 
+// 可以前进或后退，但新位置必须还在同一个序列的有效范围内；本函数不会检查是否越界。
+// random_access_iterator 已包含 forward_iterator 的要求，所以两者都能用时，优先选择这个要求更多的重载。
 template<std::random_access_iterator Iter>
 void advance_position(Iter& position, std::iter_difference_t<Iter> distance)
 {
-    // 该标准概念包含 forward_iterator 的要求，重载更受约束。
     position += distance;
+
     std::cout << "random access\n";
 }
 
@@ -323,8 +356,12 @@ int main()
     auto vector_position = vector.begin();
     auto list_position = list.begin();
     advance_position(vector_position, 2);
+
+    // list 迭代器支持双向遍历但不是随机访问，因此它只匹配这里的 forward 候选。
     advance_position(list_position, 1);
+
     assert(*vector_position == 3 && *list_position == 5);
+
     std::cout << *vector_position << ' ' << *list_position << '\n';
 }
 ```
@@ -352,9 +389,8 @@ void advance(Iter p, int n) { p += n; }
 这是原书故意不完整的约束：满足 p[i]/p+i 不保证支持 p+=n。不能据此声称模板函数体已被概念检查证明。下方 IndexAndAdd/Offsettable 是拆开具名检查的补充；原书推荐直接用 random_access_iterator。
 
 
-requires 表达式检查一组使用方式是否有效，结果为 bool。
-表达式中的操作不在运行期执行。
-局部形参只为检查提供上下文，不要求构造这些对象。
+requires 表达式检查这些操作能否编译，结果是 `true` 或 `false`。
+它不会真的执行这些操作；括号中的局部形参只用来说明类型，不需要创建实际对象。
 
 `requires requires(...) { ... }` 可以合法出现。
 第一个 requires 引出约束子句，第二个引出 requires 表达式。
@@ -365,10 +401,10 @@ requires 表达式检查一组使用方式是否有效，结果为 bool。
 下例构造只满足前两项的类型，展示这两种检查的区别。
 
 复合要求中的 `->` 后面写概念，检查表达式结果类型。
-具名要求应同时表达所需操作及其领域语义。
+给检查起名字时，还要说明操作该做什么，不能只列出几个能编译的运算符。
 
 需要随机访问迭代器时，优先用 `std::random_access_iterator`。
-仅列出下标和加法，不能证明完整迭代器或复杂度要求。
+只检查下标和加法，还不能证明它符合随机访问迭代器的全部规则，也不能证明这些操作具有要求的复杂度。
 requires 表达式适合实现概念，不宜散布在普通调用代码中。
 
 完整补充示例：[源文件](../examples/08_concepts_and_generic_programming/08_02_03_named_expression_requirements_cpp20.cpp)。
@@ -378,29 +414,35 @@ requires 表达式适合实现概念，不宜散布在普通调用代码中。
 // 对应《A Tour of C++》第三版 §8.2.3，书第 106 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：有效代码。
 #include <cassert>
+
 import std;
 
 template<typename Iter>
 concept IndexAndAdd = requires(Iter position, int distance) {
+    // 这里只检查能不能写下标表达式，不检查返回类型，也不能证明它符合迭代器的全部规则。
     position[distance];
     position + distance;
 };
 
 template<typename Iter>
 concept Offsettable = IndexAndAdd<Iter> && requires(Iter& position, int distance) {
+    // same_as<Iter&> 要求 += 的结果必须正好是 Iter&，不能只要求它能转换成这个类型。
     { position += distance } -> std::same_as<Iter&>;
     { position + distance } -> std::same_as<Iter>;
 };
 
+// 仅实现 [] 与 +：通过 IndexAndAdd，但不满足 Offsettable 或标准随机访问迭代器概念。
 struct IncompleteOffset {
     int operator[](int) const { return 0; }
     IncompleteOffset operator+(int) const { return {}; }
-    // 故意省略 +=；虽能通过不完整检查，但无法实例化前进函数体。
+
 };
 
+// 移动后的位置必须还在同一个序列的有效范围内；概念只检查类型，不知道当前指向哪里。
 template<std::random_access_iterator Iter>
 void advance_position(Iter& position, std::iter_difference_t<Iter> distance)
 {
+    // 实际前进使用 +=，因此仅具备下标和 + 的类型不足以支持这个函数体。
     position += distance;
 }
 
@@ -409,10 +451,13 @@ int main()
     static_assert(IndexAndAdd<IncompleteOffset>);
     static_assert(!Offsettable<IncompleteOffset>);
     static_assert(Offsettable<int*>);
+
     int values[]{4, 5, 6};
     int* position = values;
     advance_position(position, 2);
+
     assert(*position == 6);
+
     std::cout << "weak=true complete=false\n";
     std::cout << "advanced=" << *position << '\n';
 }
@@ -446,7 +491,7 @@ concept Number = requires(T x, U y) {
 };
 template<typename T, typename U = T>
 concept Arithmetic = Number<T,U> && Number<U,T>;
-// 原书的成员式 Sequence，修正 PDF 第122页的迭代器值类型笔误。
+// 原书通过成员 begin/end 检查 Sequence；这里修正 PDF 第122页写错的迭代器值类型。
 template<typename S>
 concept Sequence = requires(S a) {
     typename ranges::range_value_t<S>;
@@ -461,29 +506,29 @@ concept Sequence = requires(S a) {
 Boolean 的含义是可用于条件，完整例给出实现。Number 原书没有返回类型要求；下方版本的 movable、convertible_to、same_as 是新增要求。原书成员式 Sequence 要求同型首尾，不接受数组或异型哨兵；下方 ranges 定制点版本是扩展对照。原书也给出直接 `concept Sequence = ranges::input_range<S>` 的简化。PDF 第122页另把通用值类型名写为 value_type_t；当前标准名称为 ranges::range_value_t。
 
 
-概念是编译期布尔谓词，用于规定类型的使用方式。
+概念在编译时判断类型是否满足一组要求，用来规定这个类型能怎样使用。
 自定义概念常用首字母大写；标准库概念使用小写名称。
-优先使用可靠库中的概念，再定义领域所需的概念。
+优先使用可靠库中已有的概念；已有概念不能描述所需规则时，再自己定义。
 
 requires 表达式可包含四类要求。
 
 | 形式 | 检查对象 |
 |---|---|
 | 简单要求 `x + y;` | 表达式是否有效 |
-| 类型要求 `typename T::value_type;` | 名称是否表示类型 |
-| 复合要求 `{ x == y } -> Boolean;` | 表达式及结果的类型要求 |
+| 类型要求 `typename T::value_type;` | 这个名称是不是类型名 |
+| 复合要求 `{ x == y } -> Boolean;` | 表达式能否编译，结果类型是否符合要求 |
 | 嵌套要求 `requires predicate<T>;` | 另一个布尔约束 |
 
 原书的 Boolean 表示结果可用于条件判断。
 标准库没有公开同名的 boolean 概念。
-本例用条件运算符检查上下文布尔转换，允许显式 `operator bool`。
+本例检查结果能否放进 `条件 ? 真分支 : 假分支`，这种上下文布尔转换也接受显式 `operator bool`。
 
 相等比较要求同时存在 `==`、`!=`。
-异质比较还需检查两个方向；第二个类型默认与第一个类型相同。
+比较两个不同类型时，要同时检查 `a == b` 和 `b == a` 等两个方向；没有指定第二个类型时，默认与第一个相同。
 普通 struct 不会自动生成相等操作；可在 C++20 中显式默认化。
 
 原书的 Equality_comparable 是教学近似。
-`std::equality_comparable` 还有布尔测试及等价关系语义要求。
+`std::equality_comparable` 还要求结果能用于布尔测试，并且相等比较遵守等价关系的规则。
 异质标准概念也要求共同引用等条件，不能视为完全相同。
 
 Number 检查加减乘除、复合赋值、复制赋值及赋零值。
@@ -491,18 +536,18 @@ Arithmetic 要求两个类型在两个方向都满足 Number。
 原书没有约束所有结果类型，复杂算法可能需要补充。
 
 下面要求算术结果可以转换到左侧类型。
-它仍只检查接口，不能证明数值运算满足数学定律。
+编译器仍只检查能否运算、结果类型是否合适，不能证明运算实现符合所有数学定律。
 例如除零的运行期前提仍由具体数值类型决定。
 
-序列应有元素类型、迭代器及有效的输入遍历。
-`range_value_t<S>` 与 `iterator_t<S>` 是标准关联类型。
-解引用的引用类型可能与元素值类型不同。
+序列要能给出元素类型、迭代器，并支持逐项读取。
+`range_value_t<S>` 取得元素值类型，`iterator_t<S>` 取得迭代器类型。
+但 `*iterator` 的结果可能是引用或代理对象，不能直接用元素值类型代替它。
 
 书第 109 页的原例写成了 `iter_value_t<S>`。
 若要比较迭代器值类型，应写 `iter_value_t<iterator_t<S>>`。
 本例保留关联类型检查，并采用标准 ranges 定制点。
 
-序列的 end 可以是哨兵，其类型不必与 begin 相同。
+范围的 `end` 可以用另一个类型来判断何时停止，这个终点对象叫哨兵；它不必与 `begin` 返回的迭代器同型。
 原例只调用成员 `begin`、`end`，也排除了内建数组。
 `std::ranges::input_range<S>` 更完整，通常直接使用它即可。
 
@@ -520,12 +565,13 @@ import std;
 
 template<typename T>
 concept Boolean = requires(const T& result) {
-    // 条件运算符执行上下文布尔转换；这里仅检查，不实际执行。
+    // 检查 result 能不能作为条件判断，这叫上下文布尔转换；不会真的调用转换函数。
     { result ? true : false } -> std::same_as<bool>;
 };
 
 template<typename T, typename U = T>
 concept EqualityComparable = requires(const T& first, const U& second) {
+    // Boolean 约束作用于相等表达式的结果类型，而不是 first 或 second 的类型。
     { first == second } -> Boolean;
     { first != second } -> Boolean;
     { second == first } -> Boolean;
@@ -546,6 +592,7 @@ concept Number = std::movable<T> && requires(T& first, const T& copy, const U& s
     { first = 0 } -> std::same_as<T&>;
 };
 
+// 同时检查 T 与 U、U 与 T 两个方向能否计算；检查通过也不保证数值转换不会丢失精度。
 template<typename T, typename U = T>
 concept Arithmetic = Number<T, U> && Number<U, T>;
 
@@ -556,11 +603,14 @@ concept Sequence = std::ranges::input_range<S> && requires(S& sequence) {
     { std::ranges::begin(sequence) } -> std::same_as<std::ranges::iterator_t<S>>;
     { std::ranges::end(sequence) } -> std::same_as<std::ranges::sentinel_t<S>>;
     requires std::input_iterator<std::ranges::iterator_t<S>>;
+
+    // 这条 requires 要求两个类型相同；前面的 typename 只检查类型名是否存在。
     requires std::same_as<std::ranges::range_value_t<S>,
                           std::iter_value_t<std::ranges::iterator_t<S>>>;
 };
 
 struct Plain { int value; };
+
 struct ExplicitBool { explicit operator bool() const { return true; } };
 
 int main()
@@ -570,9 +620,14 @@ int main()
     static_assert(!EqualityComparable<Plain> && !EqualityComparable<int, std::string>);
     static_assert(Arithmetic<int, double> && !Number<std::string>);
     static_assert(Sequence<int[3]> && Sequence<std::vector<int>>);
+
     int values[]{1, 2, 3};
+
+    // 不可达哨兵永远不等于迭代器，若继续遍历会越过数组；本例只验证类型能力。
     auto sequence = std::ranges::subrange(values, std::unreachable_sentinel);
+
     static_assert(Sequence<decltype(sequence)>);
+
     // 哨兵类型不同也能满足范围概念；此范围没有可达终点，因此不遍历。
     std::cout << "equality: int=true Plain=false\n";
     std::cout << "arithmetic=true array=true distinct sentinel=true\n";
@@ -601,9 +656,8 @@ bool b1 = cmp(2,3);
 原书失败调用是 `cmp(cout,cerr)`（不满足接口）和 `cmp(2+3i,3+4i)`（原书本意为接口满足、函数体没有 <）。该复数调用还需先将整数写成 `2.0+3i`、`3.0+4i`，避免在调用 cmp 前因混合标量类型失败。完整例保留 weak_compare 的弱约束，真正成功调用使用更完整的 LessComparable；不执行非法实例。
 
 
-概念检查模板实参，但不会预先证明函数体只使用了约束中声明的操作。
-模板函数体仍需在具体实例化时进行检查。
-这允许逐步完善约束，也可能造成错误较晚出现。
+概念先检查传入的类型，但不会证明函数体里只用了概念已经检查过的操作。
+为这个类型生成具体函数时，编译器仍会检查函数体；概念漏掉某项要求，错误就可能到这里才出现。
 
 原例约束 `equality_comparable`，函数体却使用 `<`。
 整数同时有两种比较，因此能够通过。
@@ -615,10 +669,10 @@ bool b1 = cmp(2,3);
 
 这种延迟检查允许开发中暂时使用不完整的概念。
 也便于加入调试、追踪和统计代码，减少接口变动。
-代价是遗漏的要求仍可能在深层实例化时引发错误。
+但遗漏的要求可能等到生成多层模板代码时才报错，离最初调用更远。
 
 增加诊断代码时，仍可能影响模板的可用性。
-新增代码仍须对相关实例有效，接口也应反映必要要求。
+新增代码也必须能用于相关类型；如果需要新的操作，就要在接口中补出对应要求。
 原书三类失败情形已在完整上下文中独立编译验证。
 
 完整补充示例：[源文件](../examples/08_concepts_and_generic_programming/08_02_04_01_interface_constraints_and_body_instantiation_cpp20.cpp)。
@@ -628,14 +682,17 @@ bool b1 = cmp(2,3);
 // 对应《A Tour of C++》第三版 §8.2.4.1，书第 109 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：定义检查。
 #include <cassert>
+
 import std;
 
 // 故意保留原例的不完整接口，供编译失败验证使用。
+// 这份模板定义可以编译，但传入 complex 后再生成具体函数时，会发现函数体中的 < 不能用。
 template<std::equality_comparable T>
 bool weak_compare(T first, T second) { return first < second; }
 
 template<typename T>
 concept LessComparable = std::equality_comparable<T> && requires(const T& first, const T& second) {
+    // 直接检查 first < second 能不能用、结果能不能转成 bool；不能从支持相等比较推断出支持小于比较。
     { first < second } -> std::convertible_to<bool>;
 };
 
@@ -646,8 +703,11 @@ int main()
 {
     static_assert(std::equality_comparable<std::complex<double>>);
     static_assert(!LessComparable<std::complex<double>>);
+
     const bool result = compare(2, 3);
+
     assert(result);
+
     std::cout << std::boolalpha << "int less=" << result << '\n';
     std::cout << "complex: equality=true less=false\n";
 }
@@ -686,11 +746,11 @@ Number auto some_function(int x) { return fct(x); }
 函数返回类型中的 `auto` 从 return 推导类型，自 C++14 起可用。
 C++20 允许用 `auto` 形参声明简写函数模板。
 
-不同 `auto` 形参各自对应独立模板参数。
-如果要求两者同型，必须另外表达这个关系。
+两个参数都写 `auto`，编译器会分别推导它们，可以得到不同类型。
+如果要求类型相同，就要另加约束，不能只靠两个 `auto`。
 原书把 auto 称为最少约束的概念，这是设计层面的说法。
 
-`auto` 不是用户定义的 `concept`，也不能无视函数体要求。
+`auto` 不是用户定义的 `concept`；即使没有写约束，函数体中用到的操作也必须能编译。
 例如 thrice 的形参虽未约束，仍必须支持所用的加法。
 
 在 auto 前加概念，可以约束形参、变量或推导返回类型。
@@ -703,7 +763,7 @@ C++20 允许用 `auto` 形参声明简写函数模板。
 | `twice(Number auto x)` | 调用实参推导的类型 |
 | `Number auto result(...)` | return 表达式推导的类型 |
 
-返回约束让错误更容易定位到产生结果的位置。
+返回类型不满足概念时，会在产生返回结果的位置报错，更容易找到问题。
 也可先用受约束局部变量检查，但可能引入额外对象。
 这里的变量和返回约束均为 C++20 用法。
 
@@ -714,14 +774,19 @@ C++20 允许用 `auto` 形参声明简写函数模板。
 // 对应《A Tour of C++》第三版 §8.2.5，书第 110 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：概念与 auto。
 #include <cassert>
+
 import std;
 
 template<typename T>
 concept Number = std::integral<T> || std::floating_point<T>;
 
+// 返回 value+value 的结果，类型也由这条加法确定；有符号加法不能溢出，Number 不会检查具体数值。
 auto twice(Number auto value) { return value + value; }
+
+// auto 参数使它成为函数模板；虽然没有写概念，传入具体类型后仍会检查两次 + 能不能用。
 auto thrice(auto value) { return value + value + value; }
-// 返回约束检查 return 表达式推导的类型，错误定位在结果产生处。
+
+// 先从 return 确定返回类型，再检查 Number；传入整数时，翻倍的有符号加法仍不能溢出。
 Number auto number_result(int value) { return twice(value); }
 
 struct LocalChannel {
@@ -738,11 +803,16 @@ LocalChannel open_channel() { return {}; }
 int main()
 {
     Number auto number = number_result(7);
-    // 受约束变量检查初始化结果的类型，不检查通道运行期状态。
+
+    // Channel 只检查返回类型有没有规定的接口，不会替调用者确认通道当前是否打开。
     Channel auto channel = open_channel();
+
+    // string 的 + 表示连接，因此同一表达式结构也能生成重复文本。
     const auto text = thrice(std::string{"Hello "});
+
     static_assert(std::is_same_v<decltype(number), int>);
     assert(number == 14 && channel.open() && text == "Hello Hello Hello ");
+
     std::cout << number << '\n' << text << '\n';
     std::cout << std::boolalpha << "channel=" << channel.open() << '\n';
 }
@@ -763,26 +833,26 @@ channel=true
 **原书片段与必要补全**（书第111—112页）。
 
 ```cpp
-// Sortable 是概念而不是类型。
+// Sortable 检查类型要求，不能直接拿它当作参数类型。
 void sort(Sortable auto&);
 ```
 
-原书对照 `void sort(Sortable&);` 是编译错误；概念须修饰 auto 占位类型。下方 Sized 是为运行演示新增的具体接口。
+原书对照 `void sort(Sortable&);` 是编译错误；这里要在 auto 前写概念，不能直接把概念名当作类型。下方 Sized 是为运行演示新增的具体接口。
 
 
 类型与概念都能描述可用操作，但作用不同。
-概念描述使用方式，不决定对象的内存布局。
-多个不同类型可满足同一个概念。
+概念检查对象能提供哪些操作，不规定数据在内存里怎样排列。
+例如 `vector` 和 `array` 内部结构不同，但都可以满足“能调用 size()”的要求。
 
 | 比较项 | 类型 | 单参数概念 |
 |---|---|---|
-| 可用操作 | 由类型声明和语言规则确定 | 由要求中的使用模式表达 |
+| 可用操作 | 由类型声明和语言规则确定 | 由概念列出的操作要求检查 |
 | 检查依据 | 声明与语言规则 | 表达式、关联类型与语言规则 |
 | 对象布局 | 有具体布局规则 | 不规定布局 |
 | 接受对象 | 指定类型及允许的转换 | 可满足要求的一组类型 |
 
 多参数概念还能表达不同类型之间的关系。
-这样，接口既保留具体类型信息，又能接受多种表示。
+这样，函数仍知道参数的具体类型，又能接受保存方式不同的对象。
 原书期待更多函数使用概念约束模板，这是设计愿景。
 
 概念名称不能直接当作参数类型。
@@ -796,14 +866,16 @@ void sort(Sortable auto&);
 // 对应《A Tour of C++》第三版 §8.2.6，书第 111 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：概念与类型。
 #include <cassert>
+
 import std;
 
+// 检查能否对 const 对象调用 size()，再把结果转成 size_t；不规定对象内部怎样存储数据。
 template<typename T>
 concept Sized = requires(const T& object) {
     { object.size() } -> std::convertible_to<std::size_t>;
 };
 
-// 两个对象布局不同；约束只要求这里实际使用的接口。
+// 调用对象自己的 size() 并返回 size_t 结果，不需要知道对象内部怎样存储。
 std::size_t extent(const Sized auto& object)
 {
     return static_cast<std::size_t>(object.size());
@@ -814,8 +886,12 @@ int main()
     std::vector<int> dynamic{1, 2};
     std::array<int, 3> fixed{1, 2, 3};
     const auto dynamic_size = extent(dynamic);
+
+    // array 与 vector 不靠继承共享接口，分别实例化后都调用自己的 size()。
     const auto fixed_size = extent(fixed);
+
     assert(dynamic_size == 2 && fixed_size == 3);
+
     std::cout << dynamic_size << ' ' << fixed_size << '\n';
 }
 ```
@@ -831,15 +907,15 @@ int main()
 书第 112 页起；PDF 第 125 页起。
 
 C++ 的泛型编程通常从具体而有效的算法出发。
-去除无关的表示细节后，同一算法就能用于多种数据结构。
-基本操作和数据结构的要求用概念表达。
+把不影响算法步骤的具体容器和元素类型改成参数，同一算法就能用于多种数据结构。
+再用概念写清楚：这些类型必须提供哪些基本操作。
 
-下例以整数领域和输入范围约束求和。
+下例要求输入能逐项读取、元素属于整数类型，然后用同一个循环求和。
 `vector` 与 `list` 的存储方式不同，遍历与相加意图相同。
 两者共用算法，而不是转换成统一的存储类型。
 
 原书参考 Stepanov 的 *Elements of Programming*（2009）。
-泛化应保留可评估的性能；不能仅凭模板语法保证效率。
+把算法改成通用版本后，仍要测量性能；写成模板不代表一定更快或与原来一样快。
 
 完整补充示例：[源文件](../examples/08_concepts_and_generic_programming/08_03_one_algorithm_multiple_representations_cpp20.cpp)。
 完整模块补充：C++23；不含模块导入时的最低标准为 C++20。
@@ -848,22 +924,25 @@ C++ 的泛型编程通常从具体而有效的算法出发。
 // 对应《A Tour of C++》第三版 §8.3，书第 112 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：泛型编程。
 #include <cassert>
+
 import std;
 
+// 直接检查 total += *position；若 *position 返回代理临时值，不能先给它取名字变成左值，再用那个表达式代替检查。
 template<typename R>
-// 检查实际的解引用表达式；代理临时值不能先命名成左值来替代。
 concept IntegerRange = std::ranges::input_range<const R>
     && std::integral<std::ranges::range_value_t<const R>>
     && requires(long long& total, std::ranges::iterator_t<const R>& position) {
         { total += *position } -> std::same_as<long long&>;
     };
 
+// 从 0 开始逐项累加并返回 long long；范围必须能完整遍历，每一步总和都不能超出 long long 的范围。
 long long total(const IntegerRange auto& values)
 {
     long long result = 0;
     auto position = std::ranges::begin(values);
     const auto sentinel = std::ranges::end(values);
-    // CPO 与约束使用同一接口，解引用结果保留其真实值类别。
+
+    // 检查和执行都使用 ranges::begin/end；直接使用 *position，不假定它返回普通元素引用。
     for (; position != sentinel; ++position) result += *position;
     return result;
 }
@@ -871,10 +950,14 @@ long long total(const IntegerRange auto& values)
 int main()
 {
     const std::vector<int> vector{1, 2, 3};
+
+    // list 的元素不连续，算法仅前进和解引用，因而无需改写来适配这种存储。
     const std::list<int> list{1, 2, 3};
     const auto first = total(vector);
     const auto second = total(list);
+
     assert(first == 6 && second == first);
+
     std::cout << "vector=" << first << " list=" << second << '\n';
 }
 ```
@@ -889,14 +972,14 @@ vector=6 list=6
 
 书第 112 页起；PDF 第 125 页起。
 
-有用的概念通常来自应用领域已有的基本规律。
+有用的概念通常来自已经清楚的数学或业务规则，而不是临时拼出几个操作。
 整数、浮点数、序列、环和向量空间都是这类例子。
 原书在这里以经典 C 的整数与浮点数为例，并引用 [Kernighan,1978]；泛型算法的背景引用 [Stepanov,2009]。
-识别这些要求并将其形式化，比随意拼接几个操作更有价值。
+先弄清这些类型共有的规则，再把规则写成概念，比随意列几个运算符更有用。
 
-正规类型（regular type）具有通常的值语义。
+正规类型（regular type）应像常见的值一样使用：能够创建、复制和比较。
 它可以默认构造、拷贝构造、拷贝赋值及相等比较。
-拷贝得到独立且起初相等的对象。
+复制会创建另一个对象，初始值应与原对象相等。
 
 本例复制字符串后修改副本，再检查原值是否保持不变。
 `int`、`std::string`、适当元素类型的 `vector` 都可具有这种性质。
@@ -906,13 +989,13 @@ vector=6 list=6
 原书同时提及 `<=>`；这个概念本身并不要求三路比较。
 不能认为满足 totally_ordered 的类型都提供了 `<=>`。
 
-编译器检查要求的语法，但不能证明所有领域定律。
-数值 `+` 不应被实现成除法，否则违背数值概念的语义。
-通过语法检查称为“满足约束”；同时符合语义要求，才是“建模概念”。
+编译器能检查这些表达式是否有效，但不能证明所有数学或业务规则都被正确实现。
+数值 `+` 不应被实现成除法，否则就不再符合数值加法的含义。
+表达式检查通过，叫“满足约束”；操作的实际含义也遵守规定，例如复制后相等，才叫“建模概念”。
 
-不要把孤立的 Addable、Subtractable 当作完整领域抽象。
-局部表达式检查可作实现工具，公共接口仍应表达领域含义。
-默认构造和拷贝等性质也应具有正常、可维护的语义。
+能相加的 Addable、能相减的 Subtractable，只说明个别操作能用，不能代替完整的数值类型规则。
+这些小检查可以用于实现内部；公共接口仍要说明算法需要的整体规则。
+默认构造要得到可以使用的对象，复制要保持规定的值关系，不能只有函数名而没有正确行为。
 
 完整补充示例：[源文件](../examples/08_concepts_and_generic_programming/08_03_01_regular_values_and_semantic_laws_cpp20.cpp)。
 完整模块补充：C++23；不含模块导入时的最低标准为 C++20。
@@ -921,9 +1004,11 @@ vector=6 list=6
 // 对应《A Tour of C++》第三版 §8.3.1，书第 112 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：使用概念。
 #include <cassert>
+
 import std;
 
-// 概念表达式用于接口检查；运行时另行检查这次拷贝的值语义。
+// 概念先检查复制和相等比较等操作能不能用；运行时再确认这次字符串复制是否保持原值。
+// 复制传入对象，返回一个 T 对象；不是返回原对象的引用。
 template<std::regular T>
 T copied_value(const T& value) { return value; }
 
@@ -931,11 +1016,17 @@ int main()
 {
     static_assert(std::regular<std::string>);
     static_assert(std::totally_ordered<std::string>);
+
     const std::string original = "value";
     auto copy = copied_value(original);
+
     assert(copy == original);
+
+    // 修改副本后检查原字符串没变；这只验证当前例子，不能证明任意 regular 类型的实现都正确。
     copy[0] = 'V';
+
     assert(original == "value" && copy == "Value");
+
     std::cout << original << ' ' << copy << '\n';
     std::cout << std::boolalpha << "ordered=" << (copy < original) << '\n';
 }
@@ -978,9 +1069,8 @@ Val accumulate(const R& r, Val res = 0)
 范围值类型使用当前正确名称，原书 PDF 第127页写为 value_type_t<R>。保留默认初值 `=0`，但省略初值通常无法推导 Val。原书调用先对 vector<int> 用 `0.0` 累加，再将结果作为 list<double> 的初值；完整例保留继续累加，也另外演示整数与非零初值。
 
 
-好的抽象来自一个或多个真实、具体的实例。
-先实现、调试、测试和测量，再替换无关的具体类型。
-不要提前为所有想象中的需求构造通用机制。
+先把一个真实例子写对、调试好，并测量性能，再把与算法无关的具体类型改成参数。
+不要先为所有想象中的需求写一大套通用代码。
 
 原例固定为 `vector<int>`，以 `double` 从零累加。
 可以逐项检查哪些限制与算法本身无关。
@@ -993,21 +1083,21 @@ Val accumulate(const R& r, Val res = 0)
 | 总是从零开始 | 初值由调用者提供 |
 | 只做加法 | 进一步把合并操作作为参数，见 §17.3 |
 
-这种从具体实现提升到通用算法的过程称 lifting。
+先有具体实现，再把其中可变化的类型和操作提取成参数，这个过程称 lifting。
 迭代器接口适合子范围和通用组合；范围接口简化常见调用。
 本例保留两种接口，并与具体实现比较结果。
 
-累加器必须与实际解引用表达式兼容。
+累加器必须能直接接收 `*position` 的实际结果，不能只检查元素值类型。
 检查时直接使用 `result += *position`，保留代理结果的值类别。
-范围版本接受 const 范围，并用同样的 ranges CPO 遍历。
+范围版本读取 `const` 范围，检查和执行都调用同样的 ranges 遍历接口（CPO）。
 
-可移动结果类型保证返回构造成立。
+本例要求结果类型可移动，让 return result 能用已有结果创建返回对象。其他设计也可以用复制返回；C++17 起直接返回同类型纯右值时，还可以直接创建结果，不调用复制或移动构造。
 
-原书使用前向迭代器和算术关系作为领域要求。
+原书要求迭代器可以向前遍历，元素与累加器可以一起做算术运算。
 本例保留前向要求，并明确输入数值与累加器为内建算术类型。
-更宽的领域类型可采用 §8.2.1 的 Number、Arithmetic 定义。
+如果还要支持复数等更广的数值类型，可以采用 §8.2.1 的 Number、Arithmetic 定义。
 
-初值也决定累加器类型，默认函数实参不会帮助推导这个类型。
+编译器从初值确定累加器类型；省略初值时，不会根据默认函数实参去推导这个类型。
 省略初值时需有另外的可推导来源，或显式指定模板实参。
 标准算法 `accumulate` 一样让调用者提供初值。
 
@@ -1021,6 +1111,7 @@ Val accumulate(const R& r, Val res = 0)
 // 对应《A Tour of C++》第三版 §8.3.2，书第 112 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：用模板抽象。
 #include <cassert>
+
 import std;
 
 template<typename T>
@@ -1040,6 +1131,9 @@ concept Accumulation = std::forward_iterator<Iter> && Scalar<std::iter_value_t<I
         { result += *position } -> std::same_as<Val&>;
     };
 
+// first 和 last 必须来自同一段有效区间，类型相同；读取 first 到 last 之前，从 result 开始累加并返回 Val。
+// 每次加法和转回 Val 都要满足对应类型的数值规则，例如有符号整数不能溢出。
+// 概念检查类型和表达式，不检查实际传入的数值。
 template<typename Iter, typename Val> requires Accumulation<Iter, Val>
 Val accumulate_values(Iter first, Iter last, Val result)
 {
@@ -1047,6 +1141,7 @@ Val accumulate_values(Iter first, Iter last, Val result)
     return result;
 }
 
+// 读取 const 范围，所以检查的也是 const R；范围必须能安全遍历到终点，初值和数值限制与上面的版本相同。
 template<typename R, typename Val>
     requires std::ranges::forward_range<const R>
         && Accumulation<std::ranges::iterator_t<const R>, Val>
@@ -1054,7 +1149,8 @@ Val accumulate_values(const R& values, Val result)
 {
     auto position = std::ranges::begin(values);
     const auto sentinel = std::ranges::end(values);
-    // CPO 与约束使用同一接口，解引用结果保留其真实值类别。
+
+    // 实际遍历和约束检查都使用 ranges::begin/end；直接累加 *position，不先把代理临时值改成另一个左值。
     for (; position != sentinel; ++position) result += *position;
     return result;
 }
@@ -1066,8 +1162,12 @@ int main()
     const auto concrete = concrete_sum(vector);
     const auto iterator_result = accumulate_values(vector.begin(), vector.end(), 0);
     const auto range_result = accumulate_values(vector, 10);
+
+    // 由 double 初值决定 Val 的类型和起点，容器换成 list 不改变累加表达式的任务。
     const auto continued = accumulate_values(list, concrete);
+
     assert(iterator_result == 6 && range_result == 16);
+
     // 浮点输出核对本次结果，不用精确相等断言。
     std::cout << "concrete=" << concrete << " iterator=" << iterator_result << '\n';
     std::cout << "range with initial=" << range_result << " continued=" << continued << '\n';
@@ -1106,10 +1206,10 @@ print 会在每个实参后写空格，包括已有空格或换行的实参；�
 
 
 可变参数模板（variadic template）接收数量可变的模板实参。
-各个参数可以具有不同类型，并保留各自的类型信息。
+一次调用可以传入整数、浮点数和字符串，编译器分别保留每个参数的类型。
 带 `...` 的参数称参数包（parameter pack）。
 
-类型参数包描述一组类型，函数参数包则表示相应的一组参数。
+类型参数包包含这些类型；函数参数包包含对应的函数参数。
 在表达式中用 `tail...` 展开这组值。
 `sizeof...(tail)` 得到元素个数。
 
@@ -1124,7 +1224,7 @@ Printable 按函数体实际使用的 const 引用检查输出操作。
 | 局限 | 影响 |
 |---|---|
 | 递归实现容易出错 | 需要明确终止条件 |
-| 接口检查可能复杂 | 多个参数的要求要一致 |
+| 接口检查可能复杂 | 必须检查每一个参数都满足所需操作 |
 | 自定义检查可能零散 | 应优先使用可复用的具名概念 |
 | 递归实例化耗时和内存 | 大参数包可能增加编译成本 |
 
@@ -1145,29 +1245,38 @@ concept Printable = requires(std::ostream& output, const T& value) {
     { output << value } -> std::same_as<std::ostream&>;
 };
 
+// 剩下的参数都打印完后，会调用这个无参函数结束递归；调用者也可以一开始就不传参数。
 void print_recursive() {}
 
 template<Printable Head, Printable... Tail>
 void print_recursive(const Head& head, const Tail&... tail)
 {
     std::cout << head << ' ';
+
+    // 省略号展开剩余参数；最后一个 Head 打印后，Tail 可以为空。
     print_recursive(tail...);
 }
 
+// 调用时至少要有一个能输出的实参；内部不再递归调用空参数，但外部仍不能无参调用这个版本。
 template<Printable Head, Printable... Tail>
 void print_nonempty(const Head& head, const Tail&... tail)
 {
     std::cout << head << ' ';
-    // 不生成空参数调用，因此不需要同名的无参重载。
+
+    // 还有剩余参数才继续调用自己；最后一次不会调用无参版本。
     if constexpr (sizeof...(tail) > 0) print_nonempty(tail...);
 }
 
 int main()
 {
     print_recursive("first:", 1, 2.2, std::string{"hello"});
+
     std::cout << '\n';
+
     print_nonempty("second:", 0.2, 'c', std::string{"yuck!"}, 0, 1, 2);
+
     std::cout << '\n';
+
     print_recursive();
 }
 ```
@@ -1198,7 +1307,7 @@ int y = sum('a',2.4,x);
 
 
 折叠表达式（fold expression）自 C++17 起可用。
-它按指定结合方式展开参数包，减少递归模板代码。
+它把参数包按指定的左右分组展开成表达式，不必手写一层层递归模板。
 括号是语法的一部分。
 
 | 形式 | 三个参数时的分组 |
@@ -1209,11 +1318,11 @@ int y = sum('a',2.4,x);
 | `(init op ... op v)` | `((init op v1) op v2) op v3` |
 
 初值为零的二元加法折叠可以处理空参数包。
-空一元折叠只为 `&&`、`||`、逗号规定了单位结果。
+没有参数的一元折叠，仅 `&&`、`||` 和逗号有标准规定的结果。
 其他空一元折叠无效。
 
 左右分组对减法、浮点数等操作可能产生不同结果。
-这种分组并不保证所有运算符的实参求值顺序都确定。
+括号决定先怎样组合运算，不代表所有运算符都会按同一个顺序读取实参。
 求值顺序仍由所用运算符的规则决定。
 
 原书的 sum 返回 `int`，混合浮点总和在返回时截断。
@@ -1222,7 +1331,7 @@ int y = sum('a',2.4,x);
 
 折叠也可用于流输出，不限于数值计算。
 `(std::cout << ... << args)` 是以输出流为初值的左折叠。
-它与序列累积思想相近，但这里展开的是编译期参数包。
+它也会把多个值依次合起来，但这里展开的是编译期参数包，不是在运行时遍历容器。
 
 完整补充示例：[源文件](../examples/08_concepts_and_generic_programming/08_04_01_fold_direction_result_types_and_streams.cpp)。
 完整模块补充：C++23；不含模块导入时的最低标准为 C++17。
@@ -1231,24 +1340,29 @@ int y = sum('a',2.4,x);
 // 对应《A Tour of C++》第三版 §8.4.1，书第 115 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；主题：折叠表达式。
 #include <cassert>
+
 import std;
 
+// 从右边分组，最后接上初值 0；没有传参数时，结果就是 int 类型的 0。
 template<typename... Values>
 auto sum(Values... values) { return (values + ... + 0); }
 
+// 三个值时展开为 a - (b - (c - 0))，括号方向不等于从左到右连续减。
 template<typename... Values>
 auto subtract_right(Values... values) { return (values - ... - 0); }
 
+// 三个值时展开为 ((0 - a) - b) - c；本例与右折叠产生不同结果。
 template<typename... Values>
 auto subtract_left(Values... values) { return (0 - ... - values); }
 
 template<typename... Values>
 void print(const Values&... values)
 {
-    // 左折叠把输出流作为初值；每个插入操作仍遵循 << 的规则。
+    // 先从 cout 开始，再依次插入各个参数；这里是左折叠，执行顺序仍按 << 的规则。
     (std::cout << ... << values) << '\n';
 }
 
+// 与原书一样返回 int；求和值必须能转换成 int，浮点数去掉小数部分后的结果不能超出 int 的范围。
 template<typename... Values>
 int book_sum(Values... values) { return static_cast<int>((values + ... + 0)); }
 
@@ -1257,13 +1371,17 @@ int main()
     const auto integers = sum(1, 2, 3, 4, 5);
     const int book_x = book_sum(1, 2, 3, 4, 5);
     const int book_y = book_sum('a', 2.4, book_x);
+
     // 字符编码由实现决定；不把 ASCII 的 114 作为标准断言。
     std::cout << "book sum=" << book_x << " character sum=" << book_y << '\n';
+
     const auto mixed = sum(1, 2.5);
+
     static_assert(std::is_same_v<decltype(sum(1, 2.5)), double>);
     assert(integers == 15 && sum() == 0);
     assert(subtract_right(1, 2, 3) == 2);
     assert(subtract_left(1, 2, 3) == -6);
+
     print("sum=", integers, " mixed=", mixed, " empty=", sum());
     print("right=", subtract_right(1, 2, 3), " left=", subtract_left(1, 2, 3));
     print("Hello!", ' ', "World ", 2017);
@@ -1286,7 +1404,7 @@ Hello! World 2017
 **原书片段与必要补全**（书第116页）。
 
 ```cpp
-// 编译错误：原书构造片段的 Transport::Args 不是已声明的构造模板参数包。
+// 编译错误：没有声明这个构造函数的模板参数包，不能直接写 Transport::Args&&...。
 template<concepts::InputTransport Transport>
 class InputChannel {
 public:
@@ -1299,24 +1417,23 @@ public:
 PDF 第129页确认这两个包名不一致。可运行更正是另加 `template<typename... Args>` 构造模板，并用 `Args&&...` 与 `forward<Args>(args)...`；完整例展示这种补齐。
 
 
-通用包装器常需把未知数量、未知类型的实参传给成员构造函数。
-包装器只依赖传输对象的共同接口，不预先知道构造参数。
-可变参数模板和 `std::forward` 适合这个场景。
+包装器需要把调用者传来的参数交给成员的构造函数，但事先不知道会有几个参数、分别是什么类型。
+可以用可变参数模板接收它们，再用 `std::forward` 保留原来的传入方式。
 
 构造函数自身声明 `template<typename... Args>`。
 推导得到的 `Args&&` 是转发引用（forwarding reference）。
-具名参数在表达式中是左值，必须显式恢复原值类别。
+参数有了名字，直接使用这个名字就会当作左值；想保留调用者传来的左值或右值区别，需要显式转发。
 
 `std::forward<Args>(args)...` 保留调用者的左值、右值类别。
-不能用无条件 `std::move` 替代，否则会把左值也转为右值。
-转发不等于保证零拷贝，最终行为由目标构造函数决定。
+不能直接把所有参数都写成 `std::move`，否则调用者传来的左值也会被当成右值。
+转发只保留传入方式，不保证完全没有复制；最终仍由成员的构造函数决定。
 
 书第 116 页的原片段使用了不一致的参数包名称。
 构造函数也缺少可推导的模板参数包声明。
 本例补全构造模板，并用 `constructible_from` 检查成员构造。
 
 InputTransport 只规定读取接口，构造要求另按本次 Args 检查。
-约束还排除了单个自身类型实参，避免转发构造函数抢占包装器的拷贝构造。
+如果只传来一个包装器对象，约束会排除转发构造，让正常的拷贝或移动构造处理它。
 基础库常用这种方式，在保持具体类型的同时通用地转交参数。
 
 演示使用本地传输对象，不依赖网络、外部服务或线程调度。
@@ -1329,13 +1446,19 @@ InputTransport 只规定读取接口，构造要求另按本次 Args 检查。
 // 对应《A Tour of C++》第三版 §8.4.2，书第 116 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：转发实参。
 #include <cassert>
+
 import std;
 
+// text 自己保存字符串；read 只让调用者使用这个成员，不创建副本，成员销毁后不能继续用返回的引用。
 struct MemoryTransport {
     std::string text;
     std::string construction;
+
     explicit MemoryTransport(const std::string& value) : text(value), construction("lvalue") {}
+
+    // value 虽然声明为右值引用，但有了名字，直接使用仍是左值；这里用 std::move 才会移动字符串。
     explicit MemoryTransport(std::string&& value) : text(std::move(value)), construction("rvalue") {}
+
     const std::string& read() const { return text; }
 };
 
@@ -1344,14 +1467,19 @@ concept InputTransport = requires(const T& transport) {
     { transport.read() } -> std::same_as<const std::string&>;
 };
 
+// 通道把 Transport 保存为自己的成员；Transport 必须提供 InputTransport 规定的只读接口。
 template<InputTransport Transport>
 class InputChannel {
 public:
+    // 传入的参数必须能创建 Transport；如果只传入一个 InputChannel 对象，就让普通复制或移动构造处理，不使用这个转发构造。
+    // args 有名字，直接使用它们会当作左值；std::forward 根据推导的 Args 恢复调用者原来传入的左值或右值。
     template<typename... Args>
         requires std::constructible_from<Transport, Args&&...>
             && (!(sizeof...(Args) == 1 && (std::same_as<std::remove_cvref_t<Args>, InputChannel> && ...)))
     explicit InputChannel(Args&&... args) : transport_(std::forward<Args>(args)...) {}
+
     const Transport& transport() const { return transport_; }
+
 private:
     Transport transport_;
 };
@@ -1361,10 +1489,13 @@ int main()
     std::string source = "kept";
     InputChannel<MemoryTransport> copied{source};
     InputChannel<MemoryTransport> moved{std::string{"temporary"}};
+
     // 显式复制包装器不会被转发构造函数截获。
     auto copied_channel = copied;
+
     assert(source == "kept" && copied.transport().read() == "kept");
     assert(moved.transport().read() == "temporary" && copied_channel.transport().read() == "kept");
+
     std::cout << copied.transport().construction << ' ' << moved.transport().construction << '\n';
     std::cout << copied.transport().read() << ' ' << moved.transport().read() << '\n';
 }
@@ -1383,27 +1514,27 @@ kept temporary
 
 模板使用点先检查约束；其余相关操作在实例化时检查。
 实例化将模板定义与具体参数类型的信息结合起来。
-遗漏约束可能使错误远离最初调用，诊断也更复杂。
+约束漏掉操作要求时，错误可能等到生成具体模板代码才出现，离最初的调用更远，也更难读。
 
 未约束模板按所用表达式检查类型，不必要求共同基类。
 原书称其为编译期 duck typing，指根据支持的操作使用类型。
 具体操作含义仍由操作数类型和相应声明决定。
 
-编译期类型和值计算不等于运行期对象操作。
+在编译时计算类型和值，与程序运行时操作对象是两回事。
 `constexpr` 函数也可在常量求值中创建并操作局部对象。
 这些局部对象仍有类型、作用域和生命周期规则。
 
 采用传统头文件组织时，需要隐式实例化的模板定义通常写在头文件中。
-仅包含声明，一般不足以在另一翻译单元中生成所需实例。
+另一个 `.cpp` 如果只看到声明，一般无法生成所需的模板实例，还需要找到定义。
 显式实例化、显式特化等组织方式需要另作配套安排。
 
 下例把定义放在单文件中，使用时完整可见。
 声明缺少定义的链接失败也已独立验证。
 不能把“必须可见”理解为任意上下文都必须重读源文本。
 
-C++20 模块可让模板定义在导入后可达。
+C++20 模块导入后，编译器可以访问其中可达的模板定义。
 模块保存作用域、类型等信息与符号索引，便于快速导入。
-它并不取消实例化，也不保证所有实现以相同内部格式保存。
+导入模块后仍需要为具体实参实例化模板；各个编译器保存这些信息的内部格式也可以不同。
 
 模块和头文件的具体编译方式见第 3 章及附录 A。
 本节完整补充保留标准库模块入口；头文件兼容方式需单独启用，见上述章节。
@@ -1415,12 +1546,14 @@ C++20 模块可让模板定义在导入后可达。
 // 对应《A Tour of C++》第三版 §8.5，书第 117 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：模板编译模型。
 #include <cassert>
+
 import std;
 
-// 模板定义在实例化前可见；每个类型单独检查所使用的加法。
+// 这里先给出完整定义；传入 int 时检查整数加法，传入 string 时检查字符串连接。
 template<typename T>
 constexpr T doubled(T value) { return value + value; }
 
+// count 不大于 0 就返回 0；为正时，每次递增和相加的结果都不能超出 int 的范围。
 constexpr int compile_time_sum(int count)
 {
     int result = 0;
@@ -1428,16 +1561,23 @@ constexpr int compile_time_sum(int count)
     return result;
 }
 
+// 先做整数加法，再把结果转回 T；有符号加法不能溢出，integral 只检查类型。
 template<std::integral T>
 constexpr T constrained_doubled(T value) { return value + value; }
 
 int main()
 {
+    // constexpr 变量的初始化要求常量表达式，所以这次循环求和必须在常量求值中完成。
     constexpr auto result = compile_time_sum(4);
+
     static_assert(result == 10);
     static_assert(constrained_doubled(3) == 6);
+
+    // constexpr 函数也可进行普通运行期调用；string 实例的 + 执行连接而非整数加法。
     const auto text = doubled(std::string{"type"});
+
     assert(text == "typetype");
+
     std::cout << "constexpr=" << result << " text=" << text << '\n';
 }
 ```
@@ -1454,27 +1594,27 @@ constexpr=10 text=typetype
 
 下面的 18 条建议按原书顺序排列。
 
-1. 模板是通用的编译期编程机制；见 §8.1。
-2. 设计模板时，仔细考虑实参的概念和要求；见 §8.3.2。
-3. 先用具体版本实现、调试和测量，再泛化；见 §8.3.2。
-4. 把概念作为设计工具；见 §8.2.1。
-5. 用概念表达模板实参的约束；见 §8.2。 [CG: T.10]
+1. 模板让类型、值和模板本身成为编译期参数；见 §8.1。
+2. 设计模板时，先写清楚参数类型必须能做哪些操作；见 §8.3.2。
+3. 先写对具体例子，调试并测量后，再改成通用版本；见 §8.3.2。
+4. 用概念帮助整理算法对类型的要求；见 §8.2.1。
+5. 把模板对参数类型的要求写成概念；见 §8.2。 [CG: T.10]
 6. 尽量使用具名概念，尤其是标准库概念；见 §8.2.4、§14.5。 [CG: T.11]
 7. 只使用一次的短函数对象可以用 lambda 表达；见 §7.3.2。
 8. 用模板表达容器和范围；见 §8.3.2。 [CG: T.3]
-9. 避免没有明确语义的“概念”；见 §8.2。 [CG: T.20]
-10. 概念应要求完整的操作集合；见 §8.2。 [CG: T.21]
+9. 概念除了检查能否编译，还要有清楚的操作规则；见 §8.2。 [CG: T.20]
+10. 概念要覆盖它所代表的类型或算法真正需要的全部操作；见 §8.2。 [CG: T.21]
 11. 使用具名概念；见 §8.2.3。
 12. 避免把 `requires requires` 直接散布在接口中；见 §8.2.3。
-13. auto 表达最少约束的推导，仍须满足实际使用要求；见 §8.2.5。
+13. auto 让编译器推导类型，但推导后的类型仍要支持实际使用的操作；见 §8.2.5。
 14. 参数数量和类型可变时使用可变参数模板；见 §8.4。
-15. 模板支持按操作要求进行编译期类型检查；见 §8.5。
+15. 模板会在编译时检查参数类型能否执行所用操作；见 §8.5。
 16. 用头文件时，使用模板的翻译单元应包含所需定义；见 §8.5。
-17. 使用模板时，保证所需定义可达，而不只是有声明；见 §8.5。
+17. 使用模板时，让编译器能够找到所需定义，不能只提供声明；见 §8.5。
 18. 未约束模板也按实际支持的操作进行编译期检查；见 §8.5。
 
 第 15、18 条在原书中的侧重点相近，均与编译期类型检查有关。
-下例用 regular 约束具有值语义的类型，并展示拷贝得到的独立副本。
+下例用 regular 检查常规值操作，再复制字符串、修改副本，确认原字符串没有变化。
 泛型遍历、转发及参数包分别见对应独立示例。
 
 完整补充示例：[源文件](../examples/08_concepts_and_generic_programming/08_06_named_constraints_and_generic_value_semantics_cpp20.cpp)。
@@ -1484,21 +1624,29 @@ constexpr=10 text=typetype
 // 对应《A Tour of C++》第三版 §8.6，书第 117 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：建议。
 #include <cassert>
+
 import std;
 
+// 把传入值复制到 pair 的两个成员中，再返回 pair；regular 检查常规值操作，具体函数体仍按传入类型检查。
 template<std::regular T>
 std::pair<T, T> duplicate(const T& value)
 {
-    // 具名标准概念表达常规值语义；函数体仍在具体实例化时检查。
+    // 两个成员各复制一份传入的 T，不把参数本身的引用存进 pair。
     return {value, value};
 }
 
 int main()
 {
+    // 临时字符串活到整条初始化表达式结束；函数把字符值复制进 pair，不保存参数引用。
     auto pair = duplicate(std::string{"generic"});
+
     assert(pair.first == pair.second);
+
+    // 两个 string 成员分别拥有自己的值，修改 second 不改变 first。
     pair.second = "changed";
+
     assert(pair.first == "generic");
+
     std::cout << pair.first << ' ' << pair.second << '\n';
 }
 ```
@@ -1510,7 +1658,7 @@ generic changed
 ```
 
 编译与运行方式：在本教程根目录执行。
-以下命令把临时产物放在被忽略的 `.agents/` 中。
+以下命令把编译结果放在 `build` 目录中。
 替换源文件名即可运行本章其他示例。
 
 ```bash

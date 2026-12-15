@@ -1,0 +1,19 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "floating-precision",
+  "title": "浮点精度：0.1+0.2 为何不等于 0.3？",
+  "intro": "用 max_digits10 显示足够多位，再区分精确相等、业务容差和 1 附近的相邻可表示值。",
+  "steps": [
+    {"title": "十进制文本暴露二进制舍入", "body": "多数十进制小数不能有限表示为二进制。max_digits10 提供精确读回所需的位数，两项分别显示 0.30000000000000004 与 0.29999999999999999。", "focus": ["std::numeric_limits<double>::max_digits10", "const double calculated"]},
+    {"title": "容差必须由问题给出", "body": "精确比较为 false。almost_equal 先处理相等与非有限值，再同时使用绝对和相对容差，当前业务参数下得到 true；不能机械地把 epsilon 当全局阈值。", "focus": ["almost_equal(calculated, expected", "std::isfinite(left)"]},
+    {"title": "epsilon 只描述 1 附近间距", "body": "nextafter 找到从 1 朝正无穷方向的下一个值。它大于 1，差值等于 epsilon；数值量级改变后，相邻间距也会改变。", "focus": ["std::nextafter(1.0", "std::numeric_limits<double>::epsilon()"]}
+  ],
+  "trap": "容差来自业务、测量或算法误差。NaN 和无穷应先分类；固定 epsilon 既不能覆盖大数，也可能把接近零的判断写错。",
+  "experiment": "只把 relative 改为 0.0、absolute 改为 0.0。精确比较和 almost_equal 都为 false；文本与相邻值行不变。",
+  "quiz": {"question": "为什么不直接用 epsilon 比较所有 double？", "options": ["epsilon 只描述 1 附近的表示间距，业务量级和误差来源不同", "epsilon 只能用于整数", "epsilon 永远等于零"], "correct": 0, "explanation": "相邻浮点间距随量级变化，容差还需匹配问题语义。"},
+  "refs": [{"label": "cppreference · numeric_limits epsilon", "url": "https://en.cppreference.com/w/cpp/types/numeric_limits/epsilon.html"}, {"label": "cppreference · nextafter", "url": "https://en.cppreference.com/w/cpp/numeric/math/nextafter.html"}],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": ["types-12", "types-06"]
+}
+

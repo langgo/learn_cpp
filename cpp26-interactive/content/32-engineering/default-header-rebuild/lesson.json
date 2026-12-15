@@ -1,0 +1,94 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "default-header-rebuild",
+  "title": "默认实参从 2 改成 5，为什么要重编所有依赖公共头的文件？",
+  "intro": "调用 shipping() 时，默认实参来自调用点看到的声明。用单文件先得到 20，再在真实两文件工程中检查公共头改变后，调用者与实现的默认实参定义是否一致。",
+  "steps": [
+    {
+      "title": "调用处按可见声明补入默认表达式",
+      "body": "shipping() 省略 units，调用点选择声明中的默认表达式 2，函数接收到实际参数 2，返回 20。函数定义没有重复指定默认实参。默认实参不属于函数类型，函数体不会替调用者重新选择默认值。",
+      "focus": [
+        "int shipping(int units = 2);",
+        "std::cout << shipping()",
+        "return units * 10;"
+      ]
+    },
+    {
+      "title": "公共头改变后检查每份目标文件的来源",
+      "body": "配套 main.cpp 与 shipping.cpp 都包含 shipping.hpp。原来两者看到默认实参 2；头改为 5 后，仅重编实现会让旧 main.o 仍对应默认表达式 2，而实现翻译单元看到定义 5。链接成功不能使旧调用点自动读取新头文件。\n\n若用手写 Makefile 管理依赖，可在 Clang 编译每个目标文件时加 -MMD -MP，再用 -include main.d 等读取生成的依赖文件。main.d 将项目头列入 main.o 的依赖。修改该头后，make 会重编对象并重新链接。若对象规则只依赖 main.cpp，改头可能继续运行旧程序。\n\n若头目录由 -isystem 标为系统头，Clang 的 -MMD 不会把其中的头写入依赖文件。此时改头可能还是使用旧程序。改用 -MD 收录系统头，先重建一次以刷新依赖文件，再只改头，观察增量构建是否更新。",
+      "focus": [
+        "int shipping(int units = 2);",
+        "int shipping(int units) {"
+      ]
+    },
+    {
+      "title": "C++20 起把默认实参定义也纳入 ODR",
+      "body": "C++20 起，给定作用域中某函数参数的默认实参自身是可定义项（definable item）。同函数、同作用域在不同翻译单元中出现不同默认实参违反相应 ODR 条件，是非良构且不要求诊断（IFNDR），不限于 inline 函数。N4950 的 basic.def.odr(1.6) 和 diff.cpp17 明确记录这个边界。本例混合 2 与 5 的对象文件只编译链接，不运行，也不把机器可能出现的 20 当成标准保证。",
+      "focus": [
+        "int shipping(int units = 2);",
+        "std::cout << shipping()"
+      ]
+    },
+    {
+      "title": "全量重编并分开表达式选择与求值",
+      "body": "修改公共头后重编所有依赖它的翻译单元，再重新链接。本例两端都看到默认实参 5，合法工程输出 50。调用点编译选择的是默认表达式；若默认实参调用 current_units()，该调用仍可在每次需要默认值时求值，不能笼统把所有默认值说成编译期固定。",
+      "focus": [
+        "int shipping(int units = 2);",
+        "return units * 10;",
+        "std::cout << shipping()"
+      ]
+    }
+  ],
+  "trap": "非良构且不要求诊断：C++20 及以后，把本例旧头默认 2 的 main.o 与新头默认 5 的 shipping.o 组成程序。该混合版本不运行。区分同一作用域重复指定默认实参的编译错误、跨翻译单元定义不一致的 IFNDR，以及正常调用时默认表达式的求值。",
+  "experiment": "网页只把声明中的 units = 2 改成 units = 5，预测输出从 20 变为 50。真实工程对应修改 shipping.hpp，然后重新编译 main.cpp 与 shipping.cpp 并链接；只重编实现的混合版本不执行。",
+  "experimentGuide": {
+    "focus": "int shipping(int units = 2);",
+    "prediction": "本单文件的调用处会补入哪个实参？真实工程中旧 main.o 会因重新链接而自动采用新声明吗？",
+    "observation": "核对网页 50 与两端全量重编的工程 50。混合版本只检查来源和定义不一致，不采集运行输出。"
+  },
+  "quiz": {
+    "question": "默认实参是 current_units()，调用点已经编译完成。该函数读取运行期配置；连续两次省略实参调用前，配置从 2 改为 5。默认实参必然一直是 2 吗？",
+    "options": [
+      "不是，调用点选择同一个表达式，但 current_units() 在需要默认实参的调用时仍可求值",
+      "是，所有默认表达式的值都在编译时固定",
+      "不是，因为函数体会重新查找另一个默认声明"
+    ],
+    "correct": 0,
+    "explanation": "默认表达式在调用点确定，其求值遵循表达式本身的规则。读取运行期配置的函数调用可以产生不同值；这与混合两个不同默认实参定义的翻译单元是不同问题。"
+  },
+  "refs": [
+    {
+      "label": "C++23 N4950 · default argument 是可定义项 (1.6)",
+      "url": "https://timsong-cpp.github.io/cppwp/n4950/basic.def.odr"
+    },
+    {
+      "label": "C++23 N4950 · 相对 C++17 的默认实参变化",
+      "url": "https://timsong-cpp.github.io/cppwp/n4950/diff.cpp17"
+    },
+    {
+      "label": "C++ 当前标准草案 · ODR",
+      "url": "https://eel.is/c++draft/basic.def.odr"
+    },
+    {
+      "label": "C++ 当前标准草案 · 默认实参",
+      "url": "https://eel.is/c++draft/dcl.fct.default"
+    },
+    {
+      "label": "GNU Make · Automatic Prerequisites",
+      "url": "https://www.gnu.org/software/make/manual/html_node/Automatic-Prerequisites.html"
+    },
+    {
+      "label": "Clang · 依赖文件选项",
+      "url": "https://clang.llvm.org/docs/ClangCommandLineReference.html"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "func-02",
+    "tool-01",
+    "macro-class-odr"
+  ],
+  "relatedExample": "examples/default-header-rebuild/index.html",
+  "outputNote": "单文件语法可用于早期标准；本课跨翻译单元默认实参的 ODR 边界从 C++20 起，按 C++20 及以后验收。"
+}

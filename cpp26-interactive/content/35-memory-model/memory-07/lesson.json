@@ -1,0 +1,77 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "memory-07",
+  "title": "atomic_ref：对齐与同一对象访问协议",
+  "intro": "现有整数能临时按原子方式访问，然后恢复普通读取吗？",
+  "steps": [
+    {
+      "title": "在两个访问阶段分别读取同一个整数",
+      "body": "内层通过 atomic_ref 完成计数并读取 200。所有原子引用副本离开作用域后，外层再普通读取 storage，仍为 200。",
+      "focus": [
+        "std::cout << storage"
+      ]
+    },
+    {
+      "title": "原有存储必须满足对齐",
+      "body": "storage 用 alignas(required_alignment) 实际声明所需对齐，不假设 int 的自然对齐足够。atomic_ref 仅提供访问接口，不拥有局部存储，引用和任务不能活过 storage。",
+      "focus": [
+        "alignas(std::atomic_ref<int>::required_alignment)"
+      ]
+    },
+    {
+      "title": "引用副本使用同一原子协议",
+      "body": "两任务持有 atomic_ref 副本，对同一 storage 执行 RMW，不混入普通读写。类型须 trivially copyable；const 指针或对齐不让普通访问自动原子化，也不保证实现无锁。",
+      "focus": [
+        "auto increment = [reference]"
+      ]
+    },
+    {
+      "title": "原子与普通阶段明确隔开",
+      "body": "任务 join 后，reference 和含副本的函数对象全部退出内层，才普通读 storage。此前原子读取为 200，此后普通读取也为 200。引用存在期间混入普通访问会破坏同一对象协议。",
+      "focus": [
+        "std::cout << storage"
+      ]
+    }
+  ],
+  "trap": "满足对齐后同时混用 atomic_ref 与普通读写，或认为 atomic_ref 拥有被引用对象。",
+  "experiment": "只把循环次数 index != 100 改为 index != 50，预测两行都由 200 变为 100。原子引用及任务仍全部退出内层之后，才普通读取 storage。",
+  "quiz": {
+    "question": "已有 int 用 atomic_ref 并发更新，哪些条件必须同时满足？",
+    "options": [
+      "自然对齐通常足够，普通访问可随意混用",
+      "所需对齐、原对象有效寿命、引用期间统一原子访问",
+      "只要 atomic_ref 对象没销毁，原 int 可以销毁"
+    ],
+    "correct": 1,
+    "explanation": "atomic_ref 不管理存储寿命，且要求 required_alignment 与统一访问协议。引用存续期内不能混入普通访问同一对象。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/atomic/atomic_ref.html"
+    },
+    {
+      "label": "C++ 标准草案 [atomics.ref.generic]",
+      "url": "https://eel.is/c++draft/atomics.ref.generic"
+    }
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "满足对齐后同时混用 atomic_ref 与普通读写，或认为 atomic_ref 拥有被引用对象。",
+      "reason": "atomic_ref 不管理存储寿命，且要求 required_alignment 与统一访问协议。引用存续期内不能混入普通访问同一对象。",
+      "prevention": "按 required_alignment 声明真实存储；把原子访问放在明确作用域，等待所有任务并销毁全部引用后才恢复普通访问。"
+    }
+  ],
+  "followup": {
+    "question": "is_lock_free 为 false 代表不能并发使用吗？",
+    "answer": "不代表。原子语义仍有效，只是实现可能使用锁等机制；是否无锁是实现与对象条件，不是正确性前提。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "memory-05",
+    "model-01"
+  ]
+}

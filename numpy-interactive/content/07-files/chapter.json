@@ -1,0 +1,1629 @@
+{
+  "title": "读取与保存数组",
+  "summary": "在内存中读写数值文本和 NumPy 文件格式，处理缺失字段，并用结构化 dtype 表示带名字的记录。",
+  "lessons": [
+    {
+      "id": "loadtxt",
+      "title": "读取带表头的数值文本",
+      "question": "第一行是列名，接下来每行有两个用逗号分隔的读数。怎样把数值行读成整数数组？",
+      "steps": [
+        {
+          "title": "创建可读的文本流",
+          "explanation": "StringIO 把字符串放在内存里，提供和文本文件相似的读写操作。这里的 \\n 表示换行，第一行是 morning,evening。",
+          "focus": "source = StringIO(\"morning,evening\\n12,18\\n15,20\\n\")"
+        },
+        {
+          "title": "按分隔符读取数值",
+          "explanation": "delimiter=',' 指定列之间用逗号分隔，skiprows=1 跳过开头一行，dtype=int 把每个字段解析成整数。得到两行两列的数组。 默认dtype为float64。文本不保存原数组dtype；一列多行的默认结果为(n,)，使用ndmin=2可保留(n,1)。要保留精确的数组形状与dtype，可使用后面的.npy格式。 空数值字段不能直接解析为指定 dtype，会抛 ValueError，ndmin 只规定输出的最少维数，不改变解析规则。如果输入包含缺失字段，改用后面的 genfromtxt 保留或填补缺失。",
+          "focus": "readings = np.loadtxt(source, delimiter=\",\", skiprows=1, dtype=int)"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 skiprows 改成 0。先判断第一行能否按整数读入，再运行看异常信息。",
+        "from": "skiprows=1",
+        "to": "skiprows=0",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "一段文本的第一行是 station A，第二行是 morning;evening，后面每行都是类似 12;18 的数值。哪组参数能读出整数数据？",
+        "choices": [
+          "delimiter=','，skiprows=2，dtype=int",
+          "delimiter=';'，skiprows=1，dtype=int",
+          "delimiter=';'，skiprows=2，dtype=int"
+        ],
+        "answer": 2,
+        "explanation": "两行文字都要跳过。剩下的每一列用分号分开，每个字段再按整数解析。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 · loadtxt",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.loadtxt.html"
+        },
+        {
+          "label": "Python · io.StringIO",
+          "url": "https://docs.python.org/3/library/io.html#io.StringIO"
+        }
+      ],
+      "prerequisites": [
+        "shape",
+        "array-dtype"
+      ]
+    },
+    {
+      "id": "fromstring-text",
+      "title": "从一个字符串读取一维数值",
+      "question": "逗号两侧有空格时，怎样一次读出三个整数？",
+      "steps": [
+        {
+          "title": "声明非空文本分隔符",
+          "explanation": "fromstring 的非空 sep 指定文本读取方式。sep=',' 按逗号分隔，周围额外的空白不影响这里的解析。",
+          "focus": "sep=\",\""
+        },
+        {
+          "title": "核对全部文本是否匹配",
+          "explanation": "默认 count=-1 尝试解析全部输入。sep=' ' 用空白分隔，不能跳过逗号。对此例无法解析的剩余文本，NumPy 2.4 抛 ValueError。",
+          "focus": "print(values.shape, values.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "sep=\",\"",
+        "to": "sep=\" \"",
+        "prompt": "只换为按空白分隔，观察能否读完整行。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "输入 '1, 2' 用什么 sep 读取两个整数？",
+        "choices": [
+          "','",
+          "' '",
+          "';'"
+        ],
+        "answer": 0,
+        "explanation": "逗号是实际分隔符，空格可被忽略。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.fromstring.html"
+        }
+      ],
+      "prerequisites": [
+        "loadtxt"
+      ]
+    },
+    {
+      "id": "loadtxt-ndmin",
+      "title": "单行输入也保留行列轴",
+      "question": "读取 CSV 数值时，输入只剩一行，怎样保证后续代码还能用行、列两个下标？",
+      "steps": [
+        {
+          "title": "默认读取时查看单行形状",
+          "explanation": "单行三个数在默认设置下得到 (3,)。后续若直接写 compact[0, 2]，会因缺少第二个轴而报 IndexError。",
+          "focus": "compact = np.loadtxt(StringIO(data), delimiter=\",\")"
+        },
+        {
+          "title": "在读入时声明维数下限",
+          "explanation": "ndmin=2 让输出至少二维。一行三个值保留为 (1, 3)，于是可以用 table[0, 2] 取到 3.0。每次读入创建新的 StringIO，让位置从开头开始。",
+          "focus": "ndmin=2"
+        }
+      ],
+      "experiment": {
+        "from": "ndmin=2",
+        "to": "ndmin=0",
+        "prompt": "只把 ndmin 改成 0，预测第二行的形状和第三行列表的层数。"
+      },
+      "quiz": {
+        "question": "处理一列两行的文件，ndmin=2 的形状是什么？",
+        "choices": [
+          "(2, 1)",
+          "(1, 2)"
+        ],
+        "answer": 0,
+        "explanation": "ndmin 保留实际行列关系。两行各含一项。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.loadtxt.html"
+        }
+      ],
+      "prerequisites": [
+        "loadtxt",
+        "two-axis-index"
+      ]
+    },
+    {
+      "id": "loadtxt-usecols",
+      "title": "只转换指定数值列，并保留给定顺序",
+      "question": "文件中有编号、文字名称与数量。怎样跳过名称，只读数量和编号？",
+      "steps": [
+        {
+          "title": "用零起始列号选择输入",
+          "explanation": "usecols=(2,0)选择原文件第三列和第一列，输出按指定顺序排列；skiprows跳过表头。未选的文字列不会转换为int64。 需要分列接收时可再传 unpack=True。二维结果被转置，例如 x, y = np.loadtxt(..., usecols=(2, 0), unpack=True) 依次把文件第三列和第一列交给 x 和 y。两个变量内部仍按原文件行顺序排列。 指定 usecols 后，原始行的总列数可以不一样。例如第二行只缺没被选中的末尾字段，仍可以读同一组整数列。如果所选列在任意一行不存在，loadtxt 会抛 ValueError。 若 dtype 是结构化类型，unpack=True 按字段返回数组列表。两字段的单记录可以配 ndmin=1，两个独立的字段数组均保留形状 (1,)。",
+          "focus": "usecols=(2, 0)"
+        },
+        {
+          "title": "选择列与最低维数独立",
+          "explanation": "ndmin=2使只有一条记录时也保持二维表。删除usecols后，apple等文字无法转成整数，loadtxt会报ValueError。",
+          "focus": "ndmin=2"
+        }
+      ],
+      "experiment": {
+        "from": "usecols=(2, 0)",
+        "to": "usecols=(0, 2)",
+        "prompt": "只调整读取顺序，预测形状和每行两项。"
+      },
+      "quiz": {
+        "question": "未选择的备注文字会被dtype=int64强制转换吗？",
+        "choices": [
+          "不会，只有选择的字段进入数值结果",
+          "会，文件每列都必须是数值"
+        ],
+        "answer": 0,
+        "explanation": "usecols限制实际解析为结果的列。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.loadtxt.html"
+        }
+      ],
+      "prerequisites": [
+        "loadtxt-ndmin",
+        "two-axis-index"
+      ]
+    },
+    {
+      "id": "loadtxt-line-limits",
+      "title": "区分物理行数和实际数据行数",
+      "question": "空行和注释是否占读取窗口的长度？",
+      "steps": [
+        {
+          "title": "按源文本行定位读取起点",
+          "explanation": "skiprows按物理行计数，注释和空行都占一行。skiprows=2跳过3 30和注释，后面从空行开始扫描。",
+          "focus": "skiprows=start"
+        },
+        {
+          "title": "再按数据行数限制结果",
+          "explanation": "max_rows只统计有效数据行。空行和注释都不计。本例读取5 50与7 70。想得到最后两条，最小skiprows是4。NumPy从1.23起改为这一计数口径，当前版本可能会发提示。",
+          "focus": "max_rows=2"
+        }
+      ],
+      "experiment": {
+        "from": "start = 2",
+        "to": "start = 4",
+        "prompt": "让扫描从gap注释开始，预测两条数据。"
+      },
+      "quiz": {
+        "question": "一条空行会抵扣一个max_rows名额吗？",
+        "choices": [
+          "不会",
+          "会"
+        ],
+        "answer": 0,
+        "explanation": "只按读取到的实际数据行计数。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.loadtxt.html"
+        }
+      ],
+      "prerequisites": [
+        "loadtxt",
+        "loadtxt-usecols"
+      ]
+    },
+    {
+      "id": "genfromtxt",
+      "title": "读入缺失字段并保留位置",
+      "question": "数值文本用空白字段或 NA 表示没有读数。怎样保留每行的两个位置，并标记哪些读数缺失？",
+      "steps": [
+        {
+          "title": "找出两种缺失字段",
+          "explanation": "15, 的逗号后是空字段。17,NA 的第二列用文字 NA 标记缺失。两行都有两个字段。",
+          "focus": "source = StringIO(\"12,18\\n15,\\n17,NA\\n\")"
+        },
+        {
+          "title": "约定识别哪些标记",
+          "explanation": "genfromtxt 先按逗号分隔字段。空字段默认视为缺失，missing_values='NA' 把 NA 也列为缺失标记。 空字段必须在该行保留分隔符。例如 2, 仍有两列，2 只有一列。invalid_raise 默认 True，列数不一致时抛 ValueError。置 False 会警告并跳过不合格行，结果行号随之改变。",
+          "focus": "    missing_values=\"NA\","
+        },
+        {
+          "title": "用浮点 NaN 填入缺失处",
+          "explanation": "filling_values 决定缺失处实际存什么。np.nan 是表示非数值（NaN）的特殊浮点值，因此示例选择 dtype=float。输出里的两个 nan 占据缺失读数原来的位置。 未显式传filling_values时，浮点dtype的缺失字段默认用NaN。若填成0或-1，需要在填补前保留缺失掩码，否则可能与真实的同值记录混淆。",
+          "focus": "    filling_values=np.nan,"
+        },
+        {
+          "title": "用 isnan 检查填入的位置",
+          "explanation": "np.isnan 逐元素检查是不是 NaN，返回形状相同的布尔数组。这里第二行和第三行的第二列为 True。",
+          "focus": "print(np.isnan(readings).tolist())"
+        }
+      ],
+      "experiment": {
+        "prompt": "把缺失填充值改成 -1.0。先预测哪两个数会变，以及 isnan 的结果，再运行。",
+        "from": "filling_values=np.nan",
+        "to": "filling_values=-1.0"
+      },
+      "quiz": {
+        "question": "用相同参数读取两行 8, 和 NA,9 时，哪两个位置的 isnan 结果为 True？",
+        "choices": [
+          "第一行第二列、第二行第一列",
+          "第一行第一列、第二行第二列",
+          "两行的第二列"
+        ],
+        "answer": 0,
+        "explanation": "第一行缺的是逗号后的第二个字段。第二行的 NA 在逗号前，缺的是第一个字段。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 · genfromtxt",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.genfromtxt.html"
+        },
+        {
+          "label": "NumPy 2.4 · isnan",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.isnan.html"
+        }
+      ],
+      "prerequisites": [
+        "loadtxt",
+        "nan-finite-mask"
+      ]
+    },
+    {
+      "id": "genfromtxt-single-row",
+      "title": "缺失值读取也可以保留单行轴",
+      "question": "只剩一行7、空白、9时，怎样保留行列两个轴并标记缺失位置？",
+      "steps": [
+        {
+          "title": "沿用缺失字段解析规则",
+          "explanation": "delimiter按逗号切字段，空白由filling_values填为-1。genfromtxt与loadtxt都支持ndmin参数。",
+          "focus": "filling_values=-1"
+        },
+        {
+          "title": "用 ndmin=2 保留行列关系",
+          "explanation": "本例结果形状(1,3)。默认ndmin=0会压缩长度为1的轴，单行结果成为(3,)；一列多行时ndmin=2保留(n,1)。",
+          "focus": "ndmin=2"
+        }
+      ],
+      "experiment": {
+        "from": "ndmin=2",
+        "to": "ndmin=0",
+        "prompt": "去掉最低维数要求。预测列表的层数和形状。"
+      },
+      "quiz": {
+        "question": "单行只有一项，genfromtxt(...,ndmin=2)形状是什么？",
+        "choices": [
+          "(1,1)",
+          "()"
+        ],
+        "answer": 0,
+        "explanation": "两条轴都保留，行列长度各为1。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.genfromtxt.html"
+        }
+      ],
+      "prerequisites": [
+        "genfromtxt",
+        "loadtxt-ndmin"
+      ]
+    },
+    {
+      "id": "masked-array-input",
+      "title": "用缺失掩码区分实测零和缺测",
+      "question": "怎样统计有效读数，把完全缺测的设备保留下来？",
+      "steps": [
+        {
+          "title": "读入带独立缺失掩码的数组",
+          "explanation": "usemask=True 返回 MaskedArray。空字段由掩码标出，已有真实零仍是有效数据。count 与 mean 忽略被掩码的位置。",
+          "focus": "usemask=True"
+        },
+        {
+          "title": "处理整行都缺测的输出",
+          "explanation": "均值会保持该位置的掩码。转为列表时，该位置显示为 None。若需要普通数组继续比较，可用 filled(np.nan) 指定替换值，并利用 count 排除空行。",
+          "focus": "mean.filled(np.nan)"
+        }
+      ],
+      "experiment": {
+        "from": "\"0,4\\n0,\\n,\\n\"",
+        "to": "\"0,4\\n0,0\\n,\\n\"",
+        "prompt": "将第二行的缺测改成实测零，比较均值是否变化以及样本数是否变化。"
+      },
+      "quiz": {
+        "question": "一行里两个字段都缺失，MaskedArray.mean 的结果是什么？",
+        "choices": [
+          "该位置继续被掩码",
+          "自动变成实测零"
+        ],
+        "answer": 0,
+        "explanation": "空切片的掩码保留到均值结果。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.genfromtxt.html"
+        }
+      ],
+      "prerequisites": [
+        "genfromtxt-single-row",
+        "flatnonzero-runs"
+      ]
+    },
+    {
+      "id": "masked-array-access",
+      "title": "分别读取缺失掩码、底层值和紧凑结果",
+      "question": "空字段与显式写出的 nan 能否区分？",
+      "steps": [
+        {
+          "title": "把缺测与非有限值分开",
+          "explanation": "本例配置下，空字段带缺失掩码；文本 nan 被解析成未掩码的浮点 NaN。data 返回底层值。mask 可以查看掩码，getmaskarray 保证得到同形状的布尔数组。若整型缺测用 filling_values=0，底层值可能是0，掩码仍会标记缺失。",
+          "focus": "np.ma.getmaskarray(temp)"
+        },
+        {
+          "title": "需要对齐原行时保留掩码",
+          "explanation": "compressed 返回包含未掩码元素的一维数组，不会额外排除未掩码的 NaN。若需保留原行位置，应使用 data 和掩码，再按任务检查有限性。",
+          "focus": "temp.compressed()"
+        }
+      ],
+      "experiment": {
+        "from": "A,\\nB,nan",
+        "to": "A,0\\nB,nan",
+        "prompt": "让 A 上报实测零，预测掩码与压缩结果变化。"
+      },
+      "quiz": {
+        "question": "未掩码的NaN会被compressed去掉吗？",
+        "choices": [
+          "不会",
+          "会"
+        ],
+        "answer": 0,
+        "explanation": "它按掩码去除元素，不按有限性筛选。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ma.MaskedArray.compressed.html"
+        }
+      ],
+      "prerequisites": [
+        "masked-array-input",
+        "nan-finite-mask"
+      ]
+    },
+    {
+      "id": "masked-sum-fill",
+      "title": "整型掩码求和后先转换类型再填 NaN",
+      "question": "空行与实测和为零的行，怎样在普通浮点数组里区分？",
+      "steps": [
+        {
+          "title": "整行无有效值时保留掩码",
+          "explanation": "MaskedArray.sum 忽略被掩码项。第二行没有输入，和仍被掩码，在列表里显示 None。第三行虽为0，但具有真实观测。",
+          "focus": "data.sum(axis=1, dtype=np.int64)"
+        },
+        {
+          "title": "在掩码还在时转换类型",
+          "explanation": "astype 转浮点时保留掩码，filled 再用可表示的 NaN 替换缺失并返回普通数组。如果直接对整型结果 filled(np.nan) 会抛 TypeError。若先填0再转换，便失去第二行与第三行的区别。",
+          "focus": "totals.astype(np.float64).filled(np.nan)"
+        }
+      ],
+      "experiment": {
+        "from": "totals.astype(np.float64).filled(np.nan)",
+        "to": "totals.filled(np.nan)",
+        "prompt": "把类型转换去掉，检查为何不能直接填NaN。",
+        "error": "TypeError"
+      },
+      "quiz": {
+        "question": "导出浮点且保留缺测时，第一个操作是什么？",
+        "choices": [
+          "把有掩码的和转为浮点",
+          "先填整数0"
+        ],
+        "answer": 0,
+        "explanation": "转类型不会清除掩码，填值会返回普通数组。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ma.MaskedArray.filled.html"
+        }
+      ],
+      "prerequisites": [
+        "masked-array-access",
+        "astype-range"
+      ]
+    },
+    {
+      "id": "genfromtxt-usecols",
+      "title": "读取指定列并填补所选字段的缺失值",
+      "question": "CSV 有三列，只需要第二列和第三列。如何读取这两列并用 -1 标记空白字段？",
+      "steps": [
+        {
+          "title": "用零起始的下标选列",
+          "explanation": "skip_header=1 忽略标题。usecols=(1, 2) 读取原表第二列、第三列，两行的数据都以这个列顺序读取。",
+          "focus": "usecols=(1, 2)"
+        },
+        {
+          "title": "给选中的空字段一个明确定义的值",
+          "explanation": "第一行第二列是空字段，filling_values=-1 将它读成整数 -1。若 -1 本身也可能是业务值，需要另用掩码保存缺失信息。",
+          "focus": "filling_values=-1"
+        }
+      ],
+      "experiment": {
+        "from": "usecols=(1, 2)",
+        "to": "usecols=(0, 2)",
+        "prompt": "改成读取第一列和第三列。先预测形状是否变化，结果中是否还会出现 -1。"
+      },
+      "quiz": {
+        "question": "把 usecols 改成 (2, 1) 时，首行读取成什么？",
+        "choices": [
+          "[3, -1]",
+          "[-1, 3]"
+        ],
+        "answer": 0,
+        "explanation": "输出按指定列号的顺序排列，空白仍按约定填补。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.genfromtxt.html"
+        }
+      ],
+      "prerequisites": [
+        "genfromtxt",
+        "two-axis-index"
+      ]
+    },
+    {
+      "id": "genfromtxt-strict",
+      "title": "区分缺失字段和写坏的数字",
+      "question": "如何保留约定的缺测标记，同时拒绝无法解释的文本？",
+      "steps": [
+        {
+          "title": "为约定的缺失标记填值",
+          "explanation": "missing_values 把 NA 认作缺失，filling_values 提供缺失位置的输出。这里缺失位置填 np.nan。",
+          "focus": "missing_values=\"NA\", filling_values=np.nan"
+        },
+        {
+          "title": "让转换失败及时报错",
+          "explanation": "loose=False 仍允许约定的缺失标记，但无法转换的非缺失字段会引发 ValueError。invalid_raise 另管某行列数不对时是否抛错。",
+          "focus": "loose=False, ndmin=2"
+        }
+      ],
+      "experiment": {
+        "from": "2.5,NA",
+        "to": "2.5,bad",
+        "prompt": "把约定的 NA 改成未登记的 bad，观察是否还能生成数组。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "loose=False 时，已登记的 NA 会怎样处理？",
+        "choices": [
+          "按 filling_values 填值",
+          "和任何坏数字一样报错",
+          "整行被丢弃"
+        ],
+        "answer": 0,
+        "explanation": "缺失标记与非缺失字段的转换失败走不同的处理路径。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.genfromtxt.html"
+        }
+      ],
+      "prerequisites": [
+        "genfromtxt-usecols"
+      ]
+    },
+    {
+      "id": "genfromtxt-fixed-width",
+      "title": "固定字段长度时先划边界再选择列",
+      "question": "文本没有逗号，怎样按不同列宽拆出编号和计数？",
+      "steps": [
+        {
+          "title": "告诉读取器各字段占多少字符",
+          "explanation": "delimiter=(3,3,4)指定三列宽度。空格也占一个字符，字段间无需分隔符。单整数3则把每行都按三个字符切一列。",
+          "focus": "delimiter=(3, 3, 4)"
+        },
+        {
+          "title": "按输入列号选择并排序输出列",
+          "explanation": "usecols=(2,0)先取计数，再取编号。以正确列宽取数得到125和30。若误用统一宽3，计数列只含012和003，整数解析后变成12和3。",
+          "focus": "usecols=(2, 0)"
+        }
+      ],
+      "experiment": {
+        "from": "delimiter=(3, 3, 4)",
+        "to": "delimiter=3",
+        "prompt": "让末列也只占三个字符，观察计数在哪一步变短。"
+      },
+      "quiz": {
+        "question": "已知三列宽度各自不同，delimiter采用什么写法？",
+        "choices": [
+          "传列宽元组",
+          "只传总行长度"
+        ],
+        "answer": 0,
+        "explanation": "每个宽度决定对应字段的边界。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.genfromtxt.html"
+        }
+      ],
+      "prerequisites": [
+        "genfromtxt-usecols"
+      ]
+    },
+    {
+      "id": "savetxt",
+      "title": "写出保留指定小数位的文本",
+      "question": "怎样把二维读数写成逗号分隔的文本？设定小数位后，再读回来会得到哪些数？",
+      "steps": [
+        {
+          "title": "指定列分隔符和数字格式",
+          "explanation": "savetxt 把数组逐行写成文本。delimiter=',' 分隔同一行的列，fmt='%.2f' 让每个值按两位小数的格式写出。 fmt 也可以是逐列对应的格式元组，例如 ('%04d', '%.2f') 将 12.9、0.126 写成 0012、0.13。第一列转成整数再补零，第二列保留两位小数。文本只保存写出的内容，原数组仍保存原始值。",
+          "focus": "np.savetxt(buffer, readings, delimiter=\",\", fmt=\"%.2f\")"
+        },
+        {
+          "title": "读取内存里的全部文本",
+          "explanation": "getvalue() 返回 StringIO 中的整个字符串。文本自身已带最后一个换行，所以 print 用 end='' 直接输出它。 header 包含多行时，每一行都加 comments 前缀。若写入用 comments='// '，读入可用 loadtxt(..., comments='//') 跳过这些表头行。忽略这个读入选项会把 // 表头当成数据。",
+          "focus": "print(buffer.getvalue(), end=\"\")"
+        },
+        {
+          "title": "回到开头并读取写出的值",
+          "explanation": "写完时流的读写位置在末尾。seek(0) 把位置移回开头，loadtxt 就能从第一行读。第一个数写出时成为 1.23，读回也是 1.23。 savetxt 的 header 默认加上注释前缀 '# '，loadtxt 默认忽略以 # 开头的注释。写入时用 comments='' 去掉前缀后，读入纯数值时需要用 skiprows=1 跳过这一行表头。",
+          "focus": "buffer.seek(0)"
+        }
+      ],
+      "experiment": {
+        "prompt": "把格式改成保留一位小数。先预测第一行文本和读回的两个值，再运行。",
+        "from": "fmt=\"%.2f\"",
+        "to": "fmt=\"%.1f\""
+      },
+      "quiz": {
+        "question": "用 fmt='%.1f' 写出 6.76 后，再用 loadtxt 读回。读到的值是多少？",
+        "choices": [
+          "6.76",
+          "6.7",
+          "6.8"
+        ],
+        "answer": 2,
+        "explanation": "写出的文本是 6.8。loadtxt 直接解析文本中的数字，因此读到 6.8。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 · savetxt",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.savetxt.html"
+        },
+        {
+          "label": "Python · 文本流的 seek",
+          "url": "https://docs.python.org/3/library/io.html#io.TextIOBase.seek"
+        }
+      ],
+      "prerequisites": [
+        "loadtxt"
+      ]
+    },
+    {
+      "id": "savetxt-row-format",
+      "title": "用一条格式字符串指定整行",
+      "question": "怎样让同一行以指定文字开头，并在两个数之间插入斜线？",
+      "steps": [
+        {
+          "title": "辨认整行格式",
+          "explanation": "单个 fmt 字符串有两个转换项时，NumPy 用它格式化整行。每个转换项对应一列，字符串中的文字和分隔符按原样写出。",
+          "focus": "fmt=\"id=%d / %.1f\""
+        },
+        {
+          "title": "观察 delimiter 是否参与",
+          "explanation": "整行字符串已规定列之间的内容，所以 delimiter 不参与。如果 fmt 改成逐列格式序列，则按 delimiter 连接格式化后的各列。",
+          "focus": "print(output.getvalue(), end=\"\")"
+        }
+      ],
+      "experiment": {
+        "from": "fmt=\"id=%d / %.1f\"",
+        "to": "fmt=[\"%d\", \"%.1f\"]",
+        "prompt": "改用两个逐列格式，预测现在两列之间会出现什么。"
+      },
+      "quiz": {
+        "question": "fmt='[%d|%d]' 且 delimiter=',' 时，两个整数 1、2 会写成什么？",
+        "choices": [
+          "[1|2]",
+          "[1,2]",
+          "1,2"
+        ],
+        "answer": 0,
+        "explanation": "整行格式直接决定括号和竖线。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.savetxt.html"
+        }
+      ],
+      "prerequisites": [
+        "savetxt"
+      ]
+    },
+    {
+      "id": "numpy-binary",
+      "title": "在内存中读写 .npy 和 .npz",
+      "question": "怎样保存一个数组的形状、dtype 和数值？如果还要同时保存另一组数据，怎样让两个数组能按名字取出？",
+      "steps": [
+        {
+          "title": "把单个数组写成 .npy",
+          "explanation": "BytesIO 是内存中的二进制流，接收字节。np.save 把一个数组写成 .npy 格式，同时保存形状、dtype 和元素。 传路径且路径名未以 .npy 结尾时，np.save 自动追加 .npy。传打开的二进制文件对象时直接写入该对象，文件名不变。np.load 按给出的路径打开并识别文件内容，读取时不会替换路径。",
+          "focus": "np.save(single, points, allow_pickle=False)"
+        },
+        {
+          "title": "回到开头并核对数组",
+          "explanation": "先用 seek(0) 回到流开头，再用 np.load 读回。输出显示形状 (2, 2)、类型 int16 和四个原值。pickle 是保存和恢复 Python 对象的机制。这里用数值数组，并在读写 .npy 时用 allow_pickle=False 禁用 pickle。",
+          "focus": "restored = np.load(single, allow_pickle=False)"
+        },
+        {
+          "title": "用名字把多个数组打包成 .npz",
+          "explanation": "np.savez 写出 .npz，也就是包含多个 .npy 的 ZIP 归档。关键字 points 与 shifts 分别命名两个数组。NumPy 2.4 的 allow_pickle 是单独的参数，此处设为 False；读取时也显式关闭 pickle。 要压缩成员内容，可改用 savez_compressed，关键字命名与读取方法相同。传 allow_pickle=False 后，数值和普通 Unicode 仍可写入；含 Python 对象的 object 数组会在写入时触发 ValueError。",
+          "focus": "np.savez(bundle, points=points, shifts=shifts, allow_pickle=False)"
+        },
+        {
+          "title": "按名字从归档取出数组",
+          "explanation": "np.load 读 .npz 时返回一个可按名字取数组的归档对象。files 列出名字，arrays['points'] 取出对应数据。离开 with 代码块时归档对象关闭。 归档对象本身没有ndarray的shape，要分别看arrays[名字].shape。savez允许各数组形状和dtype不同，不会替业务检查姓名与分数等关联数组的长度一致。",
+          "focus": "with np.load(bundle, allow_pickle=False) as arrays:"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 points 的 dtype 从 np.int16 改成 np.float32。先预测 .npy 读回的类型和数值、.npz 里取出的 points 数值，再运行。",
+        "from": "dtype=np.int16",
+        "to": "dtype=np.float32"
+      },
+      "quiz": {
+        "question": "要把整数数组 ids 和浮点数组 weights 放在同一个 .npz 中，读回时按原名字访问，两列各用自己的 dtype。应该用哪句写入？",
+        "choices": [
+          "np.savez(buffer, ids=ids, weights=weights)",
+          "np.savez(buffer, ids, weights)",
+          "np.save(buffer, np.array([ids, weights]), allow_pickle=False)"
+        ],
+        "answer": 0,
+        "explanation": "savez 用关键字作为数组名，并分别存各自的 dtype。位置参数会使用 arr_0、arr_1 等自动生成的名字。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 · save",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.save.html"
+        },
+        {
+          "label": "NumPy 2.4 · savez",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.savez.html"
+        },
+        {
+          "label": "NumPy 2.4 · load",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.load.html"
+        }
+      ],
+      "prerequisites": [
+        "array-dtype",
+        "savetxt"
+      ]
+    },
+    {
+      "id": "npy-stream-sequence",
+      "title": "在同一个二进制流里顺序写入数组",
+      "question": "连续写两个 .npy 记录后，下一次读取从哪里开始？",
+      "steps": [
+        {
+          "title": "向流当前位置写下一份内容",
+          "explanation": "对同一个可定位的二进制文件对象调用 np.save，每次都从当前游标写一份完整的 .npy 数据，并推进游标。两个数组各有自己的头部、形状和 dtype。",
+          "focus": "np.save(stream, b)"
+        },
+        {
+          "title": "加载一段后保留推进的游标",
+          "explanation": "从开头连续调用两次 load，第一次读取 a 并把游标推进到 b 开始的位置，第二次读取 b。如果在读取前重新 seek(0)，会再读到 a。",
+          "focus": "second = np.load(stream, allow_pickle=False)"
+        }
+      ],
+      "experiment": {
+        "from": "second = np.load(stream, allow_pickle=False)",
+        "to": "stream.seek(0)\nsecond = np.load(stream, allow_pickle=False)",
+        "prompt": "第二次读取前把游标拨回开头，核对哪份内容被读了两次。"
+      },
+      "quiz": {
+        "question": "只在首次读取前 seek(0)，第二次读取会得到什么？",
+        "choices": [
+          "第二次保存的数组",
+          "仍是第一次保存的数组"
+        ],
+        "answer": 0,
+        "explanation": "load 消费当前游标处的一份完整记录。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.save.html"
+        }
+      ],
+      "prerequisites": [
+        "numpy-binary"
+      ]
+    },
+    {
+      "id": "npz-object-members",
+      "title": "判断 NPZ 的对象成员何时需要 pickle",
+      "question": "打开归档成功，为什么取某个成员才报错？",
+      "steps": [
+        {
+          "title": "按成员名触发读取",
+          "explanation": "np.load 打开 NPZ 返回 NpzFile。它知道成员名，取 archive['count'] 时才把相应成员读成数组。对象成员的限制因此发生在取它时。",
+          "focus": "np.load(packet, allow_pickle=False)"
+        },
+        {
+          "title": "直接保存标签字符",
+          "explanation": "object 数组的成员是 Python 对象，读取它需要 pickle。本例标签是普通字符串，可以改用定宽 Unicode 保存。这样数值和文本成员均可在 allow_pickle=False 下读出。",
+          "focus": "labels = np.array([\"north\", \"south\"], dtype=object)"
+        }
+      ],
+      "experiment": {
+        "from": "dtype=object",
+        "to": "dtype=\"U5\"",
+        "prompt": "用五字符的定宽 Unicode 保存，观察 label 是否能读出。"
+      },
+      "quiz": {
+        "question": "含对象成员的 NPZ 在 allow_pickle=False 下是否能读到独立的数值成员？",
+        "choices": [
+          "可以按键读取数值成员",
+          "整个归档一定无法打开"
+        ],
+        "answer": 0,
+        "explanation": "打开归档与读取单个成员是分开的。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.load.html"
+        }
+      ],
+      "prerequisites": [
+        "numpy-binary",
+        "unicode-width"
+      ]
+    },
+    {
+      "id": "raw-binary-byte-order",
+      "title": "按正确的端序读取原始二进制数组",
+      "question": "一串原始字节能否告诉 NumPy 原来的形状和 dtype？",
+      "steps": [
+        {
+          "title": "用 dtype 解释写入的字节",
+          "explanation": "tofile 顺序写出原始元素字节，这里是小端的两字节整数。fromfile 按读入方给出的 dtype 解释数据，得到一维数组。若换成大端 i2，原来 1 的字节 01 00 会被读成 256。",
+          "focus": "np.fromfile(raw, dtype=read_dtype)"
+        },
+        {
+          "title": "用 .npy 保留数组元信息",
+          "explanation": ".npy 文件保存形状和 dtype，np.load 恢复二维数组。要从裸文件恢复同一形状，需要另行掌握维度信息再 reshape。",
+          "focus": "np.load(saved, allow_pickle=False)"
+        }
+      ],
+      "experiment": {
+        "from": "read_dtype = \"<i2\"",
+        "to": "read_dtype = \">i2\"",
+        "prompt": "以大端解析小端写出的文件，比较两种读入的值与形状。"
+      },
+      "quiz": {
+        "question": "fromfile 会根据裸文件自动恢复二维输入吗？",
+        "choices": [
+          "不会，需要另行提供形状",
+          "会，元素数足以确定二维形状"
+        ],
+        "answer": 0,
+        "explanation": "裸文件只保存元素字节。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.fromfile.html"
+        }
+      ],
+      "prerequisites": [
+        "numpy-binary",
+        "reshape"
+      ]
+    },
+    {
+      "id": "frombuffer-frame",
+      "title": "从二进制帧中取共享存储的整数字段",
+      "question": "怎样跳过头尾标记，只把中间的字节解释为大端整数？",
+      "steps": [
+        {
+          "title": "区分偏移字节数和要读取的元素数",
+          "explanation": "offset=1 跳过头字节。count=2 读两个元素，每项按大端 u2 占两字节。count=-1 会尝试读完剩余字节，这里有尾字节导致长度不能被二整除，会抛 ValueError。 count=0 表示读取零个元素，合法偏移下返回形状 (0,) 的空数组。",
+          "focus": "np.frombuffer(frame, dtype=\">u2\", count=2, offset=1)"
+        },
+        {
+          "title": "决定后续是否要共享报文",
+          "explanation": "frombuffer 返回视图，bytearray 可写，数组和原缓冲的修改双向可见。若输入为 bytes，视图是只读的。astype(np.uint16, copy=True) 把数据转换成原生字节序并独立保存。",
+          "focus": "saved = live.astype(np.uint16, copy=True)"
+        }
+      ],
+      "experiment": {
+        "from": "count=2",
+        "to": "count=-1",
+        "prompt": "读到帧末尾，观察尾部一个字节是否能构成完整整数。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "从第 1 个字节之后读两个 uint16 元素，需要 count=4 吗？",
+        "choices": [
+          "不需要，count=2",
+          "要，count 以字节计"
+        ],
+        "answer": 0,
+        "explanation": "offset 以字节计，count 以元素计。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.frombuffer.html"
+        }
+      ],
+      "prerequisites": [
+        "raw-binary-byte-order",
+        "astype-range"
+      ]
+    },
+    {
+      "id": "mask-packbits",
+      "title": "把每行布尔标记编码成字节",
+      "question": "三个开关只需要三位，如何保存与还原？",
+      "steps": [
+        {
+          "title": "按所选轴把标记逐位排列",
+          "explanation": "bool数组每项占一字节，packbits将每个真值编码为一位，每8位写一个uint8。默认big让首项占最高有效位，little让首项占最低位。末尾不足8位时以0补足。",
+          "focus": "np.packbits(flags, axis=1, bitorder=bitorder)"
+        },
+        {
+          "title": "逐行限制解包后的有效位数",
+          "explanation": "打包后的字节数不能说明原来有几位。unpackbits用同一个bitorder和axis，按行用count=3去掉末尾补位。对多行先展平再截取会混入前面行的补位。 unpackbits 的负 count 从选定轴的末尾裁掉相应的位数。两个字节沿轴展成 16 位时，count=-5 保留前 11 位，count=5 只保留前 5 位。正 count 超过可用位数时会补零。",
+          "focus": "count=flags.shape[1]"
+        }
+      ],
+      "experiment": {
+        "from": "bitorder = \"big\"",
+        "to": "bitorder = \"little\"",
+        "prompt": "让每行从低位开始编码，检查字节值与还原结果是否同时变化。"
+      },
+      "quiz": {
+        "question": "每行原本3个标记，解包怎样排除补位？",
+        "choices": [
+          "沿原轴解包并设count=3",
+          "先展平所有行再保留前3位"
+        ],
+        "answer": 0,
+        "explanation": "count沿指定轴生效。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.packbits.html"
+        }
+      ],
+      "prerequisites": [
+        "frombuffer-frame",
+        "bool-numeric"
+      ]
+    },
+    {
+      "id": "npy-layout-indices",
+      "title": "恢复 .npy 布局后用匹配的顺序还原坐标",
+      "question": "按列扫描得到的扁平位置，怎样换回正确的行和列？",
+      "steps": [
+        {
+          "title": "查看 .npy 恢复的存储顺序",
+          "explanation": ".npy 会记录形状、dtype 和是否按 Fortran 顺序存放。本例恢复为 F 连续。ravel(order='K') 按这个实际内存次序得到 [1,4,2,5,3,6]。",
+          "focus": "restored.ravel(order=\"K\")"
+        },
+        {
+          "title": "用同样的顺序解释位置",
+          "explanation": "unravel_index 返回每条轴的坐标数组。这里位置 3、5 来自列优先遍历，所以要传 order='F'。默认的 C 顺序会把位置 3 解释为行 1、列 0，读到 4。",
+          "focus": "np.unravel_index(hits, restored.shape, order=\"F\")"
+        }
+      ],
+      "experiment": {
+        "from": "order=\"F\"",
+        "to": "order=\"C\"",
+        "prompt": "改为按行优先解释坐标，检查哪一个位置读错。"
+      },
+      "quiz": {
+        "question": "扁平位置来自 F 顺序，unravel_index 应使用哪个 order？",
+        "choices": [
+          "F",
+          "C"
+        ],
+        "answer": 0,
+        "explanation": "换回坐标时必须按生成位置的遍历顺序。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.unravel_index.html"
+        }
+      ],
+      "prerequisites": [
+        "numpy-binary",
+        "flatnonzero-runs"
+      ]
+    },
+    {
+      "id": "mmap-readonly",
+      "title": "读取大数组时怎样使用只读映射",
+      "question": "只读取一个 .npy 数组中的一行。用 mmap_mode=\"r\" 读入后，这一行是否共享底层数据，能否写入？",
+      "steps": [
+        {
+          "title": "用只读模式映射一个数值文件",
+          "explanation": "mmap_mode=\"r\" 将 .npy 内容映射成只读的 memmap。在本机文件系统中可以按需读取所访问的文件页。这节在临时目录创建示例，网页运行时的文件存放在浏览器的虚拟文件系统中。",
+          "focus": "mapped = np.load(path, mmap_mode=\"r\", allow_pickle=False)"
+        },
+        {
+          "title": "用一行验证共享与写权限",
+          "explanation": "基本索引取整行后仍与映射共享数据，且 writeable 为 False。修改 row[0] 会抛 ValueError。显式 copy() 可创建可写的独立行。",
+          "focus": "row = mapped[1]"
+        }
+      ],
+      "experiment": {
+        "from": "row = mapped[1]",
+        "to": "row = mapped[1].copy()",
+        "prompt": "给读取结果加上 copy()。预测共享状态、可写标志及写入 99 的结果。"
+      },
+      "quiz": {
+        "question": "为什么只读映射和读出的行仍可能共享内存？",
+        "choices": [
+          "共享数据和是否允许写入是两个属性",
+          "只读数组只能由独立副本构成"
+        ],
+        "answer": 0,
+        "explanation": "视图可以访问同一个只读缓冲区。可写性由数组标志与底层数据共同约束。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.load.html"
+        }
+      ],
+      "prerequisites": [
+        "numpy-binary",
+        "view-copy",
+        "two-axis-index"
+      ]
+    },
+    {
+      "id": "mmap-modes",
+      "title": "映射数据写入是否会保存到文件",
+      "question": "允许修改映射中的数组，是否就意味着磁盘文件也被改了？对比写时复制与写回模式。",
+      "steps": [
+        {
+          "title": "c 模式允许修改但不写回原文件",
+          "explanation": "c表示写时复制。mapped里首项是9，重新加载原文件仍为[2,4]。flush不把c模式变成写回。",
+          "focus": "mmap_mode=\"c\""
+        },
+        {
+          "title": "用 r+ 修改现有文件",
+          "explanation": "r+表示可读可写映射。本机NumPy中flush把改动刷新到文件，重载后读到[9,4]。当前网页运行时在r+的flush处抛OSError: Bad file descriptor，重载仍读到[2,4]，本课不把它视为成功写回。需要练习写回时在本机Python运行。r只读；w+用于创建或覆盖映射文件。网页文件位于浏览器虚拟文件系统。",
+          "focus": "mapped.flush()"
+        }
+      ],
+      "experiment": {
+        "from": "mmap_mode=\"c\"",
+        "to": "mmap_mode=\"r+\"",
+        "prompt": "只把c改为r+。本机NumPy两行都会是[9,4]；当前网页会在flush处报告OSError: Bad file descriptor。运行后核对本环境的结果；需要验证写回时可在本机运行同一例子。",
+        "browserError": "OSError",
+        "browserErrorMessage": "Bad file descriptor"
+      },
+      "quiz": {
+        "question": "在c映射中改完值再flush，重载文件会看到什么？",
+        "choices": [
+          "原文件数据",
+          "刚修改的映射值"
+        ],
+        "answer": 0,
+        "explanation": "写时复制的更改只对本映射可见。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.memmap.html"
+        }
+      ],
+      "prerequisites": [
+        "mmap-readonly"
+      ]
+    },
+    {
+      "id": "open-memmap-output",
+      "title": "给分块写入创建有形状的 NPY 文件",
+      "question": "只知道最终形状和 dtype，怎样预先建立可按块写入的数组文件？",
+      "steps": [
+        {
+          "title": "先创建带 NPY 头部的文件",
+          "explanation": "open_memmap 的 w+ 模式创建或覆盖指定路径。dtype 与 shape 写入 NPY 头部，因此可以逐块填充已约定形状的数组。选择不同的源、目标路径可避免覆盖输入文件。",
+          "focus": "path, mode=\"w+\", dtype=np.float32,"
+        },
+        {
+          "title": "用切片限制每次处理的数据量",
+          "explanation": "示例每次选一行，按 channels 提取指定列，顺序和重复位置都保留。向目标切片赋值时数值转为目标 dtype。对大型输入可用 np.load(..., mmap_mode='r') 逐块读取；本机写完后调用 output.flush() 再重载核验。网页运行环境的映射写回限制见上一节。",
+          "focus": "output[start:stop] = samples[start:stop, channels]"
+        }
+      ],
+      "experiment": {
+        "from": "np.array([2, 0, 2])",
+        "to": "np.array([1, 0])",
+        "prompt": "换成两个输出通道，观察创建的文件形状。"
+      },
+      "quiz": {
+        "question": "分块输出的 dtype 和总形状什么时候设置？",
+        "choices": [
+          "创建映射文件时",
+          "首次给切片赋值时",
+          "每次 flush 时"
+        ],
+        "answer": 0,
+        "explanation": "创建时就固定 NPY 头部中的元信息。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.lib.format.open_memmap.html"
+        }
+      ],
+      "prerequisites": [
+        "mmap-modes",
+        "assignment-casting"
+      ]
+    },
+    {
+      "id": "structured-dtype",
+      "title": "用结构化 dtype 表示传感器记录",
+      "question": "每条传感器记录包含一个字符串编号和一个浮点读数。怎样把它们放进同一个数组，并按字段名取出所有读数？",
+      "steps": [
+        {
+          "title": "给每个字段指定名字和类型",
+          "explanation": "结构化 dtype 描述一条记录由哪些字段组成。字段是记录里有名字、有类型的一项。U2 表示可存两个 Unicode 字符的字符串，f8 表示占 8 字节的浮点数。 字符串字段长度固定，超过长度的部分会被截断；实验会把 A1、B2 截成 A、B。",
+          "focus": "schema = np.dtype([(\"sensor\", \"U2\"), (\"reading\", \"f8\")])"
+        },
+        {
+          "title": "用一个元组表示一条记录",
+          "explanation": "列表中每个元组按字段定义的顺序提供一个编号和一个读数。数组有两条记录，所以 shape 是 (2,)，dtype.names 列出两个字段名。",
+          "focus": "records = np.array([(\"A1\", 10.5), (\"B2\", 8.0)], dtype=schema)"
+        },
+        {
+          "title": "按字段名取整组读数",
+          "explanation": "records['reading'] 取每条记录的 reading 字段，得到 float64 数组 [10.5, 8.0]。records['sensor'] 同样取两条记录的编号。",
+          "focus": "print(records[\"reading\"].dtype.name, records[\"reading\"].tolist())"
+        }
+      ],
+      "experiment": {
+        "prompt": "把编号字段的容量改成 U1。先预测两个编号会各保留哪些字符、读数会怎样变化，再运行。",
+        "from": "\"sensor\", \"U2\"",
+        "to": "\"sensor\", \"U1\""
+      },
+      "quiz": {
+        "question": "沿用原来的 schema，用 [('C3', 4.5)] 创建数组。数组的 shape 和 records['reading'].tolist() 分别是什么？",
+        "choices": [
+          "(1,) 和 [4.5]",
+          "(1, 2) 和 [4.5]",
+          "(2,) 和 ['C3', 4.5]"
+        ],
+        "answer": 0,
+        "explanation": "列表只放了一条记录，数组的一条轴上只有一个元素。按 reading 字段取值，只得到该记录的浮点读数。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 · 结构化数组",
+          "url": "https://numpy.org/doc/2.4/user/basics.rec.html"
+        }
+      ],
+      "prerequisites": [
+        "shape",
+        "array-dtype"
+      ]
+    },
+    {
+      "id": "structured-dtype-metadata",
+      "title": "查看记录字段的类型和字节位置",
+      "question": "单独取出一列后，怎样知道它原先在每条记录的哪个字节？",
+      "steps": [
+        {
+          "title": "从记录类型读回字段信息",
+          "explanation": "dtype.fields 把字段名映射到描述元组。元组前两项是字段的 dtype 和它相对于记录起点的字节偏移。这里 left 占四字节，所以 right 从偏移 4 开始。",
+          "focus": "records.dtype.fields[\"right\"]"
+        },
+        {
+          "title": "区分字段类型和记录布局",
+          "explanation": "整条记录的 itemsize 为 8。right 单独读出后是普通浮点数组，dtype.names 为 None。它仍以 8 字节为步长，跨到下一条记录里的 right。",
+          "focus": "print(records[\"right\"].dtype.names, records[\"right\"].strides)"
+        }
+      ],
+      "experiment": {
+        "from": "(\"left\", \"i4\")",
+        "to": "(\"left\", \"i2\")",
+        "prompt": "缩短第一个字段，预测第二个字段的偏移和列步长。"
+      },
+      "quiz": {
+        "question": "普通 float32 数组的 dtype.names 会是什么？",
+        "choices": [
+          "None",
+          "空元组",
+          "('float32',)"
+        ],
+        "answer": 0,
+        "explanation": "dtype.names 记录结构化类型的字段名，普通 float32 类型没有这些字段。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.dtype.fields.html"
+        }
+      ],
+      "prerequisites": [
+        "structured-dtype",
+        "array-dtype"
+      ]
+    },
+    {
+      "id": "structured-promote",
+      "title": "逐字段选共同类型与本机字节序",
+      "question": "两份相同字段的记录采用不同宽度和字节序，怎样统一？",
+      "steps": [
+        {
+          "title": "逐字段提升",
+          "explanation": "两个结构化 dtype 的字段名及顺序对应时，promote_types 逐字段选共同类型。这里 id 统一为 int32，value 统一为 float64。",
+          "focus": "np.promote_types(old, new)"
+        },
+        {
+          "title": "选择规范的字节序",
+          "explanation": "结果是本机字节序。用 astype 转到这个 dtype 时按数值转换，所以原值 1 和 2.5 保持。",
+          "focus": "combined.isnative, records.tolist()"
+        }
+      ],
+      "experiment": {
+        "from": "(\"id\", \"<i4\")",
+        "to": "(\"id\", \"<i8\")",
+        "prompt": "加宽第二套记录的 id 字段，预测共同类型。"
+      },
+      "quiz": {
+        "question": "对应字段分别是 float32 和 float64 时，共同类型是什么？",
+        "choices": [
+          "float64",
+          "float32",
+          "取第一个字段类型"
+        ],
+        "answer": 0,
+        "explanation": "逐字段按类型提升选择。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.promote_types.html"
+        }
+      ],
+      "prerequisites": [
+        "structured-dtype-metadata",
+        "frombuffer-frame"
+      ]
+    },
+    {
+      "id": "genfromtxt-names",
+      "title": "将带表头的文本读成结构化记录",
+      "question": "文本里同时有整数编号和字符串，怎样保留每列独立的 dtype？",
+      "steps": [
+        {
+          "title": "从标题取得字段名",
+          "explanation": "names=True 读首行作为字段名，dtype 给出每列需要使用的字段类型。这里一行变成一个结构化元素，三个数据行得到一维记录数组。",
+          "focus": "names=True"
+        },
+        {
+          "title": "注意定宽文本影响后续筛选",
+          "explanation": "U3 只能保存前三个 Unicode 字符，West 被转成 Wes，就会与原本是 Wes 的记录同时被筛中。将字段加宽可保留两个名称的区别。",
+          "focus": "(\"station\", \"U3\")"
+        }
+      ],
+      "experiment": {
+        "from": "(\"station\", \"U3\")",
+        "to": "(\"station\", \"U4\")",
+        "prompt": "给站名保留四个字符，先预测比较结果再运行。"
+      },
+      "quiz": {
+        "question": "从这个 CSV 读取后，三行数据的 shape 是什么？",
+        "choices": [
+          "(3,)",
+          "(3, 2)"
+        ],
+        "answer": 0,
+        "explanation": "每行是一个带命名字段的记录。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.genfromtxt.html"
+        }
+      ],
+      "prerequisites": [
+        "structured-dtype",
+        "genfromtxt",
+        "unicode-width"
+      ]
+    },
+    {
+      "id": "genfromtxt-field-names",
+      "title": "读取时规范化字段名",
+      "question": "表头写作 Temp! C，读入时怎样让字段名统一成 temp_c？",
+      "steps": [
+        {
+          "title": "读取首行作为字段名",
+          "explanation": "names=True 将首行作为结构化 dtype 的字段名。后面各列用这里指定的整数类型。",
+          "focus": "dtype=np.int64, names=True"
+        },
+        {
+          "title": "指定名称转换",
+          "explanation": "case_sensitive='lower' 把名称转成小写，replace_space 替换空格，deletechars 列出要删除的字符。字段值保持原样。",
+          "focus": "case_sensitive=\"lower\", replace_space=\"_\", deletechars=\"!\""
+        }
+      ],
+      "experiment": {
+        "from": "case_sensitive=\"lower\"",
+        "to": "case_sensitive=\"upper\"",
+        "prompt": "改为大写字段名，核对名称和值。"
+      },
+      "quiz": {
+        "question": "怎样只删除标题里的感叹号？",
+        "choices": [
+          "deletechars='!'",
+          "replace_space='!'",
+          "dtype='!'"
+        ],
+        "answer": 0,
+        "explanation": "deletechars 表示要从字段名中移除的字符。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.genfromtxt.html"
+        }
+      ],
+      "prerequisites": [
+        "genfromtxt-names"
+      ]
+    },
+    {
+      "id": "genfromtxt-strip",
+      "title": "读取文本字段时决定是否去空白",
+      "question": "两个状态字段看起来都是 OK，为什么有一个匹配不到？",
+      "steps": [
+        {
+          "title": "检查字段里的空白",
+          "explanation": "genfromtxt 的 autostrip 决定是否在解析前剥去每个字段两端的空白。默认 False，所以第一条记录的状态保留了两端的空格。",
+          "focus": "autostrip=False"
+        },
+        {
+          "title": "用精确匹配核对影响",
+          "explanation": "定宽文本类型允许保留这些空白，比较按实际字符串进行。开启 autostrip 后，两条状态都是 OK。",
+          "focus": "print(rows[\"id\"][rows[\"state\"] == \"OK\"].tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "autostrip=False",
+        "to": "autostrip=True",
+        "prompt": "开启字段去空白，预测两条编号能否都匹配。"
+      },
+      "quiz": {
+        "question": "状态字段为 ' READY '。希望在解析时自动得到 'READY'，该设置哪项？",
+        "choices": [
+          "autostrip=True",
+          "loose=False",
+          "invalid_raise=True"
+        ],
+        "answer": 0,
+        "explanation": "autostrip 专门决定字段两端空白是否剥除。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.genfromtxt.html"
+        }
+      ],
+      "prerequisites": [
+        "genfromtxt-names",
+        "mask-select"
+      ]
+    },
+    {
+      "id": "loadtxt-quoted-records",
+      "title": "读取引号内含逗号或注释字符的字段",
+      "question": "设备名含逗号时，如何保证它仍是一个完整的分组键？",
+      "steps": [
+        {
+          "title": "识别整段引号中的字段",
+          "explanation": "quotechar 启用引号识别。引号内的逗号和 # 作为普通字符保留。跳过表头后，每行按 dtype 的字段分别解析；ndmin=1 可让单行结果也保持一维记录数组。 启用 quotechar 后，同一引号字段里连续出现的两个引号可表示一个字面引号。例如字段 \"C \"\"lab\"\"\" 被读为 C \"lab\"。",
+          "focus": "quotechar='\"'"
+        },
+        {
+          "title": "用读出的完整字段做比较",
+          "explanation": "两个 rack,west 字段命中，qty 和为 11。若关闭引号处理，第一个名称中的逗号会被识别为分隔符，多切出一列并报 ValueError。",
+          "focus": "selected = rows[\"rack\"]"
+        }
+      ],
+      "experiment": {
+        "from": "quotechar='\"'",
+        "to": "quotechar=None",
+        "prompt": "关闭引号识别，观察内嵌逗号造成的列数错误。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "启用 quotechar 后，设备名引号内部的 # 会怎样？",
+        "choices": [
+          "作为字段内容保留",
+          "仍开始注释"
+        ],
+        "answer": 0,
+        "explanation": "引号覆盖了注释符在该字段中的特殊含义。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.loadtxt.html"
+        }
+      ],
+      "prerequisites": [
+        "structured-dtype",
+        "loadtxt",
+        "count-nonzero"
+      ]
+    },
+    {
+      "id": "loadtxt-converters",
+      "title": "读取文本时按不同转换器解析字段",
+      "question": "电压带单位、状态用ON/OFF，能直接读成浮点和布尔吗？",
+      "steps": [
+        {
+          "title": "用原始列号选转换函数",
+          "explanation": "converters字典的键是从0开始的原文本列下标。这里显式指定文本编码，回调收到str。第二列去掉mV后做单位换算，第三列把状态映成布尔值。 单个 callable 可作为 converters 应用于所有列；字典则只处理列号对应的字段。指定文本编码如 utf-8 时，转换器接收 str；指定 encoding='bytes' 时接收 bytes，所以后缀匹配也要用 b'ms' 这类字节串。转换器无法解析某个字段时，loadtxt 会给出 ValueError。",
+          "focus": "convert ="
+        },
+        {
+          "title": "用结构化dtype保留字段类型",
+          "explanation": "回调结果按目标字段存储为U3、float64和bool。两条记录分别含1.25伏/True及0.8伏/False。",
+          "focus": "converters=convert"
+        }
+      ],
+      "experiment": {
+        "from": "/ 1000",
+        "to": "/ 100",
+        "prompt": "改变单位换算比例，观察哪一列被转换。"
+      },
+      "quiz": {
+        "question": "converters字典使用的列号从多少开始？",
+        "choices": [
+          "0",
+          "1"
+        ],
+        "answer": 0,
+        "explanation": "对应输入行中的字段位置。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.loadtxt.html"
+        }
+      ],
+      "prerequisites": [
+        "loadtxt-quoted-records"
+      ]
+    },
+    {
+      "id": "savetxt-structured",
+      "title": "按字段保存大整数编号和小数",
+      "question": "如何把整数编号和电压写入两列而无需统一成 float64？",
+      "steps": [
+        {
+          "title": "将结构化数组直接交给逐字段格式",
+          "explanation": "savetxt 可接收结构化记录，fmt 元组按字段顺序给格式。本例 %d 接收 int64 编号，%.3f 接收 float64 电压。读取时指定同样字段类型。",
+          "focus": "fmt=(\"%d\", \"%.3f\")"
+        },
+        {
+          "title": "避免在格式化前把整数转成浮点",
+          "explanation": "column_stack 将整数列和浮点列拼到普通矩阵中，会统一为 float64。2**53+1 先被舍入，之后再用 %d 也只能写出改变后的值。",
+          "focus": "source = samples"
+        }
+      ],
+      "experiment": {
+        "from": "source = samples",
+        "to": "source = np.column_stack((samples['sample_id'], samples['voltage_v']))",
+        "prompt": "先将两列放入普通矩阵，再比较写出的第一个编号。"
+      },
+      "quiz": {
+        "question": "写出CSV时希望保留结构化数组的大整数编号，先列拼接到普通float64表可以吗？",
+        "choices": [
+          "不可以，可能在写入前已舍入",
+          "可以，%d能自动恢复原值"
+        ],
+        "answer": 0,
+        "explanation": "应保留每个字段的原类型直到格式化。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.savetxt.html"
+        }
+      ],
+      "prerequisites": [
+        "loadtxt-quoted-records",
+        "concatenate-dtype",
+        "savetxt"
+      ]
+    },
+    {
+      "id": "structured-field-view",
+      "title": "字段视图可以修改原记录",
+      "question": "取出结构化数组的分数字段再更新，原来的编号和分数会怎样？",
+      "steps": [
+        {
+          "title": "单字段读取返回视图",
+          "explanation": "rows[\"score\"]只访问每条记录的score字段，形状(2,)；它与rows共享数据，不是按值复制的一列。",
+          "focus": "scores = rows[\"score\"]"
+        },
+        {
+          "title": "更新视图写回对应字段",
+          "explanation": "首项加5后，第一条记录score成为85，id仍为1。需要独立处理时，显式copy字段视图。",
+          "focus": "scores[0] += 5"
+        }
+      ],
+      "experiment": {
+        "from": "scores = rows[\"score\"]",
+        "to": "scores = rows[\"score\"].copy()",
+        "prompt": "只加copy，预测共享关系和原记录分数。"
+      },
+      "quiz": {
+        "question": "修改scores的第二项会改变哪部分？",
+        "choices": [
+          "第二条记录的score字段",
+          "整条记录所有字段"
+        ],
+        "answer": 0,
+        "explanation": "视图只访问对应字段位置。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.rec.html"
+        }
+      ],
+      "prerequisites": [
+        "structured-dtype",
+        "view-copy"
+      ]
+    },
+    {
+      "id": "structured-field-projection",
+      "title": "选多个结构化字段时检查记录偏移",
+      "question": "只选出两列，为什么逐字节查看时仍看见第三列？",
+      "steps": [
+        {
+          "title": "多个字段的索引保留原记录布局",
+          "explanation": "visible 共享原数据。它的 dtype 只列出 id、score，但仍保留 12 字节的记录宽度和各字段的原偏移。对它 view(int32) 按四字节解释内存，会读到间隙里原来的 flag。",
+          "focus": "visible = data[[\"id\",\"score\"]]"
+        },
+        {
+          "title": "按声明的字段提取普通列",
+          "explanation": "structured_to_unstructured 按可见字段的顺序组织出普通数组，两列对应 id、score。若目标是处理字段值，用该接口可避开字节偏移和填充。",
+          "focus": "structured_to_unstructured(visible)"
+        }
+      ],
+      "experiment": {
+        "from": "data[[\"id\",\"score\"]]",
+        "to": "data[[\"score\",\"id\"]]",
+        "prompt": "交换两个可见字段的顺序，比较原字节与提取出的列。"
+      },
+      "quiz": {
+        "question": "从三字段记录里只选两字段后，dtype.itemsize 会必然变成两字段字节数之和吗？",
+        "choices": [
+          "不会，多字段索引保留原布局",
+          "会，选多少字段就占多少字节"
+        ],
+        "answer": 0,
+        "explanation": "多字段索引返回共享原记录的视图。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.rec.html#accessing-multiple-fields"
+        }
+      ],
+      "prerequisites": [
+        "structured-field-view",
+        "reshape"
+      ]
+    },
+    {
+      "id": "repack-fields",
+      "title": "选择字段后按需要压紧记录布局",
+      "question": "只保留两个坐标，为什么每条记录还占原来的字节数？",
+      "steps": [
+        {
+          "title": "字段选择默认保留原偏移",
+          "explanation": "原记录包含3字节ID和两个int16，共7字节。只选择xy时，视图仍按原记录间距访问，itemsize保持7。",
+          "focus": "source[[\"xy\"]]"
+        },
+        {
+          "title": "重排布局时需要保存独立的数据",
+          "explanation": "repack_fields计算紧凑字段位置。这里记录宽度变为4，需要新数组。修改原布局上的selected会写回source，packed仍保留原坐标。",
+          "focus": "repack_fields(selected)"
+        }
+      ],
+      "experiment": {
+        "from": "packed = repack_fields(selected)",
+        "to": "packed = selected",
+        "prompt": "让两个名字指向同一视图，观察宽度和修改是否共享。"
+      },
+      "quiz": {
+        "question": "只选择xy字段后，未重排前每条记录占几字节？",
+        "choices": [
+          "7",
+          "4"
+        ],
+        "answer": 0,
+        "explanation": "投影视图保留原记录宽度和字段偏移。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.lib.recfunctions.repack_fields.html"
+        }
+      ],
+      "prerequisites": [
+        "structured-field-projection"
+      ]
+    },
+    {
+      "id": "structured-sort",
+      "title": "控制结构化记录排序时的比较键",
+      "question": "按分数排序，为什么稳定排序也会改变同分记录的先后？",
+      "steps": [
+        {
+          "title": "察看结构化记录的次级键",
+          "explanation": "order='score' 把 score 放到比较顺序的最前面。没有列出的字段也会按 dtype 声明顺序用来打破平局。本例同分的两条记录还会比较 id。",
+          "focus": "order=\"score\""
+        },
+        {
+          "title": "只排序单独的分数数组",
+          "explanation": "对 records['score'] 单独 argsort 时，只比较 score。相同分数比较结果相等，stable=True 保留原输入中的相对顺序。",
+          "focus": "np.argsort(records[\"score\"], stable=True)"
+        }
+      ],
+      "experiment": {
+        "from": "(2, 80.0), (1, 80.0)",
+        "to": "(2, 85.0), (1, 80.0)",
+        "prompt": "让两条记录的分数不再相等，观察两种顺序是否一致。"
+      },
+      "quiz": {
+        "question": "两条记录的 score 相同，怎样保证排序后保持原来的输入顺序？",
+        "choices": [
+          "只对分数字段使用稳定 argsort",
+          "对整条记录指定 order='score' 即可"
+        ],
+        "answer": 0,
+        "explanation": "对整条记录排序还会用其余字段比较。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.argsort.html"
+        }
+      ],
+      "prerequisites": [
+        "structured-field-view",
+        "argsort-stable"
+      ]
+    }
+  ]
+}

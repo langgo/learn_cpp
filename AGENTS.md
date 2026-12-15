@@ -33,6 +33,10 @@ AGENTS.md       协作与写作规则
 有学习顺序时，可加数字前缀。
 新增内容时，维护已有的相关索引和链接。
 
+### 完整交互式教程
+
+在本仓库用 [creating-interactive-tutorials](skills/creating-interactive-tutorials/SKILL.md) 创建、重建或持续完善完整教程时，明确要求主会话从首轮使用 Goal。用户只说「用这个 Skill 创建某门交互式教程」也适用。开工先查询，接续本课程已有 Goal，或在宿主允许且没有未结束目标时创建。目标包含本次验收条件，全部通过后才标为完成。单节试作、局部改动、纯审查和状态查询按用户指定范围处理。用户可以另行指定是否使用 Goal。
+
 ### Agent 临时文件
 
 Agent 产生的临时文件统一放入 `.agents/`。

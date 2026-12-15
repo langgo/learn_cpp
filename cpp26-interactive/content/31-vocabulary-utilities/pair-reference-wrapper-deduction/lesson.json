@@ -1,0 +1,54 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "pair-reference-wrapper-deduction",
+  "title": "pair 的 CTAD 和 make_pair，谁会展开 std::ref？",
+  "intro": "把一个整数分别按值、引用包装器和引用放入 pair，观察哪两种写法会修改原对象。",
+  "steps": [
+    {
+      "title": "直接使用 CTAD 保存值",
+      "body": "owned 的第一项直接从 n 推导成 int，初值为独立的 0。",
+      "focus": [
+        "std::pair owned{n"
+      ]
+    },
+    {
+      "title": "CTAD 可以按值保存包装器",
+      "body": "wrapped 保存 std::reference_wrapper<int>，通过 get() 找到原来的 n。",
+      "focus": [
+        "std::pair wrapped{std::ref(n)",
+        "wrapped.first.get() = 8"
+      ]
+    },
+    {
+      "title": "make_pair 使用引用包装器展开规则",
+      "body": "borrowed 的第一项为 int&，两个赋值都会写 n。最终 n 与 borrowed.first 都是 8，owned.first 保持 0。",
+      "focus": [
+        "std::make_pair(std::ref(n)",
+        "borrowed.first = 7"
+      ]
+    }
+  ],
+  "trap": "reference_wrapper 和 int& 都依赖被借用对象。复制包裹它们的 pair 不会延长 n 的寿命。",
+  "experiment": "只删除 wrapped.first.get() = 8;，输出变成 7 0 7。owned 中的整数仍独立。",
+  "quiz": {
+    "question": "make_pair(std::ref(n), 1.0) 的第一项是什么类型？",
+    "options": [
+      "int&",
+      "int",
+      "std::reference_wrapper<int>"
+    ],
+    "correct": 0,
+    "explanation": "make_pair 会展开 reference_wrapper，CTAD 则把该包装器作为普通对象保存。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/pairs.spec"
+    }
+  ],
+  "standard": 17,
+  "level": "reference",
+  "prerequisites": [
+    "pair-or-struct"
+  ]
+}

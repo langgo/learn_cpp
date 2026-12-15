@@ -1,0 +1,82 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "sync-05",
+  "title": "scoped_lock：同时保护复合事务",
+  "intro": "两个方向同时转账，怎样保护余额总和？",
+  "steps": [
+    {
+      "title": "先算转账后的两个余额",
+      "body": "左账户净增加 10，右账户净减少 10，最后分别为 110 和 90，总额为 200。两次转账的先后不会改变这些值。再核对每一笔的扣款和入账是否同时处于两把锁的保护下。",
+      "focus": [
+        "source.balance -= amount"
+      ]
+    },
+    {
+      "title": "获取两把锁后进入转账",
+      "body": "两个线程反向转账，transfer 把两个不同的 mutex 都交给 scoped_lock。它使用 std::lock，以避免这种反序获取造成的死锁。获取期间允许逐个加锁、尝试和退让。构造成功后，当前线程已持有两把锁，此时才修改余额。获取算法未规定哪个线程先成功，也未规定公平顺序。\n\n只想尝试获得一组锁时，可用 std::try_lock(a, b, c)。它按参数顺序调用 try_lock，全部成功返回 -1 并保留全部锁。某个调用返回 false 时，先释放已经获得的锁，再返回失败参数的零基下标。若调用抛异常，同样先释放之前的锁，再传播异常。用 defer_lock 构造的 unique_lock 接收这些锁，可在退出作用域时统一释放。\n\n例如反序加锁造成死锁时，两个参与者都持有对方继续所需的锁，并且始终等不到对方释放。饥饿（starvation）则可能发生在系统仍有任务持续完成时，某个参与者却一直拿不到运行机会或所需资源。这里的多锁获取规避反序持锁造成的循环等待，但不承诺某一调用先获锁，也不承诺公平。\n\n直接调用 std::lock(a, b) 时，若某次 lock 或 try_lock 抛异常，它会先用 unlock 释放这次调用中已经取得的锁，再传播异常。尝试顺序由实现选择。因而在捕获异常后，可检查先前未持有的设备锁有没有被这次调用遗留为锁住，而不能根据参数位置推断尝试过哪些锁。",
+      "focus": [
+        "std::scoped_lock lock(source.mutex"
+      ]
+    },
+    {
+      "title": "事务保护完整不变量",
+      "body": "扣款和入账放在同一个两锁作用域，避免其他遵守协议的访问者看到中间状态。两个转账次序任意，最终 left 为 110、right 为 90，总和 200 确定。单字段各自加锁却分开事务，仍可能暴露逻辑不一致。",
+      "focus": [
+        "source.balance -= amount"
+      ]
+    },
+    {
+      "title": "所有访问遵循相同锁协议",
+      "body": "单读 left 用 lock_guard，联合读取用 scoped_lock，锁析构自动释放。锁不管账户寿命，两账户在 join 前一直存活。来源和目标须不同，不能把同一 mutex 重复传给多锁获取。",
+      "focus": [
+        "std::lock_guard<std::mutex>"
+      ]
+    }
+  ],
+  "trap": "对两把锁反向逐一获取可能死锁。可用 scoped_lock，或要求所有路径采用同一全局顺序。C++11 可先 std::lock(a, b)，再用两个带 std::adopt_lock 的 lock_guard 接管已经持有的锁。",
+  "experiment": "只把 transfer(left, right, 10) 的金额改为 5，预测第一行 115 85 200，第二行 115。随后再把反向金额 20 改成 15，预测回到 110 90 200 与 110。每次扣款和入账仍在同一个双锁作用域。",
+  "quiz": {
+    "question": "两个线程可能反向操作两个账户，怎样保护转账？",
+    "options": [
+      "先锁来源再锁目标，各线程任意顺序",
+      "分别给扣款与入账加不同锁，期间可解锁",
+      "将两把不同的锁交给同一个 scoped_lock，取得全部锁后才更新两项"
+    ],
+    "correct": 2,
+    "explanation": "scoped_lock 的多锁获取协议避免反序死锁。获取动作可以分步，构造成功才表示已持有全部锁。其他读写应遵守同一锁协议，并另行保证对象寿命。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/thread/scoped_lock.html"
+    },
+    {
+      "label": "C++ 标准草案 [thread.lock.scoped]",
+      "url": "https://eel.is/c++draft/thread.lock.scoped"
+    },
+    {
+      "label": "C++ 工作草案 [thread.lock.algorithm]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.lock.algorithm"
+    }
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "只分别保护字段却未保护整笔事务，或对两把锁按不同顺序逐个获取。",
+      "reason": "scoped_lock 的多锁获取协议避免反序死锁。获取动作可以分步，构造成功才表示已持有全部锁。其他读写应遵守同一锁协议，并另行保证对象寿命。",
+      "prevention": "将复合读写放进同一多锁事务；单字段按统一锁协议访问，拒绝同一账户重复锁定，并在锁作用域外等待线程。"
+    }
+  ],
+  "followup": {
+    "question": "scoped_lock 是否对所有业务死锁都有效？",
+    "answer": "不保证。它处理所获取锁组的获取协议，若持有额外锁、等待条件或在锁内 join，仍可形成其他循环等待，需要整体分析。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "ch17-02",
+    "sync-01"
+  ],
+  "quizRevision": 2
+}

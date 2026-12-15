@@ -1,0 +1,59 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch04-01",
+  "title": "函数怎样把两个输入变成一个结果？",
+  "intro": "前面已经能写表达式和条件。现在把 20 + 22 放进 add 函数：调用时传入两个数，main 怎样拿到计算结果？",
+  "steps": [
+    {
+      "title": "先看参数与结果的类型",
+      "body": "add 接收两个 int 形参，返回一个 int。调用方的 20、22 是实参，用来初始化本次调用中的 left、right；函数体不需要知道 answer 的名字。",
+      "focus": [
+        "int add(int left, int right)"
+      ]
+    },
+    {
+      "title": "只在函数体计算结果",
+      "body": "return left + right 得到 42，并结束本次调用。这个值被交回调用表达式，不是直接去修改 main 的变量；本例输入很小，加法结果可表示。",
+      "focus": [
+        "return left + right"
+      ]
+    },
+    {
+      "title": "在调用方接收并观察",
+      "body": "main 用返回的 42 初始化 answer，最后输出 42。实验只改一个实参，函数体保持不变；输出变为 40，就能追踪输入如何影响返回结果。",
+      "focus": [
+        "int answer = add(20, 22)"
+      ]
+    }
+  ],
+  "trap": "返回类型不是 void 的函数，要让有效执行路径给出正确结果。不要遗漏必要 return。",
+  "experiment": "只把调用 add(20, 22) 改为 add(20, 20)，保留函数体，预测输出从 42 变为 40。两个输入都在本例安全范围内。",
+  "quiz": {
+    "question": "执行 int answer = add(20, 22); 时，哪一项描述正确？",
+    "options": [
+      "形参先得到 20 和 22，函数返回 42，再用 42 初始化 answer",
+      "answer 作为实参传入函数",
+      "add 直接在函数体中找到并改写 answer"
+    ],
+    "correct": 0,
+    "explanation": "20 和 22 是实参，left 和 right 是函数定义中的形参。函数算出 42，把这个值交给调用方。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 函数：输入参数，返回结果",
+      "url": "https://en.cppreference.com/w/cpp/language/functions.html"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "只执行 add(20, 22);，就会在屏幕上看到 42 吗？",
+    "answer": "调用会算出 42，但这条语句丢弃了返回值。例子里由 main 中的 std::cout 把结果打印出来。"
+  },
+  "quizRevision": 3,
+  "level": "core",
+  "prerequisites": [
+    "types-03"
+  ]
+}

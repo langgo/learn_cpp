@@ -1,0 +1,68 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "pp-04",
+  "title": "函数收到自增实参，会把它再执行一次吗？",
+  "intro": "给宏加括号只能保护分组，不能限制重复展开。平方函数接收 ++value 后，只对参数值相乘：输出 16 4 怎样说明自增只发生一次？",
+  "steps": [
+    {
+      "title": "先看不执行的危险展开",
+      "body": "BAD_SQUARE 把参数放进乘法两边。若传 ++value，会形成两次彼此未定序的修改，是未定义行为；本例只定义该宏，不调用它，不用危险运行结果来证明规则。",
+      "focus": [
+        "#define BAD_SQUARE"
+      ]
+    },
+    {
+      "title": "用函数只求值一次实参",
+      "body": "square(++value) 先把 value 从 3 加到 4，再用 4 初始化函数的 int 参数。函数对参数值做平方，返回 16，不再递增 main 的 value。",
+      "focus": [
+        "constexpr int square",
+        "square(++value)"
+      ]
+    },
+    {
+      "title": "用两项输出数清副作用",
+      "body": "结果与原变量一起输出为 16 4。实验只移除调用中的 ++，输出变为 9 3；两个值同时证明计算输入和自增次数。本例输入很小，平方结果可表示。",
+      "focus": [
+        "std::cout << result"
+      ]
+    }
+  ],
+  "trap": "未定义行为：BAD_SQUARE(++value) 展开后，两次修改同一对象的操作彼此未定序。",
+  "experiment": "只把 square(++value) 改为 square(value)。输出从 16 4 变为 9 3，说明自增来自实参表达式；不要运行 BAD_SQUARE(++value)。",
+  "quiz": {
+    "question": "怎样避免宏平方重复求值？",
+    "options": [
+      "使用函数，或在调用前单独求值",
+      "只给宏整体加括号",
+      "把变量改成 volatile"
+    ],
+    "correct": 0,
+    "explanation": "函数参数先求值一次；volatile 不提供求值排序或一般线程同步保证。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/preprocessor/replace.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把自增实参交给重复展开的宏",
+      "reason": "宏替换会保留两份自增表达式，乘法没有给这两次修改规定先后。",
+      "prevention": "优先调用函数，或先把带副作用表达式求值到独立变量。"
+    }
+  ],
+  "followup": {
+    "question": "先执行 ++value;，再调用 square(value)，结果会怎样？",
+    "answer": "value 先从 3 变为 4，square 接收到 4，返回 16。把修改写成单独语句后，用同一个值做乘法，求值次数更容易看清。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "pp-03",
+    "ch04-02",
+    "expr-08"
+  ]
+}

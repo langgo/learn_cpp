@@ -1,0 +1,68 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "join-inner-range-category",
+  "title": "展平多个范围：复制内组会改变遍历能力吗？",
+  "intro": "每组各有两份库存。先借用每组并展平，再把转换改成按值返回，观察两条管道能否重复定位和遍历。",
+  "steps": [
+    {
+      "title": "先从每个原组取得引用",
+      "body": "transform 的显式 const auto& 返回原数组的引用。groups 在整条管道中活着，rows 无需复制组中的两项。",
+      "focus": [
+        "-> const auto &",
+        "return group;"
+      ]
+    },
+    {
+      "title": "用 join 依次读取每个组",
+      "body": "join 从当前组读取元素，到组尾后进入下一组。这里内、外层都能前向遍历，且每个内组以引用交给 join，因此 forward_range 为 true。",
+      "focus": [
+        "std::views::join",
+        "std::ranges::forward_range"
+      ]
+    },
+    {
+      "title": "只移除返回类型上的引用",
+      "body": "删去尾置返回类型后，普通 auto 会从原组复制数组。join 保留当前这份临时内组以支持单遍读取，仍可依次打印四个库存值。此时 forward_range 为 false。要求多遍遍历的函数不能接收该范围。",
+      "focus": [
+        "-> const auto &",
+        "for (int value : flat)"
+      ]
+    }
+  ],
+  "trap": "按值生成的小组可以单遍展平。算法若要求 forward_range，应保留稳定的内组引用或先收集成独立的容器。",
+  "experiment": "删掉 lambda 的尾置返回类型。先判断第一行如何变化，再运行。",
+  "experimentGuide": {
+    "focus": "-> const auto &",
+    "prediction": "元素顺序会变化吗？需要 forward_range 的函数还能接收它吗？",
+    "observation": "第一行变为 false，其余四行保持 2、4、6、8。"
+  },
+  "quiz": {
+    "question": "按值生成内组后，展平结果如何使用？",
+    "options": [
+      "可以单遍读取，不能作为前向范围使用",
+      "仍能作为前向范围使用，因为组本身是 std::array"
+    ],
+    "correct": 0,
+    "explanation": "join 的前向遍历要求内组以引用产生，并要求内、外层都可前向遍历。std::array 的遍历能力不能补足临时内组的寿命约束。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [range.join.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.join.view"
+    },
+    {
+      "label": "C++ 工作草案 [range.join.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.join.iterator"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.spec.auto]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.spec.auto"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "view-reference-value"
+  ],
+  "outputNote": "原例借用内组。变体仍可单遍读取四项，但类型查询返回 false。"
+}

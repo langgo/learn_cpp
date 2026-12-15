@@ -1,0 +1,76 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "static-archive-member-selection",
+  "title": "静态库里的启动代码为什么没有运行？",
+  "intro": "归档里有目标文件，并不表示链接器会把该成员载入。用显式调用让恢复步骤可见。",
+  "steps": [
+    {
+      "title": "比较链接输入",
+      "body": "配套工程把 restore.o 直接作为链接输入时，Apple 链接器把其启动代码带进程序，输出 7。用 ar 将同一目标文件放入静态归档，再按默认方式链接时，尚未解析的符号才会触发成员选取。归档里兄弟成员是否载入，要看各自有没有满足当前链接所需的定义。\n\nllvm-ar rcs 已有归档时只替换或加入命令列出的成员，未列出的旧成员还在。若旧命令包含 legacy.o，新命令只列 current.o，旧客户端可能继续从归档解析 legacy 的符号。先用 llvm-ar t 核对真实成员。要求精确匹配本次输入时，从不存在的输出路径创建新归档后再替换原文件。",
+      "focus": [
+        "void restore(int &status)"
+      ]
+    },
+    {
+      "title": "找出未抽取的原因",
+      "body": "配套工程的 main 自己定义 status，只读取这个变量。归档成员中的初始化代码会写 status，但 main 没有引用这个成员提供的任何外部定义。默认归档链接没有选取该成员，输出 0。调用方不应把这个初始化副作用当作必经步骤。",
+      "focus": [
+        "int status = 0;"
+      ]
+    },
+    {
+      "title": "明确调用恢复入口",
+      "body": "网页先用单文件演示 restore(status)，结果为 7。配套工程把同一任务拆开，main 显式调用库中的 restore。链接器解析该符号时载入归档成员，程序按语句顺序先完成恢复、再读值。\n\nCMake 静态库的归档步骤不进行最终链接。写到静态库上的 PRIVATE 链接选项不会出现在应用目标的链接接口。要检查 Apple 链接器实际选入了哪些归档成员，给可执行目标加 target_link_options(app PRIVATE \"LINKER:-map,路径\")。LINKER: 由编译器驱动转成转发参数，具体 -map 选项取决于链接器。\n\n若 core 是静态库，且实现调用另一静态库 policy 的符号，应写 target_link_libraries(core PRIVATE policy)。归档只收集目标文件，不必在这一阶段解析 read_policy。即使这项依赖不属于 core 的公开编译接口，CMake 仍把静态库所需的私有链接项传给最终客户端链接。省略依赖时 core 可归档，最终链接客户端才发现缺定义。 静态依赖的配套构建说明在本节的项目链接中可以打开。\n\ntarget_link_libraries 的 debug 仅修饰紧随的库，默认在名为 Debug 的配置下使用。optimized 用于其他配置。若 Audit 也需要检查版库，在顶层首次调用 target_link_libraries 前将全局 DEBUG_CONFIGURATIONS 设为 Debug Audit。再看实际链接命令核对所选归档。\n\n普通归档使用默认 llvm-ar rcs 更新时，目录不同的 parse/config.o 和 export/config.o 都会成为成员名 config.o。第二次更新匹配并替换已有成员。若需两份功能都保留，可以改用不同的目标文件名，从空归档打包，再检查成员列表并启动链接后的程序。",
+      "focus": [
+        "restore(status);",
+        "std::cout << status"
+      ]
+    }
+  ],
+  "trap": "网页单文件执行只观察显式调用。归档成员选取须按配套工程比较真实链接结果。",
+  "experiment": "先在网页注释掉 restore(status);，再按配套工程比较默认归档、直接链接和显式调用三条路径。",
+  "experimentGuide": {
+    "focus": "restore(status);",
+    "prediction": "跳过显式恢复调用时，读取的是哪个值？",
+    "observation": "网页输出变为 0。归档的三种构建请按配套命令分别核对。"
+  },
+  "quiz": {
+    "question": "默认静态归档链接时，怎样保证本例执行恢复？",
+    "options": [
+      "在 main 中显式调用库里定义的恢复函数",
+      "只写入一个带初始化代码的归档成员",
+      "只在 main 中声明恢复函数"
+    ],
+    "correct": 0,
+    "explanation": "显式调用产生待解析的符号引用，并把恢复与读取的顺序写进程序。"
+  },
+  "refs": [
+    {
+      "label": "Apple 链接器手册 · 静态归档",
+      "url": "https://keith.github.io/xcode-man-pages/ld.1.html"
+    },
+    {
+      "label": "LLVM · llvm-ar",
+      "url": "https://llvm.org/docs/CommandGuide/llvm-ar.html"
+    },
+    {
+      "label": "CMake · target_link_options",
+      "url": "https://cmake.org/cmake/help/latest/command/target_link_options.html"
+    },
+    {
+      "label": "CMake · target_link_libraries",
+      "url": "https://cmake.org/cmake/help/latest/command/target_link_libraries.html"
+    },
+    {
+      "label": "CMake · DEBUG_CONFIGURATIONS",
+      "url": "https://cmake.org/cmake/help/latest/prop_gbl/DEBUG_CONFIGURATIONS.html"
+    }
+  ],
+  "standard": 98,
+  "level": "advanced",
+  "prerequisites": [
+    "tool-01"
+  ],
+  "relatedExample": "examples/static-archive-selection/README.md",
+  "outputNote": "网页 GCC 单文件只运行显式调用。静态归档行为已用本机 Clang 和 Apple ld 的真实多文件构建核对。"
+}

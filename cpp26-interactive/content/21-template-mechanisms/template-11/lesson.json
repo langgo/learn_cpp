@@ -1,0 +1,78 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-11",
+  "title": "约束重载与 subsumption：复用同一个原子约束",
+  "intro": "int 同时满足两个约束，为什么 category(3) 能唯一选择 signed？让较强概念复用较弱概念，再比较“逻辑相同”和“同一原子来源”。",
+  "steps": [
+    {
+      "title": "在较弱概念上增加条件",
+      "body": "Integer 检查整数类型。SignedInteger 复用 Integer<T> 并加有符号要求，保留了较弱概念的同一原子来源。\n\n原子约束的表达式在替换及必要的左值到右值转换后必须恰为 bool 类型的常量表达式。if constexpr (Policy::enabled) 可把整数按上下文转为布尔值，但 requires (Policy::enabled) 不会做同样转换。若 enabled 为整数，应写 requires (Policy::enabled != 0)。结果为真才满足约束。",
+      "focus": [
+        "concept SignedInteger = Integer<T>"
+      ]
+    },
+    {
+      "title": "比较都满足的候选",
+      "body": "int 满足两者，在本例相同参数签名下选择较强的 signed 版本。unsigned int 只满足 Integer，选择 integer。",
+      "focus": [
+        "category(3)"
+      ]
+    },
+    {
+      "title": "用诊断检验复用的作用",
+      "body": "原例输出 signed integer。重新书写一个同样的判断式可能产生不同原子，编译器不会凭布尔数学等价自动建立蕴含关系。",
+      "focus": [
+        "std::is_integral_v<T>"
+      ]
+    }
+  ],
+  "trap": "在多个 concept 中复制粘贴相同布尔条件，可能失去约束蕴含关系；额外约束也不能修复原本不兼容的重载签名。",
+  "experiment": "只把 SignedInteger 中的 Integer<T> 换成 std::is_integral_v<T>。category(3) 应编译歧义：新写的相同判断式没有复用原来的原子约束来源。",
+  "quiz": {
+    "question": "想让 SignedInteger 重载明确比 Integer 重载更具体，哪种定义稳妥？",
+    "options": [
+      "在另一 concept 复制相同判断式即可保证身份",
+      "SignedInteger = Integer<T> && 新增条件，复用命名概念",
+      "将更具体重载写在前面，编译器就优先它"
+    ],
+    "correct": 1,
+    "explanation": "复用命名概念可保留原子约束来源与参数映射，再添加条件建立 subsumption。重新书写逻辑相同条件不自动建立原子身份，声明顺序也不是这种重载的排序依据。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/constraints.html"
+    },
+    {
+      "label": "C++ 标准草案 [temp.constr.order]",
+      "url": "https://eel.is/c++draft/temp.constr.order"
+    },
+    {
+      "label": "C++ 工作草案 [temp.constr.atomic]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.constr.atomic"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.if]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.if"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把逻辑上等价的条件当成规范中的同一个原子约束",
+      "reason": "原子身份需要相同表达式来源及等价参数映射，仅仅数学等价不够。",
+      "prevention": "把公共要求提成命名 concept 并在更强概念中复用；为重载集合实际编译常见交集类型。"
+    }
+  ],
+  "followup": {
+    "question": "requires(sizeof(T)>1) 一定比 requires(sizeof(T)>0) 更具体吗？",
+    "answer": "不能一般这样断言。编译器不会用整数大小的数学推理自动证明这种蕴含；两个独立条件形成不同原子，可能导致同签名重载歧义。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "template-10",
+    "ch04-05"
+  ]
+}

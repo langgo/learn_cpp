@@ -1,0 +1,31 @@
+{
+  "title": "接口比较检查动态值类型",
+  "intro": "比较动态类型相同的两个接口值时，还需比较其中的值。",
+  "prerequisites": [
+    "methods"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvar a any = 1",
+      "text": "动态类型不可比较就会 panic。 若两个接口有不同的动态类型，比较直接返回 false，尚未比较两个动态值。两个 nil 接口相等。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvar a any = 1\n",
+    "after": "\tvar a any = []int{1}\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "runDiagnostic": "comparing uncomparable type"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "两个装有同一切片的接口能安全用 == 吗？",
+    "correct": 1,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "比较动态类型相同的两个接口值时，还需比较其中的值。动态类型不可比较就会 panic。"
+  },
+  "reference": "https://go.dev/ref/spec#Interface_types"
+}

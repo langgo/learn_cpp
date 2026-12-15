@@ -1,0 +1,83 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "generator-move-active-state",
+  "title": "生成器移交后，怎样继续用旧游标？",
+  "intro": "移动构造把协程帧交给新对象。先确认移动前是否开始遍历，再决定复用原游标还是首次调用 begin。",
+  "steps": [
+    {
+      "title": "先确认帧是否仍在初始暂停点",
+      "body": "默认先从 source 调用 begin，得到 7。此时该帧已经开始产出。begin 只能从初始暂停点进入，移动对象不会把已开始的协程重置。",
+      "focus": [
+        "const bool start_early = true;",
+        "auto cursor = source.begin();"
+      ]
+    },
+    {
+      "title": "移交所有权后保留原游标",
+      "body": "移动 std::generator 转移协程状态，不重建或重新开始函数体。此前取得的迭代器仍有效，成为目标生成器的迭代器，继续递增原来的产出协程。因此已调用 begin 后再移动，仍不能在目标上重新 begin；使用已有迭代器继续推进。\n\n这条路径先保存 7，再让旧游标继续恢复原帧，得到 9。",
+      "focus": [
+        "auto destination = std::move(source);",
+        "++cursor;"
+      ]
+    },
+    {
+      "title": "尚未开始时从新所有者进入",
+      "body": "若先移动初始暂停的 source，destination 仍然持有一帧未开始的协程，可以第一次调用 begin，输出 7。不要通过已移空的 source 调用 begin。\n\n给已有生成器赋值时，std::generator 的赋值运算按值接收参数，再与目标交换协程状态。active = std::move(incoming); 结束时，目标的旧帧已由参数析构，旧迭代器失效。先前从 incoming 取得的迭代器仍借用来稿帧，该帧现在由 active 持有。用它继续推进，不能重新调用 begin。\n\n从工厂返回筛选管道时，先决定谁拥有底层生成器。局部 std::generator<int> rows 的 ref_view 只保存借用。如果把它接到 views::filter 后返回，工厂结束时 rows 与帧已销毁。用 std::move(rows) | std::views::filter(keep) 把生成器视图移进结果，由返回的 filter_view 持有帧。筛选器保存的其他引用也要各自保持有效。",
+      "focus": [
+        "auto cursor = destination.begin();"
+      ]
+    }
+  ],
+  "trap": "不要把移动生成器对象与移动某份迭代器混在一起。已有游标仍需一个存活的帧所有者。",
+  "experiment": "只把 start_early 改成 false，再运行。",
+  "experimentGuide": {
+    "focus": "const bool start_early = true;",
+    "prediction": "移交还没有 begin 的帧时，首次产出在哪个对象取得？",
+    "observation": "输出 7。destination 仍持有停在初始暂停点的帧，可由它调用 begin。"
+  },
+  "quiz": {
+    "question": "在 source 已 begin 之后移交，如何继续从第二项读取？",
+    "options": [
+      "保留此前的游标，让新对象保活帧并继续递增",
+      "让新对象再次 begin，从原帧读取下一项"
+    ],
+    "correct": 0,
+    "explanation": "移动构造转移帧所有权，不会重新开始或重新定位迭代。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [coro.generator.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coro.generator.members"
+    },
+    {
+      "label": "C++ 工作草案 [coro.generator.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coro.generator.iterator"
+    },
+    {
+      "label": "C++ 工作草案 [coro.generator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coro.generator"
+    },
+    {
+      "label": "C++ 工作草案 [range.ref.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.ref.view"
+    },
+    {
+      "label": "C++ 工作草案 [range.filter.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.filter.view"
+    },
+    {
+      "label": "C++ 工作草案 [range.all]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.all"
+    }
+  ],
+  "standard": 23,
+  "level": "advanced",
+  "prerequisites": [
+    "ch18-06",
+    "generator-iterator-subrange"
+  ],
+  "outputNote": "原例和改单都使用同一个合法帧所有者。未提供标准生成器时，只执行检测提示。",
+  "fallbackOutputs": [
+    "generator unavailable: standard branch not executed"
+  ]
+}

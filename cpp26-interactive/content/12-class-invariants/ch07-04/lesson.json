@@ -1,0 +1,76 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch07-04",
+  "title": "explicit：阻止不经意的隐式转换",
+  "intro": "show 接受 Count，而调用方手里只有整数 5。怎样要求调用方明确写出包装成 Count 的动作？先比较 Count{5} 与裸整数实参。",
+  "steps": [
+    {
+      "focus": [
+        "explicit Count"
+      ],
+      "title": "声明需要显式请求的构造",
+      "body": "Count(int) 在创建对象时保存整数。加 explicit 后，它仍可被明确调用，但不再用作普通实参的隐式转换；限制对象创建方式并不禁止 Count 类型本身。\n\nC++20 可写条件 explicit。explicit(false) 决定这个构造函数为非显式，explicit(true) 则是显式。例如 Limit<External> 的构造声明写 explicit(External)，内部设为 false 时允许 Limit<false> a = 3；外部设为 true 后应写 Limit<true> b{3}。\n\n一个隐式转换序列至多使用一次用户定义转换。例如 Reply 可从 const char* 构造，Frame 又可从 Reply 构造，send(Frame) 不能靠一次普通实参转换把字面量串接成 Frame。写 send(Frame{\"PING\"}) 时，Frame 的构造由语法明确调用，构造实参到 Reply 的转换会单独处理。"
+    },
+    {
+      "focus": [
+        "Count count{3}"
+      ],
+      "title": "先创建所需类型",
+      "body": "Count count{3} 是直接列表初始化，能调用 explicit 构造。show(count) 接收到的是已经存在的 Count 值，正常输出 3；这里没有从裸整数隐式转换。"
+    },
+    {
+      "focus": [
+        "show(Count{5})"
+      ],
+      "title": "在函数调用点做一次包装",
+      "body": "show(Count{5}) 先构造 Count，再按值传入，所以输出 5。只换成 show(5) 后检查会失败；这一个改动让参数原本缺少的类型信息变得可见。"
+    }
+  ],
+  "trap": "Count count{3} 是直接列表初始化，可以选择 explicit 构造函数。Count count = 3 和 show(3) 使用普通拷贝初始化，不考虑这个 explicit 构造。show({3}) 使用拷贝列表初始化，重载可选中 explicit 构造，但选中后该初始化不合法。写成 show(Count{3}) 就能通过。",
+  "experiment": "只把 show(Count{5}); 改成 show(5);，检查会拒绝隐式转换。保留这个调用，再只删除构造声明中的 explicit，运行恢复输出 3 和 5。 还原后另试在 main 第一行添加 Count empty{};。目前只提供一个需要整数的构造函数，检查会报告缺少可用的无参构造。 还原后再将 Count count{3}; 改成 Count count = 3;，应报编译错误。去掉 explicit 后，这种声明也可以编译。再次还原，把 show(Count{5}) 换成 show({5})，检查拷贝列表初始化选中 explicit 构造的诊断。",
+  "quiz": {
+    "question": "只把第二次调用换成 show(5)，保留 explicit，结果是什么？",
+    "options": [
+      "正常输出 5",
+      "编译失败，需要明确构造 Count",
+      "运行时抛出异常"
+    ],
+    "correct": 1,
+    "explanation": "普通实参的隐式转换不会采用这个 explicit 构造。Count{5} 才明确请求创建所需类型。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · explicit：阻止不经意的隐式转换",
+      "url": "https://en.cppreference.com/w/cpp/language/explicit.html"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.fct.spec]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.spec"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.ctor"
+    },
+    {
+      "label": "C++ 工作草案 [over.best.ics]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.best.ics"
+    },
+    {
+      "label": "C++ 工作草案 [class.conv]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.conv"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch07-02",
+    "ch04-01"
+  ],
+  "followup": {
+    "question": "explicit 是否要求所有调用都写 static_cast？",
+    "answer": "不要求。Count{5} 已明确请求构造，能够使用该 explicit 构造函数；static_cast 是其他可用的明确转换形式。"
+  },
+  "quizRevision": 2
+}

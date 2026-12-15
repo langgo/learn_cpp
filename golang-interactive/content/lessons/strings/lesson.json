@@ -1,0 +1,45 @@
+{
+  "title": "字符串的字节、rune 与 range",
+  "intro": "观察 len、下标和 for range 对 UTF-8 字符串使用的单位。",
+  "prerequisites": [
+    "variables",
+    "loops"
+  ],
+  "steps": [
+    {
+      "title": "分别量字节和码点",
+      "anchor": "len(name)",
+      "text": "string 存放不可变的字节序列。这里的文本使用 UTF-8，G 和 o 各占 1 个字节，语占 3 个字节。len(string) 返回字节数。rune 是 int32 的别名，可表示 Unicode 码点，len([]rune(name)) 返回此处的码点数。 去掉固定开头用 strings.TrimPrefix(s, prefix)。strings.Trim(s, cutset) 反复去掉两端属于指定字符集合的字符，适合清理两端空白之类的数据，不能据此只删除一次完整前缀。 只需要计算 Unicode 码点数时，可用 utf8.RuneCountInString(s)。不必先生成 rune 切片。它与 range 一样把每个非法 UTF-8 字节作为一个替代码点计入。"
+    },
+    {
+      "title": "观察两种下标的单位",
+      "anchor": "name[0]",
+      "text": "从 0 开始数。name[0] 取第一个字节，[]rune(name)[2] 取第三个码点。Printf 用 %c 把对应数值打印为字符，\\n 是换行。码点计数和屏幕上的用户感知字符数也可能不同。"
+    },
+    {
+      "title": "用 range 遍历码点",
+      "anchor": "for range name",
+      "text": "对字符串使用 for range 时，按 UTF-8 解码后逐个码点迭代。可写 for index, ch := range name 取得字节位置和 rune。这里省略两个变量，只在每次迭代时把计数加一。"
+    }
+  ],
+  "experiment": {
+    "before": "\"Go语\"",
+    "after": "\"语Go\"",
+    "prompt": "把字符串换成语Go，观察为什么第一个下标读出的字节变了。",
+    "output": "5 3\nè o\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "字符串 \"语语\" 的 len 返回多少？",
+    "options": [
+      "2",
+      "3",
+      "6"
+    ],
+    "correct": 2,
+    "explanation": "例中一个语占 3 个 UTF-8 字节。两个语占 6 个字节。"
+  },
+  "reference": "https://go.dev/ref/spec#String_types",
+  "keywords": "byte rune Unicode UTF-8",
+  "sourceRevision": 2
+}

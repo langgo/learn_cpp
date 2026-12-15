@@ -1,0 +1,31 @@
+{
+  "title": "逗号 ok 的类型断言",
+  "intro": "x.(T) 检查接口中的动态类型。",
+  "prerequisites": [
+    "methods"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvar x any = 2",
+      "text": "双值写法失败时返回 T 的零值和 false。 如果 x 是 nil 接口，单值断言会 panic；双值断言总是失败并给零值和 false，即使目标是 any。 若接口已经装入有类型的 nil 指针，则它有动态类型；断言到该指针类型成功，得到的指针值仍是 nil。 断言到具体类型时，该类型须能实现操作数的静态接口。若具体类型连源接口要求的某个方法都没有，编译器就会拒绝断言。断言到另一个接口则检查实际值能否实现它。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvar x any = 2\n",
+    "after": "\tvar x any = \"2\"\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0 false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "单值 x.(int) 失败时也会返回 false 吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会，会 panic"
+    ],
+    "explanation": "x.(T) 检查接口中的动态类型。双值写法失败时返回 T 的零值和 false。"
+  },
+  "reference": "https://go.dev/ref/spec#Interface_types"
+}

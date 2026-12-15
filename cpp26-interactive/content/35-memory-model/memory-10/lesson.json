@@ -1,0 +1,85 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "memory-10",
+  "title": "假共享：选择对齐与观察布局",
+  "intro": "两个线程写不同计数，为何仍可能互相影响速度？",
+  "steps": [
+    {
+      "title": "先核对布局，再讨论假共享",
+      "body": "首行 true true 核对示例所选的 64 字节对齐和对象大小，第二行的 2 是两个独立原子增量的和。最后一行核对标准库提供的两项干预尺寸，或提示当前构建未提供接口。",
+      "focus": [
+        "sizeof(Counter) % alignof(Counter)"
+      ]
+    },
+    {
+      "title": "对齐是选定的布局条件",
+      "body": "Counter 用 alignas(64) 请求本实现支持的对齐，数组元素间隔为 sizeof(Counter)，并满足类型对齐倍数。64 是本例选择的实验值，不是标准规定的硬件缓存行尺寸；更大的对齐还会增加空间占用。",
+      "focus": [
+        "struct alignas(64) Counter"
+      ]
+    },
+    {
+      "title": "没有数据竞争仍可能争用缓存",
+      "body": "两个任务分别更新不同原子变量，语义上安全且最终和为 2。若存储落在同一硬件缓存行，写入仍可能带来一致性流量，这属于布局和性能问题，不是语言层 data race；本例不测耗时或固定宣称性能提升。",
+      "focus": [
+        "counters[0].value.fetch_add"
+      ]
+    },
+    {
+      "title": "读取实现提供的两项布局建议",
+      "body": "C++17 在 <new> 提供两项由实现确定的常量。hardware_destructive_interference_size 是避免并发访问互相争用的推荐最小间隔，可用于考虑如何隔开各线程频繁更新的计数。hardware_constructive_interference_size 是具有时间局部性的两个对象一起放置时推荐的最大连续占用，可用于考虑是否放在一起。\n\n由标准库与目标平台提供的具体数值可以不同。代码用特性宏检查当前构建是否提供接口，支持时只验证两个建议值都不小于 alignof(std::max_align_t)。这两项建议不保证具体缓存行尺寸或实际性能。",
+      "focus": [
+        "std::hardware_destructive_interference_size",
+        "std::hardware_constructive_interference_size"
+      ]
+    }
+  ],
+  "trap": "把64字节当成标准保证的缓存行，或用某次耗时断言对齐必定提升性能。",
+  "experiment": "只把第一个线程的增量 1 改为 2。第二行变成 3，首行和标准库接口检查保持原结果。",
+  "quiz": {
+    "question": "对两个独立计数做对齐后，哪项结论可以直接从代码保证？",
+    "options": [
+      "所有机器缓存行恰好64字节",
+      "对象满足声明的对齐，是否加速须实测目标平台",
+      "两线程必定不会任何硬件争用"
+    ],
+    "correct": 1,
+    "explanation": "alignas 保证实现接受的对象对齐，不规定硬件缓存行或速度。假共享是实现性能现象，需要平台信息与有意义测量，不能用时间断言语言性质。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/alignas.html"
+    },
+    {
+      "label": "C++ 标准草案 [basic.align]",
+      "url": "https://eel.is/c++draft/basic.align"
+    },
+    {
+      "label": "C++ 标准草案 [hardware.interference]",
+      "url": "https://eel.is/c++draft/hardware.interference"
+    }
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "最后一行只检查建议值的标准下界。若特性宏不可用，末行输出 interference sizes unavailable。",
+  "fallbackOutputs": [
+    "true true\n2\ninterference sizes unavailable"
+  ],
+  "pitfalls": [
+    {
+      "mistake": "把64字节当成标准保证的缓存行，或用某次耗时断言对齐必定提升性能。",
+      "reason": "alignas 保证实现接受的对象对齐，不规定硬件缓存行或速度。假共享是实现性能现象，需要平台信息与有意义测量，不能用时间断言语言性质。",
+      "prevention": "依据目标平台选择布局并衡量空间成本；代码只断言对齐性质，性能结论以真实负载测量为依据。"
+    }
+  ],
+  "followup": {
+    "question": "不同字段没有 data race，为什么还可能慢？",
+    "answer": "硬件一致性常以缓存行为单位，独立变量可共享同一缓存行并触发流量。语言数据竞争与这种性能争用属于不同层次。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "memory-05",
+    "model-01"
+  ]
+}

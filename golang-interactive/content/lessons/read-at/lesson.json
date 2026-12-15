@@ -1,0 +1,32 @@
+{
+  "title": "按偏移读不移动顺序位置",
+  "intro": "ReadAt 从给定字节偏移读，不改变同一个 Reader 的顺序位置。",
+  "prerequisites": [
+    "io-reader",
+    "read-limit"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn, err := r.ReadAt(buf, 2)",
+      "text": "读取不足 len(buf) 时，它返回实际字节数和非 nil 错误。strings.Reader 在输入耗尽时给 EOF。Read 从当前位置开始，并推进顺序位置。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn, err := r.ReadAt(buf, 2)\n",
+    "after": "\tn, err := r.Read(buf)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "\"abc\" false\nd\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "刚用 ReadAt 从偏移 2 读取，随后第一次 ReadByte 会从哪里开始？",
+    "correct": 0,
+    "options": [
+      "仍在原顺序位置",
+      "偏移 2 之后"
+    ],
+    "explanation": "ReadAt 从给定字节偏移读，不改变同一个 Reader 的顺序位置。读取不足 len(buf) 时，它返回实际字节数和非 nil 错误。strings.Reader 在输入耗尽时给 EOF。Read 从当前位置开始，并推进顺序位置。"
+  },
+  "reference": "https://pkg.go.dev/strings#Reader.ReadAt"
+}

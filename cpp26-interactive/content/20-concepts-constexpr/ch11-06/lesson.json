@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch11-06",
+  "title": "static_assert：让不成立的事实无法编译",
+  "intro": "想让不成立的类型或常量事实在程序运行前就被发现，应该怎样写？用两条静态断言检查标准性质，再看什么时候还能出现 checks passed。",
+  "steps": [
+    {
+      "focus": [
+        "sizeof(char)"
+      ],
+      "title": "检查标准保证的性质",
+      "body": "sizeof(char) 必须为 1。这里的“字节”是 C++ 的 char 单位，不表示所有平台一字节必为 8 位。"
+    },
+    {
+      "focus": [
+        "is_integral_v"
+      ],
+      "title": "检查类型事实",
+      "body": "int 是整数类型，所以断言成立。模板也可以用静态断言记录必须满足的要求。"
+    },
+    {
+      "focus": [
+        "\"checks passed\\n\""
+      ],
+      "title": "通过检查才有程序运行",
+      "body": "断言为假时编译失败，没有可运行的当前程序。输出只是说明这份合法源码已经通过编译。"
+    }
+  ],
+  "trap": "不要在静态断言里依赖运行期输入，也不要把实现差异写成标准保证。",
+  "experiment": "只把 sizeof(char) == 1 改成 sizeof(char) == 2。编译必须失败，不会输出 checks passed；这里检查的是 C++ 字节单位，不是在测字节的位数。",
+  "quiz": {
+    "question": "sizeof(char) == 1 能证明字节一定是 8 位吗？",
+    "options": [
+      "能",
+      "不能"
+    ],
+    "correct": 1,
+    "explanation": "C++ 的字节以 char 为单位，位数由实现决定。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · static_assert：让不成立的事实无法编译",
+      "url": "https://en.cppreference.com/w/cpp/language/static_assert.html"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "level": "advanced",
+  "prerequisites": [
+    "types-07",
+    "ch11-01"
+  ],
+  "followup": {
+    "question": "static_assert 和 concept 都能检查类型，各放在哪里？",
+    "answer": "concept 适合写入模板接口，决定候选是否满足要求。static_assert 可检查已进入代码的某个事实；条件为假时直接给出编译错误。"
+  }
+}

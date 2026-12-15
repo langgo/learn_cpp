@@ -1,0 +1,102 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "scope-02",
+  "title": "四种存储期：自动、静态、动态与线程",
+  "intro": "局部智能指针与它拥有的整数，会在同一时刻销毁吗？",
+  "steps": [
+    {
+      "title": "用 reset 区分局部指针和动态对象",
+      "body": "先看末尾。reset 释放动态整数，局部指针仍在作用域中，但已为空。其余输出 5 6 7 和 threads: 1 2 用于比较其他存储期。",
+      "focus": [
+        "owned.reset()"
+      ]
+    },
+    {
+      "title": "自动存储期跟随块的执行",
+      "body": "automatic 在执行到声明时初始化，离开 main 的块时生命周期结束。局部对象默认通常具有自动存储期，但这不保证它一定存放在某种物理栈上；存储位置属于实现的安排。",
+      "focus": [
+        "int automatic"
+      ]
+    },
+    {
+      "title": "静态存储期覆盖程序运行",
+      "body": "program_value 带 static，储存跨越程序运行期间，名字仍限于 main 的块。它的常量初始化和前面首次调用才执行初始化函数的示例采用不同规则。",
+      "focus": [
+        "static int program_value"
+      ]
+    },
+    {
+      "title": "动态对象由拥有者释放",
+      "body": "make_unique 创建动态存储期的 int，自动存储期的 owned 保存所有权。reset 在块结束之前就释放该 int，因此两个对象的生命周期并不相同；之后只能检查指针状态，不能再解引用它。",
+      "focus": [
+        "owned.reset()"
+      ]
+    },
+    {
+      "title": "线程存储期按线程区分",
+      "body": "thread_local 为每个线程提供独立对象，主线程写 1 不会改动工作线程的 2。工作线程只写 worker_result，主线程在 join 完成后读取，避免数据竞争，也不依赖线程的调度先后。\n\n同一变量有一处声明带 thread_local 时，其他声明也必须带它。若 state.cpp 定义 thread_local int pending = 7，供另一份文件使用的头文件应写 extern thread_local int pending。只写 extern int 会按普通外部数据进行访问。在 Clang 20 的 macOS arm64 对照中，两份目标文件都生成了，链接时才报告普通数据符号 _pending 缺失。改用一致的声明后输出 7。诊断阶段和符号形式是这次工具链的结果。\n\n块作用域的 thread_local 变量若须动态初始化，每个线程第一次执行到声明时单独求值。例如函数内写 thread_local int quota = incoming;，当前线程第一次传入 12 后，再传入 20 仍读到原来的 12。另一个线程首次传入 5 时，它的局部线程对象取值 5。",
+      "focus": [
+        "worker.join()"
+      ]
+    }
+  ],
+  "trap": "thread_local 不等于所有使用方式都安全；把某线程对象的指针交给其他线程，需要另行处理同步与生命周期。",
+  "experiment": "只把工作线程里的 per_thread = 2 改为 per_thread = 4，预测 threads: 1 2 变为 threads: 1 4。第一行与 released: true 不变；保留 join 后再读取 worker_result。",
+  "quiz": {
+    "question": "局部 unique_ptr 离开作用域时，其拥有的 int 属于哪种存储期？",
+    "options": [
+      "自动存储期，因为指针是局部变量",
+      "动态存储期，由拥有者负责释放",
+      "线程存储期，因为程序创建了线程"
+    ],
+    "correct": 1,
+    "explanation": "指针对象和被拥有对象要分开判断。unique_ptr 在此具有自动存储期，int 具有动态存储期；若提前 reset，int 的生命周期会先结束。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/storage_duration.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/memory/unique_ptr.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/thread/thread/join.html"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.stc]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.stc"
+    },
+    {
+      "label": "C++ 工作草案 [basic.stc.thread]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.stc.thread"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.dcl]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.dcl"
+    }
+  ],
+  "standard": 14,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "reset 后继续通过旧指针访问动态对象",
+      "reason": "reset 已销毁所拥有对象，之前保存的指针会悬空。",
+      "prevention": "释放后不再访问旧观察指针，优先把访问限制在拥有者的有效期内。"
+    }
+  ],
+  "followup": {
+    "question": "静态存储期是否意味着对象在 main 前一定完成动态初始化？",
+    "answer": "不一定。常量初始化和零初始化属于静态初始化；某些动态初始化可以延迟。局部静态的动态初始化通常等到首次经过声明，应按具体初始化规则分析。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "scope-03",
+    "ch08-02",
+    "sync-01",
+    "sync-02"
+  ]
+}

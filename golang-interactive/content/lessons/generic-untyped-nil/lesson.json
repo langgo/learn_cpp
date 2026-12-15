@@ -1,0 +1,32 @@
+{
+  "title": "从带类型的 nil 推断切片元素",
+  "intro": "[]string(nil) 是带静态类型的 nil 切片。",
+  "prerequisites": [
+    "infer-type-argument",
+    "slice-zero"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(count([]string(nil)))",
+      "text": "调用 count 时，编译器从 []string 推断 T 为 string。直接传 nil 时，本例没有别的实参或约束能够确定 T。可显式写 count[string](nil)，此时形参已经确定为 []string。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(count([]string(nil)))\n",
+    "after": "\tfmt.Println(count(nil))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "cannot infer T"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "调用 count(nil) 时，能从 nil 本身得知切片元素类型吗？",
+    "correct": 1,
+    "options": [
+      "能，会推断为 any",
+      "不能"
+    ],
+    "explanation": "[]string(nil) 是带静态类型的 nil 切片。调用 count 时，编译器从 []string 推断 T 为 string。直接传 nil 时，本例没有别的实参或约束能够确定 T。可显式写 count[string](nil)，此时形参已经确定为 []string。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_inference"
+}

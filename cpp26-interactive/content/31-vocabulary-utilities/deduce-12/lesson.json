@@ -1,0 +1,98 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "deduce-12",
+  "title": "函数包装：保存了闭包，是否也拥有它捕获的对象？",
+  "intro": "any 已说明拥有包装不等于拥有所有外部对象，现在把这个问题用于可调用对象。先用 invoke 操作 Counter，再比较引用捕获与值捕获的 function，最后让 move_only_function 保存只能移动的目标。",
+  "steps": [
+    {
+      "title": "先用成员指针调用并取得成员引用",
+      "body": "invoke 调用 add 后返回 5。对成员 value 调用 invoke 得到 int&，通过 member 加一后原对象中的值为 6。",
+      "focus": [
+        "std::invoke(&Counter::add",
+        "int &member = std::invoke(&Counter::value",
+        "member += 1"
+      ]
+    },
+    {
+      "title": "区分闭包保存的值与引用",
+      "body": "两个 function 分别保存闭包。borrowed 的引用跟随 external 的新值 9，owned 在构造时复制了整数 4。\n\nstd::function 从可调用对象自动推导时，相关指南需要形成满足要求的 &F::operator()。泛型 lambda 的 operator() 是函数模板，缺少目标签名时这条推导无法选定类型。槽位合同已知时直接写 std::function<int(int)> retry = [](auto n) { return n+1; };。给定参数类型后可以验证对应的调用。\n\nC++11 的 std::bind 可保存调用目标并绑定一部分实参。例如用 std::bind(&Counter::add, std::ref(counter), std::placeholders::_1) 初始化 std::function<int(int)> apply。调用 apply(2) 时，_1 传递调用时的第一个实参，Counter::add 更新原 counter。若直接绑定 counter，会把它复制到绑定对象中，调用只更新副本。采用 std::ref 时，counter 须活到调用结束。",
+      "focus": [
+        "std::function<int()> borrowed",
+        "std::function<int()> owned"
+      ]
+    },
+    {
+      "title": "转移只能移动的目标",
+      "body": "第三个闭包含 unique_ptr，构造 move_only_function 后再把目标转交给 task。这里使用新包装运行目标，得到 7。int() 是非 const 的调用签名：const 引用能绑定这个包装器，却不能通过它调用；下一节再比较 const、引用限定和 noexcept 签名。",
+      "focus": [
+        "std::move_only_function<int()>",
+        "auto task = std::move(exclusive)"
+      ]
+    },
+    {
+      "title": "检查调用目标是否存在",
+      "body": "使用 bool 判断 task 是否可调用。空 function 调用会抛 bad_function_call；move_only_function 调用的前提是已持有目标。移出后的源包装保持有效，具体状态应先检查。",
+      "focus": [
+        "if (!task)",
+        "task()"
+      ]
+    }
+  ],
+  "trap": "把借用回调装进拥有型包装器不修复悬空引用；空 move_only_function 不能用试调用代替存在性检查。",
+  "experiment": "只把 member += 1 改为 member += 2。第一行变为 5 7 9 4，支持时第二行仍是 7。invoke 返回的成员引用确实写回 Counter；两个闭包的捕获方式没有改变。",
+  "quiz": {
+    "question": "任务闭包拥有 unique_ptr 且不需要复制，哪种标准包装适合保存它？",
+    "options": [
+      "std::function，只要加 mutable 就能复制 unique_ptr",
+      "std::move_only_function，并继续检查捕获对象的寿命",
+      "std::invoke，它会永久保存目标"
+    ],
+    "correct": 1,
+    "explanation": "move_only_function 可拥有可移动而不可复制的目标。function 的目标需要可复制，invoke 仅执行调用。任何包装都不能自动修复闭包内部的悬空引用。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/functional/move_only_function.html"
+    },
+    {
+      "label": "C++ 标准草案 [func.wrap.move]",
+      "url": "https://eel.is/c++draft/func.wrap.move"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/functional/invoke.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/functional/function.html"
+    },
+    {
+      "label": "C++ 工作草案 [func.wrap.func.con]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/func.wrap.func.con"
+    }
+  ],
+  "standard": 23,
+  "flags": "",
+  "outputNote": "默认输出来自支持 __cpp_lib_move_only_function >= 202110L 的标准库。缺少支持时，示例仍运行 invoke 和 function 部分，并输出 move_only_function unavailable。",
+  "pitfalls": [
+    {
+      "mistake": "认为 function 拥有目标就拥有目标引用的所有数据",
+      "reason": "类型擦除包装保存闭包，但闭包成员仍按自身所有权规则运行，引用不拥有外部数据。",
+      "prevention": "长期保存时选择值或移动捕获；调用前检查目标存在，并保证所有借用仍有效。"
+    }
+  ],
+  "followup": {
+    "question": "用 std::ref 把一个可调用对象存进 function，是否复制该对象？",
+    "answer": "不会。包装器保存 reference_wrapper，调用仍借用原可调用对象；原对象必须比包装器的全部相关调用活得更久。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "utility-01",
+    "deduce-10",
+    "ch14-02"
+  ],
+  "minimumFallbackOutputs": [
+    "5 6 9 4\nmove_only_function unavailable"
+  ]
+}

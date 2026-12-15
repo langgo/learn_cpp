@@ -1,0 +1,95 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "memory-01",
+  "title": "volatile 与 atomic：不同的访问语义",
+  "intro": "volatile 能替两个线程安全完成共享计数吗？",
+  "steps": [
+    {
+      "title": "比较单线程读取与原子递增",
+      "body": "输出 7 2。7 来自主线程的一次 volatile 读取；2 来自等待两个任务各做一次原子递增。两次观察分别用不同对象完成。",
+      "focus": [
+        "std::cout << snapshot"
+      ]
+    },
+    {
+      "title": "观察 volatile 访问",
+      "body": "主线程经 volatile 限定的左值 observed 读取一次，得到 7。经这类左值访问属于程序的可观察行为，优化不能省去抽象机要求执行的访问。具体访问语义由实现定义。在编译器和平台明确支持时，这种访问可用于内存映射设备寄存器。\n\nsnapshot 是普通 int 副本。volatile 不使访问变成原子操作，也不建立线程间同步。本例只让主线程访问 observed。",
+      "focus": [
+        "volatile int observed{7}",
+        "int snapshot = observed"
+      ]
+    },
+    {
+      "title": "通过原子接口执行增量",
+      "body": "两个任务分别调用 fetch_add(1)。这里使用默认内存序，每次增量都由一个原子操作完成。\n\n普通 std::atomic<T> 要求 T 平凡可复制，并满足该主模板的复制、移动与 cv 限定要求。含 std::string 的状态对象不符合。若两个字段需要看见同一份快照，可由同一 mutex 保护整份赋值，读取者在锁内复制再返回。",
+      "focus": [
+        "count.fetch_add(1)"
+      ]
+    },
+    {
+      "title": "等任务结束后读取总数",
+      "body": "两个任务完成后，count.load() 得到 2。同步、原子操作和存储寿命各自需要明确的约定。",
+      "focus": [
+        "first.join(); second.join()",
+        "count.load()"
+      ]
+    }
+  ],
+  "trap": "用 volatile 代替 atomic 修复数据竞争，或认为 volatile 指针指向的对象不会销毁。",
+  "experiment": "只把 observed{7} 改成 observed{9}，预测输出 9 2。再只把两个原子增量由 1 改为 3，预测总计数变为 6；volatile 仍只由主线程访问，不能改成并发普通自增。",
+  "quiz": {
+    "question": "两个线程共享一个独立计数器，哪项直接避免丢失增量？",
+    "options": [
+      "volatile int 并发 ++",
+      "atomic<int>::fetch_add，并保证计数器寿命",
+      "普通 int，把指针声明为 const"
+    ],
+    "correct": 1,
+    "explanation": "atomic RMW 提供单次更新原子性，volatile 和 const 都不是同步机制。计数器对象必须在任务结束前存活。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/cv.html"
+    },
+    {
+      "label": "C++ 标准草案 [intro.abstract]",
+      "url": "https://eel.is/c++draft/intro.abstract"
+    },
+    {
+      "label": "C++ 标准草案 [dcl.type.cv]",
+      "url": "https://eel.is/c++draft/dcl.type.cv"
+    },
+    {
+      "label": "C++ 标准草案 [intro.races]",
+      "url": "https://eel.is/c++draft/intro.races"
+    },
+    {
+      "label": "C++ 工作草案 [atomics.types.generic.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.types.generic.general"
+    },
+    {
+      "label": "C++ 工作草案 [intro.races]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intro.races"
+    }
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用 volatile 代替 atomic 修复数据竞争，或认为 volatile 指针指向的对象不会销毁。",
+      "reason": "atomic RMW 提供单次更新原子性，volatile 和 const 都不是同步机制。计数器对象必须在任务结束前存活。",
+      "prevention": "线程共享状态用原子或锁，volatile 限于确有需要的访问语义；借用对象的寿命由拥有者与等待边界明确保证。"
+    }
+  ],
+  "followup": {
+    "question": "atomic 是否能让任意跨字段事务自动安全？",
+    "answer": "不能。单个原子操作保护自己的值，多个字段的共同不变量仍需要完整事务或更明确的同步协议。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "ch17-02",
+    "ch17-04"
+  ]
+}

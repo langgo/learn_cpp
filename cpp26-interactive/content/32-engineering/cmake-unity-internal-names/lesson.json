@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "cmake-unity-internal-names",
+  "title": "Unity Build：分文件的同名辅助函数为何冲突？",
+  "intro": "先核对实际翻译单元。源文件分开保存时，构建系统仍可能把它们合在一起编译。",
+  "steps": [
+    {
+      "title": "普通构建分别编译",
+      "body": "配套工程的 reset.cpp 和 read_cache.cpp 分别有一个匿名命名空间中的 saved_count()。当两个源文件独立编译时，辅助函数是不同的内部实体，各自返回 7 和 9。",
+      "focus": [
+        "int reset_count()",
+        "int read_cache()"
+      ]
+    },
+    {
+      "title": "从生成文件看合并后的作用域",
+      "body": "Unity Build 将同组源文件包含到一个生成的翻译单元。同一翻译单元同一作用域内，多处匿名命名空间定义属于同一个命名空间。两个实现被合入同一单元时，saved_count() 重定义，编译器会在链接前报错。",
+      "focus": [
+        "return 7;",
+        "return 9;"
+      ]
+    },
+    {
+      "title": "只排除有冲突的源",
+      "body": "为 read_cache.cpp 设置 SKIP_UNITY_BUILD_INCLUSION，保留其单独编译。其余文件仍可参加 Unity Build。用生成文件和编译命令核对分组，配套项目输出 7 9。网页单文件仅演示调用结果。",
+      "focus": [
+        "std::cout << reset_count()"
+      ]
+    }
+  ],
+  "trap": "同名内部辅助函数是否隔离，取决于实际翻译单元。先查看生成文件，再判断错误阶段。",
+  "experiment": "按配套说明验证普通构建、发生冲突的 Unity 构建和单独编译一个源的修复。网页可只将 read_cache 的返回值改成 8。",
+  "experimentGuide": {
+    "focus": "return 9;",
+    "prediction": "改为 8 后，网页调用结果的第二项是多少？",
+    "observation": "网页输出 7 8。编译冲突与源分组通过配套工程核对。"
+  },
+  "quiz": {
+    "question": "需要保留整个目标的 Unity Build，同时将一个源文件单独编译，可以设置什么？",
+    "options": [
+      "这个源的 SKIP_UNITY_BUILD_INCLUSION",
+      "把两个辅助函数都改用 static",
+      "最终链接时再排除一个目标文件"
+    ],
+    "correct": 0,
+    "explanation": "源文件属性控制它是否参与合并。重定义在编译阶段已经发生。"
+  },
+  "refs": [
+    {
+      "label": "CMake · UNITY_BUILD",
+      "url": "https://cmake.org/cmake/help/latest/prop_tgt/UNITY_BUILD.html"
+    },
+    {
+      "label": "CMake · SKIP_UNITY_BUILD_INCLUSION",
+      "url": "https://cmake.org/cmake/help/latest/prop_sf/SKIP_UNITY_BUILD_INCLUSION.html"
+    }
+  ],
+  "standard": 98,
+  "level": "advanced",
+  "prerequisites": [
+    "cmake-generated-header-dependency",
+    "scope-05"
+  ],
+  "relatedExample": "examples/cmake-unity-internal-names/README.md",
+  "outputNote": "网页只验证函数输出。匿名命名空间的冲突通过配套工程实测。"
+}

@@ -1,0 +1,57 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch06-04",
+  "title": "指定初始化：直接写出成员名",
+  "intro": "初始化 Config 时，怎样直接说明 8080 是端口、true 是启用状态？在上一节聚合初始化的基础上，加上成员名，再观察省略一项会怎样。",
+  "steps": [
+    {
+      "focus": [
+        "struct Config"
+      ],
+      "title": "给字段准备默认值",
+      "body": "Config 声明 port 在前、enabled 在后，默认初值分别为 80 与 false。它是满足指定初始化要求的聚合；这两个默认值在省略相应指定项时才会用到。"
+    },
+    {
+      "focus": [
+        ".port = 8080"
+      ],
+      "title": "用名称指定初值",
+      "body": "Config config{.port = 8080, .enabled = true} 在创建对象时给两项赋初值，不是先创建后赋值。C++20 允许这种写法，但指定项仍必须遵守成员声明的相对顺序。"
+    },
+    {
+      "focus": [
+        "config.port"
+      ],
+      "title": "删一项观察默认值",
+      "body": "原例输出 8080 true。只省略 .port 项时，enabled 仍显式为 true，port 改用默认初值 80；通过这两种结果可区分指定值与默认成员初值。"
+    }
+  ],
+  "trap": "C++ 指定初始化项必须按成员声明顺序出现。不要直接套用 C 的任意顺序写法。",
+  "experiment": "只把初始化行改成 Config config{.enabled = true};。输出应从 8080 true 变为 80 true。还原后再单独交换两个指定项，检查会报告顺序错误。",
+  "quiz": {
+    "question": "可以随意交换两个指定项的顺序吗？",
+    "options": [
+      "可以",
+      "不可以，要遵守成员顺序"
+    ],
+    "correct": 1,
+    "explanation": "C++ 的指定初始化顺序受成员声明顺序限制。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 指定初始化：直接写出成员名",
+      "url": "https://en.cppreference.com/w/cpp/language/aggregate_initialization.html"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "ch06-01"
+  ],
+  "followup": {
+    "question": "省略 enabled 的指定项会怎样？",
+    "answer": "写 Config config{.port = 8080}; 时，enabled 使用默认成员初值 false，输出 8080 false。"
+  }
+}

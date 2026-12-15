@@ -1,0 +1,32 @@
+{
+  "title": "Fscanln 的换行边界",
+  "intro": "Fscanln 扫到换行时停止。",
+  "prerequisites": [
+    "scan",
+    "strings"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tscan := fmt.Fscanln",
+      "text": "若所需项还没读全，返回已读项数和错误。读完最后一项后允许换行或 EOF。Fscan 则把换行当作普通空白，能跨行连续读值。 最后一个目标已经读完后，若读到换行或 EOF 之前仍有额外非空白字符，扫描会返回错误，成功项数仍会包含前面已读的项目。"
+    }
+  ],
+  "experiment": {
+    "before": "\tscan := fmt.Fscanln\n",
+    "after": "\tscan := fmt.Fscan\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "2 1 2 false\n2 1 2 false\n2 1 2 false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "末行没有换行，但两个数都完整，Fscanln 能成功吗？",
+    "correct": 1,
+    "options": [
+      "不能，最后必须换行",
+      "能，最后一项后可遇 EOF"
+    ],
+    "explanation": "Fscanln 扫到换行时停止。若所需项还没读全，返回已读项数和错误。读完最后一项后允许换行或 EOF。Fscan 则把换行当作普通空白，能跨行连续读值。"
+  },
+  "reference": "https://pkg.go.dev/fmt#Fscanln"
+}

@@ -1,0 +1,11 @@
+[settings]
+os=Macos
+arch=armv8
+compiler=apple-clang
+compiler.version=21
+compiler.libcxx=libc++
+compiler.cppstd=23
+build_type=Debug
+
+[conf]
+tools.build:compiler_executables={"c": "/usr/bin/clang", "cpp": "/usr/bin/clang++"}

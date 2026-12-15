@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "forwarding-deduction-limits",
+  "title": "转发的前提：花括号列表为什么推导不出 T？",
+  "intro": "relay(T&&) 可以接左右值，为什么直接写 relay({1, 2}) 还是编译失败？先显式创建 initializer_list，再去掉类型说明，观察失败发生在调用哪一层。",
+  "steps": [
+    {
+      "title": "显式类型为推导提供依据",
+      "body": "std::initializer_list<int>{1, 2} 是有类型的表达式，relay 可推导出 T，并绑定这次调用的临时对象。底层元素在整个调用期间有效。\n\n形参明确写成 std::initializer_list<T> 是另一种情况。非空花括号列表可逐个从元素推导 T，所有推导必须一致。对 template<class T = int> void collect(std::initializer_list<T>)，collect({}) 未提供用于推导的元素，可用默认 T=int；collect({1,2L}) 的冲突不是缺省，不能用默认值救回，可以显式写 collect<long>({1,2L})。",
+      "focus": [
+        "relay(std::initializer_list<int>{1, 2});"
+      ]
+    },
+    {
+      "title": "成功推导后才能进入转发",
+      "body": "forward<T> 根据已知 T 形成表达式，consume 按值接收 initializer_list 句柄，并输出元素数量 2。这次调用没有保存元素引用。",
+      "focus": [
+        "consume(std::forward<T>(value));"
+      ]
+    },
+    {
+      "title": "无类型列表不能直接提供普通 T&& 的 T",
+      "body": "把调用改成 relay({1, 2}) 时，普通 T&& 形参不能从这个列表推导出 T，函数体不会被选中实例化来反推类型。直接 consume({1, 2}) 则可用，因为目标参数类型已确定。",
+      "focus": [
+        "void consume(std::initializer_list<int> values)"
+      ]
+    }
+  ],
+  "trap": "完美转发不承诺接受所有语法形式。未消歧的重载函数集合也可能无法推导唯一类型；位域还受引用绑定限制。",
+  "experiment": "只把调用改成 relay({1, 2});，检查无法推导模板参数。然后直接改为 consume({1, 2});，又能输出 items 2；区别在包装层是否已经知道接收类型。",
+  "quiz": {
+    "question": "relay({1, 2}) 失败时，是否已经执行到 std::forward？",
+    "options": [
+      "已经执行，forward 会抛异常",
+      "没有，普通 T&& 的模板实参推导就失败了",
+      "已经运行，但列表被清空"
+    ],
+    "correct": 1,
+    "explanation": "被调用模板先做推导与选择，不能靠函数体里的 consume 倒推出当前普通 T&& 的类型。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/temp.deduct.call"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "deduce-09",
+    "deduce-06"
+  ]
+}

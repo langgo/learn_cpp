@@ -1,0 +1,62 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "any-access",
+  "title": "any_cast：类型不匹配时返回空，还是抛异常？",
+  "intro": "any 当前拥有 int 7，却按 long 查询。指针形式和按值形式采用不同失败接口，再用 reset 结束内部对象。",
+  "steps": [
+    {
+      "title": "指针形式适合分支检查",
+      "body": "any_cast<long>(&value) 类型不匹配，返回 nullptr，不进行数值转换，所以第一行为 true。",
+      "focus": [
+        "std::any_cast<long>(&value)"
+      ]
+    },
+    {
+      "title": "值形式通过异常报告错误类型",
+      "body": "any_cast<long>(value) 抛 bad_any_cast，程序捕获并输出类型名。准确类型 int 才能成功读取。 对确实存有 int 的 value，any_cast<int>(value) 取得整数副本，修改副本不影响 any；any_cast<int&>(value) 返回其中整数的引用，合法写入会修改所保存的整数。值和引用形式在类型不匹配时都抛 bad_any_cast。",
+      "focus": [
+        "std::any_cast<long>(value)",
+        "std::bad_any_cast"
+      ]
+    },
+    {
+      "title": "reset 销毁内部对象并变为空",
+      "body": "reset 结束 any 中所含 int 的生命周期，has_value 为 false。any 自身仍存在并可重新赋入另一种可复制类型。\n\nany::emplace<T>(args...) 原地构造存储值，也要求衰减后的 T 可以复制。shared_ptr<int> 能放入并复制，复制后的共享句柄访问同一整数。unique_ptr<int> 只能移动，不能用 emplace 绕过这个要求。需要保存一组已知的仅移动类型时，可选择适合该集合的 variant。",
+      "focus": [
+        "value.reset()",
+        "value.has_value()"
+      ]
+    }
+  ],
+  "trap": "any 不做自动数值转换，复制 any 要求所含类型可复制。类型集合已知时优先 variant；缺值和错误原因分别用更精确的 optional/expected。",
+  "experiment": "只把两个 long 都改成 int。第一行变为 false，第二行输出 7，不进入 catch，reset 行仍为 false。",
+  "quiz": {
+    "question": "指针形式 any_cast 类型不匹配时怎样？",
+    "options": [
+      "返回空指针",
+      "自动转换数值",
+      "销毁 any"
+    ],
+    "correct": 0,
+    "explanation": "指针形式提供不抛异常的类型检查路径。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · any_cast",
+      "url": "https://en.cppreference.com/w/cpp/utility/any/any_cast.html"
+    },
+    {
+      "label": "C++ 工作草案 [any.modifiers]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/any.modifiers"
+    },
+    {
+      "label": "C++ 工作草案 [any.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/any.cons"
+    }
+  ],
+  "standard": 17,
+  "level": "core",
+  "prerequisites": [
+    "utility-01"
+  ]
+}

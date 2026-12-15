@@ -1,0 +1,82 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "array-03",
+  "title": "数组形参写了方括号，会保留长度吗？",
+  "intro": "span 显式记录长度，但旧代码常写 int values[]。把三项数组传给 show 后，形参类型为什么显示为 int*，而不是完整数组？",
+  "steps": [
+    {
+      "title": "声明中的数组形参调整为指针",
+      "body": "void show(int values[]) 的形参实际是 int*，并非按值接收整个数组。把括号改成 [3] 也不改变这条调整规则，因此不能把这里的 3 当成自动边界检查。",
+      "focus": [
+        "void show(int values[])"
+      ]
+    },
+    {
+      "title": "用类型查询观察调整结果",
+      "body": "函数输出 is_same_v<decltype(values), int*> 的 true，再读取首项 1。本例数组确实非空且存活；不靠对指针形参求 sizeof 来伪装查询整个数组长度。",
+      "focus": [
+        "std::is_same_v"
+      ]
+    },
+    {
+      "title": "调用方仍须提供范围信息",
+      "body": "main 的数组在传参时转换为首元素地址，函数只拿到这个地址。只改形参括号长度后输出不变，说明长度没有自动传入；需要整个范围时可采用已学过的 span。\n\n两个数组的长度不同、元素类型同为 int 时，choose_long ? long_array : short_array 会在两分支上做数组到指针转换，结果是 int*。用 auto&& 接住也不会恢复长度，范围 for 无法遍历该指针。先把两个操作数构造成相同类型的动态 span，即 std::span<const int>{long_array} 和 std::span<const int>{short_array}，再选择并遍历。",
+      "focus": [
+        "show(values)"
+      ]
+    }
+  ],
+  "trap": "写成 int values[100] 的函数参数也不表示调用方一定有100项。传进来的对象与长度仍由接口约束。",
+  "experiment": "只把形参 int values[] 改为 int values[3]。输出仍为 true 1；方括号里的 3 不会改变形参调整为指针的规则。",
+  "quiz": {
+    "question": "函数里的 values 实际是什么？",
+    "options": [
+      "int*",
+      "长度3的数组副本",
+      "总能查询原数组长度的引用"
+    ],
+    "correct": 0,
+    "explanation": "参数调整与实参转换共同让数组长度丢失。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/array.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.cond]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.cond"
+    },
+    {
+      "label": "C++ 工作草案 [conv.array]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.array"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.ranged]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.ranged"
+    },
+    {
+      "label": "C++ 工作草案 [span.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/span.cons"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "相信数组形参方括号提供边界检查",
+      "reason": "写成 int values[100] 的函数参数也不表示调用方一定有100项。传进来的对象与长度仍由接口约束。",
+      "prevention": "把需要长度的接口改为span，或明确同时传递指针和长度。"
+    }
+  ],
+  "followup": {
+    "question": "int values[] 与 int* values 能单独组成两个函数重载吗？",
+    "answer": "不能据此区分，数组形参被调整后是同一种指针参数。保留长度需要不同的真正类型，例如数组引用或span。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "array-02",
+    "types-02"
+  ]
+}

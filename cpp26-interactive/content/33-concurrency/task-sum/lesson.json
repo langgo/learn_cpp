@@ -1,0 +1,55 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "task-sum",
+  "title": "任务式并发：怎样避免两个任务共同修改一个总数？",
+  "intro": "把输入分成两份，每个 async 只处理自己的值并返回整数，主任务在 get 后合并。正确性只依赖最终结果，不依赖完成顺序。",
+  "steps": [
+    {
+      "title": "任务接收自己的输入值",
+      "body": "两个 vector 按值交给 sum，各自拥有元素，没有共同 push_back 或共享计数器。避免共享可变状态是最简单的并发安全设计。",
+      "focus": [
+        "std::vector<int>{1, 2, 3}",
+        "std::vector<int>{4, 5}"
+      ]
+    },
+    {
+      "title": "显式 async 策略不依赖默认选择",
+      "body": "std::launch::async 要求异步执行任务；实现管理具体线程。异步不等于标准保证两个任务同时并行。\n\n例如事件循环可把纯计算交给任务，在结果尚未就绪时继续处理其他事件，稍后再取结果。若发起任务后立刻调用 get() 等待，调用线程仍可能被阻塞。任务创建、调度和结果交付都有开销，短任务拆分后不一定更快。",
+      "focus": [
+        "std::launch::async"
+      ]
+    },
+    {
+      "title": "get 建立结果交付边界",
+      "body": "每个 get 等待并取得一次性结果，随后主任务相加得到 15。测试不打印线程 ID、耗时或先后顺序。",
+      "focus": [
+        "left.get() + right.get()"
+      ]
+    }
+  ],
+  "trap": "async 默认策略可能选择 deferred；即使任务独立，也要考虑复制成本和任务粒度。不要用 sleep 或输出顺序证明同步。",
+  "experiment": "只把右侧输入改成 {4,5,6}。最终合计变为 21，任务结构和等待边界不变。",
+  "quiz": {
+    "question": "本例为何不需要 mutex 保护 total？",
+    "options": [
+      "工作任务只返回独立结果，total 只由等待后的主任务计算",
+      "int 永远线程安全",
+      "async 自动给所有变量加锁"
+    ],
+    "correct": 0,
+    "explanation": "设计消除了并发写同一状态，结果在同步后合并。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · async",
+      "url": "https://en.cppreference.com/w/cpp/thread/async.html"
+    }
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": [
+    "algorithm-10",
+    "deduce-10",
+    "ch17-05"
+  ]
+}

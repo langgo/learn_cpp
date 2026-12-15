@@ -1,0 +1,44 @@
+{
+  "title": "区分整数除法与浮点除法",
+  "intro": "比较整数除法和浮点除法。转换发生在除法之前还是之后，会改变结果。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "读出显式类型",
+      "anchor": "var n",
+      "text": "var 声明变量，也可写出类型。声明若缺省初值，int 和 float64 的零值都是 0，bool 的零值是 false，string 的零值是空字符串。 int64 是 64 位有符号整数，而 int 的宽度取决于实现。两个变量即使都是整数，类型不同也要先转换，比如 int64(qty) * factor。能表示的无类型常量 3 可以直接与 int64 变量相乘。"
+    },
+    {
+      "title": "判断除法发生在哪种类型",
+      "anchor": "fmt.Println(n /",
+      "text": "两个整数相除，商向零截断。100 在这里是无类型常量，计算时能作为 int 使用。负数 -250 / 100 得到 -2。"
+    },
+    {
+      "title": "先转换再计算",
+      "anchor": "float64(n)",
+      "text": "float64(n) 转换变量的值，n 仍是 int。在浮点除法中 100 可表示为 float64。如果先做了整数除法，再转换也无法找回小数。Println 按默认格式显示数值。这里 float64(2) 直接显示为 2。要固定一位小数可用 fmt.Printf 的 %.1f 格式。"
+    }
+  ],
+  "experiment": {
+    "before": "float64(n) / 100",
+    "after": "float64(n / 100)",
+    "prompt": "把转换移到除法之后，预测第二行会显示什么。",
+    "output": "2\n2\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "两个变量 i 为 int、f 为 float64。怎样保留 f 的小数部分来计算 i + f？",
+    "options": [
+      "直接写 i + f",
+      "写 float64(i) + f",
+      "写 i + int(f)"
+    ],
+    "correct": 1,
+    "explanation": "两个带类型的操作数不能直接混算。把 int 转成 float64，f 的小数部分仍参与运算。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators",
+  "keywords": "int int64 float64 bool 负数 零值",
+  "sourceRevision": 2
+}

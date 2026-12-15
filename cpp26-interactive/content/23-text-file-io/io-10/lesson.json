@@ -1,0 +1,72 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "io-10",
+  "title": "自定义流运算：先读临时对象再提交",
+  "intro": "自定义 >> 读到非法分数时，怎样让原对象保持 Ada 8？先读临时字段，验证成功才提交，并把失败状态交还调用者。",
+  "steps": [
+    {
+      "title": "输入操作返回流状态",
+      "body": ">> 先把姓名与分数读入临时变量，返回原流保留状态并支持串联。字段提取失败时不修改目标。",
+      "focus": [
+        "std::istream& operator>>"
+      ]
+    },
+    {
+      "title": "语义错误也标记失败",
+      "body": "分数负数也使流失败，通过 setstate 把语义错误交还调用者。原例 Grace -1 不提交，目标继续保存先前的 Ada 8。",
+      "focus": [
+        "input.setstate(std::ios::failbit)"
+      ]
+    },
+    {
+      "title": "成功之后一次提交",
+      "body": "合法输入一次提交完整 Score。第一行是 Ada 8，第二行是 true Ada 8，把失败状态与未更新目标并排显示。",
+      "focus": [
+        "value = Score{"
+      ]
+    }
+  ],
+  "trap": "直接逐字段读入目标，后半部分失败时留下前半部分新数据。",
+  "experiment": "只把 bad 的文本 \"Grace -1\" 改为 \"Grace 9\"。第二行应从 true Ada 8 变为 false Grace 9：这次分数合法，所以完整提交新记录。",
+  "quiz": {
+    "question": "账户解析要在任一字段无效时保留原对象，应如何实现？",
+    "options": [
+      "逐项写原对象，失败后继续用已更新部分",
+      "读临时字段，完整验证后提交并返回流状态",
+      "总是 clear 后返回成功"
+    ],
+    "correct": 1,
+    "explanation": "临时解析隔离不完整数据，验证成功才提交。失败要保留 fail 状态让调用者判断；提交过程的异常安全也需按类型分析。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/io/basic_istream/operator_gtgt.html"
+    },
+    {
+      "label": "C++ 标准草案 [istream.formatted.reqmts]",
+      "url": "https://eel.is/c++draft/istream.formatted.reqmts"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "直接逐字段读入目标，后半部分失败时留下前半部分新数据。",
+      "reason": "临时解析隔离不完整数据，验证成功才提交。失败要保留 fail 状态让调用者判断；提交过程的异常安全也需按类型分析。",
+      "prevention": "把语法解析、语义校验、目标提交分成顺序步骤；失败设置并保留流状态，输出运算只读取对象。"
+    }
+  ],
+  "followup": {
+    "question": "operator<< 为什么返回 ostream&？",
+    "answer": "返回同一输出流支持连续插入，并保留流状态给调用者检查。不要返回局部流或按值复制流，标准流本身不可复制。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "io-05",
+    "ch06-01",
+    "ch04-05",
+    "ch09-02"
+  ]
+}

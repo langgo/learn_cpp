@@ -1,0 +1,19 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "future-exception-once",
+  "title": "future 异常：为什么在 get 处重新抛出，而且状态只消费一次？",
+  "intro": "异步任务抛 invalid_argument，共享状态保存异常。get 在等待方重新抛出，并消费普通 future 的共享状态；之后只查询 valid。",
+  "steps": [
+    {"title": "任务边界保存异常而非跨线程跳栈", "body": "lambda 抛出的 invalid_argument 被 async 的共享状态保存。显式 int 返回类型使 future 类型明确。", "focus": ["throw std::invalid_argument", "[]() -> int"]},
+    {"title": "get 同时等待、取结果并重抛", "body": "第一次 get 等到任务完成，然后在调用线程重抛原异常；catch 输出 bad input。", "focus": ["result.get()", "catch (const std::invalid_argument"]},
+    {"title": "普通 future 是一次性消费", "body": "get 已消费共享状态，valid 变为 false。再次 get 不满足 valid()==true 的前置条件，不能用运行结果证明会抛哪种异常。需要多个观察者时应在消费前转成 shared_future。", "focus": ["result.valid()"]}
+  ],
+  "trap": "不要对 valid()==false 的 future 再调用 get。忘记第一次 get 还可能让失败不在预期边界处理；普通 thread 入口的未捕获异常不会自动传给创建者。",
+  "experiment": "把任务改成 return 7;，并在 try 中把 get 的返回值输出。两行变为 7 与 valid false；仍不调用第二次 get。",
+  "quiz": {"question": "任务异常在哪里被重新抛出？", "options": ["等待方调用 future.get() 时", "创建 async 时", "程序退出后"], "correct": 0, "explanation": "共享状态保存异常，get 在消费结果时重新抛出。"},
+  "refs": [{"label": "cppreference · future::get", "url": "https://en.cppreference.com/w/cpp/thread/future/get.html"}],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": ["ch17-05", "ch15-05"]
+}
+

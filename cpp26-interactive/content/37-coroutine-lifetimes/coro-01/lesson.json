@@ -1,0 +1,86 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "coro-01",
+  "title": "co_await 表达式怎么得到一个值？",
+  "intro": "上一节用 std::suspend_always 停在两行之间。现在希望仍在那里暂停一次，但恢复时让 co_await 表达式产生整数 42。",
+  "steps": [
+    {
+      "focus": [
+        "struct Step {",
+        "int value = co_await Step{};"
+      ],
+      "title": "用自己的等待器替换库类型",
+      "body": "保留上一节的 Task 和两次 resume()。把 co_await 的操作数换成 Step{}。Step 是本例定义的等待器（awaiter），也就是提供 await_ready、await_suspend、await_resume 三个协议方法的对象。Step{} 创建一个临时对象。\n\n若实际等待器由纯右值形成，会先实体化为临时对象。三个协议成员都通过指代等待器的左值调用；await_resume() && 不可用于这条调用路径。可用 await_resume() &，需要交出独占成员时在函数内部显式移动。"
+    },
+    {
+      "focus": [
+        "bool await_ready()",
+        "void await_suspend(std::coroutine_handle<>)",
+        "std::cout << \"paused"
+      ],
+      "title": "决定这次要不要暂停",
+      "body": "编译器先调用 await_ready()。这里返回 false，进入暂停流程，调用 await_suspend。参数 std::coroutine_handle<> 是 <coroutine> 提供的句柄类型，默认模板参数为 void，仍可指向这次协程。此例的 await_suspend 返回 void，且不安排恢复，所以控制回到 main，由它再次调用 resume()。\n\n实际传给 await_suspend 的是当前协程对应的 coroutine_handle<Promise>。两个不同的 promise 类型对应不同的有类型句柄，不能互换。只需要暂停、恢复或检查完成时，可接收 coroutine_handle<>，利用有类型句柄到无类型句柄的隐式转换复用等待器。\n\nawait_ready() 的结果按布尔上下文转换。它可返回含 explicit operator bool 的状态对象，不必精确返回 bool。该转换为真时跳过 await_suspend；为假时调用 await_suspend，并按其结果决定后续恢复。\n\n等待器只需把句柄值存到队列时，可把 await_suspend 的形参写成 std::coroutine_handle<Promise> 或 std::coroutine_handle<>。Clang 20.1.8 和 GCC 16.2 测得，改成有类型句柄的非 const 左值引用会因不能绑定实际传入的临时句柄而编译失败。按值保存的句柄仍指向同一协程帧，随后须由帧的拥有者管理清理。"
+    },
+    {
+      "focus": [
+        "int await_resume()",
+        "return 42;",
+        "int value = co_await Step{};"
+      ],
+      "title": "恢复后的值来自 await_resume()",
+      "body": "第二次 resume() 让协程继续求值。await_resume() 返回 42，赋给 value，所以输出是 start、paused、42。如果 await_ready() 返回 true，跳过 await_suspend，仍会调用 await_resume。\n\n不能用 decltype(co_await ready) 直接查询类型。decltype 的操作数不求值，而 co_await 必须出现在允许等待的潜在求值位置。先写 decltype(auto) result = co_await ready;，然后用 decltype(result) 核对类型。若 await_resume 返回 int&，这里会保留引用。改用 auto 就会复制出一个整数。\n\nco_await 的操作数是 cast-expression。写 co_await reading + offset 时，先等待 reading，再把等待结果与 offset 相加。写 co_await (reading + offset) 时，先计算括号内的加法，才等待其结果。若 reading 同时重载了加法，两种写法可以调用不同操作。"
+    }
+  ],
+  "trap": "co_await 本身不会安排线程切换。若真正挂起，等待器可以保存句柄并由外部调度恢复。await_resume() 提供这次等待的值，协程在完成时交付的结果另由 promise 管理。",
+  "experiment": "只把 Step::await_ready() 的 return false; 改为 return true;。运行后核对输出为 start、42、paused。",
+  "quiz": {
+    "question": "原例里的 42 是哪个成员提供的？",
+    "options": [
+      "Step::await_suspend()",
+      "Step::await_resume()",
+      "Task::resume()"
+    ],
+    "correct": 1,
+    "explanation": "await_resume() 的返回值初始化 co_await 表达式左侧的 value。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · co_await 表达式",
+      "url": "https://eel.is/c++draft/expr.await"
+    },
+    {
+      "label": "C++ 工作草案 · coroutine_handle",
+      "url": "https://eel.is/c++draft/coroutine.handle"
+    },
+    {
+      "label": "C++ 工作草案 [expr.await]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.await"
+    },
+    {
+      "label": "C++ 工作草案 [expr.await]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.await"
+    },
+    {
+      "label": "C++ 工作草案 [coroutine.handle.conv]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coroutine.handle.conv"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.funcs]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.funcs"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.init.ref]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init.ref"
+    }
+  ],
+  "followup": {
+    "question": "await_ready 返回 true，与 await_suspend 返回 bool 型 false，有什么差别？",
+    "answer": "前者直接跳过 await_suspend。后者已执行 await_suspend，但返回 false 后当前协程立即继续。两者接下来都调用 await_resume。若 bool 版本返回 true，协程保持挂起，等待有效的恢复操作。把本例的 await_suspend 改成 bool，打印 suspend hook 后返回 true，输出 start、suspend hook、paused、42。改成 false，则把 42 提前到 paused 之前。"
+  },
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "coro-pause"
+  ],
+  "quizRevision": 3
+}

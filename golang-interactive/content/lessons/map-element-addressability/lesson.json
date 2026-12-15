@@ -1,0 +1,32 @@
+{
+  "title": "map 元素不可寻址",
+  "intro": "map 元素不可以取地址。",
+  "prerequisites": [
+    "functions",
+    "structs"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ta := m[1]",
+      "text": "要用指针方法修改值，先取出元素到局部变量，修改后写回。"
+    }
+  ],
+  "experiment": {
+    "before": "\ta := m[1]\n\ta.Inc()\n\tm[1] = a\n",
+    "after": "\tm[1].Inc()\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "cannot call pointer method"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "&m[1] 可以直接取得 map 中值的地址吗？",
+    "correct": 0,
+    "options": [
+      "不能",
+      "能"
+    ],
+    "explanation": "map 元素不可以取地址。要用指针方法修改值，先取出元素到局部变量，修改后写回。"
+  },
+  "reference": "https://go.dev/ref/spec#Method_declarations"
+}

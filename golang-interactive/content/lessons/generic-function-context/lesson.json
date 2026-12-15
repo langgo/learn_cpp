@@ -1,0 +1,33 @@
+{
+  "title": "从目标函数类型推断",
+  "intro": "Go 1.27 扩展了从目标函数类型推断实参的上下文。",
+  "prerequisites": [
+    "functions",
+    "slices",
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tf := (func(int) int)(id)",
+      "text": "转换成立时，参数和返回类型共同约束 T。 var f func(int) []int = Wrap 时，目标类型可以推断 Wrap 的类型实参。f := Wrap 没有指定目标类型，并且不会从后面的 f(3) 反推。需要先写明类型实参或给出目标类型。"
+    }
+  ],
+  "experiment": {
+    "before": "\tf := (func(int) int)(id)\n",
+    "after": "\tf := (func(string) int)(id)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "does not match type"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "func(int) int 的目标会令 T 为哪个类型？",
+    "correct": 0,
+    "options": [
+      "int",
+      "any"
+    ],
+    "explanation": "Go 1.27 扩展了从目标函数类型推断实参的上下文。转换成立时，参数和返回类型共同约束 T。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_parameter_declarations"
+}

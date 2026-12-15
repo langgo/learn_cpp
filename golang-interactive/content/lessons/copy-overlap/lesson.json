@@ -1,0 +1,32 @@
+{
+  "title": "copy 支持重叠区间",
+  "intro": "copy 按源和目标长度的较小值复制。",
+  "prerequisites": [
+    "arrays",
+    "loops"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tcopy(s[1:], s)",
+      "text": "两者的底层存储可以重叠。 copy(dst, s) 也接受字符串作源，前提是 dst 为字节切片。返回复制的字节数，取目标长度和字符串字节数的较小值。这个特例不能用于 []rune。"
+    }
+  ],
+  "experiment": {
+    "before": "\tcopy(s[1:], s)\n",
+    "after": "\tcopy(s[2:], s)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[1 2 1 2]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "copy(dst,src) 是否要求两个切片来自不同数组？",
+    "correct": 1,
+    "options": [
+      "要求",
+      "不要求"
+    ],
+    "explanation": "copy 按源和目标长度的较小值复制。两者的底层存储可以重叠。"
+  },
+  "reference": "https://go.dev/ref/spec#Slice_types"
+}

@@ -1,0 +1,96 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "func-03",
+  "title": "没有精确匹配时，重载还能选出来吗？",
+  "intro": "上一节两个实参都精确匹配。本例逐项加入提升、普通转换和同等级候选，用输出标签区分选择结果，最后看为什么 2L 能避开歧义。",
+  "steps": [
+    {
+      "title": "先看精确匹配的标签",
+      "body": "exact(2) 的实参是 int，因此 int 版本精确匹配，第一行打印 exact int。double 候选需要普通转换；这里比较数值转换，不把类型大小当成选择规则。\n\n成员的访问权限不会在重载决议时把该候选删除。若外部调用 read(7)，私有的 read(int) 比公开的 read(long) 更匹配，编译器先选 read(int)，再因无法访问而拒绝调用。使用 7L 可直接精确匹配公开的 long 重载。",
+      "focus": [
+        "exact(2)"
+      ]
+    },
+    {
+      "title": "再分别观察提升和转换",
+      "body": "signed char 到 int 是整数提升，优于到 double 的普通转换，所以第二行打印 promotion int。converted 只有 double 候选，第三行打印 conversion double，说明需要转换也可以合法调用。\n\n重载决议比较转换序列时，标准转换序列优先于用户定义转换序列。如果 pick 同时接受 const void* 和 const std::string&，用字符串字面量或 const char* 调用，会选 const void* 版本。形成 const void* 只需标准转换，形成 std::string 还需要调用它的转换构造函数。",
+      "focus": [
+        "promoted(small)",
+        "converted(2)"
+      ]
+    },
+    {
+      "title": "最后消除同等级歧义",
+      "body": "pick 接收 long 或 long long。传 int 时两者都是普通转换，没有唯一更佳候选；当前用 2L 精确匹配 long，实验换成 2LL 后只改变最后标签。注释中的 pick(2) 是编译错误。\n\n多实参调用要逐项比较转换。仅靠转换序列确定最佳候选时，它在所有参数上不得更差，并至少有一项更好。record(int, string_view) 与 record(long, const char*) 对 (12, \"ok\") 各有一项占优，因而有歧义。显式传 string_view 只留下需要的入口。\n\n如果同一重载组只有 read(int&)、read(const int&) 和 read(int&&)，传可写左值选 int&，传 const 左值选 const int&，传 7 等可写右值选 int&&。当 const int frozen = 7 时，std::move(frozen) 仍有 const，只能绑定到这里的 const int&，因此也选这一重载。\n\n普通重载也会区分单个实参和初值列表。若 note 有 int 和 std::initializer_list<int> 两个版本，note(7) 选择 int，而 note({7}) 在两个列表初始化转换都可行时优先匹配 initializer_list。",
+      "focus": [
+        "pick(2L)"
+      ]
+    }
+  ],
+  "trap": "整数转换等级和转换序列优劣不是同一概念；添加一个重载可能让原本可用的调用变成歧义。",
+  "experiment": "只把最后的 pick(2L) 改为 pick(2LL)。前面三行不变，最后一行从 long 变为 long long，因为实参类型改变了精确匹配。",
+  "quiz": {
+    "question": "只有 pick(long) 与 pick(long long)，传入 int 时应该怎样判断？",
+    "options": [
+      "long 总是更接近 int，所以优先",
+      "long long 等级更高，所以优先",
+      "两个都是普通转换，调用可能歧义"
+    ],
+    "correct": 2,
+    "explanation": "这两个数值转换没有仅凭整数等级形成更好的匹配。此组候选中没有唯一最佳函数，编译器拒绝调用；明确提供 long 或 long long 实参可得到精确匹配。"
+  },
+  "refs": [
+    {
+      "label": "C++ [over.ics.rank]",
+      "url": "https://eel.is/c++draft/over.ics.rank"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/overload_resolution.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/implicit_conversion.html"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.best.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.best.general"
+    },
+    {
+      "label": "C++ 工作草案 [class.access.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.access.general"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.best]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.best"
+    },
+    {
+      "label": "C++ 工作草案 [over.ics.list]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.ics.list"
+    },
+    {
+      "label": "C++ 工作草案 [over.ics.rank]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.ics.rank"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "按类型字节数或整数等级猜测重载总会选较近类型",
+      "reason": "重载先比较转换序列等级，同级候选还可能没有唯一最佳匹配。",
+      "prevention": "逐个列出候选的转换类别，歧义处明确实参类型或简化接口。"
+    }
+  ],
+  "followup": {
+    "question": "仅改变返回类型能否构成两个普通函数重载？",
+    "answer": "不能。普通函数调用的重载选择不按调用方希望接收的返回类型区分；相同参数列表只改变返回类型通常是冲突声明。需要改参数或用不同函数名表达不同操作。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch04-05",
+    "expr-02",
+    "expr-06"
+  ]
+}

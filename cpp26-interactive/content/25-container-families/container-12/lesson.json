@@ -1,0 +1,86 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "container-12",
+  "title": "vector<bool>：为什么 auto 取出的“副本”还能改原位？",
+  "intro": "前面按值保存普通元素可以独立使用，vector<bool> 却有一个需要单独确认的接口：auto proxy = bits[0] 后，修改 proxy 为什么会改变原位？把代理与显式 bool 快照并列运行。",
+  "steps": [
+    {
+      "title": "先看 auto 接收的究竟是什么",
+      "body": "vector<bool> 允许按位压缩，operator[] 返回读写某一位的代理。auto proxy 保存代理而非 bool；给它赋 true 会修改 bits[0]，不同于普通 vector<int> 的按值复制。",
+      "focus": [
+        "auto proxy = bits[0]"
+      ]
+    },
+    {
+      "title": "显式值类型解除关联",
+      "body": "snapshot 的声明类型为 bool，初始化时把代理转换成当前布尔值并保存，所以 proxy 修改原位后 snapshot 仍为 false。代理受底层存储有效期限制，不能跨销毁或可能重分配保存；它不会拥有容器。",
+      "focus": [
+        "bool snapshot = bits[0]"
+      ]
+    },
+    {
+      "title": "泛型循环要兼容代理",
+      "body": "范围循环使用 auto&& 接收临时代理，逐位赋 false。普通 auto& 可能不能绑定这种临时代理，无法把所有容器都看成 T& 元素。vector<bool> 也不提供普通连续 bool 数组，需要字节存储时可用其他元素类型。\n\nC++23 给 vector<bool>::reference 增加了 const 的 operator=(bool)。代理对象自身为 const 时，这个运算仍可修改关联的位。ranges::fill 的输出约束要求能通过 const 右值代理写入。按 C++20 接口，ranges::fill(bits, false) 不满足约束；按 C++23 接口可以写入。旧标准可用 std::fill(bits.begin(), bits.end(), false)。\n\n泛型代码要交换两个迭代器所指的元素时，可用 std::ranges::iter_swap(a, b)。用 auto& 分别接收 *a 与 *b 会在 vector<bool> 上拒绝临时代理。用间接交换后，无论是普通 vector<int> 还是这类布尔代理，都能交换本例中的实际元素。",
+      "focus": [
+        "for (auto&& bit : bits)"
+      ]
+    }
+  ],
+  "trap": "把 auto 接收到的代理当成独立 bool，并跨容器重分配继续使用。",
+  "experiment": "只把 bool snapshot = bits[0] 改为 auto snapshot = bits[0]。第一行从 true false 变为 true true：现在 snapshot 也保存关联原位的代理，proxy 修改原位后两者都读到 true。后面的循环仍输出 false false。",
+  "quiz": {
+    "question": "要在 bits 销毁后保留第零位的值，应该保存什么？",
+    "options": [
+      "auto proxy = bits[0]",
+      "bool value = bits[0]",
+      "auto&& ref = bits[0]"
+    ],
+    "correct": 1,
+    "explanation": "bool 触发转换并拥有独立值；auto 和 auto&& 可能保留关联原存储的代理，容器销毁后不能继续访问。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/vector_bool/reference.html"
+    },
+    {
+      "label": "C++ 标准草案 [vector.bool]",
+      "url": "https://eel.is/c++draft/vector.bool"
+    },
+    {
+      "label": "C++ 工作草案 [vector.bool]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/vector.bool"
+    },
+    {
+      "label": "C++ 工作草案 [alg.fill]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.fill"
+    },
+    {
+      "label": "C++ 工作草案 [iterator.concept.writable]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/iterator.concept.writable"
+    },
+    {
+      "label": "C++ 工作草案 [iterator.cust.swap]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/iterator.cust.swap"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 auto 接收到的代理当成独立 bool，并跨容器重分配继续使用。",
+      "reason": "bool 触发转换并拥有独立值；auto 和 auto&& 可能保留关联原存储的代理，容器销毁后不能继续访问。",
+      "prevention": "需要快照时显式转换为 bool；泛型循环使用适合代理的 auto&&，需要真正的元素引用和连续存储时选择 vector<unsigned char> 等。"
+    }
+  ],
+  "followup": {
+    "question": "两个线程改不同位一定没有数据竞争吗？",
+    "answer": "不一定。vector<bool> 是标准容器对不同元素并发修改保证的例外，多个位可共享同一存储单元，必须使用同步或选择独立元素存储。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "container-02",
+    "deduce-05"
+  ]
+}

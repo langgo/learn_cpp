@@ -1,0 +1,78 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch05-03",
+  "title": "没有对象和对象里的 0，怎样区分？",
+  "intro": "上一节的指针一直指向存活对象。现在先空置、在块内借用、离开前设空：为什么输出 no object、42、no object，而不是访问已销毁对象？",
+  "steps": [
+    {
+      "title": "先处理空指针",
+      "body": "pointer 初始为 nullptr。print_value 发现参数为空时输出 no object，并提前结束调用。\n\n即使成员函数体只返回常量，非静态调用 p->value() 也需要 p 指向有效对象。用空指针完成这次调用是未定义行为，不能根据函数体判断它是否会崩溃。静态成员函数可以直接写 Type::value() 调用。",
+      "focus": [
+        "int *pointer = nullptr",
+        "if (pointer == nullptr)"
+      ]
+    },
+    {
+      "title": "对象存活时通过地址读取",
+      "body": "进入内层块后创建 number。把它的地址交给 print_value，函数此时可以安全读取整数 42。",
+      "focus": [
+        "int number{42}",
+        "pointer = &number"
+      ]
+    },
+    {
+      "title": "在借用结束时清空指针",
+      "body": "内层块结束时 number 的生命周期结束。例子在离开前把外层的 pointer 设回 nullptr，第三次调用因此只输出 no object。\n\n函数块内的 int* uninitialized; 没有提供指针值。悬空指针则曾经指向对象，但该对象已结束寿命或原地址已失效。俗称“野指针”有时指前一种，有时也包括悬空指针。先初始化为 nullptr 或有效地址，使用前核对借用对象仍存活。只清空一个指针不会改写其他别名。\n\nC++23 及更早标准中，读取未初始化的普通指针值是未定义行为。C++26 中，普通自动局部指针若没有初始化且未标注 [[indeterminate]]，其未初始化字节具有错误值，读取会产生错误行为。若未初始化的指针处在动态存储中，或自动局部指针标有 [[indeterminate]]，读取不确定的指针值仍是未定义行为。不要通过判空来读取一个尚未初始化的指针。",
+      "focus": [
+        "pointer = nullptr;"
+      ]
+    }
+  ],
+  "trap": "离开内层块不会自动清空外层变量。若继续保留旧地址，非空检查无法证明那个地址上的对象仍然有效。",
+  "experiment": "只把 number 初值 42 改为 0。中间一行变为 0，前后仍是 no object；整数为零与指针为空是两件事。",
+  "quiz": {
+    "question": "把内层 number 的值改为 0，中间一次调用会输出什么？",
+    "options": [
+      "0，指针此时仍指向存活的整数",
+      "no object，因为整数为零",
+      "随机的地址数值"
+    ],
+    "correct": 0,
+    "explanation": "print_value 检查的是指针是否为空。number 的值为零时，&number 仍是存活对象的地址。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · nullptr：明确表示空指针",
+      "url": "https://en.cppreference.com/w/cpp/language/nullptr.html"
+    },
+    {
+      "label": "C++ 工作草案 [class.mfct.non.static]",
+      "url": "https://eel.is/c++draft/class.mfct.non.static"
+    },
+    {
+      "label": "C++ 工作草案 [basic.indet]",
+      "url": "https://eel.is/c++draft/basic.indet"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch05-02",
+    "scope-01",
+    "types-09"
+  ],
+  "quizRevision": 2,
+  "pitfalls": [
+    {
+      "mistake": "把指针非空当成所指对象仍然存活的证据",
+      "reason": "离开内层块不会改写外层指针变量，旧地址可能仍留在里面。",
+      "prevention": "明确借用结束的位置，在原对象销毁前停止访问并清空不用的指针。"
+    }
+  ],
+  "followup": {
+    "question": "先复制 pointer 再把 pointer 设空，副本也会设空吗？",
+    "answer": "副本保存独立的指针值，设空只修改这一个变量。所有指针副本都应在原对象存活期间使用。"
+  }
+}

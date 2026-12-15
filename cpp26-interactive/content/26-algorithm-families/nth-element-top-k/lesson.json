@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "nth-element-top-k",
+  "title": "只取最高 K 项，怎样避免对全量排序？",
+  "intro": "给出含重复分数的数组。先用 nth_element 划出最高三项，再只对这三项排序，使输出顺序可核对。",
+  "steps": [
+    {
+      "title": "先判断分界是否可用",
+      "body": "k 超过 size 时拒绝；为 0 时清空，为原数量时不需要划分。",
+      "focus": [
+        "if (k > scores.size())",
+        "else if (k < scores.size())"
+      ]
+    },
+    {
+      "title": "按降序比较划分",
+      "body": "当 0 < k < size 时，用 begin()+k 指向从零开始的下标 k。划分后该位置的值与按同一比较器完全排序后该位置的值相同。本例降序下标 3 的值为 3。前 K 项均不小于后半段的任一分数，相等项可能落在两边，两边内部都可以无序。",
+      "focus": [
+        "std::ranges::nth_element"
+      ]
+    },
+    {
+      "title": "缩短容器并按需要排序",
+      "body": "resize(k) 只保留前 K 项。随后排序这 K 项，稳定显示 9 9 7。若调用者不要求输出次序，可省略最后的 sort。\n\n需要直接排好前 K 项时可用 std::ranges::partial_sort(scores, middle, comp)。它把比较器下最靠前的 K 项放入已排序的前缀，后段顺序未指定。范围重载返回整个范围的末尾。要遍历已排序的前缀，仍用原先给出的 middle。",
+      "focus": [
+        "scores.resize(k)",
+        "std::ranges::sort"
+      ]
+    }
+  ],
+  "trap": "nth_element 只保证划分，前 K 项的内部顺序未指定。无执行策略的重载平均需要线性数量的比较。C++98 的经典调用是 std::nth_element(first, boundary, last, comp)，C++20 可改用范围重载。",
+  "experiment": "先在 nth_element 后加 std::cout << *boundary << '\\n';，观察新增的第一行 3。还原后依次把 main 中的 3 改成 0、5、6，确认输出分别以 count 0、count 5、invalid count 开头。",
+  "quiz": {
+    "question": "需要最高三项按降序输出，划分后还需做什么？",
+    "options": [
+      "对保留的三项再排序",
+      "直接输出，nth_element 已经降序",
+      "对被删掉的部分排序"
+    ],
+    "correct": 0,
+    "explanation": "nth_element 保证分区关系，并不规定前 K 项的内部顺序。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/alg.nth.element"
+    },
+    {
+      "label": "C++ 工作草案 [partial.sort]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/partial.sort"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "algorithm-09"
+  ]
+}

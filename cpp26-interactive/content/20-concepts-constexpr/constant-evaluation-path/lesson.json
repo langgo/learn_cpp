@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "constant-evaluation-path",
+  "title": "常量求值看路径：函数里有普通调用也能 constexpr？",
+  "intro": "constexpr 函数中出现普通运行期函数，就一定不能常量求值吗？让条件选择不同路径，只检查这一次真正执行了什么。",
+  "steps": [
+    {
+      "title": "定义可以包含运行期路径",
+      "body": "choose 的 false 路径调用非 constexpr 的 runtime_value。函数仍可声明 constexpr，因为它有满足常量求值规则的执行方式。",
+      "focus": [
+        "return fixed ? 7 : runtime_value();"
+      ]
+    },
+    {
+      "title": "常量初始化只执行被选中的路径",
+      "body": "first 必须由常量表达式初始化，choose(true) 只求值 7，没有执行普通函数调用，所以合法。",
+      "focus": [
+        "constexpr int first = choose(true);"
+      ]
+    },
+    {
+      "title": "普通调用仍可执行另一条路径",
+      "body": "输出语句里的 choose(false) 是普通调用，执行 runtime_value 得到 9。若把它放入 constexpr 初始化，则会因执行非 constexpr 函数而失败。",
+      "focus": [
+        "choose(false)"
+      ]
+    }
+  ],
+  "trap": "constexpr 不会把执行路径中的除零、越界或其他不允许的操作变合法。要区分定义能存在、某次调用能普通执行、某次调用能常量求值。",
+  "experiment": "只把 first 初始化中的 choose(true) 改成 choose(false)。编译会报告 first 不是由常量表达式初始化。再把 first 声明前的 constexpr 去掉，普通调用合法，输出变为 9 9。",
+  "quiz": {
+    "question": "原例 choose(true) 为什么能用于 constexpr 初始化？",
+    "options": [
+      "它没有执行非 constexpr 的分支",
+      "所有 int 返回函数都可常量求值",
+      "编译器自动把 runtime_value 声明成 constexpr"
+    ],
+    "correct": 0,
+    "explanation": "条件表达式只求值被选择的一边，本次常量求值路径中没有普通函数调用。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/constant_expression.html"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "ch11-04",
+    "flow-07"
+  ]
+}

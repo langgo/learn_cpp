@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "destructor-handler-exit",
+  "title": "捕获旧成员的析构异常后，怎样继续执行？",
+  "intro": "旧写入器只能在析构时报告关闭失败。把处理器放在析构函数级 try 块，观察显式退出与结束处理器的区别。",
+  "steps": [
+    {
+      "title": "让关闭错误从成员析构抛出",
+      "body": "Export 离开作用域时先执行析构函数体，再自动析构 writer。普通函数体里的 try 已经执行完，无法捕获随后出现的成员析构异常。\n\n未显式写异常规格的析构函数，规格仍受潜在构造的基类和成员析构影响，即使外层写了自己的函数体。成员 Flush 的析构若声明 noexcept(false)，包含它的 Export 的无显式规格析构也可能抛出。正常退出时先执行 Export 的函数体，再析构 Flush；抛出的异常这时可交给外层处理器。",
+      "focus": [
+        "~LegacyWriter() noexcept(false)",
+        "LegacyWriter writer;"
+      ]
+    },
+    {
+      "title": "通过析构函数级 try 捕获",
+      "body": "析构声明上的 try 还覆盖成员析构。处理器进入时相关子对象已经清理。只使用异常对象写日志，避免访问 Export 的非静态成员或基类。",
+      "focus": [
+        "~Export() noexcept(false) try {",
+        "error.what()"
+      ]
+    },
+    {
+      "title": "显式返回让调用者继续执行",
+      "body": "catch 末尾的 return; 明确从析构退出。调用者继续打印 next export。删掉 return; 后，控制流到达处理器末尾会重新抛出，调用方输出 caller caught。",
+      "focus": [
+        "return;",
+        "std::cout << \"next export"
+      ]
+    }
+  ],
+  "trap": "优先把可以修改的接口设计成显式报告完成失败。这里适配不可改的旧接口，处理器不得访问已清理的子对象。",
+  "experiment": "只删掉析构处理器内的 return;，再运行。",
+  "experimentGuide": {
+    "focus": "return;",
+    "prediction": "记录关闭失败后，接下来打印哪一行？",
+    "observation": "第二行改为 caller caught。处理器自然结束会重新抛出。"
+  },
+  "quiz": {
+    "question": "把 try/catch 移到析构函数体里还能处理 writer 的同一异常吗？",
+    "options": [
+      "不能，成员析构发生在函数体执行结束后",
+      "能，函数体内的 try 会自动延伸到成员销毁阶段"
+    ],
+    "correct": 0,
+    "explanation": "声明上的函数级 try 能覆盖成员销毁，并在处理器里决定是否显式返回。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [class.dtor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.dtor"
+    },
+    {
+      "label": "C++ 工作草案 [except.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/except.ctor"
+    },
+    {
+      "label": "C++ 工作草案 [except.handle]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/except.handle"
+    },
+    {
+      "label": "C++ 工作草案 [except.spec]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/except.spec"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "constructor-handler-rethrow",
+    "explicit-finish-cleanup"
+  ],
+  "outputNote": "源自一次正常离开作用域。程序不在已有异常展开期间再次抛出。"
+}

@@ -1,0 +1,32 @@
+{
+  "title": "仅用数组索引可跳过表达式求值",
+  "intro": "range 通常在循环开始前求值。",
+  "prerequisites": [
+    "array-range-copy",
+    "pointers"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfor i := range *p {",
+      "text": "至多一个迭代变量时，若范围表达式或 len(表达式) 为常量，可以跳过这次求值。该例只取索引，不会读取 nil 指针指向的数组。加入有效元素变量后会先求值 *p，再开始遍历。 规范还把末尾的空白迭代变量视为省略。本例实测 Go 1.27.0 和 1.27.5 的本机与 WASI 版本，写 i, _ 时却会触发 nil 解引用。要明确只取索引，请直接写一个变量。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfor i := range *p {\n\t\tfmt.Println(i)\n",
+    "after": "\tfor i, v := range *p {\n\t\tfmt.Println(i, v)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "runDiagnostic": "nil pointer dereference"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "只写一个索引变量时，为什么未读取任何数组元素？",
+    "correct": 0,
+    "options": [
+      "可以直接按常量长度生成索引",
+      "编译器已为 nil 指针创建数组"
+    ],
+    "explanation": "range 通常在循环开始前求值。至多一个迭代变量时，若范围表达式或 len(表达式) 为常量，可以跳过这次求值。该例只取索引，不会读取 nil 指针指向的数组。加入有效元素变量后会先求值 *p，再开始遍历。"
+  },
+  "reference": "https://go.dev/ref/spec#For_range"
+}

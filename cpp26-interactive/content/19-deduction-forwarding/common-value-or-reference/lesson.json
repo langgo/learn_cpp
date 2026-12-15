@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "common-value-or-reference",
+  "title": "共同类型与共同引用：选中的配置要复制吗？",
+  "intro": "活动配置与只读备用配置来自同一种记录。选择器应借用其中一份，让后续更新仍可见。",
+  "steps": [
+    {
+      "title": "检查按值返回的类型",
+      "body": "对 Config& 和 const Config&，common_type_t 得到去掉引用和顶层 const 的 Config。用它作为返回类型，就要从条件表达式选出的左值构造一个结果值。若配置含独占资源，这次复制可能被删除。",
+      "focus": [
+        "using Value"
+      ]
+    },
+    {
+      "title": "按共同引用借用选中的配置",
+      "body": "同一类型的可写与只读左值可共同绑定到 const Config&。common_reference_t 在这里得到这个引用类型，返回后更新活动配置，selected 仍能读到新值。\n\n若两个操作数是 int& 与 long&，两个算术左值没有共同的引用绑定。common_reference_t 会尝试条件表达式规则，在这个例子得到 long 的值类型。经这个返回类型交出的值保留当时的数值。若调用方直接将它绑定到局部 const long&，该临时值延长到本引用作用域结束，仍不随原整数更新。",
+      "focus": [
+        "std::common_reference_t<L, R>",
+        "selected.quota"
+      ]
+    },
+    {
+      "title": "在接口上拒绝临时配置",
+      "body": "L&& 和 R&& 是转发引用。左值使 L 或 R 推导为左值引用，临时值不会。requires 要求两项都通过检查，防止调用时把借用指向很快销毁的对象。",
+      "focus": [
+        "requires (std::is_lvalue_reference_v<L> && std::is_lvalue_reference_v<R>)"
+      ]
+    }
+  ],
+  "trap": "共同引用可能在其他类型组合中得到值类型；泛型接口要根据允许的类型和返回契约判断。",
+  "experiment": "只把 choose 的第一个实参 true 改成 false，观察更新活动配置后的输出。",
+  "experimentGuide": {
+    "focus": "const auto& selected = choose(true, live, backup);",
+    "prediction": "活动配置更新后，选中的备用配置仍是多少？",
+    "observation": "输出从 9 改为 4。"
+  },
+  "quiz": {
+    "question": "把 live 换成 Config{7} 时，选择器会怎样？",
+    "options": [
+      "约束不通过",
+      "借用会让临时配置一直存活"
+    ],
+    "correct": 0,
+    "explanation": "临时值不会让 L 推导成左值引用。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [meta.trans.other]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.trans.other"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
+    },
+    {
+      "label": "C++ 工作草案 [expr.cond]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.cond"
+    },
+    {
+      "label": "C++ 工作草案 [class.temporary]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.temporary"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "deduce-04",
+    "forwarding-deduction-limits"
+  ],
+  "outputNote": "C++20 最低标准与默认网页模式都执行实际选择。"
+}

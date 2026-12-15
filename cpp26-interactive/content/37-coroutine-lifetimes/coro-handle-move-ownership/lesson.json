@@ -1,0 +1,118 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "coro-handle-move-ownership",
+  "title": "移动 Task：空句柄与帧的独占销毁契约",
+  "intro": "把只管理一个暂停帧的 Task 移到另一个对象，源如何避免重复销毁？再创建两个独立帧，区分非空状态与所有权关系。",
+  "steps": [
+    {
+      "title": "先确认标准句柄的空状态",
+      "body": "默认构造的 coroutine_handle 和从 nullptr 构造的句柄，address 都是 nullptr，bool 为 false。句柄可复制，复制只让多个句柄指向相同地址，不建立帧的唯一所有者。两个断言分别确认标准句柄可复制、我们的 Task 不可复制。\n\n有类型句柄可以隐式转成 std::coroutine_handle<>，地址和可恢复的帧不变，但无类型句柄没有 promise()。统一的恢复队列可保存无类型句柄，读取结果仍用任务保留的有类型句柄。coroutine_handle<P>::from_address() 要求地址来自对应 P 类型的句柄，不能用另一种 promise 类型猜测重建。\n\n无类型 coroutine_handle<>::from_address 同样要求保存的 void* 来自某个协程句柄的 address()。&handle.promise() 得到 promise 对象的地址，不能拿它替代句柄地址。若接口只保存 promise 地址且知道确切类型，先恢复指向活着的 promise 对象的指针，再用 coroutine_handle<P>::from_promise(*p) 恢复句柄。",
+      "focus": [
+        "Task::Handle empty",
+        "Task::Handle null_handle{nullptr}",
+        "assert(!empty && !null_handle)",
+        "std::is_copy_constructible_v<Task>"
+      ]
+    },
+    {
+      "title": "把移动契约写在所有者中",
+      "body": "std::move 允许选择移动构造，不会替所有类型自动清空源。本例的 Task 移动构造调用 <utility> 的 exchange：取出 other.handle_ 的旧值，把它改成空句柄，再返回旧值给目标。std::exchange 不是原子交换。这样目标取得帧，源没有帧。这里只开放移动构造，赋值操作仍关闭。",
+      "focus": [
+        "Task(Task &&other)",
+        "std::exchange(other.handle_, {})",
+        "Task &operator=(Task &&) = delete"
+      ]
+    },
+    {
+      "title": "只管理本例建立的存活暂停帧",
+      "body": "prepare 是真正的协程，get_return_object 把帧句柄交给私有构造。初始与最终暂停都用 suspend_always，本例没有公开或调用 resume，prepare 返回时停在初始暂停点；本轮没有执行函数体或到达最终暂停点。Task 契约保证非空句柄指向它独占的存活暂停帧；这项保证来自创建、禁复制和正确移动路径，不来自 bool 查询。",
+      "focus": [
+        "std::coroutine_handle<promise_type>::from_promise",
+        "initial_suspend()",
+        "final_suspend()",
+        "Task first = prepare()"
+      ]
+    },
+    {
+      "title": "先检查空状态，再按契约销毁",
+      "body": "first 移动后为空，second 非空，首行是 false true。源析构跳过 destroy，目标析构销毁唯一的暂停帧，promise 析构计数为 1。标准 handle 的 bool 只检查地址是否非空，不检测帧是否仍存活或暂停；不能用它证明任意复制出来的句柄可安全 destroy。",
+      "focus": [
+        "if (handle_)",
+        "handle_.destroy()",
+        "++destroyed_count",
+        "static_cast<bool>(first)"
+      ]
+    },
+    {
+      "title": "非空数量不能直接说明重复所有权",
+      "body": "单点实验用 prepare 初始化 second，得到另一个独立暂停帧。first 和 second 都非空，但分别销毁自己的帧，计数为 2。相同的 true true 也可能出现在错误的复制句柄式移动中，是否重复管理必须结合帧来源和移动契约判断；错误移动只编译，不执行。\n\n两个 std::coroutine_handle<> 以 address() 判等。标准库提供相应的 std::hash 特化，可用 unordered_set<coroutine_handle<>> 合并同一活帧的重复登记。两次调用即使传入相同参数，也可以产生不同的同时存活的帧。集合只保存句柄，不取得帧的所有权。帧销毁前先撤下可恢复的登记。",
+      "focus": [
+        "Task second = std::move(first)",
+        "\"destroyed \" << destroyed_count"
+      ]
+    }
+  ],
+  "trap": "未定义行为：错误移动只复制 handle 而不清空源，使两个析构都 destroy 同一帧；或对已销毁帧的非空句柄继续操作。bool 不检查帧存活。只检查编译无法证明所有权正确，危险变体不运行。",
+  "experiment": "只把 Task second = std::move(first) 改成 Task second = prepare()。先预测两项 bool 和帧销毁次数，再运行。两项都为 true，destroyed 2；两个独立帧各销毁一次，没有重复管理同一个帧。",
+  "experimentGuide": {
+    "focus": "Task second = std::move(first);",
+    "prediction": "新建第二个帧后，first 是否还非空？两次析构是否管理同一个帧？",
+    "observation": "true true；destroyed 2。非空不等于共享同一帧。"
+  },
+  "quiz": {
+    "question": "队列入口把一个暂停 Task 移入新对象，要求源不再负责销毁。仅把源的标准 handle 复制给目标，并因为两个 bool 都为 true 就判断为两个独立任务，是否正确？",
+    "options": [
+      "不正确；必须按来源判断是否同帧，并在独占移动中清空源，bool 不证明独立或存活",
+      "正确，非空 handle 总是独立拥有一个帧",
+      "只要不 resume，两个所有者重复 destroy 同一帧就安全"
+    ],
+    "correct": 0,
+    "explanation": "标准句柄是可复制的地址视图。两个非空句柄可能指向同一帧，也可能来自不同 prepare；独占所有权和源清空是 Task 自定义的契约，不是 bool 的保证。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 空 handle 构造",
+      "url": "https://eel.is/c++draft/coroutine.handle.con"
+    },
+    {
+      "label": "C++ 工作草案 · bool 与 done 的范围",
+      "url": "https://eel.is/c++draft/coroutine.handle.observers"
+    },
+    {
+      "label": "C++ 工作草案 · 暂停帧 destroy",
+      "url": "https://eel.is/c++draft/coroutine.handle.resumption"
+    },
+    {
+      "label": "C++ 工作草案 · exchange",
+      "url": "https://eel.is/c++draft/utility.exchange"
+    },
+    {
+      "label": "C++ 工作草案 · 移动构造",
+      "url": "https://eel.is/c++draft/class.copy.ctor"
+    },
+    {
+      "label": "C++ 工作草案 [coroutine.handle]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coroutine.handle"
+    },
+    {
+      "label": "C++ 工作草案 [coroutine.handle.export.import]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coroutine.handle.export.import"
+    },
+    {
+      "label": "C++ 工作草案 [coroutine.handle.compare]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coroutine.handle.compare"
+    },
+    {
+      "label": "C++ 工作草案 [coroutine.handle.hash]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coroutine.handle.hash"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "level": "advanced",
+  "prerequisites": [
+    "coro-owner",
+    "ch09-02"
+  ],
+  "outputNote": "GCC 16.2 与本机 C++20 均实跑合法移动和独立创建路径，分别为 false true / destroyed 1、true true / destroyed 2。复制句柄的错误 move 仅以 GCC 16.2 编译，未执行。所有实跑帧都停在初始暂停点，没有恢复、到达最终暂停、重复销毁或失效句柄操作。"
+}

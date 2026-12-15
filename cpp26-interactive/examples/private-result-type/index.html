@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>公开工厂与私有结果类型</title>
+  <style>
+    body { max-width: 900px; margin: 40px auto; padding: 0 24px; font: 16px/1.8 system-ui; color: #243138; background: #fbfaf7; }
+    pre { overflow: auto; padding: 18px; border-radius: 6px; background: #eee; }
+    a { color: #924d34; }
+  </style>
+</head>
+<body>
+  <nav><a href="../../index.html">返回课程</a></nav>
+  <main>
+    <h1>公开工厂与私有结果类型</h1>
+    <p><a href="store.hpp">store.hpp</a> 给出完整的 Store 定义。<a href="store.cpp">store.cpp</a> 定义公开工厂，<a href="main.cpp">main.cpp</a> 通过 auto 接收工厂返回值并读取公开成员。</p>
+    <p>在互动教程目录执行以下命令。两个源文件分别编译，再链接产物。</p>
+    <pre><code>mkdir -p .agents/private-result-type/build
+clang++ -std=c++11 -Wall -Wextra -pedantic-errors -c examples/private-result-type/store.cpp \
+    -o .agents/private-result-type/build/store.o
+clang++ -std=c++11 -Wall -Wextra -pedantic-errors -c examples/private-result-type/main.cpp \
+    -o .agents/private-result-type/build/main.o
+clang++ .agents/private-result-type/build/store.o .agents/private-result-type/build/main.o \
+    -o .agents/private-result-type/build/example
+.agents/private-result-type/build/example</code></pre>
+    <p>程序输出 <code>7</code>。只把客户端的 <code>auto ticket</code> 改成 <code>Store::Ticket ticket</code> 并重复客户端编译命令，将收到私有名称的访问诊断。修订版没有生成可供本次链接使用的客户端目标。</p>
+  </main>
+</body>
+</html>

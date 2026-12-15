@@ -1,0 +1,56 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch04-05",
+  "title": "同名函数，编译器怎样选中一个？",
+  "intro": "默认实参沿用同一个函数。若两个 show 分别接收 int 和 double，调用 show(3) 与 show(3.5) 时怎样区分？先看输出标签。",
+  "steps": [
+    {
+      "focus": [
+        "void show(int"
+      ],
+      "title": "声明整数版本",
+      "body": "show(int) 接收整数。这个函数和 double 版本有不同参数列表，因此可以共存。"
+    },
+    {
+      "focus": [
+        "void show(double"
+      ],
+      "title": "声明浮点版本",
+      "body": "show(double) 接收 double。函数名相同，不代表调用时随机选择。"
+    },
+    {
+      "focus": [
+        "show(3);"
+      ],
+      "title": "根据实参进行选择",
+      "body": "3 是 int，匹配整数版本；3.5 是 double，匹配浮点版本。这里都是精确匹配，不需要转换。"
+    }
+  ],
+  "trap": "只改返回类型不能建立两个重载。多种转换同样合适时，也可能出现歧义。",
+  "experiment": "只把 show(3.5) 改为 show(3.5f)。标签仍为 double，数值仍为 3.5：float 到 double 的提升优于转为 int。",
+  "quiz": {
+    "question": "只把 show(3.5) 改为 show(3.5f)，两个候选仍为 show(int) 和 show(double)，会怎样？",
+    "options": [
+      "选 double，输出 double: 3.5",
+      "选 int，输出 int: 3",
+      "两个都是转换，必定歧义"
+    ],
+    "correct": 0,
+    "explanation": "float 到 double 是浮点提升，优于到 int 的普通转换。因此仍调用 double 版本，不能按实参数值看起来接近整数来选择。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 函数重载：名字相同，参数不同",
+      "url": "https://en.cppreference.com/w/cpp/language/overload_resolution.html"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "types-09",
+    "types-06"
+  ],
+  "quizRevision": 2
+}

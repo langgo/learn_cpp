@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch21-03",
+  "title": "contract_assert：检查执行中的局部性质",
+  "intro": "一次必要递增，应该写在契约检查内还是检查之前？",
+  "steps": [
+    {
+      "title": "先更新 count，再检查局部性质",
+      "body": "递增语句把 count 从 2 改为 3。契约随后读取这个已经形成的值并检查它大于 0，程序输出 3。",
+      "focus": [
+        "++count"
+      ]
+    },
+    {
+      "title": "先完成必须发生的更新",
+      "body": "count 从 2 增到 3，递增在普通语句中完成。",
+      "focus": [
+        "int count{2}",
+        "++count"
+      ]
+    },
+    {
+      "title": "在当前位置检查局部性质",
+      "body": "contract_assert 检查递增后的 count 是否大于 0。它是契约语句，与 C assert 宏分别配置。",
+      "focus": [
+        "contract_assert(count > 0)"
+      ]
+    },
+    {
+      "title": "通过后继续执行",
+      "body": "当前配置下检查为真，程序输出 3。把初值改为 -1 后，递增得到 0，契约违反发生在输出之前。",
+      "focus": [
+        "std::cout << count"
+      ]
+    }
+  ],
+  "trap": "不要把必须执行的修改写进契约谓词。检查可能被忽略，求值机制也有允许的差异。",
+  "experiment": "只把 count 初值 2 改为 -1，递增后为 0，在 enforce 下观察契约违反，输出语句不再正常执行。然后仅添加 #define NDEBUG 再试，核对它不关闭契约检查。",
+  "quiz": {
+    "question": "NDEBUG 是否直接定义 contract_assert 的检查开关？",
+    "options": [
+      "是",
+      "不是"
+    ],
+    "correct": 1,
+    "explanation": "契约求值语义与 assert 宏开关是不同机制。"
+  },
+  "refs": [
+    {
+      "label": "WG21 · P2900R14 契约断言",
+      "url": "https://wg21.link/P2900R14"
+    },
+    {
+      "label": "公开草案 · 契约断言",
+      "url": "https://eel.is/c++draft/stmt.contract.assert"
+    }
+  ],
+  "standard": 26,
+  "flags": "-fcontracts -fcontract-evaluation-semantic=enforce",
+  "outputNote": "网页使用 enforce。NDEBUG 控制 assert 宏，当前示例的契约求值语义由编译选项设置。",
+  "level": "frontier",
+  "prerequisites": [
+    "ch15-06",
+    "ch21-01"
+  ]
+}

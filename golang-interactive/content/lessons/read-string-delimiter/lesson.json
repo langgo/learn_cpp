@@ -1,0 +1,32 @@
+{
+  "title": "ReadString 保留分隔符与末行",
+  "intro": "ReadString 读到分隔符时把它包含在返回字符串中。",
+  "prerequisites": [
+    "io-reader",
+    "io-eof"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tr := bufio.NewReader(strings.NewReader(\"ab\"))",
+      "text": "若先遇 EOF，也可同时返回已有的非空文本。处理返回数据后再判断是否结束。"
+    }
+  ],
+  "experiment": {
+    "before": "\tr := bufio.NewReader(strings.NewReader(\"ab\"))\n",
+    "after": "\tr := bufio.NewReader(strings.NewReader(\"ab\\n\"))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "\"ab\\n\" false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "输入末尾没有换行，还能取得最后一行吗？",
+    "correct": 0,
+    "options": [
+      "能，EOF 可以和非空数据一起返回",
+      "不能，EOF 总伴随空串"
+    ],
+    "explanation": "ReadString 读到分隔符时把它包含在返回字符串中。若先遇 EOF，也可同时返回已有的非空文本。处理返回数据后再判断是否结束。"
+  },
+  "reference": "https://pkg.go.dev/bufio#Reader.ReadString"
+}

@@ -1,0 +1,32 @@
+{
+  "title": "十六进制解码的部分结果",
+  "intro": "hex.DecodeString 每两个十六进制数字还原一个字节。",
+  "prerequisites": [
+    "parse-int",
+    "quoted-text"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tdata, err := hex.DecodeString(\"6162zz\")",
+      "text": "遇到无效字符或奇数长度时，可能同时得到已解码的前缀和错误。要求完整有效的文本时，先检查 err 再使用 data。"
+    }
+  ],
+  "experiment": {
+    "before": "\tdata, err := hex.DecodeString(\"6162zz\")\n",
+    "after": "\tdata, err := hex.DecodeString(\"6162\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "\"ab\" false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "结果已有数据，能据此确认整段输入有效吗？",
+    "correct": 0,
+    "options": [
+      "不能，要检查 err",
+      "能，有数据就表示成功"
+    ],
+    "explanation": "hex.DecodeString 每两个十六进制数字还原一个字节。遇到无效字符或奇数长度时，可能同时得到已解码的前缀和错误。要求完整有效的文本时，先检查 err 再使用 data。"
+  },
+  "reference": "https://pkg.go.dev/encoding/hex#DecodeString"
+}

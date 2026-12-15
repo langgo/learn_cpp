@@ -1,0 +1,76 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "scope-04",
+  "title": "extern 声明和变量定义各负责什么？",
+  "intro": "函数可以先声明再定义，变量也可以。extern int limit 没有初值，int limit{12} 才提供对象：两次 read_limit 为什么读到 12 和 15？",
+  "steps": [
+    {
+      "title": "声明先告诉编译器类型",
+      "body": "extern int limit; 不带初始化器，只声明变量。后面使用 limit 时已经知道它是 int；声明不等于定义，若带初始化器的 extern 声明则会成为定义。",
+      "focus": [
+        "extern int limit;"
+      ]
+    },
+    {
+      "title": "定义提供本次读取的对象",
+      "body": "int limit{12} 提供对象及初值，read_limit 的函数体读取它，因此第一行是 limit: 12。此处仍是一个源文件，不把声明与定义的分隔误当真实双文件执行。",
+      "focus": [
+        "int limit{12}",
+        "int read_limit()"
+      ]
+    },
+    {
+      "title": "写入同一个对象后再读取",
+      "body": "main 把 limit 改为 15，第二次读取成为 changed: 15。仅改初值的实验只影响第一行；外部链接的跨文件共享要在配套双文件工程中比较，不由这两行证明。",
+      "focus": [
+        "limit = 15"
+      ]
+    }
+  ],
+  "trap": "extern int value = 1; 带初始化器时是定义，不能误当声明复制进每个头文件；跨文件需要同时考虑链接与 ODR。",
+  "experiment": "只把变量定义的初值 12 改为 20。第一行变为 limit: 20，第二行仍为 changed: 15；跨文件共享另按配套双文件示例实际比较地址。",
+  "quiz": {
+    "question": "一个头文件要声明可由其他源文件读写的非 inline 全局整数，应该放哪项？",
+    "options": [
+      "int setting{1};，每个文件产生定义",
+      "extern int setting;，另在一个源文件定义",
+      "每个调用处声明不同类型的 setting"
+    ],
+    "correct": 1,
+    "explanation": "extern 的无初始化声明告诉使用方类型和链接关系，唯一对象定义由一个源文件提供。若采用 C++17 inline 变量，则是另一种允许头文件定义的方案，仍要满足一致定义条件。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/definition.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/storage_duration.html"
+    },
+    {
+      "label": "LearnCpp · 多源文件程序",
+      "url": "https://www.learncpp.com/cpp-tutorial/programs-with-multiple-code-files/"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把带初始化器的 extern 变量放进被多个源文件包含的头文件",
+      "reason": "带初始化器的 extern 声明是定义，会导致非 inline 实体出现多个程序定义。",
+      "prevention": "头文件放 extern 声明，一个源文件放定义；或按 C++17 inline 变量规则组织。"
+    }
+  ],
+  "followup": {
+    "question": "源文件声明 extern int setting，却没有提供定义，为什么可能编译成功？",
+    "answer": "编译器可以仅凭声明编译调用方，未必在这个阶段知道其他翻译单元是否提供定义。最终程序实际使用它时必须有相应定义，通常会在链接阶段发现缺失。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch18-02",
+    "ch18-01"
+  ],
+  "relatedExample": "examples/linkage/README.md"
+}

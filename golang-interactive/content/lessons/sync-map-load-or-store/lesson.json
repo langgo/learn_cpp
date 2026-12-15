@@ -1,0 +1,32 @@
+{
+  "title": "并发映射中读取或存入值",
+  "intro": "sync.Map 的零值可直接使用。",
+  "prerequisites": [
+    "maps",
+    "mutex-protection"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tnext, found := m.LoadOrStore(\"x\", 2)",
+      "text": "LoadOrStore 把检查键和存入新值作为一次操作。没有该键时存入给定值，返回该值和 false。已经有该键时保留先前值，返回先前值和 true。这里的 bool 表示读到已有值。 LoadAndDelete 在键存在时返回原值和 true，并删除该条目；普通 Load 只读取，不删除。键不存在时，LoadAndDelete 返回 nil 和 false，不影响其他键。"
+    }
+  ],
+  "experiment": {
+    "before": "\tnext, found := m.LoadOrStore(\"x\", 2)\n",
+    "after": "\tnext, found := m.LoadOrStore(\"y\", 2)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1 false\n2 false\n1\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "同一键此前已经存了 1，再用 LoadOrStore 请求存 2，返回什么？",
+    "correct": 1,
+    "options": [
+      "2 和 true",
+      "1 和 true"
+    ],
+    "explanation": "sync.Map 的零值可直接使用。LoadOrStore 把检查键和存入新值作为一次操作。没有该键时存入给定值，返回该值和 false。已经有该键时保留先前值，返回先前值和 true。这里的 bool 表示读到已有值。"
+  },
+  "reference": "https://pkg.go.dev/sync#Map"
+}

@@ -1,0 +1,64 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "swap-element-iterator-ownership",
+  "title": "array 和 vector 交换后，旧迭代器属于谁？",
+  "intro": "先保存活动容器的首项迭代器，再与另一容器交换。",
+  "steps": [
+    {
+      "title": "保存迭代器对应的对象",
+      "body": "交换前，两个迭代器都指向各自活动容器中的 1。接下来观察交换后再经同一迭代器写入。",
+      "focus": [
+        "auto fixed_first =",
+        "auto first ="
+      ]
+    },
+    {
+      "title": "固定数组逐项交换值",
+      "body": "array 的存储属于数组对象自身。交换写入原位置，旧迭代器仍对应原数组的位置。此时该位置为 8，再加 10 得 18。",
+      "focus": [
+        "fixed.swap(fixed_saved)",
+        "*fixed_first += 10;"
+      ]
+    },
+    {
+      "title": "向量交换元素的归属",
+      "body": "使用默认分配器的 vector 交换后，指向原元素的旧迭代器仍指向原元素，但它现在属于 saved。经它把 1 改为 11。容器的旧尾后迭代器不指向元素，应重新取得。",
+      "focus": [
+        "active.swap(saved)",
+        "*first += 10;"
+      ]
+    }
+  ],
+  "trap": "这里使用默认分配器。对非传播且不等的自定义分配器，须另外满足容器交换的前置条件。",
+  "experiment": "只把最后一次经 vector 迭代器加的 10 改成 5。",
+  "experimentGuide": {
+    "focus": "*first += 10;",
+    "prediction": "修改发生在哪个向量中？",
+    "observation": "第二行变为 8 6，第一行仍为 18 1。"
+  },
+  "quiz": {
+    "question": "vector 交换后，先前指向元素的迭代器有什么变化？",
+    "options": [
+      "仍指向原元素，但元素现在属于另一向量",
+      "指向原向量中换入的元素",
+      "始终不能解引用"
+    ],
+    "correct": 0,
+    "explanation": "符合交换前置条件时，元素地址保留且归属改变。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [container.reqmts]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/container.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 [array.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/array.members"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "container-owned-elements"
+  ]
+}

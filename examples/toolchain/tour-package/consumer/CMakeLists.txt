@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.21)
+project(UseTourMath LANGUAGES CXX)
+# 从安装前缀查找包，而不是引用 producer 的源码或构建目录。
+find_package(TourMath 1.0 CONFIG REQUIRED)
+add_executable(consumer main.cpp)
+target_link_libraries(consumer PRIVATE TourMath::tour_math)
+target_compile_features(consumer PRIVATE cxx_std_23)
+set_target_properties(consumer PROPERTIES CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(consumer PRIVATE -Wall -Wextra -Wpedantic)
+endif()

@@ -1,0 +1,57 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "format-pointer-padding",
+  "title": "C++26 指针格式化：零填充写在前缀的哪一边？",
+  "intro": "在日志字段里显示一个空指针。用方括号显出前导空格，比较默认对齐、显式对齐和较短的最小宽度。",
+  "steps": [
+    {
+      "title": "先确定指针的表示类型",
+      "body": "P 使用大写十六进制数字和 0X 前缀。格式化空指针能观察格式语法，同时避免把变化的非空地址写进预期结果。",
+      "focus": [
+        "std::format(\"{:08P}\", nullptr)"
+      ]
+    },
+    {
+      "title": "区分零填充和显式对齐",
+      "body": "没有 align 选项时，08P 在前缀后补零，生成 0X000000。加入显式右对齐 >，0 选项被忽略，默认以空格补在字段左侧。",
+      "focus": [
+        "std::format(\"{:>08P}\", nullptr)"
+      ]
+    },
+    {
+      "title": "用同一个值验证最小宽度",
+      "body": "宽度 1 只要求字段至少有一个字符。0X0 本身已经更长，仍将表示完整写出。",
+      "focus": [
+        "std::format(\"{:01P}\", nullptr)"
+      ]
+    }
+  ],
+  "trap": "宽度是最小值。非空指针的实际文本取决于地址及实现，不应把可变地址写成固定预期。",
+  "experiment": "只删除第二个格式说明中的 >，对比第一行和第二行。",
+  "experimentGuide": {
+    "focus": "const auto aligned = std::format(\"{:>08P}\", nullptr);",
+    "prediction": "删除显式对齐后，第二行会沿用空格还是变成前缀后补零？",
+    "observation": "第二行也变为 [0X000000]。"
+  },
+  "quiz": {
+    "question": "若已有格式使用了显式对齐，添加 0 后会在前缀后补零吗？",
+    "options": [
+      "不会，显式对齐让 0 失效",
+      "会，两种选项同时控制左侧填充"
+    ],
+    "correct": 0,
+    "explanation": "无显式对齐时，0 才控制这种数值填充。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [format.string.std]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/format.string.std"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "dynamic-format-string"
+  ],
+  "outputNote": "GCC 16.2 执行了三种格式。使用空指针以获得此验证环境的稳定结果。"
+}

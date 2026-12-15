@@ -1,0 +1,78 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "deduce-09",
+  "title": "auto 与花括号：单元素直接列表和复制列表不同",
+  "intro": "auto single{3} 和 auto list = {3} 只差一个等号，为什么类型不同？用静态断言检查类型，再观察列表长度和遍历结果。",
+  "steps": [
+    {
+      "title": "直接列表推导要求单元素",
+      "body": "单元素的 auto single{3} 按当前修正规则推导为 int。第一条静态断言检查这个类型；最低 C++11 指当前编译器也应用缺陷报告修正的旧标准模式。",
+      "focus": [
+        "auto single{3}"
+      ]
+    },
+    {
+      "title": "等号列表得到专用列表类型",
+      "body": "auto list = {3} 推导 initializer_list<int>，第二条断言核对它。many 的两个元素也必须一致推导为 int，不能自动把任意混合列表选成公共类型。",
+      "focus": [
+        "auto list = {3}"
+      ]
+    },
+    {
+      "title": "列表不是动态拥有容器",
+      "body": "list.size() 为 1，遍历 many 求和为 6，最后输出 3 1 6。列表是借用底层 const 数组的句柄，复制句柄不等于延长任意临时数组的寿命。\n\ninitializer_list<T> 的底层数组元素是 const T。容器从列表范围创建元素时，读取的是 const 元素；unique_ptr 不能从该访问路径移动或复制，因此 vector<unique_ptr<int>> 不宜用 initializer_list 构造。可先创建空 vector，再逐项 push_back 移动拥有者。\n\n直接用花括号初始化 std::initializer_list<int> batch{1, 2}; 会把这次生成的底层数组延长到 batch 的原有寿命，规则与引用绑定临时对象相同。若在内层用另一个列表 fresh{3, 4} 初始化局部句柄，再写 batch = fresh，赋值只改 batch 指向的数组，不延长 fresh 的底层数组，也不提前结束第一份数组原定的寿命。内层结束后，原先从第一份数组保存的指针仍可用，batch 已改为悬垂。需要在内层结束后读取 fresh 的元素时，在内层先复制到 vector。",
+      "focus": [
+        "for (int item : many)"
+      ]
+    }
+  ],
+  "trap": "返回 initializer_list 句柄或复制它不代表复制元素寿命；auto 的两种花括号形式也不能互换。",
+  "experiment": "只把 auto single{3} 改成 auto single = {3}。原来的 int 类型断言应编译失败；恢复后再运行，输出仍为 3 1 6。",
+  "quiz": {
+    "question": "想让 auto 得到单个 int，下面哪种当前规则下正确？",
+    "options": [
+      "auto value = {7};",
+      "auto value{7};",
+      "auto value{7, 8};"
+    ],
+    "correct": 1,
+    "explanation": "单元素直接列表推导得到 int；等号列表推导 initializer_list<int>；多元素直接列表不能用于这类 auto 推导。旧资料可能描述修正前行为，需要核对当前规则。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/auto.html"
+    },
+    {
+      "label": "C++ 标准草案 [dcl.spec.auto]",
+      "url": "https://eel.is/c++draft/dcl.spec.auto"
+    },
+    {
+      "label": "C++ 标准草案 [dcl.init.list]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init.list"
+    },
+    {
+      "label": "C++ 标准草案 [support.initlist]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/support.initlist"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "从函数返回临时 initializer_list 后在调用方继续遍历",
+      "reason": "列表对象只保存底层数组的借用，返回句柄不会保证底层临时数组继续存活。",
+      "prevention": "返回需要独立存活的序列时使用 vector 或 array 等拥有型结果。"
+    }
+  ],
+  "followup": {
+    "question": "复制一个 initializer_list 会复制全部元素吗？",
+    "answer": "不会，复制句柄仍引用相同底层数组。元素本身是 const，且其寿命不因任意后续句柄复制而获得新的延长。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "deduce-02",
+    "ch02-02"
+  ]
+}

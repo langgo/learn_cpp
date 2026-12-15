@@ -1,0 +1,31 @@
+{
+  "title": "参数按值传递",
+  "intro": "调用时将实参的值赋给参数。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "func change(n int) int { n = 9; return n }",
+      "text": "这个 int 参数是独立变量。"
+    }
+  ],
+  "experiment": {
+    "before": "func change(n int) int { n = 9; return n }\n",
+    "after": "func change(n int) int { n = 8; return n }\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "8 2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "只给 int 形参赋值能改变调用者的 int 变量吗？",
+    "correct": 1,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "调用时将实参的值赋给参数。这个 int 参数是独立变量。"
+  },
+  "reference": "https://go.dev/ref/spec#Function_declarations"
+}

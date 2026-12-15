@@ -1,0 +1,56 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "explicit-finish-cleanup",
+  "title": "显式完成与析构：失败要报告，资源仍要释放",
+  "intro": "刷新或提交可能失败，把它只放在析构中，调用者怎样处理错误？用模拟会话区分显式 finish 的失败报告与析构的最后清理。",
+  "steps": [
+    {
+      "title": "先取得需要清理的模拟资源",
+      "body": "Session 从创建到销毁代表一次资源占用。它借用 main 的计数器记录释放，计数器比 Session 活得久。复制被禁止，避免同一次占用被多份对象重复计数。",
+      "focus": [
+        "Session session{releases};"
+      ]
+    },
+    {
+      "title": "让调用者显式处理完成失败",
+      "body": "finish(true) 抛出 runtime_error。控制离开 try 内层作用域，session 先析构，再进入 catch 报告 finish failed。释放不会把这次失败变成业务成功。",
+      "focus": [
+        "session.finish(true);",
+        "catch (const std::runtime_error &error)"
+      ]
+    },
+    {
+      "title": "析构只做可兑现的不抛出清理",
+      "body": "本例析构只增加计数，最终 releases 1。真实文件、事务等应分别定义完成失败的处理和最后清理策略，不能让栈展开过程中又有异常逃出析构。\n\n正常离开作用域时，显式 noexcept(false) 的析构若抛出，外层处理器可以捕获它。但栈展开直接调用的析构若再次以异常退出，程序调用 std::terminate，无法靠两个 catch 分别处理两次失败。生产清理通常在析构内闭合异常；把可报告的失败交给显式 finish。",
+      "focus": [
+        "~Session() noexcept",
+        "++release_count_;"
+      ]
+    }
+  ],
+  "trap": "noexcept 是异常传播承诺，不证明函数体绝不会失败。异常逃出 noexcept 会终止程序；本例只运行可正常捕获的 finish 失败，不触发终止。",
+  "experiment": "只把 session.finish(true) 改成 session.finish(false)。中间一行成为 finished，最后仍是 releases 1。再做独立实验，删除 finish 调用：仍有 acquire、releases 1，但不表示业务操作已成功完成。",
+  "quiz": {
+    "question": "原例 finish 抛出后 releases 为什么仍为 1？",
+    "options": [
+      "catch 自动修复了业务结果",
+      "离开作用域时析构执行独立清理，完成失败仍交给 catch",
+      "noexcept 会吞掉 finish 的异常"
+    ],
+    "correct": 1,
+    "explanation": "finish 和析构各有职责；资源清理不等于业务提交成功。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/destructor.html"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "ch09-06",
+    "resource-03",
+    "ch08-06"
+  ]
+}

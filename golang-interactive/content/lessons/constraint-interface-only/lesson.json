@@ -1,0 +1,33 @@
+{
+  "title": "类型集接口仅用作约束",
+  "intro": "包含类型项的接口描述类型集合。",
+  "prerequisites": [
+    "functions",
+    "slices",
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(f(1))",
+      "text": "它只能用作约束或组成其他约束。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(f(1))\n",
+    "after": "\tvar x Integer\n\tfmt.Println(x)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "cannot use type Integer outside a type constraint"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "能声明值变量 var n Integer 吗？",
+    "correct": 0,
+    "options": [
+      "不能",
+      "能"
+    ],
+    "explanation": "包含类型项的接口描述类型集合。它只能用作约束或组成其他约束。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_parameter_declarations"
+}

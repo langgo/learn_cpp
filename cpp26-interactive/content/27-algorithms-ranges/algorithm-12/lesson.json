@@ -1,0 +1,76 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "algorithm-12",
+  "title": "范围组合：先取五项再去掉一项，会留下什么？",
+  "intro": "视图的拥有与借用已经分清，本节组合更小的范围操作。从 1 开始，先取五项、去掉第一项、反向读，逐步得到 5、4、3、2；再用 zip 同时读取编号和名字，观察较短输入怎样结束。",
+  "steps": [
+    {
+      "title": "先把无界数列限制为五项",
+      "body": "iota(1) 描述从 1 递增的无界范围。take(5) 给这条管道提供可到达的结束位置。",
+      "focus": [
+        "std::views::iota(1)",
+        "std::views::take(5)"
+      ]
+    },
+    {
+      "title": "去掉首项后反向遍历",
+      "body": "take 后得到 1 到 5，drop(1) 去掉首项，reverse 返回 5、4、3、2 的遍历顺序。反向遍历需要双向迭代能力及可到达的终点。",
+      "focus": [
+        "std::views::drop(1)",
+        "std::views::reverse"
+      ]
+    },
+    {
+      "title": "按最短输入组合多个范围",
+      "body": "zip 组合当前位置的编号和名字。names 只有两项，所以没有编号 30 的结果。结构化绑定取得的元素关联源范围，遍历期间须保持两个源都有效。",
+      "focus": [
+        "std::views::zip(ids, names)"
+      ]
+    }
+  ],
+  "trap": "把无界 iota 直接 reverse/收集，或以为 zip 会自动补齐较短输入。",
+  "experiment": "只把 take(5) 改为 take(3)。第一行变为 3 2，zip 的 10:A 20:B 不变。先得到有限的 1、2、3，再去掉 1 和反向读取；缺失 zip 接口时只看检测输出。",
+  "quiz": {
+    "question": "zip 三个编号和两个名字，会产出多少项？",
+    "options": [
+      "两项，以最短范围结束",
+      "三项，自动生成空名字",
+      "无法编译，因为长度不同"
+    ],
+    "correct": 0,
+    "explanation": "zip 不要求长度相等，也不填补缺项，按最短输入结束。若业务要求一一对应，应在遍历前额外检查长度。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/ranges/zip_view.html"
+    },
+    {
+      "label": "C++ 标准草案 [range.zip]",
+      "url": "https://eel.is/c++draft/range.zip"
+    }
+  ],
+  "standard": 23,
+  "flags": "",
+  "outputNote": "基础范围链在 C++20 起可用；zip 需要 C++23 库特性宏。缺失时第二行输出 zip unavailable，表示 zip 标准分支未执行。",
+  "pitfalls": [
+    {
+      "mistake": "把无界 iota 直接 reverse/收集，或以为 zip 会自动补齐较短输入。",
+      "reason": "zip 不要求长度相等，也不填补缺项，按最短输入结束。若业务要求一一对应，应在遍历前额外检查长度。",
+      "prevention": "先给无界范围设置有限边界；zip 前按业务检查长度，在源所有者有效期间使用组合元素，长期保存时复制为拥有值。"
+    }
+  ],
+  "followup": {
+    "question": "zip 的结构化绑定一定是独立副本吗？",
+    "answer": "不一定。zip 元素可包含底层引用，auto 结构化绑定也可能保留这种引用语义。需要独立快照时显式构造拥有的值类型。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "algorithm-11",
+    "algorithm-01",
+    "ch06-03"
+  ],
+  "minimumFallbackOutputs": [
+    "5 4 3 2 \nzip unavailable"
+  ]
+}

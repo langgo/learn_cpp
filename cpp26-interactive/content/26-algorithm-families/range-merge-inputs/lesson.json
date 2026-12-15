@@ -1,0 +1,83 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "range-merge-inputs",
+  "title": "merge：两个有序输入怎样合成有序结果？",
+  "intro": "左边是 1、4，右边是 2、3。直接接在一起得到 1、4、2、3；要按顺序输出全部四项，用 C++20 的 ranges::merge 逐个归并。",
+  "steps": [
+    {
+      "title": "先检查两个输入各自有序",
+      "body": "两个输入都必须按本次 merge 的同一比较关系有序。本例默认严格小于，left 的 1、4 与 right 的 2、3 各自升序；两边不需要所有左项都小于右项。若改用降序比较器，也必须让两个输入各自满足对应降序，不能只改算法参数后执行原来的升序数据。\n\n两段数据若已经相邻地存放在同一范围，可用 ranges::inplace_merge(values, middle) 归并，不另建输出区。每段要按同一规则有序。从 C++26 起，不传执行策略的 ranges::inplace_merge 可以用于常量求值。例如在 constexpr 函数中把 array{1,4,7,2,5} 从第三项之后分成两段再归并，返回 1、2、4、5、7。C++23 的同一调用不能用于该常量初始化。",
+      "focus": [
+        "left{1, 4}",
+        "right{2, 3}"
+      ]
+    },
+    {
+      "title": "用独立输出接收全部元素",
+      "body": "ranges::merge 直接接收两个完整范围和输出迭代器。merged 初始为空，back_inserter 每次写入调用 push_back，创建所需元素。若用普通 begin 作为目标，必须先有能接收两个输入总数量的可写元素；reserve 不够。输出范围不能与任何输入范围重叠，本例使用独立容器。",
+      "focus": [
+        "std::ranges::merge(left, right",
+        "std::back_inserter(merged)"
+      ]
+    },
+    {
+      "title": "核对全局顺序与重复保留",
+      "body": "算法按同一关系选出下一项，输出 1、2、3、4。它保留两个输入的全部元素，不做去重；等价项保持各输入内的相对顺序，第一输入的等价项先于第二输入。C++26 的 views::concat 只按输入顺序拼接，不排序：本例拼接仍是 1、4、2、3，不能代替归并。\n\n两份输入按同一比较规则有序时，ranges::set_union 得到多重并集。某个等价键左侧有 m 项、右侧有 n 项，先按顺序保留左侧全部 m 项。若 n > m，再保留右侧这一组的最后 n - m 项。用编号作投影时，组内哪些备注被保留仍由输入顺序决定。merge 则保留两组全部项目。\n\nranges::set_symmetric_difference 同时保留两边未配对的份额。各输入有序时，同一等价键出现 m 和 n 次，结果中有 |m - n| 份。左三右一保留两份，左一右二保留一份，只出现于一侧的条目都保留。",
+      "focus": [
+        "index < merged.size()",
+        "std::cout << merged[index]"
+      ]
+    }
+  ],
+  "trap": "merge 不先替输入排序，也不去重。输入必须各按同一 comp 有序，输出必须容纳全部元素且不重叠；不要执行违反排序前提的输入来推断结果。",
+  "experiment": "只把 right 的第二项从 3 改为 4，保持两个输入各自升序。先预测重复项是否保留，再运行。",
+  "experimentGuide": {
+    "focus": "const std::vector<int> right{2, 3};",
+    "prediction": "left 和 right 各有一个 4，merge 会输出一个还是两个？",
+    "observation": "输出 1 2 4 4。重复项全部保留，四项仍按默认升序排列。"
+  },
+  "quiz": {
+    "question": "输入分别为 9、5、5 和 8、5、2，均按严格大于排序。使用同一降序 comp 和可追加的独立目标调用 merge，结果是什么？",
+    "options": [
+      "9、8、5、5、5、2",
+      "9、5、5、8、5、2",
+      "9、8、5、2"
+    ],
+    "correct": 0,
+    "explanation": "两个输入均满足降序 comp，归并输出全局降序并保留全部三项 5。第二个选项只拼接，第三个选项做了题目没有要求的去重。"
+  },
+  "followup": {
+    "question": "一个输入为空时，还能归并吗？",
+    "answer": "可以。空范围符合有序前提，结果按顺序复制另一输入的所有元素；两边都空则不写入任何元素。输出与输入的独立性和可写能力仍需满足。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [alg.merge]：有序前提、重复保留、稳定性与输出范围",
+      "url": "https://eel.is/c++draft/alg.merge"
+    },
+    {
+      "label": "C++ 工作草案 [set.union]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/set.union"
+    },
+    {
+      "label": "C++ 工作草案 [alg.merge]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.merge"
+    },
+    {
+      "label": "C++ 工作草案 [expr.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.const"
+    },
+    {
+      "label": "C++ 工作草案 [set.symmetric.difference]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/set.symmetric.difference"
+    }
+  ],
+  "standard": 20,
+  "compiler": "g162",
+  "level": "reference",
+  "prerequisites": [
+    "algorithm-02",
+    "algorithm-08",
+    "algorithm-subrange"
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch15-06",
+  "title": "assert：调试断言与 NDEBUG",
+  "intro": "关闭调试断言，计数还能照常增加吗？",
+  "steps": [
+    {
+      "title": "把递增放在 assert 外",
+      "body": "count 先由 0 增至 1，断言随后检查它的值。程序的递增和输出独立执行。改变 NDEBUG 后，可以检查必要的操作是否仍在。",
+      "focus": [
+        "++count"
+      ]
+    },
+    {
+      "title": "在正常控制流完成必要动作",
+      "body": "先递增 count，再验证状态。定义 NDEBUG 后，递增仍会执行。",
+      "focus": [
+        "++count"
+      ]
+    },
+    {
+      "title": "用断言检查内部假设",
+      "body": "断言启用时检查 count 是否为 1。条件为假会报告诊断并调用 abort。",
+      "focus": [
+        "assert(count == 1)"
+      ]
+    },
+    {
+      "title": "对照两种构建设置",
+      "body": "包含 cassert 时定义 NDEBUG，assert 的表达式不求值。递增始终在断言之外，两种构建都输出 1。\n\nCMake 使用 Unix Makefiles 等单配置生成器时，在配置阶段用 CMAKE_BUILD_TYPE 选择 Debug 或 Release。cmake --build 的 --config 用于多配置生成器，不能改变已配置的单配置模式。Clang 本机构建中，Release 的实际编译命令含 -DNDEBUG，Debug 不含。若把递增藏在 assert 里，同一源码的两次输出会分别为 0 和 1。\n\nCMake 生成器表达式 $<CONFIG:Debug> 按目标的当前构建配置判定。例如 target_compile_definitions(probe PRIVATE \"$<$<CONFIG:Debug>:DEBUG_CONFIG>\") 只在 Debug 加入宏。Unix Makefiles 对已配置的 Release 构建传 --config Debug 时，当前配置仍为 Release，所以宏仍未加入。\n\n在 C++23 的单参数 assert 宏中，模板 <Actual, Expected> 的逗号会分隔宏参数。额外的圆括号可以让宏看到一个完整表达式。但若配置定义 NDEBUG，整个 assert 不再检查。编译时的类型等价性直接用 static_assert(std::is_same_v<Actual, Expected>)，发布构建同样检查。",
+      "focus": [
+        "std::cout"
+      ]
+    }
+  ],
+  "trap": "不要写 assert(++count == 1)。关闭断言会让 count 不再递增，形成两套不同程序行为。",
+  "experiment": "保持源码不变，分别默认编译和添加 -DNDEBUG 编译，预测两次都输出 1。也可在包含 cassert 前添加 #define NDEBUG。递增始终在断言之外。",
+  "quiz": {
+    "question": "把本例独立 ++count 和 assert(count==1) 合并成 assert(++count==1)，随后仍打印 count。NDEBUG 在包含 cassert 时已定义，输出怎样？",
+    "options": [
+      "1，assert 会保留递增但跳过比较",
+      "0，整个断言表达式未执行",
+      "必定编译失败，禁止断言有副作用"
+    ],
+    "correct": 1,
+    "explanation": "关闭 assert 会使其表达式不求值，递增也消失。副作用写进断言通常语法可接受，却改变不同构建配置的程序行为；必要动作应独立执行。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · assert",
+      "url": "https://en.cppreference.com/w/cpp/error/assert.html"
+    },
+    {
+      "label": "CMake · CMAKE_BUILD_TYPE",
+      "url": "https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html"
+    },
+    {
+      "label": "CMake 参考手册",
+      "url": "https://cmake.org/cmake/help/latest/manual/cmake-generator-expressions.7.html#configuration-expressions"
+    },
+    {
+      "label": "C++ 工作草案 [cpp.replace]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/cpp.replace"
+    },
+    {
+      "label": "C++ 工作草案 [assertions]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/assertions"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.pre]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.pre"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "在assert表达式中执行必需修改",
+      "reason": "NDEBUG能移除整个断言表达式，导致配置不同的程序行为不同。",
+      "prevention": "必要动作独立执行，外部输入错误用正常控制流处理，断言只检查内部状态。"
+    }
+  ],
+  "followup": {
+    "question": "只取消 NDEBUG，是否就可以把用户输入拒绝逻辑全部放进 assert？",
+    "answer": "仍不合适。assert 检查内部约定且可关闭，不能承担稳定的外部输入错误返回。普通范围和格式校验应使用正常控制流，契约配置也需独立处理。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "ch04-04",
+    "ch01-02"
+  ]
+}

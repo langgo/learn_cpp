@@ -11,15 +11,14 @@
 > 原书题辞译文：发明的一项关键，是让整套系统运转起来。
 > —— J. Presper Eckert
 
-附录介绍标准库模块尚未普及时可以采用的几种方式。
-原书建议先检查实现的支持情况，再考虑头文件或自行封装模块。
+这一章说明怎样把标准库引入程序。原书写作时，标准库模块还不普遍，所以同时介绍了几种做法。
+使用时先看编译器和标准库已经提供什么，再决定用模块、头文件，还是自己写一个模块。
 
-本章使用的 `std` 模块由已安装的 libc++ 实现提供。
-自定义模块使用自己的名称。
-所有代码和输出都经过实际编译运行。
+这里使用已安装的 libc++ 提供的 `std` 模块。自己写的模块使用另外的名称。
+下面的可运行示例都已编译运行；历史片段和错误片段会单独标注。
 
-从 `a-tour-of-cpp-3rd-edition/` 执行下列准备命令。
-构建产物留在被 Git 忽略的 `.agents/` 子目录。
+先进入 `a-tour-of-cpp-3rd-edition/`，再执行下面的准备命令。
+生成的文件放在 `.agents/` 子目录中，这个目录不会提交到 Git。
 
 ```bash
 tour_project=$PWD
@@ -37,51 +36,48 @@ tour_libraries=("-L$tour_llvm/lib/c++" "-Wl,-rpath,$tour_llvm/lib/c++")
 tour_apple=(/usr/bin/clang++ "${tour_common[@]}" -fcxx-modules)
 ```
 
-上述数组使用 bash/zsh 语法。
-`-UNDEBUG` 在后续接口和源文件命令中启用断言。
-将 BMI 编译为对象文件时，不再传入预处理选项，以避免无效参数警告。
+上面的命令数组使用 bash/zsh 语法。
+后续编译源码和模块接口时，`-UNDEBUG` 保证断言开启。
+BMI 是保存模块声明的预编译文件，已经处理过头文件和宏。把它编译为对象文件时，不再传预处理选项，否则编译器会提示这些选项无效。
 
 ## A.1 简介（Introduction）
 
 来源：原书第 277 页；PDF 第 290 页。
 
-2022 年写作时，`std` 模块尚未进入标准。
-作者预期它会进入 C++23，并在各章使用 `import std;`。
-现在标准库具名模块 `std`、`std.compat` 已属于 C++23。
+作者在 2022 年写书时，`std` 模块还没有加入标准。他预计它会加入 C++23，所以书中已经使用 `import std;`。
+现在，`std` 和 `std.compat` 已是 C++23 规定的标准库模块。
 
-语言的具名模块（named module）机制来自 C++20。
-启用 C++20 并不保证标准库实现提供 `std` 模块。
+C++20 加入的是有名称的模块语法，也叫具名模块（named module）。
+编译器支持这套语法，并不表示标准库已经提供 `std` 模块。这两项需要分开检查。
 
-`std` 的目标是通过一条导入语句获得标准库接口。
-构建系统可复用预编译模块，而不必反复处理全部文本头文件。
-本机标准库仍有未实现的接口，提供 `std` 模块不代表已完整支持 C++23。
+有了 `std` 模块，一句导入就能使用它提供的标准库名称。模块可以预先编译，其他源码使用时不必反复处理整套头文件。
+但提供 `std` 模块，不等于已经实现全部 C++23 功能；本机标准库仍有缺少的接口。
 
-原书仍列出头文件名称，因为这种传统方式普遍可用。
-头文件组织带有历史因素，与库的概念划分并不完全对应。
+原书仍列出头文件名称，因为大多数工具都支持这种写法。
+头文件怎样分组还受历史影响，所以一个概念不一定正好对应一个头文件。
 
 | 导入方式 | 名称与宏 |
 |---|---|
-| `import std;` | 提供标准规定的 `std` 名称；不导出宏 |
-| `import std.compat;` | 额外提供兼容旧代码所需的全局 C 名称 |
+| `import std;` | 可以使用标准规定的 `std` 名称，但不会引入宏 |
+| `import std.compat;` | 也能使用 `std` 名称，还能使用旧代码中的全局 C 名称 |
 | `#include <cmath>` 等 | 可提供对应声明、宏和头文件规定的全局名称 |
 
-例如，`std::sqrt` 可由 `std` 获得。
-旧代码需要 `::sqrt` 等全局名称时，可考虑 `std.compat`。
-它主要用于减少旧代码迁移时需要修改的名称。
+例如，导入 `std` 后可以写 `std::sqrt`。
+如果旧代码写的是 `::sqrt`，可以导入 `std.compat`，减少需要改名的地方。开头的 `::` 表示从全局命名空间查找。
 
-具名模块不导出宏。
-需要 `assert`、`EOF` 等宏时，使用对应头文件。
+具名模块不会把宏提供给导入者。使用 `assert`、`EOF` 等宏时，仍要包含它们规定的头文件。
 
 完整示例：[标准库导入](../examples/20_standard_library_modules/20_01_import_std_without_macros.cpp)。
 最低标准：C++23；需要实现提供的 `std` 模块。
 
 ```cpp
 // 对应《A Tour of C++》第 3 版 §A.1；原书第 277 页，PDF 第 290 页。
-// 教学重点：真实标准库具名模块提供 std 名称，不导出预处理宏。
+// 本例：导入标准库提供的 std 模块，可以使用 std 名称，但不能使用其中的宏。
 
+// 导入一次 std，就能使用这里的容器、ranges 算法和格式化函数。
 import std;
 
-// EOF 是 <cstdio> 的宏；单独导入 std 不应使它可见。
+// EOF 是 <cstdio> 中的宏；只导入 std 时，这个宏应当不可见。
 #ifdef EOF
 #error import std must not export the EOF macro
 #endif
@@ -89,11 +85,15 @@ import std;
 int main()
 {
     std::vector<int> values{3, 1, 2};
-    // 同一次导入提供容器、ranges 算法和格式化函数的声明。
+
+    // 把整个 vector 交给 ranges::sort，排序会直接修改其中的元素。
     std::ranges::sort(values);
+
+    // 排序结果不对就返回 1，用返回码检查结果，不需要 assert 宏。
     if (values != std::vector<int>{1, 2, 3}) {
         return 1;
     }
+
     std::cout << std::format("sorted: {} {} {}\n", values[0], values[1], values[2]);
     std::cout << "EOF exported: false\n";
 }
@@ -106,9 +106,9 @@ sorted: 1 2 3
 EOF exported: false
 ```
 
-本机使用 Homebrew LLVM 20.1.8 的官方模块源。
-先生成 BMI（built module interface），再编译为对象文件。
-使用模块的程序同时需要 BMI 和对应的对象文件。
+本机使用 Homebrew LLVM 20.1.8 安装的官方模块源码。
+先把模块接口编译成 BMI（built module interface），让编译器能读取模块中的声明；再把 BMI 编译成对象文件，供链接使用。
+编译下面这个程序时，要指定 BMI，并带上对应的对象文件。
 
 ```bash
 "$tour_cxx" "${tour_stdflags[@]}" "${tour_includes[@]}" -UNDEBUG \
@@ -122,32 +122,32 @@ EOF exported: false
 ./20_01_import_std_without_macros
 ```
 
-`-Wno-reserved-module-identifier` 仅用于标准库实现的模块接口。
-`-L` 和运行时搜索路径都指向同一份 libc++。
-这里没有自建或替换标准模块。
+`-Wno-reserved-module-identifier` 只用于编译标准库提供的模块接口。
+`-L` 指定链接时的库目录；运行时搜索路径也指向同一份 libc++。这保证编译、链接和运行使用匹配的库。
 
-头文件与具名模块能够共存。
-同一组声明经两种方式引入后，仍应保持一致。
-这一性质支持大型代码库逐步迁移。
+同一个程序可以同时包含头文件和导入模块。两种方式引入的同一个库类型仍应一致。
+因此，大项目可以逐步改用模块，不必一次改完全部源码。
 
 补充示例：[头文件与模块共存](../examples/20_standard_library_modules/20_01_headers_and_named_module.cpp)。
 最低标准：C++23；使用上一段生成的 `std.pcm`、`std.o`。
 
 ```cpp
 // 对应《A Tour of C++》第 3 版 §A.1；原书第 277 页，PDF 第 290 页。
-// 教学重点：头文件与标准库具名模块能在同一程序中使用。
+// 本例：在同一程序中同时包含头文件和导入 std 模块。
 
+// assert 由 <cassert> 提供；只导入模块还不能使用这个宏。
 #include <cassert>
 #include <vector>
 
+// 先包含头文件，再导入模块，使用的仍是同一个 std::vector 类型。
 import std;
 
 int main()
 {
-    // 两种方式引入同一组库声明；vector 仍是同一个标准库类型。
     const std::vector<int> values{1, 2, 3};
+
     assert(values.size() == 3);
-    // assert 宏来自 <cassert>，不是由 import std 导出。
+
     std::cout << "header + std module: true\n";
 }
 ```
@@ -171,7 +171,7 @@ header + std module: true
 **原书 2022 年实验方案（第 278 页）：**依赖当时 Visual Studio 的实验组件。
 
 ```cpp
-// 历史片段：依赖旧实验模块；当前应用不能自行声明保留的 std 模块名。
+// 历史片段：依赖当时的实验模块；今天的应用不能自己定义 std 模块。
 export module std;
 export import std.regex;
 export import std.filesystem;
@@ -180,12 +180,11 @@ export import std.threading;
 export import std.core;
 ```
 
-这是出版时的过渡建议，不是 C++23 标准库模块的组织方式。
-这里不创建假的 std 模块，实际程序使用实现提供的 std / std.compat。
+这是作者在出版时给出的过渡做法。今天的 C++23 标准库模块并不是按这组实验模块划分的。
+本章实际运行的程序使用标准库提供的 std / std.compat。
 
-若实现已有 `std` 或等价模块，优先使用它。
-实现可能将模块标为实验功能，并要求特定选项或预编译步骤。
-因此，应先检查编译器和标准库的支持情况，不能只看语言版本。
+如果标准库已经提供 `std` 或同类模块，优先直接使用。
+有些工具把模块支持列为实验功能，需要加选项或提前编译接口。因此，要查清具体工具的使用方法，不能只加一个 C++20 或 C++23 选项就认为它能用。
 
 | 本机配置 | 实际条件 |
 |---|---|
@@ -194,17 +193,14 @@ export import std.core;
 | Homebrew LLVM 20.1.8 | 提供官方 `std.cppm`、`std.compat.cppm` |
 | LLVM20 加 SDK26.5 | 严格 C++23 模式的标准模块已验证 |
 
-默认 SDK27 与 LLVM20 的数学宏处理存在兼容问题。
-这一问题使标准模块在预编译时报错：`INFINITY`、`NAN` 未声明。
-这里改用已安装的 SDK26.5，仍按严格 C++23 模式编译。
+本机默认 SDK27 与 LLVM20 处理数学宏时不匹配，预编译标准模块会报告 `INFINITY`、`NAN` 未声明。
+这里改用已安装的 SDK26.5，并继续按严格 C++23 模式编译。
 
-BMI 对编译环境敏感。
-改变编译器、标准模式、SDK、目标或库配置后，应重新生成。
-头文件模块的缓存也不能当作标准库具名模块的 BMI 使用。
+BMI 要与生成它的编译环境匹配。换了编译器、标准版本、SDK、目标平台或库配置，就应重新生成。
+头文件模块的缓存也不能直接当作 `std` 具名模块的 BMI。
 
-原书介绍了 2022 年春季的 Visual Studio 实验方案。
-它通过 `export import` 聚合下列模块。
-原书在这些再导出语句之前写了 `export module std;`。
+原书介绍的 Visual Studio 实验方案来自 2022 年春季。它先写 `export module std;`，再用 `export import` 把下列模块提供的声明集中提供给使用者。
+这种“导入后再提供给自己的导入者”的做法，称为再导出。
 
 | 当时的实验模块 | 原书对应头文件 |
 |---|---|
@@ -214,35 +210,38 @@ BMI 对编译环境敏感。
 | `std.threading` | `<atomic>`、`<condition_variable>`、`<future>`、`<mutex>`、`<shared_mutex>`、`<thread>` |
 | `std.core` | 其余标准库组件 |
 
-当时需要 C++20 编译器及启用实验模块的选项。
-实验接口会随实现演进而变化。
-这份历史清单不等于当前 C++23 的标准模块划分。
+当时要使用 C++20 编译器，并开启实验模块选项。实验接口可能随工具版本改变。
+这张表记录的是当时的做法，不能当作今天 C++23 的标准模块清单。
 
 完整示例：[兼容模块](../examples/20_standard_library_modules/20_02_std_compat_global_c_names.cpp)。
 最低标准：C++23；使用实现提供的 `std.compat`。
 
 ```cpp
 // 对应《A Tour of C++》第 3 版 §A.2；原书第 278 页，PDF 第 291 页。
-// 教学重点：使用实现提供的 std.compat，同时获得 std 和全局 C 名称。
+// 本例：导入 std.compat，同时使用 std 中的名称和全局 C 名称。
 
+// 导入 std.compat 也能使用 std 中的名称，还能使用旧代码中的全局 C 名称。
 import std.compat;
 
-// std.compat 是具名模块，也不导出 C 头文件中的宏。
+// std.compat 也是具名模块，不会提供 C 头文件中的宏。
 #ifdef EOF
 #error import std.compat must not export the EOF macro
 #endif
 
 int main()
 {
-    // ::printf 来自兼容模块；负返回值表示输出失败。
+    // std.compat 提供 ::printf；返回负数时，说明输出失败。
+    // 开头的 :: 表示在全局命名空间查找这个函数。
     const int written = ::printf("global printf: %d\n", 42);
     if (written < 0) {
         return 1;
     }
+
     std::vector<int> values{1, 2, 3};
-    // std.compat 再导出 std；无需再写 import std。
+
     std::cout << "std vector size: " << values.size() << '\n';
-    // 全局数学函数名也可用于迁移旧代码；不对浮点精确相等作断言。
+
+    // 旧代码也可以继续使用全局数学函数名；这里不要求浮点结果精确相等。
     std::cout << "global sqrt: " << ::sqrt(81.0) << '\n';
     std::cout << "EOF exported: false\n";
 }
@@ -257,11 +256,10 @@ global sqrt: 9
 EOF exported: false
 ```
 
-`std.compat` 再导出 `std`，因此同一程序可以同时使用这两种名称。
-本例未包含 `<cstdio>`，仍能调用 `::printf`。
-宏 `EOF` 仍不可见。
+导入 `std.compat` 也能使用 `std` 中的名称，还能使用兼容的全局 C 名称。
+所以本例不包含 `<cstdio>` 也能调用 `::printf`，但仍不能使用其中的宏 `EOF`。
 
-先执行 A.1 的 `std` 构建，再生成兼容模块。
+先按 A.1 编译 `std` 模块，再编译依赖它的 `std.compat` 模块。
 
 ```bash
 "$tour_cxx" "${tour_stdflags[@]}" "${tour_includes[@]}" -UNDEBUG \
@@ -280,11 +278,11 @@ EOF exported: false
 
 来源：原书第 278 页；PDF 第 291 页。
 
-实现不支持模块，或尚未提供 `std` 时，可以使用标准头文件。
-头文件普遍可用，但需要明确每项声明来自哪里。
+工具不支持模块，或标准库还没有提供 `std` 时，可以继续包含标准头文件。
+这种写法普遍可用，只要查清每个功能需要哪个头文件。
 
 可从[第 9 章](09-library-overview.md)或 [cppreference](https://en.cppreference.com/w/cpp/header) 查询。
-不要依赖其他头文件偶然间接包含所需声明。
+不要因为包含一个头文件后碰巧能用另一个功能，就省掉那个功能规定的头文件。换一套标准库后，这种写法可能无法编译。
 
 原书列出的常用头文件如下。
 
@@ -297,8 +295,7 @@ EOF exported: false
 | `<memory>` | 智能指针与内存工具 |
 | `<algorithm>` | 排序等算法 |
 
-原书三处将 `<algorithm>` 写成 `<algorithms>`。
-这已由[作者勘误](https://stroustrup.com/tour3_errata.html)确认，并非新头文件名称。
+原书有三处把 `<algorithm>` 写成 `<algorithms>`。[作者勘误](https://stroustrup.com/tour3_errata.html)已确认这是拼写错误，正确名称没有末尾的 s。
 
 完整示例：[显式标准头文件](../examples/20_standard_library_modules/20_03_explicit_standard_headers.cpp)。
 最低标准：C++14，因使用 `std::make_unique`。
@@ -306,8 +303,9 @@ EOF exported: false
 
 ```cpp
 // 对应《A Tour of C++》第 3 版 §A.3；原书第 278 页，PDF 第 291 页。
-// 教学重点：按实际使用的声明选择标准头文件，缺少模块时仍可运行。
+// 本例：按用到的功能包含头文件；工具不支持模块时也能编译运行。
 
+// 用到什么功能，就包含它规定的头文件；不能靠 <vector> 顺带提供算法声明。
 #include <algorithm>
 #include <cassert>
 #include <iostream>
@@ -321,11 +319,15 @@ int main()
     const std::string label{"headers"};
     std::vector<int> values{3, 1, 2};
     std::sort(values.begin(), values.end());
-    // 每项声明来自对应头文件；<vector> 不保证间接提供算法声明。
+
     const std::list<int> copied(values.begin(), values.end());
+
+    // 新整数复制的是 list 中的值，有自己的存储，不依赖原元素的地址。
     const auto owned = std::make_unique<int>(copied.front());
+
     assert((values == std::vector<int>{1, 2, 3}));
     assert(copied.size() == 3 && *owned == 1);
+
     std::cout << label << ": " << values[0] << ' ' << values[1] << ' ' << values[2] << '\n';
     std::cout << "copied list size: " << copied.size() << '\n';
     std::cout << "owned value: " << *owned << '\n';
@@ -347,12 +349,11 @@ owned value: 1
 ./20_03_explicit_standard_headers
 ```
 
-逐项选择头文件较繁琐时，也可建立聚合头文件 `std.h`。
-下列片段可直接保存为头文件。
-它通过文本包含引入声明，并非标准库模块。
+如果经常用同一组头文件，也可以把它们集中写在一个 `std.h` 中。下面这段代码可以保存成这个头文件。
+然后包含 `std.h`，就会继续包含其中列出的头文件；它仍是文本包含，不是标准库模块。
 
 ```cpp
-// std.h：可选聚合头；按实际项目裁剪内容。
+// std.h：把常用头文件集中写在这里，可以按项目需要删减。
 #include <iostream>
 #include <string>
 #include <vector>
@@ -361,9 +362,8 @@ owned value: 1
 #include <algorithm>
 ```
 
-随后在源文件中写 `#include "std.h"`。
-重复包含大量头文件可能使编译变慢。
-原书因此仍推荐可用的模块方案。
+使用时，在源码中写 `#include "std.h"`。
+每份源码重复处理大量头文件可能让编译变慢，因此原书更推荐已经可用的模块方案。
 
 ## A.4 自建模块的历史方案（Make Your Own module std）
 
@@ -372,7 +372,7 @@ owned value: 1
 **原书自建片段（第 279 页）：**保留作者的路径与声明，以便理解后面的必要更正。
 
 ```cpp
-// 编译错误：<algorithms> 不存在，export istream 等也不是完整导出声明。
+// 编译错误：头文件名称 algorithms 拼错了，export istream 等也没有写出完整声明。
 module;
 #include <iostream>
 #include <string>
@@ -387,7 +387,7 @@ export iostream;
 ```
 
 ```cpp
-// 历史片段：依赖预编译的头文件单元；algorithms 拼写错误，std 名称现已保留。
+// 历史片段：使用前要编译头文件单元；algorithms 拼错了，今天也不能自己定义 std 模块。
 export module std;
 export import "iostream";
 export import "string";
@@ -397,30 +397,26 @@ export import "memory";
 export import "algorithms";
 ```
 
-原书单独的 `import "iostream";` 表示直接导入头文件单元。
-能否找到这种引号路径由实现的搜索与头单元映射决定，不把它当作已构建的具名模块。
-下方 tour_facilities 与实际项目头单元是编译可验证的对照，未伪装成标准 std。
+原书的 `import "iostream";` 是直接导入头文件单元：先把头文件编译好，再导入其中的内容。
+编译器还需要知道这个引号路径对应哪个预编译文件；它不是按具名模块的名称查找。
+下面改用实际构建的 tour_facilities 和项目头文件说明这两种做法。它们都使用自己的名称。
 
-原书将自行包装标准库列为最后一种选择。
-它通常需要更多工作，但完成后可以共享。
+原书把自己写模块放在最后考虑，因为需要自己选择、组织和构建声明。完成后，可以给其他程序共享使用。
 
-原方案先包含 A.3 表中的头文件，再选择需要导出的声明。
-全局模块片段位于 `module;` 与具名模块声明之间。
-这样，文本头文件中的声明就不会附着到应用的具名模块。
+先包含 A.3 中的头文件，再选择要提供给使用者的声明。
+`module;` 到具名模块声明之间叫全局模块片段。把标准头文件放在这里处理，能保留这些声明原有的归属，不让它们变成应用模块自己的声明。
 
-原文的模块名 `std` 属于 2022 年的历史建议。
-当前应用程序不能声明 `std`、`std2022` 等保留模块名。
-模块名的首段若为 `std` 后接零个或多个数字，就受这一规则限制。
+原书在 2022 年建议使用模块名 `std`。按现在的规则，`std`、`std2022` 等名称留给标准库实现，应用程序不能自己定义。
+具体来说，模块名的第一段如果是 `std`，后面没有字符或只有数字，就受到这个限制。
 
-该限制不要求编译器必须诊断。
-本机编译器会给出保留模块名警告。
-需要区分实现提供的标准模块和应用自行声明的模块。
+即使写了这种保留名称，标准也不要求编译器必须报错；本机编译器会给出警告。
+使用标准库提供的 `std` 模块是正常用法，自己定义同名模块则不符合规则。
 
-原书的 `export istream;` 等行不是完整合法的导出声明。
-以下错误已在完整模块上下文中编译确认。
+原书的 `export istream;` 等行没有写出完整声明，不能这样导出名称。
+下面的错误已放进完整模块中编译确认。
 
 ```cpp
-// 编译错误：导出语句缺少完整的声明形式。
+// 编译错误：导出语句没有写出完整声明。
 module;
 #include <iostream>
 export module invalid_exports;
@@ -429,9 +425,8 @@ export ostream;
 export iostream;
 ```
 
-实际诊断包含 `a type specifier is required for all declarations`。
-可以改写为完整的导出声明、导出的 `using` 声明或自行定义的包装接口。
-修正头文件拼写并不能修复这些导出语句的语法错误。
+实际报错包含 `a type specifier is required for all declarations`，意思是声明缺少类型说明。
+可以写完整的导出声明，也可以导出 `using` 声明，或自己定义一个调用接口。只改对头文件名称，还不能修好这些语法错误。
 
 完整示例由两个文件组成。
 最低标准：C++20；模块名采用 `tour_facilities`。
@@ -440,21 +435,24 @@ export iostream;
 
 ```cpp
 // 对应《A Tour of C++》第 3 版 §A.4；原书第 278—279 页，PDF 第 291—292 页。
-// 教学重点：从全局模块片段的头文件中，选择要导出的 using 声明。
+// 本例：先处理标准头文件，再用 using 挑选要提供给导入者的名称。
 
+// 先在全局模块片段处理标准头文件，让这些声明保留原有归属，不属于应用模块。
 module;
 #include <algorithm>
 #include <array>
 #include <iostream>
 
-// 应用模块使用自己的名称；std、std2022 等名称被保留。
+// 应用模块要使用自己的名称；std、std2022 等名称留给标准库实现使用。
 export module tour_facilities;
 
+// 只有这里明确导出的声明，使用者导入模块后才能看到。
 export namespace tour {
     using std::array;
     using std::sort;
     using std::cout;
-    // 输出字符和字符串还需要非成员重载，不能只导出 cout 对象。
+
+    // 输出字符和字符串还要用到非成员 operator<<；只导出 cout 对象不够。
     using std::operator<<;
 }
 ```
@@ -463,21 +461,24 @@ export namespace tour {
 
 ```cpp
 // 对应《A Tour of C++》第 3 版 §A.4；原书第 278—279 页，PDF 第 291—292 页。
-// 教学重点：使用自己命名的库模块，并处理导出声明的查找边界。
+// 本例：导入自己命名的模块，并让输出表达式能找到所需运算符。
 
 import tour_facilities;
 
-// using 声明位于 tour 中；引入该重载供表达式的正常查找使用。
+// 把 tour 中的输出运算符引到当前作用域，让下面的输出表达式能找到它。
 using tour::operator<<;
 
 int main()
 {
     tour::array<int, 3> values{3, 1, 2};
-    // 用原生指针作为迭代器，避免额外导出内部迭代器的关联运算符。
+
+    // 这里直接用数组指针遍历，模块就不必另导出内部迭代器所需的运算符。
+    // 从 data() 开始，到 data()+size() 之前结束，正好覆盖全部元素。
     tour::sort(values.data(), values.data() + values.size());
     if (values[0] != 1 || values[1] != 2 || values[2] != 3) {
         return 1;
     }
+
     tour::cout << "custom module: " << values[0] << ' ' << values[1] << ' ' << values[2] << '\n';
 }
 ```
@@ -488,13 +489,12 @@ int main()
 custom module: 1 2 3
 ```
 
-模块名不会自动创建同名命名空间。
-本例显式导出 `tour` 中的 `using` 声明。
-字符输出所需的非成员重载则通过正常名称查找引入。
+模块名和命名空间名是两回事；定义模块不会自动创建同名命名空间。
+本例自己定义 `tour` 命名空间，并导出其中的 `using` 声明。主程序还要把输出字符所需的非成员运算符引入当前作用域。
 
-仅导出容器别名，并不意味着导出了它的全部关联操作。
-本例通过数组的原生指针进行迭代，避免遗漏内部迭代器的运算符。
-它演示封装方法，不是完整的标准库模块实现。
+把一个容器名称导出后，使用它的某些操作仍可能需要其他声明。
+这里直接用数组指针遍历，就不用另外导出内部迭代器的运算符。
+这个模块只示范怎样挑选和提供名称，没有实现整套标准库模块。
 
 ```bash
 "${tour_apple[@]}" -UNDEBUG --precompile "$tour_sources/tour_facilities.cppm" \
@@ -506,25 +506,23 @@ custom module: 1 2 3
 ./20_04_named_library_exports
 ```
 
-原书还提出再导出头文件单元（header unit）的捷径。
-这一方案对 A.3 的六个头文件分别使用 `export import`。
-这种方法仍需为每个头文件建立可导入的预编译单元。
+另一种做法是把 A.3 的六个头文件分别编译成头文件单元（header unit），再用 `export import` 把其中的声明提供出去。
+这样可以少写一些导出声明，但仍要先为每个头文件生成预编译文件。
 
-原书使用 `import "iostream";` 这样的头文件单元导入。
-本例使用项目中的实际头文件，明确其搜索路径和 BMI。
+原书用 `import "iostream";` 导入头文件单元。
+本例改用项目中已有的头文件，并在命令里明确指定它的位置和 BMI。
 
-直接导入头文件单元会引入其中的宏。
-它还可能提供头文件规定的全局名称。
-因此，头文件单元与具名模块遵循不同的导入规则。
+直接导入头文件单元时，其中的宏也会可见，还可能提供头文件规定的全局名称。
+这一点与具名模块不同：具名模块不会把宏传给导入者。
 
-下例完整演示该捷径，不使用保留模块名。
-最低标准：C++20；本机头文件单元支持处于实验阶段。
+下面用三个文件完整演示这种做法，模块使用自己的名称。
+最低标准：C++20；本机工具把头文件单元支持列为实验功能。
 
 头文件：[头文件单元的声明与宏](../examples/20_standard_library_modules/header_values.hpp)。
 
 ```cpp
 // 对应《A Tour of C++》第 3 版 §A.4；原书第 279 页，PDF 第 292 页。
-// 教学重点：头文件单元中的声明与宏，在再导出时有不同规则。
+// 本例：头文件单元同时定义函数和宏，用来比较再导出后的可见性。
 
 #ifndef TOUR_HEADER_VALUES_HPP
 #define TOUR_HEADER_VALUES_HPP
@@ -532,6 +530,7 @@ custom module: 1 2 3
 #define TOUR_HEADER_UNIT_NUMBER 7
 
 namespace tour {
+    // 返回编译头文件单元时由宏确定的整数；调用者不用再看到宏定义。
     inline int header_value()
     {
         return TOUR_HEADER_UNIT_NUMBER;
@@ -545,11 +544,12 @@ namespace tour {
 
 ```cpp
 // 对应《A Tour of C++》第 3 版 §A.4；原书第 279 页，PDF 第 292 页。
-// 教学重点：再导出已预编译的头文件单元，避免重写其全部接口。
+// 本例：导入已编译的头文件单元，再把其中的声明提供给使用者。
 
+// 使用者要按这里的模块名导入；编译器不会根据文件名自动确定模块名。
 export module tour_header;
 
-// 再导出声明，但具名模块不会把头文件中的宏交给使用者。
+// 让导入者也能使用头文件单元里的声明，但头文件中的宏不会传过去。
 export import "header_values.hpp";
 ```
 
@@ -557,11 +557,12 @@ export import "header_values.hpp";
 
 ```cpp
 // 对应《A Tour of C++》第 3 版 §A.4；原书第 279 页，PDF 第 292 页。
-// 教学重点：具名模块再导出头文件单元时，保留声明而不导出宏。
+// 本例：经过具名模块后仍能调用头文件中的函数，但看不到其中的宏。
 
 #include <cassert>
 #include <iostream>
 
+// 模块把函数声明提供给调用者；函数体里的宏在构建头文件单元时就已展开。
 import tour_header;
 
 #ifdef TOUR_HEADER_UNIT_NUMBER
@@ -571,7 +572,9 @@ import tour_header;
 int main()
 {
     const int value = tour::header_value();
+
     assert(value == 7);
+
     std::cout << "reexported value: " << value << '\n';
     std::cout << "reexported macro: false\n";
 }
@@ -584,8 +587,8 @@ reexported value: 7
 reexported macro: false
 ```
 
-先将头文件预编译为 BMI，再由 `tour_header` 再导出其中的声明。
-使用者可以调用函数，但看不见该头文件中的宏。
+先编译头文件，生成 BMI；然后编译 `tour_header`，让它把头文件里的声明提供给导入者。
+主程序可以调用函数，但看不到头文件里的宏。
 
 ```bash
 "${tour_apple[@]}" -UNDEBUG -Wno-experimental-header-units \
@@ -602,46 +605,45 @@ reexported macro: false
 ./20_04_header_unit_reexport
 ```
 
-`-Wno-experimental-header-units` 仅关闭实现状态提示。
-普通源码的警告仍按错误处理。
+`-Wno-experimental-header-units` 只关闭“头文件单元仍是实验功能”的提示。
+普通源码中的其他警告仍当作错误处理。
 
-原书认为，头文件单元通常比重复文本包含更快，
-而精心组织的具名模块还可以进一步提高速度。
-实际速度取决于实现、缓存和构建流程；本章没有计时。
+原书认为，使用头文件单元通常比反复处理头文件文本更快；组织好具名模块还可能进一步加快编译。
+实际效果仍取决于工具、缓存和构建方式，本章没有测量耗时。
 
 ## A.5 建议（Advice）
 
 来源：原书第 279 页；PDF 第 292 页。
 
-保留原书五条建议的顺序，并标明当前规则修正。
+下面按原书顺序列出五条建议，并指出今天需要修正的地方。
 
 | 编号 | 建议及条件 | 原书位置 |
 |---|---|---|
-| 1 | 优先使用实现提供的模块。 | §A.2 |
-| 2 | 使用模块；实现不支持时，可按 A.3 使用头文件。 | §A.3 |
-| 3 | 优先使用具名模块，而不是头文件单元。 | §A.4 |
-| 4 | 全局 C 名称可通过 `std.compat` 获得；所需宏用对应 `#include` 引入。 | §A.1 |
+| 1 | 标准库已提供模块时，优先直接使用。 | §A.2 |
+| 2 | 工具支持时使用模块；还不支持时，按 A.3 包含头文件。 | §A.3 |
+| 3 | 两种方式都可用时，优先使用具名模块。 | §A.4 |
+| 4 | 旧代码需要全局 C 名称时导入 `std.compat`；需要宏时仍包含对应头文件。 | §A.1 |
 | 5 | 避免宏。 | §A.1；CG ES.30、ES.31 |
 
-原书第 4 条同时提到宏和全局 C 名称。
-其中有关宏的部分与 A.1 的规则冲突，不能直接照用。
-`std.compat` 也是具名模块，不导出宏。
+原书第 4 条把宏和全局 C 名称一起讨论，但其中关于宏的说法与 A.1 冲突。
+按今天的规则，`std.compat` 能提供兼容的全局名称，但它也是具名模块，不会提供宏。
 
-本节对照 A.4，直接导入一个头文件单元。
-宏仅用于验证这一行为；普通常量优先使用 `constexpr`。
+本节与 A.4 对照：直接导入一个头文件单元，检查这次宏是否可见。
+这里用宏只是为了展示导入规则，平时写常量优先用 `constexpr`。
 
 头文件：[宏与类型化常量](../examples/20_standard_library_modules/advice_values.hpp)。
 
 ```cpp
 // 对应《A Tour of C++》第 3 版 §A.5；原书第 279 页，PDF 第 292 页。
-// 教学重点：直接导入头文件单元，仍能看见其中的预处理宏。
+// 本例：为直接导入示例提供一个宏和同值的 constexpr 常量。
 
 #ifndef TOUR_ADVICE_VALUES_HPP
 #define TOUR_ADVICE_VALUES_HPP
 
-// 此宏只为演示头文件单元的行为；普通常量优先用 constexpr。
+// 这个宏只用来演示头文件单元；通常优先用 constexpr 写常量。
 #define TOUR_HEADER_UNIT_VALUE 42
 
+// 用宏的值初始化这个常量；之后按有类型、有作用域的常量使用它。
 inline constexpr int kAdviceValue = TOUR_HEADER_UNIT_VALUE;
 
 #endif
@@ -652,7 +654,7 @@ inline constexpr int kAdviceValue = TOUR_HEADER_UNIT_VALUE;
 
 ```cpp
 // 对应《A Tour of C++》第 3 版 §A.5；原书第 279 页，PDF 第 292 页。
-// 教学重点：直接导入头文件单元会引入宏，因此优先使用具名模块。
+// 本例：直接导入头文件单元时，宏也会可见。
 
 #include <cassert>
 #include <iostream>
@@ -665,9 +667,12 @@ import "advice_values.hpp";
 
 int main()
 {
-    // 宏在预处理时替换；constexpr 常量则遵循正常的类型与作用域规则。
+    // 宏先被替换成代码；constexpr 常量有自己的类型和作用域。
+    // 这个宏名会被替换成整数 42；宏名本身不是一个有类型的变量。
     const int macro_value = TOUR_HEADER_UNIT_VALUE;
+
     assert(macro_value == kAdviceValue && kAdviceValue == 42);
+
     std::cout << "direct header-unit macro: " << macro_value << '\n';
     std::cout << "constexpr value: " << kAdviceValue << '\n';
 }
@@ -690,13 +695,11 @@ constexpr value: 42
 ./20_05_header_unit_macro_visibility
 ```
 
-直接导入时，宏参与预处理替换。
-`constexpr` 常量则遵守类型、作用域和表达式规则。
-两者的数值相同，但采用的语言机制不同。
+宏会先被替换成代码，`constexpr` 常量则有自己的类型和作用域。
+本例中它们的值都是 42，但编译器处理它们的方式不同。
 
-本章已编译运行 5 个主例和 2 个补充程序。
-验证还覆盖了声明与输出的一致性、头文件与模块共存，以及两种宏可见性边界。
-不以这些结果推断全部编译器或全部 C++23 接口的支持程度。
+本章已编译运行 5 个主要示例和 2 个补充程序，检查了输出、头文件与模块同时使用的情况，以及直接导入和再导出时宏是否可见。
+这些结果只说明本章示例在所列配置下可用，不能说明所有编译器都支持它们，也不能说明整套 C++23 接口都已实现。
 
 原书引用：[Minimal module support for the standard library，P2412R0](https://wg21.link/P2412R0)。
 相关规则：[Clang 标准 C++ 模块文档](https://clang.llvm.org/docs/StandardCPlusPlusModules.html)。

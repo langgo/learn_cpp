@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "valarray-slice-proxy",
+  "title": "valarray 的跨步切片：写入时修改原序列吗？",
+  "intro": "选出间隔为三的两个读数。比较将切片保存为代理和保存为独立数组的写入结果。",
+  "steps": [
+    {
+      "title": "先确定切片选中哪些下标",
+      "body": "slice 的参数依次是起点 1、个数 2、步长 3，因此只选下标 1 和 4。两项都在六个元素内。",
+      "focus": [
+        "std::slice(1, 2, 3)"
+      ]
+    },
+    {
+      "title": "auto 接住的是写回代理",
+      "body": "对非 const valarray 用 slice 作下标得到 slice_array<int>，它是原数组上的代理。selection = 99 给选中的两个原元素赋值，输出 10 99 30 40 99 60。",
+      "focus": [
+        "auto selection =",
+        "selection = 99;"
+      ]
+    },
+    {
+      "title": "显式复制出选中的值",
+      "body": "将 selection 明确写成 std::valarray<int>，它存放提取出的值。随后把 selection 的两项都赋为 99，不影响 samples。输出仍为原始的 10 20 30 40 50 60。",
+      "focus": [
+        "samples[i]"
+      ]
+    }
+  ],
+  "trap": "slice 的跨度和数量必须使各下标都有效。代理借用源数组，要在源数组仍存活时使用。",
+  "experiment": "把 selection 的类型从 auto 改成 std::valarray<int>，再运行。",
+  "experimentGuide": {
+    "focus": "auto selection = samples[std::slice(1, 2, 3)];",
+    "prediction": "给选出的两项赋 99，源序列会变吗？",
+    "observation": "输出 10 20 30 40 50 60。现在修改的是独立副本。"
+  },
+  "quiz": {
+    "question": "要改写第 1 和第 4 个下标，对这个非 const 序列应该保存哪种结果？",
+    "options": [
+      "保留 slice 下标返回的代理",
+      "复制成独立 valarray"
+    ],
+    "correct": 0,
+    "explanation": "代理向源元素写入。复制先创建独立的两项数据。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [class.slice]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.slice"
+    },
+    {
+      "label": "C++ 工作草案 [valarray.sub]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/valarray.sub"
+    },
+    {
+      "label": "C++ 工作草案 [template.slice.array]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/template.slice.array"
+    },
+    {
+      "label": "C++ 工作草案 [valarray.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/valarray.cons"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "array-02"
+  ],
+  "outputNote": "修改后只读取源序列。两个变体使用的下标都在范围内。"
+}

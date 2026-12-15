@@ -1,0 +1,68 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "embed-resource-bytes",
+  "title": "#embed：怎样给字节资源追加结尾零？",
+  "intro": "取本文件开头两个字节，观察原始数组、显式追加零和空资源三种结果。",
+  "steps": [
+    {
+      "title": "观察原始字节",
+      "body": "原指令将资源字节转成整数列表，不隐式追加结尾零。网页用本源文件开头的两个斜杠，当前工具链给出 47、47。换成恰好含 A、B 两个 ASCII 字节的文件时，对应原数据为 65、66。",
+      "focus": [
+        "#embed __FILE__ limit(2)",
+        "sizeof(raw)"
+      ]
+    },
+    {
+      "title": "在非空资源后追加零",
+      "body": "suffix(, 0) 只在资源非空时追加 token。逗号也是 suffix 提供的 token，所以限定读取两字节后得到三项，末项为零。",
+      "focus": [
+        "#embed __FILE__ limit(2) suffix(, 0) if_empty(0)"
+      ]
+    },
+    {
+      "title": "给空资源一项替代值",
+      "body": "limit(0) 让这次指令按空资源处理。if_empty(0) 提供这时的整个结果；不会再追加 suffix，故结果只有一个 0。空资源和找不到文件不是同一情况。\n\n使用前也可在预处理条件中调用 __has_embed。资源可用且非空得到 __STDC_EMBED_FOUND__，有效资源在当前参数下为空得到 __STDC_EMBED_EMPTY__，找不到资源或不满足查询条件得到 __STDC_EMBED_NOT_FOUND__。因此不能把空文件和丢失文件用同一个分支处理。",
+      "focus": [
+        "#embed __FILE__ limit(0) suffix(, 0) if_empty(0)",
+        "sizeof(empty)"
+      ]
+    }
+  ],
+  "trap": "只有协议要求结尾零时才显式追加。资源定位和是否支持 #embed 要看当前预处理器。",
+  "experiment": "只把第二条指令中的 suffix(, 0) 改成 suffix(, 33)，再预测第二行。",
+  "experimentGuide": {
+    "focus": "#embed __FILE__ limit(2) suffix(, 0) if_empty(0)",
+    "prediction": "非空的终止数组最后一项会怎样变化？",
+    "observation": "第二行变为 3 33，空资源仍输出 1 0。"
+  },
+  "quiz": {
+    "question": "资源存在但为空时，写了 suffix(, 0) if_empty(0) 会输出什么？",
+    "options": [
+      "一项 0",
+      "两项 0",
+      "一个逗号和一个 0"
+    ],
+    "correct": 0,
+    "explanation": "空资源只采用 if_empty 提供的 token。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [cpp.embed]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/cpp.embed"
+    },
+    {
+      "label": "C++ 工作草案 [cpp.cond]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/cpp.cond"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "constexpr-void-pointer-recovery",
+    "pp-01"
+  ],
+  "outputNote": "GCC 16.2 在网页用 __FILE__ 做实际资源。只显示 unavailable 时说明未执行嵌入。",
+  "fallbackOutputs": [
+    "embed unavailable: standard branch not executed"
+  ]
+}

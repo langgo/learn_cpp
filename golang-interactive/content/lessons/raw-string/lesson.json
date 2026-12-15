@@ -1,0 +1,31 @@
+{
+  "title": "原始字符串",
+  "intro": "反引号表示原始字符串。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Printf(\"%q\\n\", `a\\nb`)",
+      "text": "反斜线保留原样，换行可直接写入内容。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Printf(\"%q\\n\", `a\\nb`)\n",
+    "after": "\tfmt.Printf(\"%q\\n\", \"a\\nb\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "\"a\\nb\"\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "反引号里的 \\n 会变成换行吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "反引号表示原始字符串。反斜线保留原样，换行可直接写入内容。"
+  },
+  "reference": "https://go.dev/ref/spec#String_types"
+}

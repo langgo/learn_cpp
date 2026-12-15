@@ -1,0 +1,20 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "module-export-reachability",
+  "title": "export 边界：类型名字不可见，为何 auto 仍能接住返回值？",
+  "intro": "模块只导出 make_hidden 和 read_hidden，不导出 Hidden 的名字。导入者能用 auto 传递该值，却不能直接写 Hidden other。",
+  "steps": [
+    {"title": "export 决定导入者能直接查找哪些名字", "body": "配套 reach.cppm 中 Hidden 未导出，两个函数已导出。export module 只声明接口单元，不会把后续所有名字自动公开。", "focus": ["import reach"]},
+    {"title": "不可见与不可达不是同一件事", "body": "make_hidden 的返回类型语义必须对导入者可达，auto 因而可以接收；read_hidden 也能使用这个值。导入者仍不能用名字 Hidden 声明另一个对象。", "focus": ["auto value = make_hidden()", "read_hidden(value)"]},
+    {"title": "网页兼容路径不冒充模块构建", "body": "网页默认单文件补全 Hidden 和函数，只验证输出 7。真正的名字边界与模块元数据由配套 .cppm 和导入入口实际构建验证。", "focus": ["CPP26_USE_REACH_MODULE"]}
+  ],
+  "trap": "“没有 export”不等于编译器完全不知道该实体。公开签名和模板所需信息可能可达；可见性只回答导入者能否直接写出名字。",
+  "experiment": "按配套说明构建真模块并输出 7。随后在 reach-main.cpp 中增加 Hidden other{9};，应在名字查找阶段失败；auto value 仍合法。",
+  "quiz": {"question": "导入者能否直接写 Hidden other;？", "options": ["不能，Hidden 名字未导出", "能，返回类型出现过", "只有链接后能"], "correct": 0, "explanation": "可达性足以解释公开接口，不会自动让隐藏名字参与导入者名字查找。"},
+  "refs": [{"label": "cppreference · modules export", "url": "https://en.cppreference.com/w/cpp/language/modules.html"}],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": ["ch18-03", "deduce-03"],
+  "relatedExample": "examples/modules/README.md"
+}
+

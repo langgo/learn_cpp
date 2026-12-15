@@ -1,0 +1,68 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "numeric-05",
+  "title": "numbers：显示 π 的小数位，能改变计算精度吗？",
+  "intro": "平方根使用了浮点计算，现在取一个标准提供的数学常量。pi_v<double> 按 double 保存近似值，显示为 3.142；只改变显示位数，观察它与选择存储类型是两件事。",
+  "steps": [
+    {
+      "title": "先明确数学常量的浮点类型",
+      "body": "pi_v是变量模板，这里选择double。标准头文件numbers提供声明，不需要假定cmath一定定义某个非标准宏。",
+      "focus": [
+        "pi_v<double>"
+      ]
+    },
+    {
+      "title": "在编译期使用近似常量",
+      "body": "pi是所选类型中的浮点近似。constexpr表示可常量求值，不表示无限精度或把所有后续计算都变成精确实数运算。",
+      "focus": [
+        "constexpr double pi"
+      ]
+    },
+    {
+      "title": "输出格式不提高存储精度",
+      "body": "固定格式显示小数点后三位，当前得到3.142。它只选择显示形式；需要高精度计算时要先选择合适数值类型与方法。",
+      "focus": [
+        "setprecision(3)"
+      ]
+    }
+  ],
+  "trap": "数学常量有类型不代表计算没有舍入。M_PI等宏不是可移植标准C++接口，输出位数也不改变存储精度。",
+  "experiment": "只把 std::setprecision(3) 改为 std::setprecision(2)。输出变为 3.14，pi 的类型与保存值不变。提高显示位数也不会补回之前已经舍入的信息。",
+  "quiz": {
+    "question": "先取得 pi_v<float> 再转为 double，与直接取得 pi_v<double>，精度有什么关系？",
+    "options": [
+      "转换可加宽类型，却不能补回 float 已丢失的精度",
+      "转为 double 后自动重新计算更精确的 π",
+      "只要 setprecision(20)，两条路径都会补全数值精度"
+    ],
+    "correct": 0,
+    "explanation": "pi_v<float> 先按 float 表示常量，之后加宽不会恢复已经舍入的信息。直接选择 double 使用该类型的常量；setprecision 只控制格式，不改变已存储值。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/numeric/constants.html"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把编译期常量误当精确实数",
+      "reason": "数学常量有类型不代表计算没有舍入。M_PI等宏不是可移植标准C++接口，输出位数也不改变存储精度。",
+      "prevention": "选择合适数值表示，不把格式化和常量求值当精度提升。"
+    }
+  ],
+  "followup": {
+    "question": "为什么标准提供pi_v<T>而不只一个宏字符串？",
+    "answer": "类型选择和普通声明参与编译期类型规则，减少非标准宏依赖。目标类型仍须满足模板接口要求。"
+  },
+  "quizRevision": 2,
+  "level": "reference",
+  "prerequisites": [
+    "types-06",
+    "io-08",
+    "ch11-04"
+  ]
+}

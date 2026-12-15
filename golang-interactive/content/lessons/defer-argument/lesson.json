@@ -1,0 +1,31 @@
+{
+  "title": "defer 的实参求值",
+  "intro": "defer 语句执行时先求出实参。",
+  "prerequisites": [
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tdefer fmt.Println(n)",
+      "text": "调用本身推迟到所在函数返回前。 如果延迟的函数值为 nil，panic 发生在执行延迟调用时。"
+    }
+  ],
+  "experiment": {
+    "before": "\tdefer fmt.Println(n)\n",
+    "after": "\tdefer fmt.Println(n + 1)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "defer fmt.Println(n) 之后改 n，已保存的实参会跟着变吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "defer 语句执行时先求出实参。调用本身推迟到所在函数返回前。"
+  },
+  "reference": "https://go.dev/ref/spec#Handling_panics"
+}

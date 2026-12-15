@@ -1,0 +1,56 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch14-04",
+  "title": "视图管道：先筛选与先平方，为什么结果不一样？",
+  "intro": "前面算法直接操作元素；现在先描述一条读取时才计算的管道。对 1、2、3、4，先保留大于 2 再平方，与先平方再筛选，为何多出一项 4？沿同一元素经过两条链来推导。",
+  "steps": [
+    {
+      "title": "先明确同一个谓词检查哪种值",
+      "body": "above_two 检查当前值是否大于 2，square 返回平方。两条视图共用同样的函数和输入。",
+      "focus": [
+        "auto above_two",
+        "auto square"
+      ]
+    },
+    {
+      "title": "筛选原值，再计算平方",
+      "body": "第一条管道先从 1、2、3、4 中选出 3、4，遍历时得到 9、16。",
+      "focus": [
+        "filter(above_two) | std::views::transform(square)"
+      ]
+    },
+    {
+      "title": "计算平方，再按新值筛选",
+      "body": "第二条管道按 1、4、9、16 做筛选，输出 4、9、16。视图按遍历需要计算，源 vector 在两次遍历期间保持有效。",
+      "focus": [
+        "transform(square) | std::views::filter(above_two)"
+      ]
+    }
+  ],
+  "trap": "底层范围和相关位置需要保持有效。filter 可能缓存查到的起点，谓词里也不应依赖调用次数来完成必要工作。",
+  "experiment": "只把 above_two 的条件改成 value > 3，两条管道不动。第一行变为 16，第二行仍是 4 9 16：第一条检查原数，第二条检查平方后的数。",
+  "quiz": {
+    "question": "创建 view 会立刻生成保存全部结果的新 vector 吗？",
+    "options": [
+      "会",
+      "不会，视图通常惰性求值"
+    ],
+    "correct": 1,
+    "explanation": "需要拥有结果时应显式收集成容器。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · filter 与 transform：先筛选，再变换",
+      "url": "https://en.cppreference.com/w/cpp/ranges.html"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch13-05",
+    "ch04-06",
+    "container-02"
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch05-06",
+  "title": "string_view：只读借用文本",
+  "intro": "只想看 hello 中间的 ell，需要复制整段文本吗？先让 string 拥有字符，再用带长度的 string_view 借用其中一段。",
+  "steps": [
+    {
+      "focus": [
+        "std::string text"
+      ],
+      "title": "让字符串拥有字符",
+      "body": "text 是 string，负责保存 hello 的字符。它在 view 使用期间保持存活。\n\n若接口是 read(const std::string&)，调用 read(text) 会直接绑定已有字符串。调用 read(\"hello\") 会先隐式构造临时 string，再绑定同一个形参。临时对象在这条调用所在的完整表达式结束时销毁。只在调用内读取字符时，可将形参改为 C++17 的 std::string_view。两个实参都能提供字符地址与长度，无需先构造 string。要在调用结束后保留文本，应确保借用持续有效，或显式复制成拥有型字符串。\n\nstd::string_view::find_first_not_of(chars) 从开头找到第一个不在 chars 字符集合中的位置。对 \"# #OK\" 传 \" #\" 会找到 O。传入的各字符分别作为候选，顺序和重复不影响集合。如果一行全由这些字符组成，返回 npos。先检查结果，再用 substr 取得正文。"
+    },
+    {
+      "focus": [
+        "std::string_view"
+      ],
+      "title": "借用现有字符范围",
+      "body": "view 引用已有字符和长度，不复制 hello。它不拥有存储，也不能通过这个视图修改字符。\n\n两个 const char* 用 == 比较的是指针值。不同数组即使装着相同字符，它们的首地址也不同。对保证有终止零且有效的 C 字符串，可写 std::string_view{token} == expected。这里两边按字符和长度比较，不分配新字符串。\n\n不要用指针相等判断两段字符串字面量是否相同。相同拼写的字面量可能共用一个存储对象，也可能各有对象。观察到 0 或 1 都不能当作可移植的文本比较结果。用 string_view 比较字符和长度。\n\n用 const char* 构造 string_view 时，需要指针指向可用的零结尾字符序列。变量 raw 的类型仍是字符指针，所以 raw 即使在运行时为空，这个构造表达式仍可能通过编译，但执行它违反前置条件。直接写 string_view{nullptr} 时，C++23 的 nullptr_t 构造被删除。先用 raw 判空，无值时返回默认构造的空视图。\n\n查找含零字符的模式时保留长度。find(marker) 接收视图，find(marker.data(), 0, marker.size()) 使用显式长度。只写 find(marker.data()) 则按 C 字符串计算长度。对于 \"ab\\0:tail\"sv 与 \"\\0:\"sv，三种写法分别返回 2、2、0；最后一式从下标 0 找到空模式。\n\n显式写 std::string_view{nullptr, 0} 时，首尾相同，构造的是有效的空视图。它可以查询 empty() 和 size()，但没有字符可读，也不能把 data() 当成 C 字符串。需要表示空文本时可直接写 std::string_view{}。"
+    },
+    {
+      "focus": [
+        "substr(1, 3)"
+      ],
+      "title": "创建更小的借用范围",
+      "body": "从下标 1 开始取三个字符，得到 ell。这个子视图依然借用同一底层字符串，范围到第二个 l 为止，原字符串里的 o 仍在后面。 remove_prefix(n) 则修改当前视图：起点前移 n、长度减 n，不删除原字符。前提是 n 不超过该视图的 size。复制一个 view 会保存独立的起点与长度；只对副本前移不会改变原 view，两者仍借用同一份字符。\n\nfind 未命中返回 npos，先分支再计算 pos+1。不要在题设常见 size_t 运算中让 npos+1 回绕到零而把整行误认为字段。找到末尾的等号时，substr(size()) 合法并返回空视图。可用 optional<string_view> 分别表示不存在和存在但为空，仍须保证底层字符在读取期间存活。\n\nstring_view::find 对空模式仍会检查起始位置。若 pos == size()，空模式在尾后位置匹配并返回 pos。pos > size() 时返回 npos。从命中处按 needle.size() 前进，空模式增加零，循环会重复同一个位置。若任务不接受空分隔符，应在调用前检查 needle.empty()。\n\nfind_last_not_of(\" \\t\\r\\n\") 找最后一个不在空白集合内的字符。若找到位置 last，保留前缀应取 substr(0, last + 1)，第二参数是长度。找不到时应先处理 npos，例如直接返回空视图，不能把 npos 当作正常下标。\n\nsubstr(pos, count) 在 pos 合法时最多取 size() - pos 个字符。pos 等于 size() 时取到空视图，pos 大于 size() 时抛 std::out_of_range。例如 string_view{\"id=51\"}.substr(3, 10) 只得到 51。\n\nstring_view::copy(dst, n, pos) 复制 min(n, size() - pos) 个字符并返回数量，pos 大于 size() 时抛 out_of_range。它不补终止零，也不覆写已复制区间之外的字节。例如从 \"id=X7\" 的位置 3 向预填五个下划线的缓冲区最多复制五项，读五个字节得到 X7___，返回 2。若目标要交给 C 字符串接口，须另留一格按返回值补零。\n\nremove_suffix(n) 只缩短视图长度，起点不变，要求 n 不超过当前长度。想仅去掉真实的 .csv 后缀，可在 C++20 先用 ends_with(\".csv\") 判断，再 remove_suffix(4)。对 a.csv 得到 a，对 a.log 保持原文。"
+    }
+  ],
+  "trap": "临时 string 在所在完整表达式结束时销毁。如果 prefix 借用它的字符，std::cout << prefix(std::string{\"hello\"}); 可在当前语句内读取。若把同一结果保存给下一条语句读取，视图会悬空。具名对象的字符地址失效时也一样。 remove_prefix 越过 size 违反前置条件，不执行这类错误变体。",
+  "experiment": "只把 view.substr(1, 3) 的起点 1 改为 2，长度仍为 3。输出应从 ell 变为 llo；只改变借用范围，没有修改原字符串。 还原切片后，另在输出前加 text[1] = 'a';。输出变为 all：只修改现有字符而不改变存储，view 会看到所有者的新内容；只读视图不等于字符快照。 还原后另作游标对照：在输出前复制 auto cursor = view;，只对 cursor 调用 remove_prefix(2)，再把 text[2] 改成 X。打印 view、cursor 和 text，依次为 heXlo、Xlo、heXlo。这是三个操作的状态对照；每一步分别预测，原地改字符不改变存储。",
+  "quiz": {
+    "question": "保持 text{\"hello\"} 与 view，在调用 view.substr(1,3) 之前同线程执行 text[1] = 'a'，不做任何结构修改。该子视图显示什么？",
+    "options": [
+      "ell，因为视图复制了字符",
+      "all，因为视图借用原字符且存储有效",
+      "修改一个字符必然使整个视图悬空"
+    ],
+    "correct": 1,
+    "explanation": "下标 1 合法，修改字符没有重新分配。子视图借用同一字符存储，起点为 1、长度为 3，因此显示 all；只读视图不冻结其他合法访问路径。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · string_view：只读借用文本",
+      "url": "https://en.cppreference.com/w/cpp/string/basic_string_view.html"
+    },
+    {
+      "label": "C++ 工作草案 [string.view.ops]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.view.ops"
+    },
+    {
+      "label": "C++ 工作草案 [expr.eq]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.eq"
+    },
+    {
+      "label": "C++ 工作草案 [string.view.comparison]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.view.comparison"
+    },
+    {
+      "label": "C++ 工作草案 [lex.string]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/lex.string"
+    },
+    {
+      "label": "C++ 工作草案 [string.view.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.view.cons"
+    },
+    {
+      "label": "C++ 工作草案 [string.view.find]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.view.find"
+    },
+    {
+      "label": "C++ 工作草案 [string.view.literals]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.view.literals"
+    },
+    {
+      "label": "C++ 工作草案 [expr.add]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.add"
+    },
+    {
+      "label": "C++ 工作草案 [iterator.requirements.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/iterator.requirements.general"
+    },
+    {
+      "label": "C++ 工作草案 [string.view.modifiers]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.view.modifiers"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把返回string_view当作返回拥有的文本",
+      "reason": "视图只借用字符，返回时局部string可能已销毁，const也不会延长它。",
+      "prevention": "需要保存结果时按值返回string；视图仅用于有效期明确的借用。"
+    }
+  ],
+  "followup": {
+    "question": "view.substr 返回的视图能否在 text 销毁后继续读？如何保存独立结果？",
+    "answer": "不能。子视图仍借用原字符；需要独立存活时在原存储有效期间构造并保存 string 值。不得先让视图悬空再尝试复制。若函数要返回零拷贝子串，可以接收 string_view 参数再调用其 substr。对 const string& 直接调用 string::substr 会创建新的字符串，返回指向那个临时结果的视图会悬空。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "ch12-01",
+    "ch05-05"
+  ]
+}

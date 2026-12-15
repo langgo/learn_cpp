@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "thread-argument-ownership",
+  "title": "thread 参数：按值、std::ref 与移动所有权分别传了什么？",
+  "intro": "同一线程函数接收一个值、一个引用、一个 unique_ptr 和一个 promise。join 后比较原变量、借用写入、所有权来源与返回值。",
+  "steps": [
+    {
+      "title": "普通参数由线程对象保存并按值交付",
+      "body": "copied 以普通参数传入，线程修改的是自己的 int，main 中原值仍为 1。函数形参写成 int 并不共享调用方对象。\n\nstd::thread 默认保存衰减后的调用器，并用这个保存值的右值类别调用它。若 Audit 同时有左值限定和右值限定的 operator()，std::thread worker(audit) 选择副本的右值入口。用 std::ref(audit) 则让包装器通过原对象的左值调用左值入口，原对象必须存活到调用结束。",
+      "focus": [
+        "std::thread worker{work, copied",
+        "copied = 9"
+      ]
+    },
+    {
+      "title": "std::ref 显式请求引用传递",
+      "body": "std::ref(borrowed) 保存引用包装，工作线程把原变量改成 8。对象寿命覆盖 join，且没有其他线程同时访问它。",
+      "focus": [
+        "std::ref(borrowed)",
+        "borrowed = 8"
+      ]
+    },
+    {
+      "title": "只移动对象显式转交所有权和结果通道",
+      "body": "unique_ptr 与 promise 都通过 move 转交。main 的 owner 变空，线程用拥有的 7 和局部 copied=9 得到 16，通过 future 交回。",
+      "focus": [
+        "std::move(owner)",
+        "std::move(promised)",
+        "result.set_value"
+      ]
+    }
+  ],
+  "trap": "入口若要求非常量 int&，直接写 std::thread t(increment, value) 会编译失败，因为保存的值按右值传给入口。可用 std::ref(value) 明确借用原变量，借用对象要活到线程不再使用它。",
+  "experiment": "只把 copied 初值 1 改成 3。main 中 copied 输出 3，线程内部仍改为 9，最终 future 仍为 16；值参数与引用参数的差别不变。",
+  "quiz": {
+    "question": "为什么 main 中 copied 仍为 1？",
+    "options": [
+      "线程保存并传递了它的值副本",
+      "join 会回滚写入",
+      "int 不能跨线程"
+    ],
+    "correct": 0,
+    "explanation": "普通线程参数按值保存；只有 std::ref 明确建立对原对象的借用。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · thread constructor",
+      "url": "https://en.cppreference.com/w/cpp/thread/thread/thread.html"
+    },
+    {
+      "label": "C++ 工作草案 [thread.thread.constr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.thread.constr"
+    },
+    {
+      "label": "C++ 工作草案 [refwrap.invoke]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/refwrap.invoke"
+    }
+  ],
+  "standard": 14,
+  "flags": "-pthread",
+  "level": "core",
+  "prerequisites": [
+    "sync-01",
+    "utility-02",
+    "ch08-03"
+  ]
+}

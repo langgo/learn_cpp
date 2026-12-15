@@ -1,0 +1,39 @@
+{
+  "title": "用 context 和 select 让任务退出",
+  "intro": "用 context 传递取消信号。用 select 等待信号或数据。",
+  "prerequisites": [
+    "channel-close",
+    "defer"
+  ],
+  "steps": [
+    {
+      "title": "用 Context 传递取消信号",
+      "anchor": "context.WithCancel",
+      "text": "WithCancel 的父 Context 必须非 nil；需要根 Context 时用 context.Background()，传 nil 会在创建派生 Context 时 panic。WithCancel 返回子 Context 和 CancelFunc。调用取消函数后，ctx.Done() 通道会关闭。取消发出停止信号，工作任务必须主动选择接收。done 是本例专门表示任务结束的通道，管道元素 struct{} 不携带字段。父 Context 的取消传到它的后代。取消子 Context 不会取消父 Context 或兄弟节点。"
+    },
+    {
+      "title": "等待一个可执行分支",
+      "anchor": "select {",
+      "text": "select 等待一个收发可以继续执行的分支。本例 work 没有消息，只有取消可用。多个分支同时可执行时不会承诺优先选取消。调用方收到 done 关闭后才确认工作任务结束。"
+    }
+  ],
+  "experiment": {
+    "before": "\tcancel()\n\tgo worker",
+    "after": "\twork <- 250\n\tgo worker",
+    "prompt": "把提前取消的一行换成向缓冲区投递 250。观察这次为何走处理分支。",
+    "output": "处理 250\n已退出\n"
+  },
+  "quiz": {
+    "revision": 3,
+    "question": "若发送方在通道无人接收时可能卡住，如何让取消也能解除等待？",
+    "options": [
+      "在 select 中同时等待发送与 ctx.Done()",
+      "在发送后写一次 fmt.Println",
+      "无限增加已满通道的发送次数"
+    ],
+    "correct": 0,
+    "explanation": "发送的一侧要在等待时同时监听取消，不能等发送完成才开始检查。"
+  },
+  "reference": "https://pkg.go.dev/context#WithCancel",
+    "sourceRevision": 3
+}

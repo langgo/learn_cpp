@@ -1,0 +1,31 @@
+{
+  "title": "短路求值",
+  "intro": "&& 左侧为 false 时跳过右侧，|| 左侧为 true 时跳过右侧。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(len(s) > 0 && s[0] == 0)",
+      "text": "可先检查长度，再访问索引。 短路只跳过运行时求值，左右操作数都要通过编译检查。未被执行的常量表达式 6/0 仍是非法的；6/n 在 n 为零时若未执行则不会 panic。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(len(s) > 0 && s[0] == 0)\n",
+    "after": "\tfmt.Println(len(s) == 0 && s[0] == 0)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "runDiagnostic": "index out of range"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "x == nil || *x == 0 在 x 为 nil 时会解引用吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "&& 左侧为 false 时跳过右侧，|| 左侧为 true 时跳过右侧。可先检查长度，再访问索引。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

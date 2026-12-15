@@ -1,0 +1,39 @@
+{
+  "title": "派生时保留值并解除取消传播",
+  "intro": "WithoutCancel 保留对父级 Context 值的查询，解除父级的取消和截止时间。",
+  "prerequisites": [
+    "cancel",
+    "context-cancel-cause",
+    "type-definition",
+    "typed-constant"
+  ],
+  "steps": [
+    {
+      "title": "先给上下文保存一个值",
+      "anchor": "\tparent, cancel := context.WithCancel(context.WithValue(context.Background(), k, \"go\"))",
+      "text": "type key int 定义底层类型为 int 的新类型，const k key = 0 声明该类型的常量。WithValue(parent, k, value) 派生带键值对的上下文，不修改 parent；Value(k) 查询最近的同键绑定，没有时沿父级查找，直到找到或返回 nil。"
+    },
+    {
+      "title": "核对代码",
+      "anchor": "\tchild := context.WithoutCancel(parent)",
+        "text": "派生结果没有截止时间，Done 和 Err 均为 nil。context.Background 也是永不取消的根 Context：Done 返回 nil，Err 返回 nil；select 中接收 nil Done 不会就绪。要让新的工作有自身的截止时间，可在派生结果上再用 WithTimeout。"
+    }
+  ],
+  "experiment": {
+    "before": "\tchild := context.WithoutCancel(parent)\n",
+    "after": "\tchild := parent\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "go context canceled false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "父级取消后，WithoutCancel 派生的 Context 还能读到父级保存的值吗？",
+    "correct": 1,
+    "options": [
+      "不可以",
+      "可以"
+    ],
+    "explanation": "WithoutCancel 保留对父级 Context 值的查询，解除父级的取消和截止时间。派生结果没有截止时间，Done 和 Err 均为 nil。要让新的工作有自身的截止时间，可在派生结果上再用 WithTimeout。"
+  },
+  "reference": "https://pkg.go.dev/context#WithoutCancel"
+}

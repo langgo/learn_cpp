@@ -1,0 +1,32 @@
+{
+  "title": "命名布尔值参与运算",
+  "intro": "一元 ! 的结果与布尔操作数类型相同。",
+  "prerequisites": [
+    "type-definition",
+    "short-circuit"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvar out bool = flag == false",
+      "text": "因此 !flag 仍是定义的 Flag，不能直接给另一个已命名类型 bool。比较表达式产生未定型布尔值，可以赋给 bool。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvar out bool = flag == false\n",
+    "after": "\tvar out bool = !flag\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "cannot use !flag"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "希望保留 !flag 的值，同时写入 bool 变量，怎样写？",
+    "correct": 1,
+    "options": [
+      "直接写 !flag",
+      "bool(!flag)"
+    ],
+    "explanation": "一元 ! 的结果与布尔操作数类型相同。因此 !flag 仍是定义的 Flag，不能直接给另一个已命名类型 bool。比较表达式产生未定型布尔值，可以赋给 bool。"
+  },
+  "reference": "https://go.dev/ref/spec#Logical_operators"
+}

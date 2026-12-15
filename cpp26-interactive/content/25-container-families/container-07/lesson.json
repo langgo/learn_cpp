@@ -1,0 +1,78 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "container-07",
+  "title": "unordered_map：换了桶，旧元素指针还能用吗？",
+  "intro": "有序 map 按比较关系组织键，unordered_map 则按哈希桶查找。把桶数加大后，指向值 20 的 borrowed 仍能读取吗？本节与 vector 的扩容规则对照，再单独观察删除元素会结束哪种借用。",
+  "steps": [
+    {
+      "title": "先按唯一键和重复键核对数量",
+      "body": "unordered_set 合并重复键，unordered_map 为唯一键关联一个值，multi 版本允许等价键。find 平均为常数复杂度，最坏为线性。\n\nunordered_multimap 的全局遍历顺序没有指定。同一等价键的记录在迭代顺序中相邻。find 返回其中一个位置，count(1) 给出匹配数 2，equal_range(1) 返回整组的半开范围。缺失键的 equal_range 返回 {end(), end()}。本例只累加键 1 的两个值，得到 16，无需依赖组内顺序。\n\ncount(key) 统计容器中与 key 等价的元素，唯一键容器的结果是 0 或 1。bucket(key) 返回这个键若存在时所在的桶，bucket_size(n) 统计该桶中所有元素。若测试哈希器总返回 0，插入两个不等价键后，两项落在同一桶。缺失键的 count 仍为 0，查到的 bucket_size 为 2。",
+      "focus": [
+        "std::unordered_set<int>",
+        "std::unordered_multimap<int, int>",
+        "records.equal_range(1)"
+      ]
+    },
+    {
+      "title": "实际增加桶数并读同一元素",
+      "body": "请求比原桶数多一个，成功后实际桶数大于原值，比较结果为 true。重哈希使旧迭代器失效，原元素的指针和引用保持有效，因此 borrowed 仍读到 20。 rehash 的参数面向桶数；reserve 的参数面向预期元素数量，并结合 max_load_factor 换算容量要求。\n\n先设置 max_load_factor，再按预期总元素数预留。reserve(n) 等价于按当前最大负载因子 z 请求 rehash(ceil(n / z))。在可能重哈希的操作完成后取得迭代器；只进行插入且元素总数不超过当前桶数乘以 z 时，插入不使这些迭代器失效。预留两项新增空间应传 size() + 2，而非直接传 2。",
+      "focus": [
+        "values.rehash(old_buckets + 1)",
+        "*borrowed"
+      ]
+    },
+    {
+      "title": "删除元素结束借用",
+      "body": "删除键 1 时对应元素被销毁，borrowed 此后失效。最后只查询 empty。若自定义哈希与相等谓词，相等键必须有相同哈希。",
+      "focus": [
+        "values.erase(1)"
+      ]
+    }
+  ],
+  "trap": "误以为 rehash 使元素引用也失效，或认为引用保留便可跨元素删除使用。",
+  "experiment": "只把最后的 values.erase(1) 改为 values.erase(2)。键 2 在 values 中不存在，前三行不变，最后的 empty 结果从 true 变为 false。重哈希与删除元素是两件不同的事。 还原后，在本例未修改默认最大负载因子 1 的前提下，只把 rehash(old_buckets + 1) 改为 reserve(old_buckets + 1)。输出保持不变，但参数含义已经改为预期元素数量，不要在其他负载因子下把两种请求直接视为等价。",
+  "quiz": {
+    "question": "unordered_map 的 rehash 后，现有元素的哪种借用仍有保证？",
+    "options": [
+      "旧迭代器",
+      "旧 end 迭代器",
+      "未删除元素的引用和指针"
+    ],
+    "correct": 2,
+    "explanation": "rehash 使迭代器失效，不使现有元素指针和引用失效；删除该元素或销毁容器仍会使借用失效。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/unordered_map.html"
+    },
+    {
+      "label": "C++ 标准草案 [unord.req]",
+      "url": "https://eel.is/c++draft/unord.req"
+    },
+    {
+      "label": "C++ 工作草案 [unord.req.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unord.req.general"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "误以为 rehash 使元素引用也失效，或认为引用保留便可跨元素删除使用。",
+      "reason": "rehash 使迭代器失效，不使现有元素指针和引用失效；删除该元素或销毁容器仍会使借用失效。",
+      "prevention": "自定义哈希时测试等价键哈希一致；rehash 后重新查找迭代器，裸借用仅在对应元素未删除且所有者存活时使用。"
+    }
+  ],
+  "followup": {
+    "question": "哈希值相同是否说明键相等？",
+    "answer": "不说明。哈希冲突合法，桶内仍使用相等谓词辨别键；必须保证相等键同哈希，不要求不同键的哈希全不相同。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch13-04",
+    "container-05",
+    "container-02"
+  ]
+}

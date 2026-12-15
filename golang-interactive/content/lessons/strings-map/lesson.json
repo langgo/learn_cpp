@@ -1,0 +1,32 @@
+{
+  "title": "用 Map 替换或删除码点",
+  "intro": "strings.Map 用回调的返回值构造新字符串。",
+  "prerequisites": [
+    "strings",
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "区分删除标记与零码点",
+      "anchor": "\t\t\treturn -1",
+      "text": "回调返回负数时删除当前码点。返回 0 是保留一个有效的 NUL 码点，不表示删除；NUL 的 UTF-8 编码占一个字节，用 %q 显示为 \\x00。"
+    }
+  ],
+  "experiment": {
+    "before": "\t\t\treturn -1\n",
+    "after": "\t\t\treturn 0\n",
+    "prompt": "把删除标记改为零码点，先预测字符串长度和 %q 输出。",
+    "output": "3 \"\\x00b\\x00\"\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "strings.Map 的回调返回 0 会删除当前字符吗？",
+    "options": [
+      "不会，会写入 NUL 码点",
+      "会"
+    ],
+    "correct": 0,
+    "explanation": "负返回值表示删除；0 是有效码点，会保留在结果字符串中。"
+  },
+  "reference": "https://pkg.go.dev/strings#Map"
+}

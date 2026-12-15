@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "result-default-states",
+  "title": "默认构造：optional、expected、variant 都是空吗？",
+  "intro": "三个对象都没有显式实参，结果却分别是无值、成功值 0、第一候选 int 0。逐项观察默认构造的业务含义。",
+  "steps": [
+    {
+      "title": "optional 默认构造为空",
+      "body": "optional<int> 没有包含 int，has_value 为 false。它不会自动创建一个值为零的整数。",
+      "focus": [
+        "std::optional<int> optional_value",
+        "optional_value.has_value()"
+      ]
+    },
+    {
+      "title": "expected 默认构造成功值",
+      "body": "T 可默认构造时，expected<T,E> 默认处于成功状态，并值初始化 T。这里 has_value 为 true，整数为 0。\n\n用 std::unexpected(Error::not_run) 可以先保存尚未执行的状态。读取成功后，对 std::expected<int, Error> 写 result = 0 会替换原错误并进入成功状态。此时 has_value() 为 true，解引用得到 0。",
+      "focus": [
+        "std::expected<int, Error> expected_value",
+        "*expected_value"
+      ]
+    },
+    {
+      "title": "variant 默认构造第一候选",
+      "body": "variant<int,string> 默认构造索引 0 的 int，并值初始化为 0。variant 没有普通空状态。",
+      "focus": [
+        "std::variant<int, std::string> variant_value",
+        "variant_value.index()"
+      ]
+    }
+  ],
+  "trap": "不要把三种类型统一理解成“尚未赋值”。默认状态由各自契约和成功类型或第一候选的可构造性决定。",
+  "experiment": "只把 expected 的成功类型 int 改成 std::string。expected 行变为 true 后接空字符串；它仍是成功状态。",
+  "quiz": {
+    "question": "默认构造 expected<int,Error> 后，状态是什么？",
+    "options": [
+      "成功，值为 0",
+      "错误 Error::failed",
+      "没有任何状态"
+    ],
+    "correct": 0,
+    "explanation": "T 可默认构造时，expected 默认构造成功侧的 T。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · expected constructors",
+      "url": "https://en.cppreference.com/w/cpp/utility/expected/expected.html"
+    },
+    {
+      "label": "cppreference · variant constructors",
+      "url": "https://en.cppreference.com/w/cpp/utility/variant/variant.html"
+    },
+    {
+      "label": "C++ 工作草案 [expected.object.assign]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expected.object.assign"
+    }
+  ],
+  "standard": 23,
+  "level": "reference",
+  "prerequisites": [
+    "ch15-01",
+    "ch15-02",
+    "ch15-04"
+  ]
+}

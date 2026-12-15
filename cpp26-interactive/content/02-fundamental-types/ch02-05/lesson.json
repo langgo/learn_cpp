@@ -1,0 +1,59 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch02-05",
+  "title": "练习：无符号计数器从零递减",
+  "intro": "零减一和一减一会到同一个位置吗？保留无符号类型，只改 count 的初值，观察结果是否等于该类型最大值。",
+  "steps": [
+    {
+      "title": "先确认起点",
+      "body": "count 初值为零，处于 unsigned int 范围下端。此时尚未递减；不要把无符号的起点理解为可继续保存负数。",
+      "focus": [
+        "unsigned int count"
+      ]
+    },
+    {
+      "title": "在这条语句更新状态",
+      "body": "--count 把减一结果写回 count。零减一按无符号模运算到达最大值，这条语句完成后，后面的比较读取的就是更新后的值。",
+      "focus": [
+        "--count"
+      ]
+    },
+    {
+      "title": "用类型自己的上端核对",
+      "body": "输出 true 表示 count 等于库查询出的最大值，不依赖固定的整数位宽。初值换成一时，递减得到零，这个比较就为 false；两种起点都只执行一次递减。",
+      "focus": [
+        "count == std::numeric_limits<unsigned int>::max()"
+      ]
+    }
+  ],
+  "trap": "如果业务规定计数到零就停止，应在减 1 前先检查是否大于零。",
+  "experiment": "只把 count{0} 改成 count{1}，输出应从 true 变为 false。还原后可单独在 --count 前加一行输出 count，看到修改前的零。",
+  "quiz": {
+    "question": "保留 unsigned int count{0}，依次执行 --count; ++count;，再检查 count。哪项符合标准？",
+    "options": [
+      "两次操作触发有符号溢出",
+      "先成为该类型最大值，再按模运算回到 0",
+      "先变为 -1，随后类型改成 int"
+    ],
+    "correct": 1,
+    "explanation": "操作数明确为 unsigned int，无小整数提升问题。无符号算术按可表示值数量取模；这个定义不代表库存或长度业务能接受回绕。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 整数范围与无符号回绕",
+      "url": "https://en.cppreference.com/w/cpp/language/operator_arithmetic.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "改成 int count = numeric_limits<int>::max(); 再 ++count，二进制补码能让它合法回绕吗？",
+    "answer": "不能。有符号算术溢出仍是未定义行为，C++26 也没有把它改为无符号模运算。先检查上界或使用符合需求且范围足够的计算；危险变体不执行。"
+  },
+  "quizRevision": 2,
+  "level": "reference",
+  "prerequisites": [
+    "types-04"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "嵌入字段的方法提升",
+  "intro": "嵌入类型的合适方法进入外层类型的方法集合。",
+  "prerequisites": [
+    "functions",
+    "structs"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tx := X{A: A{3}}",
+      "text": "可通过外层值调用提升的方法。 通过外层值调用提升的方法时，实际接收者仍是嵌入字段。该方法内部用自己的接收者调用同名方法，因而不会跳到外层的定义。 若外层嵌入字段 T，T 的值接收者方法可提升到外层值和指针；T 的指针接收者方法只进入外层指针的方法集。嵌入 *T 时，两类方法都可提升到外层值和指针的方法集，前提是没有选择冲突。"
+    }
+  ],
+  "experiment": {
+    "before": "\tx := X{A: A{3}}\n",
+    "after": "\tx := X{A: A{4}}\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "4\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "写 x.A.Value() 仍能显式调用吗？",
+    "correct": 0,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "嵌入类型的合适方法进入外层类型的方法集合。可通过外层值调用提升的方法。"
+  },
+  "reference": "https://go.dev/ref/spec#Method_declarations"
+}

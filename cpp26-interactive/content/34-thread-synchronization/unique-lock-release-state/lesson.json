@@ -1,0 +1,110 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "unique-lock-release-state",
+  "title": "unique_lock::release：包装为空，真实锁释放了吗？",
+  "intro": "first 已经锁住 mutex。release 后让 second 接管，再核对两个包装的 owns_lock。只换一个构造标签，真实 mutex 应由谁解锁？",
+  "steps": [
+    {
+      "title": "先让当前线程持有真实互斥锁",
+      "body": "first 构造时锁住 mutex，记录关联指针和拥有标志。unique_lock 是管理锁的包装器；互斥锁的实际持有者是当前线程，两种状态要分别判断。\n\n将 unique_lock 移动到工作线程，只转移包装器内的互斥量关联和 owns_lock 标志。实际持锁线程由此前调用 mutex.lock 的线程决定。std::mutex::unlock 要求运行调用的线程自己持有锁。要在线程内处理共享数据，由它自己加锁和解锁。",
+      "focus": [
+        "std::mutex mutex",
+        "std::unique_lock<std::mutex> first{mutex}"
+      ]
+    },
+    {
+      "title": "release 返回地址并解除包装状态",
+      "body": "release 返回此前关联的 mutex 指针，并把 first 的关联变为 nullptr、owns 状态变为 false。断言检查地址与关联，不包含副作用。这个操作没有调用 mutex.unlock，真实锁仍由当前线程持有，first 析构也不再替它解锁。",
+      "focus": [
+        "std::mutex *raw = first.release()",
+        "first.mutex() == nullptr"
+      ]
+    },
+    {
+      "title": "用 adopt_lock 接管已有锁",
+      "body": "second 的 adopt_lock 构造只接管已有的非共享锁，不再调用 lock。前提是当前线程已持有这个 mutex，本例由 first 建立并在 release 后保留。first、second 的 owns_lock 因而是 false true。defer_lock 则只建立关联、不取得包装所有权。",
+      "focus": [
+        "std::unique_lock<std::mutex> second{*raw, std::adopt_lock}",
+        "first.owns_lock()",
+        "second.owns_lock()"
+      ]
+    },
+    {
+      "title": "按包装状态完成合法清理",
+      "body": "adopt 路径由 second.unlock 释放真实锁，并把自己的拥有标志改为 false。实验的 defer 路径中 second 未拥有锁，但原线程仍持有真实锁，因此用 raw->unlock 释放。两条已知路径都合法，末行均为 false false，mutex 在销毁前已解锁。",
+      "focus": [
+        "if (second.owns_lock())",
+        "second.unlock()",
+        "raw->unlock()"
+      ]
+    },
+    {
+      "title": "空 guard 解锁按规定报告异常",
+      "body": "release 后的 first 不再拥有锁。调用 first.unlock 时，标准规定抛出 system_error，错误条件为 operation_not_permitted；可以捕获并核对该条件。这个调用不能代替真实锁的解锁。独立合法负例在清理完成后捕获它，不销毁仍锁定的 mutex，也不尝试同线程重复 lock。\n\ntry_to_lock 构造记住互斥量并尝试加锁。其他线程持续持有互斥量时，本次尝试失败，mutex() 仍返回其地址，owns_lock() 则为 false。std::mutex::try_lock 也允许在没有其他持有者时返回 false，因此只能据此判断本次没有取得锁。此时若直接调用包装器 unlock，会抛上述错误；访问保护的数据应检查 owns_lock()。\n\n如果 unique_lock 已经持有锁，再对同一包装器执行 try_lock()，会抛出 system_error，错误条件为 resource_deadlock_would_occur。检查发生在调用底层 mutex 之前，原来的 owns_lock() 仍为 true。另一个线程持有互斥量导致尝试失败时，未持锁的包装器才走返回 false 的路径。",
+      "focus": [
+        "std::mutex *raw = first.release()",
+        "first.owns_lock()"
+      ]
+    }
+  ],
+  "trap": "release 不等于 unlock。遗漏原持锁线程的解锁责任可能使其他线程一直等待。adopt_lock 只能接管当前线程已经持有的锁；defer_lock 不接管它。不要运行重复 lock、持锁销毁或阻塞 join 的危险变体。",
+  "experiment": "只把 second 构造中的 adopt_lock 改成 defer_lock。首行变为 false false，清理进入 raw->unlock 分支，末行仍是 false false。保留条件清理，不在 defer 路径中调用不拥有锁的 second.unlock。",
+  "experimentGuide": {
+    "focus": "std::unique_lock<std::mutex> second{*raw, std::adopt_lock};",
+    "prediction": "defer_lock 是否会释放原锁？哪个分支完成真实解锁？",
+    "observation": "两行都是 false false；原持锁线程通过 raw 解锁，defer 包装没有获得 owns 状态。"
+  },
+  "quiz": {
+    "question": "主线程锁住 mutex 后 release，启动一个必须先取得该 mutex 才能完成的 worker，再直接 join，且没有解锁或接管清理。worker 为什么无法完成？",
+    "options": [
+      "release 仅解除包装关联，主线程仍持有 mutex；worker 等锁，主线程又等 worker",
+      "release 已解锁，但 join 会重新锁住 mutex",
+      "空 unique_lock 析构会替 worker 自动解锁"
+    ],
+    "correct": 0,
+    "explanation": "释放包装责任不释放真实互斥锁。应由原持锁线程解锁，或在它上面用合法 adopt guard 清理，然后再等待 worker。该阻塞情境只说明规则，不执行。"
+  },
+  "followup": {
+    "question": "怎样核对 release 后 first.unlock 的规定错误，而不依赖实现的 what() 文本？",
+    "answer": "捕获 std::system_error，并把 error.code() 与 std::errc::operation_not_permitted 错误条件比较。调用前已完成真实锁的合法清理；这项包装状态错误有规定的异常路径。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · unique_lock::release",
+      "url": "https://eel.is/c++draft/thread.lock.unique.mod"
+    },
+    {
+      "label": "C++ 工作草案 · adopt/defer 构造与析构",
+      "url": "https://eel.is/c++draft/thread.lock.unique.cons"
+    },
+    {
+      "label": "C++ 工作草案 · unlock 与规定错误条件",
+      "url": "https://eel.is/c++draft/thread.lock.unique.locking"
+    },
+    {
+      "label": "C++ 工作草案 · owns_lock 和关联指针",
+      "url": "https://eel.is/c++draft/thread.lock.unique.obs"
+    },
+    {
+      "label": "C++ 工作草案 [thread.lock.unique.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.lock.unique.cons"
+    },
+    {
+      "label": "C++ 工作草案 [thread.mutex.requirements.mutex]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.mutex.requirements.mutex"
+    },
+    {
+      "label": "C++ 工作草案 [thread.lock.unique.locking]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.lock.unique.locking"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "level": "advanced",
+  "prerequisites": [
+    "unique-lock-boundary",
+    "ch08-01",
+    "ch15-05"
+  ],
+  "outputNote": "GCC 16.2 与本机 C++11 均实跑 adopt 原例、defer 单点变体和空 guard 解锁捕获路径。两种标签都完成真实锁的合法清理，异常按 operation_not_permitted 错误条件核对；不运行阻塞或危险锁操作。"
+}

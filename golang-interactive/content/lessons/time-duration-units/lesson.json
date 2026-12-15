@@ -1,0 +1,32 @@
+{
+  "title": "把整数换算为时间间隔",
+  "intro": "time.Duration 以纳秒为单位。",
+  "prerequisites": [
+    "time-equal-offset",
+    "int-conversion"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tdelay := time.Duration(n)",
+      "text": "把整数 3 转成 Duration 只改变类型，数值仍是 3，表示 3 纳秒。若整数数的是毫秒，乘以 time.Millisecond 后再使用。time.Second 同理用于以秒计数的输入。 time.ParseDuration 解析带单位的时长文本，开头的正负号作用于整个时长。-1m30s 解析为负 90 秒。1m-30s 中途出现符号，解析失败。"
+    }
+  ],
+  "experiment": {
+    "before": "\tdelay := time.Duration(n)\n",
+    "after": "\tdelay := time.Duration(n) * time.Millisecond\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "3000000\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "把整数 2 转成 Duration 会得到什么间隔？",
+    "correct": 0,
+    "options": [
+      "2 纳秒",
+      "2 秒"
+    ],
+    "explanation": "time.Duration 以纳秒为单位。把整数 3 转成 Duration 只改变类型，数值仍是 3，表示 3 纳秒。若整数数的是毫秒，乘以 time.Millisecond 后再使用。time.Second 同理用于以秒计数的输入。"
+  },
+  "reference": "https://pkg.go.dev/time#Duration"
+}

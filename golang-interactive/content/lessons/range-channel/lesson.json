@@ -1,0 +1,31 @@
+{
+  "title": "range 接收直到通道关闭",
+  "intro": "range 从通道依次接收已有数据。",
+  "prerequisites": [
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tch <- 2",
+      "text": "通道关闭且缓冲被读完后结束遍历。 遍历通道时至多写一个迭代变量，得到的数据是通道值。for _, value := range ch 提供两个位置，并不会因为第一个是空白标识符而合法。"
+    }
+  ],
+  "experiment": {
+    "before": "\tch <- 2\n",
+    "after": "\tch <- 3\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1\n3\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "通道未关闭且没有后续数据时，range 会自行结束吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会，会阻塞"
+    ],
+    "explanation": "range 从通道依次接收已有数据。通道关闭且缓冲被读完后结束遍历。"
+  },
+  "reference": "https://go.dev/ref/spec#Channel_types"
+}

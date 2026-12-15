@@ -1,0 +1,39 @@
+{
+  "title": "if、else 与布尔条件",
+  "intro": "if 根据一个 bool 表达式决定执行哪个分支。观察边界值如何影响条件。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "先得到布尔条件",
+      "anchor": "valid :=",
+      "text": ">= 比较大小，产生 bool 值 true 或 false。== 表示相等，!= 表示不等。可以用 && 表示同时满足，用 || 表示满足其一，用 ! 取反。Go 的 if 条件需要 bool，整数 0 不能直接作条件。 Go 不能用 0 <= n < 3 写连续比较。应写 0 <= n && n < 3。左边的比较返回 bool，不能再与 3 比大小。Go 没有 `?:` 三元条件运算符，不能写 `条件 ? 值1 : 值2`，需要用 if 等控制语句选择路径。"
+    },
+    {
+      "title": "按条件选择一个分支",
+      "anchor": "if valid",
+      "text": "条件为 true 时执行第一个块，否则执行 else。>= 包含等号，所以 n 为 1 时条件为 true。"
+    }
+  ],
+  "experiment": {
+    "before": "n := 0",
+    "after": "n := 1",
+    "prompt": "只把数量从 0 改成边界上的 1，预测选择的分支。",
+    "output": "true 分支\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "如果规则变成数量在 1 到 5 之间且包含两端，应写哪个条件？",
+    "options": [
+      "n >= 1 || n <= 5",
+      "n >= 1 && n <= 5",
+      "n > 1 && n < 5"
+    ],
+    "correct": 1,
+    "explanation": "上下限要同时成立，且题目允许 1 和 5。"
+  },
+  "reference": "https://go.dev/ref/spec#If_statements",
+  "keywords": "boolean bool 判断",
+  "sourceRevision": 2
+}

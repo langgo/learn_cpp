@@ -1,0 +1,31 @@
+{
+  "title": "自增是语句",
+  "intro": "n++ 修改变量并独立作为语句。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "import (",
+      "text": "自增和自减是语句，不产生值。n++ 可单独使用，不能写成 fmt.Println(n++)，也不能出现在赋值右侧。"
+    }
+  ],
+  "experiment": {
+    "before": "import (\n\t\"fmt\"\n)\n\nfunc main() {\n\tn := 1\n\tn++\n\tfmt.Println(n)\n",
+    "after": "import (\"fmt\")\n\nfunc main() {\nn := 1\nx := n++\n_ = x\nfmt.Println(n)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "unexpected ++"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "fmt.Println(n++) 能编译吗？",
+    "correct": 1,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "n++ 修改变量并独立作为语句。它不能放进赋值表达式里。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

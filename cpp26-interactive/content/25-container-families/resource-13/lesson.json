@@ -1,0 +1,77 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "resource-13",
+  "title": "分配元素前，怎样判断输入数量能否使用？",
+  "intro": "现在要让用户决定 vector 的大小。输入 4 应创建四个零值整数；输入 -1 或 1001 又应在哪里拒绝？沿着读取、表示范围、资源预算、实际分配四个阶段检查，避免先转换或分配后再补校验。",
+  "steps": [
+    {
+      "title": "先核对数量能否安全转换",
+      "body": "提取成功后只允许剩余空白，4x 会被拒绝。in_range 在转换之前检查 size_t 的可表示范围，负数和超出范围的值直接拒绝。",
+      "focus": [
+        "std::in_range<std::size_t>",
+        "std::cin >> std::ws"
+      ]
+    },
+    {
+      "title": "分开检查数量和字节边界",
+      "body": "最多允许一千项，并检查 vector 的 max_size。用 size_t 上限除以 sizeof(int) 得出乘法前的安全边界，可防止元素数量乘元素大小时发生回绕。",
+      "focus": [
+        "max() / sizeof(int)"
+      ]
+    },
+    {
+      "title": "分配成功后才访问元素",
+      "body": "max_size 是理论上限，资源不足时 resize 仍可能抛出 bad_alloc。输入 4 且分配成功时，创建四个值为 0 的 int，求和输出 4 0。",
+      "focus": [
+        "values.resize(count)"
+      ]
+    }
+  ],
+  "trap": "整数乘法后的检查无法补救此前的有符号溢出；无符号回绕也会导致错误资源大小。max_size 不保证实际内存足够。",
+  "experiment": "只把标准输入从 4 改为 1001，输出应是 count out of range；还原后改成 -1，输出 invalid count。两次都没有进入 resize。分别观察预算限制与目标类型可表示性。",
+  "quiz": {
+    "question": "请求数量 -1 时，先转 size_t 再检查 count < 0 是否正确？",
+    "options": [
+      "正确，负值仍保持负号",
+      "不正确，无符号转换已改变值的表示，必须先检查范围",
+      "只有分配失败时才需检查"
+    ],
+    "correct": 1,
+    "explanation": "size_t 是无符号类型。先检查原始输入及目标可表示性，再转换和计算；资源预算与分配失败还须分别处理。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/intcmp.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/vector/max_size.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/types/numeric_limits.html"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "4 0 是当前环境成功分配四个 int 后的输出；分配失败会显式报告 allocation failed。演示预算为 1000 个元素，不代表生产接口的通用限制。",
+  "pitfalls": [
+    {
+      "mistake": "把负数量转无符号后，或乘法之后才校验内存请求",
+      "reason": "转换可能改变含义，乘法可能先溢出或回绕，max_size 也不表示可用内存。",
+      "prevention": "先验证输入和可表示范围，再除法检查乘法上限，限制预算并处理实际分配失败。"
+    }
+  ],
+  "followup": {
+    "question": "低于 vector::max_size 为什么还会 bad_alloc？",
+    "answer": "max_size 表示容器可表示的理论元素上限；实际进程内存、地址空间和分配器条件可能远低于它。输入检查与异常处理解决不同层次的问题。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "container-01",
+    "expr-07",
+    "types-07",
+    "ch01-05"
+  ]
+}

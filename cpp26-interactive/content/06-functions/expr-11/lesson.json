@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "expr-11",
+  "title": "逗号怎样保证先加一、再计算？",
+  "intro": "lambda 提醒我们留意读取时机。这里把 ++count 和 count * 10 放进同一对括号：为何得到 20？再用两条 mark 语句建立明确先后。",
+  "steps": [
+    {
+      "title": "内建逗号先左后右",
+      "body": "括号中的逗号是内建运算符，左侧 ++count 完成后才求右侧 count * 10。结果取右侧表达式的类型和值，因此 result 为二十，count 为二；左侧结果被丢弃，但它的副作用仍保留。",
+      "focus": [
+        "(++count, count * 10)"
+      ]
+    },
+    {
+      "title": "独立语句表达固定顺序",
+      "body": "mark 调用会输出自身参数。两条完整表达式按程序顺序执行，先输出 mark 1，再输出 mark 2。接下来的加法只使用已经得到的整数，不再涉及两个函数调用之间的执行顺序。",
+      "focus": [
+        "int first = mark(1)"
+      ]
+    },
+    {
+      "title": "分隔逗号并非逗号运算符",
+      "body": "f(a(), b()) 中的逗号在两个实参之间，只用来分隔它们。要明确先调用 a 再调用 b，可以像本例的两个 mark 调用一样，分别用独立语句保存结果。",
+      "focus": [
+        "int second = mark(2)"
+      ]
+    }
+  ],
+  "trap": "逗号看起来相同，所在语法位置不同规则就不同；多次副作用需要先核对是否真有顺序保证。",
+  "experiment": "只把 count 初值 1 改为 3。第一行变为 40 4，mark 1、mark 2 和最后的 3 不变。比较运算符的结果与留下的副作用。",
+  "quiz": {
+    "question": "哪种写法保证先执行 a() 再执行 b()？",
+    "options": [
+      "内建逗号表达式 (a(), b())",
+      "函数参数列表 f(a(), b())",
+      "普通加法 a() + b()"
+    ],
+    "correct": 0,
+    "explanation": "内建逗号明确左侧先于右侧。若 a 或 b 的类型触发自定义运算符，应核对接口及当前版本规则；实参之间的分隔逗号并不采用这条内建运算规则。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/operator_other.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/eval_order.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为所有逗号都保证从左到右",
+      "reason": "声明、参数列表和内建运算符使用不同语法规则。",
+      "prevention": "根据语法位置判断顺序，重要副作用优先拆为独立语句。"
+    }
+  ],
+  "followup": {
+    "question": "在原例里写 int result = (mark(1), mark(2));，result 是多少？",
+    "answer": "先输出 mark 1，再输出 mark 2。左侧调用的返回值被丢弃，右侧调用返回的 2 用来初始化 result。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch04-01",
+    "expr-08"
+  ]
+}

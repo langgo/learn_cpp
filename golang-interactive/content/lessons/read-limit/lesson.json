@@ -1,0 +1,32 @@
+{
+  "title": "限制读取字节数",
+  "intro": "LimitReader 最多从原 Reader 消耗 n 字节。",
+  "prerequisites": [
+    "io-reader",
+    "io-eof"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tprefix, _ := io.ReadAll(io.LimitReader(r, 2))",
+      "text": "包装层到上限后返回 EOF，原 Reader 保留已经读过的位置，可继续读取余下字节。"
+    }
+  ],
+  "experiment": {
+    "before": "\tprefix, _ := io.ReadAll(io.LimitReader(r, 2))\n",
+    "after": "\tprefix, _ := io.ReadAll(io.LimitReader(r, 3))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "\"abc\" \"de\"\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "读满 2 字节的限制后，直接读原 Reader 会从头开始吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "LimitReader 最多从原 Reader 消耗 n 字节。包装层到上限后返回 EOF，原 Reader 保留已经读过的位置，可继续读取余下字节。"
+  },
+  "reference": "https://pkg.go.dev/io#LimitReader"
+}

@@ -1,0 +1,32 @@
+{
+  "title": "多路写入遇到错误时停止",
+  "intro": "MultiWriter 按传入顺序给每个 Writer 写入。",
+  "prerequisites": [
+    "io-writer",
+    "error-wrap"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tw := io.MultiWriter(reject{}, &out)",
+      "text": "首个写错误会停止后续写入，并返回失败处的数量和错误。已经写入较早 Writer 的内容不会回退。若 Writer 短写又没有报错，MultiWriter 返回 io.ErrShortWrite。"
+    }
+  ],
+  "experiment": {
+    "before": "\tw := io.MultiWriter(reject{}, &out)\n",
+    "after": "\tw := io.MultiWriter(&out, reject{})\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0 stop \"go\"\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "第一个 Writer 成功，第二个失败，第一个写入的内容会恢复吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "MultiWriter 按传入顺序给每个 Writer 写入。首个写错误会停止后续写入，并返回失败处的数量和错误。已经写入较早 Writer 的内容不会回退。若 Writer 短写又没有报错，MultiWriter 返回 io.ErrShortWrite。"
+  },
+  "reference": "https://pkg.go.dev/io#MultiWriter"
+}

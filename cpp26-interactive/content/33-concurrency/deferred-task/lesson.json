@@ -1,0 +1,57 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "deferred-task",
+  "title": "deferred：异步接口为何不保证已经开始执行？",
+  "intro": "显式 deferred 任务直到等待操作才执行。先用零时长 wait_for 查询状态，再用 get 触发计算。",
+  "steps": [
+    {
+      "title": "启动策略写进接口调用",
+      "body": "launch::deferred 明确推迟执行，不依赖 std::async 默认策略。异步接口不等于并行或新线程。",
+      "focus": [
+        "std::launch::deferred"
+      ]
+    },
+    {
+      "title": "wait_for 可识别 deferred 状态",
+      "body": "零时长 wait_for 不执行任务，返回 future_status::deferred，第一行为 true。不能用 ready/timeout 猜默认策略。",
+      "focus": [
+        "result.wait_for(0s)",
+        "std::future_status::deferred"
+      ]
+    },
+    {
+      "title": "get 在等待方执行并取得结果",
+      "body": "get 触发 deferred 任务并返回 42。测试只验证状态和结果，不依赖线程 ID。\n\ndeferred 在 async 调用时就保存函数和实参的衰减副本，延后执行的是调用。创建任务后再改传进去的普通 int 变量，任务仍用保存的值。希望访问原变量时可显式传 std::ref，并保证变量寿命和访问同步。关联此状态的第一个非定时等待（例如 wait 或 get）在调用者线程执行任务。只做 wait_for 查询、随后丢弃 future，可以让任务始终未运行。",
+      "focus": [
+        "result.get()"
+      ]
+    }
+  ],
+  "trap": "省略策略时实现可以选择 async 或 deferred。不要用默认 async 演示“必然新线程”，也不要用 sleep_for 推断任务已经完成。",
+  "experiment": "只把返回值 42 改成 7。状态行仍为 true，get 行变为 7。",
+  "quiz": {
+    "question": "deferred 任务通常何时执行？",
+    "options": [
+      "调用等待/get 时在等待方执行",
+      "创建 future 前",
+      "永远不会执行"
+    ],
+    "correct": 0,
+    "explanation": "延迟策略把执行推迟到首次非定时等待操作。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · async",
+      "url": "https://en.cppreference.com/w/cpp/thread/async.html"
+    },
+    {
+      "label": "C++ 标准草案 [futures.async]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/futures.async"
+    }
+  ],
+  "standard": 14,
+  "level": "core",
+  "prerequisites": [
+    "ch17-05"
+  ]
+}

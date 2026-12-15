@@ -1,0 +1,59 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch06-01",
+  "title": "struct：把相关字段放在一起",
+  "intro": "怎样把一个点的横、纵坐标放进同一个对象，又只修改横坐标？先运行两行输出，比较 point.x 加 5 前后的坐标。",
+  "steps": [
+    {
+      "focus": [
+        "struct Point"
+      ],
+      "title": "先声明坐标的形状",
+      "body": "struct Point 声明两个 int 成员 x 和 y；这时只有类型，还没有某个具体点。main 中 Point point{2, 3} 才创建对象，按声明顺序让 x 得到 2、y 得到 3。"
+    },
+    {
+      "focus": [
+        "Point point"
+      ],
+      "title": "只改一个成员",
+      "body": "第一行先输出 2 3。point.x += 5 使用点号选中这个对象的横坐标，并在原值上加 5；它没有修改 y，也没有创建一个新 Point。"
+    },
+    {
+      "focus": [
+        "point.x"
+      ],
+      "title": "对照修改前后的证据",
+      "body": "第二行是 7 3：横坐标变了，纵坐标保持 3。每个对象都有自己的普通成员；后续增加另一个点时，仍可分别通过对象名选择要修改的那一份数据。"
+    }
+  ],
+  "trap": "聚合初始化的顺序取决于成员声明顺序。更改声明时，需要核对调用方的初始化。",
+  "experiment": "只把 point.x += 5 改成 point.y += 5。第一行仍是 2 3，第二行应变为 2 8；用点号后的成员名解释差别。",
+  "quiz": {
+    "question": "保持 Point point{2, 3}，只执行 point.x += 5 后，两项坐标是什么？",
+    "options": [
+      "7 和 3",
+      "7 和 8",
+      "2 和 3"
+    ],
+    "correct": 0,
+    "explanation": "点号选中了 x，只有横坐标加 5；y 没有参与这次写入。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · struct：把相关字段放在一起",
+      "url": "https://en.cppreference.com/w/cpp/language/classes.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch02-01"
+  ],
+  "followup": {
+    "question": "再创建 Point other{8, 9};，修改 point.x 会改变 other.x 吗？",
+    "answer": "不会。两个对象各有一份 x 和 y；point.x 选中的是 point 自己的成员。"
+  },
+  "quizRevision": 2
+}

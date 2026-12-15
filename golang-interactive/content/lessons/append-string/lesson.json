@@ -1,0 +1,32 @@
+{
+  "title": "把字符串展开为字节",
+  "intro": "append 对 []byte 有一种专门写法，可用 s... 展开字符串的字节。",
+  "prerequisites": [
+    "arrays",
+    "loops"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tb := append([]byte{'a'}, \"bc\"...)",
+      "text": "append 对 []byte 有一种专门写法，可用 s... 展开字符串的字节。"
+    }
+  ],
+  "experiment": {
+    "before": "\tb := append([]byte{'a'}, \"bc\"...)\n",
+    "after": "\tb := append([]byte{'a'}, \"语\"...)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "a语\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "这种写法能把字符串直接展开到 []rune 吗？",
+    "correct": 0,
+    "options": [
+      "不能",
+      "能"
+    ],
+    "explanation": "append 对 []byte 有一种专门写法，可用 s... 展开字符串的字节。"
+  },
+  "reference": "https://go.dev/ref/spec#Slice_types"
+}

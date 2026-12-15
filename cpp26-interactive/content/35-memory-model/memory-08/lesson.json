@@ -1,0 +1,79 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "memory-08",
+  "title": "seq_cst：全序保证的范围",
+  "intro": "两个线程都先写后读，为什么不能同时读到 0？",
+  "steps": [
+    {
+      "title": "只检查两次读取能否同时为零",
+      "body": "程序输出 true，确认至少一个读取值非零。接下来给四个 seq_cst 操作排顺序，沿每个线程的先写后读关系验证这个结果。",
+      "focus": [
+        "first_seen != 0 || second_seen != 0"
+      ]
+    },
+    {
+      "title": "原子操作具有一致全序",
+      "body": "两线程先 store 再交叉 load，四个 seq_cst 操作处于符合线程内顺序的全序。若都读零，每个 load 需排在对方 store 前，与两边先写后读形成循环，所以双零不可能。\n\n原子操作默认使用 seq_cst。选择 relaxed 时，仍保证单次操作的原子性以及同一对象的修改顺序。用 release 发布，只有读到发布写入或其释放序列的 acquire 才取得该发布。acq_rel 用于既接收又发布的读改写。seq_cst 在相应的获取或发布语义之外，让参与的 seq_cst 操作遵循同一个全序。\n\n在 C++11 至 C++23 中，consume 也能接收发布，不过它依靠读取值的依赖链传播保证。例如生产者先填写对象，再以 release 存指针，消费者以 consume 取得该指针并经它访问成员。与指针无关的普通读取不能仅凭这次 consume 取得保证。C++26 弃用 consume，并规定它在 acquire 可用的场合具有相同语义。新代码使用 acquire。",
+      "focus": [
+        "std::memory_order_seq_cst"
+      ]
+    },
+    {
+      "title": "普通结果槽按任务分离",
+      "body": "两结果槽各由单一任务写，主线程 join 后才读，没有竞争。x 和 y 的原子全序不自动保护其他普通变量；若两线程无协议写同一普通对象，seq_cst 仍不能补救数据竞争。",
+      "focus": [
+        "first_seen = y.load"
+      ]
+    },
+    {
+      "title": "输出可证明性质而非调度",
+      "body": "两个观察值可能一零一一，也可能都一，本例只输出至少一个非零为 true。没有固定打印先后或对哪线程先读取作断言；如混合 relaxed 操作，必须重新分析全序覆盖范围，不能把此证明原样套用。",
+      "focus": [
+        "first_seen != 0 || second_seen != 0"
+      ]
+    }
+  ],
+  "trap": "把 seq_cst 解释成所有普通数据自动同步，或固定断言某一个线程先读到一。",
+  "experiment": "只把两个原子 store 的写入值由 1 改为 2，预测至少一个非零的判断仍输出 true。读到旧零或新二的具体组合不固定，不改变四个操作的 seq_cst 顺序。",
+  "quiz": {
+    "question": "这段 seq_cst 双线程 store 后交叉 load，哪个结论可证明？",
+    "options": [
+      "两个 load 必定都为一",
+      "first 一定先看到一",
+      "两个 load 不可能都为零"
+    ],
+    "correct": 2,
+    "explanation": "一致全序排除双零，但不固定调度组合。这个结论只覆盖给定原子协议，普通共享数据仍需单独建立 happens-before 或互斥。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/atomic/memory_order.html"
+    },
+    {
+      "label": "C++ 标准草案 [atomics.order]",
+      "url": "https://eel.is/c++draft/atomics.order"
+    },
+    {"label": "C++23 工作草案 [atomics.order]", "url": "https://timsong-cpp.github.io/cppwp/n4950/atomics.order"},
+    {"label": "C++26 工作草案 [depr.atomics.order]", "url": "https://eel.is/c++draft/depr.atomics.order"}
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 seq_cst 解释成所有普通数据自动同步，或固定断言某一个线程先读到一。",
+      "reason": "一致全序排除双零，但不固定调度组合。这个结论只覆盖给定原子协议，普通共享数据仍需单独建立 happens-before 或互斥。",
+      "prevention": "先列出线程内顺序与原子全序再证明观察性质；输出保证的布尔性质，不靠 seq_cst 名称推断普通数据已安全。"
+    }
+  ],
+  "followup": {
+    "question": "seq_cst 是否让一组多个原子更新形成快照？",
+    "answer": "不自动。不同字段仍有不同操作，读者可在事务中间观察；全序不把多条语句合并成不可分割更新。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "memory-03",
+    "memory-04"
+  ]
+}

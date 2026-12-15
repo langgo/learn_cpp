@@ -1,0 +1,61 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "optional-swap-lifetime",
+  "title": "交换两个 optional 时，原值对象还存活吗？",
+  "intro": "先把唯一一份文字交换到备份，再令双方都有值。核对交换前取得的引用在两种路径中是否能继续使用。",
+  "steps": [
+    {
+      "title": "只有一边有值时移动构造",
+      "body": "第一次交换时 backup 为空。在 backup 中移动构造 string 后，active 中原 string 被销毁，第一行显示 false east。此前若借用 active 中的对象，不能在这个时点继续读取它。",
+      "focus": [
+        "std::optional<std::string> backup;",
+        "active.has_value()"
+      ]
+    },
+    {
+      "title": "双方都有值时交换所含对象",
+      "body": "emplace 构造 west 后，watch 引用 active 里刚创建的 string。第二次交换调用 string 的交换操作，两个 string 对象本身持续存活。watch 仍绑定原处，读到换入的 east。",
+      "focus": [
+        "active.emplace(\"west\")",
+        "const std::string &watch",
+        "std::cout << watch"
+      ]
+    },
+    {
+      "title": "根据持值状态区别对象寿命",
+      "body": "双方均空时保持空。只有一边持值会经历构造和销毁；双方都持值时 optional 调用元素的 swap。对于本例的 string，这一步交换值并保留对象。示例跟踪的是对 string 对象的引用。若保存了内部字符地址，还要单独检查 string 的失效规则。",
+      "focus": [
+        "active.swap(backup);",
+        "const std::string &watch"
+      ]
+    }
+  ],
+  "trap": "在空的一侧重新构造后应重新取得借用。不要用空值状态下已悬垂的旧引用读取此前的字符串。",
+  "experiment": "只把 backup 的声明改成 std::optional<std::string> backup{\"spare\"};。先预测第一行的持值标志，再运行。",
+  "experimentGuide": {
+    "focus": "std::optional<std::string> backup;",
+    "prediction": "如果第一次交换的两边都持值，active 会变空吗？",
+    "observation": "第一行变成 true east；第二行仍是 east west。"
+  },
+  "quiz": {
+    "question": "第二次交换以前，watch 引用值为 west 的对象。交换后对这个 string 对象的引用会怎样？",
+    "options": [
+      "仍指向 active 中存活的对象，它现在是 east",
+      "一定悬垂，因为交换总销毁两个对象",
+      "跟随 west 移到 backup 的对象"
+    ],
+    "correct": 0,
+    "explanation": "双方持值时交换 string 的内容，watch 的引用身份不变。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · optional 的交换",
+      "url": "https://eel.is/c++draft/optional.swap"
+    }
+  ],
+  "standard": 17,
+  "level": "advanced",
+  "prerequisites": [
+    "optional-move-state"
+  ]
+}

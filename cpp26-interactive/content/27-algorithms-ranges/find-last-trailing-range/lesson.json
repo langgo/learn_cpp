@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "find-last-trailing-range",
+  "title": "find_last：最后一次命中后的尾段怎样计数？",
+  "intro": "回放只处理最后一次标记之后的记录。读清返回子范围是否包含标记，再核对没有命中时的边界。",
+  "steps": [
+    {
+      "title": "读取最后一次命中到尾后的子范围",
+      "body": "事件 0、4、0、7、8 中，最后一个 0 位于第三项。find_last 返回从这个 0 到末尾的范围，其中有 0、7、8，所以第一列为 3。",
+      "focus": [
+        "std::ranges::find_last(events, marker)"
+      ]
+    },
+    {
+      "title": "带终点前进一格",
+      "body": "回放要略过标记。ranges::next(hit.begin(), 1, hit.end()) 至多向前一步。命中 0 后从 7 开始，回放项数为 2。",
+      "focus": [
+        "std::ranges::next(hit.begin(), 1, hit.end())"
+      ]
+    },
+    {
+      "title": "没有命中时保持尾后位置",
+      "body": "未命中标记 5 时，子范围的起点和终点都是尾后。带边界的 next 不会推进，两个数量都为零。命中最后一项 8 时，第一列为 1，第二列仍为 0。",
+      "focus": [
+        "const int marker = 0;",
+        "std::ranges::distance(start, hit.end())"
+      ]
+    }
+  ],
+  "trap": "没有命中时，不能对尾后位置解引用，也不能无条件写 ++hit.begin()。这里用带边界的 next 处理两种情况。",
+  "experiment": "把 marker 改成 5，再运行。",
+  "experimentGuide": {
+    "focus": "const int marker = 0;",
+    "prediction": "查不到标记时，带终点的 next 会前进吗？",
+    "observation": "输出 0 0。返回的是空的尾后范围，带边界的 next 保持原位置。"
+  },
+  "quiz": {
+    "question": "输出第一列是否已经排除了最后一个标记？",
+    "options": [
+      "没有，find_last 返回的子范围包含命中项",
+      "已经排除，子范围起点是命中位置的下一项"
+    ],
+    "correct": 0,
+    "explanation": "要排除命中项，自己在子范围内带边界地前进一步。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [alg.find.last]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.find.last"
+    },
+    {
+      "label": "C++ 工作草案 [range.iter.op.next]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.iter.op.next"
+    }
+  ],
+  "standard": 23,
+  "level": "advanced",
+  "prerequisites": [
+    "search-empty-pattern",
+    "ranges-copy-result"
+  ],
+  "outputNote": "输出先数到包含命中项的尾段，再数略过该项后的尾段。缺少接口时只执行检测。"
+}

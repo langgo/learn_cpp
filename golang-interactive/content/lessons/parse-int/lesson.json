@@ -1,0 +1,40 @@
+{
+  "title": "在十进制文本和整数之间转换",
+  "intro": "strconv.Atoi 把十进制文本转成 int，strconv.Itoa 做反向转换。",
+  "prerequisites": [
+    "strings",
+    "numbers",
+    "errors"
+  ],
+  "steps": [
+    {
+      "title": "解析文本并保留错误",
+      "anchor": "strconv.Atoi(",
+      "text": "Atoi 解析十进制 int，返回整数和 error。空字符串、含无法解析的字符或超出 int 范围都会出错。检查成功后再使用 id。"
+    },
+    {
+      "title": "把整数格式化成数字文字",
+      "anchor": "strconv.Itoa(",
+      "text": "Itoa 返回整数的十进制文本。也可用 fmt.Sprintf 的 %d。Go 的 string(id) 对整数使用 Unicode 码点转换，65 会产生 A。两个字符串用 + 拼接。"
+    }
+  ],
+  "experiment": {
+    "before": "\"65\"",
+    "after": "\"65A\"",
+    "prompt": "输入末尾追加 A。根据 Atoi 的契约预测将走哪条路径。",
+    "output": "不是有效的十进制编号\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "要把整数 0 拼成 ID-0，应该对编号使用什么？",
+    "options": [
+      "string(id)",
+      "strconv.Itoa(id)",
+      "将 id 变为 float64"
+    ],
+    "correct": 1,
+    "explanation": "Itoa 按十进制格式输出数字字符。"
+  },
+  "reference": "https://pkg.go.dev/strconv#Atoi",
+  "sourceRevision": 2
+}

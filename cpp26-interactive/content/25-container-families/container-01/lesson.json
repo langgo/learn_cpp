@@ -1,0 +1,117 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "container-01",
+  "title": "vector：预留一百项容量，为什么 size 还是零？",
+  "intro": "要往 vector 写入第三个整数，先 reserve(100) 就够了吗？从空容器开始，先看第一行的 0 true，再用 resize 创建元素，最后缩小数量。本章先分清存储容量与实际对象，再讨论保存的引用能用多久。",
+  "steps": [
+    {
+      "title": "先看预留后还有没有元素",
+      "body": "reserve(100) 保证 capacity 至少为 100，size 仍为 0，此时没有可用下标。",
+      "focus": [
+        "values.reserve(100)"
+      ]
+    },
+    {
+      "title": "扩大 size 后才可访问新增元素",
+      "body": "resize(3) 创建三个值初始化的 int。预留容量足够，这次更新无需重分配。赋值后第零项为 0，第三项为 7。\n\nresize(n, value) 在变大时用 value 初始化新增元素；已有前缀保持原值。例如缩到一个元素后 resize(3, 7) 会补两个 7，不会恢复已经删除的旧元素。resize 缩小不减少容量；reserve 也不会创建这些元素。",
+      "focus": [
+        "values.resize(3)",
+        "values[2] = 7"
+      ]
+    },
+    {
+      "title": "缩小 size 时保留容量",
+      "body": "resize(1) 删除尾部两项，容量仍等于先前记录的容量。之后只剩下标 0 有效。",
+      "focus": [
+        "values.resize(1)",
+        "values.capacity() == reserved"
+      ]
+    }
+  ],
+  "trap": "预留容量后访问尚未创建的元素，或在缩小 size 后继续访问被删元素。",
+  "experiment": "只把第一次 values.resize(3) 改为 values.resize(4)，其余语句不动。第二行应变为 4 0 7，第一行仍是 0 true，最后仍是 1 true；新增第四项也有初值，但预留容量本身没有创建它。",
+  "quiz": {
+    "question": "要保存 100 个默认整数，并允许用下标写入，哪种初始化满足要求？",
+    "options": [
+      "vector<int>{100}",
+      "空 vector 后 reserve(100)",
+      "vector<int>(100)"
+    ],
+    "correct": 2,
+    "explanation": "数量构造实际创建元素；初始化列表只有一个元素，reserve 只改变容量。合法下标必须小于 size，之后保存的引用还要单独核对失效规则。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/vector/reserve.html"
+    },
+    {
+      "label": "C++ 标准草案 [vector.capacity]",
+      "url": "https://eel.is/c++draft/vector.capacity"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "预留容量后写入不存在的元素，或认为 at 返回的引用永久有效。",
+      "reason": "数量构造实际创建元素；初始化列表只有一个元素，reserve 只改变容量。合法下标必须小于 size，之后保存的引用还要单独核对失效规则。",
+      "prevention": "需要下标写入时先构造或 resize 到目标数量；需要持久结果时复制值，修改容器后重新获取借用。"
+    }
+  ],
+  "followup": {
+    "question": "resize(1) 之后容量仍至少为 100，能否读取旧的第三项？",
+    "answer": "不能。缩小 size 已删除第三项，旧下标 2 失效。容量表示可容纳多少元素，合法下标取决于当前 size。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "model-11",
+    "ch13-02"
+  ],
+  "ruleTable": {
+    "caption": "先确定操作需求，再选择容器家族",
+    "headers": [
+      "需求",
+      "优先比较的容器",
+      "需要同时核对"
+    ],
+    "rows": [
+      [
+        "固定数量且连续存储",
+        "array",
+        "长度属于类型，没有扩容接口"
+      ],
+      [
+        "动态连续序列、随机访问",
+        "普通 vector<T>",
+        "容量、结构修改与借用失效；bool 特化另讲"
+      ],
+      [
+        "两端增删且需要下标访问",
+        "deque",
+        "不保证整体连续；迭代器和引用规则不同"
+      ],
+      [
+        "已知节点位置的增删或转移",
+        "list / forward_list",
+        "取得位置的成本另算；前驱/双向接口不同"
+      ],
+      [
+        "按键排序和范围查询",
+        "map / set 及 multi 版本",
+        "比较器的严格弱序、键等价和唯一性"
+      ],
+      [
+        "按键查找，不要求有序遍历",
+        "unordered 家族",
+        "平均常数、最坏线性；哈希与相等保持一致"
+      ],
+      [
+        "限制取出次序",
+        "stack / queue / priority_queue",
+        "先入后出、先入先出或按优先级，均需检查非空"
+      ]
+    ]
+  }
+}

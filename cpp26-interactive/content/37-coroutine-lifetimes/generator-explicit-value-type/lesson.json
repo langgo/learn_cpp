@@ -1,0 +1,82 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "generator-explicit-value-type",
+  "title": "generator 的第二个类型参数怎样改变解引用？",
+  "intro": "用同一个生成器产出整数，分别保留默认 Val 和显式写 int，再观察修改当前结果能否写回源对象。",
+  "steps": [
+    {
+      "title": "先用默认的值类型",
+      "body": "std::generator<int> 省略 Val 时，reference 是 Ref&&，这里为 int&&。co_yield std::move(amount) 让当前结果引用仍存活的源整数。",
+      "focus": [
+        "std::generator<int> amount_rows",
+        "co_yield std::move(amount)"
+      ]
+    },
+    {
+      "title": "通过绑定修改当前产出",
+      "body": "auto&& row = *it 在默认类型中绑定原整数。row 加二后，两项都读到 9。源整数必须活过当前迭代。\n\nstd::generator<Row> 的解引用可给 Row&&，但不说明它必然来自函数体中的原行。co_yield row 选择左值适配重载，等待对象保存一份由该左值构造的副本，修改产出不会改原 row。co_yield std::move(row) 交出右值引用，等待器可保存原 row 的地址；在合法暂停期间通过它写入会改原行。只取得右值引用不会自动执行移动构造。\n\nstd::generator<int&> 按引用产出，迭代器解引用得到 int&；co_yield 具名整数时引用该整数。经迭代器修改后，后续恢复代码会读取改过的值。生成器不因此拥有外部整数，目标须活过使用。\n\n对这里这一类非引用对象类型 T，std::generator<T> 的迭代器解引用返回 T&&。例如帧中的 unique_ptr<int> slot 通过 co_yield std::move(slot) 产出，先用 const auto& 观察不会转移所有权。若再写 auto picked = *it，则实际移动构造 picked，slot 变空。恢复协程后可观察 slot 状态；不要把该引用保留到下一次迭代再访问。\n\nstd::generator<int&> 的普通产出形参 yielded 为 int&。co_yield port 可以绑定仍存活的可写左值，co_yield 8000 + port 的加法结果是 int 纯右值，不能绑定。即使测试数据从不走该普通 if 的分支，程序仍须在编译时通过检查。",
+      "focus": [
+        "auto &&row = *it;",
+        "row += 2;"
+      ]
+    },
+    {
+      "title": "显式指定 Val 后检查值类别",
+      "body": "改成 generator<int,int> 时，reference 是 Ref，也就是 int。迭代器解引用得到 int 的纯右值，绑定这一独立临时量后仍能改 row，但源 amount 保持 7，输出 7 9。",
+      "focus": [
+        "std::printf(\"%d %d"
+      ]
+    }
+  ],
+  "trap": "这里只比较 Ref 为 int 的两种类型。对其他 Ref 还须根据精确类型计算 reference，不把这个结论套到任意 generator。",
+  "experiment": "只把生成器的类型改为 std::generator<int, int>，再运行。",
+  "experimentGuide": {
+    "focus": "std::generator<int> amount_rows(int &amount) {",
+    "prediction": "修改 row 后，源 amount 是否仍一起变化？",
+    "observation": "输出 7 9，row 成为独立临时值。"
+  },
+  "quiz": {
+    "question": "两个写法的 Ref 都是 int，为什么 *it 不都得到同一种引用？",
+    "options": [
+      "显式 Val 会改变 generator 定义的 reference",
+      "Val 只影响与元素无关的元信息"
+    ],
+    "correct": 0,
+    "explanation": "默认 Val 为 void 时 reference 为 Ref&&；显式 Val 时为 Ref。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [coro.generator.class]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coro.generator.class"
+    },
+    {
+      "label": "C++ 工作草案 [coro.generator.promise]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coro.generator.promise"
+    },
+    {
+      "label": "C++ 工作草案 [coro.generator.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coro.generator.iterator"
+    },
+    {
+      "label": "C++ 工作草案 [expr.yield]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.yield"
+    },
+    {
+      "label": "C++ 工作草案 [coro.generator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coro.generator"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.init.ref]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init.ref"
+    }
+  ],
+  "standard": 23,
+  "level": "advanced",
+  "prerequisites": [
+    "generator-iterator-subrange"
+  ],
+  "outputNote": "GCC 16.2 C++23 实测两种标准路径。本机没有生成器接口时只运行检测输出。",
+  "fallbackOutputs": [
+    "generator unavailable: standard branch not executed"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "constexpr-stable-priority",
+  "title": "编译期稳定排序：怎样保留同组配置的先后？",
+  "intro": "按优先级安排四条规则。优先级相同的条目仍按配置中的先后执行。",
+  "steps": [
+    {
+      "title": "在 constexpr 函数里准备配置",
+      "body": "输入顺序是 a、x、b、y。x 和 y 的优先级较高。数组在 constexpr 函数内建立，并按值返回排序结果。",
+      "focus": [
+        "std::array<Rule, 4> rules"
+      ]
+    },
+    {
+      "title": "按优先级稳定排序",
+      "body": "这里的比较器让优先级大的元素排在前面。同组元素互不优先，stable_sort 会保留它们的相对先后，因此顺序是 x、y、a、b。",
+      "focus": [
+        "std::stable_sort",
+        "a.priority > b.priority"
+      ]
+    },
+    {
+      "title": "让编译器完成排序",
+      "body": "这里不带执行策略的 stable_sort 在 C++26 具有 constexpr。constexpr auto rules 的初始化要求编译期完成排序，运行时只打印数组。C++23 可以在运行期调用相同的排序函数。",
+      "focus": [
+        "constexpr auto rules = make_rules();"
+      ]
+    }
+  ],
+  "trap": "只把比较器改成大于等于会破坏严格弱序。原例用大于判断优先关系。",
+  "experiment": "只把比较器中的 > 改成 <，观察组间和组内顺序。",
+  "experimentGuide": {
+    "focus": "a.priority > b.priority",
+    "prediction": "升序后，等价组内部的先后会不会倒过来？",
+    "observation": "输出 abxy。"
+  },
+  "quiz": {
+    "question": "为什么 x 仍排在 y 前？",
+    "options": [
+      "稳定排序保留等价项的输入顺序",
+      "比较器按字母顺序决定 x 在前"
+    ],
+    "correct": 0,
+    "explanation": "比较器只看优先级。等优先级的顺序由稳定性保证。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [stable.sort]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stable.sort"
+    },
+    {
+      "label": "C++ 工作草案 [algorithm.stable]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/algorithm.stable"
+    }
+  ],
+  "prerequisites": [
+    "algorithm-08",
+    "ch11-01"
+  ],
+  "standard": 26,
+  "level": "advanced"
+}

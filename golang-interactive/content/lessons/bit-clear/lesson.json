@@ -1,0 +1,31 @@
+{
+  "title": "按位清除运算符",
+  "intro": "&^ 是按位清除。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(0b111 &^ 0b010)",
+      "text": "第二个操作数中为 1 的位，会在第一个操作数的结果中清零。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(0b111 &^ 0b010)\n",
+    "after": "\tfmt.Println(0b111 &^ 0b101)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "0b11 &^ 0b01 等于多少？",
+    "correct": 1,
+    "options": [
+      "1",
+      "2"
+    ],
+    "explanation": "&^ 是按位清除。第二个操作数中为 1 的位，会在第一个操作数的结果中清零。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

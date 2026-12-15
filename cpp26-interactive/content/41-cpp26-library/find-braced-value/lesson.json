@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "find-braced-value",
+  "title": "C++26 ranges::find：花括号查找值从哪里得到类型？",
+  "intro": "查找由两项坐标组成的位置。有了 C++26 默认查找值类型之后，实参可直接写成花括号。先观察命中位置，再改成不存在的坐标。",
+  "steps": [
+    {
+      "title": "确定比较的对象类型",
+      "body": "Cell 保存行与列。默认化 operator== 比较两项成员。数组的两个元素都是 Cell；ranges::find 没有指定投影，默认直接比较元素。",
+      "focus": [
+        "bool operator==",
+        "std::array cells"
+      ]
+    },
+    {
+      "title": "默认类型为列表初始化提供目标",
+      "body": "普通函数模板不能从传给 const T& 的裸花括号列表推导 T。C++26 的 ranges::find 为值类型提供默认值，取投影后的元素值类型。本例默认投影仍得到 Cell，所以用 {3, 1} 初始化 Cell 查询值。C++23 可显式写 Cell{3, 1}。\n\nC++26 的 ranges::replace 在带投影的范围重载中分别为旧值、新值选默认类型。旧值按投影值类型构造，可用坐标 Key{3,1} 来匹配。新值按元素类型构造，写入发生在对应的完整 Entry 上，而不是只修改用作匹配的字段。只想改坐标时，在匹配后对该字段单独赋值。",
+      "focus": [
+        "std::ranges::find(cells, {3, 1})"
+      ]
+    },
+    {
+      "title": "先查是否到末尾，再读取位置",
+      "body": "匹配位于下标 1，两个数组迭代器相减取得这个位置。不匹配时返回 end，改走 missing 分支。若库缺少所需功能宏，程序只输出接口未实现提示，不证明任何花括号调用已执行。",
+      "focus": [
+        "if (hit != cells.end())",
+        "hit - cells.begin()",
+        "std::cout << \"braced find unavailable\\n\""
+      ]
+    }
+  ],
+  "trap": "这里的默认类型由算法提供，不表示所有泛型函数都能从裸花括号推导。指定投影时应看投影后的比较值类型。",
+  "experiment": "只把查找值 {3, 1} 改为 {3, 2}。预测会经过哪个分支，再运行，输出 missing。",
+  "experimentGuide": {
+    "focus": "std::ranges::find(cells, {3, 1})",
+    "prediction": "行号相同、列号不同，默认相等比较会匹配吗？",
+    "observation": "输出 missing。行和列都相等才匹配。"
+  },
+  "quiz": {
+    "question": "要让同一段查找在支持 ranges::find 的 C++23 里也接收两项坐标，应怎样写查找参数？",
+    "options": [
+      "继续写裸花括号，类型始终能推导",
+      "显式写 Cell{3, 1}"
+    ],
+    "correct": 1,
+    "explanation": "显式构造 Cell 让推导得到有类型的实参，不依赖 C++26 增加的默认值类型。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · find 的默认查找值类型",
+      "url": "https://eel.is/c++draft/alg.find"
+    },
+    {
+      "label": "WG21 · P2248R8 让算法支持列表初始化的查找值",
+      "url": "https://wg21.link/P2248R8"
+    },
+    {
+      "label": "C++ 工作草案 [alg.replace]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.replace"
+    }
+  ],
+  "standard": 26,
+  "level": "reference",
+  "prerequisites": [
+    "algorithm-result-boundary",
+    "forwarding-deduction-limits"
+  ],
+  "fallbackOutputs": [
+    "braced find unavailable\n"
+  ]
+}

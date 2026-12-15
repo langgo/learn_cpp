@@ -1,0 +1,77 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "iterator-navigation",
+  "title": "next、advance、distance：位置与移动成本分开看",
+  "intro": "不是所有迭代器都支持 +2。用 list 的位置说明 next 如何返回新位置，advance 如何修改原位置，再计算它们之间的距离。",
+  "steps": [
+    {
+      "title": "先判断迭代器支持什么操作",
+      "body": "这里借用 list 的双向迭代器：可以逐步 ++ 或 --，没有随机访问的 +n 接口。链表家族的其他规则放到下一章。",
+      "focus": [
+        "std::list<int> values{10, 20, 30};"
+      ]
+    },
+    {
+      "title": "next 返回副本，advance 修改原值",
+      "body": "next(first,2) 返回第三项位置，first 仍指向 10。advance(first,1) 则修改 first，让它指向第二项 20。两种接口不能按同样方式接收或忽略返回结果。\n\nC++20 的 ranges::advance(i,n,bound) 前进最多 n 步，先到 bound 就停。返回请求中还没走的步数。例如 list 有三项，从 begin 前进五步、bound 取 end，最终 i 为 end，返回 2。无界限的两参数版本要求调用方保证每一步都合法。",
+      "focus": [
+        "std::next(first, 2)",
+        "std::advance(first, 1)"
+      ]
+    },
+    {
+      "title": "统一接口不代表相同复杂度",
+      "body": "从第二项到第三项的 distance 为 1。本例 list 需要逐步前进；随机访问迭代器可以通过位置运算计算距离。不要用一次小样本耗时推导复杂度。",
+      "focus": [
+        "std::distance(first, third)"
+      ]
+    }
+  ],
+  "trap": "移动必须保持在允许范围内。输入迭代器还可能是单遍的，复制位置不保证能独立重复遍历；不能把本例 list 的多遍保证推广到流迭代器。",
+  "experiment": "只把 std::next(first, 2) 改为 first + 2，检查 list 迭代器不支持该操作。还原后只把 advance 的步数 1 改为 2，输出第二行变为 30 0，因为两个位置此时相同。",
+  "quiz": {
+    "question": "std::next(first,2) 执行后，原 first 在哪里？",
+    "options": [
+      "仍在第一项，函数返回移动后的副本",
+      "自动移到第三项",
+      "被销毁，不能继续使用"
+    ],
+    "correct": 0,
+    "explanation": "next 返回新位置；需要修改传入的迭代器变量时用 advance 或接收并赋回结果。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/iterator/next.html"
+    },
+    {
+      "label": "C++ 工作草案 [range.iter.op.advance]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.iter.op.advance"
+    }
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": [
+    "ch13-05"
+  ],
+  "ruleTable": {
+    "caption": "本例这些接口在不同迭代器上的移动成本",
+    "headers": [
+      "操作",
+      "随机访问迭代器",
+      "list 双向迭代器"
+    ],
+    "rows": [
+      [
+        "next/advance 移动 n 步",
+        "常数时间位置运算",
+        "与移动步数成正比"
+      ],
+      [
+        "distance(first,last)",
+        "常数时间距离运算",
+        "与区间长度成正比"
+      ]
+    ]
+  }
+}

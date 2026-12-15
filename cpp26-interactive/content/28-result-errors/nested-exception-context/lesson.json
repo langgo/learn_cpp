@@ -1,0 +1,57 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "nested-exception-context",
+  "title": "嵌套异常怎样保留失败原因与调用上下文？",
+  "intro": "读取配置时发现路径为空。调用者怎样同时看到「读取配置失败」和「路径为空」？先在处理原异常时附加上下文，再依次打印两层原因。",
+  "steps": [
+    {
+      "title": "用自定义异常表达当前层的失败",
+      "body": "ConfigReadError 公有继承 std::exception，并覆写 what() const noexcept。这里返回字符串字面量，文字在函数返回后仍然有效。路径为空时先抛出 std::invalid_argument，报告参数本身的问题。",
+      "focus": ["class ConfigReadError", "what() const noexcept override", "throw std::invalid_argument"]
+    },
+    {
+      "title": "处理原异常时附加上下文",
+      "body": "catch 接住 invalid_argument 后，throw_with_nested 把正在处理的异常保存起来，再抛出带有这条内层原因的 ConfigReadError 派生对象。外层能用 const std::exception& 捕获它。",
+      "focus": ["catch (const std::invalid_argument &)", "std::throw_with_nested(ConfigReadError{});"]
+    },
+    {
+      "title": "每次重抛下一层并读取原因",
+      "body": "先用 what() 打印 load config failed。rethrow_if_nested 重抛保存的内层异常，处理器递归打印 empty path。到达没有嵌套原因的 invalid_argument 时，rethrow_if_nested 直接返回。",
+      "focus": ["error.what()", "std::rethrow_if_nested(error)", "print_error(cause)"]
+    }
+  ],
+  "trap": "在处理原异常的 catch 内附加上下文。若把 ConfigReadError 声明为 final，throw_with_nested 无法派生以挂接当前异常，只会抛出这个自定义异常。",
+  "experiment": "只把 std::throw_with_nested(ConfigReadError{}); 改成 throw ConfigReadError{};，核对外层消息和内层原因各自是否出现。",
+  "experimentGuide": {
+    "focus": "std::throw_with_nested(ConfigReadError{});",
+    "prediction": "改用直接抛出后，外层处理器还能读到 empty path 吗？",
+    "observation": "只输出 load config failed。直接抛出的 ConfigReadError 没有保存正在处理的 invalid_argument。"
+  },
+  "quiz": {
+    "question": "本例既要报告读取配置失败，又要保留路径为空的原异常，应怎样写？",
+    "options": [
+      "在 catch 中调用 std::throw_with_nested(ConfigReadError{})",
+      "在 catch 中直接 throw ConfigReadError{}",
+      "在 catch 中只写 throw;"
+    ],
+    "correct": 0,
+    "explanation": "throw_with_nested 保存原异常并抛出带上下文的异常。直接抛出只报告新错误，throw; 只重抛正在处理的原异常。"
+  },
+  "refs": [
+    {"label": "C++ 标准草案 [except.nested]", "url": "https://eel.is/c++draft/except.nested"},
+    {"label": "C++ 标准草案 [std.exceptions]", "url": "https://eel.is/c++draft/std.exceptions"}
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": ["ch15-05", "resource-10"],
+  "ruleTable": {
+    "caption": "按失败原因选择可识别的异常类型",
+    "headers": ["类别", "典型用途"],
+    "rows": [
+      ["std::logic_error", "接口参数或程序逻辑有误，例如 invalid_argument、out_of_range"],
+      ["std::runtime_error", "运行时检查发现错误，例如无法读取所需数据"],
+      ["std::bad_alloc", "内存分配失败"],
+      ["std::bad_cast", "引用形式的 dynamic_cast 转换失败"]
+    ]
+  }
+}

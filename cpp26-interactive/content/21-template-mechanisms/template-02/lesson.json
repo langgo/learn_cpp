@@ -1,0 +1,86 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-02",
+  "title": "默认模板实参与非类型参数：默认值也成为类型身份",
+  "intro": "choose() 没有传实参，T 从哪里来？Buffer<> 的类型和长度又是谁决定的？分别用默认模板实参与默认函数实参解释 3 2 和 7 2.5。",
+  "steps": [
+    {
+      "title": "先把默认值代入类型",
+      "body": "Buffer<> 采用 int 和容量 3，Buffer<long,2> 使用显式实参。两个对象的数组长度分别为 3 和 2，类型断言确认它们是不同类型。\n\n类模板的默认实参可以从同一模板的合法声明合并。例如前置声明先给容量默认 4，定义再给元素类型默认 int，AuditBuffer<> 就使用 int 和 4。每次声明上，一旦某个类模板参数已有默认值，后面的每个非参数包参数当时也须已有默认值。首次声明只给前项默认 int、指望后续定义才补末项，首次声明本身已出错。",
+      "focus": [
+        "template<class T = int"
+      ]
+    },
+    {
+      "title": "容量进入固定数组类型",
+      "body": "Capacity 被传入 std::array，必须在编译期确定。默认值只是省略实参时的选择，不会让现有对象在运行期改变类型或数组长度。\n\n用 std::size_t N 写接收 std::array<T, N> 的函数模板。std::array 的容量参数类型是 std::size_t。把形参写成 int N 会导致类型推导失败，容量是 0 或 3 都一样。显式提供实参（例如 inspect<int, 3>(values)）时跳过对容量的推导，3 可转换成 std::array 所需的模板实参。\n\n直接从 const int (&items)[N] 的内建数组界限推导常量模板参数时，可以把 N 声明为 int，前提是它能表示推导所得长度。本例的三项内建数组可匹配 int N。std::array<int,N> 中的 N 是类模板实参位置，推导要与 std::array 的 std::size_t 参数类型匹配。\n\nC++14 起还可以参数化变量。例如包含 <type_traits> 后声明 template<class T, class U> constexpr bool same_type_v = std::is_same<T, U>::value;。same_type_v<int, int> 是值为 true 的 bool 常量，same_type_v<int, long> 是另一个特化，值为 false。C++17 的 std::is_same_v 提供同样的查询，标准库将它声明为 inline constexpr bool 变量模板。",
+      "focus": [
+        "std::size_t Capacity = 3"
+      ]
+    },
+    {
+      "title": "分开确定函数类型和实参",
+      "body": "choose() 先采用模板默认 int，再采用函数默认值 7。choose(2.5) 能从实参推导 double，因而返回 2.5。\n\n显式传入参数时，依赖于 T 的默认函数实参不会为这次调用实例化。例如 C++17 中，choose(std::string_view{\"ready\"}) 能用已有视图作为实参，不需要形成 std::string_view{7}。改成 choose<std::string_view>() 时才需要形成这个不合法的默认表达式，调用因此被拒绝。",
+      "focus": [
+        "T choose(T value = T{7})"
+      ]
+    }
+  ],
+  "trap": "函数默认实参不会替没有默认值的模板类型完成推导；非类型模板参数也不是可随时变化的运行时配置。",
+  "experiment": "只删除 choose 上的模板默认类型 = int，保留函数参数默认值 T{7}。choose() 应推导失败，说明函数默认值不会替这一处推导出 T。",
+  "quiz": {
+    "question": "template<class T> T choose(T value = T{7}) 中，choose() 能从函数默认实参推导 T 吗？",
+    "options": [
+      "能，T{7} 会让它猜成 int",
+      "不能，需显式类型或模板默认实参",
+      "能，所有缺失类型默认是 int"
+    ],
+    "correct": 1,
+    "explanation": "缺省的函数实参不参与这里的模板推导，T 仍未知。显式 choose<int>() 或添加模板默认 T=int 才能选出类型，再应用函数默认实参。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/template_parameters.html"
+    },
+    {
+      "label": "C++ 标准草案 [temp.param]",
+      "url": "https://eel.is/c++draft/temp.param"
+    },
+    {
+      "label": "C++ 标准草案 [temp.deduct.type]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.type"
+    },
+    {
+      "label": "C++ 标准草案 [array.overview]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/array.overview"
+    },
+    {
+      "label": "C++ 工作草案 [temp.param]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.param"
+    },
+    {
+      "label": "C++ 工作草案 [meta.type.synop]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.type.synop"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把运行时输入传给固定大小非类型模板参数",
+      "reason": "模板实例类型和布局在编译期确定，普通运行时值不能满足对应常量表达式条件。",
+      "prevention": "固定配置用常量表达式模板实参，运行时大小改用标准动态容器。"
+    }
+  ],
+  "followup": {
+    "question": "两个头文件能对同一个模板参数重复给出相同默认值吗？",
+    "answer": "不能在同一作用域对同一参数重复指定默认模板实参。分开的合法声明可按规则合并不同参数的默认值，仍要避免重复提供。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "ch10-03",
+    "func-02"
+  ]
+}

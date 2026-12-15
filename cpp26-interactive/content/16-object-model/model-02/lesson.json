@@ -1,0 +1,82 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "model-02",
+  "title": "构造析构中的虚调用：只到当前阶段的类",
+  "intro": "构造和析构里的虚调用，会一直选择最派生实现吗？标签标出调用阶段，冒号后的文字标出该阶段真正选择的函数。",
+  "steps": [
+    {
+      "focus": [
+        "Base() { announce(\"base ctor: \"); }"
+      ],
+      "title": "先看基类构造阶段",
+      "body": "base ctor: 是调用点传入的阶段标签，后面的 base 是实际虚实现的输出。此时 Derived 部分尚未完成，虚调用不会提前到派生实现；两段文字分别回答何时调用和调用谁。"
+    },
+    {
+      "focus": [
+        "view.announce(\"main: \")"
+      ],
+      "title": "完整对象再正常分派",
+      "body": "Derived 构造体输出 derived ctor: derived，完整对象建立后 main: derived。只显式限定 main 的调用为 Base 实现，会把这一行改成 main: base，不影响此前构造阶段。"
+    },
+    {
+      "focus": [
+        "~Derived() override"
+      ],
+      "title": "析构逐层结束派生部分",
+      "body": "退出时先是 derived dtor: derived，再是 base dtor: base。进入基类析构后不再使用已结束的派生部分；本例各阶段都有普通实现，没有实际执行纯虚调用。\n\n在已存活的多态对象上，显式写 active->Base::~Base() 会限定为 Base 的析构，抑制虚分派。若 Base 的析构为虚函数，未限定的 active->~Base() 能走最派生析构；非数组 destroy_at(active) 使用这种未限定的析构调用。预留槽位由外部对象池管理时，完成析构后仍由池处理存储。"
+    }
+  ],
+  "trap": "基类构造中调用虚钩子不能用来初始化派生状态；在构造析构期间对正在处理的对象虚调用纯虚函数属于未定义行为。基类析构是否为 virtual 不改变局部 Derived 对象逐层析构的顺序，它决定的是能否经基类接口安全删除派生对象。",
+  "experiment": "只把 main 中 view.announce(\"main: \"); 改成 view.Base::announce(\"main: \");。中间一行由 main: derived 变为 main: base，其余构造析构输出不变：显式限定这一次调用绕过虚分派。",
+  "quiz": {
+    "question": "Base 构造中调用虚 announce，为什么不会执行 Derived 的版本？",
+    "options": [
+      "虚函数在所有构造函数里都不能调用",
+      "派生类没有写 using Base::announce",
+      "虚调用被限制到当前 Base 构造阶段"
+    ],
+    "correct": 2,
+    "explanation": "构造析构期间可以调用有实现的虚函数，但针对当前对象的分派不会进入比当前阶段更派生的部分。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/virtual.html"
+    },
+    {
+      "label": "C++ 标准草案 [class.cdtor]",
+      "url": "https://eel.is/c++draft/class.cdtor"
+    },
+    {
+      "label": "C++ 工作草案 [class.dtor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.dtor"
+    },
+    {
+      "label": "C++ 工作草案 [expr.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.call"
+    },
+    {
+      "label": "C++ 工作草案 [specialized.destroy]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/specialized.destroy"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "在基类构造中调用纯虚钩子，期待派生覆盖补齐",
+      "reason": "当前阶段不会分派到派生覆盖，对当前对象进行纯虚调用违反规则。",
+      "prevention": "构造先建立基类自身不变量；需要完整对象虚行为时在构造完成后调用。"
+    }
+  ],
+  "followup": {
+    "question": "基类构造阶段为什么不能靠派生纯虚覆盖补齐调用？",
+    "answer": "当时派生部分尚未完成，虚调用只到当前阶段。对正在构造析构的对象调用纯虚函数不具有正常可执行行为，不能实际运行来证明规则。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "class-01",
+    "ch07-05"
+  ]
+}

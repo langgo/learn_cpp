@@ -1,15 +1,17 @@
 # 全部小节与示例
 
-目录按原书顺序列出全部 262 个编号小节。
-表中采用原书页码；对应的 PDF 页码见 source-map。
-“最低标准”指完整示例程序的要求；`import std;` 入口需要 C++23。
-核心语法和库组件的引入版本见对应正文。
+这里按原书顺序列出了全部 262 个编号小节。点击“学习文档”读说明，点击“示例”查看对应源码。
+“原书页码”是书中印刷的页码；PDF 中对应第几页，可以查 source-map。
+“最低标准”说的是完整程序至少需要哪个标准。例如，程序使用 `import std;` 时需要 C++23，即使它演示的语法早在旧版本中就已出现。
+想知道某项语法或库功能最早在哪个版本加入，请看对应正文。
 
 - [序言与致谢](docs/00-preface.md)
 - [完整索引](docs/21-index.md)
 - [编译与运行](README.md#编译与运行)
 
 ## 1 基础
+
+配套[评注文档](docs/01-the-basics-commentary.md)进一步说明：怎样检查类型、传递字符串、输出布尔值，以及编译器怎样查找头文件和模块。模块与命名空间有什么区别，也在其中讲解。
 
 | 原书小节 | 学习文档 | 示例 | 最低标准 | 原书页码 |
 |---|---|---|---|---|
@@ -58,7 +60,7 @@
 | 3.4.5 | [结构化绑定（Structured Binding）](docs/03-modularity.md#345-结构化绑定structured-binding) | [03_04_05_structured_bindings_and_named_records](examples/03_modularity/03_04_05_structured_bindings_and_named_records.cpp) | C++23 | 41–42 |
 | 3.5 | [建议（Advice）](docs/03-modularity.md#35-建议advice) | [03_05_named_results_and_local_namespace_use](examples/03_modularity/03_05_named_results_and_local_namespace_use.cpp) | C++23 | 42 |
 
-补充程序与多文件示例：
+下面还有补充程序，以及需要一起编译的多文件示例：
 
 | 原书小节 | 示例 | 最低标准 |
 |---|---|---|
@@ -231,7 +233,7 @@
 | 12.8 | [容器概览（Container Overview）](docs/12-containers.md#128-容器概览container-overview) | [12_08_container_operations_and_adaptors](examples/12_containers/12_08_container_operations_and_adaptors.cpp) | C++23 | 168–170 |
 | 12.9 | [建议（Advice）](docs/12-containers.md#129-建议advice) | [12_09_container_choice_and_stability_checks](examples/12_containers/12_09_container_choice_and_stability_checks.cpp) | C++23 | 170–172 |
 
-补充程序与多文件示例：
+下面还有补充程序，以及需要一起编译的多文件示例：
 
 | 原书小节 | 示例 | 最低标准 |
 |---|---|---|
@@ -251,7 +253,7 @@
 | 13.6 | [并行算法（Parallel Algorithms）](docs/13-algorithms.md#136-并行算法parallel-algorithms) | [13_06_execution_policies_and_constrained_sort](examples/13_algorithms/13_06_execution_policies_and_constrained_sort.cpp) | C++23 | 183 |
 | 13.7 | [建议（Advice）](docs/13-algorithms.md#137-建议advice) | [13_07_algorithm_search_and_insert_output](examples/13_algorithms/13_07_algorithm_search_and_insert_output.cpp) | C++23 | 183–184 |
 
-补充程序与多文件示例：
+下面还有补充程序，以及需要一起编译的多文件示例：
 
 | 原书小节 | 示例 | 最低标准 |
 |---|---|---|
@@ -272,7 +274,7 @@
 | 14.5.3 | [范围概念（Range Concepts）](docs/14-ranges.md#1453-范围概念range-concepts) | [14_05_03_range_categories_views_and_overload_selection](examples/14_ranges/14_05_03_range_categories_views_and_overload_selection.cpp) | C++23 | 193–194 |
 | 14.6 | [建议（Advice）](docs/14-ranges.md#146-建议advice) | [14_06_constrained_pipeline_and_finite_generation](examples/14_ranges/14_06_constrained_pipeline_and_finite_generation.cpp) | C++23 | 194 |
 
-补充程序与多文件示例：
+下面还有补充程序，以及需要一起编译的多文件示例：
 
 | 原书小节 | 示例 | 最低标准 |
 |---|---|---|
@@ -321,7 +323,7 @@
 | 16.8 | [退出程序（Exiting a Program）](docs/16-utilities.md#168-退出程序exiting-a-program) | [16_08_return_exception_and_exit_cleanup](examples/16_utilities/16_08_return_exception_and_exit_cleanup.cpp) | C++23 | 225 |
 | 16.9 | [建议（Advice）](docs/16-utilities.md#169-建议advice) | [16_09_explicit_time_units_and_recoverable_failure](examples/16_utilities/16_09_explicit_time_units_and_recoverable_failure.cpp) | C++23 | 225–226 |
 
-补充程序与多文件示例：
+下面还有补充程序，以及需要一起编译的多文件示例：
 
 | 原书小节 | 示例 | 最低标准 |
 |---|---|---|
@@ -364,7 +366,7 @@
 | 18.6.1 | [协作式多任务（Cooperative Multitasking）](docs/18-concurrency.md#1861-协作式多任务cooperative-multitasking) | [18_06_01_cooperative_events_and_coroutine_scheduler](examples/18_concurrency/18_06_01_cooperative_events_and_coroutine_scheduler.cpp) | C++23 | 251–253 |
 | 18.7 | [建议（Advice）](docs/18-concurrency.md#187-建议advice) | [18_07_isolated_results_and_scoped_shared_update](examples/18_concurrency/18_07_isolated_results_and_scoped_shared_update.cpp) | C++23 | 253–254 |
 
-补充程序与多文件示例：
+下面还有补充程序，以及需要一起编译的多文件示例：
 
 | 原书小节 | 示例 | 最低标准 |
 |---|---|---|
@@ -410,7 +412,7 @@
 | A.4 | [自建模块的历史方案（Make Your Own module std）](docs/20-module-std.md#a4-自建模块的历史方案make-your-own-module-std) | [20_04_named_library_exports](examples/20_standard_library_modules/20_04_named_library_exports.cpp) | C++20 | 278 |
 | A.5 | [建议（Advice）](docs/20-module-std.md#a5-建议advice) | [20_05_header_unit_macro_visibility](examples/20_standard_library_modules/20_05_header_unit_macro_visibility.cpp) | C++20 | 279 |
 
-补充程序与多文件示例：
+下面还有补充程序，以及需要一起编译的多文件示例：
 
 | 原书小节 | 示例 | 最低标准 |
 |---|---|---|

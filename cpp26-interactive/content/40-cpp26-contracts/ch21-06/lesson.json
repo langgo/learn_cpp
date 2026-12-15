@@ -1,0 +1,96 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch21-06",
+  "title": "标准库硬化：检查仍有实现条件",
+  "intro": "有效的 []、越界的 at 与库配置提示，分别验证了什么？",
+  "steps": [
+    {
+      "title": "区分有效下标、at 异常和库配置",
+      "body": "下标 0 合法，得到 42。at(1) 抛出的异常被捕获，输出 at: out of range。最后一行报告配置宏，只反映当前库的配置。原例不对 [] 执行越界访问。",
+      "focus": [
+        "values.at(values.size())"
+      ]
+    },
+    {
+      "title": "用有效下标验证正常访问",
+      "body": "vector 只含一个 42，[] 使用合法下标 0。",
+      "focus": [
+        "values{42}",
+        "values[0]"
+      ]
+    },
+    {
+      "title": "用 at 的异常接口观察越界",
+      "body": "values.size() 是 1，at(1) 会抛出 std::out_of_range。程序捕获异常并输出提示，随后继续。",
+      "focus": [
+        "values.at(values.size())",
+        "catch (const std::out_of_range &)"
+      ]
+    },
+    {
+      "title": "检测实际标准库与实现配置",
+      "body": "先确认使用 libstdc++，再检查其 _GLIBCXX_ASSERTIONS 宏。这个观察只报告该配置。C++26 的库硬化只覆盖标准标为硬化的前置条件。\n\nvector::back() 的硬化前置条件是容器非空。按 C++26 草案 N5050，硬化实现须在该调用有其他可观察副作用之前，用终止语义检查这一条件。空容器导致违约并终止，不能按 at 的异常接口捕获。非硬化实现中，违反该条件属于未定义行为。使用 back 前先检查 empty()。",
+      "focus": [
+        "defined(__GLIBCXX__)",
+        "defined(_GLIBCXX_ASSERTIONS)"
+      ]
+    }
+  ],
+  "trap": "[] 始终要求下标有效。库硬化的检查配置取决于实现，std::out_of_range 属于 at 的接口。",
+  "experiment": "保持源码不变，只换成实际使用 libc++ 的工具链，比较第三行由 libstdc++ assertions enabled 变为 libstdc++ not in use。前两行仍核对有效 [] 与 at 异常；判断所用标准库，不能仅凭编译器名字。",
+  "quiz": {
+    "question": "_GLIBCXX_ASSERTIONS 是所有 C++26 实现的标准宏吗？",
+    "options": [
+      "是",
+      "不是，是 GCC 库配置"
+    ],
+    "correct": 1,
+    "explanation": "实现选项需要按编译器和标准库核对。"
+  },
+  "refs": [
+    {
+      "label": "WG21 · P3471R4 标准库硬化",
+      "url": "https://wg21.link/P3471R4"
+    },
+    {
+      "label": "libstdc++ · 断言与调试配置",
+      "url": "https://gcc.gnu.org/onlinedocs/libstdc++/manual/using_macros.html"
+    },
+    {
+      "label": "C++ 工作草案 [sequence.reqmts]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/sequence.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 [structure.specifications]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/structure.specifications"
+    },
+    {
+      "label": "C++ 工作草案 [basic.contract.eval]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.contract.eval"
+    }
+  ],
+  "standard": 11,
+  "flags": "-D_GLIBCXX_ASSERTIONS",
+  "outputNote": "有效示例最低需要 C++11。默认网页 GCC 使用 libstdc++ 并开启其断言配置，三行依次是正常下标访问、at 的异常捕获和宏检测。正文讨论 C++26 库硬化；本次运行不证明完整 C++26 硬化机制已执行。",
+  "pitfalls": [
+    {
+      "mistake": "认为C++26硬化会把operator[]统一变成at异常",
+      "reason": "是否硬化及违反处理依实现与构建条件，接口前置条件仍由调用方满足。",
+      "prevention": "普通访问保持合法范围，需要可处理越界异常用相应at接口，不依赖违规后的行为。"
+    }
+  ],
+  "followup": {
+    "question": "启用库硬化能修复先前保留的悬空引用吗？",
+    "answer": "不能。硬化某些前置条件不等于全面跟踪所有对象生命期或旧借用。"
+  },
+  "level": "frontier",
+  "prerequisites": [
+    "ch13-02",
+    "ch15-05",
+    "ch21-04"
+  ],
+  "fallbackOutputs": [
+    "42\nat: out of range\nlibstdc++ not in use",
+    "42\nat: out of range\nlibstdc++ assertions not enabled"
+  ]
+}

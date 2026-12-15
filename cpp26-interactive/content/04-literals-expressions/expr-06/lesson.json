@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "expr-06",
+  "title": "整数提升发生在小整数运算之前",
+  "intro": "两个 short 相加，结果还是 short 吗？先读出结果值，再查结果类型；只改变接收变量的声明，观察保存类型和运算类型的区别。",
+  "steps": [
+    {
+      "title": "先确认小整数输入",
+      "body": "left 与 right 都是 short，初值为二百和一百。它们在 C++26 的 int 范围内；这里没有把输入放到边界，以免将类型观察与溢出实验混在一起。",
+      "focus": [
+        "short left"
+      ]
+    },
+    {
+      "title": "在加法处发生语言提升",
+      "body": "内建加法先把 short 提升为 int，再计算三百；auto 接收这个 int 结果。第一行显示 300，结果数值正确不意味着结果类型仍与操作数相同。",
+      "focus": [
+        "auto total = left + right"
+      ]
+    },
+    {
+      "title": "用库查询验证保存类型",
+      "body": "decltype 是语言查询，is_same_v 是 <type_traits> 的类型比较。第二行 true 确认 total 为 int。若显式声明 total 为 short，运算仍先在 int 中进行，最后才转换保存。",
+      "focus": [
+        "std::is_same_v<decltype(total), int>"
+      ]
+    }
+  ],
+  "trap": "先在 int 中运算，再转换回 unsigned char，与“始终在 unsigned char 中做模运算”不是同一过程。",
+  "experiment": "只把 auto total = left + right 改成 short total = left + right，第一行仍为 300，类型检查变为 false；编译器可报告 int 到 short 的转换警告，之后还原。",
+  "quiz": {
+    "question": "auto total = short_value + short_value; 的 total 类型是什么？",
+    "options": [
+      "short",
+      "int",
+      "一定是 long long"
+    ],
+    "correct": 1,
+    "explanation": "内建加法先提升 short 为 int。若改变前提为两个 unsigned int，加法类型就是 unsigned int；若结果随后赋给 short，保存阶段才发生额外转换。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/implicit_conversion.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/usual_arithmetic_conversions.html"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "第一行显示加法结果 300，第二行显示 total 与 int 类型相同的检查 true。本例没有 unsigned char 查询。",
+  "pitfalls": [
+    {
+      "mistake": "根据变量占用字节数推断加法类型",
+      "reason": "整数提升会先改变操作数类型，后续规则针对提升后的类型。",
+      "prevention": "用 decltype 核对表达式类型，并分别分析运算与保存阶段。"
+    }
+  ],
+  "followup": {
+    "question": "unsigned char x{0}; 的 ~x 一定是 unsigned char 吗？",
+    "answer": "不是。按位取反前也进行整数提升，结果是提升后的类型。若要保存为 unsigned char，还需要明确转换并理解高位截取。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "ch02-03",
+    "types-02"
+  ]
+}

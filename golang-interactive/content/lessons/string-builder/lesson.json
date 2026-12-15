@@ -1,0 +1,26 @@
+{
+  "title": "重置字符串构建器",
+  "intro": "strings.Builder 的零值可写入，Reset 丢弃已有内容。",
+  "prerequisites": ["strings", "io-writer"],
+  "steps": [
+    {
+      "title": "丢弃旧文本",
+      "anchor": "\ttext.Reset()\n",
+      "text": "Reset 使 Builder 等价于零值，长度回到 0。随后写入的文本不会包含重置前内容。"
+    }
+  ],
+  "experiment": {
+    "before": "\ttext.Reset()\n",
+    "after": "\t// 不重置\n",
+    "prompt": "跳过 Reset，观察两次写入怎样连接。",
+    "output": "4 abcd\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "Reset 后 Builder.Len() 是多少？",
+    "correct": 0,
+    "options": ["0", "保持原长度"],
+    "explanation": "Reset 丢弃内容并恢复零长度。"
+  },
+  "reference": "https://pkg.go.dev/strings#Builder.Reset"
+}

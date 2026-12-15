@@ -1,0 +1,62 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "wrapper-value-find",
+  "title": "引用包装器：直接按字符串值查找",
+  "intro": "集合保存的是两个引用包装器。按指定文本找到其中一个，再修改被包装的原字符串。",
+  "steps": [
+    {
+      "title": "保留对原对象的借用",
+      "body": "std::ref 创建 reference_wrapper<string>。数组持有包装器。first、second 要活到所有查询与访问完成。",
+      "focus": [
+        "std::array refs"
+      ]
+    },
+    {
+      "title": "用 C++26 的相等比较查找",
+      "body": "C++26 增加了 reference_wrapper 与被包装类型的相等比较，比较底层对象的值。这里 ranges::find 直接用字符串查找，命中包装 second 的元素。旧标准可给 find 增加投影 &std::reference_wrapper<std::string>::get。",
+      "focus": [
+        "std::ranges::find(refs"
+      ]
+    },
+    {
+      "title": "通过 get 修改找到的对象",
+      "body": "先检查找到了元素，再用 get() 得到底层 string&。赋值使 second 变成 done，而 first 仍为 draft。",
+      "focus": [
+        "found->get() = \"done\";",
+        "std::cout << first"
+      ]
+    }
+  ],
+  "trap": "比较的是对象当前的值。按值命中包装器之后，get() 仍回到实际被借用的对象。",
+  "experiment": "只把查找值改成 draft，观察哪一个原对象被改写。",
+  "experimentGuide": {
+    "focus": "std::string(\"ready\")",
+    "prediction": "按 draft 查找后，两个原对象的值分别是什么？",
+    "observation": "输出 done ready。"
+  },
+  "quiz": {
+    "question": "调用 found->get() 会复制一份字符串吗？",
+    "options": [
+      "不会，返回被借用对象的引用",
+      "会，总是得到独立副本"
+    ],
+    "correct": 0,
+    "explanation": "get() 返回 T&。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [refwrap.comparisons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/refwrap.comparisons"
+    },
+    {
+      "label": "C++ 工作草案 [alg.find]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.find"
+    }
+  ],
+  "prerequisites": [
+    "utility-02",
+    "find-braced-value"
+  ],
+  "standard": 26,
+  "level": "advanced"
+}

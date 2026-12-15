@@ -1,0 +1,82 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "algorithm-09",
+  "title": "partition：把偶数放前面，是否已经完成排序？",
+  "intro": "若任务只是先处理偶数，是否需要把全部数值排好序？对 1 到 5 用 partition 先分成两组，只核对边界；再用 stable_partition 看见各组原顺序。这个分区前提也会用于下一节的二分查询。",
+  "steps": [
+    {
+      "title": "先只核对分组边界与谓词",
+      "body": "谓词是偶数，partition 返回边界，之前有两个偶数，之后都是奇数。组内具体顺序不保证，所以示例只输出距离与 is_partitioned，不打印普通 partition 的具体排列，以免把实现选择当成标准结果。 C++20的ranges::partition返回子范围，begin()是第二组起点，end()是原范围终点；因此begin()相对原起点的距离就是符合项数量。经典partition返回的是同一边界的迭代器。\n\n查找第一处回退时，两种位置含义不同。对 10、20、15、30，带降序邻接谓词的 ranges::adjacent_find 找到回退对的前一项 20。ranges::is_sorted_until 则指向第一项破坏升序的 15。要保留最长有序前缀，应在后者处截断，结果为 10、20。完全有序时后者返回 end。",
+      "focus": [
+        "std::partition"
+      ]
+    },
+    {
+      "title": "稳定分组保留输入顺序",
+      "body": "stable_partition 同样把偶数移到前面，但前组保留 2、4，后组保留 1、3、5，因此可给出确定输出。它不是数值排序，结果 2、4、1、3、5 仍非升序；算法选择应按分组还是排序的真实需求决定。 稳定版本保留本次输入顺序；原范围已经被不稳定partition重排后，再调用stable_partition不能恢复最初顺序。\n\nN5050 的 C++26 允许经典无执行策略的 stable_partition 参与常量求值。可在 constexpr lambda 内对数组分组，返回排列和分界位置；旧标准可在运行时使用这一算法。分界迭代器指向第一个不满足谓词的元素，或到达尾后。\n\n希望保留原顺序并输出到两个独立缓冲区时，用 ranges::partition_copy。返回的 out1 是满足谓词的输出区间尾后位置，out2 是另一份输出的尾后位置。每个迭代器减去各自缓冲区起点即可知道实际写入数量，预分配容量不等于已有结果数。输出空间须足够。\n\nC++20 的 ranges::stable_partition 返回从第一项谓词为假处到原终点的子范围。若 true 组是已处理项，返回值的 size() 给出待处理项数量（随机访问范围）。擦除 [原起点, 返回值.begin()) 只删除已处理项；用返回值.end() 会删除整个序列。",
+      "focus": [
+        "std::stable_partition"
+      ]
+    },
+    {
+      "title": "验证同一谓词的分区",
+      "body": "is_partitioned 在所有符合项都位于不符合项之前时返回 true；出现不符合项在符合项之前的逆序则为 false。分区取决于同一谓词，修改值或谓词会破坏前提；partition_point 也要求范围预先分区。 二分查找的前提也可以用分区判断来理解，例如所有小于查询值的元素都要位于边界之前。\n\n若要把两组分别交给下一步处理，可用 std::ranges::partition_copy，将满足与不满足谓词的元素写入两个输出。输入 4、7、2、9、6 按偶数分组后，两个独立输出依次为 4、2、6 和 7、9。各组保留输入中的相对顺序。结果 in、out1、out2 分别记录读完及两组写完的位置。",
+      "focus": [
+        "std::is_partitioned"
+      ]
+    }
+  ],
+  "trap": "依赖普通 partition 的组内顺序，或把分区结果直接当成升序供二分查找。",
+  "experiment": "只把 even 的判断改为 value > 3。普通分区仍显示 2 true，稳定分区变为 4 5 1 2 3。组内保留输入顺序，不表示整段已经按数值升序。",
+  "quiz": {
+    "question": "要先处理合格项并保留各组原顺序，应选哪项？",
+    "options": [
+      "stable_partition",
+      "partition 后假定顺序稳定",
+      "binary_search"
+    ],
+    "correct": 0,
+    "explanation": "stable_partition 保留两组内部相对顺序；partition 只保证分区，binary_search 是查找且需要其比较关系的前提。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/partition.html"
+    },
+    {
+      "label": "C++ 标准草案 [alg.partitions]",
+      "url": "https://eel.is/c++draft/alg.partitions"
+    },
+    {
+      "label": "C++ 工作草案 [is.sorted]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/is.sorted"
+    },
+    {
+      "label": "C++ 工作草案 [alg.partitions]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.partitions"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.constexpr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.constexpr"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "普通 partition 的组内顺序未指定，示例仅验证分组数量与性质；stable_partition 的相对顺序保证使第二行确定。",
+  "pitfalls": [
+    {
+      "mistake": "依赖普通 partition 的组内顺序，或把分区结果直接当成升序供二分查找。",
+      "reason": "stable_partition 保留两组内部相对顺序；partition 只保证分区，binary_search 是查找且需要其比较关系的前提。",
+      "prevention": "需要组内顺序时使用 stable_partition；后续算法前单独核对其排序或分区前提，不以分组代替排序。"
+    }
+  ],
+  "followup": {
+    "question": "partition 返回位置可以直接解引用吗？",
+    "answer": "不一定。全部元素符合时它返回 end，不能解引用；全部不符合时返回 begin。应先检查返回位置和边界。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch13-05",
+    "ch04-06"
+  ]
+}

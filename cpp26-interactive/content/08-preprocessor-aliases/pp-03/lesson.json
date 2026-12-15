@@ -1,0 +1,74 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "pp-03",
+  "title": "给宏传 2 + 3，为什么能得到两倍？",
+  "intro": "前面用对象式宏替换常量。函数式宏 TIMES_TWO 也只是替换记号：怎样用括号让 2 + 3 整体参与乘法，而不是只把 3 乘二？",
+  "steps": [
+    {
+      "title": "先把实参作为完整表达式替换",
+      "body": "TIMES_TWO(2 + 3) 中的参数 x 被替换成 2 + 3。(x) 让这整个加法参与乘法，避免展开为 2 + 3 * 2。编译器处理的是展开结果，不是函数调用。\n\nC++20 的可变参数宏可写 #define AUDIT(name, ...) audit(name __VA_OPT__(,) __VA_ARGS__)。省略可变实参或其中没有预处理记号时，__VA_OPT__(,) 不产生逗号，audit(name) 能采用默认参数。写死逗号则形成 audit(name, )，语法不成立。",
+      "focus": [
+        "#define TIMES_TWO"
+      ]
+    },
+    {
+      "title": "外层括号保护结果的再次使用",
+      "body": "最外层括号让整个乘法结果作为一个表达式参与后续运算。参数括号与整体括号保护的分组不同；两层都不会限制一个参数在宏里被使用多少次。",
+      "focus": [
+        "((x) * 2)"
+      ]
+    },
+    {
+      "title": "运行原例，再去掉参数括号",
+      "body": "原例展开为 ((2 + 3) * 2)，输出 10。实验保留外层括号、只删参数括号后，按乘法优先计算为 8；这个对照说明括号保护分组，而非让宏获得函数语义。",
+      "focus": [
+        "TIMES_TWO(2 + 3)"
+      ]
+    }
+  ],
+  "trap": "加括号不能解决实参重复求值问题。宏也不会自动保证类型或副作用安全。",
+  "experiment": "只把宏定义改为 #define TIMES_TWO(x) (x * 2)。调用保持 TIMES_TWO(2 + 3)，输出从 10 变为 8；外层括号不能替代参数括号。",
+  "quiz": {
+    "question": "补齐括号后，宏就等同于函数吗？",
+    "options": [
+      "不是，只改善展开后的语法",
+      "是，求值次数和作用域完全相同",
+      "是，但只能处理整数"
+    ],
+    "correct": 0,
+    "explanation": "括号保护优先级，不改变预处理机制。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/preprocessor/replace.html"
+    },
+    {
+      "label": "C++ 工作草案 [cpp.subst]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/cpp.subst"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.fct.default]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.default"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为宏加括号就解决所有风险",
+      "reason": "加括号不能解决实参重复求值问题。宏也不会自动保证类型或副作用安全。",
+      "prevention": "括号只保护优先级；重复求值与类型问题用函数或模板解决。"
+    }
+  ],
+  "followup": {
+    "question": "为什么宏调用出错时诊断可能同时指向调用处和宏定义？",
+    "answer": "编译器解析的是展开后的记号，保留展开来源。错误可能来自实参，也可能来自替换列表，需结合两处诊断看展开结果。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "pp-02",
+    "expr-09"
+  ]
+}

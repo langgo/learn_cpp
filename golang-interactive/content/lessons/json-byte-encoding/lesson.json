@@ -1,0 +1,32 @@
+{
+  "title": "字节切片的 JSON 特殊编码",
+  "intro": "[]byte 编码为包含 base64 的 JSON 字符串；nil []byte 仍编码为 null。",
+  "prerequisites": [
+    "json-output",
+    "array-slice-share"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tv := any(a[:])",
+      "text": "[N]byte 保留数组规则，元素编码为数字。Go string 编码为 JSON 字符串，例如 string(a[:]) 得到 AB。"
+    }
+  ],
+  "experiment": {
+    "before": "\tv := any(a[:])\n",
+    "after": "\tv := any(a)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[65,66]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "不改变数组元素，只取 a[:] ，就能改变 JSON 表示吗？",
+    "correct": 1,
+    "options": [
+      "不能，必须先改元素",
+      "能，Marshal 使用不同的动态类型"
+    ],
+    "explanation": "[]byte 编码为包含 base64 的 JSON 字符串；nil []byte 仍编码为 null。[N]byte 保留数组规则，元素编码为数字。Go string 编码为 JSON 字符串，例如 string(a[:]) 得到 AB。"
+  },
+  "reference": "https://pkg.go.dev/encoding/json#Marshal"
+}

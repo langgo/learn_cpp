@@ -1,0 +1,99 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "flow-05",
+  "title": "if 与 switch 的初始化语句",
+  "intro": "只在一次选择中使用的变量，应在哪里初始化？先观察 if 中的 score，再独立观察 switch 中的 command；每次只换一处初值。",
+  "steps": [
+    {
+      "title": "初始化先于条件",
+      "body": "C++17 的初始化语句位于分号前，先创建 score，再计算分号后的条件。初值七十五满足 >=60，第一行输出 pass: 75；分号不是让程序离开 if。",
+      "focus": [
+        "if (int score"
+      ]
+    },
+    {
+      "title": "两个分支共享这份局部数据",
+      "body": "score 同时可用于条件、真分支和假分支。只把初值换成五十九，进入 else 并显示 retry: 59；整个 if 结束后，这个名字就不再可见。\n\n某些临时对象只活到 if 条件求值结束。if (std::make_unique<Lease>()) 中的临时所有者在执行分支体之前销毁，Lease 随之释放。改用 if (auto lease = std::make_unique<Lease>(); lease)，具名所有者活到整个 if 结束，分支中的操作仍可使用租约。\n\nif (int limit = read(); limit > 0) 声明的 limit 不能在真、假分支的最外层块用 int limit 再声明。若只需给原变量写入备用值，直接赋值即可。再嵌套一层普通块时，才可按通常的遮蔽规则另起同名变量。",
+      "focus": [
+        "std::cout << \"retry"
+      ]
+    },
+    {
+      "title": "独立观察另一次选择",
+      "body": "switch 也先初始化 command，再用它选择标签。第二行当前为 command: 2，换初值为三才输出 other。两个选择各自限制变量范围，不把它们当成共享变量。\n\nswitch (int code = read()) 把声明本身作为条件，直接用 code 的值匹配标签。C++17 起还可写 switch (int code = read(); code & 0xff)，分号前的声明先取原值，分号后的表达式再选择标签。两个写法中 case 代码都能访问 code。",
+      "focus": [
+        "switch (int command"
+      ]
+    }
+  ],
+  "trap": "初始化语句和条件用分号隔开。变量可在整个选择语句内使用，语句之后不可见。",
+  "experiment": "只把 score 的75改成59，第一行变为 retry: 59，第二行不变。还原后只把 command 的2改成3，仅第二行变成 other。",
+  "quiz": {
+    "question": "只有 if 的条件和两个分支要用 score，声明放在哪里最能限制它的可见范围？",
+    "options": [
+      "if 的初始化语句中",
+      "全局作用域",
+      "只在第一个分支的花括号内"
+    ],
+    "correct": 0,
+    "explanation": "if 的初始化语句把 score 限制在整个 if 内。写进某一个分支的花括号，就无法在条件和另一个分支中使用。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/if.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/switch.html"
+    },
+    {
+      "label": "C++ 工作草案 [intro.execution]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intro.execution"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.if]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.if"
+    },
+    {
+      "label": "C++ 工作草案 [class.temporary]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.temporary"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.single.dtor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.single.dtor"
+    },
+    {
+      "label": "C++ 工作草案 [basic.scope.block]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.scope.block"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.pre]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.pre"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.switch]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.switch"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "在 if 结束后继续使用 score",
+      "reason": "初始化语句声明的名字只在整个 if 中可见。",
+      "prevention": "让这个临时变量的所有使用都留在 if 内。确实需要后续访问时，再把声明放到外层。"
+    }
+  ],
+  "followup": {
+    "question": "在整个 if 之后新增 std::cout << score; 会怎样？",
+    "answer": "编译失败。score 的作用域在该 if 结束时截止。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch03-02",
+    "flow-06"
+  ],
+  "quizRevision": 2
+}

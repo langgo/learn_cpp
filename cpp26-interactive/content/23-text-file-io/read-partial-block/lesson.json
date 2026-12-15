@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "read-partial-block",
+  "title": "read 与 gcount：短读失败，已读字节还能用吗？",
+  "intro": "请求五个字符，输入只剩三个。read 设置 failbit 后，前三个字符也要丢掉吗？检查实际读取量，只处理这次已经取得的范围。",
+  "steps": [
+    {
+      "title": "read 尝试满足给定数量",
+      "body": "read 最多向当前缓冲区写入五个字符，但固定输入只有 ABC 三项。这里用字符串流隔离 read 的规则，同样的接口也用于文件输入。\n\nreadsome 依据流缓冲区的 in_avail() 提取当前可用字符。缓冲空且 showmanyc() 默认报告 0 时，readsome 返回 0 但可以保持 good。要读完整记录或确认 EOF，可用 read 请求所需数量，再检查 gcount、eof 和 fail；不要用 readsome 的零返回代替输入结束检查。",
+      "focus": [
+        "input.read(buffer.data()"
+      ]
+    },
+    {
+      "title": "数量不足时状态和读取量分别报告",
+      "body": "遇到末尾且未读满，eof 与 fail 都为 true；gcount 仍报告本次实际提取了 3 项。失败标志说明没有完成五项请求，不等于三项内容不存在。\n\npeek 可以查看下一个字符，不推进读取位置。调用 peek 后 gcount 变为 0。若 read 后还要检查分隔符，先保存 read 的 gcount，再执行 peek。否则尾部分隔符即使正确，按计数构造的字符串也可能变成空串。\n\n成员 getline(char_buffer, n) 依次检查文件结束、分隔符和已存 n-1 项的容量限制。正好存满三字符且下一项是换行时，getline(buf,4) 仍先提取换行，不把它存入数组。gcount 是 4。若下一项是普通字符，则命中容量限制，gcount 为 3、failbit 置位，该字符未消费。两条路径都给非零容量缓冲写终止零。",
+      "focus": [
+        "const std::streamsize count = input.gcount();"
+      ]
+    },
+    {
+      "title": "按协议决定接受尾块还是拒绝短记录",
+      "body": "本例把输入视为字节块流，处理有效的前三项，所以输出 ABC。若协议要求每条记录恰好五项，应像前面的完整读回例子一样报告短记录，而不是假定它完整。",
+      "focus": [
+        "std::cout.write(buffer.data(), count);"
+      ]
+    }
+  ],
+  "trap": "gcount 报告最近相应非格式化提取的数量，应在下一次可能更新它的操作前保存。不能把未读取的缓冲区尾部当成输入数据；实际文件还须区分正常末尾和底层故障。",
+  "experiment": "只把 buffer 的长度从 5 改为 3。恰好读满时 count 仍为 3，但本次没有继续探测末尾，eof 和 fail 都为 false；第二行仍为 ABC。",
+  "quiz": {
+    "question": "原例 read 失败后，为什么仍能输出 ABC？",
+    "options": [
+      "gcount 明确记录了已经成功提取的三个字符",
+      "failbit 表示缓冲区自动补满了五个字符",
+      "read 失败会撤销所有写入"
+    ],
+    "correct": 0,
+    "explanation": "请求是否完整满足和已经取得多少字符是两件事，按实际数量使用已读范围。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/io/basic_istream/read.html"
+    },
+    {
+      "label": "C++ 工作草案 [istream.unformatted]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/istream.unformatted"
+    },
+    {
+      "label": "C++ 工作草案 [streambuf.pub.get]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/streambuf.pub.get"
+    },
+    {
+      "label": "C++ 工作草案 [streambuf.virt.get]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/streambuf.virt.get"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "io-07",
+    "successful-read-at-eof"
+  ]
+}

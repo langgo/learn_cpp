@@ -1,0 +1,74 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "flow-04",
+  "title": "continue 与 while 的推进位置",
+  "intro": "跳过偶数后，循环怎样保证继续前进？先在筛选前更新 next，再用最终 next 的输出确认每条 continue 路径都已经推进。",
+  "steps": [
+    {
+      "title": "先保存旧值并推进状态",
+      "body": "后置增量把当前 next 提供给 current，再推进 next。这个动作在任何筛选之前，哪怕随后 continue，下一次条件检查也会读取新状态。",
+      "focus": [
+        "int current = next++"
+      ]
+    },
+    {
+      "title": "在语言控制转移处跳过输出",
+      "body": "current%2 为零时，continue 跳过剩余循环体，回到 while 条件。next 不会回退；原例只显示 odd: 1 与 odd: 3。危险的“推进被跳过”版本不运行。",
+      "focus": [
+        "continue;"
+      ]
+    },
+    {
+      "title": "在循环后验证所有轮次推进",
+      "body": "最终 next: 5 说明候选零到四都推进过。while 的 continue 回到条件，for 的 continue 则先到迭代表达式；手工改写循环时应保留这个不同的执行位置。",
+      "focus": [
+        "std::cout << \"next:"
+      ]
+    }
+  ],
+  "trap": "将 while 的推进只放在循环体尾部，再在前面 continue，可能产生死循环；此类错误用控制路径分析，不必执行卡住的程序。",
+  "experiment": "只把 next < 5 改成 next < 4，奇数输出仍为1和3，最后一行变成 next: 4。还原后再运行，不移动 next++ 的位置。",
+  "quiz": {
+    "question": "while 中某分支总是 continue，程序卡在同一个值，最先应检查哪里？",
+    "options": [
+      "是否应该改用无符号类型表示同一个值",
+      "推进语句是否被 continue 跳过",
+      "是否应在 continue 后添加 break"
+    ],
+    "correct": 1,
+    "explanation": "每条继续循环的路径都需要满足推进或其他终止机制。改整数类型不补回被跳过的推进，continue 后的 break 也不可达；把推进移到分支之前或改用合适的 for 才改变控制路径。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/continue.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/while.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/for.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "while 的 continue 分支绕过唯一的推进语句",
+      "reason": "条件依赖的状态保持不变，下一轮继续命中同一个分支。",
+      "prevention": "检查每条回到条件的路径，先推进或使用带独立迭代表达式的 for。"
+    }
+  ],
+  "followup": {
+    "question": "continue 位于循环内部的 switch 中，会继续 switch 吗？",
+    "answer": "不会。continue 的目标仍是最近包围它的循环；switch 不是循环。它会跳到相应循环的继续位置，而 switch 中的 break 通常只结束 switch。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "flow-01",
+    "flow-03"
+  ]
+}

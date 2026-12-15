@@ -1,0 +1,83 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "variant-visit-result",
+  "title": "visit：当前只含 int，为什么还检查 double 分支的返回？",
+  "intro": "一个访问器覆盖全部候选后，返回结果也需要一致。先让每条路径都返回 double，再用 C++20 的 visit<double> 统一两个重载的结果，检查当前活跃类型是否影响编译要求。",
+  "steps": [
+    {
+      "title": "基础 visit 统一所有调用的结果",
+      "body": "C++17 的基础 visit 不只检查访问器能否调用，还要求所有候选调用结果的类型和值类别一致。numeric 在 int 和 double 两种实例中都按值返回 double，所以基础 visit 合法并输出 uniform 5。多个 variant 同时访问时，这个要求覆盖全部候选组合。",
+      "focus": [
+        "auto numeric = [](auto item) -> double",
+        "std::visit(numeric, value)"
+      ]
+    },
+    {
+      "title": "显式指定结果类型时统一转换",
+      "body": "Identity 的两个重载分别返回 int 和 double。直接使用基础 visit 会因结果类型不同而编译失败，两个结果都能转成 double 也不够。C++20 的 visit<double> 明确要求每条调用路径产生可作为 double 返回的结果，所以当前 int 分支的 5 转成 double，输出 explicit 5。\n\nC++26 新增 variant 的成员访问。value.visit(visitor) 沿用基础访问的全备选检查，value.visit<R>(visitor) 则按非成员 std::visit<R>(visitor, value) 的规则，把每条备选路径的结果转换为 R。可以用 value.visit<long>(read) 统一 int 和 long 返回；当前活动类型仍不会免除其他备选的检查。",
+      "focus": [
+        "int operator()(int item)",
+        "double operator()(double item)",
+        "std::visit<double>(Identity{}, value)"
+      ]
+    },
+    {
+      "title": "切换活跃类型后执行对应分支",
+      "body": "赋值 2.5 后活动候选为 double，运行时调用 double 重载，输出 changed 2.5。编译器在运行前已经检查全部候选；初始明确持有 int，也不能跳过 double 分支的返回规则。visit<R> 同样检查每种组合是否能按 R 返回。\n\nvisit 会把 variant 的 const 限定和值类别带到当前备选项。对接收 const string& 的普通函数和接收 T&& 的通用重载，可写 variant 给出 string&，模板的绑定更好。只想让这一次访问以只读文本入口处理时，可传 std::as_const(entry)。两条候选的绑定现在一样好，普通重载优先。\n\nC++26 的成员 visit 把接收对象的 const 限定和值类别传给非成员 std::visit。访问者的参数由活动备选值产生。对可写左值 entry 调用 entry.visit(visit_record)，访问者收到 Record&。对 std::move(entry) 调用同一成员，访问者收到 Record&&。std::move 只产生右值引用，是否移动元素取决于访问者的操作。在 C++23 可用 std::visit(visit_record, entry) 和 std::visit(visit_record, std::move(entry))。",
+      "focus": [
+        "value = 2.5;",
+        "std::cout << \"changed \""
+      ]
+    }
+  ],
+  "trap": "编译错误：基础 visit 的某个候选返回 int，另一个返回 double；或者某个候选返回 int&，另一个按值返回 int。后者同样不满足类型和值类别一致的要求。不能凭当前活跃索引只检查会执行的分支。解决方式是让访问器的每条路径返回相同的类型与值类别，或在 C++20 起明确使用合适的 visit<R>。",
+  "experiment": "只把 explicit 那行的 std::visit<double>(Identity{}, value) 改成 std::visit(Identity{}, value)。先预测能否只按当前 int 候选返回，再检查诊断。应因 int 与 double 的返回类型不同而编译失败；changed 那行仍保留原写法。",
+  "experimentGuide": {
+    "focus": "std::cout << \"explicit \"",
+    "prediction": "去掉这一行显式的 double，初始 int 值是否足以让基础 visit 忽略另一种返回类型？",
+    "observation": "检查访问器返回类型必须一致的诊断。还原 visit<double> 后，重新核对三行结果。"
+  },
+  "quiz": {
+    "question": "variant<int,long> 当前持有 int。访问器的 int 重载返回 int&，long 重载按值返回 int。基础 std::visit 能编译吗？",
+    "options": [
+      "不能，两种调用的返回类型和值类别不一致",
+      "可以，两种结果都能读成 int",
+      "可以，当前 int 候选使 long 分支不参加编译检查"
+    ],
+    "correct": 0,
+    "explanation": "引用结果是 int 左值，按值结果是 int 的纯右值。基础 visit 要求所有候选结果的类型和值类别一致；当前运行状态不能绕过要求。若需要独立的 int 结果，可统一为按值返回 int，或用 C++20 的 visit<int> 明确转换。"
+  },
+  "refs": [
+    {
+      "label": "C++ 标准草案 · visit 的全部候选与结果要求",
+      "url": "https://eel.is/c++draft/variant.visit"
+    },
+    {
+      "label": "C++20 P0655R1 · visit<R> 显式结果类型",
+      "url": "https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/p0655r1.pdf"
+    },
+    {
+      "label": "C++ 工作草案 [variant.visit]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/variant.visit"
+    },
+    {
+      "label": "C++ 工作草案 [over.ics.rank]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.ics.rank"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.best.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.best.general"
+    },
+    {
+      "label": "C++ 工作草案 [variant.get]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/variant.get"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "ch15-04",
+    "ch10-06",
+    "deduce-01"
+  ]
+}

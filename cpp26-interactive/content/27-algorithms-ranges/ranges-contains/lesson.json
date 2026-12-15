@@ -1,0 +1,84 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ranges-contains",
+  "title": "contains：只问是否存在，能用临时容器吗？",
+  "intro": "只需要知道临时清单中有没有 4，不需要保存它的位置。C++23 的 ranges::contains 返回什么，清单销毁后这个结果还能用吗？",
+  "steps": [
+    {
+      "title": "调用 C++23 的存在性查询",
+      "body": "std::ranges::contains(range, value) 在范围中按相等关系查找，只返回 bool，找到为 true，没有为 false。它不要求排序，也不修改元素。还可传起点与终点，或在范围重载中加投影，比较 proj(element) 与 value。本节只查询整数；不要把它与返回位置的 ranges::find 混淆。\n\n要从一个范围找出第一个出现在候选表中的元素，可用 std::ranges::find_first_of(readings, rejected)。它顺序读 readings，每次可重新扫描候选表。第一范围可以是单遍的 istream_view，第二范围须支持前向遍历。例如读数为 9、12、5、19，候选表为 5、12，结果指向原读数的 12。将两路参数交换会让单遍流不满足第二范围要求。",
+      "focus": [
+        "std::ranges::contains(std::vector<int>{3, 4, 5}, target)"
+      ]
+    },
+    {
+      "title": "在临时范围销毁前完成查询",
+      "body": "临时 vector{3, 4, 5} 在调用期间存活，到完整表达式结束才销毁。contains 的 bool 不借用元素，found 在下一条语句中仍可用。本例打印 temporary true。它不返回迭代器，所以结果类型不需要按 borrowed_range 切换为 dangling；这不表示临时范围获得了更长寿命。",
+      "focus": [
+        "const bool found",
+        "std::cout << \"temporary \""
+      ]
+    },
+    {
+      "title": "用空范围和特性检测核对边界",
+      "body": "空范围没有任何匹配项，结果为 false。__cpp_lib_ranges_contains >= 202207L 表示标准库提供 C++23 接口。否则示例只报告不支持，不执行替代实现；仅设置 C++23 编译选项不能保证库已实现接口。若使用 optional 作范围，还需 C++26 的 optional 范围支持，C++23 的 optional 本身不是范围。\n\nC++23 的 ranges::starts_with 接受满足比较约束的单遍输入范围。ranges::ends_with 还要求两端各自具有前向遍历能力或可查询大小。对无大小的 views::istream，首段检查可直接运行，末段直接检查会在约束处失败。需要两次检查时，先把完整输入收集为可重复遍历的容器。",
+      "focus": [
+        "std::ranges::contains(std::vector<int>{}, target)",
+        "#if defined(__cpp_lib_ranges_contains)"
+      ]
+    }
+  ],
+  "trap": "contains 的返回值不是位置，不能解引用，也不能用它修改匹配项。查询期间元素有效与保存位置后的借用寿命，需要分别判断。",
+  "experiment": "只把 target = 4 改成 target = 8。先预测普通临时清单和空清单各返回什么，再运行。",
+  "experimentGuide": {
+    "focus": "const int target = 4;",
+    "prediction": "8 不在 3、4、5 中，两个 bool 会怎样变化？",
+    "observation": "输出 temporary false 和 empty false。只改变是否匹配，不改变返回类型或范围寿命。若显示 unsupported，本次只验证了检测分支。"
+  },
+  "quiz": {
+    "question": "函数返回 ranges::contains(std::vector<int>{2, 6, 6}, 6)。调用者想用结果统计两个 6，并修改第一个 6。这个结果够用吗？",
+    "options": [
+      "不够。得到的 bool 为 true 且可继续用，但没有数量或可修改位置",
+      "够，true 同时记录了匹配数量和位置",
+      "不能用，临时 vector 销毁后 bool 也变成 dangling"
+    ],
+    "correct": 0,
+    "explanation": "contains 只回答是否至少存在一个匹配项，两个 6 仍只得到 true。bool 不借用临时 vector，可以返回后继续用，但不提供数量或位置。需要修改元素时应保留存活的所有者并使用返回位置的查找接口。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [alg.contains]：bool 返回与 find 等价语义",
+      "url": "https://eel.is/c++draft/alg.contains"
+    },
+    {
+      "label": "C++23 提案 P2302R4：ranges::contains 与 contains_subrange",
+      "url": "https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2021/p2302r4.html"
+    },
+    {
+      "label": "C++ 工作草案 [alg.starts.with]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.starts.with"
+    },
+    {
+      "label": "C++ 工作草案 [alg.ends.with]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.ends.with"
+    },
+    {
+      "label": "C++ 工作草案 [range.istream.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.istream.view"
+    },
+    {
+      "label": "C++ 工作草案 [alg.find.first.of]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.find.first.of"
+    }
+  ],
+  "standard": 23,
+  "level": "reference",
+  "prerequisites": [
+    "algorithm-11",
+    "algorithm-04"
+  ],
+  "fallbackOutputs": [
+    "ranges::contains unsupported"
+  ],
+  "outputNote": "预期输出来自真正的 C++23 ranges::contains 分支。缺少库接口时仅执行已标明的检测分支。"
+}

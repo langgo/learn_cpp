@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch09-04",
+  "title": "= delete：明确禁止不合适的操作",
+  "intro": "类型允许创建但不允许复制，怎样在调用方得到直接的编译错误？先运行默认创建，再只增加一条复制初始化。",
+  "steps": [
+    {
+      "focus": [
+        "Token() = default"
+      ],
+      "title": "保留默认创建入口",
+      "body": "Token() = default 明确允许默认构造。声明复制构造后编译器不会再自动提供隐式默认构造，所以这里保留无参入口是有意义的。"
+    },
+    {
+      "focus": [
+        "Token(const Token&)"
+      ],
+      "title": "删除两种复制操作",
+      "body": "复制构造和复制赋值都写 = delete，仍作为声明参与检查，但被选中时不能使用。用户声明复制操作还会影响隐式移动的生成，这个细节在特殊成员专题继续比较。"
+    },
+    {
+      "focus": [
+        "Token token"
+      ],
+      "title": "用调用位置观察禁止的动作",
+      "body": "原例仅创建 token，输出 token alive。增加 Token other = token; 就在这句触发已删除函数的诊断，不会进入运行阶段；删除操作不是运行时返回失败值。"
+    }
+  ],
+  "trap": "声明删除的拷贝操作会影响隐式移动生成。不要假定禁止拷贝以后移动会自动存在。",
+  "experiment": "只在 token 定义后追加 Token other = token;，检查会报告使用已删除复制构造。移除这句，再运行应恢复 token alive。",
+  "quiz": {
+    "question": "在原例 token 后加 Token other = token;，结果是什么？",
+    "options": [
+      "正常创建两个 token",
+      "编译失败，选中已删除的复制构造",
+      "运行后由 Token 抛异常"
+    ],
+    "correct": 1,
+    "explanation": "= delete 在调用点限制函数使用。这条定义需要复制构造，检查阶段即失败。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · = delete：明确禁止不合适的操作",
+      "url": "https://en.cppreference.com/w/cpp/language/function.html"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "原例只创建 Token，不复制；修改后的错误例需查看编译诊断。",
+  "level": "reference",
+  "prerequisites": [
+    "ch09-01",
+    "ch08-02"
+  ],
+  "followup": {
+    "question": "Token other; other = token; 会绕过删除的复制构造吗？",
+    "answer": "不会。第一句默认创建合法，第二句选择复制赋值，而本例同样将复制赋值删除。"
+  },
+  "quizRevision": 2
+}

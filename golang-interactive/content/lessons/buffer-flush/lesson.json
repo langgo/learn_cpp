@@ -1,0 +1,38 @@
+{
+  "title": "缓冲写入与 Flush",
+  "intro": "缓冲写入可以先接受数据，稍后写到底层。",
+  "prerequisites": [
+    "strings",
+    "errors"
+  ],
+  "steps": [
+    {
+      "title": "读取本次接受的字节数",
+      "anchor": "n, err := w.WriteString(\"ab\")",
+      "text": "WriteString 返回接受的字节数和错误。数据能装入当前缓冲时，写入成功后底层 Writer 仍可为空。"
+    },
+    {
+      "title": "刷新后检查底层长度",
+      "anchor": "if err := w.Flush(); err != nil {",
+      "text": "Flush 把待写数据交给底层 Writer。调用者仍须检查 Flush 的错误。 当数据先进入缓冲区时，WriteString 可以成功，但底层第一次真正写入可能直到 Flush 才失败。写入一旦失败，后续的 Write 和 Flush 都会报告该错误，调用 Reset 才会重置状态。 Reset 换到底层新 Writer 时，会丢弃还没 Flush 的内容。若要把旧缓冲内容写入原 Writer，先 Flush 并检查错误，再 Reset。"
+    }
+  ],
+  "experiment": {
+    "before": "\tif err := w.Flush(); err != nil {\n\t\tpanic(err)\n\t}\n",
+    "after": "",
+    "prompt": "删除 Flush 与它的错误检查，观察底层长度。",
+    "output": "2 0\n0\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "Flush 可能返回错误吗？",
+    "correct": 1,
+    "options": [
+      "不会",
+      "可能，需要检查"
+    ],
+    "explanation": "bufio.Writer 可以先把少量数据保存在缓冲区。Flush 将缓冲内容写到底层 Writer。"
+  },
+  "reference": "https://pkg.go.dev/fmt",
+  "sourceRevision": 2
+}

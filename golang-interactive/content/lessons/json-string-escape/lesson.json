@@ -1,0 +1,32 @@
+{
+  "title": "Go 字面量与 JSON 的字符串转义",
+  "intro": "strconv.Quote 生成 Go 字符串字面量，能用 Go 语法的 \\xNN。",
+  "prerequisites": [
+    "json-output",
+    "string-escapes"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ts := \"\\x01\"",
+      "text": "JSON 不接受 \\xNN。编码 JSON 字符串时用 json.Marshal，本例把控制字符 01 写成 \\u0001。部分转义两种格式都接受，例如换行的 \\n。"
+    }
+  ],
+  "experiment": {
+    "before": "\ts := \"\\x01\"\n",
+    "after": "\ts := \"\\n\"\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "\"\\n\" true\n\"\\n\" true\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "Go 字符串的 \\x01 能直接当成 JSON 字符串的转义吗？",
+    "correct": 0,
+    "options": [
+      "不能，JSON 可用 \\u0001",
+      "能，两个格式的转义相同"
+    ],
+    "explanation": "strconv.Quote 生成 Go 字符串字面量，能用 Go 语法的 \\xNN。JSON 不接受 \\xNN。编码 JSON 字符串时用 json.Marshal，本例把控制字符 01 写成 \\u0001。部分转义两种格式都接受，例如换行的 \\n。"
+  },
+  "reference": "https://pkg.go.dev/strconv#Quote"
+}

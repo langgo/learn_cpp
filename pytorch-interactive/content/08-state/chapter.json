@@ -1,0 +1,4094 @@
+{
+  "title": "保存、恢复与推理",
+  "summary": "保存模型状态，检查加载契约，再恢复训练或在评估模式预测。",
+  "lessons": [
+    {
+      "id": "state-keys",
+      "title": "查看状态字典里的键",
+      "question": "模型有一个权重、一份缩放系数和一个临时缓冲区。保存模型时，哪些值会被带走？",
+      "prerequisites": [
+        "module-buffer"
+      ],
+      "steps": [
+        {
+          "title": "标记临时缓冲区",
+          "explanation": "register_buffer 把张量登记为模块的缓冲区。scale 使用默认的 persistent=True（持久化）。scratch 用 persistent=False，运行时仍能通过模块访问，并且会出现在 named_buffers() 中。",
+          "focus": "model.register_buffer(\"scratch\", torch.zeros(1), persistent=False)"
+        },
+        {
+          "title": "列出会保存的键",
+          "explanation": "state_dict() 返回名称到状态的映射。这里保存了已注册的参数 weight 和持久缓冲区 scale。list(映射) 只取键。若模块里还有子模块，键名带着子模块路径，例如 encoder.weight。",
+          "focus": "list(model.state_dict())"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 scratch 的 persistent=False 改成 persistent=True。先预测哪一行会多出 scratch，再运行。",
+        "from": "persistent=False",
+        "to": "persistent=True",
+        "output": "参数: ['weight']\n缓冲区: ['scale', 'scratch']\n状态字典: ['weight', 'scale', 'scratch']\n"
+      },
+      "quiz": {
+        "question": "一个模型用 register_buffer 登记了运行时缓存，并设置 persistent=False。把模型移到另一设备后再保存，缓存会怎样？",
+        "choices": [
+          "随模块移到目标设备，状态字典仍省略它",
+          "留在原设备，写入状态字典",
+          "随模块移动，并且自动成为参数"
+        ],
+        "answer": 0,
+        "explanation": "设备迁移适用于已注册的缓冲区。persistent 只控制缓冲区是否出现在状态字典里。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.state_dict"
+        },
+        {
+          "label": "PyTorch 2.15 · Module.register_buffer",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.register_buffer"
+        }
+      ]
+    },
+    {
+      "id": "state-dict-keep-vars",
+      "title": "区分状态引用和可反传的参数",
+      "question": "用 state_dict 取出的权重算罚项，为什么总损失正确而梯度偏小？",
+      "prerequisites": [
+        "state-keys",
+        "grad-detach",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "区分共享数据和保留求导",
+          "focus": "entry = model.state_dict(keep_vars=keep_vars)[\"weight\"]",
+          "explanation": "state_dict 默认给出已脱离求导记录的张量。它仍可引用参数的数据，所以罚项读到值 2。keep_vars=True 保留原参数对象，罚项会接上可求导路径。"
+        },
+        {
+          "title": "分开估算两项的梯度",
+          "focus": "loss = prediction.square().sum() + entry.square().sum()",
+          "explanation": "总损失两条路径都为 8。默认只有预测误差贡献 4。保留求导后罚项也贡献 4，最终是 8。训练逻辑通常直接从 model.weight 或 named_parameters 取要优化的参数。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 keep_vars，比较损失与梯度哪项会变化。",
+        "from": "keep_vars = False",
+        "to": "keep_vars = True",
+        "output": "状态仍需梯度 True\n总损失 8.0 权重梯度 8.0\n"
+      },
+      "quiz": {
+        "question": "罚项希望作用在当前可训练权重上，最直接从哪里取？",
+        "choices": [
+          "模型参数本身",
+          "默认 state_dict 得到的值",
+          "参数 detach 后的副本"
+        ],
+        "answer": 0,
+        "explanation": "直接取参数会保留求导关系。"
+      },
+      "references": [
+        {
+          "label": "Module.state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.state_dict"
+        }
+      ]
+    },
+    {
+      "id": "state-snapshot",
+      "title": "保留训练中表现最好的一份状态",
+      "question": "验证表现变好时，先在内存里记下当时的权重。后面的训练改动了模型，这份权重会跟着变吗？",
+      "prerequisites": [
+        "state-keys",
+        "grad-modes"
+      ],
+      "steps": [
+        {
+          "title": "取出状态字典",
+          "explanation": "state_dict() 返回一个新的映射，但其中的张量仍共享模型的存储。默认返回的张量已脱离梯度图。共享存储使后续原地改动能反映到 live_state。",
+          "focus": "live_state = model.state_dict()"
+        },
+        {
+          "title": "复制整份状态",
+          "explanation": "deepcopy 是 Python 标准库的深拷贝。这里它连状态字典中的张量一起复制。后面在 no_grad 中用 fill_ 原地改成 5，best_state 里的值仍为 2。",
+          "focus": "best_state = deepcopy(live_state)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 deepcopy(live_state) 改成 live_state.copy()。先预测最后一行是 2.0 还是 5.0，再运行。",
+        "from": "deepcopy(live_state)",
+        "to": "live_state.copy()",
+        "output": "模型当前权重: 5.0\n直接取出的权重: 5.0\n保留的最佳权重: 5.0\n"
+      },
+      "quiz": {
+        "question": "每次验证得分提升时执行 best = model.state_dict()，训练结束才将 best 写到文件。最终写进去的权重可能来自哪个时点？",
+        "choices": [
+          "只能来自验证得分提升的那个时点",
+          "可能是继续训练后已经原地更新过的权重",
+          "总是来自模型刚构建的时点"
+        ],
+        "answer": 1,
+        "explanation": "best 保存了共享模型存储的张量。需要在最佳时点立刻保存，或先用 deepcopy 保留独立状态。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.state_dict 的浅拷贝说明",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.state_dict"
+        }
+      ]
+    },
+    {
+      "id": "state-early-stop-best",
+      "title": "根据验证损失早停，恢复表现最好的权重",
+      "question": "训练结束时的权重和验证最好的权重不同时，怎样取回后者？",
+      "prerequisites": [
+        "state-snapshot",
+        "train-validation",
+        "train-sgd"
+      ],
+      "steps": [
+        {
+          "title": "用验证过程判断是否有进步",
+          "focus": "if validation_loss < best_loss:",
+          "explanation": "训练目标是 4。本例输入为 1、损失为 (w−4)²、学习率为 .25，所以每步更新为 w_next=(w+4)/2。第一步从 0 到 2，恰好命中独立验证目标 2，验证损失为 0。之后训练权重仍朝 4 走。这里用验证损失严格变小作为改善规则。"
+        },
+        {
+          "title": "改进时保存独立的权重快照",
+          "focus": "best_state = deepcopy(layer.state_dict())",
+          "explanation": "直接保留 state_dict 返回的张量可能仍引用活动模型。深拷贝保留最佳时实际权重，每次有改善重新开始计算连续未改善数。"
+        },
+        {
+          "title": "连续两个验证轮未改善就停止",
+          "focus": "if misses == patience:",
+          "explanation": "patience 是本例允许连续出现几次未改善。停止后用 best_state 恢复，得到权重 2。若要从最佳轮训练，需同时保存那一轮的优化器等可续训状态。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 patience 改成 1。先预测停止轮次和恢复后的权重。",
+        "from": "patience = 2",
+        "to": "patience = 1",
+        "output": "轮次与验证损失 1 0.0\n轮次与验证损失 2 1.0\n停止时权重 3.0\n恢复最佳权重 2.0\n"
+      },
+      "quiz": {
+        "question": "第二轮权重已变大，还可以接着使用第一次保存的状态吗？",
+        "choices": [
+          "可以，保存的是独立拷贝",
+          "不能，快照一定会跟随训练变化"
+        ],
+        "answer": 0,
+        "explanation": "重新加载这个独立快照会恢复当时的权重。"
+      },
+      "references": [
+        {
+          "label": "PyTorch · Saving and Loading Models",
+          "url": "https://docs.pytorch.org/tutorials/beginner/saving_loading_models.html"
+        }
+      ]
+    },
+    {
+      "id": "state-save",
+      "title": "保存权重，在 CPU 上加载",
+      "question": "关闭原来的程序后，怎样从保存的数据重建相同权重的模型？",
+      "prerequisites": [
+        "state-keys",
+        "state-snapshot"
+      ],
+      "steps": [
+        {
+          "title": "写出状态字典",
+          "explanation": "torch.save 把状态字典写到文件路径或文件对象。BytesIO 是内存里的文件对象。需要留到下次启动时，保存和加载都传文件路径。",
+          "focus": "torch.save(model.state_dict(), archive)"
+        },
+        {
+          "title": "把内存文件移回开头",
+          "explanation": "写入后，内存文件的读写位置停在末尾。seek(0) 把位置移回开头，让 torch.load 从文件起点读取。",
+          "focus": "archive.seek(0)"
+        },
+        {
+          "title": "限制加载的对象和设备",
+          "explanation": "map_location=\"cpu\" 把加载出的张量存储放在 CPU，包括原先保存在 GPU 上的张量。weights_only=True 限制能读取的对象类型，例如普通张量、字典和基本类型。旧的整模型文件可能要求 weights_only=False，关闭限制后加载可执行任意代码。受限加载也无法防止拒绝服务，只加载可信文件。 部署端可设置 TORCH_FORCE_WEIGHTS_ONLY_LOAD=1 强制使用受限加载，覆盖调用显式写的 weights_only=False。普通张量档仍可读取，未获允许的自定义类会被拒。",
+          "focus": "state = torch.load(archive, map_location=\"cpu\", weights_only=True)"
+        },
+        {
+          "title": "把读出的状态装入模型",
+          "explanation": "先用模型定义建出结构相同的 Linear，再调用 load_state_dict 把状态写进模型。代码先把新模型权重设为 0，便于观察加载后变成 3。保存状态字典时，模型定义由调用方提供。",
+          "focus": "restored.load_state_dict(state)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 restored.load_state_dict(state) 改成 restored.state_dict()。先预测已经读到 CPU 的权重是否会进入新模型，再运行。",
+        "from": "restored.load_state_dict(state)",
+        "to": "restored.state_dict()",
+        "output": "权重设备: cpu\n模型中的权重: 0.0\n"
+      },
+      "quiz": {
+        "question": "一个来源不明的旧模型文件只有用 weights_only=False 才能加载。手头这台机器只有 CPU，应怎么处理？",
+        "choices": [
+          "指定 map_location=\"cpu\" 后关闭限制",
+          "只调用 torch.load，暂时不调用 load_state_dict",
+          "停止加载，换用可信来源提供的状态字典"
+        ],
+        "answer": 2,
+        "explanation": "代码执行风险出现在反序列化阶段。map_location 只决定张量存储放在哪个设备。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.save",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.save.html"
+        },
+        {
+          "label": "PyTorch 2.15 · torch.load",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.load.html"
+        },
+        {
+          "label": "PyTorch 2.15 · 序列化与 weights_only",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/serialization.html#torch-load-with-weights-only-true"
+        }
+      ]
+    },
+    {
+      "id": "state-archive-crc",
+      "title": "用两个读取入口检验检查点的 CRC",
+      "question": "PyTorch 能加载的 ZIP 格式档案，独立归档校验也会通过吗？",
+      "prerequisites": [
+        "state-save"
+      ],
+      "steps": [
+        {
+          "title": "保留默认的归档校验值",
+          "focus": "torch.serialization.set_crc32_options(compute_crc)",
+          "explanation": "CRC32 是 ZIP 记录的校验值。这个设置影响随后 torch.save 产生的归档。例子最后恢复进入前的进程设置。"
+        },
+        {
+          "title": "实跑两个读取入口",
+          "focus": "print(\"独立 ZIP 检查通过\", archive.testzip() is None)",
+          "explanation": "关闭计算后，本机的 Python ZIP 校验会发现不匹配，torch.load 仍读出增益 2。因此交付给两类读取者时保留 CRC 默认值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 compute_crc，预测两个读法是否给出相同的验收结论。",
+        "from": "compute_crc = True",
+        "to": "compute_crc = False",
+        "output": "独立 ZIP 检查通过 False\nPyTorch 读到 2.0\n"
+      },
+      "quiz": {
+        "question": "两个消费者都必须通过时，保存端如何设置？",
+        "choices": [
+          "保持 CRC 开启",
+          "只检查 torch.load 成功即可关闭"
+        ],
+        "answer": 0,
+        "explanation": "需要同时满足独立 ZIP 校验和 PyTorch 读取。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Serialization",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/serialization.html#torch.serialization.set_crc32_options"
+        }
+      ]
+    },
+    {
+      "id": "state-save-overwrite-stream",
+      "title": "复用内存流时写出完整的新检查点",
+      "question": "新检查点更短，游标已经回到开头，为什么保存后流中仍有旧归档尾部？",
+      "prerequisites": [
+        "state-save",
+        "tensor-factories"
+      ],
+      "steps": [
+        {
+          "title": "区分调整游标和清空已有数据",
+          "focus": "file.truncate()",
+          "explanation": "seek(0) 只把下次写入位置移到开头。新归档更短时，覆盖写入不会抹去较长旧归档的剩余尾部。truncate() 将流截短到当前位置 0。"
+        },
+        {
+          "title": "确认新归档占据完整的数据流",
+          "focus": "print(\"末尾与写入游标一致\", len(file.getvalue()) == file.tell())",
+          "explanation": "保存后写入游标到新归档末尾，长度也等于游标。只做 seek 的分支会留下旧 ZIP 归档的尾部目录，当前 torch.load 会读取失败。也可在写完后趁游标停在新末尾时 truncate()，再移回开头读取。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 replace_archive，比较长度检查和实际读档。",
+        "from": "replace_archive = True",
+        "to": "replace_archive = False",
+        "error": "RuntimeError",
+        "errorMessage": "invalid header or archive is corrupted"
+      },
+      "quiz": {
+        "question": "希望在同一个流中完整替换检查点，先调用什么？",
+        "choices": [
+          "seek(0) 再 truncate()",
+          "只调用 seek(0)",
+          "先 torch.load 再从当前位置保存"
+        ],
+        "answer": 0,
+        "explanation": "先回到开头，再截掉旧数据，才能让新归档占有整份流。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 序列化文件格式",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/serialization.html#serialized-file-format-for-torch-save"
+        }
+      ]
+    },
+    {
+      "id": "state-bundle-two-models",
+      "title": "在一次保存中为两份状态分别命名",
+      "question": "一份文件要恢复基线和候选模型，怎样让一次读取就交付两套状态？",
+      "prerequisites": [
+        "state-save",
+        "module-linear-parameters"
+      ],
+      "steps": [
+        {
+          "title": "把一个文件的发布内容整体打包",
+          "focus": "torch.save({\"baseline\": baseline, \"candidate\": candidate}, stream)",
+          "explanation": "外层字典为两份状态各存一个名称。一次 load 返回外层对象，调用方按名称构建两个新模型，从各自的状态加载。当前得到 4 和 10 两个实际评分。"
+        },
+        {
+          "title": "核对连续写入时单次读取的对象",
+          "focus": "archive = torch.load(stream, map_location=\"cpu\", weights_only=True)",
+          "explanation": "实验把两个状态各调用一次 save 写到同一个内存流。当前版本从流头普通 load 一次，实测只得到第一份状态、键 weight、评分 4。需要在一次读取中获得两份时，把它们组织在同一个要序列化的对象里。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 bundle，查看普通 load 一次读到几个模型。",
+        "from": "bundle = True",
+        "to": "bundle = False",
+        "output": "读回的键 ['weight']\n恢复的评分 4.0\n"
+      },
+      "quiz": {
+        "question": "发布入口预期一次读取就得到两个模型的状态，应保存什么？",
+        "choices": [
+          "包含两个命名状态的字典",
+          "依次写入两次但不标明对象",
+          "把两个模型的同名 weight 互相覆盖"
+        ],
+        "answer": 0,
+        "explanation": "命名外层对象让两份状态完整地进入同一次保存。"
+      },
+      "references": [
+        {
+          "label": "torch.save",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.save.html"
+        }
+      ]
+    },
+    {
+      "id": "state-safe-globals-local",
+      "title": "在受限加载中临时允许一个可信旧类型",
+      "question": "自己生成的旧档保存输入单位对象。怎样保留 weights_only=True 并读回这一项？",
+      "prerequisites": [
+        "state-save",
+        "state-bundle-two-models"
+      ],
+      "steps": [
+        {
+          "title": "限定在这份自己生成的文件和类型",
+          "focus": "with torch.serialization.safe_globals([InputSpec] if allow_known_class else []):",
+          "explanation": "weights_only 的受限反序列化默认拒绝这个自定义类。对来源可信且类已审核的旧档，可以用 safe_globals 临时允许指定类。本例的文件在脚本内生成。新档可用普通数字和字典保存比例。 保存版本字段时使用 str(torch.__version__)。运行时原始值可能是 TorchVersion 字符串子类，即使显示内容完全相同，本机的默认 weights_only 仍会拒绝读回该子类。转换为内置 str 后可连同权重一起读回。"
+        },
+        {
+          "title": "核对作用域内外的真实读取",
+          "focus": "    read()",
+          "explanation": "允许范围内从档案取出对象，4×.5×2 得 4。退出上下文后，临时允许项撤销，直接读取再次抛 UnpicklingError。 get_unsafe_globals_in_checkpoint 只扫描档案里的静态全局引用。例如档内保存 numpy.float32 的 dtype 对象时，扫描可只列 numpy.dtype。即使已许可该构造器，运行时创建的具体 dtype 类型仍会被受限加载检查。仅对来源和类型均已审核的档，在 safe_globals 内追加实际的 type(numpy.dtype(numpy.float32))。 PyTorch 2.15.0 的许可保存在活动集合里。外层已添加 A 时，内层若重复登记 A，退出内层会把集合里的 A 移除。内层只登记新批准的 B，回到外层仍可加载 A，退出后两类都恢复拒绝。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 allow_known_class，检查受限加载的诊断。",
+        "from": "allow_known_class = True",
+        "to": "allow_known_class = False",
+        "error": "UnpicklingError",
+        "errorMessage": "Weights only load failed"
+      },
+      "quiz": {
+        "question": "应该为哪种旧档临时允许 InputSpec？",
+        "choices": [
+          "来源已知且类经过检查的自有旧档",
+          "任意下载的模型档",
+          "所有受限加载失败的文件"
+        ],
+        "answer": 0,
+        "explanation": "允许项参与反序列化，应先核对文件和类型的来源。"
+      },
+      "references": [
+        {
+          "label": "torch.serialization.safe_globals",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/serialization.html#torch.serialization.safe_globals"
+        }
+      ]
+    },
+    {
+      "id": "state-safe-globals-renamed-type",
+      "title": "用旧名称读取已经改名的可信类型",
+      "question": "只允许当前类时，为什么受限加载仍提示旧类名未知？",
+      "prerequisites": [
+        "state-safe-globals-local"
+      ],
+      "steps": [
+        {
+          "title": "读出归档记录的限定名",
+          "focus": "legacy_name = f\"{LegacyCalibration.__module__}.{LegacyCalibration.__qualname__}\"",
+          "explanation": "受限加载按归档中保存的全名解析类型。示例的档由当前脚本构造。只允许 Calibration 时，其新名称和归档中的旧名称不匹配。"
+        },
+        {
+          "title": "在读取时临时映射旧名",
+          "focus": "    with torch.serialization.safe_globals([(Calibration, legacy_name)]):",
+          "explanation": "把 (当前类, 旧限定名) 一起交给 safe_globals，读取仍使用 weights_only=True。示例只为同一进程生成的可信归档添加这个许可。离开 with 后设置自动撤销。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭旧名映射步骤，观察仅允许新名时的诊断。",
+        "from": "mapped = True",
+        "to": "mapped = False",
+        "output": "new_name_only UnpicklingError\n许可已恢复 True\n"
+      },
+      "quiz": {
+        "question": "归档的旧名需要绑定到什么？",
+        "choices": [
+          "当前审核过的目标类型",
+          "单独一个同名字符串"
+        ],
+        "answer": 0,
+        "explanation": "受限加载需要同时知道目标类型和它在旧档中的名称。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/serialization.html#torch.serialization.safe_globals"
+        }
+      ]
+    },
+    {
+      "id": "state-saved-prediction-graph",
+      "title": "读取评分后从模型重新建立求导路径",
+      "question": "停机前已经保存一份可求导的预测，重启后可以对这份预测直接反传给恢复的模型吗？",
+      "prerequisites": [
+        "state-snapshot",
+        "state-save",
+        "grad-square"
+      ],
+      "steps": [
+        {
+          "title": "把归档值与前向的依赖分开看",
+          "focus": "old_score = archive[\"score\"]",
+          "explanation": "本例保存了数值 6 和 requires_grad=True 的标志。加载后的预测是叶子，grad_fn 为 None。旧前向的运算图不会随这个张量序列化。"
+        },
+        {
+          "title": "让损失依赖重建模型这次的前向",
+          "focus": "score = restored(archive[\"x\"]) if fresh else old_score",
+          "explanation": "重做预测，两条路径都得到相同损失 25，只有新前向沿权重传回 30。直接使用归档预测时，梯度 10 落在归档张量本身，恢复的模型没有梯度。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 fresh，核对损失及两个梯度分别落在哪。",
+        "from": "fresh = True",
+        "to": "fresh = False",
+        "output": "归档预测 True True None\n损失 25.0\n模型梯度 None 归档预测梯度 tensor([[10.]])\n"
+      },
+      "quiz": {
+        "question": "要让重启后的损失更新恢复模型的参数，哪条路径能连接它们？",
+        "choices": [
+          "恢复状态后用输入重新前向",
+          "只读回旧预测的数值和 requires_grad",
+          "只把旧损失再序列化一次"
+        ],
+        "answer": 0,
+        "explanation": "计算图记录这次前向实际读取的参数。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 张量序列化",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/serialization.html"
+        }
+      ]
+    },
+    {
+      "id": "state-averaged-model-count",
+      "title": "恢复平均模型的累计次数",
+      "question": "检查点恢复后的平均权重正确，为什么再加入新权重后却和连续运行不同？",
+      "prerequisites": [
+        "state-keys",
+        "state-save",
+        "module-linear-parameters"
+      ],
+      "steps": [
+        {
+          "title": "区分训练权重和用于推理的平均权重",
+          "focus": "average.update_parameters(latest)",
+          "explanation": "AveragedModel 单独持有平均模型。默认按等权累计这里的每份权重。两次上报后最新权重是 3，平均权重是 2，已累计 2 次。"
+        },
+        {
+          "title": "用完整状态恢复未来的平均过程",
+          "focus": "restored.load_state_dict(saved[\"average\"])",
+          "explanation": "AveragedModel 完整状态包含内部模块的权重和 n_averaged。恢复计数后加入 7，得到 (2×2+7)/3。只向 restored.module 加载内部权重会留下零计数，下一次更新视为第一次上报，将平均值改为 7。 平均阶段也可用 SWALR 安排学习率。一个 swa_lr 会作为全部组的目标值，传入列表可为每个组指定目标。起始率 .5 和 .125，线性分两次到各自四分之一时，目标为 [.125,.03125]，第一次推进后是 .3125 和 .078125。"
+        }
+      ],
+      "experiment": {
+        "prompt": "改为只向 restored.module 加载内部模块权重。比较恢复瞬间的值与下一次更新后的计数及平均值。",
+        "from": "restored.load_state_dict(saved[\"average\"])",
+        "to": "restored.module.load_state_dict(average.module.state_dict())",
+        "output": "恢复时 3.0 2.0 0\n继续平均 7.0 1\n预测 21.0\n"
+      },
+      "quiz": {
+        "question": "已经平均过两个模型，继续计算下一次平均需要保存哪些内容？",
+        "choices": [
+          "已有平均权重和累计次数",
+          "只保存最新一次训练权重",
+          "只保存预测结果"
+        ],
+        "answer": 0,
+        "explanation": "累计次数决定现有平均值在下一次更新时占多少权重。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · AveragedModel",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.swa_utils.AveragedModel.html"
+        }
+      ]
+    },
+    {
+      "id": "state-averaged-model-ema",
+      "title": "恢复 EMA 时同时重建平均规则",
+      "question": "平均权重与次数都恢复正确，为什么下一次更新仍会偏离原轨迹？",
+      "prerequisites": [
+        "state-averaged-model-count",
+        "state-save"
+      ],
+      "steps": [
+        {
+          "title": "保存平均状态和可重建的规则",
+          "focus": "torch.save({\"values\": old.state_dict(), \"decay\": 0.75}, stream)",
+          "explanation": "首步复制权重 2，第二步按指数移动平均（EMA）得到 .75×2+.25×6=3。平均模块的状态字典保存权重和 n_averaged，不包含 Python avg_fn 函数。档案另存可用于构造该函数的衰减系数。"
+        },
+        {
+          "title": "用同一份状态验证下一次更新",
+          "focus": "restored = create(live, state[\"decay\"])",
+          "explanation": "两种构造都恢复权重 3、次数 2。用 EMA 再加入 10 得 4.75。若构造端用了默认等权，则视 3 为已有两次的平均，再加入 10 会得到 16/3。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 create(live, state[\"decay\"]) 的衰减参数换为 None，观察恢复瞬间与下一次输出。",
+        "from": "restored = create(live, state[\"decay\"])",
+        "to": "restored = create(live, None)",
+        "output": "恢复 3.0 2\n下一步 5.333333 3\n"
+      },
+      "quiz": {
+        "question": "EMA 恢复后还要继续采用相同平均规则，应保存哪些信息？",
+        "choices": [
+          "平均权重、计数和用于重建规则的配置",
+          "只保存平均权重",
+          "只保存平均权重与计数"
+        ],
+        "answer": 0,
+        "explanation": "相同状态值可以由不同方法处理。构造端必须重建所需的方法。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · AveragedModel",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.swa_utils.AveragedModel.html"
+        }
+      ]
+    },
+    {
+      "id": "state-averaged-model-buffer-policy",
+      "title": "随平均权重档恢复缓冲策略",
+      "question": "两个恢复模型的权重平均值一致，为什么运行缓冲在下一步不同？",
+      "prerequisites": [
+        "state-averaged-model-count",
+        "state-averaged-model-ema",
+        "module-buffer"
+      ],
+      "steps": [
+        {
+          "title": "先保留数值，再保留产生下次结果的构造选项",
+          "focus": "torch.save({\"state\": average.state_dict(), \"use_buffers\": average.use_buffers}, archive)",
+          "explanation": "用 state_dict 恢复平均权重、缓冲值及 n_averaged。use_buffers 是普通配置，需单独写入。"
+        },
+        {
+          "title": "实际续跑一步观察缓冲的处理方式",
+          "focus": "restored.update_parameters(source)",
+          "explanation": "两种恢复方式都把权重 2 和新值 7 平均成 4.5。use_buffers=True 将读数 3 与 7 平均得到 5；默认 False 则同步源模型的最新缓冲 7。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_saved_policy，比较哪一项变化。",
+        "from": "use_saved_policy = True",
+        "to": "use_saved_policy = False",
+        "output": "权重、缓冲、计数 4.5 7.0 2\n"
+      },
+      "quiz": {
+        "question": "严格加载通过，能据此确定下一次对缓冲也继续执行旧平均规则吗？",
+        "choices": [
+          "能",
+          "还需把 use_buffers 的构造设置恢复"
+        ],
+        "answer": 1,
+        "explanation": "配置决定同一个状态字典加载后的下一次操作。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · AveragedModel",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.swa_utils.AveragedModel.html"
+        }
+      ]
+    },
+    {
+      "id": "state-strict",
+      "title": "检查加载时缺少和多出的键",
+      "question": "旧模型把偏置叫 old_bias，新模型叫 bias。两份张量的形状相同，加载时会按名字还是按形状匹配？",
+      "prerequisites": [
+        "state-save"
+      ],
+      "steps": [
+        {
+          "title": "用一份改过名字的检查点",
+          "explanation": "检查点是保存下来、供后续加载的状态。此处用一个字典模拟旧检查点。新 Linear 需要 weight 和 bias，旧检查点有 weight 和 old_bias。 本机的 load_state_dict 有一条旧形状兼容规则。一维单元素 [7] 可严格载入同名标量缓冲。多元素 [7,8] 不能，标量加载到一维单元素也不能。维护旧格式时显式核对形状并转换，可使意图清楚。",
+          "focus": "\"old_bias\": torch.tensor([1.0])"
+        },
+        {
+          "title": "查看允许部分加载后的结果",
+          "explanation": "默认 strict=True 要求键与模型的状态字典匹配。这里显式设为 False，允许缺键和多键并返回两份名单。weight 加载成功。bias 缺失，保留事先设定的 0。old_bias 没有同名目标。",
+          "focus": "model.load_state_dict(checkpoint, strict=False)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 strict=False 改成 strict=True。先预测错误会列出哪两个名字，再运行。",
+        "from": "strict=False",
+        "to": "strict=True",
+        "output": "Error(s) in loading state_dict for Linear:\n\tMissing key(s) in state_dict: \"bias\". \n\tUnexpected key(s) in state_dict: \"old_bias\". \n"
+      },
+      "quiz": {
+        "question": "加载主干网络的旧权重时用了 strict=False，新模型新增的预测头出现在 missing_keys 中。现在预测头使用哪份状态？",
+        "choices": [
+          "旧文件里与它形状相同的状态",
+          "加载前模型中已有的状态",
+          "strict=False 自动填入的全零状态"
+        ],
+        "answer": 1,
+        "explanation": "部分加载按键匹配。缺键表示没有对应状态供这个组件加载，因此它保留原先的值。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.load_state_dict"
+        }
+      ]
+    },
+    {
+      "id": "state-skip-data-placeholders",
+      "title": "识别只分配存储位置的权重档",
+      "question": "两份档案都能严格恢复，为什么其中一份探针得 0？",
+      "prerequisites": [
+        "state-save",
+        "state-strict",
+        "module-linear-parameters"
+      ],
+      "steps": [
+        {
+          "title": "对照实际保存和预留存储的写法",
+          "focus": "with (torch.serialization.skip_data() if reserve_storage else nullcontext()):",
+          "explanation": "skip_data 可先写归档结构，给张量字节保留位置。当前 PyTorch 2.15.0 CPU 例子读出未填充的位置时，得到正确形状的零张量。这个接口属于实验性接口，发布时核对固定版本的实跑结果。"
+        },
+        {
+          "title": "用独立探针核对已加载的真实权重",
+          "focus": "probe = restored(torch.tensor([[2., 1.]]))",
+          "explanation": "严格加载能识别键和形状。正式档和占位档都符合结构，所以两者都通过该检查。输入 [2,1] 时，正式档给 7，占位档给 0，只有正式档满足分数合同。 探针要选能看出相关权重变化的输入。若改为 [3,−2]，两份权重都得到 0，这个探针无法找出少写权重的档案。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 reserve_storage，先预测严格检查和实际评分，再运行。",
+        "from": "reserve_storage = False",
+        "to": "reserve_storage = True",
+        "output": "严格检查通过 True\n权重和探针 [[0.0, 0.0]] 0.0\n"
+      },
+      "quiz": {
+        "question": "这次 load_state_dict(strict=True) 成功后，还需要哪一步确认可发布？",
+        "choices": [
+          "对固定输入验证实际打分",
+          "只核对检查点里有 weight 键"
+        ],
+        "answer": 0,
+        "explanation": "相同的键和形状允许不同权重值；探针会检验已恢复的数据。"
+      },
+      "references": [
+        {
+          "label": "torch.serialization.skip_data",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/serialization.html#torch.serialization.skip_data"
+        }
+      ]
+    },
+    {
+      "id": "state-save-post-hook-mapping",
+      "title": "用保存后置钩子修改发布字典",
+      "question": "训练权重含负值，怎样只改发布档且保留同一个模型的原权重？",
+      "prerequisites": [
+        "state-strict",
+        "state-snapshot",
+        "module-forward-hook"
+      ],
+      "steps": [
+        {
+          "title": "找准子模块收集状态时的完整键",
+          "focus": "name = prefix + \"weight\"",
+          "explanation": "调用 state_dict() 时，第 0 层先收集自己的状态，然后执行挂在该层的保存后置钩子。钩子接收模块、共用的状态字典、前缀及元数据。该层的前缀是 0.，对应键是 0.weight。torch.save 随后才将字典写成字节。"
+        },
+        {
+          "title": "更新传入字典中的字段并返回 None",
+          "focus": "    data[name] = data[name].clamp_min(0)",
+          "explanation": "公开 post hook 要求返回 None，返回拷贝字典会被拒绝。用新张量替换字段，可保留训练实例权重 −3。发布档严格加载得到 [0,2]，句柄移除后普通档恢复原字段值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 return_new_mapping，观察返回新字典的原生诊断。",
+        "from": "return_new_mapping = False",
+        "to": "return_new_mapping = True",
+        "error": "RuntimeError",
+        "errorMessage": "must return None"
+      },
+      "quiz": {
+        "question": "公开保存后置钩子如何交回修改后的字典？",
+        "choices": [
+          "就地替换传入字典的字段，返回 None",
+          "返回任意新字典",
+          "直接原地改训练参数作为旁路"
+        ],
+        "answer": 0,
+        "explanation": "钩子可以修改状态映射，保持训练参数独立需使用新 Tensor。"
+      },
+      "references": [
+        {
+          "label": "Module.register_state_dict_post_hook",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.register_state_dict_post_hook"
+        }
+      ]
+    },
+    {
+      "id": "state-optimizer-save-hook-return",
+      "title": "让优化器保存钩子返回状态副本",
+      "question": "怎样仅过滤归档里的展示属性，同时还能接续更新？",
+      "prerequisites": [
+        "state-save-post-hook-mapping"
+      ],
+      "steps": [
+        {
+          "title": "复制参数组并保留训练状态",
+          "focus": "return {**state, \"param_groups\": clean_groups} if clean_archive else None",
+          "explanation": "Optimizer 的保存后置钩子可返回完整的新字典。这里去掉每组的展示名，保留组顺序、动量、学习率和关联的参数位置。"
+        },
+        {
+          "title": "从保存的状态接续",
+          "focus": "restored_optimizer.load_state_dict(saved_optimizer)",
+          "explanation": "恢复与继续训练读到相同的参数和动量，下一步权重相同。返回 None 时使用原状态字典。Module 的保存后置钩子和这里有不同的返回约定。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭档案过滤，预测哪些输出会改变。",
+        "from": "clean_archive = True",
+        "to": "clean_archive = False",
+        "output": "运行分组名 night\n档案含展示名 True\n档案动量 1.0\n恢复和连续更新 1.75 1.75\n"
+      },
+      "quiz": {
+        "question": "要写出新的完整档案，钩子该返回什么？",
+        "choices": [
+          "状态字典",
+          "一组键名"
+        ],
+        "answer": 0,
+        "explanation": "优化器用字典替换导出结果。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.Optimizer.register_state_dict_post_hook.html"
+        }
+      ]
+    },
+    {
+      "id": "state-batchnorm-add-affine",
+      "title": "给已有 BatchNorm 新增仿射参数时保留运行统计",
+      "question": "旧档没有 weight 和 bias，怎样加上这两项还保持发布分数？",
+      "prerequisites": [
+        "state-strict",
+        "module-batchnorm"
+      ],
+      "steps": [
+        {
+          "title": "核对缺失键就是新增参数",
+          "focus": "assert load_result.missing_keys == [\"weight\", \"bias\"]",
+          "explanation": "旧档的运行均值、方差和计数仍能加载。没有仿射的版本没有 weight 与 bias。strict=False 允许这两个缺键，新层的权重和偏置此前为 7、9，仍需显式初始化。"
+        },
+        {
+          "title": "只为新增的仿射步骤设置乘一、加零",
+          "focus": "new.weight.fill_(1.)",
+          "explanation": "评估态先用运行统计归一化，再乘权重并加偏置。本例 eps=0。用旧均值 2 和方差 4 得 (6−2)/sqrt(4)=2。权重置 1、偏置置 0 时，第二步保留这个归一化值。调用 reset_parameters 时，运行均值和方差也会分别重置为 0 和 1，单条评估变为 (6−0)/sqrt(1)=6。 若要保留旧档学到的 weight 和 bias，只重置运行统计，用 reset_running_stats()。它把 running_mean、running_var 和 num_batches_tracked 恢复为 0、1、0。用 momentum=None 续算时，新站第一批就重新从第 1 批开始平均。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 affine_only，比对全部重置后读取的均值和评分。",
+        "from": "affine_only = True",
+        "to": "affine_only = False",
+        "output": "缺键 ['weight', 'bias']\n运行均值和方差 [0.0] [1.0]\n评分 [[2.0]] [[6.0]]\n"
+      },
+      "quiz": {
+        "question": "需要保留旧运行统计，让新增仿射步骤对归一化的值只乘一、加零，应该调用哪项操作？",
+        "choices": [
+          "分别填充 weight=1 与 bias=0",
+          "reset_parameters()",
+          "reset_running_stats()"
+        ],
+        "answer": 0,
+        "explanation": "只修改没有从旧档加载的字段。"
+      },
+      "references": [
+        {
+          "label": "BatchNorm1d",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.BatchNorm1d.html"
+        }
+      ]
+    },
+    {
+      "id": "state-batchnorm-reset-stats",
+      "title": "为新站点重置 BatchNorm 的统计量",
+      "question": "旧站点的模型已学会缩放和平移，新站点要从第一批重新计算统计量。应重置哪些值？",
+      "prerequisites": [
+        "state-batchnorm-add-affine",
+        "module-batchnorm-two-variances"
+      ],
+      "steps": [
+        {
+          "title": "把旧统计和仿射参数加载到新层",
+          "focus": "current.load_state_dict(saved.state_dict())",
+          "explanation": "旧批的两个值 7、11 留下均值 9 和无偏方差 8，计数为 1。权重 3 和偏置 −4 也一起载入。"
+        },
+        {
+          "title": "只清掉供下一批累计的统计量",
+          "focus": "current.reset_running_stats()",
+          "explanation": "reset_running_stats() 把均值、方差、计数设为 0、1、0，保留权重 3 和偏置 −4。新站点第一次前向的均值、无偏方差、计数分别是 3、8、1。reset_parameters() 也会重置仿射参数。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把重置方法改为 reset_parameters。预测三个运行统计量和最后打印的两个参数。",
+        "from": "current.reset_running_stats()",
+        "to": "current.reset_parameters()",
+        "output": "旧统计 9.0 8.0 1\n重置后 0.0 1.0 0\n新统计 3.0 8.0 1\n仿射参数 1.0 0.0\n"
+      },
+      "quiz": {
+        "question": "续训时希望保留两项仿射参数，只用新批累积统计，选哪个方法？",
+        "choices": [
+          "reset_running_stats()",
+          "reset_parameters()"
+        ],
+        "answer": 0,
+        "explanation": "两者都会重置运行统计。reset_running_stats() 单独作用于统计量，仍可沿用已加载的仿射参数。"
+      },
+      "references": [
+        {
+          "label": "torch.nn.BatchNorm1d",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.BatchNorm1d.html"
+        }
+      ]
+    },
+    {
+      "id": "state-loss-constructor-options",
+      "title": "一起还原损失层的配置和权重",
+      "question": "CrossEntropyLoss 的权重正常加载，为什么恢复后的同一项损失变小了？",
+      "prerequisites": [
+        "state-bundle-two-models",
+        "loss-label-smoothing",
+        "state-strict"
+      ],
+      "steps": [
+        {
+          "title": "区分张量状态和创建运算的配置",
+          "focus": "torch.save({\"options\": options, \"loss\": old_loss.state_dict()}, archive)",
+          "explanation": "CrossEntropyLoss 注册 weight 作为缓冲区，会出现在 state_dict。reduction、label_smoothing 等是普通构造配置，不在这份张量状态中。归档为这两类内容分别保留键。"
+        },
+        {
+          "title": "先用配置构造，再载入张量状态",
+          "focus": "new_loss.load_state_dict(state[\"loss\"])",
+          "explanation": "两条路径都成功读回 [1,2,3]。只恢复权重时平滑率还在默认的 0，损失约 .1429。先恢复原配置后，两边都约 1.7858。严格加载识别张量键，不能核对保存之外的选项。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 restore_options，只读回权重，再比较损失。",
+        "from": "restore_options = True",
+        "to": "restore_options = False",
+        "output": "状态字段 ['weight'] 重载权重 [1.0, 2.0, 3.0]\n旧损失和新损失 [1.7858, 0.1429]\n"
+      },
+      "quiz": {
+        "question": "重现同一损失还需要什么？",
+        "choices": [
+          "原 reduction 与 label_smoothing 等构造配置",
+          "随机生成一个新的类别权重",
+          "只把 strict 改为 False"
+        ],
+        "answer": 0,
+        "explanation": "只有构造和状态都匹配，才会执行相同的损失计算。"
+      },
+      "references": [
+        {
+          "label": "torch.nn.CrossEntropyLoss",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html"
+        }
+      ]
+    },
+    {
+      "id": "state-none-buffer-load",
+      "title": "给可选缓冲准备实际张量后再恢复",
+      "question": "模型有叫 offset 的缓冲区槽位但值是 None，为什么检查点里的同名张量没载进去？",
+      "prerequisites": [
+        "state-strict",
+        "module-buffer"
+      ],
+      "steps": [
+        {
+          "title": "区分已注册槽位和可加载条目",
+          "focus": "model = Calibrator(None)",
+          "explanation": "register_buffer 可以保留一个值为 None 的名字。None 不进入 state_dict，也不会在看到检查点同名键时自动分配 Tensor。当前 strict=False 会报告 unexpected offset 并保留 None；严格加载会拒绝该未识别键。"
+        },
+        {
+          "title": "为可选缓冲准备相同形状的 Tensor",
+          "focus": "model.offset = torch.zeros_like(checkpoint[\"offset\"])",
+          "explanation": "先给已注册槽位准备实际 CPU 张量，再执行加载。此时 offset 是可接收的状态项，键相同且形状匹配，预测恢复为 [3,4]。相同准备也可通过严格加载。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 allocate，核对报告和实际预测。",
+        "from": "allocate = True",
+        "to": "allocate = False",
+        "output": "缺失 []\n未识别 ['offset']\n预测 [4.0, 6.0]\n"
+      },
+      "quiz": {
+        "question": "同名缓冲仍是 None，严格加载含同名张量的档会怎样？",
+        "choices": [
+          "拒绝，需先准备对应张量",
+          "自动按档分配真实张量",
+          "成功但直接把数值丢弃"
+        ],
+        "answer": 0,
+        "explanation": "没有张量的缓冲区并不是该次 load_state_dict 的可复制条目。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.register_buffer",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.register_buffer"
+        }
+      ]
+    },
+    {
+      "id": "state-attention-projection-blocks",
+      "title": "按 Q K V 的职责恢复注意力权重",
+      "question": "三份旧注意力权重都同形，为什么拼错行块也会通过严格加载？",
+      "prerequisites": [
+        "module-attention-first",
+        "state-strict",
+        "tensor-cat"
+      ],
+      "steps": [
+        {
+          "title": "把同宽模型的三个投影沿输出行拼接",
+          "focus": "state = {\"in_proj_weight\": torch.cat(rows, dim=0),",
+          "explanation": "本例 Q、K、V 的特征宽度都相同，MultiheadAttention 将三次输入投影的 weight 合在 in_proj_weight 中，沿行依次为 Q、K、V。输出投影 out_proj.weight 单独保存。 MultiheadAttention 还可用 kdim、vdim 指定键和值的原始特征宽度。任一与 embed_dim 不同时，常用的合并 in_proj_weight 为 None，分别使用 q_proj_weight、k_proj_weight、v_proj_weight。每块将各自输入投影到 embed_dim。输出位置数跟随 query，每个位置仍交付 embed_dim 个特征。"
+        },
+        {
+          "title": "用固定输入核对相同形状的状态",
+          "focus": "output, weights = attention(torch.ones(1, 1, 1), x, x)",
+          "explanation": "交换 K 和 V 块不改变键和形状，严格载入仍成功。K 决定打分，V 决定加权读取的值，交换后两者都会变化。用这个包含不对称 K/V 的小输入证实行块顺序。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只交换 rows 中的 key 和 value，核对加载报告、权重与分数。",
+        "from": "rows = [query, key, value]",
+        "to": "rows = [query, value, key]",
+        "output": "载入 <All keys matched successfully>\n注意力权重 [0.047426, 0.952574]\n结果 0.952574\n"
+      },
+      "quiz": {
+        "question": "两个检查点的 keys 与形状完全一致，如何确认 K 和 V 没有拼反？",
+        "choices": [
+          "用能区分 K/V 的输入回放权重及输出",
+          "只查 load_state_dict 成功",
+          "只查输出 shape"
+        ],
+        "answer": 0,
+        "explanation": "严格加载负责结构匹配，回放检验每一块的语义。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · MultiheadAttention",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.MultiheadAttention.html"
+        }
+      ]
+    },
+    {
+      "id": "state-bidirectional-lstm-split",
+      "title": "把双向 LSTM 的检查点拆成两份单向状态",
+      "question": "新环境只有单向 LSTM，如何保持旧双向模型的逐时刻和最终状态？",
+      "prerequisites": [
+        "module-rnn-bidirectional",
+        "module-lstmcell-two-states",
+        "state-save"
+      ],
+      "steps": [
+        {
+          "title": "从参数键里区分两个方向",
+          "focus": "reverse.load_state_dict({name.removesuffix(\"_reverse\"): value",
+          "explanation": "旧双向 LSTM 的反向权重和偏置键带 _reverse，正向没有。去掉反向后缀，两个单向模块就能逐键严格载入对应张量。"
+        },
+        {
+          "title": "只对逐时刻输出恢复时间顺序",
+          "focus": "right, (rh, rc) = reverse",
+          "explanation": "反向模型按时间倒序读取，同时选择 h、c 的反向初态。逐时刻输出要翻回原始时间，再与正向沿特征拼接。两个末状态沿方向轴拼接，不需要翻转时间。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 flip_time，让反向模块错误地按时间正序读，观察三项验证。",
+        "from": "flip_time = True",
+        "to": "flip_time = False",
+        "output": "逐时刻、末 h、末 c [False, False, False]\n"
+      },
+      "quiz": {
+        "question": "反向模块输出的末状态要怎样拼回？",
+        "choices": [
+          "直接按方向轴与正向末态拼接",
+          "先按时间翻转末态",
+          "只保留输出最后一个点"
+        ],
+        "answer": 0,
+        "explanation": "末态只有方向与批次等轴。"
+      },
+      "references": [
+        {
+          "label": "torch.nn.LSTM",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.LSTM.html"
+        }
+      ]
+    },
+    {
+      "id": "state-lstm-gate-order",
+      "title": "按相同门序迁移四个 LSTM 状态张量",
+      "question": "同样四块权重和偏置都能严格加载，怎样验证门的顺序没装错？",
+      "prerequisites": [
+        "state-bidirectional-lstm-split",
+        "module-lstmcell-two-states"
+      ],
+      "steps": [
+        {
+          "title": "先给每个参数块标门名",
+          "focus": "order = torch.tensor([1, 0, 3, 2])",
+          "explanation": "PyTorch LSTMCell 的四块依次是输入门 i、遗忘门 f、候选 g、输出门 o。旧档是 [f,i,o,g]。按旧索引 [1,0,3,2] 取值可以得到新顺序。"
+        },
+        {
+          "title": "所有按门存储的张量用同一置换",
+          "focus": "cell.load_state_dict",
+          "explanation": "输入和隐藏递推的两个权重、两份偏置都按相同规则调整。本例每个门一行，hidden_size 大于 1 时要搬动整块。严格加载只能检验键和形状；运行多个时点验证 h 和 c 才能发现门语义错位。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 reorder，比较两次输出的隐藏状态及单元状态。",
+        "from": "reorder = True",
+        "to": "reorder = False",
+        "output": "h、c 0.184313 0.278349\nh、c -0.102535 -0.248099\n"
+      },
+      "quiz": {
+        "question": "检查点的门顺序改变，要换哪些部分？",
+        "choices": [
+          "两份权重及两份偏置的门块一起换",
+          "只换输入权重",
+          "把 h 和 c 对调"
+        ],
+        "answer": 0,
+        "explanation": "每一门的线性项同时由全部四份状态决定。"
+      },
+      "references": [
+        {
+          "label": "LSTMCell",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.LSTMCell.html"
+        }
+      ]
+    },
+    {
+      "id": "state-load-lazy-linear",
+      "title": "在首次前向前从检查点初始化 LazyLinear",
+      "question": "只拿到一个线性层的检查点，接收端还没有收到第一批输入。能先恢复它的权重吗？",
+      "prerequisites": [
+        "state-save",
+        "state-strict",
+        "module-lazy-linear"
+      ],
+      "steps": [
+        {
+          "title": "先保留尚未物化的权重",
+          "focus": "target = nn.LazyLinear(1)",
+          "explanation": "物化指的是为参数确定形状并创建存储。新建的 LazyLinear 只指定输出宽度，权重尚未物化。原例跳过首次前向，参数仍等着从输入或检查点得到形状。"
+        },
+        {
+          "title": "按检查点里的张量形状物化参数",
+          "focus": "target.load_state_dict(weights)",
+          "explanation": "如果目标参数尚未物化，加载已有权重时会先按检查点的张量形状为参数分配存储，再复制数值。原例加载后、首次前向前就能查到 (1,2)。若先用三个输入特征完成首次前向，权重形状已经是 (1,3)，加载同一份检查点时才会报尺寸冲突。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 warm_input 改为 torch.zeros(1, 3)，让新建的同型层先接收三个特征。先预测报错发生在前向还是加载，再运行确认。",
+        "from": "warm_input = None",
+        "to": "warm_input = torch.zeros(1, 3)",
+        "error": "RuntimeError",
+        "errorMessage": "Error(s) in loading state_dict for Linear:"
+      },
+      "quiz": {
+        "question": "新建 LazyLinear 还没见过输入，装入形状 (1,2) 的合法检查点后，权重形状从哪里来？",
+        "choices": [
+          "来自正在加载的检查点",
+          "等收到第一个输入才知道",
+          "只由输出特征数 1 决定"
+        ],
+        "answer": 0,
+        "explanation": "未物化参数可以在载入初始化完毕的状态时按其中的参数尺寸物化。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · LazyModuleMixin",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.modules.lazy.LazyModuleMixin.html"
+        }
+      ]
+    },
+    {
+      "id": "state-save-lazy-uninitialized",
+      "title": "区分延迟层的占位档与物化档",
+      "question": "首批数据还没到的 LazyLinear 检查点恢复后，输入宽度由档案还是首次输入决定？",
+      "prerequisites": [
+        "state-load-lazy-linear",
+        "state-safe-globals-local"
+      ],
+      "steps": [
+        {
+          "title": "读取程序自身保存的占位参数",
+          "focus": "with torch.serialization.safe_globals([UninitializedParameter]):",
+          "explanation": "首次前向之前，状态含有 UninitializedParameter 占位，PyTorch 2.15.0 的受限加载默认拒绝该类型。本例文件由同一程序生成，从可信文件局部允许这个类型再读取。物化后的档案里是普通张量，不需要该许可。"
+        },
+        {
+          "title": "分别恢复到刚构造的延迟层",
+          "focus": "restored.load_state_dict(state, strict=True)",
+          "explanation": "两种档案都用相同的受限加载设置。strict=True 核对 weight 和 bias 这两个状态键。占位档虽有这两个键，仍没有具体参数形状。输入宽度 2 与 3 各自决定新层形状。已物化的档案带宽度 2，宽度 3 首次前向会被拒绝。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 warm，让保存点从物化之前移到两列输入之后。对照恢复时的状态与两个输入。",
+        "from": "warm = False",
+        "to": "warm = True",
+        "output": "加载后仍有占位 False\n实际权重形状 (1, 2)\n加载后仍有占位 False\n拒绝输入宽度 3\n"
+      },
+      "quiz": {
+        "question": "希望从档案恢复后立即知道输入宽度，应保存哪种状态？",
+        "choices": [
+          "已经在目标宽度上物化的权重",
+          "尚未输入任何特征的占位状态"
+        ],
+        "answer": 0,
+        "explanation": "物化的权重有具体的形状，包含输入宽度。"
+      },
+      "references": [
+        {
+          "label": "torch.nn.LazyLinear",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.LazyLinear.html"
+        }
+      ]
+    },
+    {
+      "id": "state-shape",
+      "title": "键名相同，形状仍需匹配",
+      "question": "训练过的模型只输出一个值，新模型要输出两个。两者都叫 weight，strict=False 能跳过不兼容的权重吗？",
+      "prerequisites": [
+        "state-strict"
+      ],
+      "steps": [
+        {
+          "title": "比较保存值和目标张量的形状",
+          "explanation": "Linear 权重的形状是 (输出特征数, 输入特征数)。原例的源和目标都是 (1, 2)。改成两个输出后，目标是 (2, 2)，字典里的 weight 仍是 (1, 2)。",
+          "focus": "tuple(checkpoint[\"weight\"].shape), tuple(model.weight.shape)"
+        },
+        {
+          "title": "观察同名权重的加载结果",
+          "explanation": "这里同名权重形状一致，能直接加载。strict=False 忽略的是多余的键与缺少的键。若检查点有同名键而形状不符，load_state_dict 会抛出 RuntimeError。本例捕获后打印完整消息。",
+          "focus": "model.load_state_dict(checkpoint, strict=False)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 nn.Linear(2, 1, bias=False) 改成 nn.Linear(2, 2, bias=False)。先预测打印的两个形状，以及加载是否成功，再运行。",
+        "from": "nn.Linear(2, 1, bias=False)",
+        "to": "nn.Linear(2, 2, bias=False)",
+        "output": "权重形状: (1, 2) (2, 2)\nError(s) in loading state_dict for Linear:\n\tsize mismatch for weight: copying a param with shape torch.Size([1, 2]) from checkpoint, the shape in current model is torch.Size([2, 2]).\n"
+      },
+      "quiz": {
+        "question": "换成三分类后，旧检查点里的 classifier.weight 及 classifier.bias 形状都变得不兼容。主干的键名与形状都兼容。怎么只加载主干？",
+        "choices": [
+          "只设 strict=False，保留旧分类头的键",
+          "将旧分类头的键从传入的字典中去掉，用 strict=False 加载并检查缺键名单",
+          "根据张量形状任意改名，让旧分类头继续加载"
+        ],
+        "answer": 1,
+        "explanation": "去掉旧分类头后，只剩预期的缺键。检查名单能发现是否有分类头之外的权重遗漏。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.load_state_dict"
+        },
+        {
+          "label": "PyTorch 2.15 · Linear 的权重形状",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Linear.html"
+        }
+      ]
+    },
+    {
+      "id": "state-scalar-shape-compatibility",
+      "title": "先验证档案形状再加载标量参数",
+      "question": "旧检查点把标量放在一格里，strict=True 能否把它加载到零维参数？",
+      "prerequisites": [
+        "state-shape",
+        "state-strict"
+      ],
+      "steps": [
+        {
+          "title": "先落实应用自己的形状规则",
+          "focus": "if gain.shape not in ((), (1,)):",
+          "explanation": "这里允许零维标量和一项向量。先看存入档案的形状，再决定能否向现用模块写入。一项向量可显式转成零维。两项向量在写入前由应用拒绝，保留已加载参数和评分。"
+        },
+        {
+          "title": "核对严格加载的兼容分支",
+          "focus": "model.load_state_dict({\"gain\": gain}, strict=True)",
+          "explanation": "PyTorch 2.15.0 从一项向量加载到已有的零维参数时，会先取该向量的唯一值。关闭应用的形状检查后，一项向量直接通过，输出仍为 18。两项向量不满足这个兼容条件，触发同名形状错误。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 check_size，比较一格与两格分别直接传给严格加载时的结果。",
+        "from": "check_size = True",
+        "to": "check_size = False",
+        "output": "来源形状 (1,)\n送入严格加载的形状 (1,)\n参数形状与评分 () 18.0\n来源形状 (2,)\n拒绝 RuntimeError\n参数形状与评分 () 18.0\n"
+      },
+      "quiz": {
+        "question": "应用只接受标量和单格向量，什么时候验证检查点里的增益形状？",
+        "choices": [
+          "复制进模型前",
+          "只在 strict=True 失败后",
+          "模型输出不再是标量时"
+        ],
+        "answer": 0,
+        "explanation": "某些兼容分支会先处理来源形状，加载完成后目标已无法透露来源是否合规。"
+      },
+      "references": [
+        {
+          "label": "torch.nn.Module.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.load_state_dict"
+        }
+      ]
+    },
+    {
+      "id": "state-transfer-backbone",
+      "title": "更换预测头时只迁移匹配的模块",
+      "question": "从两分类改成四分类，怎样用旧编码层的权重，同时保留新分类头？",
+      "prerequisites": [
+        "state-shape",
+        "state-strict",
+        "module-sequential"
+      ],
+      "steps": [
+        {
+          "title": "先按模块路径筛选要加载的键",
+          "focus": "key.startswith(\"0.\")",
+          "explanation": "Sequential 的首段子层名为 0。检查点里只取这一层的权重和偏置，尺寸与新模型一致。旧头和新头同名但尺寸不同，即使 strict=False 也不能直接把旧头一起加载。 位置式 Sequential 按所有子模块的位置命名。即使插入的 Identity 没有状态，也占一个编号。插在首层前会使线性层键从 0.weight、0.bias 移到 1.weight、1.bias。"
+        },
+        {
+          "title": "用加载结果核对实际迁移范围",
+          "focus": "print(result.missing_keys)",
+          "explanation": "strict=False 允许这份检查点省略新头，因此 missing_keys 应恰好是 1.weight 和 1.bias。unexpected_keys 为空。新头没有被覆盖，输出形状为 (1,4)。实际迁移还应检查相同名字和尺寸的层是否确实表达相同特征。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把键名前缀由 0. 改为 1.，预测加载能否通过。",
+        "from": "key.startswith(\"0.\")",
+        "to": "key.startswith(\"1.\")",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "发现加载后 missing_keys 还包含编码层权重，应怎样解释？",
+        "choices": [
+          "编码层也没有加载，须核对键映射",
+          "strict=False 已自动找到同形状的层"
+        ],
+        "answer": 0,
+        "explanation": "加载按键匹配。返回的缺失键说明该目标还用着加载前的值。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.load_state_dict"
+        }
+      ]
+    },
+    {
+      "id": "state-resume",
+      "title": "从检查点恢复训练的下一轮",
+      "question": "连续训练两轮，和训练一轮后重建模型再训练一轮，下一步能得到相同权重吗？",
+      "prerequisites": [
+        "state-save",
+        "train-sgd",
+        "train-zero"
+      ],
+      "steps": [
+        {
+          "title": "在每轮结束后更新学习率",
+          "explanation": "StepLR 是学习率调度器。这里每轮调用一次 scheduler.step()，把下一轮的学习率乘以 0.5。optimizer.step() 先按本轮学习率更新参数。示例每轮只有一个随机样本和一次更新。 使用普通 StepLR.step() 时，里程碑衰减读取当前优化器各组的学习率，后加入的组可在下一次里程碑一起衰减。重建调度器会重新开始计数。用第三次实际优化前的组学习率检查是否沿用同一训练进度。",
+          "focus": "    scheduler.step()"
+        },
+        {
+          "title": "保存轮末的训练状态",
+          "explanation": "模型字典含权重。这里的 SGD 把本轮梯度与上一轮动量的 0.9 倍相加，再以本轮学习率更新参数。只恢复学习率时，优化器缺少这份历史。优化器档同时保存动量与当前学习率，调度器档保存调度进度。epoch 标记已完成的轮次，rng 是默认 CPU 随机数生成器的位置。普通续训档不保存参数的 .grad。即使给 state_dict 传 keep_vars=True 再用 torch.save，重载后也没有已反传的梯度。在梯度累积窗口的中途存档时，需要另存各参数的 .grad 和窗口位置。 保存续训档时用 optimizer.state_dict()，将它和模型张量状态、训练步数等简单数据一起打包。将整个 SGD 实例写入档案，当前默认 weights_only=True 加载会报 UnpicklingError，因为需要重建未获允许的优化器对象。",
+          "focus": "\"rng\": torch.get_rng_state()"
+        },
+        {
+          "title": "构建模型、优化器与调度器后再读入状态",
+          "explanation": "用相同的模型结构和参数组顺序重建三者，让优化器引用新模型的参数。先建好调度器，再加载调度器状态和优化器状态，避免初始化调度器时覆盖已恢复的学习率。",
+          "focus": "resumed_optimizer.load_state_dict(checkpoint[\"optimizer\"])"
+        },
+        {
+          "title": "恢复随机数状态，再取下一轮数据",
+          "explanation": "构建 Linear 会用到随机数，因此在重建完模型后恢复 CPU RNG，再执行下一轮。本例在同一进程用 torch.equal 比对抽样和权重。使用其他随机源、采样器或混合精度时，恢复还要包含它们各自需要的状态。",
+          "focus": "torch.set_rng_state(checkpoint[\"rng\"])"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 torch.set_rng_state(checkpoint[\"rng\"]) 改成 torch.manual_seed(seed=7)。先预测下一轮从哪个随机数位置开始，样本和权重是否仍与连续训练相同，再运行。",
+        "from": "torch.set_rng_state(checkpoint[\"rng\"])",
+        "to": "torch.manual_seed(seed=7)",
+        "output": "开始轮次: 2\n恢复的学习率: 0.125\n抽到相同的样本: False\n得到相同的权重: False\n"
+      },
+      "quiz": {
+        "question": "用带动量的 SGD 训练到第十轮。已恢复权重、学习率和数据顺序，但创建的是全新优化器。第十一轮的参数更新可能改变吗？",
+        "choices": [
+          "可能，优化器还需要过去累积的动量",
+          "一定相同，动量只影响学习率调度器",
+          "一定相同，权重中已有动量"
+        ],
+        "answer": 0,
+        "explanation": "SGD 的动量缓冲区属于优化器状态。同一权重和梯度配上不同的动量，下一次更新可能不同。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Optimizer.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.Optimizer.load_state_dict.html"
+        },
+        {
+          "label": "PyTorch 2.15 · StepLR",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.lr_scheduler.StepLR.html"
+        },
+        {
+          "label": "PyTorch 2.15 · torch.set_rng_state",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.set_rng_state.html"
+        }
+      ]
+    },
+    {
+      "id": "state-generator-progress",
+      "title": "在受限检查点中保存独立随机源的进度",
+      "question": "种子相同，为什么从检查点恢复时又从序列第一项开始？",
+      "prerequisites": [
+        "state-resume",
+        "state-save",
+        "data-reproducible"
+      ],
+      "steps": [
+        {
+          "title": "把随机源推进位置存为普通张量",
+          "focus": "saved_state = round_trip(current.get_state())",
+          "explanation": "抽完三项后 get_state 记录这个 CPU Generator 的当前位置。按默认允许类型可受限加载普通 Tensor。把 Generator 对象本身放进本机检查点再按默认准许范围读，会触发 UnpicklingError。"
+        },
+        {
+          "title": "检查恢复的是进度还是配方的起点",
+          "focus": "resume.set_state(saved_state)",
+          "explanation": "set_state 恢复保存时位置，下批和连续运行的结果相同。initial_seed 只能取初始种子，手动设置它会从第一项重新开始。真正续训可对照连续路径上下一批的精确值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 restore_progress。先预测恢复后从序列第几项继续。",
+        "from": "restore_progress = True",
+        "to": "restore_progress = False",
+        "output": "对象档被拒绝\n已交付条数 3\n续接一致 False\n"
+      },
+      "quiz": {
+        "question": "已经抽过三项，初始种子和当前状态都能保存，哪个能直接从第四项继续？",
+        "choices": [
+          "当前状态",
+          "初始种子"
+        ],
+        "answer": 0,
+        "explanation": "初始种子没有随前面三次抽取推进。"
+      },
+      "references": [
+        {
+          "label": "torch.Generator",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Generator.html"
+        }
+      ]
+    },
+    {
+      "id": "state-sequential-lr-child-type",
+      "title": "恢复组合调度器时按配置重建子规则",
+      "question": "检查点读档成功、前两步学习率都一样，为什么第三步突然不一样？",
+      "prerequisites": [
+        "state-resume",
+        "train-sequential-lr"
+      ],
+      "steps": [
+        {
+          "title": "先按配置建立各位置的调度器类型",
+          "focus": "target, target_optimizer, target_schedule = build(use_correct_type)",
+          "explanation": "SequentialLR 保存当前进度和子规则的状态条目。恢复时用外部训练配置重建每个位置的规则。状态字典不会自动构造 ExponentialLR 对象。"
+        },
+        {
+          "title": "验收跨阶段以后的真实更新",
+          "focus": "target_schedule.load_state_dict(archive[2])",
+          "explanation": "用 StepLR 代替后段类型时，本机仍能将状态载入对应位置。前两次实际更新仍用 .6 与 .8。切换后 ExponentialLR 的第三次率是 .4，错误路径保持 .8。要验证下一步确实用到新规则。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_correct_type，只替换后段调度器类型，比较第三次实际学习率。",
+        "from": "use_correct_type = True",
+        "to": "use_correct_type = False",
+        "output": "基线 [(0.6, -1.0), (0.8, -1.8), (0.4, -2.2)]\n恢复 [(0.6, -1.0), (0.8, -1.8), (0.8, -2.6)]\n"
+      },
+      "quiz": {
+        "question": "恢复学习率状态时，调度器类型应从哪里确定？",
+        "choices": [
+          "从保存的训练配置重建",
+          "仅由当前 lr 的值决定"
+        ],
+        "answer": 0,
+        "explanation": "当前学习率可能恰好相同。以后何时改变由各子规则的类型和状态共同决定。"
+      },
+      "references": [
+        {
+          "label": "torch.optim.lr_scheduler.SequentialLR",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.lr_scheduler.SequentialLR.html"
+        }
+      ]
+    },
+    {
+      "id": "state-optimizer-step-hook-restore",
+      "title": "恢复后让步后审计从旧计数接着记",
+      "question": "恢复权重和动量后，怎样让步后审计从第四步接着记？",
+      "prerequisites": [
+        "state-resume",
+        "state-save",
+        "train-sgd"
+      ],
+      "steps": [
+        {
+          "title": "分别恢复训练数据和程序回调",
+          "focus": "restored.load_state_dict(saved[\"optimizer\"])",
+          "explanation": "SGD 的状态字典存参数组和动量等数值。register_step_post_hook 装的是当前优化器对象的运行时回调，普通 load_state_dict 不会恢复它。审核计数也有自己独立的存档字段。"
+        },
+        {
+          "title": "在新参数更新后把记录接回原步次",
+          "focus": "restored.register_step_post_hook(track(weight, saved[\"audit\"]))",
+          "explanation": "把新的模型参数和旧审核数据一起交给回调。第四步权重为 2.5625。有回调时计数增到 4，并追加 (4,2.5625)。只加载状态时，权重仍正确，审核计数却停在 3。 回调应引用刚恢复的 weight。若误把旧 source 的 start 传给新钩子，计数仍可变成 4，记录的却是旧权重 3.625。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 attach_hook，预测权重、计数和审核列表。",
+        "from": "attach_hook = True",
+        "to": "attach_hook = False",
+        "output": "权重 2.5625\n审核 3 [(2, 3.75)]\n"
+      },
+      "quiz": {
+        "question": "为什么权重恢复正确后，还要重新登记步后审计？",
+        "choices": [
+          "运行时 hook 需要在新优化器上注册",
+          "动量数值必须用 hook 才能恢复"
+        ],
+        "answer": 0,
+        "explanation": "训练状态和审核逻辑分别恢复，钩子才能消费下一次实际更新。"
+      },
+      "references": [
+        {
+          "label": "torch.optim.Optimizer.register_step_post_hook",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.Optimizer.register_step_post_hook.html"
+        }
+      ]
+    },
+    {
+      "id": "state-cycliclr-momentum-restore",
+      "title": "续训时一并恢复循环动量的参数组选项",
+      "question": "学习率和动量缓冲都恢复了，为什么续训第一步还是偏了？",
+      "prerequisites": [
+        "state-resume",
+        "train-one-cycle-momentum",
+        "train-momentum-dampening"
+      ],
+      "steps": [
+        {
+          "title": "把当前参数组配置与历史缓冲分别核对",
+          "focus": "optimizer.load_state_dict(saved[\"optim\"])",
+          "explanation": "CyclicLR 每次推进后会调整下一步的 lr 和当前 momentum 系数。本例首步后应为 .25 和 .625。动量缓冲 2 是另一份按参数保存的历史。只装调度器进度会遗漏参数组正在使用的系数。 使用 cycle_momentum=False 时，CyclicLR 继续调整学习率，并保持构造器中设置的固定动量系数。"
+        },
+        {
+          "title": "观察漏掉系数后的实际更新",
+          "focus": "print(\"下一步权重\", weight.item())",
+          "explanation": "完整装载时新动量为 .625×2+1=2.25，从 .75 减 .25×2.25，得到 .1875。只补 lr 和缓冲，系数还是构造时的 .75，得到 .125。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 restore_full_group，只恢复 lr 和历史缓冲。",
+        "from": "restore_full_group = True",
+        "to": "restore_full_group = False",
+        "output": "学习率、当前系数和缓冲 0.25 0.75 2.0\n下一步权重 0.125\n"
+      },
+      "quiz": {
+        "question": "循环调度恢复到同一步，两组更新仍可能因哪个量不同？",
+        "choices": [
+          "优化器当前的动量系数",
+          "当前输入形状相同",
+          "原始参数名相同"
+        ],
+        "answer": 0,
+        "explanation": "调度器进度、参数组选项及每个参数的历史至少要分别查一遍。"
+      },
+      "references": [
+        {
+          "label": "torch.optim.lr_scheduler.CyclicLR",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.lr_scheduler.CyclicLR.html"
+        }
+      ]
+    },
+    {
+      "id": "train-cycliclr-group-momentum",
+      "title": "让同一个循环调度器只循环一组动量",
+      "question": "两个头用相同循环学习率，怎样让旧头保持固定动量？",
+      "prerequisites": [
+        "state-cycliclr-momentum-restore",
+        "train-zero",
+        "train-sgd"
+      ],
+      "steps": [
+        {
+          "title": "按参数组位置提供动量范围",
+          "focus": "low = [.75, .25] if keep_old_momentum else [.25, .25]",
+          "explanation": "CyclicLR 可让 base_momentum、max_momentum 按优化器的参数组排列。旧组上下限都设为 .75，于是始终固定；新组随学习率增加而从 .75 下到 .25。"
+        },
+        {
+          "title": "读取真正用于本步的配置",
+          "focus": "schedule.step()",
+          "explanation": "第一次更新前，两组都用 .125 和 .75，权重相同。每次先 optimizer.step 再推进调度。第二步学习率都为 .3125，旧组动量 .75、新组 .5，两组值于是不同。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 keep_old_momentum，让两个组采用同一动量范围，再比较第二步。",
+        "from": "keep_old_momentum = True",
+        "to": "keep_old_momentum = False",
+        "output": "1 [0.125, 0.125] [0.75, 0.75] [0.5, 0.5]\n2 [0.3125, 0.3125] [0.5, 0.5] [2.21875, 2.21875]\n3 [0.5, 0.5] [0.25, 0.25] [3.796875, 3.796875]\n"
+      },
+      "quiz": {
+        "question": "怎样让旧组保持固定而新组循环？",
+        "choices": [
+          "给旧组相等的上下界",
+          "把整个调度器的 cycle_momentum 关掉"
+        ],
+        "answer": 0,
+        "explanation": "同一调度器用各组独立范围，故可只停住指定组的变化。"
+      },
+      "references": [
+        {
+          "label": "torch.optim.lr_scheduler.CyclicLR",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.lr_scheduler.CyclicLR.html"
+        }
+      ]
+    },
+    {
+      "id": "state-optimizer-group-shapes",
+      "title": "恢复前逐组核对参数数量",
+      "question": "两个优化器的参数组数相同，为什么仍然不能加载原来的动量？",
+      "prerequisites": [
+        "state-resume",
+        "train-sgd",
+        "train-momentum-dampening",
+        "module-parameter-list-freeze"
+      ],
+      "steps": [
+        {
+          "title": "同时检查每组的参数个数",
+          "focus": "first, second = ([a, b], [c]) if misgrouped else ([a], [b, c])",
+          "explanation": "源组大小为 [1,2]。改成 [2,1] 时虽然总参数和组数都相同，Optimizer.load_state_dict 仍会抛 ValueError。它核对整个组结构。 参数组的长度检查与张量槽的尺寸检查是两回事。普通 CPU Adam 可以接受参数宽为 2、exp_avg 却宽为 3 的同组检查点，首次 step 才出错。恢复验收需逐项核对 exp_avg、exp_avg_sq 的形状是否与目标参数一致，step 是单独标量。"
+        },
+        {
+          "title": "按原对象顺序重建组再恢复训练",
+          "focus": "restored.load_state_dict(state[\"optim\"])",
+          "explanation": "恢复原组结构后，保存的动量和组学习率能沿用，继续一步得到 [8.75,9.375,9.375]。本例两项组内参数经过同样的更新。要观察组内次序互换造成的偏差，接着看本章的「恢复优化器前核对参数组顺序」。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 misgrouped，组数不变，只改变各组成员数。",
+        "from": "misgrouped = False",
+        "to": "misgrouped = True",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "恢复带动量的参数组，哪些条件需要保留？",
+        "choices": [
+          "组数、各组成员数和组内次序",
+          "只保留参数总数",
+          "只令组学习率相同"
+        ],
+        "answer": 0,
+        "explanation": "组内位置决定哪份历史对应哪个参数。"
+      },
+      "references": [
+        {
+          "label": "Optimizer.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.Optimizer.load_state_dict.html"
+        }
+      ]
+    },
+    {
+      "id": "state-sgd-maximize-restore",
+      "title": "修改续训目标方向时先核对参数组选项",
+      "question": "换成最小化正损失后，为什么继续训练的方向仍被旧 SGD 档覆盖？",
+      "prerequisites": [
+        "state-optimizer-group-shapes",
+        "train-sgd-maximize",
+        "train-momentum-dampening"
+      ],
+      "steps": [
+        {
+          "title": "核对载入后的参数组选项",
+          "focus": "print(\"加载后\", group[\"maximize\"], next_step.state[restored][\"momentum_buffer\"].item())",
+          "explanation": "state_dict 同时恢复动量和参数组选项。旧版本最大化负平方误差，在计算动量之前对新梯度取反，所以保存的缓冲为 −4。新构造提供的 False 被加载覆盖成 True。"
+        },
+        {
+          "title": "让计算新梯度的目标与方向重新配对",
+          "focus": "group[\"maximize\"] = False",
+          "explanation": "改成最小化正平方后，要在载入状态之后将 maximize 设为 False。保留旧的有效动量，续步到 2.125，和最大化负误差的旧轨迹相同。仍沿用 True 却对正误差反传会使方向多翻一次，得到 1.375。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 adapt_direction，体会构造设置和恢复后设置的差异。",
+        "from": "adapt_direction = True",
+        "to": "adapt_direction = False",
+        "output": "加载后 True -4.0\n续步权重 1.375\n"
+      },
+      "quiz": {
+        "question": "旧档使用 maximize，新过程改为最小化正损失，如何沿用动量？",
+        "choices": [
+          "载入后修改 maximize，保留对应旧目标的有效动量",
+          "只在构造时传 False",
+          "把动量状态翻转并继续用 True"
+        ],
+        "answer": 0,
+        "explanation": "先确定历史缓冲记录的方向，并以加载后的组选项为准。"
+      },
+      "references": [
+        {
+          "label": "torch.optim.SGD",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.SGD.html"
+        }
+      ]
+    },
+    {
+      "id": "state-lbfgs-resume",
+      "title": "恢复 LBFGS 的跨步训练历史",
+      "question": "从相同模型权重复跑下一步，为什么新建的 LBFGS 可能去往不同的位置？",
+      "prerequisites": [
+        "state-resume",
+        "train-lbfgs-closure"
+      ],
+      "steps": [
+        {
+          "title": "保存参数和决定更新方向的历史",
+          "focus": "torch.save({\"model\": source.state_dict(), \"optim\": source_optimizer.state_dict()}, artifact)",
+          "explanation": "LBFGS 会使用跨步留下的参数变化和梯度变化估计下一步方向。优化器状态还含迭代进度。只保存模型权重可以继续前向，却没有保留这些训练信息。"
+        },
+        {
+          "title": "在新模型的参数上重建并加载",
+          "focus": "restored_optimizer.load_state_dict(state[\"optim\"])",
+          "explanation": "先让新优化器引用新模型的参数，再载入两份状态。所有 closure 重算同一批损失并清梯度。完整恢复后两边第三步权重相同；只恢复模型时，优化器从无历史开始，下一次更新不同。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 restore_history，比较从相同旧权重出发的两条更新。",
+        "from": "restore_history = True",
+        "to": "restore_history = False",
+        "output": "原对象的下一步 [0.45508, 0.884406]\n恢复对象的下一步 [0.47309, 1.022346]\n"
+      },
+      "quiz": {
+        "question": "同样的权重、数据和配置就能重现下一次 LBFGS 更新吗？",
+        "choices": [
+          "还需恢复已有优化器状态",
+          "只要恢复随机种子就够",
+          "不用恢复任何训练历史"
+        ],
+        "answer": 0,
+        "explanation": "LBFGS 的更新会使用此前优化步留下的数据。"
+      },
+      "references": [
+        {
+          "label": "torch.optim.LBFGS",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.LBFGS.html"
+        }
+      ]
+    },
+    {
+      "id": "state-gradscaler-resume",
+      "title": "恢复倍率时也恢复下一次增长的计数",
+      "question": "CPU 训练中断后，重建与原来相同的缩放倍率，为何下一个有限梯度步仍不同？",
+      "prerequisites": [
+        "state-resume",
+        "storage-cpu-autocast",
+        "train-finite",
+        "train-sgd"
+      ],
+      "steps": [
+        {
+          "title": "按缩放、反传、条件更新的顺序执行",
+          "focus": "scaler.scale(value * factor).backward()",
+          "explanation": "GradScaler 先放大损失。scaler.step 在检查梯度并撤销缩放后才让 SGD 更新，梯度出现无穷时跳过。update 调整倍率。这里连续两个有限步使倍率加倍，遇到非有限步就将倍率减半。"
+        },
+        {
+          "title": "把增长进度和倍率一起恢复",
+          "focus": "restored.load_state_dict(snapshot)",
+          "explanation": "state_dict 同时保存当前倍率与连续有限步计数。这里只保存时点的倍率已经是 8，但计数为 1。完整恢复后第二步计数达标，倍率变为 16，遇到无穷时降为 8，参数保持 −1。只重建倍率的分支会得到 8 再降到 4。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 restore_all。先预测第一次出现差异的是倍率还是权重，再运行检查。",
+        "from": "restore_all = True",
+        "to": "restore_all = False",
+        "output": "保存前 (-0.5, 8.0)\n再次有限 (-1.0, 8.0)\n遇到无穷 (-1.0, 4.0)\n"
+      },
+      "quiz": {
+        "question": "要让下一次有效更新使用同样的增长计划，应保存哪项？",
+        "choices": [
+          "整个 scaler 状态",
+          "当前倍率即可",
+          "当前权重即可"
+        ],
+        "answer": 0,
+        "explanation": "当前倍率相同无法区分已连续通过多少次有限梯度检查。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · GradScaler",
+          "url": "https://docs.pytorch.org/docs/2.15/amp.html#gradient-scaling"
+        }
+      ]
+    },
+    {
+      "id": "state-batchnorm-cumulative-count",
+      "title": "恢复累计均值 BatchNorm 的起始计数",
+      "question": "恢复后的运行均值当下正确，为什么多读一个训练批后却不同了？",
+      "prerequisites": [
+        "module-batchnorm",
+        "state-keys",
+        "state-resume"
+      ],
+      "steps": [
+        {
+          "title": "确认当前采用的平均方式",
+          "focus": "return nn.BatchNorm1d(1, affine=False, momentum=None)",
+          "explanation": "momentum=None 表示累计平均。先前训练批均值 2、6，累积后运行均值为 4。计数用于确定下一批所占权重。"
+        },
+        {
+          "title": "把兼容加载后的计数补到实际训练时点",
+          "focus": "restored.num_batches_tracked.fill_(2)",
+          "explanation": "这个不含模块版本元数据的旧格式字典在 PyTorch 2.15.0 上走兼容加载，缺少计数时用当前默认值 0。已知旧训练实际有 2 批时，恢复这个计数使新均值为 (2×4+12)/3；计数为零则下一批直接把均值变为 12。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把恢复计数改为零。对照连续训练和恢复后读下一批的均值。",
+        "from": "restored.num_batches_tracked.fill_(2)",
+        "to": "restored.num_batches_tracked.fill_(0)",
+        "output": "加载后的均值与计数 4.0 0\n新均值 6.666667 12.0\n"
+      },
+      "quiz": {
+        "question": "累计均值恢复后怎样确认运行统计也沿原训练轨迹推进？",
+        "choices": [
+          "核对计数并实跑同一个下一批",
+          "只检查加载时均值正确",
+          "在评估模式下重放一个批次"
+        ],
+        "answer": 0,
+        "explanation": "训练前向才会按计数推进运行均值。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · BatchNorm1d",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.BatchNorm1d.html"
+        }
+      ]
+    },
+    {
+      "id": "state-batchnorm-missing-count-version",
+      "title": "验证缺少 BatchNorm 计数时的旧档分支",
+      "question": "两个档都少了一个批次数，为什么严格载入结果不同？",
+      "prerequisites": [
+        "state-batchnorm-cumulative-count",
+        "state-strict"
+      ],
+      "steps": [
+        {
+          "title": "看清键之外的模块版本信息",
+          "focus": "state._metadata[\"0\"][\"version\"] = 1",
+          "explanation": "这段只用于复现当前版本的 BatchNorm 旧档路径。状态对象在键值之外携带局部版本。本例把子模块版本设为 1，加载时会补缺失的 num_batches_tracked。转成普通 dict 会丢掉这份元数据，也会走缺少版本信息时的兼容分支。"
+        },
+        {
+          "title": "用下一批验证累计训练历史",
+          "focus": "target(torch.tensor([[2.], [6.]]))",
+          "explanation": "补出的计数为 0，下一批均值 4 会成为新的运行均值。完整恢复计数 3 时，下一次取 (3×10+4)/4=8.5。保留当前版本并删键时，严格加载会报告缺失。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关掉 mark_as_legacy，预测严格加载是否还能通过。",
+        "from": "mark_as_legacy = True",
+        "to": "mark_as_legacy = False",
+        "output": "加载拒绝 True\n"
+      },
+      "quiz": {
+        "question": "旧档缺计数但严格加载成功，怎样确认恢复是否足以续训？",
+        "choices": [
+          "检查恢复批数和下一批对运行均值的影响",
+          "只确认缺键报告为空",
+          "只确认初始运行均值为 10"
+        ],
+        "answer": 0,
+        "explanation": "兼容加载可补默认项，默认计数无法恢复旧训练历史。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · BatchNorm1d",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.BatchNorm1d.html"
+        }
+      ]
+    },
+    {
+      "id": "state-unwrap-prefix-metadata",
+      "title": "拆掉检查点包装时迁移模块版本",
+      "question": "权重键名都匹配，为什么拆掉 module. 后跳过了旧版单位换算？",
+      "prerequisites": [
+        "state-batchnorm-missing-count-version",
+        "state-strict",
+        "state-snapshot"
+      ],
+      "steps": [
+        {
+          "title": "同时处理参数键和模块路径上的版本",
+          "focus": "consume_prefix_in_state_dict_if_present(prepared, \"module.\")",
+          "explanation": "旧包装的根版本是 7，子模块 module 的版本是 1。这个工具原地迁移键名和 _metadata，子模块的版本 1 成为新根的版本。 参数名的前缀是带点的 module.，模块版本路径为不带点的 module，根模块路径是空字符串。去掉前缀末尾的点会把参数改成 .gain，严格检查会同时报告缺失 gain 与多余 .gain。"
+        },
+        {
+          "title": "让加载钩子依据自身版本选择换算",
+          "focus": "if local.get(\"version\") == 1 and key in state:",
+          "explanation": "迁移后的旧权重 24 按约定除以 10，得 2.4。若用普通 dict 只改 gain 的键名，严格加载也会通过，但回调没有版本 1，数值会保持 24。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 preserve_metadata，比较根的版本值和加载后的倍率。",
+        "from": "preserve_metadata = True",
+        "to": "preserve_metadata = False",
+        "output": "旧包装和子模块版本 7 1\n恢复根版本 None\n恢复的 gain 24.0\n"
+      },
+      "quiz": {
+        "question": "用局部版本控制旧单位时，去前缀后还要检查哪个数据？",
+        "choices": [
+          "待恢复模块对应的版本元数据",
+          "当前权重键名长度"
+        ],
+        "answer": 0,
+        "explanation": "元数据按模块路径携带。严格匹配参数名后，仍须让恢复流程看到正确的旧版本。"
+      },
+      "references": [
+        {
+          "label": "PyTorch consume_prefix_in_state_dict_if_present",
+          "url": "https://github.com/pytorch/pytorch/blob/v2.15.0/torch/nn/modules/utils.py"
+        }
+      ]
+    },
+    {
+      "id": "state-optimizer-snapshot",
+      "title": "为优化器的训练历史建立独立快照",
+      "question": "第一步的权重已复制，为什么用当时留下的优化器字典恢复仍与连续训练不同？",
+      "prerequisites": [
+        "state-resume",
+        "state-snapshot",
+        "train-momentum-dampening"
+      ],
+      "steps": [
+        {
+          "title": "将两份状态绑定到同一次更新",
+          "focus": "snapshot = deepcopy(linked)",
+          "explanation": "此 SGD 的 optimizer.state_dict() 会把现有动量张量放到返回的字典里。保留这个字典时，继续 step 仍可能原地修改它引用的缓冲区。用深拷贝保存嵌套字段，或在对应时点直接将状态序列化。 混合快照还可能保存两种时点。先取 optimizer.state_dict，再给组内 lr 重新赋普通浮点值，旧字典里的 lr 仍是取出时的值。旧字典内的动量张量可在后续一步发生原地变化。保存本步要同时重新取得当前参数和优化器字典。"
+        },
+        {
+          "title": "同时验收保存时的动量和下一步",
+          "focus": "print(\"恢复起点\", new.item(), resumed.state[new][\"momentum_buffer\"].item())",
+          "explanation": "两条恢复路径的权重都是 .25，深拷贝保有第一步缓冲 −1，下一步得到 .5625。直接引用的字典里缓冲已变为 −1.25，下一步得到 .59375。"
+        }
+      ],
+      "experiment": {
+        "prompt": "让 linked 在创建时也做一次 deepcopy。预测两条恢复路径是否会再次一致。",
+        "from": "linked = opt.state_dict()",
+        "to": "linked = deepcopy(opt.state_dict())",
+        "output": "连续权重 0.5625\n恢复起点 0.25 -1.0\n恢复下一步 0.5625\n恢复起点 0.25 -1.0\n恢复下一步 0.5625\n"
+      },
+      "quiz": {
+        "question": "内存中准备保留一份旧 SGD 状态，应怎样让后续 step 不改动它？",
+        "choices": [
+          "深拷贝优化器返回的状态字典",
+          "仅复制其最外层键值映射",
+          "只保留权重并重用旧动量引用"
+        ],
+        "answer": 0,
+        "explanation": "动量张量在嵌套结构里，浅层复制保留原张量引用。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Optimizer.state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.Optimizer.state_dict.html"
+        }
+      ]
+    },
+    {
+      "id": "state-gradscaler-mid-step",
+      "title": "在可复现的步内时点保存缩放梯度",
+      "question": "GradScaler 的状态字典看起来一样。为什么一个检查点恢复后少走了大半步？",
+      "prerequisites": [
+        "state-gradscaler-resume",
+        "state-optimizer-snapshot"
+      ],
+      "steps": [
+        {
+          "title": "先确认保存的梯度是否仍带倍率",
+          "focus": "if after_unscale:",
+          "explanation": "缩放反传后的梯度为 16。unscale_ 将它除以 8，变成原始的 2，并记住给这个优化器做过反缩放。这个进行中步骤的内部阶段不写入 GradScaler.state_dict。 一次更新含多个微批时，等所有缩放后的梯度累积完再调用 unscale_。若先撤销早期梯度的倍率，后续缩放梯度会与未缩放值直接相加，而且本步已登记反缩放，step 不会再次除倍率。"
+        },
+        {
+          "title": "在新实例上完成与原步兼容的阶段",
+          "focus": "next_scaler.step(next_opt)",
+          "explanation": "新 GradScaler 初始化后会在 step 时对当前梯度反缩放。在反缩放前保存相应的值和各对象状态，可将 16 除回 2，得到正确参数 0.5。如果保存的是已经反缩放的 2，新实例又除以 8，本例更新后会得到 0.9375。通常等 update 完成再保存常规检查点。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 after_unscale，比较同一倍率下的存档梯度与续步结果。",
+        "from": "after_unscale = False",
+        "to": "after_unscale = True",
+        "output": "存档梯度与倍率 2.0 8.0\n续步后的参数 0.9375\n"
+      },
+      "quiz": {
+        "question": "本例必须在步内存档，又不能重跑前向，应保存在哪个时点？",
+        "choices": [
+          "反传完成但还未反缩放",
+          "反缩放以后直接交新 scaler.step",
+          "只保留梯度，不存倍率"
+        ],
+        "answer": 0,
+        "explanation": "恢复路径会执行第一次反缩放。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · PyTorch AMP · GradScaler",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/amp_examples.html#working-with-unscaled-gradients"
+        }
+      ]
+    },
+    {
+      "id": "state-gradscaler-two-optimizers",
+      "title": "等两个优化器都用过本批倍率再推进",
+      "question": "两个损失都是在倍率 8 时反传。为什么第二个优化器的有效梯度却少了一半？",
+      "prerequisites": [
+        "state-gradscaler-mid-step",
+        "train-sgd"
+      ],
+      "steps": [
+        {
+          "title": "先消耗本轮倍率对应的全部梯度",
+          "focus": "scaler.step(alpha)",
+          "explanation": "同一轮两个损失都乘 8，分别存下 16 和 32。每个 scaler.step 先检查并反缩放自己管理的梯度。按顺序执行两个 step 时，它们都以 8 为分母。"
+        },
+        {
+          "title": "最后才准备下一轮的倍率",
+          "focus": "scaler.step(beta)",
+          "explanation": "update 在本课第一轮成功更新后把倍率改成 16。如果在两个 step 中间调用，第二个仍持有按 8 生成的梯度，却除以 16。实际更新从预期的参数 3 变成 3.5。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 early_update，只改变 update 的位置，预测第二个参数。",
+        "from": "early_update = False",
+        "to": "early_update = True",
+        "output": "已存梯度 16.0 32.0\n第二个 step 的倍率 16.0\n更新后的权重 3.5 3.5\n"
+      },
+      "quiz": {
+        "question": "两个优化器共用同一 GradScaler，本轮何时更新比例？",
+        "choices": [
+          "两份需要的 scaler.step 都结束之后",
+          "在第二份 step 之前",
+          "每次 backward 后都更新"
+        ],
+        "answer": 0,
+        "explanation": "本轮的梯度应按生成它们时的倍率解除缩放。"
+      },
+      "references": [
+        {
+          "label": "AMP 多优化器示例",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/amp_examples.html#working-with-multiple-models-losses-and-optimizers"
+        }
+      ]
+    },
+    {
+      "id": "state-gradscaler-joint-step",
+      "title": "共用 GradScaler 的两组参数先联合检查",
+      "question": "两组参数必须一起更新，为什么逐个调用 scaler.step 只跳过其中一组？",
+      "prerequisites": [
+        "state-gradscaler-two-optimizers",
+        "state-gradscaler-resume",
+        "tensor-fill-nonfinite"
+      ],
+      "steps": [
+        {
+          "title": "区分优化器自己的检查与训练步的联合合同",
+          "focus": "scaler.step(optimizer)",
+          "explanation": "本例前向损失为 1，零点的平方根反向却产生无限梯度。若分别调用 scaler.step，缩放器按优化器检查，a 的有限梯度仍使它变成 .8，b 跳过。"
+        },
+        {
+          "title": "先登记两组梯度，再选是否执行更新",
+          "focus": "scaler.unscale_(optimizer)",
+          "explanation": "每个优化器先 unscale_ 一次。它撤销缩放并记录非有限情况。联合检查失败时两个 step 都跳过，参数保持 1 和 0。随后 update 一次仍能使用已登记的 Inf，把倍率由 8 降到 4。两组梯度有限时才进入各自 step，已反缩放的一组不会再除一次。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 joint，比较同一坏批次中参数 a 是否更新。",
+        "from": "joint = True",
+        "to": "joint = False",
+        "output": "参数 0.8 0.0\n下一步倍率 4.0\n"
+      },
+      "quiz": {
+        "question": "要求两组一起更新时，在哪一步做联合检查？",
+        "choices": [
+          "各组 unscale_ 后、调用第一个 step 前",
+          "两组分别 step 完后",
+          "只检查一个标量损失是否有限"
+        ],
+        "answer": 0,
+        "explanation": "把更新决策放在任何参数修改之前。"
+      },
+      "references": [
+        {
+          "label": "PyTorch AMP 示例",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/amp_examples.html#working-with-multiple-models-losses-and-optimizers"
+        }
+      ]
+    },
+    {
+      "id": "state-gradscaler-scheduler-by-step",
+      "title": "用优化器的实际步进推进学习率",
+      "question": "共用 GradScaler 时，一路跳步，怎样只推进另一路的调度器？",
+      "prerequisites": [
+        "state-gradscaler-joint-step",
+        "state-optimizer-step-hook-restore",
+        "train-scheduler"
+      ],
+      "steps": [
+        {
+          "title": "观察哪个 SGD 真正完成了 step",
+          "focus": "returns = [scaler.step(opt) for opt in optimizers]",
+          "explanation": "缩放器对两份优化器各自决策。普通无闭包 SGD 执行成功时返回 None，本次跳步同样返回 None。两路共用的倍率也不能指出哪一路跳了。步后钩子只在对应优化器的 step 实际执行时写入编号。"
+        },
+        {
+          "title": "将各自的学习率计划向前推进",
+          "focus": "if i in stepped or not only_real_steps:",
+          "explanation": "这里一个调度步对应一次真实参数更新。第一轮只走 0 号，第二轮只走 1 号，最后两路的学习率都为 .125。两轮都含一路 Inf，全局倍率仍从 4 降到 2，再降到 1。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 only_real_steps 改为 False。第一轮给未执行过 step 的调度器推进时，观察 PyTorch 的调用顺序提示和第二轮实际参数。",
+        "from": "only_real_steps = True",
+        "to": "only_real_steps = False",
+        "output": "更新组与返回值 [0] [None, None]\n参数 [0.5, 1.0]\n下轮学习率和倍率 [0.125, 0.125] 2.0\n更新组与返回值 [1] [None, None]\n参数 [0.5, 0.5]\n下轮学习率和倍率 [0.0625, 0.0625] 1.0\n"
+      },
+      "quiz": {
+        "question": "两条 scaler.step 都返回 None，能直接判定两路都跳了吗？",
+        "choices": [
+          "能",
+          "应从各自优化器的执行情况判断"
+        ],
+        "answer": 1,
+        "explanation": "本例执行与跳过都可能返回 None。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · 多优化器 AMP",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/amp_examples.html#working-with-multiple-models-losses-and-optimizers"
+        }
+      ],
+      "allowedStderr": "lesson\\.py:\\d+: UserWarning: Detected call of `lr_scheduler\\.step\\(\\)` before `optimizer\\.step\\(\\)`\\..*\\n  schedule\\.step\\(\\)\\n"
+    },
+    {
+      "id": "state-inference",
+      "title": "切换评估模式，关闭梯度记录",
+      "question": "训练好的模型带有 Dropout。怎样让它按预测时的规则运行，并省去构建梯度图？",
+      "prerequisites": [
+        "module-forward",
+        "module-modes",
+        "grad-modes",
+        "train-validation",
+        "state-save"
+      ],
+      "steps": [
+        {
+          "title": "让 Dropout 按评估模式运行",
+          "explanation": "model.eval() 把模块和子模块切到评估模式。这里 p=1.0 的 Dropout 在训练模式下会将输入全部置零，在评估模式下原样传递。普通模块的 state_dict 不保存 training 标志。新建模型并加载权重后，仍需显式调用 eval()。梯度记录由单独的上下文控制。",
+          "focus": "model.eval()"
+        },
+        {
+          "title": "在推理上下文里运行前向计算",
+          "explanation": "torch.inference_mode() 关闭梯度记录，并省去视图跟踪和版本计数等工作。这里产生的预测是推理张量。把它交给需要保存它供反传的操作会报错，例如用它乘一个可训练权重。要把预测交给后续训练，可用 torch.no_grad() 得到普通张量，同时关闭预测时的梯度记录。",
+          "focus": "with torch.inference_mode():"
+        },
+        {
+          "title": "核对数值和张量属性",
+          "explanation": "输入 2 乘权重 3 得到 6。requires_grad 为 False。torch.is_inference 用于区分普通张量与推理张量。",
+          "focus": "torch.is_inference(prediction)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 with torch.inference_mode(): 改成 with torch.no_grad():。先预测三行结果中哪一行会变，再运行。",
+        "from": "with torch.inference_mode():",
+        "to": "with torch.no_grad():",
+        "output": "预测值: 6.0\n记录梯度: False\n推理张量: False\n"
+      },
+      "quiz": {
+        "question": "对刚创建的 Dropout 模型做验证，只把前向计算放进 no_grad()，预测仍表现出训练时的随机丢弃。还缺哪一步？",
+        "choices": [
+          "调用 model.eval()",
+          "调用 optimizer.zero_grad()",
+          "把 no_grad() 换成 inference_mode()"
+        ],
+        "answer": 0,
+        "explanation": "no_grad 和 inference_mode 都控制梯度记录。Dropout 根据模块的训练或评估模式决定是否丢弃元素。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.eval",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.eval"
+        },
+        {
+          "label": "PyTorch 2.15 · inference_mode",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.grad_mode.inference_mode.html"
+        },
+        {
+          "label": "PyTorch 2.15 · no_grad",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.no_grad.html"
+        }
+      ]
+    },
+    {
+      "id": "state-label-mapping",
+      "title": "随参数保存输出类别的含义",
+      "question": "权重加载成功，但屏幕显示的类别翻转。怎样保证下标仍按训练时的类别顺序解释？",
+      "prerequisites": [
+        "state-save",
+        "state-inference",
+        "module-softmax"
+      ],
+      "steps": [
+        {
+          "title": "按训练使用的顺序保存类别",
+          "focus": "\"labels\": [\"正常\", \"复核\"]",
+          "explanation": "Module.state_dict 保存注册参数和持久缓冲区。普通 Python 字符串列表不在模型状态中，需像本例一样放在检查点外层字典。界面排序不改变模型各输出列的含义。"
+        },
+        {
+          "title": "先得到类别索引，再查保存的标签表",
+          "focus": "logits.argmax(dim=1).item()",
+          "explanation": "argmax(dim=1) 返回每行最大分数对应的类索引。对于这一条样本，索引结果只有一个元素，用 item 取成 Python 整数。文件保存的是模型列顺序，所以索引 1 对应「复核」。 省略 argmax 的 dim 时，会在逻辑展平后的整个张量找一个最大项，返回标量位置。分类批次应指定类别轴，例如 argmax(dim=-1) 对 (B,C) 返回 (B,)。保留 1 条样本时也得到长度为 1 的张量。 并列时 argmax 返回沿选定轴遇到的第一个最大项的索引。keepdim=True 让归约轴保持长度 1，结果形状从 (B,) 变为 (B,1)。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只让标签表重新按字符串排序。先预测 logits 和类别文本哪项会变。",
+        "from": "label_order = saved[\"labels\"]",
+        "to": "label_order = sorted(saved[\"labels\"])",
+        "output": "[[0.0, 2.0]]\n1 正常\n"
+      },
+      "quiz": {
+        "question": "界面显示时想重排所有类别，是否需要重新指定模型的类别索引顺序？",
+        "choices": [
+          "保持已存的模型顺序，展示时独立排序",
+          "按展示顺序重写模型类别索引"
+        ],
+        "answer": 0,
+        "explanation": "模型索引解释应始终使用训练与检查点记录的顺序。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.argmax",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.argmax.html"
+        }
+      ]
+    },
+    {
+      "id": "state-preprocess",
+      "title": "把训练时的归一化参数一起保存",
+      "question": "部署时收到原始读数。训练时的均值和缩放系数如何随权重一起恢复，让同一个输入得到同样的结果？",
+      "prerequisites": [
+        "state-keys",
+        "state-save",
+        "state-inference"
+      ],
+      "steps": [
+        {
+          "title": "把训练集统计量注册为缓冲区",
+          "explanation": "本例用训练集上已经算好的均值 10 和缩放系数 2 做标准化。均值与缩放系数在训练后固定下来，设为持久缓冲区就会出现在模型的状态字典里。",
+          "focus": "self.register_buffer(\"mean\", torch.tensor(mean))"
+        },
+        {
+          "title": "把预处理放在模型前面",
+          "explanation": "Sequential 按顺序执行子模块。先将每个读数减去训练集均值、除以缩放系数，再把结果送进 Linear。状态字典里，预处理的键以 0. 开头，Linear 的权重键以 1. 开头。",
+          "focus": "trained = nn.Sequential(Standardize(10.0, 2.0), nn.Linear(1, 1, bias=False))"
+        },
+        {
+          "title": "加载后直接输入原始读数",
+          "explanation": "载入检查点后，均值与缩放系数覆盖了构建时用的占位值。预测输入 14，先算 (14 − 10) / 2，再乘权重 3，结果为 6。真实项目还应保留输入特征顺序等约定。",
+          "focus": "prediction = restored(torch.tensor([[14.0]]))"
+        }
+      ],
+      "experiment": {
+        "prompt": "只给均值的 register_buffer 加上 persistent=False。先预测检查点里会少哪个键，以及加载后对 14 的预测是多少，再运行。",
+        "from": "self.register_buffer(\"mean\", torch.tensor(mean))",
+        "to": "self.register_buffer(\"mean\", torch.tensor(mean), persistent=False)",
+        "output": "保存的状态: ['0.scale', '1.weight']\n恢复的均值: 0.0\n对原始读数的预测: 21.0\n"
+      },
+      "quiz": {
+        "question": "一个预测服务同时使用温度和湿度，训练时的顺序是 [温度, 湿度]。上线后把输入顺序交换了，张量形状、权重和归一化缓冲区都已正确加载。还能得到正确结果吗？",
+        "choices": [
+          "形状一致就会按特征名匹配",
+          "可能算错，应按训练时的特征顺序构造输入",
+          "每次用传入的这一批数据重新算均值即可"
+        ],
+        "answer": 1,
+        "explanation": "张量按位置计算。每一列必须与训练时的特征、对应的统计量及权重位置对齐。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.register_buffer",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.register_buffer"
+        },
+        {
+          "label": "PyTorch 2.15 · Sequential",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Sequential.html"
+        }
+      ]
+    },
+    {
+      "id": "state-inference-features",
+      "title": "冻结特征计算后仍训练输出头",
+      "question": "只对新加的头学习权重。为什么有些只做推理的上下文生成的特征不能直接接到头上？",
+      "prerequisites": [
+        "state-inference",
+        "grad-square",
+        "grad-detach"
+      ],
+      "steps": [
+        {
+          "title": "不记录特征计算，仍得到普通张量",
+          "focus": "with torch.no_grad():",
+          "explanation": "no_grad 关闭特征块内的计算记录。这个块外仍能训练 weight。features 是普通张量，乘法可以在前向保存它，因为权重的梯度就是该特征值。"
+        },
+        {
+          "title": "让输出头使用保存的特征值",
+          "focus": "score = (features * weight).sum()",
+          "explanation": "如果换成 inference_mode，块内新创建的 features 是推理张量。需要为反传保存推理张量的操作会报错，本例错误发生在乘法前向。全程纯预测时可用 inference_mode；特征还要进入后续训练时用 no_grad，或在推理块外 clone 成普通张量。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 no_grad 换为 inference_mode，先预测是在哪一行失败。",
+        "from": "torch.no_grad()",
+        "to": "torch.inference_mode()",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "想让已冻结的特征送给可训练头，保持本例用哪个上下文？",
+        "choices": [
+          "no_grad()",
+          "inference_mode() 并直接使用生成的张量"
+        ],
+        "answer": 0,
+        "explanation": "乘法为计算权重梯度需要保存 features，普通张量可以满足这个条件。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Autograd grad modes",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/autograd.html#grad-modes"
+        }
+      ]
+    },
+    {
+      "id": "state-inference-to-workspace",
+      "title": "离开推理上下文后建立可写副本",
+      "question": "同样调用 to(float32)，为什么一份 CPU 分数仍不能原地修改？",
+      "prerequisites": [
+        "state-inference-features",
+        "storage-to"
+      ],
+      "steps": [
+        {
+          "title": "先判断 to 会不会分配新张量",
+          "focus": "work = source.to(torch.float32, copy=force_copy)",
+          "explanation": "省略复制时，同设备和 dtype 的 to 可以直接返回原对象。这份 float32 分数因而仍是推理张量。float64 分数必须转换，在推理上下文外分配的新 Tensor 是普通张量。torch.is_inference 可核对实际标志。"
+        },
+        {
+          "title": "在写之前取得独立的普通存储",
+          "focus": "if not torch.is_inference(work):",
+          "explanation": "在上下文外设 copy=True 让两路都创建普通 float32 张量，改工作值为 [2,3] 时旧分数仍为 [1,2]。直接写推理张量会报 RuntimeError。本机对一次性测试张量的探针还观察到报错前值已被改动，所以要在任何写入尝试前取得副本。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 force_copy，对照两条输入的对象、推理标志和可写路径。",
+        "from": "force_copy = True",
+        "to": "force_copy = False",
+        "output": "源类型、同对象、推理张量 torch.float32 True True\n源类型、同对象、推理张量 torch.float64 False False\n工作值 [2.0, 3.0] 源值 [1.0, 2.0]\n"
+      },
+      "quiz": {
+        "question": "想保留原推理分数，又让它的 float32 工作结果能在上下文外写入，应怎么做？",
+        "choices": [
+          "在块外用 to(...,copy=True) 取得新结果",
+          "只看输出 dtype 为 float32",
+          "先对源 add_ 再捕获异常"
+        ],
+        "answer": 0,
+        "explanation": "目标类型相同的普通转换可能复用原对象。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.to",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.to.html"
+        }
+      ]
+    },
+    {
+      "id": "state-save-view",
+      "title": "保存小切片前核对底层存储",
+      "question": "只取一个大向量里的两项写入检查点，为什么读回后仍占用原向量的存储大小？",
+      "prerequisites": [
+        "state-save",
+        "storage-view",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "区分逻辑切片和值所在的存储",
+          "focus": "part = base[2:4]",
+          "explanation": "切片共享原张量的底层存储。part.numel() 是 2，part.untyped_storage().nbytes() 读出共享存储占的字节，本例 8 个 float32 各 4 字节，共 32。"
+        },
+        {
+          "title": "只保存当前切片的独立副本",
+          "focus": "torch.save(part.clone(), archive)",
+          "explanation": "PyTorch 保存张量的存储及视图关系。直接保存 part 时，读回的切片值仍为 [2,3]，但底层保留原来 32 字节。先 clone 让这两项用独立紧凑存储，因此读回只需要 8 字节。 torch.load 的 map_location 回调按序列化的底层存储调用一次。两段 float32 视图重叠并共享 3 项底表时，回调只记录一次 CPU 存储，共 12 字节，重载后写入重叠格仍能互见。各自 clone 长度为 2 的切片后，回调记录两次 8 字节，写入也互不影响。 同一检查点的两个键若直接引用同一个 Tensor，本机一次读回仍可得到同一个对象。对其中一个 transpose_ 会改变这两个键读到的形状。同存储的另一个视图可保有自己的形状，同时看到数值写入。"
+        }
+      ],
+      "experiment": {
+        "prompt": "去掉 .clone()，先预测哪一行的存储大小会变化。",
+        "from": "torch.save(part.clone(), archive)",
+        "to": "torch.save(part, archive)",
+        "output": "[2.0, 3.0] 2\n32 32\n"
+      },
+      "quiz": {
+        "question": "直接保存切片，读回后逻辑形状是否会扩大为原张量的形状？",
+        "choices": [
+          "不会，逻辑形状仍是切片形状",
+          "会，逻辑形状由存储大小决定"
+        ],
+        "answer": 0,
+        "explanation": "保存保留视图描述，因此逻辑元素数与底层存储的容量可以不同。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Serialization semantics",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/serialization.html#saving-and-loading-tensors-preserves-views"
+        }
+      ]
+    },
+    {
+      "id": "state-save-dtype-view",
+      "title": "只保存一份存储，加载后恢复位模式视图",
+      "question": "同一个 float32 张量和它的 int32 位视图为什么无法一起写入检查点？",
+      "prerequisites": [
+        "state-save-view",
+        "storage-view-dtype"
+      ],
+      "steps": [
+        {
+          "title": "分清位重解释和数值转换",
+          "focus": "bits = value.view(torch.int32)",
+          "explanation": "两个 dtype 元素同为 4 字节。view(dtype) 让同一份字节以另一种类型解释，所以 1.0 可读成位模式 3f800000。"
+        },
+        {
+          "title": "将共享关系留到重新加载后构建",
+          "focus": "restored_bits = loaded.view(torch.int32)",
+          "explanation": "PyTorch 2.15.0 的 torch.save 会拒绝同一存储以不同 dtype 同时归档。这里只保存数值张量。加载后重新创建位视图，两者仍能共享加载得到的存储。实验打开 save_both 时，错误在保存阶段发生。 ZIP 检查点显式记录的 byteorder 优先。已知旧档缺少该项时，可用 torch.serialization.set_default_load_endianness 设置后备字节序。实测大端 int16 档设小端后备且无标记时将 258 读成 513，设大端才读回 258。有显式大端标记的档仍读为 258。这个配置属于进程，临时使用后恢复旧值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只打开 save_both，确认错在写检查点的阶段。",
+        "from": "save_both = False",
+        "to": "save_both = True",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "加载后需要能通过位视图修改原张量。应怎样处理？",
+        "choices": [
+          "加载一个张量后重新创建位视图",
+          "分别保存两个独立副本",
+          "把加载值数值转换为 int32"
+        ],
+        "answer": 0,
+        "explanation": "重建视图可保留共享存储及位模式。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Serialization semantics",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/serialization.html"
+        }
+      ]
+    },
+    {
+      "id": "state-quant-observer-settings",
+      "title": "同时恢复量化观察器的区间与量化范围",
+      "question": "加载后校准区间相同，为什么同一个输入的整数编码仍会变化？",
+      "prerequisites": [
+        "storage-quantize-uint8",
+        "storage-quantized-metadata",
+        "state-save"
+      ],
+      "steps": [
+        {
+          "title": "同时持久化统计与运行约定",
+          "focus": "torch.save({\"stats\":",
+          "explanation": "MinMaxObserver 在每批更新所见最小值和最大值。state_dict 保存统计值，构造时选择的 quant_min、quant_max 也须单独记录。通过严格加载只证明状态字段匹配。"
+        },
+        {
+          "title": "在原范围上计算步长和零点",
+          "focus": "scale, zero = observer.calculate_qparams()",
+          "explanation": "两种恢复的最终区间同为 [−2,6]。原编码上限 15 时步长约 0.533333，零点为 4。默认上限 255 时步长约 0.031373，零点为 64。最后核对实际编码，能暴露仅对比统计值会漏掉的配置问题。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 restore_range，让目标上限改用 255。",
+        "from": "restore_range = True",
+        "to": "restore_range = False",
+        "output": "校准区间 -2.0 6.0\n步长、零点 0.031373 64\n编码 [0, 64, 96, 255]\n"
+      },
+      "quiz": {
+        "question": "适合用什么结果验收此处恢复？",
+        "choices": [
+          "统计区间、步长、零点及实际编码",
+          "只读 strict 结果",
+          "只查区间的最小值"
+        ],
+        "answer": 0,
+        "explanation": "配置可能改变实际映射，同时保持统计区间相同。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · MinMaxObserver",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.ao.quantization.observer.MinMaxObserver.html"
+        }
+      ]
+    },
+    {
+      "id": "state-adam-order",
+      "title": "恢复优化器前核对参数组顺序",
+      "question": "两个同形状参数的模型权重都加载正确，为什么优化器的历史统计却串了位置？",
+      "prerequisites": [
+        "state-resume",
+        "train-adamw"
+      ],
+      "steps": [
+        {
+          "title": "保存按顺序建立的优化器状态",
+          "focus": "torch.optim.Adam([old.left, old.right], betas=(0.5, 0.75))",
+          "explanation": "Adam 的 exp_avg 起初为零，每一步按 beta1 × 旧值 + (1−beta1) × 梯度更新。首次从梯度 1 和 2 获得 0.5 与 1。模型状态用注册名字绑定参数。"
+        },
+        {
+          "title": "用同样的参数组和组内顺序重建",
+          "focus": "next_opt.load_state_dict(opt.state_dict())",
+          "explanation": "优化器加载时按参数组及组内顺序把历史绑定到当前参数。若同形状的 left 与 right 反序，加载可能成功，却把两份统计互换。即使参数组含 param_names，默认也不会按名称匹配。档中已有的名称还会覆盖新组的名称元数据。可在加载前比对新模型和档案的组顺序，或先按名称重排状态。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只将 next_opt 构造时的两个参数对调，先预测第二行的统计顺序。",
+        "from": "[restored.left, restored.right]",
+        "to": "[restored.right, restored.left]",
+        "output": "[0.5, 1.0]\n[1.0, 0.5]\n"
+      },
+      "quiz": {
+        "question": "两份权重形状相同，权重按名称恢复成功，能证明优化器状态也已正确匹配吗？",
+        "choices": [
+          "能",
+          "不能，还需核对参数组及顺序"
+        ],
+        "answer": 1,
+        "explanation": "优化器状态根据组和组内顺序匹配，与 Module.state_dict 的按键匹配是不同接口。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Optimizer.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.Optimizer.load_state_dict.html"
+        }
+      ]
+    },
+    {
+      "id": "state-optimizer-remap-new-groups",
+      "title": "更改参数分组后按名称接回动量",
+      "question": "旧档两个参数共用一个优化器组，新版用两个学习率，怎样同时保住历史和新组？",
+      "prerequisites": [
+        "state-adam-order",
+        "state-optimizer-group-shapes",
+        "train-momentum-dampening",
+        "train-group-lr",
+        "state-optimizer-snapshot"
+      ],
+      "steps": [
+        {
+          "title": "用保存时的名字给旧槽位建立索引",
+          "focus": "by_name = {name: incoming[\"state\"][slot] for name, slot in zip(saved[\"names\"], old_slots)}",
+          "explanation": "旧组中的顺序是 q、p。优化器保存的数字是归档槽位，加载按参数组中的位置匹配。把旧槽位还原成业务参数名后，再用名字找各自的历史。"
+        },
+        {
+          "title": "使用新优化器的组结构作目标模板",
+          "focus": "incoming = target.state_dict()",
+          "explanation": "保留新组的学习率和其槽位，只给对应槽位加旧动量。直接给两组优化器加载一组旧档会报 ValueError。用新模板加载后，下一步 p、q 的动量为 2 和 3，按不同学习率更新到 0.8 和 1.4。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 remap，观察组数检查在训练的哪个阶段发生。",
+        "from": "remap = True",
+        "to": "remap = False",
+        "output": "旧档组数不符 ValueError\n"
+      },
+      "quiz": {
+        "question": "直接复用旧档 param_groups，会保留新版两个学习率吗？",
+        "choices": [
+          "会",
+          "需要以目标组结构重新组织状态"
+        ],
+        "answer": 1,
+        "explanation": "恢复的是传给加载接口的组配置；旧组数量本例也不匹配。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Optimizer.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.Optimizer.load_state_dict.html"
+        }
+      ]
+    },
+    {
+      "id": "state-adam-cold-parameter",
+      "title": "恢复 Adam 时保留还未开始计步的参数",
+      "question": "检查点的参数组有两个权重，优化器历史只有一个。这样的检查点还能完整续训吗？",
+      "prerequisites": [
+        "state-adam-order",
+        "state-resume",
+        "train-adamw",
+        "grad-unused",
+        "module-list"
+      ],
+      "steps": [
+        {
+          "title": "区分登记参数和已经建立的历史",
+          "focus": "train(original, adam, False)",
+          "explanation": "第一步只使用第一个参数，第二个梯度是 None。Adam 把它纳入参数组，但只有需要更新某个参数时才为该参数创建历史和步数。所以参数组为 2，状态表为 1。"
+        },
+        {
+          "title": "让尚未启动的参数使用自己的计步",
+          "focus": "print(\"续训步数\", [int(next_adam.state[p][\"step\"].item()) for p in restored.parameters()])",
+          "explanation": "按原顺序创建两份参数并加载。第二步两个参数都参与计算，第一个按历史更新到步数 2，第二个首次建立历史，步数为 1。高层循环的步数不能用于填满每个参数的状态。"
+        }
+      ],
+      "experiment": {
+        "prompt": "第一步也加入第二个参数，即将 False 改成 True。预测历史表条数与下一步的两个计数。",
+        "from": "train(original, adam, False)",
+        "to": "train(original, adam, True)",
+        "output": "组大小和历史数 2 2\n续训步数 [2, 2]\n与连续训练一致 True\n"
+      },
+      "quiz": {
+        "question": "加载前从未收到梯度的参数，在第一次实际更新时应看到自己的 Adam 步数是多少？",
+        "choices": [
+          "1",
+          "全局训练循环当前的步数",
+          "与组内最后一个参数相同"
+        ],
+        "answer": 0,
+        "explanation": "Adam 的历史随每个实际更新的参数分别建立。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Adam",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.Adam.html"
+        }
+      ]
+    },
+    {
+      "id": "state-adam-enable-amsgrad",
+      "title": "为恢复后的 Adam 启用 AMSGrad",
+      "question": "普通 Adam 检查点恢复成功，开 AMSGrad 后第一次更新还需要补什么状态？",
+      "prerequisites": [
+        "state-adam-cold-parameter",
+        "state-resume"
+      ],
+      "steps": [
+        {
+          "title": "在加载组配置后启用目标开关",
+          "focus": "optim.param_groups[0][\"amsgrad\"] = True",
+          "explanation": "加载优化器状态会恢复旧参数组的 amsgrad=False。要从下一步启用 AMSGrad，应在加载后改组配置，并为已经有 Adam 历史的参数补其所需字段。 打印的旧组开关来自 param_groups 的配置。max_exp_avg_sq 位于每个参与更新的参数自己的 state。"
+        },
+        {
+          "title": "独立维护历史最大二阶矩",
+          "focus": "info[\"max_exp_avg_sq\"] = info[\"exp_avg_sq\"].clone()",
+          "explanation": "AMSGrad 用运行中的最大二阶矩，此处按迁移合同从当前 exp_avg_sq 复制初值 8。下一步当前二阶矩变为 4.125，最大值仍是 8。尚无梯度历史的参数可留给优化器在首次更新时创建完整状态。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 initialize_max。观察只有组开关、没有旧状态字段时的运行错误。",
+        "from": "initialize_max = True",
+        "to": "initialize_max = False",
+        "error": "KeyError",
+        "errorMessage": "max_exp_avg_sq"
+      },
+      "quiz": {
+        "question": "为什么最大二阶矩的初值需要 clone？",
+        "choices": [
+          "当前值与历史最大值需要独立更新",
+          "需要改变最大二阶矩的 dtype"
+        ],
+        "answer": 0,
+        "explanation": "共享存储会让对当前二阶矩的写入干扰该保存的历史峰值。"
+      },
+      "references": [
+        {
+          "label": "torch.optim.Adam",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.Adam.html"
+        }
+      ]
+    },
+    {
+      "id": "state-keep-parameters",
+      "title": "恢复参数数值并保留优化器引用",
+      "question": "模型和优化器已经建好。如何载入权重，同时让现有优化器更新真正用于前向的参数？",
+      "prerequisites": [
+        "state-save",
+        "train-sgd",
+        "module-linear-parameters"
+      ],
+      "steps": [
+        {
+          "title": "保存优化器引用的那个参数对象",
+          "focus": "optimizer = torch.optim.SGD(model.parameters(), lr=0.125)",
+          "explanation": "优化器更新的是创建时放进参数组的对象。若直接把 model.weight 重新赋成 nn.Parameter(...)，新 Parameter 参与模型前向，旧参数却仍在优化器组里。旧参数不是这次反传的目标。"
+        },
+        {
+          "title": "把新数值写入原参数",
+          "focus": "model.load_state_dict(checkpoint)",
+          "explanation": "默认 assign=False 将检查点的值复制到已有参数，保留 Parameter 身份。故原优化器仍能更新它。本例原预测是 6，梯度 16，权重从 3 到 1，重新前向得到 2。使用替换参数对象的加载方式时，应检查引用，通常在加载完成后再构造优化器。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把默认的 load_state_dict 调用换成 model.weight = nn.Parameter(checkpoint['weight'])。先预测 identity 和下一次预测。",
+        "from": "model.load_state_dict(checkpoint)",
+        "to": "model.weight = nn.Parameter(checkpoint['weight'])",
+        "output": "仍是原参数 False\n更新前后 6.0 6.0\n"
+      },
+      "quiz": {
+        "question": "想保留已建优化器，应优先在同结构模型上怎样更新权重？",
+        "choices": [
+          "默认 load_state_dict，保留 Parameter",
+          "给已有模型重新赋一个 Parameter"
+        ],
+        "answer": 0,
+        "explanation": "默认装载写入数值，保持优化器引用仍指向模型现有参数。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.load_state_dict"
+        }
+      ]
+    },
+    {
+      "id": "state-load-inference-cache",
+      "title": "从推理缓存复制出可训练权重",
+      "question": "读档接口在 inference_mode 下运行。怎样从这份缓存恢复可继续训练的模型？",
+      "prerequisites": [
+        "state-inference-features",
+        "state-keep-parameters",
+        "state-save"
+      ],
+      "steps": [
+        {
+          "title": "核对退出推理模式后缓存仍是什么类型",
+          "focus": "print(\"缓存是推理张量\", torch.is_inference(cached[\"weight\"]))",
+          "explanation": "在本例 inference_mode 中，torch.load 重建的 CPU 权重是推理张量。离开作用域只恢复执行开关。已经存在的缓存张量仍为推理张量。"
+        },
+        {
+          "title": "复制数值到普通上下文创建的参数",
+          "focus": "resumed.load_state_dict(cached, strict=True, assign=not copy_values)",
+          "explanation": "assign=False 把值复制到已有的普通参数，能继续求导；本例一步把权重由 2 更新到 1，缓存仍为 2。默认参数赋值路径中，assign=True 试图使用来源张量建立需梯度的 Parameter。在推理作用域外给该推理张量开启梯度，当前版本会拒绝。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 copy_values，核对为什么键与形状正确却无法用推理缓存替换训练参数。",
+        "from": "copy_values = True",
+        "to": "copy_values = False",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "读档接口在推理模式中返回张量，下一步要继续训练，怎样恢复？",
+        "choices": [
+          "向普通上下文中创建的参数复制缓存数值",
+          "给缓存对象添加新的 Python 名称",
+          "直接以 assign=True 收下推理张量"
+        ],
+        "answer": 0,
+        "explanation": "在普通上下文中构建训练模型，值从旧缓存读入，梯度沿新模型的参数传播。"
+      },
+      "references": [
+        {
+          "label": "torch.nn.Module.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.load_state_dict"
+        }
+      ]
+    },
+    {
+      "id": "state-load-dtype",
+      "title": "按目标精度加载检查点",
+      "question": "float64 检查点装进 float32 模型后再升精度，能恢复原数值吗？",
+      "prerequisites": [
+        "state-keep-parameters",
+        "storage-to",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "区分检查点 dtype 与目标参数 dtype",
+          "focus": "print(saved[",
+          "explanation": "默认 assign=False 将值复制到目标模型的现有参数，目标参数 dtype 和 device 保留。把 1+2^-30 写到 float32 必须舍入，检查点里的 float64 值保持原样。"
+        },
+        {
+          "title": "先设定目标模型 dtype，再装入原检查点",
+          "focus": "model.double()",
+          "explanation": "double 只转换模型当前已经舍入的值，不会找回丢失位。先构造 float64 模型或先转换模型，再从原来的 float64 检查点加载，就能得到原数值。实际推理输入也要匹配模型 dtype。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把模型的构造 dtype 直接改为 float64，预测两个推理结果。",
+        "from": "dtype=torch.float32",
+        "to": "dtype=torch.float64",
+        "output": "torch.float64 torch.float64\n1.0000000009313226\n1.0000000009313226\n"
+      },
+      "quiz": {
+        "question": "map_location='cpu' 能决定新模型参数是 float32 还是 float64 吗？",
+        "choices": [
+          "能",
+          "不能"
+        ],
+        "answer": 1,
+        "explanation": "它控制读出张量的设备，模型参数由构造与加载方式决定。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.load_state_dict"
+        }
+      ]
+    },
+    {
+      "id": "state-publish-float-copy",
+      "title": "发布单精度权重时保留训练对象",
+      "question": "双精度模型还要续训。直接写 export = train.float() 会生成独立的单精度模型吗？",
+      "prerequisites": [
+        "state-load-dtype",
+        "state-snapshot",
+        "train-sgd"
+      ],
+      "steps": [
+        {
+          "title": "先决定对哪个 Module 调用 float",
+          "focus": "publish = deepcopy(train).float()",
+          "explanation": "nn.Module.float() 会将这个模块的浮点参数和缓冲转为 float32，返回的仍是该 Module。直接在 train 上调用时，训练对象及其精度就被改了。先复制完整模块，可以把格式转换限制在副本。"
+        },
+        {
+          "title": "从继续更新的训练路径验收独立性",
+          "focus": "print(\"更新后训练与发布预测\", train(inputs).item(), restored(inputs.float()).item())",
+          "explanation": "double 权重保留额外的 2^-30，输入 1 时预测就是这个微小值。float32 权重舍入为 1，所以恢复的单精度端预测 0。随后原优化器更新训练参数，再核对发布端仍为 0。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把发布路径改为直接 train.float()，查看对象身份、训练精度和预测。",
+        "from": "publish = deepcopy(train).float()",
+        "to": "publish = train.float()",
+        "output": "发布对象就是训练对象 True\n两份精度 torch.float32 torch.float32\n训练与发布预测 0.0 0.0\n更新后训练与发布预测 -0.25 0.0\n"
+      },
+      "quiz": {
+        "question": "需要从当前双精度训练权重产生单精度发布档，哪条路径不会改训练 Module？",
+        "choices": [
+          "先复制训练模型再转副本",
+          "直接 train.float() 再用变量接收",
+          "发布后再 train.double()"
+        ],
+        "answer": 0,
+        "explanation": "float() 操作的是调用它的模块。转换后再升精度也无法找回已发生的舍入。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.float",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.float"
+        }
+      ]
+    },
+    {
+      "id": "state-strict-partial-write",
+      "title": "检查严格加载失败后模型是否被改写",
+      "question": "捕获 load_state_dict(strict=True) 的异常后，能继续使用原对象吗？",
+      "prerequisites": [
+        "state-strict",
+        "state-keep-parameters"
+      ],
+      "steps": [
+        {
+          "title": "对比直接加载前后",
+          "focus": "live.load_state_dict(state, strict=True)",
+          "explanation": "strict=True 负责核对键。加载过程可先复制匹配的权重，再报告缺键或多键。这里出现错误后权重已从 1 变成 7，偏置保持 2，输出从 5 变成 23。"
+        },
+        {
+          "title": "在独立模型里完成检查",
+          "focus": "candidate = deepcopy(live)",
+          "explanation": "向独立候选写入，整个严格加载成功后再替换。失败时丢弃候选，已有服务继续使用加载前的模型。本例重新创建原模型是为独立演示两种路径。"
+        }
+      ],
+      "experiment": {
+        "prompt": "给检查点补正确的 bias 并去掉旧键，再观察直接加载和候选路径。",
+        "from": "state = {\"weight\": torch.tensor([[7.0]]), \"old_bias\": torch.tensor([9.0])}",
+        "to": "state = {\"weight\": torch.tensor([[7.0]]), \"bias\": torch.tensor([9.0])}",
+        "output": "5.0\n7.0 9.0 30.0\n30.0\n"
+      },
+      "quiz": {
+        "question": "捕获严格加载异常后，能否直接假定匹配的参数没有被复制？",
+        "choices": [
+          "能",
+          "不能"
+        ],
+        "answer": 1,
+        "explanation": "严格检查并不提供失败回滚。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.load_state_dict"
+        }
+      ]
+    },
+    {
+      "id": "state-module-extra",
+      "title": "把解释输入的元数据纳入模块状态",
+      "question": "只交付模块自己的 state_dict 时，怎样把输入单位与阈值一起恢复？",
+      "prerequisites": [
+        "state-keys",
+        "state-save",
+        "state-label-mapping"
+      ],
+      "steps": [
+        {
+          "title": "从模块返回非参数元数据",
+          "focus": "return {\"unit\": self.unit}",
+          "explanation": "持久 buffer 保存数值阈值。普通字符串属性默认不写进 state_dict；实现 get_extra_state 可以额外提供需要保留的数据。这里只用普通字典和字符串，以便随权重检查点保存。"
+        },
+        {
+          "title": "加载时恢复模块自己的解释规则",
+          "focus": "self.unit = saved[\"unit\"]",
+          "explanation": "load_state_dict 调用对应的 set_extra_state 将输入单位恢复。加载后把 Pa 转为 kPa，4000 Pa 不触发阈值 5；6000 Pa 触发。单独检查元数据和实际输出能发现规则错配。 子模块 head 的额外状态键为 head._extra_state。已知旧档确实用固定标签顺序时，可只补这一项再严格加载，其他缺少或错误的键仍报错。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把源模块也创建成 kPa，检查加载前后的告警。",
+        "from": "source = Alarm(\"Pa\")",
+        "to": "source = Alarm(\"kPa\")",
+        "output": "[True, True]\nkPa 5.0 [True, True]\n"
+      },
+      "quiz": {
+        "question": "把阈值声明为持久 buffer 后，普通 unit 字符串会自动一起保存吗？",
+        "choices": [
+          "会",
+          "不会，需要额外提供状态"
+        ],
+        "answer": 1,
+        "explanation": "数值状态和输入解释应各有明确的来源。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.get_extra_state",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.get_extra_state"
+        }
+      ]
+    },
+    {
+      "id": "state-merge-integer-buffer",
+      "title": "合并浮点状态时单独处理整数计数",
+      "question": "模型有浮点权重、浮点偏移和一个整数计数。怎样采用不同的合并规则，并确认加载后计数仍正确？",
+      "prerequisites": [
+        "state-keys",
+        "state-load-dtype",
+        "tensor-elements",
+        "tensor-promote",
+        "tensor-matmul"
+      ],
+      "steps": [
+        {
+          "title": "对浮点状态使用给定的加权规则",
+          "focus": "merged = {key: blend(key) for key in (\"weight\", \"offset\")}",
+          "explanation": "参数 weight 和持久缓冲区 offset 都是浮点张量。按对应的键合并，新权重是 [8,3]，新偏移是 4。预测结果为 8×3+3×1+4=31。"
+        },
+        {
+          "title": "对整数计数沿用新检查点",
+          "focus": "merged[\"updates\"] = new[\"updates\"].clone()",
+          "explanation": "updates 表示更新次数。这里的合并约定是选较新状态，所以直接复制 8。若套用浮点公式，会构造浮点值 6.75。"
+        },
+        {
+          "title": "读回加载后的目标状态",
+          "focus": "model.load_state_dict(merged)",
+          "explanation": "默认 assign=False 将值复制到目标既有张量。目标计数器保留 int64。对于这里范围内的有限小数，写入整数 dtype 时向零截断，所以 6.75 会静默变成 6。核对缓冲区值和 dtype，才能发现误把计数当浮点权重合并。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把整数计数也改成 blend(\"updates\")。预测加载前后的计数值和 dtype，再运行。",
+        "from": "merged[\"updates\"] = new[\"updates\"].clone()",
+        "to": "merged[\"updates\"] = blend(\"updates\")",
+        "output": "预测 31.0\n待加载值 6.75 torch.float32\n实际计数 6 torch.int64\n"
+      },
+      "quiz": {
+        "question": "若合并约定保留最近一次迭代的整数计数，应该怎样构造该状态项？",
+        "choices": [
+          "直接复制较新检查点的计数",
+          "平均后依赖 load_state_dict 取整",
+          "按浮点权重平均再把目标缓冲区转成 float"
+        ],
+        "answer": 0,
+        "explanation": "计数的含义决定合并方式。默认载入保留目标 dtype，无法替代正确的策略。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.load_state_dict"
+        }
+      ]
+    },
+    {
+      "id": "state-load-post-hook",
+      "title": "在加载后刷新子模块的派生缓存",
+      "question": "把子模块放进通用模型后，调用方只会加载父模块。怎样让子模块按刚加载的值刷新缓存？",
+      "prerequisites": [
+        "state-keys",
+        "state-keep-parameters",
+        "module-forward-hook",
+        "storage-copy-broadcast"
+      ],
+      "steps": [
+        {
+          "title": "区分原始数据与派生缓存",
+          "focus": "self.register_buffer(\"table\", self.calculate(), persistent=False)",
+          "explanation": "查表只用 table，scale 才是计算它的来源。持久 scale 随状态字典保存，非持久 table 随模型迁移，但不写进检查点。"
+        },
+        {
+          "title": "在子模块注册加载后的重建",
+          "focus": "self.register_load_state_dict_post_hook(self.rebuild)",
+          "explanation": "父模块 load_state_dict 会递归加载子模块。子模块的加载后钩子会在它的状态及后代加载后执行，收到这个模块和不匹配键的信息。此处按已恢复的 scale 重算 table，并原地写回原缓冲区。"
+        },
+        {
+          "title": "从父模块入口看更新结果",
+          "focus": "target.load_state_dict(saved)",
+          "explanation": "调用方只加载父模块。子模块的 scale 由 1 变成 3，缓存也在返回前重建，之后查表读到 [9,0,9,3]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把钩子注册这一行替换成 pass。预测 scale 已加载时查表为什么仍输出旧值。",
+        "from": "self.register_load_state_dict_post_hook(self.rebuild)",
+        "to": "pass",
+        "output": "['offsets.scale']\n加载前 [3.0, 0.0, 3.0, 1.0]\n加载后 [3.0, 0.0, 3.0, 1.0]\n"
+      },
+      "quiz": {
+        "question": "反复从不同检查点加载父模块时，派生缓存在哪一步刷新？",
+        "choices": [
+          "在对应子模块加载后的钩子中",
+          "只在子模块构造时",
+          "每个检查点保存旧缓存，不需要刷新"
+        ],
+        "answer": 0,
+        "explanation": "构造只处理初值。注册的加载后钩子每次加载都会按刚恢复的值重建。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.register_load_state_dict_post_hook",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.register_load_state_dict_post_hook"
+        }
+      ]
+    },
+    {
+      "id": "state-load-hook-allowed-missing",
+      "title": "只为旧档放行一个缺失键",
+      "question": "模型给新增阈值设了默认值，怎样让旧版本严格加载时仍检查其他缺键和多键？",
+      "prerequisites": [
+        "state-load-post-hook",
+        "state-strict"
+      ],
+      "steps": [
+        {
+          "title": "在最终检查前处理一个完整键名",
+          "focus": "incompatible.missing_keys.remove(\"legacy_threshold\")",
+          "explanation": "加载后钩子收到包含 missing_keys 和 unexpected_keys 的对象，列表可原地修改。严格加载以钩子处理后的列表决定是否报错。只移除迁移规则允许少的完整键名，键本身未载入，原初始化仍是 0.5。"
+        },
+        {
+          "title": "检查剩余缺键和多键",
+          "focus": "model.load_state_dict({\"obsolete\": torch.tensor(7.)}, strict=True)",
+          "explanation": "旧档成功载入 required_threshold=4。损坏档仍少 required_threshold，多了 obsolete，所以会抛错。如果缺项属于子模块，检查记录中的全名，例如 legacy.threshold。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 accept_old。预测加载只有 required_threshold 的旧档时，诊断里会出现哪个键。",
+        "from": "accept_old = True",
+        "to": "accept_old = False",
+        "output": "旧档缺键 True\n"
+      },
+      "quiz": {
+        "question": "允许少 legacy_threshold 时，required_threshold 缺失还会报错吗？",
+        "choices": [
+          "会",
+          "不会"
+        ],
+        "answer": 0,
+        "explanation": "钩子只移除指定键，其他缺失项和多余项仍参与 strict 检查。"
+      },
+      "references": [
+        {
+          "label": "register_load_state_dict_post_hook",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.register_load_state_dict_post_hook"
+        }
+      ]
+    },
+    {
+      "id": "state-multichild-post-hook",
+      "title": "在共同父模块加载完成后刷新派生值",
+      "question": "缓存同时依赖两个子模块。用其中一个的加载后钩子刷新时，能读到另一份新值吗？",
+      "prerequisites": [
+        "state-load-post-hook",
+        "state-keys"
+      ],
+      "steps": [
+        {
+          "title": "选取覆盖全部依赖的模块",
+          "focus": "owner = model if use_parent_hook else model.gain",
+          "explanation": "本机 load_state_dict 按子模块顺序递归。gain 的后置钩子在 gain 子树加载后就能运行，此时后面登记的 reference 可能还保留旧值。根的后置钩子在整个子树加载后执行。"
+        },
+        {
+          "title": "原地刷新并核对同一外借窗口",
+          "focus": "model.limit.copy_(model.gain.value * model.reference.value)",
+          "explanation": "两个档用根钩子得到 6 和 35。较早的 gain 钩子分别乘到旧 reference 的 1 和 3，给出 2 和 15。copy_ 让外部原有 monitor 随刷新增值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_parent_hook。比较第一份和第二份档读取到的 reference。",
+        "from": "use_parent_hook = True",
+        "to": "use_parent_hook = False",
+        "output": "新档与门槛 2.0 3.0 2.0\n新档与门槛 5.0 7.0 15.0\n"
+      },
+      "quiz": {
+        "question": "缓存依赖两个兄弟模块时，钩子应挂在哪里？",
+        "choices": [
+          "覆盖两个依赖的共同祖先模块",
+          "最先加载的任一兄弟模块"
+        ],
+        "answer": 0,
+        "explanation": "共同祖先的后置时点位于两个子树完成之后。"
+      },
+      "references": [
+        {
+          "label": "Module.register_load_state_dict_post_hook",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.register_load_state_dict_post_hook"
+        }
+      ]
+    },
+    {
+      "id": "state-pre-hook-child-prefix",
+      "title": "在子模块自己的前缀下迁移旧键",
+      "question": "两个探头的参数单位独立变化，如何只迁移旧档中的那一个？",
+      "prerequisites": [
+        "state-load-hook-allowed-missing",
+        "state-keys"
+      ],
+      "steps": [
+        {
+          "title": "用入口提供的 prefix 拼出本模块的键",
+          "focus": "old_key = prefix + \"percent\"",
+          "explanation": "pre hook 在当前子模块加载前运行。根调用对左、右 Meter 使用 left. 和 right. 前缀。左侧只有旧键时把 125 转为 1.25 后移到 left.gain，右侧的新键直接加载。"
+        },
+        {
+          "title": "保留已有的严格检查和冲突诊断",
+          "focus": "errors.append(f\"two versions of {new_key}\")",
+          "explanation": "同一前缀下出现两种版本时向 errors 加诊断，使这次加载失败。其他未知键和缺键仍走 strict。实际发布可先装入候选模型，验证成功后才替换运行实例。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 duplicate_key，预测是否按同一子模块检查冲突，即使两个值相同。",
+        "from": "duplicate_key = False",
+        "to": "duplicate_key = True",
+        "output": "同模块新旧键冲突 True\n"
+      },
+      "quiz": {
+        "question": "钩子应从哪里知道左侧 gain 的完整名称？",
+        "choices": [
+          "从当前回调的 prefix 加局部名",
+          "扫描所有以 gain 结尾的名字"
+        ],
+        "answer": 0,
+        "explanation": "相同类型的子模块可用不同路径。回调前缀定位当前实例所属键。"
+      },
+      "references": [
+        {
+          "label": "register_load_state_dict_pre_hook",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.register_load_state_dict_pre_hook"
+        }
+      ]
+    },
+    {
+      "id": "state-pre-hook-source-alias",
+      "title": "在加载前钩子里用新张量替换条目",
+      "question": "同一份可信旧档装入两台模型，为什么第二台的系数又除了一次？",
+      "prerequisites": [
+        "state-pre-hook-child-prefix",
+        "state-snapshot",
+        "state-load-dtype"
+      ],
+      "steps": [
+        {
+          "title": "先弄清哪些对象被共享",
+          "focus": "state[key].div_(100)",
+          "explanation": "加载入口为钩子准备浅层映射副本。更换其中一项不会改调用方的键，条目还引用原 Tensor。用 div_ 会直接更改那份旧档数据。"
+        },
+        {
+          "title": "将单位换算结果写入本次映射",
+          "focus": "state[key] = state[key] / 100",
+          "explanation": "新的数值张量只用于当前加载。两次分别从原值 200 换算为 2，评分都为 6。原地路径第一次改档成 2、第二次改成 .02，对应 6 和 .06。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 write_in_place，检查两次评分与原档值。",
+        "from": "write_in_place = False",
+        "to": "write_in_place = True",
+        "output": "评分 6.0\n评分 0.06\n旧档剩余权重 0.02\n"
+      },
+      "quiz": {
+        "question": "只想对当前加载做单位迁移，应改变哪一处？",
+        "choices": [
+          "调用方档案的原 Tensor",
+          "本次钩子中的键指向的新 Tensor"
+        ],
+        "answer": 1,
+        "explanation": "这样其他加载还能使用原始旧单位。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.load_state_dict"
+        }
+      ]
+    },
+    {
+      "id": "state-module-archive",
+      "title": "把整模块归档转换为参数文件",
+      "question": "旧代码保存了整个模块，现在希望加载端只读取参数。如何验证旧档迁移前后的推理结果？",
+      "prerequisites": [
+        "state-save",
+        "module-registration",
+        "state-inference"
+      ],
+      "steps": [
+        {
+          "title": "观察整模块文件对类名的依赖",
+          "focus": "torch.save(Calibrator(3), legacy)",
+          "explanation": "整模块归档会序列化 Python 对象，记录类所在模块与类名。加载方必须能解析这个类。受限加载器默认不会读取这种自定义模型类。"
+        },
+        {
+          "title": "在已知来源的环境里做一次转换",
+          "focus": "original = torch.load(legacy, weights_only=False)",
+          "explanation": "保留旧类定义，用非受限路径读取自己创建的旧文件，然后只把 state_dict 写进新文件。非受限反序列化可执行代码，外部来源或未经确认的文件不能用这一路径。"
+        },
+        {
+          "title": "用受限路径恢复参数并验证输出",
+          "focus": "restored.load_state_dict(torch.load(portable, weights_only=True, map_location=\"cpu\"))",
+          "explanation": "先新建目标结构，再恢复状态字典。状态中的键只描述参数和已保存状态，不负责创建 Calibrator。用同一输入比较两侧，输出均为 7。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把旧档的 weights_only 改成 True。预测哪一步报错，并运行验证。",
+        "from": "original = torch.load(legacy, weights_only=False)",
+        "to": "original = torch.load(legacy, weights_only=True)",
+        "error": "UnpicklingError"
+      },
+      "quiz": {
+        "question": "只保存模型的 state_dict 后，加载端先需要准备什么？",
+        "choices": [
+          "与状态匹配的目标模块结构",
+          "旧运行入口中的同名 Python 模块路径",
+          "需要关闭受限加载"
+        ],
+        "answer": 0,
+        "explanation": "状态字典写入已有模块，构造代码负责建立目标结构。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Serialization semantics",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/serialization.html#torch-load-with-weights-only-true"
+        }
+      ]
+    },
+    {
+      "id": "state-load-mmap",
+      "title": "核对内存映射加载的写入边界",
+      "question": "按需读取较大的检查点时，原地修改刚加载的权重会写回文件吗？",
+      "prerequisites": [
+        "state-save",
+        "storage-view"
+      ],
+      "steps": [
+        {
+          "title": "按路径映射检查点中的张量数据",
+          "focus": "current = torch.load(source, weights_only=True, map_location=\"cpu\", mmap=True)",
+          "explanation": "mmap=True 允许从文件映射张量的存储，由操作系统在访问时读取所需页面。PyTorch 需要本地文件路径和采用默认 ZIP 序列化格式保存的检查点。字节流能用于普通 torch.load，但不能用于这个 mmap 入口。 本机旧式非 ZIP 路径请求 mmap 抛 RuntimeError，使用默认 ZIP 内容的 BytesIO 请求 mmap 抛 ValueError。关闭 mmap 后都可用普通 CPU 加载读回权重。"
+        },
+        {
+          "title": "区分修改当前张量和保存新版本",
+          "focus": "current[\"weight\"][0] = 9",
+          "explanation": "本例使用 PyTorch 默认的 MAP_PRIVATE 映射。原地写入只改变当前映射看到的数据，文件字节和重新加载的张量保持原值。需要保存新参数时，明确另行调用 torch.save。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把路径改成同一文件字节的 BytesIO，保留 mmap=True。预测在哪一步出现诊断。",
+        "from": "source = checkpoint",
+        "to": "source = BytesIO(before)",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "默认私有映射下把当前 weight 第一项改为 9，重新读取原文件得到什么？",
+        "choices": [
+          "第一项为 9",
+          "第一项仍为 1",
+          "文件已变成无效检查点"
+        ],
+        "answer": 1,
+        "explanation": "修改私有映射不会更新原检查点。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.load",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.load.html"
+        }
+      ]
+    },
+    {
+      "id": "state-lambda-config",
+      "title": "随调度进度保存倍率函数的配置",
+      "question": "断点恢复时当前学习率正确，为什么下一步开始和连续训练不同？",
+      "prerequisites": [
+        "state-resume",
+        "train-warmup"
+      ],
+      "steps": [
+        {
+          "title": "用函数计算每一步的倍率",
+          "focus": "scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda n: 0.5 ** (n // period))",
+          "explanation": "LambdaLR 调用函数得到倍率。本例 period 是函数捕获的参数，周期为 2 时，第 2 个调度步将基础学习率从 0.1 变成 0.05。"
+        },
+        {
+          "title": "同时恢复调度进度和生成公式的参数",
+          "focus": "resumed = build(checkpoint[\"period\"])",
+          "explanation": "调度器的状态字典记录进度，普通 lambda 或 Python 函数及其闭包不会保存。续训时从已经保存的 period 重建函数，并按既定顺序加载优化器和调度器状态。这里只比较学习率，实际续训还要保存模型权重。 可调用实例与普通函数的保存规则不同。例如带 factor 属性的实例，lr_lambdas 会记录其属性字典，加载时写入已构造的实例。普通 lambda 相应项是 None，仍需单独保存倍率配置。实例的 class 和 __call__ 实现由恢复端提供。"
+        },
+        {
+          "title": "核对恢复后的下一步",
+          "focus": "print(\"下一步\", advance(ongoing), advance(resumed))",
+          "explanation": "加载时优化器当前的学习率可以完全相同，下一次 scheduler.step 才会调用新实例中的倍率函数。用下一步结果检查是否恢复了同一个计划。"
+        }
+      ],
+      "experiment": {
+        "prompt": "让恢复端把周期写成 4。预测当前学习率和下一步学习率分别有没有变化。",
+        "from": "resumed = build(checkpoint[\"period\"])",
+        "to": "resumed = build(4)",
+        "output": "恢复点学习率 0.1\n恢复后看到的学习率 0.1\n下一步 0.05 0.1\n"
+      },
+      "quiz": {
+        "question": "普通 LambdaLR 函数依赖 period，续训最直接的做法是什么？",
+        "choices": [
+          "单独保存 period，用它重建函数，再加载状态",
+          "只保存恢复点的学习率",
+          "让新实例沿用默认 period 就会正确"
+        ],
+        "answer": 0,
+        "explanation": "过去的调度进度和后续要执行的函数需要分别恢复。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · LambdaLR",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.lr_scheduler.LambdaLR.html"
+        }
+      ]
+    },
+    {
+      "id": "state-tied-load",
+      "title": "加载共享参数前校验来源权重一致",
+      "question": "两个命名键各有权重，加载到共享参数的模型时，严格加载能检查它们是否一致吗？",
+      "prerequisites": [
+        "train-shared-copy",
+        "state-strict",
+        "state-keep-parameters"
+      ],
+      "steps": [
+        {
+          "title": "检查状态键对应的目标对象",
+          "focus": "self.right.weight = self.left.weight",
+          "explanation": "两个头有不同的状态键，却引用同一个参数。默认复制加载保留该参数的身份，每个键可把各自的值写到同一份存储。"
+        },
+        {
+          "title": "区分严格键校验和业务一致性校验",
+          "focus": "probe.load_state_dict(conflict, strict=True)",
+          "explanation": "strict=True 检查键是否匹配，载入过程也会检查能否复制对应形状的数据。这里键与形状均匹配，因此不能发现两个值的矛盾。当前版本两头最终都读出 5，正式逻辑应先检查一致性，不依赖冲突值的覆盖顺序。"
+        },
+        {
+          "title": "在写入目标前检查两个来源",
+          "focus": "checked_load(model, source)",
+          "explanation": "不一致的源先拒绝。两个值一致时，加载一次后两头仍共享同一个 Parameter。只从左头反传也会更新右头读到的值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "让正式加载入口接收冲突存档，核对它在调用 load_state_dict 前抛出什么诊断。",
+        "from": "checked_load(model, source)",
+        "to": "checked_load(model, conflict)",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "严格加载检查通过，能否说明源状态的两个权重值一致？",
+        "choices": [
+          "能，strict 会比较键之间的数值",
+          "不能，必须按共享关系另行比较",
+          "能，两个路径会自动变为独立参数"
+        ],
+        "answer": 1,
+        "explanation": "两个键都可以匹配，仍可能将不同值写向同一个对象。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.load_state_dict"
+        }
+      ]
+    },
+    {
+      "id": "state-load-meta",
+      "title": "把空构造的模型装入真实 CPU 参数",
+      "question": "加载检查点时键都匹配，为什么提前在 meta 上建立的模型仍不能进行 CPU 推理？",
+      "prerequisites": [
+        "state-load-dtype",
+        "state-keep-parameters",
+        "state-inference"
+      ],
+      "steps": [
+        {
+          "title": "区分空构造和真实存储",
+          "focus": "model = nn.Linear(1, 1, device=\"meta\")",
+          "explanation": "meta 张量携带形状、dtype 等元数据，只用于描述张量，尚无实际存储。普通 load_state_dict 默认向目标既有张量复制，meta 上没有可写的数据。键可以完全匹配，同时给出跳过复制的警告。 只想先查一份可信检查点的键、形状和 dtype 时，可用 torch.load(..., map_location=\"meta\", weights_only=True)。得到的张量读不出 item()。要预测仍需重新读回真正的 CPU 参数，内存流先 seek(0)。"
+        },
+        {
+          "title": "让真实状态初始化目标参数",
+          "focus": "result = model.load_state_dict(state, assign=True)",
+          "explanation": "assign=True 采用检查点张量的属性和存储，这里状态已经在 CPU，因此模型也在 CPU，可正常计算 [[5.0]]。如果还要续训，采用此路径时在加载完成之后创建优化器。 用 assign=True 只会为档案里相应的键采用真实张量。persistent=False 的缓冲不在状态字典里，可能仍留在 meta。前向前也要按启动配置为这类缓冲设立 CPU 数据。若用 to_empty 给全模块分配存储，数据未初始化，须重新载入权重并初始化未持久化字段。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只换成 assign=False。预测键检查、参数设备、警告和预测路径。",
+        "from": "assign=True",
+        "to": "assign=False",
+        "output": "键匹配 True\n参数设备 meta\n加载有警告 True\n尚未装入数值\n"
+      },
+      "quiz": {
+        "question": "如何验收这样的初始化确实完成了 CPU 装载？",
+        "choices": [
+          "键匹配即可",
+          "检查参数设备，再实跑一个预期可知的 CPU 输入",
+          "只检查参数形状"
+        ],
+        "answer": 1,
+        "explanation": "键检查验证名称，设备和实际输出验证是否已有可用数据。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.load_state_dict"
+        }
+      ]
+    },
+    {
+      "id": "state-assign-shared-source",
+      "title": "验证分别加载的两个模型是否引用同一存储",
+      "question": "用同一份 CPU 权重创建基线和候选，为什么只更新候选就可能连基线一起改掉？",
+      "prerequisites": [
+        "state-keep-parameters",
+        "state-load-meta",
+        "storage-view",
+        "train-sgd"
+      ],
+      "steps": [
+        {
+          "title": "区分 Parameter 的身份与数据的地址",
+          "focus": "model.load_state_dict(loaded, assign=use_assign)",
+          "explanation": "在默认的参数交换设置下，用普通 Tensor 的同一状态字典对这两个 Linear 执行 assign=True，会分别包装出两个 Parameter，却沿用同一份来源存储。本例三个视图都从同一项开始，所以三个 data_ptr 相同。"
+        },
+        {
+          "title": "用一次真实更新检查是否隔离",
+          "focus": "step.step()",
+          "explanation": "优化器只收到候选参数，但原地改动了共享数据，基线和来源也同时读到 2.5。将 assign 改为默认 False 时，键、形状和类型相容的两个目标分别把值复制到各自的既有参数，只有候选更新。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只将 use_assign 改为 False，先预测参数身份、数据地址和更新后的三项读数。",
+        "from": "use_assign = True",
+        "to": "use_assign = False",
+        "output": "同一个参数对象 False\n不同起始地址数 3\n基线、候选和来源 [3.0, 2.5, 3.0]\n"
+      },
+      "quiz": {
+        "question": "两个模型 weight 对象不同，能否据此断定继续训练不会互相改动？",
+        "choices": [
+          "还要核对是否共享存储",
+          "可以，不同对象总拿不同数据",
+          "可以，只要使用独立优化器"
+        ],
+        "answer": 0,
+        "explanation": "一个张量对象是对数据的访问入口。两个不同对象仍能引用同一份数据。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Module.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.load_state_dict"
+        }
+      ]
+    },
+    {
+      "id": "state-load-shared-mmap-assignment",
+      "title": "区分已建立的共享映射与加载默认值",
+      "question": "共享加载的范围已经退出，使用那个参数的模型还会写回文件吗？",
+      "prerequisites": [
+        "state-load-mmap",
+        "storage-from-file-modes",
+        "state-assign-shared-source"
+      ],
+      "steps": [
+        {
+          "title": "退出选项范围后使用已经打开的映射",
+          "focus": "with torch.serialization.set_default_mmap_options(option):",
+          "explanation": "两次 load 按当时选项建立映射。离开作用域后，设置恢复，后来的加载采用当时的新设置。该动作不改变已经建立的共享或私有页面。"
+        },
+        {
+          "title": "使用 assign 实测状态借用后的写回",
+          "focus": "model.load_state_dict(incoming, assign=True)",
+          "explanation": "本机使用临时 ZIP 格式档和 MAP_SHARED。这里 assign 使用映射张量的存储，模型显示 11，另一个共享读端和新读文件时也显示 11。私有对照仍读旧值 3。这条验证只使用脚本自建的临时文件。 若在写回前把 observer 改成普通读取 mmap=False，该份内存读数保持 3。共享模型修改后，后来新读取的磁盘值仍为 11。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 share_pages，预测另一个映射和从磁盘重新读出的值。",
+        "from": "share_pages = True",
+        "to": "share_pages = False",
+        "output": "加载默认值恢复 True\n模型、已映射读端、磁盘 11.0 3.0 3.0\n"
+      },
+      "quiz": {
+        "question": "退出设置 MAP_SHARED 的 with 后，已经读到的两个张量如何？",
+        "choices": [
+          "继续沿各自已创建的映射访问",
+          "按恢复后的默认值改为私有映射"
+        ],
+        "answer": 0,
+        "explanation": "默认选项供后续创建使用，已建立映射的模式不会因此改写。"
+      },
+      "references": [
+        {
+          "label": "PyTorch serialization mmap options",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/serialization.html#torch.serialization.set_default_mmap_options"
+        }
+      ]
+    },
+    {
+      "id": "state-checkpoint-offset-scan",
+      "title": "按元数据读取跨步字段的部分检查点字节",
+      "question": "两个字段共用归档存储，巡检只读其中一个视图时怎样定位它用到的字节？",
+      "prerequisites": [
+        "state-load-shared-mmap-assignment",
+        "state-save-view",
+        "storage-as-strided-local-offset"
+      ],
+      "steps": [
+        {
+          "title": "从完整档取得字段布局的元数据",
+          "focus": "origin = audit.untyped_storage()._checkpoint_offset",
+          "explanation": "FakeTensorMode 让浏览过程读取张量的 dtype、形状、步长等元数据。当前 PyTorch 版本还为它记录底层 ZIP 存储的数据起点。audit 是 base 的视图，两者共享同一个存储起点。"
+        },
+        {
+          "title": "从逻辑坐标推到实际需要读的字节",
+          "focus": "offsets = [[item * (audit.storage_offset() + row*row_step + col*col_step)",
+          "explanation": "先按 storage_offset 和两轴 stride 加出元素位置，再乘每元素字节数，加到底层存储起点。本例按小端 float32 读取。若假设视图连续，形状与读取项数都正确，但会读到别的值。 origin 是整个文件中的绝对字节位置。storage_offset() 和 stride 先以元素计，乘 element_size() 才得到从 origin 起算的字节偏移。当前 <f 是小端 float32；换成 float64 时须配套使用八字节的格式。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 real_layout，以连续布局猜测步长，与实际巡检值对照。",
+        "from": "real_layout = True",
+        "to": "real_layout = False",
+        "output": "与底表共享文件起点 True\n相对字节偏移 [[28, 32], [36, 40], [44, 48]]\n巡检数值 [[7.0, 8.0], [9.0, 10.0], [11.0, 12.0]]\n"
+      },
+      "quiz": {
+        "question": "audit 与 base 的文件存储起点相同，能直接从起点顺序读取 audit 吗？",
+        "choices": [
+          "还要应用 audit 的偏移与步长",
+          "可以，存储起点相同就代表逻辑值相同"
+        ],
+        "answer": 0,
+        "explanation": "同一存储可支持多个不同路径的视图。"
+      },
+      "references": [
+        {
+          "label": "PyTorch checkpoint metadata and offsets",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/serialization.html"
+        }
+      ]
+    },
+    {
+      "id": "state-storage-tag-dispatch",
+      "title": "读取带自定义存储标签的检查点",
+      "question": "map_location 回调返回 None 和返回当前存储有什么区别？",
+      "prerequisites": [
+        "state-save"
+      ],
+      "steps": [
+        {
+          "title": "登记保存和加载使用的一对回调",
+          "focus": "torch.serialization.register_package(5, tag, restore)",
+          "explanation": "tagger 为存储提供字符标签，遇到不处理的类型返回 None，让下面的回调继续尝试。小的优先级数字先执行。此例只在页面独立运行的进程内登记，保存阶段给 CPU 存储打上 tutorial-cpu。"
+        },
+        {
+          "title": "由 map_location 决定是否继续按标签恢复",
+          "focus": "return storage if accept_storage else None",
+          "explanation": "回调 map_location 接收 (storage, location)。本例的 location 是 tutorial-cpu。返回 None 时，PyTorch 按标签调用 restore；直接返回收到的 CPU 存储时即采用它，restore 不执行。两条路最终数值相同，打印的回调次序可以区分。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只打开 accept_storage。先预测恢复器会不会运行。",
+        "from": "accept_storage = False",
+        "to": "accept_storage = True",
+        "output": "保存调用 ['tag']\n读取调用 ['tutorial-cpu']\n权重 [4, 7]\n"
+      },
+      "quiz": {
+        "question": "只比较最终的 [4,7] 能确认注册的恢复器执行过吗？",
+        "choices": [
+          "能",
+          "不能，需要看实际回调"
+        ],
+        "answer": 1,
+        "explanation": "两条不同的分派路径在本例交付相同数据。"
+      },
+      "references": [
+        {
+          "label": "torch.serialization.register_package",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/serialization.html#torch.serialization.register_package"
+        }
+      ]
+    },
+    {
+      "id": "state-assign-swap-parameter",
+      "title": "加载新精度时保留原参数身份",
+      "question": "恢复端要读入 float64 权重，怎样让已绑定旧参数的 SGD 继续更新它？",
+      "prerequisites": [
+        "state-assign-shared-source",
+        "state-resume"
+      ],
+      "steps": [
+        {
+          "title": "启用以交换内容实现的加载路径",
+          "focus": "torch.__future__.set_swap_module_params_on_conversion(enable_swap)",
+          "explanation": "普通 assign=False 会写入现有的 float32 存储。默认交换关闭时，assign=True 采用检查点的 float64，但可替换目标 Parameter。打开交换开关后，本例更新原 Parameter 的内部内容，使 SGD 仍引用实际权重。 assign 决定是按目标属性复制值，还是采用档案张量的属性。交换开关决定如何更新已有对象。本机同时打开交换并选择 assign=False 时，参数仍为原来的 float32，身份和 SGD 引用都保留。"
+        },
+        {
+          "title": "用旧优化器确认真实写回",
+          "focus": "optimizer.step()",
+          "explanation": "开启时身份保持，精度为 float64，下一步从 2 变 1.75。关闭时仍装成 float64，旧优化器却引用加载前的对象，模型实际权重保持 2。代码退出加载块即恢复原全局开关。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 enable_swap，比较身份、dtype 和下一步权重。",
+        "from": "enable_swap = True",
+        "to": "enable_swap = False",
+        "output": "旧参数没有梯度 True\n原参数身份和 dtype False torch.float64\n一步后权重 2.0\n"
+      },
+      "quiz": {
+        "question": "怎样证明旧优化器仍管理重新加载后的权重？",
+        "choices": [
+          "核对参数身份，并用旧优化器执行一次真实更新",
+          "只查看 load_state_dict 的缺键列表"
+        ],
+        "answer": 0,
+        "explanation": "匹配的键不保证更新引用一致。身份加实际更新能检出这个差别。"
+      },
+      "references": [
+        {
+          "label": "torch.nn.Module.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.load_state_dict"
+        }
+      ]
+    },
+    {
+      "id": "state-parameter-vector-noncontiguous",
+      "title": "从非连续参数打包并写回原存储",
+      "question": "维修端只接收一条工作向量，怎样让已有监控视图继续看到改好的参数？",
+      "prerequisites": [
+        "state-assign-swap-parameter",
+        "storage-copy-broadcast",
+        "storage-stride"
+      ],
+      "steps": [
+        {
+          "title": "让打包尊重张量的逻辑顺序",
+          "focus": "packed = torch.cat([weight.detach().reshape(-1), bias.detach()])",
+          "explanation": "标准 parameters_to_vector 在本机使用 view 展平，当前转置参数的步长不能按这个方式看成一维，因而失败。reshape(-1) 可以复制当前逻辑顺序，cat 形成调参器独立的工作数据。"
+        },
+        {
+          "title": "把调参结果复制给原 Parameter",
+          "focus": "weight.copy_(packed[:weight.numel()].reshape(weight.shape))",
+          "explanation": "copy_ 保持原 (1,3) 步长与底层存储，已有 observer 读到变更。使用 vector_to_parameters 的本机路径时可改写参数指向的存储，并借用 packed 的数据，旧 observer 和后续工作向量编辑会显示差别。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 write_back。看一下监控是否读到第一次提交，以及后续再次修改工作向量是否串入模型。",
+        "from": "write_back = True",
+        "to": "write_back = False",
+        "output": "标准打包拒绝非连续参数 True\n初值 [0.0, 3.0, 1.0, 4.0, 2.0, 5.0, 6.0, 7.0, 8.0]\n步长和权重 (2, 1) [[110.0, 113.0], [111.0, 114.0], [112.0, 115.0]]\n偏置 [116.0, 117.0, 118.0]\n已有监控 [3.0, 4.0, 5.0]\n"
+      },
+      "quiz": {
+        "question": "要保住当前参数存储和旧视图，对试算向量应该采用什么写回？",
+        "choices": [
+          "按逻辑形状 copy_ 到原参数",
+          "让原参数直接引用工作向量切片"
+        ],
+        "answer": 0,
+        "explanation": "保持目标存储，才能让已有监控视图看到提交。"
+      },
+      "references": [
+        {
+          "label": "torch.nn.utils.parameters_to_vector",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.utils.parameters_to_vector.html"
+        }
+      ]
+    },
+    {
+      "id": "state-assign-parameter-grad",
+      "title": "加载已有 Parameter 时保留目标冻结设置",
+      "question": "从仍可训练的模型取状态，装进已冻结的目标。assign=True 后哪个对象持有冻结标志？",
+      "prerequisites": [
+        "state-assign-shared-source",
+        "state-dict-keep-vars",
+        "state-load-dtype"
+      ],
+      "steps": [
+        {
+          "title": "默认只复制值进目标参数",
+          "focus": "target.load_state_dict(state, assign=assign)",
+          "explanation": "默认 assign=False 复用目标的 Parameter，保持目标 float32 和冻结设置。源参数还可求导，两边都读到 3。"
+        },
+        {
+          "title": "区分装入来源对象与复制数值",
+          "focus": "print(\"同一对象\", target.weight is state[\"weight\"])",
+          "explanation": "assign=True 保留来源张量属性，requires_grad 仍遵循目标的设置。此处 torch.__future__.get_swap_module_params_on_conversion() 为默认的 False。keep_vars=True 交来原 Parameter，加载会复用这个对象，并把来源和目标共享的参数改成冻结。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 assign 改为 True，对比来源求导标志和目标类型。",
+        "from": "assign = False",
+        "to": "assign = True",
+        "output": "同一对象 True\n来源与目标求导 False False\n目标类型和权重 torch.float64 3.0\n"
+      },
+      "quiz": {
+        "question": "想保留目标类型，同时让仍在训练的源 Parameter 保持原设置，选择哪条路径？",
+        "choices": [
+          "默认复制值",
+          "接管这里的源 Parameter"
+        ],
+        "answer": 0,
+        "explanation": "默认复制值只更新目标已有参数的数值。"
+      },
+      "references": [
+        {
+          "label": "torch.nn.Module.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.load_state_dict"
+        }
+      ]
+    },
+    {
+      "id": "state-optimizer-load-alias",
+      "title": "让两路续训各自持有独立的动量",
+      "question": "模型参数已经分开，为什么从同一份 CPU 状态恢复后，另一条路的动量还会变？",
+      "prerequisites": [
+        "state-optimizer-snapshot",
+        "state-assign-shared-source",
+        "train-zero"
+      ],
+      "steps": [
+        {
+          "title": "核对两个加载过程接到的状态张量",
+          "focus": "optimizer.load_state_dict(deepcopy(state) if separate else state)",
+          "explanation": "两条路使用不同 Parameter。优化器在本例的 CPU 和 dtype 匹配时，可以直接沿用状态字典中的动量张量。因此同一字典直接载入两次，两个动量缓冲会共享数据。分别 deepcopy 后各自拥有一份。"
+        },
+        {
+          "title": "只更新一侧来检验隔离",
+          "focus": "first.step()",
+          "explanation": "A 用 .5×1+2 更新其动量为 2.5。共享时 B 的权重保持 3.875，但其动量也已经变为 2.5。若各用深拷贝，B 的动量保持 1。运行验收要看权重和训练历史。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关掉 separate，预测 B 的参数和缓冲区分别发生什么。",
+        "from": "separate = True",
+        "to": "separate = False",
+        "output": "动量共享 True\nB 的旧动量 1.0\nB 只在 A 步进后 3.875 2.5\n"
+      },
+      "quiz": {
+        "question": "只读检查点一次，还要在相同 CPU 设置下开两条独立续训分支，怎样加载？",
+        "choices": [
+          "各加载一份独立深拷贝",
+          "共用原字典并检查权重地址",
+          "只把优化器配置改名"
+        ],
+        "answer": 0,
+        "explanation": "深拷贝会分别复制嵌套的状态张量。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Optimizer.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.Optimizer.load_state_dict.html"
+        }
+      ]
+    },
+    {
+      "id": "state-adam-change-dtype",
+      "title": "把模型和 Adam 的训练历史一起迁到双精度",
+      "question": "只执行 model.double() 后，下一次 Adam 更新会使用什么类型的一阶矩？",
+      "prerequisites": [
+        "state-resume",
+        "state-load-dtype",
+        "state-optimizer-load-alias"
+      ],
+      "steps": [
+        {
+          "title": "先以目标精度准备新的参数对象",
+          "focus": "model, opt = make(torch.float64)",
+          "explanation": "Module.double 将模块当前浮点参数和缓冲变成双精度，已有 Adam 统计张量由优化器另行维护。只转换模块会留下 float32 矩，示例的 CPU 更新会因它和当前梯度 dtype 不同而失败。 这里前向和反向都能完成，失败在 optimizer.step。当前 CPU Adam 可能先增加内部 step 再遇到类型错误，失败后不要依赖同一个优化器状态继续试，重新加载此前独立快照。"
+        },
+        {
+          "title": "用原训练历史恢复到新优化器",
+          "focus": "opt.load_state_dict(saved_opt)",
+          "explanation": "先用 make 构造新模型及绑定它的 Adam。默认模型加载把值复制到既有 Parameter。加载优化器状态时，按参数组及组内位置把旧历史附到 Adam 此时绑定的参数，所以可用 opt.state[model.weight] 找到它。两份矩转换为目标参数的 dtype，下一步接着从 1 走到 2，权重约为 0.8。 普通 CPU Adam（fused=False、capturable=False）在此保留已有 step 张量的精度。若把整份档的浮点张量手工转成 bfloat16 连步数一起改，实测在 256 执行一次更新后仍是 256，因为 bfloat16 在那里无法表示 257。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 restore，只调整模块 dtype，观察更新前的三个类型和报错。",
+        "from": "restore = True",
+        "to": "restore = False",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "只检查加载时的模型 dtype 能验证续训成功吗？",
+        "choices": [
+          "还要检查优化器历史及真实下一步更新",
+          "能，只要模型可前向",
+          "能，模块自动拥有 optimizer 的状态"
+        ],
+        "answer": 0,
+        "explanation": "模型和优化器有独立的状态管理。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.optim.Optimizer.load_state_dict",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.Optimizer.load_state_dict.html"
+        }
+      ]
+    },
+    {
+      "id": "state-parametrized-gain",
+      "title": "把旧的有效增益迁移成新版的原始参数",
+      "question": "新模型从一个实参数计算正增益。怎样恢复旧版的增益 4 并保持前向一致？",
+      "prerequisites": [
+        "state-strict",
+        "module-parameter-wrap-history"
+      ],
+      "steps": [
+        {
+          "title": "区分前向使用的值和状态里保存的参数",
+          "focus": "parametrize.register_parametrization(new, \"gain\", ExpGain())",
+          "explanation": "注册参数化后，访问 new.gain 会计算 ExpGain(raw)。原项目的参数移动到 parametrizations.gain.original，所以状态字典要写入原始可训练值。"
+        },
+        {
+          "title": "用逆变换准备检查点内容",
+          "focus": "snapshot = {key: old_weight.log()}",
+          "explanation": "旧增益 4 大于零，求 log(4) 后存入 original，前向 exp 会回到 4。零和负值没有有限实指数原像，按本课迁移协议拒绝。严格加载后用同一小输入验收两版本。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 old 初始化为增益 0.5。预测载入和同一输入的预测对照是否仍通过。",
+        "from": "old = Calibration(4.)",
+        "to": "old = Calibration(0.5)",
+        "output": "状态键 ['parametrizations.gain.original']\n载入 <All keys matched successfully>\n有效增益 0.5\n预测一致 True\n"
+      },
+      "quiz": {
+        "question": "状态键已经改好，直接将原增益 4 写进 original 会得到哪个增益？",
+        "choices": [
+          "exp(4)",
+          "4",
+          "log(4)"
+        ],
+        "answer": 0,
+        "explanation": "前向访问的是变换后的值。原有增益要先取逆变换再写入。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · register_parametrization",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.utils.parametrize.register_parametrization.html"
+        }
+      ]
+    },
+    {
+      "id": "state-publish-parametrized-weight",
+      "title": "用实际有效权重生成普通发布模型",
+      "question": "训练层用平方约束增益，发布层只接收普通 Linear。怎样把有效权重交付下去？",
+      "prerequisites": [
+        "module-parametrize-cached-scope",
+        "state-snapshot",
+        "module-linear-parameters"
+      ],
+      "steps": [
+        {
+          "title": "将有效权重写入普通结构",
+          "focus": "target.load_state_dict({\"weight\": source.weight.detach().clone()}, strict=True)",
+          "explanation": "参数化层公开的 weight 是平方后的值 4，普通发布层的状态键名为 weight。复制这个明确的值到独立构建的普通层后，两边对输入 2 都给 8。"
+        },
+        {
+          "title": "实测复制后移除参数化的副作用",
+          "focus": "parametrize.remove_parametrizations(target, \"weight\", leave_parametrized=True)",
+          "explanation": "本机 PyTorch 2.15.0 实测，deepcopy 的两个模块共享生成的动态类。只有状态数据复制了，移除副本的参数化属性也会影响原件。这个实验只用一次性训练实例。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_independent_layer，检查副本去参数化后，训练端是否还能执行。",
+        "from": "use_independent_layer = True",
+        "to": "use_independent_layer = False",
+        "output": "两者类型相同 True\n训练端仍可执行 False\n发布键和结果 ['weight'] 8.0\n"
+      },
+      "quiz": {
+        "question": "正式发布只接收普通 Linear，应如何做这个迁移？",
+        "choices": [
+          "新建普通层并写入有效权重",
+          "先复制训练端再在副本删除参数化"
+        ],
+        "answer": 0,
+        "explanation": "两种层的参数组织不同。明确复制前向读取的权重可保留训练端结构。"
+      },
+      "references": [
+        {
+          "label": "remove_parametrizations",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.utils.parametrize.remove_parametrizations.html"
+        }
+      ]
+    },
+    {
+      "id": "state-weight-norm-zero-row",
+      "title": "迁移普通权重时为零行选一个有效方向",
+      "question": "旧档有一行全零，如何装进按行保存幅值和方向的新模型？",
+      "prerequisites": [
+        "state-parametrized-gain",
+        "state-save",
+        "tensor-matrix-vector-norms"
+      ],
+      "steps": [
+        {
+          "title": "给新状态填入幅值和方向",
+          "focus": "layer.load_state_dict",
+          "explanation": "weight_norm(dim=0) 在此逐行计算 g×v/||v||。original0 是每行幅值，original1 是方向向量。非零行取原范数和原向量可恢复原值。"
+        },
+        {
+          "title": "零幅值仍需要可归一化的方向",
+          "focus": "v = torch.where(g == 0",
+          "explanation": "零行可取 g=0，再给任意非零方向，本例为 [1,0]。有效权重仍为零。直接用全零方向时分母为零，即使键和形状允许加载，推理也会有非有限结果。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 keep_finite，对比实际的第二行权重与数值。",
+        "from": "keep_finite = True",
+        "to": "keep_finite = False",
+        "output": "原始两份状态 [[5.0], [0.0]] [[3.0, 4.0], [0.0, 0.0]]\n有效权重、全有限 [[3.0, 4.0], [nan, nan]] False\n分数 [[10.0, nan], [5.0, nan]]\n"
+      },
+      "quiz": {
+        "question": "希望零行在新参数化模型中仍为有限零，怎样配置？",
+        "choices": [
+          "使用零幅值和非零方向",
+          "将两份原始状态都设为零",
+          "从新档删掉零行"
+        ],
+        "answer": 0,
+        "explanation": "幅值可为零，分母的方向范数必须为正。"
+      },
+      "references": [
+        {
+          "label": "Parametrizations.weight_norm",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.utils.parametrizations.weight_norm.html"
+        }
+      ]
+    },
+    {
+      "id": "state-weight-norm-legacy-axis",
+      "title": "按原维度恢复旧权重归一化档",
+      "question": "怎样把旧增益和方向装入新层，并保留每个输入列的权重尺度？",
+      "prerequisites": [
+        "state-weight-norm-zero-row",
+        "state-save",
+        "state-strict",
+        "module-linear-parameters"
+      ],
+      "steps": [
+        {
+          "title": "由原档约定重建参数化维度",
+          "focus": "layer = weight_norm(nn.Linear(3, 2), dim=dimension)",
+          "explanation": "Linear 的权重按输出行、输入列排列。weight_norm 的 dim 指保留哪一个轴各自求范数。dim=1 保留每个输入列，沿行求每列的范数，增益表是 (1,3)。默认 dim=0 逐输出行，增益表是 (2,1)。先按旧档约定构造层。"
+        },
+        {
+          "title": "观察严格加载时的旧键处理",
+          "focus": "layer.load_state_dict(legacy, strict=True)",
+          "explanation": "现代 weight_norm 为旧接口提供加载兼容。weight_g 进入 parametrizations.weight.original0，weight_v 进入 original1；它们分别保存增益和方向。也可以先显式改成两个新键，再严格装入同样的层。默认轴与旧形状不符时，这份严格加载报大小不匹配。"
+        },
+        {
+          "title": "实际核对有效权重和输出",
+          "focus": "print(\"权重\", layer.weight.tolist())",
+          "explanation": "第一列范数 5、增益 10，因此第一列变为 [6,8]。第二、三列按同一规则得到 [0,6] 和 [24,10]。保存新版 state_dict 时仍需保留建层的 dim 约定。另建相同参数化后再加载即可恢复同样的映射。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 dimension 从 1 改为 0。先比较两种轴设置的增益形状，再检查加载。",
+        "from": "dimension = 1",
+        "to": "dimension = 0",
+        "output": "目标增益形状 (2, 1)\n增益形状不匹配 True\n"
+      },
+      "quiz": {
+        "question": "旧增益为每个输入列一个数，新层应按哪一轴各自归一？",
+        "choices": [
+          "选择 dim=0，保留输出行",
+          "选择 dim=1，保留输入列"
+        ],
+        "answer": 1,
+        "explanation": "dim 标识各自拥有一个增益的轴。权重原始形状为 (输出数,输入数)。"
+      },
+      "references": [
+        {
+          "label": "torch.nn.utils.parametrizations.weight_norm",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.utils.parametrizations.weight_norm.html"
+        }
+      ]
+    },
+    {
+      "id": "state-spectral-estimates",
+      "title": "把谱归一化的估计随原始权重恢复",
+      "question": "原始矩阵恢复得完全相同，为什么严格保存的两个方向估计仍影响评分？",
+      "prerequisites": [
+        "state-parametrized-gain",
+        "tensor-matrix-vector-norms",
+        "state-strict"
+      ],
+      "steps": [
+        {
+          "title": "评估时用已有估计处理原始权重",
+          "focus": "state = published.state_dict()",
+          "explanation": "谱归一化为原始矩阵 W 保留两个方向估计 u、v，使用 W/(uᵀWv) 作为有效权重。训练时前向会更新估计，评估时使用当前估计。方向张量作为缓冲区随状态字典保存。"
+        },
+        {
+          "title": "核对最终模型结果和缺失状态",
+          "focus": "receipt = target.load_state_dict",
+          "explanation": "完整载入恢复原始矩阵及两个方向，本例发布结果一致。只取 named_parameters 会遗漏两个方向，目标实例仍使用自己的初值。此时原始 W 相同，实际评分却变化。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 only_parameters，比较缺失数目和实际结果。",
+        "from": "only_parameters = False",
+        "to": "only_parameters = True",
+        "output": "原始权重一致 True\n缺少的状态数 2\n评分 [[4.5, 3.0], [0.0, 3.0]]\n"
+      },
+      "quiz": {
+        "question": "怎样避免只复制谱归一化原始权重引入偏差？",
+        "choices": [
+          "用同样的构造和模式恢复完整状态",
+          "只检查原始矩阵是否相同",
+          "只对齐前向输入的形状"
+        ],
+        "answer": 0,
+        "explanation": "有效权重还依赖保存的估计缓冲区。"
+      },
+      "references": [
+        {
+          "label": "torch.nn.utils.parametrizations.spectral_norm",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.utils.parametrizations.spectral_norm.html"
+        }
+      ]
+    },
+    {
+      "id": "state-pruned-linear",
+      "title": "分别准备剪枝模型的推理权重与续训档",
+      "question": "剪枝状态多了 weight_orig 和 weight_mask。普通线性层与保留掩码的训练层怎样分别接收？",
+      "prerequisites": [
+        "state-parametrized-gain",
+        "state-strict",
+        "module-linear-parameters"
+      ],
+      "steps": [
+        {
+          "title": "续训层先安装同名剪枝结构",
+          "focus": "prune.identity(target, \"weight\")",
+          "explanation": "剪枝保留 weight_orig 参数和持久的 weight_mask，前向钩子用它们相乘得到有效权重。用 identity 先让目标层有相同状态结构，再载入原始值和掩码。此时被遮住的原始权重梯度是 0。"
+        },
+        {
+          "title": "推理层只加载计算好的有效权重",
+          "focus": "target.load_state_dict({\"weight\": state[\"weight_orig\"] * state[\"weight_mask\"]})",
+          "explanation": "普通 Linear 需要 weight 这一键。它可接收有效权重并立即得到同样的前向 6。若继续对普通层训练，原先置零的位置仍参与求导，所以它不能替代保留掩码的续训结构。 权重形状和稠密 Linear 的计算路径都没改变。把权重置零或调用 prune.remove 固化零值会改变状态表示，单凭零值数目无法推断计算时间会缩短。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 resume，对照相同前向和不同梯度。",
+        "from": "resume = True",
+        "to": "resume = False",
+        "output": "剪枝档 ['weight_mask', 'weight_orig']\n前向 6.0\n受训练的梯度 [[1.0, 1.0, 1.0]]\n"
+      },
+      "quiz": {
+        "question": "希望训练时被遮住的原始权重始终收不到梯度，应怎样恢复？",
+        "choices": [
+          "先装剪枝结构再读取原始值和掩码",
+          "只加载有效权重",
+          "直接把剪枝档交给普通层"
+        ],
+        "answer": 0,
+        "explanation": "掩码在每次前向参与有效权重的计算。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Pruning tutorial",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.utils.prune.custom_from_mask.html"
+        }
+      ]
+    }
+  ]
+}

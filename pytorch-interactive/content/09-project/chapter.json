@@ -1,0 +1,3224 @@
+{
+  "title": "运行检查与结课项目",
+  "summary": "核对复现、数值检查、性能和运行后端，再把训练与推理串成完整项目。",
+  "lessons": [
+    {
+      "id": "project-reproducibility",
+      "title": "重放一次随机排列",
+      "question": "两次调试使用同一批样本。如何把样本的随机排列重放出来，并同时检查没有丢掉样本？",
+      "prerequisites": [
+        "data-reproducible"
+      ],
+      "steps": [
+        {
+          "title": "在取随机数前恢复起点",
+          "explanation": "torch.manual_seed 设定 PyTorch 随机数生成器的种子。torch.randperm(8) 生成 0 到 7 的随机排列，并推进当前随机序列。同一 CPU 环境中，同样的种子和随机调用顺序可以重放这次排列。",
+          "focus": "first = torch.randperm(8)"
+        },
+        {
+          "title": "分别比较顺序和样本覆盖",
+          "explanation": "torch.equal(first, replayed) 检查形状和值是否相等。把新排列排序后再和 torch.arange(8) 比，检查它是否覆盖了全部样本编号，顺序可以不同。",
+          "focus": "torch.equal(replayed.sort().values, torch.arange(8))"
+        },
+        {
+          "title": "把复现条件写全",
+          "explanation": "本例只用 PyTorch 所控制的随机源。代码若也用 Python random 或 NumPy，要分别管理它们的种子。torch.use_deterministic_algorithms(True) 可以要求算子选用确定性实现，并在没有这类实现时默认报错。比较时记录版本、设备、种子和数据顺序。PyTorch 不保证跨版本、平台或 CPU 与 GPU 完全复现。",
+          "focus": "torch.manual_seed(seed)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把第二次设置的种子从 11 改成 12。先预测重放检查和样本覆盖检查是否会给出相同的结论，再运行。",
+        "from": "torch.manual_seed(11)",
+        "to": "torch.manual_seed(12)",
+        "output": "排列可重放 False\n覆盖样本编号 0 到 7 True\n"
+      },
+      "quiz": {
+        "question": "两次试验设置同一个种子。第二次在生成随机批次前多运行了一次使用同一个生成器的 torch.rand。还能依靠种子保证批次相同吗？",
+        "choices": [
+          "能，随机数由种子直接决定，调用顺序无关",
+          "不能保证，多出来的调用会推进生成器状态"
+        ],
+        "answer": 1,
+        "explanation": "种子确定序列的起点。每次从中取数都会改变后续调用看到的状态，重放时还要固定调用顺序。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Reproducibility",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/randomness.html"
+        },
+        {
+          "label": "PyTorch 2.15 · torch.randperm",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.randperm.html"
+        }
+      ]
+    },
+    {
+      "id": "project-deterministic-operators",
+      "title": "在严格确定性模式下验收算子选择",
+      "question": "一个改写用普通模式连续执行两次都相同，为什么框架的严格确定性检查仍会拒绝它？",
+      "prerequisites": [
+        "project-reproducibility",
+        "tensor-scatter-add"
+      ],
+      "steps": [
+        {
+          "title": "独立确认框架是否允许该算子路径",
+          "focus": "torch.use_deterministic_algorithms(True)",
+          "explanation": "相同输入的两次观察可能碰巧相同。框架严格要求确定性算法时，对指定的不支持路径抛异常。warn_only=True 时同一路径仍运行，但会发出警告。本课 CPU 的 put_(accumulate=False) 会被严格模式拒绝。"
+        },
+        {
+          "title": "改写唯一索引赋值并复原运行设置",
+          "focus": "out.scatter_(0, locations, values)",
+          "explanation": "本例位置互异，沿唯一轴 scatter_ 可以得到同样的写入结果并通过严格检查。保存开关和 warn_only，finally 恢复两者，即使测试中的算子失败也恢复。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 change_operator，实际触发严格模式下的诊断。",
+        "from": "change_operator = True",
+        "to": "change_operator = False",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "普通模式下连续得到两个相同结果，下一步如何验证这个框架合同？",
+        "choices": [
+          "在严格模式下运行同一路径并检查诊断或结果",
+          "只增加同一种重复执行次数",
+          "切换到 warn_only 后忽略消息"
+        ],
+        "answer": 0,
+        "explanation": "严格验收明确检查框架的确定性策略。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.use_deterministic_algorithms",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.use_deterministic_algorithms.html"
+        }
+      ]
+    },
+    {
+      "id": "project-empty-debug-fill",
+      "title": "用 NaN 找出空工作区漏写的格子",
+      "question": "工作区约定全部写满，调试时怎样发现只写了一部分的行？",
+      "prerequisites": [
+        "project-deterministic-operators",
+        "tensor-factories",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "在调试路径同时打开两个设置",
+          "focus": "torch.utils.deterministic.fill_uninitialized_memory = True",
+          "explanation": "确定性算法模式开启，且 fill_uninitialized_memory=True 时，这个浮点 empty 调用用 NaN 填充，适合检查输入约定全部有限的工作区。普通 empty 不保证可读取的初值。"
+        },
+        {
+          "title": "检查漏写项并在退出时恢复设置",
+          "focus": "print(\"非有限位置\", (~workspace.isfinite()).nonzero().tolist())",
+          "explanation": "前五个位置都被写入，最后一项仍为 NaN，输出坐标 [1,2]。如果用 zeros 分配，漏写项保持有限的 0，这个探针无法发现。退出时恢复原填充、确定性和 warn_only 三个值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将工作区分配改为 zeros，只看本探针能否仍捕捉相同的漏写位置。",
+        "from": "allocate = torch.empty",
+        "to": "allocate = torch.zeros",
+        "output": "非有限位置 []\n开关恢复 True\n"
+      },
+      "quiz": {
+        "question": "数据约定都是有限值，两个调试设置都开着，怎么发现漏写？",
+        "choices": [
+          "查找空工作区中仍非有限的槽位",
+          "只比较工作区总元素数",
+          "只判断工作区的 dtype"
+        ],
+        "answer": 0,
+        "explanation": "目标浮点工作区中的未写位置从调试分配阶段保留了 NaN。"
+      },
+      "references": [
+        {
+          "label": "torch.utils.deterministic.fill_uninitialized_memory",
+          "url": "https://docs.pytorch.org/docs/2.15/deterministic.html"
+        }
+      ]
+    },
+    {
+      "id": "project-generator-state",
+      "title": "让调试和增强使用两条可回放的随机流",
+      "question": "多打印几个随机数后，训练的数据增强也变了。怎样分开两条随机流并回放中间位置？",
+      "prerequisites": [
+        "project-reproducibility",
+        "data-reproducible"
+      ],
+      "steps": [
+        {
+          "title": "给两个操作各自的生成器",
+          "focus": "torch.rand(20, generator=debug)",
+          "explanation": "rand 传入 generator 时消耗这一条随机流。未给生成器的 CPU rand 消耗默认 CPU 生成器。显式生成器的设备要和输出设备匹配。这里调试与增强用两个 CPU 生成器。"
+        },
+        {
+          "title": "保存中间状态后可回到同一位置",
+          "focus": "augment.set_state(saved)",
+          "explanation": "get_state() 取得当前状态，set_state(...) 恢复。回到相同状态并执行相同的 CPU 操作，应得到同一组数并前进到同一结束状态。它与始终重新从种子起点计算不同。"
+        }
+      ],
+      "experiment": {
+        "prompt": "让调试也用 augment，预测第一行是否改变，后两个回放检查是否仍通过。",
+        "from": "generator=debug",
+        "to": "generator=augment",
+        "output": "调试消耗增强状态 True\n复现输出 True\n复现结束状态 True\n"
+      },
+      "quiz": {
+        "question": "仅为调试额外调用一次增强生成器，会影响以后使用相同生成器的增强吗？",
+        "choices": [
+          "会，消耗同一条流",
+          "不会，生成器只由种子决定"
+        ],
+        "answer": 0,
+        "explanation": "调用会推进状态。独立生成器才能把两种消耗分开。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.Generator",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Generator.html"
+        }
+      ]
+    },
+    {
+      "id": "project-vmap-randomness",
+      "title": "检查向量化随机操作是否共享同一掩码",
+      "question": "并行做四次 Dropout 试验时，如何验证四行是否使用同一次随机选择？",
+      "prerequisites": [
+        "project-generator-state",
+        "module-modes",
+        "tensor-unique-inverse"
+      ],
+      "steps": [
+        {
+          "title": "让每一行表示一次向量化调用",
+          "focus": "masked = torch.vmap(dropout, randomness=\"same\")(trials)",
+          "explanation": "vmap 在此沿第 0 轴把同一个函数应用到每行。输入全为 1，Dropout 输出非零的位置就是保留掩码。randomness=\"same\" 让各行的 PyTorch 随机操作共用选择；\"different\" 为各行分别抽取。"
+        },
+        {
+          "title": "区分可复现的样例与随机保证",
+          "focus": "print(\"不同掩码数\", patterns.unique(dim=0).shape[0])",
+          "explanation": "用固定 CPU 种子，此例 same 只得到一种图案，different 得到四种。分别抽取仍可能偶然相同，所以不能普遍断言每行的图案必不相同。用包含区分图案的已实测种子做本例回归。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 randomness 改为 \"different\"，先预测本例的掩码是否仍然全部相同。",
+        "from": "randomness=\"same\"",
+        "to": "randomness=\"different\"",
+        "output": "各行保留数量 [4, 2, 3, 4]\n不同掩码数 4\n"
+      },
+      "quiz": {
+        "question": "randomness=\"different\" 时，两条独立试验有可能碰巧保留相同位置吗？",
+        "choices": [
+          "可能，独立抽取允许相同",
+          "不可能，独立等同于互异",
+          "不可能，vmap 自动去重"
+        ],
+        "answer": 0,
+        "explanation": "独立抽样描述抽取方式，不限制两次结果一定不同。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.vmap",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.vmap.html"
+        }
+      ]
+    },
+    {
+      "id": "project-vmap-fixed-mask",
+      "title": "用固定槽位验收 vmap 的筛选结果",
+      "question": "逐条筛选给出正确分数，为什么把相同函数交给 vmap 会失败？",
+      "prerequisites": [
+        "project-vmap-randomness",
+        "grad-vmap-transform",
+        "tensor-mask",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "区分逐条可变长度与批量输出",
+          "focus": "return row[mask]",
+          "explanation": "逐条布尔索引读取有效值，三条在本例分别保留 2、1、0 项。用 vmap 批处理时，这种输出长度随数据变化的算子会报 RuntimeError，诊断包含 dynamic shape。 这里省略 in_dims，默认对所有张量参数都使用第 0 轴，即 scores 的第 i 行与 cutoffs 的第 i 项配对。"
+        },
+        {
+          "title": "从槽位、掩码和数量核对结果",
+          "focus": "return torch.where(mask, row, 0.), mask, mask.sum()",
+          "explanation": "where 保留原布局，每行仍有两格。真实零分的掩码为 True，填出的零为 False。最后一行的有效数为 0，证实这行没有候选但仍有输出记录。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 compact，实际观察 vmap 给出的动态形状诊断。",
+        "from": "compact = False",
+        "to": "compact = True",
+        "error": "RuntimeError",
+        "errorMessage": "dynamic shape"
+      },
+      "quiz": {
+        "question": "需要一批候选结果，同时区分真实零和填充零，应该返回什么？",
+        "choices": [
+          "固定槽位张量和有效掩码",
+          "只返回有效分数的可变长张量",
+          "只返回零和非零"
+        ],
+        "answer": 0,
+        "explanation": "固定长度便于批量交付，掩码承载有效性。"
+      },
+      "references": [
+        {
+          "label": "PyTorch torch.func",
+          "url": "https://docs.pytorch.org/docs/2.15/func.ux_limitations.html#dynamic-shape-operations"
+        }
+      ]
+    },
+    {
+      "id": "project-fork-rng",
+      "title": "退出局部测试后恢复默认随机流",
+      "question": "测试想临时生成随机数。退出后怎样让其它代码使用的默认 CPU 随机流接着原来的位置走？",
+      "prerequisites": [
+        "project-generator-state"
+      ],
+      "steps": [
+        {
+          "title": "限定这个上下文管理的设备流",
+          "focus": "with torch.random.fork_rng(devices=[]):",
+          "explanation": "fork_rng 保存默认 CPU 随机状态，正常或因异常退出时恢复，devices=[] 表示此处没有额外设备。块内的 CPU rand 正常读取并推进状态，块外再次调用回到进入时的位置。"
+        },
+        {
+          "title": "其他 Generator 用自己的状态管理",
+          "focus": "torch.rand(3, generator=local)",
+          "explanation": "这里的 local 是独立创建的生成器。fork_rng 不会替它恢复，所以第二项为 False。需要回放局部流时，在进入前 get_state，退出后 set_state。"
+        }
+      ],
+      "experiment": {
+        "prompt": "原例插入一句显式恢复局部生成器，再预测三个布尔值中哪些会变。",
+        "from": "print(\"默认流恢复\"",
+        "to": "local.set_state(local_before)\nprint(\"默认流恢复\"",
+        "output": "默认流恢复 True\n局部流恢复 True\n默认值回放 True\n"
+      },
+      "quiz": {
+        "question": "fork_rng 里的一个调用显式使用独立 Generator，退出时该流会自动回到原状态吗？",
+        "choices": [
+          "会，进入前都会自动保存",
+          "不会，需要自己恢复局部生成器"
+        ],
+        "answer": 1,
+        "explanation": "这个上下文按默认设备的随机流建立边界，独立创建的生成器由调用方管理。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.random.fork_rng",
+          "url": "https://docs.pytorch.org/docs/2.15/random.html#torch.random.fork_rng"
+        }
+      ]
+    },
+    {
+      "id": "project-value-checks",
+      "title": "按结果的含义选择检查精度",
+      "question": "训练程序产生了批次大小和浮点预测值。哪些结果应该逐项精确相等，哪些结果可以接受小误差？",
+      "prerequisites": [
+        "tensor-shape",
+        "project-reproducibility"
+      ],
+      "steps": [
+        {
+          "title": "用零容差检查整数计数",
+          "explanation": "批次大小必须是 4、4、1。torch.testing.assert_close 的 rtol 和 atol 都设为 0 时，数值必须精确相等。对本例的张量，它还会检查形状、dtype 和设备。检查失败时抛出 AssertionError。",
+          "focus": "torch.testing.assert_close(batch_sizes, torch.tensor([4, 4, 1]), rtol=0, atol=0)"
+        },
+        {
+          "title": "为浮点误差指定允许范围",
+          "explanation": "torch.isclose 逐项返回布尔值。有限数值满足 abs(实际值 - 参考值) <= atol + rtol * abs(参考值) 就通过。atol 是绝对容差，rtol 按参考值的大小增加允许误差。这里按预测的单位只允许 1e-5 的绝对误差，参考值为零也按这个阈值检查。需要在测试中失败时，可用 assert_close 并给出同样的容差。",
+          "focus": "torch.isclose(observed, reference, rtol=0, atol=1e-5)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把浮点检查的绝对容差收紧到 1e-7。先根据两项的误差估算各自的布尔结果，再运行。",
+        "from": "atol=1e-5",
+        "to": "atol=1e-7",
+        "output": "批次大小核对通过\n预测值逐项通过 [False, False]\n"
+      },
+      "quiz": {
+        "question": "参考值是 0，实际值是 0.00001。atol 保持为 0，只增大 rtol，能让这个值通过吗？",
+        "choices": [
+          "能，rtol 会增加允许误差",
+          "不能，这一项需要考虑绝对容差"
+        ],
+        "answer": 1,
+        "explanation": "相对容差项等于 rtol 乘以参考值的绝对值，参考值为零时这一项仍为零。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.testing.assert_close",
+          "url": "https://docs.pytorch.org/docs/2.15/testing.html#torch.testing.assert_close"
+        },
+        {
+          "label": "PyTorch 2.15 · torch.isclose",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.isclose.html"
+        }
+      ]
+    },
+    {
+      "id": "project-sparse-close-canonical",
+      "title": "验收 COO 稀疏坐标及其合计值",
+      "question": "一个位置可以分两笔交付时，怎样比较稀疏结果？",
+      "prerequisites": [
+        "project-value-checks",
+        "storage-sparse-observed-zero"
+      ],
+      "steps": [
+        {
+          "title": "先按合同归并可合并的记录",
+          "focus": "candidate = candidate.coalesce()",
+          "explanation": "本例要求同一坐标的多笔贡献按和结算。两笔 (0,0) 合成 1+2=3，(1,1) 保留 4。coalesce 得到按坐标排序且没有重复的 COO 表。"
+        },
+        {
+          "title": "同时核对稀疏位置和对应读数",
+          "focus": "torch.testing.assert_close(candidate, reference)",
+          "explanation": "本例直接比较两种 COO 表会拒绝候选：它的坐标记录和条数不同。合并后，坐标列表与各自的值完全对齐，检查通过。把稀疏表转成稠密可能无法区分显式记录了零和从未交付该坐标。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 canonicalize。先预测同一份贡献列表能否通过。",
+        "from": "canonicalize = True",
+        "to": "canonicalize = False",
+        "output": "稀疏验收 False\n"
+      },
+      "quiz": {
+        "question": "如果修改候选第二笔值使同一坐标合计为 4，合并还会使它通过吗？",
+        "choices": [
+          "会，坐标已经相同",
+          "不会，比较还会核对对应合计值"
+        ],
+        "answer": 1,
+        "explanation": "排序和合并建立比较条件，每个坐标的值仍要符合原合同。"
+      },
+      "references": [
+        {
+          "label": "torch.testing.assert_close",
+          "url": "https://docs.pytorch.org/docs/2.15/testing.html#torch.testing.assert_close"
+        }
+      ]
+    },
+    {
+      "id": "project-mae-release-gate",
+      "title": "先核对样本和有限性，再比较发布阈值",
+      "question": "只在 MAE 超标时拒绝发布，为什么会误放行空批和包含 NaN 的预测？",
+      "prerequisites": [
+        "project-value-checks",
+        "tensor-fill-nonfinite",
+        "train-finite"
+      ],
+      "steps": [
+        {
+          "title": "在均值之前检查两种前提",
+          "focus": "if not prediction.isfinite().all().item():",
+          "explanation": "先识别零样本，核对每个预测是否有限，再确认预测与真值形状相同。当前输入约定真值有限。形状 (2,) 减 (2,1) 会广播成 (2,2)，不能按两条记录逐项验收。检查通过后，达标批均值 .5，超标批均值 .75。"
+        },
+        {
+          "title": "看清 NaN 进入比较时的方向",
+          "focus": "return (\"拒绝\" if (mae > threshold).item() else \"通过\", mae.item())",
+          "explanation": "跳过先前检查时，空浮点张量的 mean 是 NaN，含 NaN 的误差也会让 mean 得 NaN。NaN 大于阈值的比较为 False，旧分支因此返回通过。用具体的无样本和非法预测原因比仅显示 NaN 易于定位。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 strict，比较四批的实际放行结果和 MAE。",
+        "from": "strict = True",
+        "to": "strict = False",
+        "output": "空批 ('通过', nan)\n坏批 ('通过', nan)\n达标 ('通过', 0.5)\n超标 ('拒绝', 0.75)\n"
+      },
+      "quiz": {
+        "question": "坏批只含一个 NaN，其余样本的 MAE 达标，能否先删除坏预测再发布？",
+        "choices": [
+          "不能，此处合同要求所有预测有限",
+          "可以，只需剩下样本达标"
+        ],
+        "answer": 0,
+        "explanation": "均值约束评价通过前置检查的同一批数据。删除异常项会改变验收覆盖的范围。"
+      },
+      "references": [
+        {
+          "label": "torch.mean",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.mean.html"
+        }
+      ]
+    },
+    {
+      "id": "project-signed-zero-angle",
+      "title": "用最终转向角度验收负零输入",
+      "question": "预处理后的零与原值数值相等，为什么实际转向服务还是给出了错误方向？",
+      "prerequisites": [
+        "storage-float-signed-zero",
+        "project-value-checks"
+      ],
+      "steps": [
+        {
+          "title": "沿接口的参数顺序计算方向",
+          "focus": "angles = torch.atan2(value, x)",
+          "explanation": "atan2 先接收 y，再接收 x，按所在象限返回弧度。当前 x 全为 −1，y 的正零、负零分别给 +π 和 −π。abs 会清除负零的符号，导致两个输入都走 +π。"
+        },
+        {
+          "title": "把接口约定写成实际输出的对照",
+          "focus": "expected = torch.tensor",
+          "explanation": "即使 atol 和 rtol 都为零，预处理输入仍通过旧数值检查，因为 +0 与 −0 比较相等。新验收按题约定检查正负角度，并在调用接口后核对批次。测试提前用正确与错误实现回放这组输入。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 normalize_zero，比较旧数值检查与入口实际判断。",
+        "from": "normalize_zero = False",
+        "to": "normalize_zero = True",
+        "output": "旧数值检查通过 True\n角度 [3.141593, 3.141593]\n入口通过 False\n"
+      },
+      "quiz": {
+        "question": "服务合同按方向区分两个零。哪组检查能发现这次 abs 的影响？",
+        "choices": [
+          "执行两个输入并分别核对输出 +π 和 −π",
+          "只检查预处理结果和原值数值相等",
+          "只查看两个输出的绝对值"
+        ],
+        "answer": 0,
+        "explanation": "两个输出绝对值仍相同，需要比较带符号的结果。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.atan2",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.atan2.html"
+        }
+      ]
+    },
+    {
+      "id": "project-check-shape",
+      "title": "让数值比较也检查形状契约",
+      "question": "单个预测和参考值相等，接口却少了一维。怎样让测试发现？",
+      "prerequisites": [
+        "project-value-checks",
+        "tensor-broadcast"
+      ],
+      "steps": [
+        {
+          "title": "区分逐位置误差与接口形状",
+          "focus": "torch.allclose(actual, expected)",
+          "explanation": "allclose 会按广播规则比较两边各项是否都在容差内。改动后 expected 形状 (2,)，actual 仍为 (2,1)。二者广播成 (2,2)，因为全是 3，allclose 仍为 True。"
+        },
+        {
+          "title": "给接口测试加上形状契约",
+          "focus": "torch.testing.assert_close(actual, expected)",
+          "explanation": "assert_close 要求两个张量的形状相同，默认还检查 dtype 和设备。要先保证样本一一配对再比数值时，可使用 assert_close，或显式检查 shape 后再用 allclose。 assert_close 默认不比较步长，两份同值的转置布局可以通过。若出口需要 view(-1) 等依赖步长的操作，把 check_stride=True 写入验收。对这个按列存放的二维候选，调用 contiguous() 可恢复按行的连续步长。 assert_close 比较序列返回值时可逐项检查对应张量。torch.max(dim=...) 的命名返回与普通元组也可能数值通过。调用方依赖 .values 和 .indices 时，还要直接用同样的属性访问验收结果对象。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 expected 变成一维 [3., 3.]，先预测哪一项会报告问题。",
+        "from": "expected = torch.tensor([[3.], [3.]])",
+        "to": "expected = torch.tensor([3., 3.])",
+        "error": "AssertionError"
+      },
+      "quiz": {
+        "question": "allclose 返回 True，能单凭它确认两个形状一样吗？",
+        "choices": [
+          "能",
+          "不能"
+        ],
+        "answer": 1,
+        "explanation": "两个不同的形状可能广播成功，再通过逐位置比较。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.allclose",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.allclose.html"
+        }
+      ]
+    },
+    {
+      "id": "project-check-tensor-subclass",
+      "title": "验收推理接口返回的具体类型和梯度标志",
+      "question": "数值、形状和 dtype 都正确，怎样发现接口误把 Parameter 当成分数交付？",
+      "prerequisites": [
+        "project-check-shape",
+        "module-registration",
+        "grad-modes"
+      ],
+      "steps": [
+        {
+          "title": "区分张量值和类型关系",
+          "focus": "torch.testing.assert_close(scores, expected)",
+          "explanation": "Parameter 是 Tensor 的子类，默认 assert_close 允许类型直接存在子类关系，形状与数值也满足预期时会通过。"
+        },
+        {
+          "title": "把额外接口要求写进验收",
+          "focus": "torch.testing.assert_close(scores, expected, allow_subclasses=False)",
+          "explanation": "设 allow_subclasses=False 后核对两边具体类型相同。requires_grad 是另一项属性，要单独检查。Parameter 构造仍默认开启这个标志，外层 no_grad 不会将它关闭。 普通 Tensor 也能带梯度标志，例如在 no_grad 块内用 torch.tensor([3.], requires_grad=True) 构造。严格类型检查仍会通过，接口须另外断言 not scores.requires_grad。"
+        }
+      ],
+      "experiment": {
+        "prompt": "改为返回 Parameter，观察默认检查、严格类型检查和梯度标志。",
+        "from": "use_parameter = False",
+        "to": "use_parameter = True",
+        "output": "数值与默认属性通过\n具体类型不通过\n需要梯度 True\n"
+      },
+      "quiz": {
+        "question": "输出是普通 Tensor 且不得需要梯度，还须单独断言哪项？",
+        "choices": [
+          "scores.requires_grad 为 False",
+          "scores.numel() 大于 0"
+        ],
+        "answer": 0,
+        "explanation": "具体类型相同的两个张量也可有不同的梯度标志。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · assert_close",
+          "url": "https://docs.pytorch.org/docs/2.15/testing.html#torch.testing.assert_close"
+        }
+      ]
+    },
+    {
+      "id": "project-isolate-forward-hook-copy",
+      "title": "从在用模型分离参数和前向探针",
+      "question": "复制模型后权重已经独立，为什么试跑还会写在用模型的日志？",
+      "prerequisites": [
+        "module-forward-hook",
+        "state-save",
+        "state-snapshot",
+        "project-check-shape"
+      ],
+      "steps": [
+        {
+          "title": "先检查副本携带哪些运行时行为",
+          "focus": "candidate = deepcopy(source)",
+          "explanation": "这种完整对象复制会把前向钩子的注册也带到副本。这个例子的函数仍访问原 audit；移除 source 的句柄只删除原注册，在副本上前向仍会写旧日志。"
+        },
+        {
+          "title": "只让新模块接收参数状态",
+          "focus": "candidate.load_state_dict(source.state_dict())",
+          "explanation": "新模块没有旧调用者的前向钩子。默认状态加载把权重值复制给新模块，分数一致且候选写入后原权重仍是 2。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 copy_module，预测候选分数、旧日志和两份权重。",
+        "from": "copy_module = False",
+        "to": "copy_module = True",
+        "output": "候选分数 6.0\n旧日志 [6.0]\n两份权重 2.0 1.0\n"
+      },
+      "quiz": {
+        "question": "复制后的权重独立，能证明前向回调也已与旧日志隔离吗？",
+        "choices": [
+          "能",
+          "要运行前向检查回调副作用"
+        ],
+        "answer": 1,
+        "explanation": "参数对象、钩子注册、回调引用是不同的状态。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · register_forward_hook",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Module.html#torch.nn.Module.register_forward_hook"
+        }
+      ]
+    },
+    {
+      "id": "project-assert-close-mixed-fields",
+      "title": "分开验收推理的评分和整数编号",
+      "question": "为整份结果设置分数容差，为什么改了工单编号也能通过？",
+      "prerequisites": [
+        "project-check-shape",
+        "project-value-checks"
+      ],
+      "steps": [
+        {
+          "title": "按业务含义分别确定比较精度",
+          "focus": "torch.testing.assert_close(candidate[\"id\"], reference[\"id\"], rtol=0, atol=0)",
+          "explanation": "评分允许小幅数值误差，ID 要精确。核对字段集合后，浮点和整数分别设置容差，默认 dtype 检查仍会执行。"
+        },
+        {
+          "title": "观察整份字典传入显式容差的后果",
+          "focus": "torch.testing.assert_close(candidate, reference, rtol=.02, atol=.02)",
+          "explanation": "映射会递归比较各字段。这里显式给出的容差同样作用于整数编号。200 的允许误差为 4.02，201 与 200 的差只有 1，整份验收会通过。 比较映射时，assert_close 按键集合及同名值核对，不约束字典的插入顺序。只有下游确有位置协议时，再单独校验键的迭代次序；按名称读取的调用方可直接取对应字段。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 compare_fields，预测错误编号为何失去拦截。",
+        "from": "compare_fields = True",
+        "to": "compare_fields = False",
+        "output": "验收通过\n"
+      },
+      "quiz": {
+        "question": "只把候选编号改成 200，分数字段 0.11 保持原值，分字段验收会通过吗？",
+        "choices": [
+          "会",
+          "会因为分数不是 0.10 而失败"
+        ],
+        "answer": 0,
+        "explanation": "编号恢复精确，分数差仍位于分数允许的容差内。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.testing.assert_close",
+          "url": "https://docs.pytorch.org/docs/2.15/testing.html#torch.testing.assert_close"
+        }
+      ]
+    },
+    {
+      "id": "project-anomaly-forward-trace",
+      "title": "从反传诊断回到创建算子的前向位置",
+      "question": "反传指出 sqrt 的梯度失败，怎样让诊断同时显示是哪一行创建了它？",
+      "prerequisites": [
+        "grad-square",
+        "grad-mask-before-divide",
+        "train-finite"
+      ],
+      "steps": [
+        {
+          "title": "将前向也放入诊断范围内",
+          "focus": "with torch.autograd.detect_anomaly():",
+          "explanation": "detect_anomaly 是用于定位问题的求导诊断模式。在前向开启它，失败时就可指出造成反传错误的前向位置。只围住 backward 仍能指出反传算子或 NaN，但缺少前向调用栈。例子捕获警告并检查它是否含前向栈。"
+        },
+        {
+          "title": "检查梯度有限性需要另一道判断",
+          "focus": "loss.backward()",
+          "explanation": "平方的 sqrt 路径在 x=0 时可给 NaN。将损失换成 sqrt(x) 则可能有正无穷梯度。默认异常模式会检查 NaN，不能代替逐项 isfinite。调试结束后关闭异常模式，正常运行可继续用有限性检查。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 cover_forward，对照在相同反传错误下能否找到前向栈。",
+        "from": "cover_forward = True",
+        "to": "cover_forward = False",
+        "output": "反传诊断 RuntimeError NaN\n有前向栈 False\n"
+      },
+      "quiz": {
+        "question": "想定位产生反传错误的前向源代码，应何时打开诊断？",
+        "choices": [
+          "进入前向之前",
+          "反传结束后",
+          "只在更新优化器时"
+        ],
+        "answer": 0,
+        "explanation": "调用栈需要在算子创建时记录。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.autograd.detect_anomaly",
+          "url": "https://docs.pytorch.org/docs/2.15/autograd.html#torch.autograd.detect_anomaly"
+        }
+      ]
+    },
+    {
+      "id": "project-empty-batch",
+      "title": "用空批和单条样本核对接口",
+      "question": "将逐样本循环改成批量张量运算，怎样发现空批不再满足预期行为？",
+      "prerequisites": [
+        "tensor-elements",
+        "tensor-stack",
+        "project-value-checks"
+      ],
+      "steps": [
+        {
+          "title": "按同一公式处理数组每个位置",
+          "focus": "(2 * values - 1).clamp_min(0)",
+          "explanation": "clamp_min(0) 将每个小于零的值替换为零，保留形状。输入没有元素时，逐项计算也没有元素可处理，返回形状 (0,) 的空张量。长度为 1 的数组保持长度为 1。"
+        },
+        {
+          "title": "在对照循环里写明空批规则",
+          "focus": "batch = torch.tensor([], dtype=torch.float32)",
+          "explanation": "循环先为每项算一个标量再 stack，需要至少一项。空列表调用 stack 会报错。可在空批直接返回原张量的空副本，再让测试同时覆盖空批、单项和普通批次的数值、形状和 dtype。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把空输入换成 [-1.0, 0.5, 2.0]，先预测三项结果。",
+        "from": "torch.tensor([], dtype=torch.float32)",
+        "to": "torch.tensor([-1.0, 0.5, 2.0], dtype=torch.float32)",
+        "output": "(3,)\n[0.0, 0.0, 3.0]\n"
+      },
+      "quiz": {
+        "question": "只用长度为 3 的输入测试，能发现重写后丢掉长度为 1 的批轴吗？",
+        "choices": [
+          "保证能",
+          "可能发现不了"
+        ],
+        "answer": 1,
+        "explanation": "应另加单条样本，验证输出仍含长度为 1 的轴，并加入空批以验证无元素时的接口行为。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.clamp",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.clamp.html"
+        }
+      ]
+    },
+    {
+      "id": "project-cpu-profiler",
+      "title": "用 profiler 观察 CPU 前向运算",
+      "question": "同一个前向表达式运行两次。怎样从 PyTorch 的运行记录确认两次矩阵乘法确实发生了？",
+      "prerequisites": [
+        "tensor-matmul",
+        "module-forward"
+      ],
+      "steps": [
+        {
+          "title": "打开 CPU 活动采集",
+          "explanation": "Profiler 在指定范围内采集执行活动。这里仅指定 ProfilerActivity.CPU，矩阵与权重也都在 CPU。with 块退出时本次采集结束。当前版本的 macOS 构建可能在诊断区显示 USDT profiler_start 和 profiler_stop 两行原生采集日志，时间和编号随运行改变。",
+          "focus": "with profile(activities=[ProfilerActivity.CPU]) as trace:"
+        },
+        {
+          "title": "给一次前向加上名称",
+          "explanation": "record_function 把块中的工作标成 linear_forward。标签是自定义的，内部的矩阵乘法仍有 PyTorch 算子名称，本例中的 @ 对应 aten::matmul 记录。 with_flops=True 只为支持的算子估算算量。固定 CPU 2×3 乘 3×2 的例子中，aten::mm 一次给估算 24，等价的广播后 aten::sum 也执行一次但 FLOP 字段为 0。根据次数确认是否执行，估算用于已覆盖的算子。",
+          "focus": "with record_function(\"linear_forward\"):"
+        },
+        {
+          "title": "按名称汇总并读次数",
+          "explanation": "key_averages() 返回聚合行，每行的 key 是标签或算子名称，count 是这一组的调用次数。若要查看本机耗时，可在最后加 print(trace.key_averages().table(sort_by='self_cpu_time_total', row_limit=5))。self_cpu_time_total 是扣除子活动的 CPU 总时间。范围与其子活动的总耗时会重叠。采集本身会增加开销。",
+          "focus": "counts = {event.key: event.count for event in trace.key_averages()}"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把前向的循环次数从 2 改成 3。先预测三行输出各自会不会变化，再运行。",
+        "from": "range(2)",
+        "to": "range(3)",
+        "output": "预测 [1.0, 3.0]\n前向范围次数 3\n矩阵乘法次数 3\n"
+      },
+      "allowedStderr": "^USDT:\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+:\\d+ SyncActivityProfilerHandler\\.cpp:39\\] profiler_start\nUSDT:\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+:\\d+ SyncActivityProfilerHandler\\.cpp:46\\] profiler_stop\n$",
+      "quiz": {
+        "question": "创建张量的语句在采集块外执行，矩阵乘法在块内执行。哪一项属于这段显式代码的采集范围？",
+        "choices": [
+          "只有块内的矩阵乘法",
+          "这两项都属于采集范围，因为用的是同一个张量"
+        ],
+        "answer": 0,
+        "explanation": "采集范围由进入和退出 profile 上下文的时点决定。张量在块内被使用，不会把之前的创建动作补进采集记录。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.profiler",
+          "url": "https://docs.pytorch.org/docs/2.15/profiler.html"
+        }
+      ]
+    },
+    {
+      "id": "project-profiler-input-shapes",
+      "title": "用输入形状拆分同名算子的统计",
+      "question": "Profiler 中两个 aten::add 合成一条记录，怎样确认两个调用各用了多大输入？",
+      "prerequisites": [
+        "project-cpu-profiler",
+        "tensor-shape"
+      ],
+      "steps": [
+        {
+          "title": "采集形状",
+          "focus": "with profile(activities=",
+          "explanation": "record_shapes=True 在采集时保存算子的输入形状。这里刻意使用两种尺寸触发同一个加法算子。"
+        },
+        {
+          "title": "按形状分组汇总",
+          "focus": "groups = run.key_averages",
+          "explanation": "key_averages 默认按算子名合并，次数为 2。group_by_input_shape=True 将已采集的形状也纳入分组依据，得到 [1,2] 和 [3,2] 两组，每组一次。只打开汇总选项无法补录形状。 保持按形状分组但不采集形状时，本例得到一个计数为 2 的分组。源码用 input_shapes[:1] 选择第一个输入的形状；未采集时该切片显示 []。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 split_shapes，看看两次调用怎样合并。",
+        "from": "split_shapes = True",
+        "to": "split_shapes = False",
+        "output": "第一个输入形状  次数 2\n"
+      },
+      "quiz": {
+        "question": "要获取两组调用次数，在哪两个阶段各设置一次？",
+        "choices": [
+          "采集时记录形状，汇总时按形状分组",
+          "只在汇总时记录耗时",
+          "在 profiler 之后读取结果形状"
+        ],
+        "answer": 0,
+        "explanation": "输入形状由 profiler 在调用时取得，汇总阶段才能据此分类。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.profiler",
+          "url": "https://docs.pytorch.org/docs/2.15/profiler.html#torch.profiler.profile.key_averages"
+        }
+      ],
+      "allowedStderr": "^USDT:\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+:\\d+ SyncActivityProfilerHandler\\.cpp:39\\] profiler_start\nUSDT:\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+:\\d+ SyncActivityProfilerHandler\\.cpp:46\\] profiler_stop\n$"
+    },
+    {
+      "id": "project-profiler-scope-parent",
+      "title": "验收算子在预定的命名范围执行",
+      "question": "两个实现答案相同，linear 次数也都是一，怎样看出它跑错阶段了？",
+      "prerequisites": [
+        "project-profiler-input-shapes"
+      ],
+      "steps": [
+        {
+          "title": "用未聚合的事件查实际调用位置",
+          "focus": "parents = [event.cpu_parent.name for event in route.events()",
+          "explanation": "按 key 汇总只能看到 linear 调用一次。events 保留实际发生的每一项，cpu_parent 可取得它在 CPU 跟踪中的父事件。本例该父节点就是包裹实际调用的命名范围。"
+        },
+        {
+          "title": "比较父范围而不是只比数值",
+          "focus": "print(\"阶段验收\", parents == [\"score\"])",
+          "explanation": "正确路径与错位路径都输出 11。把算子移到预处理后，父事件由 score 变为 prepare，阶段验收即失败。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 in_score，核对分数、父节点和实际验收。",
+        "from": "in_score = True",
+        "to": "in_score = False",
+        "output": "实际分数 [[11.0]]\nlinear 的直接父事件 ['prepare']\n阶段验收 False\n"
+      },
+      "quiz": {
+        "question": "算子必须运行在 score，怎样验证？",
+        "choices": [
+          "检查该次真实事件的父范围",
+          "只验输出等于 11",
+          "只验证算子次数为 1"
+        ],
+        "answer": 0,
+        "explanation": "父事件区分命名阶段。"
+      },
+      "references": [
+        {
+          "label": "torch.profiler",
+          "url": "https://docs.pytorch.org/docs/2.15/profiler.html"
+        }
+      ],
+      "allowedStderr": "^USDT:\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+:\\d+ SyncActivityProfilerHandler\\.cpp:39\\] profiler_start\nUSDT:\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+:\\d+ SyncActivityProfilerHandler\\.cpp:46\\] profiler_stop\n$"
+    },
+    {
+      "id": "project-functional-call-state",
+      "title": "用临时参数试跑同一个模块",
+      "question": "只想换一份权重做一次前向调用时，缺少的 bias 从哪里取得？",
+      "prerequisites": [
+        "module-linear-parameters",
+        "module-buffer"
+      ],
+      "steps": [
+        {
+          "title": "给一次前向传入按名称替换的张量",
+          "focus": "result = torch.func.functional_call",
+          "explanation": "第三个参数 (x,) 把输入包装成位置参数元组。overrides 只给出了 weight，默认 strict=False 时缺少的 bias 使用模块当前的值，得到 3×4+5=17。后面的普通调用仍得到 3×2+5=11。 替换张量可以由可求导量算出，调用会保留前向对该值的依赖。若输入为 3、旧偏置为 5，临时权重来自 raw.square() 且 raw=2，输出为 17，对 raw 的梯度是 3×(2×2)=12。把替换值先 detach 则切断这条路径。"
+        },
+        {
+          "title": "要求调用者提供完整参数和缓冲区",
+          "focus": "strict = False",
+          "explanation": "开启 strict=True 时，替换字典的名称要与模块参数和缓冲区匹配。当前遗漏 bias 会报错。如果传入 bias=1 对应的张量，严格模式可通过，输出 13。本例前向没有原地更新，临时替换在返回后解除。如果 forward 原地改写了传入的参数或缓冲区，改写可以反映到替换字典。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只打开 strict，观察遗漏 bias 时的诊断。",
+        "from": "strict = False",
+        "to": "strict = True",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "用 strict=True 给本课的线性层试权重时，还要传什么？",
+        "choices": [
+          "名为 bias 的张量",
+          "额外的 x 字典键",
+          "优化器"
+        ],
+        "answer": 0,
+        "explanation": "当前带偏置的线性层有 weight 和 bias 两个参数，两者均需提供。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.func.functional_call",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.func.functional_call.html"
+        }
+      ]
+    },
+    {
+      "id": "project-functional-call-parametrized",
+      "title": "临时替换参数化模型的原始值",
+      "question": "想用带平方约束的模型试跑一份候选，替换字典里的键应该写什么？",
+      "prerequisites": [
+        "project-functional-call-state",
+        "module-parametrization-right-inverse"
+      ],
+      "steps": [
+        {
+          "title": "确定检查点保存的是哪层参数",
+          "focus": "key = \"parametrizations.weight.original\"",
+          "explanation": "Square 的原始参数 2 经过平方得到权重 4。候选档保存原始值 −3，按原始注册键替换时仍经过 Square，得到有效权重 9。"
+        },
+        {
+          "title": "用同一输入复跑在用参数",
+          "focus": "result = functional_call(model, {key: torch.tensor([[-3.]])}, (x,))",
+          "explanation": "临时替换正常返回后，原模型仍按权重 4 评分。本机给有效属性 weight 传值时，此模块没有 right_inverse，抛 RuntimeError。要保持参数化的规则，使用字典里的 original 路径。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 key 改成 \"weight\"，检查参数化入口如何处理候选。",
+        "from": "key = \"parametrizations.weight.original\"",
+        "to": "key = \"weight\"",
+        "output": "原分数 8.0\n有效属性诊断 RuntimeError\n当前分数 8.0\n"
+      },
+      "quiz": {
+        "question": "原始候选为 −3，按 original 替换时有效权重是多少？",
+        "choices": [
+          "−3",
+          "9"
+        ],
+        "answer": 1,
+        "explanation": "收到值的是原参数，读取有效属性会再应用 Square。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.func.functional_call",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.func.functional_call.html"
+        }
+      ]
+    },
+    {
+      "id": "project-functional-call-gradient",
+      "title": "对临时权重的来源求导",
+      "question": "现有线性层临时读取由 raw 算出的权重。怎样用这次输出计算 raw 的梯度？",
+      "prerequisites": [
+        "project-functional-call-state",
+        "grad-paths",
+        "grad-detach"
+      ],
+      "steps": [
+        {
+          "title": "让替换的权重来自一个可求导表达式",
+          "focus": "trial_weight = raw.square().reshape(1, 1)",
+          "explanation": "临时权重是 raw²，值为 4。functional_call 只在这次前向用这个权重，旧偏置仍是 1，试跑得 13。普通前向仍用原权重 2，得到 7。"
+        },
+        {
+          "title": "分辨两条回到 raw 的路径",
+          "focus": "loss = trial.sum() + raw",
+          "explanation": "从 trial 返回的梯度是 3×(2×2)=12，直接加 raw 的路径给 1，合计 13。只对临时权重 detach，前向两项数值保持原样，实际梯度只剩直接路径的 1。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把临时权重从求导图中分离出来，先预测两次前向数值和 raw 的梯度。",
+        "from": "trial_weight = raw.square().reshape(1, 1)",
+        "to": "trial_weight = raw.square().reshape(1, 1).detach()",
+        "output": "试跑和普通前向 13.0 7.0\nraw 的梯度 1.0\n"
+      },
+      "quiz": {
+        "question": "实验中 raw 还能收到 1，这一项来自哪里？",
+        "choices": [
+          "loss 直接加 raw",
+          "原模块权重",
+          "临时权重的平方"
+        ],
+        "answer": 0,
+        "explanation": "detach 截断经过临时权重的路径。loss 对直接加进去的 raw 的局部导数仍是 1。"
+      },
+      "references": [
+        {
+          "label": "torch.func.functional_call",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.func.functional_call.html"
+        }
+      ]
+    },
+    {
+      "id": "project-functional-call-tied",
+      "title": "用真实共享路径验收临时候选权重",
+      "question": "只提供一个共享参数键，临时试算会换两条路径吗？",
+      "prerequisites": [
+        "project-functional-call-state",
+        "state-tied-load",
+        "module-linear-parameters"
+      ],
+      "steps": [
+        {
+          "title": "让同一个替代值沿共享权重传播",
+          "focus": "trial = torch.func.functional_call",
+          "explanation": "tie_weights 默认开启，left 和 right 对同一 Parameter 的引用都用新值。候选只需要给一个绑定名称。若在默认模式同时提供两个冲突的值，调用会拒绝该字典。"
+        },
+        {
+          "title": "核对临时值实际影响的路径",
+          "focus": "print(\"候选输出\"",
+          "explanation": "正确候选两路用 3，得到 [9,18]。关闭 tie_weights 时仅显式提供的左路改变，右路仍用 2，得到 [7,14]。调用后运行原模型仍得 [6,12]，共享关系恢复。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 respect_tie，用相同输入确认候选输出变化。",
+        "from": "respect_tie = True",
+        "to": "respect_tie = False",
+        "output": "候选输出 [7.0, 14.0]\n原输出 [6.0, 12.0] 仍共享 True\n"
+      },
+      "quiz": {
+        "question": "只校验候选返回形状，能判断两条共享路径都更新了吗？",
+        "choices": [
+          "还要按两路依赖校验实际值",
+          "能，因为输出项数不变",
+          "能，只要字典键存在"
+        ],
+        "answer": 0,
+        "explanation": "同样形状下可能仅改动一条路径。"
+      },
+      "references": [
+        {
+          "label": "torch.func.functional_call",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.func.functional_call.html"
+        }
+      ]
+    },
+    {
+      "id": "project-fx-relu-nodes",
+      "title": "同时检查图中的模块调用和函数调用",
+      "question": "模型上注册了一个 ReLU，怎样核对真正的前向图是否经过它？",
+      "prerequisites": [
+        "module-activation",
+        "module-forward",
+        "project-value-checks"
+      ],
+      "steps": [
+        {
+          "title": "从被调用的图节点查操作",
+          "focus": "traced = torch.fx.symbolic_trace",
+          "explanation": "FX symbolic_trace 生成保存前向操作的 GraphModule。调用子模块时节点为 call_module，target 是模块路径。调用 torch.relu 时节点为 call_function，target 是函数对象。注册后没有在 forward 中调用的层不会生成这样的节点。"
+        },
+        {
+          "title": "为预期的两种操作形式分别检查",
+          "focus": "found |= any",
+          "explanation": "查 call_module 时先按 target 找到子模块，再看它是否为 ReLU。两个例子都将负值置零。只查 call_function 会漏掉第一个正确实现。换了模型表达形式需重新核对图约定与实际输出。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 function_only，看看哪种路径被旧检查拒绝。",
+        "from": "function_only = False",
+        "to": "function_only = True",
+        "output": "节点与检查 ['call_module'] False\n实际输出 [0.0, 1.0]\n节点与检查 ['call_function'] True\n实际输出 [0.0, 1.0]\n"
+      },
+      "quiz": {
+        "question": "怎样判断 call_module 节点调用的是 ReLU？",
+        "choices": [
+          "按 target 查找到实际子模块并核对类型",
+          "看节点 id 是否是整数",
+          "只看类上注册过 activation"
+        ],
+        "answer": 0,
+        "explanation": "节点记录的是当前路径上实际调用的模块。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.fx",
+          "url": "https://docs.pytorch.org/docs/2.15/fx.html"
+        }
+      ]
+    },
+    {
+      "id": "project-fx-recompile-after-edit",
+      "title": "修改 FX 图后刷新实际运行代码",
+      "question": "FX 图已经只调整公开评分，为什么模块仍在返回旧结果？",
+      "prerequisites": [
+        "project-fx-relu-nodes",
+        "module-activation"
+      ],
+      "steps": [
+        {
+          "title": "在输出节点前接入一个新计算",
+          "focus": "output.args = ({**routes, \"public\": capped},)",
+          "explanation": "在原输出节点前插入取非负值的节点。只把返回字典的 public 指向它，audit 仍引用原分节点。lint 核对图的拥有关系及节点次序。 这里 output.args 是长度为 1 的元组。第一项是完整的返回字典，两个键起初都引用同一个原分 Node。先复制这份字典，再只改其中的公开分引用。 批量改节点引用时需看新增依赖。若 clipped 已经读取 raw，raw.replace_all_uses_with(clipped) 会连 clipped 的输入也替换，使其引用自己。可传 delete_user_cb=lambda user: user is not clipped 保留该边，或只改原先的用户，再 lint 和 recompile。"
+        },
+        {
+          "title": "刷新由旧图生成的 forward",
+          "focus": "model.recompile()",
+          "explanation": "直接编辑 graph 或调用 lint，模块仍持有原先生成的 forward。recompile 根据修改后的图生成运行代码，公开值变为 [0,0,4]，审计仍为 [−6,0,4]。 在本版中，给 model.graph 整体赋图也会更新生成代码。直接在现有图上修改节点时，可显式调用 recompile。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 refresh_code。对照 lint 通过时的实际公开值。",
+        "from": "refresh_code = True",
+        "to": "refresh_code = False",
+        "output": "旧公开值 [-6.0, 0.0, 4.0]\n当前公开值 [-6.0, 0.0, 4.0]\n当前审计值 [-6.0, 0.0, 4.0]\n"
+      },
+      "quiz": {
+        "question": "图已就绪，哪个操作把它用于后续模块调用？",
+        "choices": [
+          "GraphModule.recompile()",
+          "Graph.lint()"
+        ],
+        "answer": 0,
+        "explanation": "lint 用于检查图。recompile 用图更新模块的运行代码。"
+      },
+      "references": [
+        {
+          "label": "torch.fx.GraphModule",
+          "url": "https://docs.pytorch.org/docs/2.15/fx.html#torch.fx.GraphModule.recompile"
+        }
+      ]
+    },
+    {
+      "id": "project-fx-weight-path",
+      "title": "改写 FX 计算时继续读取注册的当前权重",
+      "question": "同一个图先后加载两套权重，怎样保证改写后的计算读取刚装入的参数？",
+      "prerequisites": [
+        "project-fx-recompile-after-edit",
+        "module-linear-parameters",
+        "state-keys",
+        "state-save"
+      ],
+      "steps": [
+        {
+          "title": "选择图执行时读取的参数路径",
+          "focus": "weight = graph.get_attr(\"old_weight\" if use_snapshot else \"head.weight\")",
+          "explanation": "get_attr 在运行时按路径读取模块属性。这里两条路径最初都得到权重 2。old_weight 是独立快照，head.weight 则是检查点会更新的参数。"
+        },
+        {
+          "title": "用第二份状态核对实际读取目标",
+          "focus": "model.load_state_dict({\"head.weight\": torch.tensor([[4.]])}, strict=True)",
+          "explanation": "改图后仍保留原来的 head，状态键仍只有 head.weight。两条路径都能按键严格加载。读 head.weight 时分数从 6 变 12，快照路径仍给 6。这样能发现仅核对键时看不到的旧值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 use_snapshot。比较严格加载的键和后一次预测。",
+        "from": "use_snapshot = False",
+        "to": "use_snapshot = True",
+        "output": "原档 6.0\n状态键 ['head.weight']\n新档 6.0\n"
+      },
+      "quiz": {
+        "question": "两个版本都能加载 head.weight，能据此确认两个版本都读新参数吗？",
+        "choices": [
+          "能",
+          "要复跑读取了哪个属性"
+        ],
+        "answer": 1,
+        "explanation": "实际取值由图里 get_attr 的路径决定。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.fx.Graph.get_attr",
+          "url": "https://docs.pytorch.org/docs/2.15/fx.html#torch.fx.Graph.get_attr"
+        }
+      ]
+    },
+    {
+      "id": "project-fx-replace-external-consumer",
+      "title": "用 FX 替换表达式时检查中间值还有谁在用",
+      "question": "同样的评分公式，为什么多交一个审计值后自动替换找不到可用匹配？",
+      "prerequisites": [
+        "project-fx-recompile-after-edit",
+        "tensor-elements"
+      ],
+      "steps": [
+        {
+          "title": "给匹配器完整的输入和输出边界",
+          "focus": "matches = replace_pattern(graph, score, combined)",
+          "explanation": "FX 会根据计算图匹配 score 指定的模式。这个模式内部先乘 2 再加基线，只有加完的分数作为模式输出。combined 用 alpha=2 一步算同样的值。"
+        },
+        {
+          "title": "观察中间乘积是否还被外部使用",
+          "focus": "entry = score",
+          "explanation": "score 的中间乘积只在匹配范围内使用，可以替换。audited 把同一个乘积作为第二个输出交给调用者。当前模式没有这个输出，替换会丢失外部仍需读取的节点，因此 PyTorch 2.15 在本例不给匹配。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 entry 换成 audited。先预测匹配次数和公开返回内容。",
+        "from": "entry = score",
+        "to": "entry = audited",
+        "output": "替换次数 0\n结果 [[5, 7], [4, 8]]\n"
+      },
+      "quiz": {
+        "question": "要为审计图设计新替换，应该先检查什么？",
+        "choices": [
+          "模式是否声明了仍有外部用途的输出",
+          "两个候选的类名是否一样"
+        ],
+        "answer": 0,
+        "explanation": "所有从匹配范围流向外部的公共结果都要被下游使用者取得。"
+      },
+      "references": [
+        {
+          "label": "torch.fx.subgraph_rewriter.replace_pattern",
+          "url": "https://docs.pytorch.org/docs/2.15/fx.html#torch.fx.subgraph_rewriter.replace_pattern"
+        }
+      ]
+    },
+    {
+      "id": "project-fx-shape-prop",
+      "title": "用 FX 形状传播找到错误的广播",
+      "question": "两条路径最终形状相同，怎样看出是哪一个图节点把样本错配了？",
+      "prerequisites": [
+        "project-fx-relu-nodes",
+        "tensor-broadcast",
+        "tensor-reduce",
+        "tensor-unsqueeze"
+      ],
+      "steps": [
+        {
+          "title": "用实际输入执行一遍 FX 图",
+          "focus": "ShapeProp(graph).propagate(prediction, target)",
+          "explanation": "symbolic_trace 生成节点图。ShapeProp 用给定输入执行图，为产生张量的节点填入 tensor_meta，里面可读到 shape 等信息。调试时选小而有辨识度的输入。 FX 将这里的表达式 prediction - target 记录成 target 为 operator.sub 的函数节点，用它找到减法。"
+        },
+        {
+          "title": "检查归约前的减法节点",
+          "focus": "print(\"减法节点\", tuple(subtraction.meta[\"tensor_meta\"].shape))",
+          "explanation": "标签带列轴时，每行只减自己的标签，差张量是 (2,1)，结果 [1,9]。缺列轴时先广播成 (2,2)，随后归约仍给 (2,) 而误差变为 [.5,12.5]。只看最终形状无法发现两行被配对到所有标签。 target[:, None] 插入一根长度为 1 的列轴，把标签从 (2,) 改成 (2,1)。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 add_axis，比较减法节点和最终结果的形状。",
+        "from": "add_axis = True",
+        "to": "add_axis = False",
+        "output": "减法节点 (2, 2)\n误差 (2,) [0.5, 12.5]\n"
+      },
+      "quiz": {
+        "question": "看最终形状相同，接下来该核对什么？",
+        "choices": [
+          "归约之前减法节点的形状和样本值",
+          "只检查 dtype",
+          "只看程序是否能跑完"
+        ],
+        "answer": 0,
+        "explanation": "归约可以掩盖中间多出来的轴。"
+      },
+      "references": [
+        {
+          "label": "PyTorch FX",
+          "url": "https://docs.pytorch.org/docs/2.15/fx.html"
+        }
+      ]
+    },
+    {
+      "id": "project-custom-op-schema-fake",
+      "title": "验收自定义算子的别名和 FakeTensor 合同",
+      "question": "CPU 评分对了，为什么注册的算子仍可能不满足导出检查？",
+      "prerequisites": [
+        "project-fx-shape-prop",
+        "project-value-checks",
+        "storage-stride"
+      ],
+      "steps": [
+        {
+          "title": "分别声明执行入口和形状推导入口",
+          "focus": "register_fake(\"lesson_offset::score\", score_fake)",
+          "explanation": "CPU 实现读取真实张量。FakeTensor 实现提供输出形状、dtype、设备及布局等元数据。原例不依赖输入内容，因此能用 empty_like 按同样元数据构建结果。 Library(...,\"DEF\") 创建注册命名空间，define 写出调用和别名合同。此处 -> Tensor 未声明与输入共享。FakeTensor 还要反映布局；实测把模拟输出强制连续化时，真实步长 (1,3) 与模拟步长 (2,1) 不同。"
+        },
+        {
+          "title": "用 opcheck 分开验两项注册合同",
+          "focus": "checks = opcheck(operator, (readings, 0.), test_utils=(\"test_schema\", \"test_faketensor\"),",
+          "explanation": "直接回传输入可以让零偏移的数值正确，却会违反这里没有别名的 schema。把 FakeTensor 固定成 float32 也不会改变实际 CPU 数值，但输出 dtype 不符。本例分别检查，两项都要通过。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 correct_fake_dtype。观察实际 CPU 数值与两类注册检查。",
+        "from": "correct_fake_dtype = True",
+        "to": "correct_fake_dtype = False",
+        "output": "数值 True\n注册合同 True False\n"
+      },
+      "quiz": {
+        "question": "CPU 数值对照已通过，为什么还要跑 test_faketensor？",
+        "choices": [
+          "确认图分析看到的张量元数据符合实际结果",
+          "重新计算 CPU 评分精度"
+        ],
+        "answer": 0,
+        "explanation": "后端应当能依照真实输出元数据规划用法。"
+      },
+      "references": [
+        {
+          "label": "torch.library.opcheck",
+          "url": "https://docs.pytorch.org/docs/2.15/library.html#torch.library.opcheck"
+        }
+      ]
+    },
+    {
+      "id": "project-fx-check-intermediate",
+      "title": "用 FX 逐个节点验证中间数值",
+      "question": "最终分数都有限，怎样查出模型先算出了非法对数？",
+      "prerequisites": [
+        "project-fx-shape-prop",
+        "tensor-fill-nonfinite",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "在每个实际节点执行后读取结果",
+          "focus": "output = super().run_node(node)",
+          "explanation": "FX Interpreter 按图执行。run_node 先让原节点计算，再读取本次返回的张量。isfinite 为每个数给出布尔值，只保存第一次出现异常的节点名。最终结果仍由原节点返回。"
+        },
+        {
+          "title": "把诊断指向产生问题的前向操作",
+          "focus": "return torch.log(torch.where(x > 0, x, 1.))",
+          "explanation": "先取对数时，负数和零在 log 节点产生 NaN 和负无穷，末尾再清成零掩盖了中间问题。把非正读数先换成 1，log(1)=0，最终分数不变，所有中间值也有限。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 protect_input，核对最终分数和首个异常节点。",
+        "from": "protect_input = False",
+        "to": "protect_input = True",
+        "output": "最终 [0.0, 0.0, 0.0, 0.6931]\n首个非有限节点 None\n"
+      },
+      "quiz": {
+        "question": "为什么最终输出检查无法定位这个错误？",
+        "choices": [
+          "非法值已被后续操作清理",
+          "torch.fx 只检查返回的形状",
+          "合法输出证明每个中间节点都合法"
+        ],
+        "answer": 0,
+        "explanation": "要找第一个产生问题的算子，需要检查实际中间结果。"
+      },
+      "references": [
+        {
+          "label": "torch.fx.Interpreter",
+          "url": "https://docs.pytorch.org/docs/2.15/fx.html#torch.fx.Interpreter"
+        }
+      ]
+    },
+    {
+      "id": "project-fx-dropout-training-constant",
+      "title": "为 FX 跟踪产物复验训练与评估两种模式",
+      "question": "只在评估态用相同输入验收，怎样发现被固化的 Dropout 开关？",
+      "prerequisites": [
+        "project-fx-relu-nodes",
+        "module-functional-dropout"
+      ],
+      "steps": [
+        {
+          "title": "确认跟踪保存的是值还是子模块",
+          "focus": "traced = torch.fx.symbolic_trace",
+          "explanation": "函数式调用读取 Python 属性 self.training。在 eval 跟踪时把 False 记为图中的常量，后来 train 无法改变该常量。注册成 nn.Dropout 时保留 call_module，执行时由子模块当前模式决定。 同样地，普通 Python 数值属性可在追踪时成为图常量。本机 symbolic_trace 对被作为 call_module 调用的 Linear 使用原子模块对象，原地改它的权重会在旧图里可见；重新给源的普通数值属性赋值不会改已有常量。先复制模型再追踪可建立独立基线。"
+        },
+        {
+          "title": "给同一图分别跑两个真实入口",
+          "focus": "traced.train()",
+          "explanation": "固定 p=1 让训练路径总清零、评估路径总保持原值。测试同一图的两种模式可以发现只检查 eval 时漏过的问题。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_module，核对两种图的实际结果和节点类型。",
+        "from": "use_module = True",
+        "to": "use_module = False",
+        "output": "评估态 [[1.0, 1.0]]\n训练态 [[1.0, 1.0]]\n图中调用类型 ['call_function']\n"
+      },
+      "quiz": {
+        "question": "要求同一个跟踪产物切换两种模式，本例选哪路？",
+        "choices": [
+          "call_module 形式",
+          "留常量 False 后切换根 training",
+          "只验收 eval 状态"
+        ],
+        "answer": 0,
+        "explanation": "模块节点保留运行时模式读取。"
+      },
+      "references": [
+        {
+          "label": "torch.fx",
+          "url": "https://docs.pytorch.org/docs/2.15/fx.html"
+        }
+      ]
+    },
+    {
+      "id": "project-fx-named-module-boundary",
+      "title": "只让指定名称的自定义层保留为调用节点",
+      "question": "同一种 Affine 模块放了两次，怎样只保留需要替换的校准层？",
+      "prerequisites": [
+        "project-fx-dropout-training-constant",
+        "module-registration"
+      ],
+      "steps": [
+        {
+          "title": "把边界条件限定到真实路径",
+          "focus": "return qualified_name == \"calibration\"",
+          "explanation": "FX 默认会深入用户自定义层。覆写 is_leaf_module 让指定名称的 calibration 停在模块调用。对其他层沿用父类规则，同类 publication 仍展开。"
+        },
+        {
+          "title": "用节点结构和实际入口一起验收",
+          "focus": "operands = [node.target",
+          "explanation": "期待 call_module 只列出 calibration 与 clip。评分仍为 [0,0,3]。只检查最后数值会漏过用户需要按名替换层的要求。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 preserve，对照默认图保留了哪些模块。",
+        "from": "preserve = True",
+        "to": "preserve = False",
+        "output": "保留的模块调用 ['clip']\n结果 [0.0, 0.0, 3.0] True\n"
+      },
+      "quiz": {
+        "question": "只要一个特定模块路径成为调用节点，应检查什么？",
+        "choices": [
+          "qualified_name",
+          "两层共同的类名",
+          "张量的 dtype"
+        ],
+        "answer": 0,
+        "explanation": "两个位置可以用同一类，路径才确定要保留哪一个。"
+      },
+      "references": [
+        {
+          "label": "torch.fx.Tracer",
+          "url": "https://docs.pytorch.org/docs/2.15/fx.html"
+        }
+      ]
+    },
+    {
+      "id": "project-fx-preserve-side-effect",
+      "title": "清理 FX 无用结果时保留计量节点",
+      "question": "公开分数没有用到计量层的返回值，删掉该调用会改变什么？",
+      "prerequisites": [
+        "project-fx-named-module-boundary",
+        "project-fx-recompile-after-edit"
+      ],
+      "steps": [
+        {
+          "title": "确认无消费者的计算是否有独立影响",
+          "focus": "return node.is_impure() or (node.op == \"call_module\" and node.target == \"meter\")",
+          "explanation": "未使用的 square 可以删除。meter 会写入计量缓冲，但返回值也没有消费者。按实际分支显式把该调用视为有副作用，并保留默认对其他节点的检查。 自定义判定会参与所有无消费者节点的检查。应保留 node.is_impure() 的默认判断，其中包含图输出节点。只判定 meter 时，本机图检查和重编译仍通过，但执行返回 None。"
+        },
+        {
+          "title": "从图检查扩展到提交后的执行",
+          "focus": "program.graph.eliminate_dead_code(is_impure_node=policy)",
+          "explanation": "本例的默认检查会删掉这个自定义 meter 调用。声明后能保留 meter 并删除 square。重新编译后两路公开结果都为 [3,5]，内部计数分别为 0 或 2。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 keep_meter，用两个请求验证默认清理后的节点和内部计数。",
+        "from": "keep_meter = True",
+        "to": "keep_meter = False",
+        "output": "剩余调用目标 []\n公开结果 [3.0, 5.0]\n计量数 0\n"
+      },
+      "quiz": {
+        "question": "若调用没有输出消费者，却记录了请求，能按无用结果直接清理吗？",
+        "choices": [
+          "需要保留它的独立副作用",
+          "可以，它没有输出消费者"
+        ],
+        "answer": 0,
+        "explanation": "这次计量是运行合同的一部分，节点是否能删除还需依据实际副作用。"
+      },
+      "references": [
+        {
+          "label": "torch.fx.Graph.eliminate_dead_code",
+          "url": "https://docs.pytorch.org/docs/2.15/fx.html#torch.fx.Graph.eliminate_dead_code"
+        }
+      ]
+    },
+    {
+      "id": "project-checkpoint-saved-tensors",
+      "title": "用实际保存项评估重算检查点",
+      "question": "评分和梯度都相同，怎样量化这次前向少保存了多少元素？",
+      "prerequisites": [
+        "train-checkpoint-functional-gradient",
+        "project-value-checks"
+      ],
+      "steps": [
+        {
+          "title": "在首次前向期间计数保存给反向的张量",
+          "focus": "with torch.autograd.graph.saved_tensors_hooks",
+          "explanation": "pack 钩子在张量为反传保存时收到值，这里只记录元素数和原样返回。unpack 还原交给反传的值。统计范围只覆盖首次前向，不把反传重算也加进去。"
+        },
+        {
+          "title": "同时复验梯度及实际重算",
+          "focus": "result.sum().backward()",
+          "explanation": "当前例中直接路径保存 17 个元素，非重入式检查点保存 5，反传阶段模块多进入一次。两份梯度和逐项输出仍须核对。元素数是这个示例的保存量，不能直接当作峰值内存。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 recompute，比较保存项和调用次数，再核对梯度。",
+        "from": "recompute = True",
+        "to": "recompute = False",
+        "output": "首轮前向保存元素数 17\n进入次数 1 1\n评分和两份梯度 [0.6054, 0.0, 0.28441, 0.16984] [4.39889, 0.0, 2.0301, -6.75888] -11.26774\n"
+      },
+      "quiz": {
+        "question": "要统计首次前向保存的元素，钩子作用域包住哪一段？",
+        "choices": [
+          "只包首次前向",
+          "把整个程序及反传都包住",
+          "只包 optimizer.step"
+        ],
+        "answer": 0,
+        "explanation": "记录范围要和验收问题一致。"
+      },
+      "references": [
+        {
+          "label": "Autograd saved tensors hooks",
+          "url": "https://docs.pytorch.org/docs/2.15/autograd.html#torch.autograd.graph.saved_tensors_hooks"
+        }
+      ]
+    },
+    {
+      "id": "project-functionalize-input-mutation",
+      "title": "验收 functionalize 后调用者的输入是否改变",
+      "question": "转换后程序内部少了原地写入，为什么同一个输入的第二次评分仍在变化？",
+      "prerequisites": [
+        "storage-view",
+        "storage-clone",
+        "project-fx-relu-nodes"
+      ],
+      "steps": [
+        {
+          "title": "区分转换后的操作和对外可见的效果",
+          "focus": "run = torch.func.functionalize",
+          "explanation": "functionalize 将被转换函数里的变更改写成非原地表达，remove=\"mutations_and_views\" 也改写视图操作。若原函数会修改其输入，转换后的调用会把结果写回原输入来保留语义。因此调用者仍能通过 base 看到变化。"
+        },
+        {
+          "title": "用同一份真实视图重复运行验收",
+          "focus": "return legacy(window.clone() if detach_storage else window)",
+          "explanation": "在变换前明确将要编辑的对象指向独立存储，才能保持输入不变。原例两次输出都是 [12,23]，base 保持原值。关闭复制后，第一次返回仍正确，第二次变成 [13,24]，底表首列变成 3、4。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 detach_storage，两次请求之间保持原底表，检查评分和该表。",
+        "from": "detach_storage = True",
+        "to": "detach_storage = False",
+        "output": "第一次 [12.0, 23.0]\n第二次 [13.0, 24.0]\n调用者的底表 [[3.0, 99.0, 10.0], [4.0, 99.0, 20.0]]\n"
+      },
+      "quiz": {
+        "question": "验收入口保证不修改输入，要实际检查什么？",
+        "choices": [
+          "核对调用方持有的原底表及连续两次评分",
+          "只比第一次的分数",
+          "只找内部有没有 add_"
+        ],
+        "answer": 0,
+        "explanation": "变换保留的输入写回可能在第二次调用才影响评分。"
+      },
+      "references": [
+        {
+          "label": "torch.func.functionalize",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.func.functionalize.html"
+        }
+      ]
+    },
+    {
+      "id": "project-profiler-schedule-step",
+      "title": "把 profiler 的采集步与批次边界对齐",
+      "question": "只想采评分循环的最后两批。为什么写了等待、预热和采集步数，仍然没有得到记录？",
+      "prerequisites": [
+        "project-cpu-profiler",
+        "data-batches"
+      ],
+      "steps": [
+        {
+          "title": "按批次标记要观察的计算",
+          "focus": "with record_function(f\"batch_{index}\"):",
+          "explanation": "wait=1 先等待一步，warmup=1 再预热一步，active=2 记录两步。这里一步是由 probe.step() 划出的区间，循环标签本身不会推进调度。capture 收集正式记录里的标签。"
+        },
+        {
+          "title": "在每批结束后推进调度",
+          "focus": "if step_after_batch:",
+          "explanation": "批尾调用时，batch_0 处在等待，batch_1 在预热，正式记录包含 batch_2 和 batch_3。若把 step 放到每批开始处，同一个阶段会提前一批；若整轮结束只调用一次，四个批次都在等待区间。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 step_after_batch，预测正式记录和模型数值是否都改变。",
+        "from": "step_after_batch = True",
+        "to": "step_after_batch = False",
+        "output": "计算结果 [4.0, 5.0]\n正式采集 []\n"
+      },
+      "quiz": {
+        "question": "为什么在 batch 循环外只调用一次 step 得不到后两批的正式记录？",
+        "choices": [
+          "多个 batch 都还在同一个 profiler 步",
+          "只对 GPU 支持多步采集",
+          "CPU 标签不支持数字"
+        ],
+        "answer": 0,
+        "explanation": "循环的批次索引与调度的步数独立，step 显式推进。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.profiler.schedule",
+          "url": "https://docs.pytorch.org/docs/2.15/profiler.html#torch.profiler.profiler.schedule"
+        }
+      ],
+      "allowedStderr": "^(?:USDT:\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+:\\d+ SyncActivityProfilerHandler\\.cpp:39\\] profiler_start\nUSDT:\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+:\\d+ SyncActivityProfilerHandler\\.cpp:46\\] profiler_stop\n)+$"
+    },
+    {
+      "id": "project-profiler-accumulated-cycles",
+      "title": "从 profiler 累计回调还原单次采集",
+      "question": "报告需要每个采集周期的次数，为什么第二次回调给了 4？",
+      "prerequisites": [
+        "project-profiler-schedule-step",
+        "project-cpu-profiler"
+      ],
+      "steps": [
+        {
+          "title": "区分回调给的是累计还是当前周期",
+          "focus": "on_trace_ready=capture, acc_events=retain_cycles) as profiler:",
+          "explanation": "两个 active 周期各记录两次 score。acc_events=True 时，第二个回调的表包含前一个周期，读到 [2,4]。关闭时，各期回调读到 [2,2]，末尾只保留最后周期。"
+        },
+        {
+          "title": "让每周期报表使用新增量",
+          "focus": "windows = [after - before for before, after in zip([0] + counts, counts)] if retain_cycles else counts",
+          "explanation": "累积表应减去上一个观察值，才得到各周期独立计数 [2,2]。回调发生时记录整数即可，避免持有后来可能改变的汇总对象。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 retain_cycles。比较回调值、单窗结果和最终保留的次数。",
+        "from": "retain_cycles = True",
+        "to": "retain_cycles = False",
+        "output": "回调与单窗 [2, 2] [2, 2]\n最后保留事件 2\n"
+      },
+      "quiz": {
+        "question": "两次累计回调计数为 2、4，第二次采集记录了多少次？",
+        "choices": [
+          "2 次",
+          "4 次"
+        ],
+        "answer": 0,
+        "explanation": "第二次累计中包含第一次的 2，因此单窗应相减。"
+      },
+      "references": [
+        {
+          "label": "torch.profiler.profile",
+          "url": "https://docs.pytorch.org/docs/2.15/profiler.html#torch.profiler.profile"
+        }
+      ],
+      "allowedStderr": "(?:USDT:\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+:\\d+ SyncActivityProfilerHandler\\.cpp:39\\] profiler_start\nUSDT:\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+:\\d+ SyncActivityProfilerHandler\\.cpp:46\\] profiler_stop\n){2}|USDT:\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+:\\d+ SyncActivityProfilerHandler\\.cpp:39\\] profiler_start\nUSDT:\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+:\\d+ SyncActivityProfilerHandler\\.cpp:46\\] profiler_stop\n[^\\r\\n]*/site-packages/torch/profiler/profiler\\.py:482:\\ UserWarning:\\ Warning:\\ Profiler\\ clears\\ events\\ at\\ the\\ end\\ of\\ each\\ cycle\\.\\ Only\\ events\\ from\\ the\\ current\\ cycle\\ will\\ be\\ reported\\.\\ To\\ keep\\ events\\ across\\ cycles,\\ set\\ acc_events=True\\.\\\n\\ \\ _warn_once\\(\\\nUSDT:\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+:\\d+ SyncActivityProfilerHandler\\.cpp:39\\] profiler_start\nUSDT:\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+:\\d+ SyncActivityProfilerHandler\\.cpp:46\\] profiler_stop\n"
+    },
+    {
+      "id": "project-profiler-memory-peak",
+      "title": "从 CPU 内存事件计算工作区存量峰值",
+      "question": "两次串行申请和释放各 4 KiB，为什么 profiler 的聚合行显示 8 KiB？",
+      "prerequisites": [
+        "project-cpu-profiler",
+        "project-profiler-schedule-step",
+        "storage-mask-coordinates"
+      ],
+      "steps": [
+        {
+          "title": "先确认聚合量统计的对象",
+          "focus": "allocated = next(row.self_cpu_memory_usage for row in probe.key_averages()",
+          "explanation": "本例空张量有 1024 个 4 字节的新元素。aten::empty 的聚合行累加两次分配为 8192 字节，并不表示两个张量同时存在。这里的范围是 profiler 追踪的 CPU 张量分配。"
+        },
+        {
+          "title": "把分配和释放放回时间顺序",
+          "focus": "live = list(accumulate(deltas, initial=0))",
+          "explanation": "跟踪区间从零开始，按时间先后累加有符号的变化，再取最大存量。原例每次立即释放，存量峰值为 4096，结束为 0。若第一块保留到第二块分配后，累计分配不变，峰值变为 8192。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只令 hold_first=True，预测哪一项区分两个工作区同时存活。",
+        "from": "hold_first = False",
+        "to": "hold_first = True",
+        "output": "累计分配 8192\n存量变化 [4096, 4096, -4096, -4096]\n跟踪片段的峰值与结束 8192 0\n"
+      },
+      "quiz": {
+        "question": "两次相同大小的分配都释放了，单凭累计分配能求峰值吗？",
+        "choices": [
+          "需要知道两块内存的存活时间是否重叠",
+          "能，峰值等于累计量",
+          "能，峰值总等于每次分配大小"
+        ],
+        "answer": 0,
+        "explanation": "释放发生在第二次申请之前或之后会改变同时存活的字节数。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.profiler",
+          "url": "https://docs.pytorch.org/docs/2.15/profiler.html"
+        }
+      ],
+      "allowedStderr": "^USDT:\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+:\\d+ SyncActivityProfilerHandler\\.cpp:39\\] profiler_start\nUSDT:\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} \\d+:\\d+ SyncActivityProfilerHandler\\.cpp:46\\] profiler_stop\n$"
+    },
+    {
+      "id": "project-data-bottleneck",
+      "title": "把取批时间和训练步时间分开",
+      "question": "训练一轮变慢时，怎样比较时间花在取批上还是花在模型的前向、反向与更新上？",
+      "prerequisites": [
+        "data-batches",
+        "train-loop",
+        "project-cpu-profiler"
+      ],
+      "steps": [
+        {
+          "title": "用同一批数据准备对照",
+          "explanation": "DataLoader 以 num_workers=0 在当前进程取样并组批。开启 use_cached_batches 时，list(loader) 会提前取完同样的批次。两条路径使用相同的样本顺序、批次大小和模型初始化。提前缓存只适合小数据做诊断。",
+          "focus": "batches = list(loader) if use_cached_batches else loader"
+        },
+        {
+          "title": "在批次读入和参数更新处各计一次",
+          "explanation": "perf_counter() 返回可用于计算耗时的计时值。next(iterator) 交出下一批数据，差值加到取批用时。从清梯度到 optimizer.step() 的差值加到训练步用时。这里测量的是当前进程等待取批和执行 CPU 训练的时间，迭代器初始化和提前缓存发生在计时段外。",
+          "focus": "elapsed[\"取批\"] += perf_counter() - start"
+        },
+        {
+          "title": "查看实测秒数并重复对照",
+          "explanation": "取消最后一行的注释可查看本机的两段秒数。先预热，再用相同的模型、数据、批量和训练步数多跑几次。若普通路径反复在取批等待上耗时较多，提前缓存又显著缩短等待，就值得查数据读取和变换。若取批很短，先观察训练步内的算子。存在预取时，next() 测到的是等待时间，后台与计算重叠的工作可能已完成。",
+          "focus": "# print(elapsed)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 use_cached_batches 从 False 改为 True。先预测批次数会不会变化，再运行。比较用时可按上一步在本机分别查看两条路径的秒数。",
+        "from": "use_cached_batches = False",
+        "to": "use_cached_batches = True",
+        "output": "批次来源 预先缓存\n批次数 2\n计时阶段 取批, 训练步\n"
+      },
+      "quiz": {
+        "question": "大数据任务中，提前取好同样的批次后，取批等待从每轮 8 秒降到 0.1 秒，训练步仍占约 2 秒。接下来优先检查哪里？",
+        "choices": [
+          "取样、读取和预处理",
+          "先增加线性层的数量"
+        ],
+        "answer": 0,
+        "explanation": "对照保留了同样的训练计算，只把取批工作放到了计时区间外。变化说明应先排查数据路径。实际优化还要把预处理和缓存成本算回全程。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.utils.data",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html"
+        },
+        {
+          "label": "PyTorch 2.15 · Benchmark utils",
+          "url": "https://docs.pytorch.org/docs/2.15/benchmark_utils.html"
+        }
+      ]
+    },
+    {
+      "id": "project-compile",
+      "title": "用可执行的后端检查图捕获",
+      "question": "把前向函数交给 torch.compile 后，怎样在 CPU 上核对第一次调用和换输入再调用的结果？",
+      "prerequisites": [
+        "tensor-matmul",
+        "project-value-checks"
+      ],
+      "steps": [
+        {
+          "title": "选择 CPU 可执行的 eager 后端",
+          "explanation": "torch.compile 返回可调用的包装。backend=\"eager\" 让 TorchDynamo 捕获张量运算图，再用普通 PyTorch 算子执行这张图，适合在 CPU 上检查捕获。fullgraph=True 要求捕获整个函数为一个图，遇到图中断会报错。 编译 nn.Module 时可以用 model.compile(backend=\"eager\") 给原模块设置编译调用入口。实测状态键保持原样。torch.compile(model, backend=\"eager\") 返回包装模块，导出的状态键在此版带 _orig_mod. 前缀；直接加载给未包装同类会被严格加载拒绝。",
+          "focus": "compiled_predict = torch.compile(predict, backend=\"eager\", fullgraph=True)"
+        },
+        {
+          "title": "在实际调用时验证两组输入",
+          "explanation": "第一次带张量调用时才进行图捕获，首次耗时可能包含捕获开销。再传入同形状、同类型的新值，仍要按新输入计算。用普通函数给出两组参考结果，每组分别核对。形状、类型等条件改变时，后续调用可能重新捕获。",
+          "focus": "first = compiled_predict(features, weights)"
+        },
+        {
+          "title": "把数值校验和性能比较分开做",
+          "explanation": "eager 后端执行捕获到的图，适合诊断图捕获，本例验证输出一致性。评估性能时，用实际部署支持的优化后端，例如 Inductor。分别测首次调用和预热后的多次耗时，并保持设备、输入形状、数据类型和工作量一致。",
+          "focus": "torch.testing.assert_close(later, predict(shifted, weights))"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把第二组特征的偏移从 1 改成 2。先预测两次调用各自的输出，再核对两组断言是否仍通过。",
+        "from": "shifted = features + 1",
+        "to": "shifted = features + 2",
+        "output": "首次结果 [1.0, 3.0]\n换输入后 [3.0, 5.0]\n"
+      },
+      "quiz": {
+        "question": "同一程序首次调用 torch.compile 包装后的模型要 2 秒，预热以后的调用约 8 毫秒。哪种记录能用于判断首次响应和连续推理的成本？",
+        "choices": [
+          "只记 2 秒，后续调用按这个时间估算",
+          "分别记录冷启动和预热后的耗时，并用同样输入与普通执行比较"
+        ],
+        "answer": 1,
+        "explanation": "首次调用可能包含图捕获和后端编译。连续推理通常可以复用已有图和编译结果，两者的测量回答不同问题。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.compile",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.compile.html"
+        },
+        {
+          "label": "PyTorch 2.15 · torch.compile Troubleshooting",
+          "url": "https://docs.pytorch.org/docs/2.15/torch.compiler_troubleshooting.html"
+        }
+      ]
+    },
+    {
+      "id": "project-compile-branch",
+      "title": "将依赖张量值的 Python 分支改成张量选择",
+      "question": "用 torch.compile 捕获整张图时，为什么按张量求和结果进入 Python if 会出错？",
+      "prerequisites": [
+        "project-compile",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "把条件留在张量里",
+          "focus": "positive = values.sum() > 0",
+          "explanation": "这里 positive 是零维布尔张量，值随运行时输入而变。用 Python if 读取它会要求捕获器先知道本次条件值；这种数据依赖的分支在 fullgraph=True 下可触发不支持的图中断错误。"
+        },
+        {
+          "title": "在同一图里做条件选择",
+          "focus": "return torch.where(positive, values * 2, values - 1)",
+          "explanation": "标量布尔条件广播到张量形状。两侧张量先按 Python 调用规则求值，再按条件选择，适合本例两个可执行的纯计算。fullgraph=True 让图中断显式报错，首次调用尝试捕获。 允许断图时，可以使用 torch.compiler.disable 禁用包含观测副作用的包装层。默认 recursive=True 同时禁用它调用的子函数；recursive=False 只禁用包装层。在本机计数后端中，可用相同分数与记录对照候选图是否包含评分算子。"
+        }
+      ],
+      "experiment": {
+        "prompt": "换成依赖张量值的 Python 条件表达式，先预测创建编译包装时成功，还是首次执行时报错。",
+        "from": "return torch.where(positive, values * 2, values - 1)",
+        "to": "return values * 2 if positive else values - 1",
+        "error": "Unsupported"
+      },
+      "quiz": {
+        "question": "torch.where 能用来避免执行其中一个会除零的表达式吗？",
+        "choices": [
+          "能，只运行被选分支",
+          "不能，参数在调用前已求值"
+        ],
+        "answer": 1,
+        "explanation": "where 做的是在已经算出的两侧值中选择。如果某一侧可能非法，先修正输入或选合适的控制流表达。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.compile troubleshooting",
+          "url": "https://docs.pytorch.org/docs/2.15/torch.compiler_troubleshooting.html"
+        }
+      ]
+    },
+    {
+      "id": "project-compile-scalar-cache",
+      "title": "验收标量阈值变化是否触发重新编译",
+      "question": "三个请求都得到正确结果，且每次运行都没有图断裂。为什么后端仍收到两张图？",
+      "prerequisites": [
+        "project-compile",
+        "project-compile-branch",
+        "tensor-scalar"
+      ],
+      "steps": [
+        {
+          "title": "用后端计数区分值复用和新图",
+          "focus": "graphs.append(graph)",
+          "explanation": "这里每次真正交给后端一张编译图，就在列表记一项。fullgraph 要求每次捕获不打断。Python 浮点值可被特化进该次捕获，改变它就可能要编译另一张图。本例第三次回到已用数值，复用对应的旧图。"
+        },
+        {
+          "title": "保持阈值为图中动态数据",
+          "focus": "cutoff = torch.tensor(limit) if use_tensor else limit",
+          "explanation": "用零维张量传值，三次阈值的 shape、dtype、设备都相同，且代码只做张量比较。在这个环境中三次请求复用一张图。验收时同时对照 eager 的结果和累计图数。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_tensor，比较三次输出和三次累计图数。",
+        "from": "use_tensor = True",
+        "to": "use_tensor = False",
+        "output": "[False, True, True] 累计编译图 1\n[False, False, True] 累计编译图 2\n[False, True, True] 累计编译图 2\n"
+      },
+      "quiz": {
+        "question": "三次预测都正确，能否据此认为它们用了同一张编译图？",
+        "choices": [
+          "还需要观察后端计数",
+          "可以，结果正确必然复用",
+          "可以，fullgraph 会禁用所有重编译"
+        ],
+        "answer": 0,
+        "explanation": "没有图断裂与跨请求复用是不同的运行性质。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.compile",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.compile.html"
+        }
+      ]
+    },
+    {
+      "id": "project-compile-state-mode-guards",
+      "title": "测试 CPU 编译图的模式复用",
+      "question": "输入形状和值完全相同，切换 eval 和梯度记录会产生新的图吗？",
+      "prerequisites": [
+        "project-compile-scalar-cache",
+        "module-batchnorm",
+        "grad-modes"
+      ],
+      "steps": [
+        {
+          "title": "固定输入后改变执行模式",
+          "focus": "for training, record in ((False, False), (False, record_eval_gradient), (True, False), (False, False)):",
+          "explanation": "eval 与梯度记录是两项独立设置。本机 PyTorch 2.15.0 的计数后端在 eval 关记录、eval 开记录、train 关记录三种调用分别捕获图。训练模式即使不记录反传，也会更新 BatchNorm 统计。"
+        },
+        {
+          "title": "回到先前模式后验证读取的是当前状态",
+          "focus": "counts.append(len(graphs))",
+          "explanation": "末次 eval 关记录会复用首图，因此累计图数停在 3。它读取的是训练调用更新后的统计，分数已变化。实际部署遇到不同后端或版本时按同样操作测图数与输出。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 record_eval_gradient，让前两次 eval 的设置相同，比较后端收到的新图数。",
+        "from": "record_eval_gradient = True",
+        "to": "record_eval_gradient = False",
+        "output": "累计图数 [1, 1, 2, 2]\n已统计批与求导标志 [0, 0, 1, 1] [False, False, False, False]\n实际分数 [[0.99999, 4.99998], [0.99999, 4.99998], [-1.0, 1.0], [-0.2357, 1.64991]]\n"
+      },
+      "quiz": {
+        "question": "复用先前的 eval 图后，BatchNorm 会读到什么统计？",
+        "choices": [
+          "模型当前的运行统计",
+          "首次编译时已经写死的旧统计"
+        ],
+        "answer": 0,
+        "explanation": "这份图继续接受运行张量，实际数据可以更新。"
+      },
+      "references": [
+        {
+          "label": "torch.compile",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.compile.html"
+        }
+      ]
+    },
+    {
+      "id": "project-compile-singleton-batch",
+      "title": "在图捕获预热时单测一条记录",
+      "question": "用两种常规批长预热后，为什么单条请求仍新增一张捕获图？",
+      "prerequisites": [
+        "project-compile-scalar-cache",
+        "tensor-shape"
+      ],
+      "steps": [
+        {
+          "title": "用计数后端观察捕获的实际次数",
+          "focus": "predict = torch.compile(scores, backend=inspect_graph, fullgraph=True, dynamic=True)",
+          "explanation": "dynamic=True 尽可能为变化的形状复用图。本机 PyTorch 2.15.0 使用该计数后端时，同为两列的批长 3 和 5 复用第一次的图。检查结果可同时比较 eager 路径。"
+        },
+        {
+          "title": "把单条请求纳入预热范围",
+          "focus": "for size in (3, 5, probe_batch, 7):",
+          "explanation": "批长 1 可能单独特化。本例第一次遇到 1 时图数从 1 到 2，再遇到普通批长 7 使用先前的通用图。不同后端或环境用同样计数方法现场核对。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 probe_batch 改成 4，比较第三次调用后的累计图数。",
+        "from": "probe_batch = 1",
+        "to": "probe_batch = 4",
+        "output": "批长 3 累计图数 1 分数正确 True\n批长 5 累计图数 1 分数正确 True\n批长 4 累计图数 1 分数正确 True\n批长 7 累计图数 1 分数正确 True\n"
+      },
+      "quiz": {
+        "question": "如何确认发布服务的单条请求完成预热？",
+        "choices": [
+          "把批长 1 也作为一次真实预热输入",
+          "用任意两个大于 1 的批长代替单条预热"
+        ],
+        "answer": 0,
+        "explanation": "动态形状允许一张图服务多个常规形状，同时可能保留批长 1 的特化路径。"
+      },
+      "references": [
+        {
+          "label": "torch.compile",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.compile.html"
+        }
+      ]
+    },
+    {
+      "id": "project-compile-fail-on-recompile",
+      "title": "用编译策略只接受已预热的图",
+      "question": "怎样让新形状需要重编译时失败，并验证图没有增加？",
+      "prerequisites": [
+        "project-compile-singleton-batch"
+      ],
+      "steps": [
+        {
+          "title": "先用约定形状预热",
+          "focus": "score(torch.ones(2, 2))",
+          "explanation": "本例关闭动态形状，两个样本的形状先生成一份图。后端只记录收到的图。"
+        },
+        {
+          "title": "验收请求是否命中",
+          "focus": "with torch.compiler.set_stance(\"fail_on_recompile\"):",
+          "explanation": "同形异值命中已有图。改成三行需要重编译，策略抛错，计数后端保持一份图。离开上下文后恢复原策略。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把第二次输入改为三行。",
+        "from": "rows = 2",
+        "to": "rows = 3",
+        "output": "需要新图，拒绝\n图数 1\n"
+      },
+      "quiz": {
+        "question": "图数保持一份时还要核对什么？",
+        "choices": [
+          "请求有没有被拒绝",
+          "单查首次输出"
+        ],
+        "answer": 0,
+        "explanation": "成功命中和被拒都可能保持图数。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.compiler.set_stance.html"
+        }
+      ]
+    },
+    {
+      "id": "project-compile-layout-warmup",
+      "title": "将需要支持的输入布局都纳入预热",
+      "question": "相同 shape 和数值已经预热过，为什么稳态窗口中又出现一张编译图？",
+      "prerequisites": [
+        "project-compile-scalar-cache",
+        "storage-stride",
+        "project-value-checks"
+      ],
+      "steps": [
+        {
+          "title": "先确认同形输入的实际步长",
+          "focus": "transposed_layout = normal.T.contiguous().T",
+          "explanation": "两个输入的形状、dtype 与值都相同，步长分别为 (2,1) 和 (1,2)。在本课的 dynamic=False CPU 路径中，图可针对步长条件捕获。只跑连续输入不等于已经预热另一布局。"
+        },
+        {
+          "title": "预热真正会进入稳态窗口的两种布局",
+          "focus": "before = len(compiled_graphs)",
+          "explanation": "比较窗口内的新增图数与实际分数。两种布局都先运行后，窗口内新增图为 0，输出都为 [5,9]。只预热一种布局时，另一布局首次前向会添加一张图。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关掉 warm_both，预测哪次调用的分数相同但新增图数不同。",
+        "from": "warm_both = True",
+        "to": "warm_both = False",
+        "output": "步长与分数 (2, 1) [5.0, 9.0] 测量窗新图 0\n步长与分数 (1, 2) [5.0, 9.0] 测量窗新图 1\n"
+      },
+      "quiz": {
+        "question": "服务收到同形异布局的请求，单凭一次正确输出能证明计时已经进入稳态吗？",
+        "choices": [
+          "还应检查两种布局和窗口内新增图数",
+          "能，形状相同就已预热",
+          "能，相同数值必然共用图"
+        ],
+        "answer": 0,
+        "explanation": "实际布局也是该环境下的编译条件之一。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.compile",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.compile.html"
+        }
+      ]
+    },
+    {
+      "id": "project-export-first",
+      "title": "执行一次固定形状的导出模型",
+      "question": "同一个小模块导出后，怎样在不重新调用导出函数的情况下运行新输入？",
+      "prerequisites": [
+        "module-forward",
+        "project-check-shape"
+      ],
+      "steps": [
+        {
+          "title": "用一个示例声明入口",
+          "focus": "program = torch.export.export(model, (example,))",
+          "explanation": "export(...) 读取 nn.Module 与示例参数，捕获前向计算和输入约定并返回 ExportedProgram。模型只有一个位置参数 readings，所以示例参数写成单元素元组 (example,)。这个示例的形状是 (2,1)，本节采用默认固定形状。"
+        },
+        {
+          "title": "用另一个同形输入执行捕获的计算",
+          "focus": "run = program.module()",
+          "explanation": "program.module() 把捕获的程序包装成可调用的模块，此时还没有执行实际读数。run(actual) 才把新输入传给捕获的前向。actual 的数值可以改变，只需满足同一个形状约定；本例得到 [7,9]。 示例输入也是 float32，但固定形状守卫不等同于服务的 dtype 校验。实测本版本导出并重载一个逐项乘 2 的模块后，长为 2 的 float64 请求仍通过且结果也是 float64。同设备上长度变成 3 则拒绝。若调用合同要求唯有 float32，在入口显式检查。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将实际输入改成仅一条读数。预测原模型仍能计算时，固定形状的导出入口会怎样。",
+        "from": "actual = torch.tensor([[3.0], [4.0]])",
+        "to": "actual = torch.tensor([[3.0]])",
+        "error": "AssertionError"
+      },
+      "quiz": {
+        "question": "本例中将实际输入换成另一组数值相同形状的张量，需要重新导出吗？",
+        "choices": [
+          "可以执行已有的导出模块",
+          "每次换数值都必须重新导出",
+          "输出只能使用示例输入的值"
+        ],
+        "answer": 0,
+        "explanation": "导出对象保留计算和输入约定，可用符合约定的新值执行。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.export",
+          "url": "https://docs.pytorch.org/docs/2.15/export.html"
+        }
+      ]
+    },
+    {
+      "id": "project-export-linear-decomposition",
+      "title": "按发布端的算子清单验收导出图",
+      "question": "带偏置的线性层能算出正确分数，怎样检查导出图能否交给只支持少量算子的后端？",
+      "prerequisites": [
+        "project-export-first",
+        "project-fx-relu-nodes",
+        "module-linear-parameters"
+      ],
+      "steps": [
+        {
+          "title": "用算子清单约束发布入口",
+          "focus": "operators = {str(node.target) for node in candidate.graph_module.graph.nodes if node.op == \"call_function\"}",
+          "explanation": "这里检查的是算子调用节点。占位输入和返回值节点无需作为算子验收。本版 CPU 普通 Linear 导出图含 aten.linear.default，超出题给后端清单。"
+        },
+        {
+          "title": "分解已有导出图并重新验收",
+          "focus": "candidate = original.run_decompositions() if decompose else original",
+          "explanation": "run_decompositions 生成另一份导出产物。本例分成 permute 和 addmm，均在指定清单里。对同样的两条输入比较两份输出，分数都为 [[3,4],[9,0]]。实际支持列表和分解结果要按部署版本检查。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 decompose。比较候选分数与算子检查结果。",
+        "from": "decompose = True",
+        "to": "decompose = False",
+        "output": "调用的算子 ['aten.linear.default']\n通过算子检查 False\n候选输出相同 True [[3.0, 4.0], [9.0, 0.0]]\n"
+      },
+      "quiz": {
+        "question": "两份候选分数相同，一份图仍含后端不支持的算子，应按什么判断能否发布？",
+        "choices": [
+          "算子清单与数值都要满足合同",
+          "只比较最终分数"
+        ],
+        "answer": 0,
+        "explanation": "算子清单是后端可执行的前置条件，分数比较验证本次转换保留了模型行为。"
+      },
+      "references": [
+        {
+          "label": "torch.export.ExportedProgram",
+          "url": "https://docs.pytorch.org/docs/2.15/user_guide/torch_compiler/export/api_reference.html#torch.export.ExportedProgram.run_decompositions"
+        }
+      ]
+    },
+    {
+      "id": "project-export-state-isolation",
+      "title": "用独立的累计量验收原模块与导出版",
+      "question": "导出后的首次分数高了 2，怎样查出是共用了缓冲区？",
+      "prerequisites": [
+        "project-export-first",
+        "module-buffer",
+        "state-snapshot"
+      ],
+      "steps": [
+        {
+          "title": "在每条路径前后都读状态",
+          "focus": "before_exported = exported.total.item()",
+          "explanation": "本例导出构造完成时没有消费这条正式输入，但捕获模块仍可能共享传入源模型的缓冲区。原模型第一次应用数据后检查另一端 total，能看到它是否被提前修改。"
+        },
+        {
+          "title": "从相同值、独立存储开始验收",
+          "focus": "source = deepcopy(original) if isolated else original",
+          "explanation": "导出使用原模型的深拷贝。两边分别经过 2 和 5，应该先都得 4、再都得 12。若共用累计量，第一次原模型输出 4，导出端已见 2 并继续累计，因此输出 6。 从持久化产物恢复多个运行实例时，也要核对实例间的缓冲区。实测同一已加载 ExportedProgram 连续两次 module() 得到的模块可引用同一个计数缓冲，先请求左边会推进右边看到的计数。需要隔离时分别从同一归档字节 load，验收时在两边独立回放。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 isolated，观察先跑的路径会不会提前更新另一端。",
+        "from": "isolated = True",
+        "to": "isolated = False",
+        "output": "两个分数、导出执行前累计量 4.0 6.0 2.0\n两端当前状态 4.0 4.0\n两个分数、导出执行前累计量 14.0 19.0 9.0\n两端当前状态 14.0 14.0\n"
+      },
+      "quiz": {
+        "question": "验收有状态的导出模块，哪些值要核对？",
+        "choices": [
+          "每次调用前后的各端状态及实际输出",
+          "只看张量形状",
+          "只看导出初始状态"
+        ],
+        "answer": 0,
+        "explanation": "初始值一样仍可能存在共享写回。"
+      },
+      "references": [
+        {
+          "label": "torch.export",
+          "url": "https://docs.pytorch.org/docs/2.15/export.html"
+        }
+      ]
+    },
+    {
+      "id": "project-export-load-public-entry",
+      "title": "从导出归档恢复只接收业务输入的入口",
+      "question": "归档加载成功，为什么直接调用内部 graph_module 还缺参数？",
+      "prerequisites": [
+        "project-export-state-isolation",
+        "state-save"
+      ],
+      "steps": [
+        {
+          "title": "发布归档独立保存导出所需的状态",
+          "focus": "torch.export.save(torch.export.export",
+          "explanation": "用 export.save 序列化 ExportedProgram，参数和持久缓冲等状态也纳入归档。这里存档之后改动源模型为零，便可区分重新读取的归档与内存模型。 与 torch.save 的普通权重文件不同，torch.export.save 的产物要用 torch.export.load 读取。PyTorch 2.15 的 torch.load(...,weights_only=True) 读这个导出归档会抛 RuntimeError。weights_only 管的是普通反序列化的可用类型，不能转换归档格式。"
+        },
+        {
+          "title": "使用会绑定状态的公开入口",
+          "focus": "entry = artifact.module() if bind else artifact.graph_module",
+          "explanation": "内部图把可训练权重和缓冲作为额外输入。module() 把归档里的状态绑定到图的入口，部署只传业务张量，仍得到 [1,8]。直接拿 graph_module 喂相同张量会缺图参数。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 bind，查看只用业务张量调用内部图的诊断。",
+        "from": "bind = True",
+        "to": "bind = False",
+        "error": "TypeError",
+        "errorMessage": "required positional"
+      },
+      "quiz": {
+        "question": "加载后的部署端只有业务输入，调用哪一项？",
+        "choices": [
+          "artifact.module() 得到的入口",
+          "artifact.graph_module",
+          "已经清零的源模块"
+        ],
+        "answer": 0,
+        "explanation": "公开入口会绑定持久状态。"
+      },
+      "references": [
+        {
+          "label": "torch.export",
+          "url": "https://docs.pytorch.org/docs/2.15/export.html"
+        }
+      ]
+    },
+    {
+      "id": "project-export-input-mutation",
+      "title": "验收导出模块时，检查调用方工作区是否真的写回",
+      "question": "底层图算出的分数正确，输入缓冲的更新会在哪里执行？",
+      "prerequisites": [
+        "project-export-linear-decomposition",
+        "project-export-load-public-entry",
+        "storage-view"
+      ],
+      "steps": [
+        {
+          "title": "读分解后的图签名",
+          "focus": "kinds = [entry.kind.name for entry in program.graph_signature.output_specs]",
+          "explanation": "本例分解后，函数式图用一个单独的返回值表示原地更新后的输入。USER_INPUT_MUTATION 是写回目标的新值，USER_OUTPUT 是业务返回分。图签名先于实际调用就能区分两者。"
+        },
+        {
+          "title": "用公开模块入口执行写回",
+          "focus": "run = program.module()",
+          "explanation": "module() 把这些内部输出接回调用合同：将第一项写回传入的工作区，对外只交分数。直接使用 graph_module 能读到两项，调用者原工作区仍保留 [2,5]。验收有副作用的模型时，要同时比较结果和工作区。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 program.module() 换成 program.graph_module。先预测返回项数和输入是否改变。",
+        "from": "run = program.module()",
+        "to": "run = program.graph_module",
+        "output": "内部输出含义 ['USER_INPUT_MUTATION', 'USER_OUTPUT']\n返回 [[3.0, 6.0], [6.0, 12.0]]\n调用方工作区 [2.0, 5.0]\n"
+      },
+      "quiz": {
+        "question": "底层图把新工作值放在返回元组里，能证明调用者的张量被改过吗？",
+        "choices": [
+          "能，只要返回值一致",
+          "还要查看调用完后的原工作区"
+        ],
+        "answer": 1,
+        "explanation": "新值被计算和新值被写回是两次可分别观察的动作。"
+      },
+      "references": [
+        {
+          "label": "torch.export.ExportedProgram",
+          "url": "https://docs.pytorch.org/docs/2.15/user_guide/torch_compiler/export/api_reference.html#torch.export.ExportedProgram.graph_signature"
+        }
+      ]
+    },
+    {
+      "id": "project-export-nonpersistent-buffer",
+      "title": "比较非持久缓冲在两类归档里的恢复",
+      "question": "同一个偏移值会影响模型前向，保存普通权重和导出产物时读取路径一样吗？",
+      "prerequisites": [
+        "project-export-load-public-entry",
+        "state-keys",
+        "module-buffer"
+      ],
+      "steps": [
+        {
+          "title": "普通档保留权重与持久状态",
+          "focus": "torch.save(source.state_dict(), weights)",
+          "explanation": "persistent=False 使 offset 留在模块上，普通 state_dict 中只有 weight。新 eager 模块必须由同样的启动配置提供所需偏移。"
+        },
+        {
+          "title": "实测导出产物恢复的前向值",
+          "focus": "exported = torch.export.load(program).module()",
+          "explanation": "PyTorch 2.15.0 在这个例子捕获了前向实际读取的非持久 offset，导出后加载仍给 [7,11]。只加载普通档且让偏移保持 0 时得到 [4,8]。两类产物各自用实际输入验收。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 load_offset_config。预测两类产物结果和普通权重键是否会变化。",
+        "from": "load_offset_config = False",
+        "to": "load_offset_config = True",
+        "output": "权重键 ['weight']\n普通档 [7.0, 11.0]\n导出档 [7.0, 11.0]\n"
+      },
+      "quiz": {
+        "question": "普通档恢复后如何补上这节里的 offset？",
+        "choices": [
+          "按启动约定构建接收端模型的缓冲",
+          "从普通 state_dict 读取已有 offset 键"
+        ],
+        "answer": 0,
+        "explanation": "普通档遵守模块状态的持久化规则，构造接收模型时仍需提供非持久配置。"
+      },
+      "references": [
+        {
+          "label": "torch.export.save",
+          "url": "https://docs.pytorch.org/docs/2.15/user_guide/torch_compiler/export/api_reference.html"
+        }
+      ]
+    },
+    {
+      "id": "project-export-input-contract",
+      "title": "在导出归档里一并验证列顺序合同",
+      "question": "归档能运行测试输入，服务为什么仍要单独验收附带的输入列顺序？",
+      "prerequisites": [
+        "project-export-load-public-entry",
+        "state-label-mapping"
+      ],
+      "steps": [
+        {
+          "title": "将列约定写入同一个导出产物",
+          "focus": "torch.export.save(program, file, extra_files=extra)",
+          "explanation": "extra_files 用档内名称关联文本内容。原例把两个输入列的名字按顺序记录在 schema.json，和执行图一起保存。"
+        },
+        {
+          "title": "读取契约并独立验收",
+          "focus": "restored = torch.export.load(file, extra_files=loaded_extra).module()",
+          "explanation": "导出图按位置取列，加载端用服务自己的 required_features 核对 schema.json。extra_files 的键指定要读的档内文件。图在有无契约时都可恢复，固定输入也都得 8。缺少文件或声明了相反顺序时，服务检查会失败。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 include_contract，只省略附带文件。观察评分和列顺序检查各怎样变化。",
+        "from": "include_contract = True",
+        "to": "include_contract = False",
+        "output": "评分 [8.0]\n核对列顺序 False\n"
+      },
+      "quiz": {
+        "question": "分数正确、档内没有约定的列顺序，该发布检查是否通过？",
+        "choices": [
+          "不能通过，须同时有实际评分和列合同",
+          "通过，只要模型能运行"
+        ],
+        "answer": 0,
+        "explanation": "固定探针只核对这一次计算，列顺序是调用方也要读取的合同。"
+      },
+      "references": [
+        {
+          "label": "torch.export.save 与 load",
+          "url": "https://docs.pytorch.org/docs/2.15/export/api_reference.html"
+        }
+      ]
+    },
+    {
+      "id": "project-export-dict-keys",
+      "title": "按字段名验收重载的导出入口",
+      "question": "调换输入字典的插入顺序，模型会把两路张量读反吗？",
+      "prerequisites": [
+        "project-export-input-contract"
+      ],
+      "steps": [
+        {
+          "title": "用输入结构导出并重新加载",
+          "focus": "model = torch.export.load(archive).module()",
+          "explanation": "导出样例声明两个命名字段。持久化后重新取得公开入口，按原字段名提交业务张量。"
+        },
+        {
+          "title": "改变插入顺序或键名",
+          "focus": "request = {key: torch.tensor([2.]), \"temperature\": torch.tensor([5.])}",
+          "explanation": "调换插入顺序时，本机仍按字段名得到 3。把 baseline 改为 offset 会破坏输入树结构，即便张量的值和形状都不变也会被拒。 诊断里的 TreeSpec 是调用参数树的结构说明。假如报错列出 TreeSpec(dict, ...)，对照预期和实际字典的键名。添加一个额外键也会被当前公开入口拒绝。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只改动请求的基准字段名称。",
+        "from": "key = \"baseline\"",
+        "to": "key = \"offset\"",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "请求改了字典插入次序，仍须保留哪项？",
+        "choices": [
+          "字段名与张量的对应",
+          "只有字段数"
+        ],
+        "answer": 0,
+        "explanation": "导出入口检查输入树结构。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15",
+          "url": "https://docs.pytorch.org/docs/2.15/user_guide/torch_compiler/export/api_reference.html#torch.export.ExportedProgram.module"
+        }
+      ]
+    },
+    {
+      "id": "project-export-dataclass-name",
+      "title": "给导出入口的 dataclass 保存稳定的类型名",
+      "question": "本机可以运行的导出对象，为什么还不能传给另一进程？",
+      "prerequisites": [
+        "project-export-dict-keys"
+      ],
+      "steps": [
+        {
+          "title": "先区分运行与归档",
+          "focus": "local_only = False",
+          "explanation": "register_dataclass 让导出认识这个带张量字段的请求。只有本地注册时，导出的对象可以按同一请求类型运行，但归档还需要能保存此类型的标识。"
+        },
+        {
+          "title": "给请求结构可序列化的名字",
+          "focus": "torch.export.register_dataclass(Request,",
+          "explanation": "第二份类型用稳定的 serialized_type_name 注册。重载后入口继续接收相同结构，再用一组新输入验证计算结果。运行方需预先注册相同的类型，示例只加载自己生成的档。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把第一种类型改为仅本地注册，再看保存发生在哪一步。",
+        "from": "local_only = False",
+        "to": "local_only = True",
+        "output": "local_export_scores [8.0, 15.0]\nlocal_save NotImplementedError\nround_trip_scores [-1.0, 20.0]\n"
+      },
+      "quiz": {
+        "question": "对端需要识别保存档中的 dataclass 结构，使用什么配置？",
+        "choices": [
+          "稳定 serialized_type_name",
+          "只更改字段中的数值"
+        ],
+        "answer": 0,
+        "explanation": "类型名参与输入树的保存与恢复。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15",
+          "url": "https://docs.pytorch.org/docs/2.15/user_guide/torch_compiler/export/api_reference.html#torch.export.register_dataclass"
+        }
+      ]
+    },
+    {
+      "id": "project-export-saved-parameter-isolation",
+      "title": "用真实更新验证导出档保存了哪个时点",
+      "question": "导出后原模型继续训练，内存中的导出模块能当作发布快照吗？",
+      "prerequisites": [
+        "project-export-load-public-entry",
+        "project-export-state-isolation",
+        "train-sgd"
+      ],
+      "steps": [
+        {
+          "title": "先检查发布入口来自内存还是存档",
+          "focus": "in_memory = program.module()",
+          "explanation": "本例的内存导出模块与原模型共享同一参数存储，初始都给 6。后续真实 SGD 把权重从 2 更新到 1，内存程序也读到更新，所以它也给 3。"
+        },
+        {
+          "title": "重读发布时刻的值做对照",
+          "focus": "deployed = torch.export.load(file).module()",
+          "explanation": "写出时已经把权重 2 保存到字节中。真实重载路径绑定的是保存时的状态，原模型训练后发布仍给 6。比较三路可验证当时的分数以及模型确实发生过更新。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 publish_from_file，看看比较中哪项跟随后续训练。",
+        "from": "publish_from_file = True",
+        "to": "publish_from_file = False",
+        "output": "更新前 6.0 6.0 6.0\n更新后 3.0 3.0 3.0\n"
+      },
+      "quiz": {
+        "question": "核对发布文件保存的是训练之前的值，应回放哪条路径？",
+        "choices": [
+          "重新加载已写出的导出产物",
+          "只使用进程里的 program.module()",
+          "只跑原模型的当前输出"
+        ],
+        "answer": 0,
+        "explanation": "两个路径的初始结果可以相同，需要更新源模型后再核对。"
+      },
+      "references": [
+        {
+          "label": "PyTorch torch.export",
+          "url": "https://docs.pytorch.org/docs/2.15/export/api_reference.html"
+        }
+      ]
+    },
+    {
+      "id": "project-export-mode-before-capture",
+      "title": "在导出前确定 BatchNorm 的评估模式",
+      "question": "已经加载 CPU 导出产物，为什么调用 eval 仍无法把训练统计改成运行统计？",
+      "prerequisites": [
+        "project-export-load-public-entry",
+        "module-batchnorm",
+        "module-modes"
+      ],
+      "steps": [
+        {
+          "title": "在捕获前明确原模型的运行分支",
+          "focus": "program = torch.export.export(source, (x,))",
+          "explanation": "BatchNorm 的评估分支读取保存统计，训练分支用当前批均值和方差处理。导出记录实际执行的分支。此例评估分母 sqrt(3.75+.25)=2，因此输出是 −1.5 和 .5。"
+        },
+        {
+          "title": "从重新加载的调用入口回放",
+          "focus": "run.eval()",
+          "explanation": "当前 PyTorch 2.15 的导出模块不支持再用 eval 来切换模式。关闭捕获前的 eval 时，回读产物仍计算训练分支，均值0、归一分母 sqrt(4+.25)，结果约 [−.970142,.970142]。输入有辨识度才能凭数值验收。 同一版本对导出的 module() 调用 train(True) 或 train(False) 也会抛 NotImplementedError。需要两种分支时分别捕获和验收。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 capture_eval，保持加载与回放步骤相同。",
+        "from": "capture_eval = True",
+        "to": "capture_eval = False",
+        "output": "部署切模式 NotImplementedError\n回放评分 [-0.970142, 0.970142]\n"
+      },
+      "quiz": {
+        "question": "要让导出产物按运行统计评分，何时切换原层模式？",
+        "choices": [
+          "导出前让原层进入评估态",
+          "加载后再对产物调 eval",
+          "只关闭梯度记录即可"
+        ],
+        "answer": 0,
+        "explanation": "模式决定捕获时跟踪的是哪一条前向分支。"
+      },
+      "references": [
+        {
+          "label": "PyTorch torch.export",
+          "url": "https://docs.pytorch.org/docs/2.15/export/api_reference.html"
+        }
+      ]
+    },
+    {
+      "id": "project-export-batch-contract",
+      "title": "重载导出模型后验收批次边界",
+      "question": "一个评分入口允许每批一到四条。导出后应怎样确认输入边界在实际加载的入口仍符合约定？",
+      "prerequisites": [
+        "project-compile",
+        "state-save",
+        "project-empty-batch",
+        "module-linear-parameters",
+        "project-export-first"
+      ],
+      "steps": [
+        {
+          "title": "只声明批次轴可变",
+          "focus": "dynamic_shapes=({0: batch},))",
+          "explanation": "示例参数写成 (torch.zeros(2,2),)，模仿单个位置参数。dynamic_shapes=({0: batch},) 的外层同样是单元素元组，对应那个输入。字典的键 0 是这个输入的第一轴，batch 给出其范围。特征轴 1 没有声明为动态，仍保持示例里的 2 列。保存并重载后用 module() 包装为可调用入口，再使用两种合法批长实跑。"
+        },
+        {
+          "title": "在使用方核对协议规定的边界",
+          "focus": "print(\"导出物直接执行空批\", tuple(loaded(sample).shape))",
+          "explanation": "本例 PyTorch 2.15.0 导出并重载后，直接调用实际接受了空批，即使声明写的是 min=1。服务层先验证形状，再调用导出对象，空批明确收到 ValueError。对超长批或特征宽度也按入口契约做边界检查。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将空批测试入口改为 loaded。比较它是否与 predict 一样拒绝空批。",
+        "from": "check = predict",
+        "to": "check = loaded",
+        "output": "单条 [2.0]\n四条 [1.0, 3.0, 0.0, 2.0]\n导出物拒绝 (5, 2)\n导出物拒绝 (2, 3)\n导出物直接执行空批 (0, 1)\n导出模块接受空批 (0, 1)\n"
+      },
+      "quiz": {
+        "question": "服务不允许空批时，哪项验收能发现导出对象仍然接受它？",
+        "choices": [
+          "重载后分别执行空批和带显式检查的发布入口",
+          "只看导出时 min=1",
+          "只运行示例中两条记录"
+        ],
+        "answer": 0,
+        "explanation": "要观察实际交付入口是否按约定拒绝边界输入。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.export",
+          "url": "https://docs.pytorch.org/docs/2.15/export.html"
+        }
+      ]
+    },
+    {
+      "id": "project-export-auto-loop",
+      "title": "验收 AUTO 是否被导出成静态批长",
+      "question": "导出成功且使用 Dim.AUTO，为什么换成三条样本后还是报错？",
+      "prerequisites": [
+        "project-export-batch-contract",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "观察示例长度何时固定到图里",
+          "focus": "for index in range(x.shape[0]):",
+          "explanation": "Python range 展开了示例输入的两次循环。Dim.AUTO 允许导出器把轴推断为静态，所以产物接收两行，三行在调用时被 x.size()[0] == 2 的守卫拒绝。"
+        },
+        {
+          "title": "只改计算方式，保留 AUTO",
+          "focus": "validate(\"归约 AUTO\", True, Dim.AUTO, (2, 3))",
+          "explanation": "固定同一个 AUTO。换成 sum(dim=0) 后，归约沿实际批轴执行，同一个导出产物也接受三行，得到 [18,24]。这个对照只改模型如何处理批轴。"
+        },
+        {
+          "title": "固定归约，再选择明确范围",
+          "focus": "batch = Dim(\"batch\", min=1, max=4) if declare_range else Dim.AUTO",
+          "explanation": "固定做好了动态批轴的归约模型，命名 Dim 表达服务声明。当前产物能读三行，并在五行时因超过 4 被拒绝。只关掉范围声明后，AUTO 产物仍能读五行，得到 [50,60]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 declare_range，只改批长声明，比较归约产物能否接收五行。",
+        "from": "declare_range = True",
+        "to": "declare_range = False",
+        "output": "循环 AUTO 2 [8.0, 12.0]\n循环 AUTO 3 产物拒绝 Guard failed: x.size()[0] == 2\n归约 AUTO 2 [8.0, 12.0]\n归约 AUTO 3 [18.0, 24.0]\n范围探针 3 [18.0, 24.0]\n范围探针 5 [50.0, 60.0]\n"
+      },
+      "quiz": {
+        "question": "判断产物是否接受变批长，应该检查什么？",
+        "choices": [
+          "用不同批长实际调用导出产物",
+          "只看导出时是否成功",
+          "只看源码里出现 AUTO"
+        ],
+        "answer": 0,
+        "explanation": "对范围内不同输入做实际调用，才能看到产物采用的守卫。"
+      },
+      "references": [
+        {
+          "label": "PyTorch torch.export",
+          "url": "https://docs.pytorch.org/docs/2.15/export/api_reference.html"
+        }
+      ]
+    },
+    {
+      "id": "project-export-tensor-option",
+      "title": "用零维张量接收导出后的运行时选项",
+      "question": "用开启限幅的样例导出评分器，调用同一产物时，此开关还能关掉吗？",
+      "prerequisites": [
+        "project-export-first",
+        "project-export-batch-contract",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "看清示例中的参数种类",
+          "focus": "bundle = torch.export.export(model, (inputs, as_input(True)))",
+          "explanation": "本课的 export 将普通 Python 布尔参数固定为导出时值。用 True 导出后，运行入口检查该值；传 False 会触发输入约束。这个限制与张量 x 的尺寸无关。"
+        },
+        {
+          "title": "让图里的张量运算读取开关",
+          "focus": "return torch.where(clip, x.clamp_min(0), x)",
+          "explanation": "换为零维布尔张量并用 where 选值，开关成为运行时的张量数据。固定同一份导出包、同一个负值输入，True 时得到 [0,2]，False 时得到 [−3,2]。不要把张量转回 Python if 的条件。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只将 with_tensor 改成 False。预测第二次调用会返回什么或报什么诊断。",
+        "from": "with_tensor = True",
+        "to": "with_tensor = False",
+        "output": "运行 True [0.0, 2.0]\n输入约束 AssertionError Guard failed: clip == True\n"
+      },
+      "quiz": {
+        "question": "同一个导出产物要按调用传入的布尔值选择张量结果，哪种写法符合目标？",
+        "choices": [
+          "零维布尔张量和 where",
+          "Python bool 和 Python if",
+          "只配置动态批长"
+        ],
+        "answer": 0,
+        "explanation": "把布尔值作为张量数据留给图中运算。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.export programming model",
+          "url": "https://docs.pytorch.org/docs/2.15/export/programming_model.html"
+        }
+      ]
+    },
+    {
+      "id": "project-export-optional-argument",
+      "title": "分别验收有无校准值的导出入口",
+      "question": "用 None 捕获了一次前向。再传 Tensor 时，调用成功就说明使用了校准值吗？",
+      "prerequisites": [
+        "project-export-tensor-option",
+        "project-export-load-public-entry"
+      ],
+      "steps": [
+        {
+          "title": "分别让两种实参进入捕获",
+          "focus": "without_adjustment = publish((readings, None))",
+          "explanation": "Python 的 if 按示例实参选择一支进入图。None 示例捕获乘 .5 的路径。Tensor 示例捕获减法，校准张量仍是该路径的运行输入。这里实际存档并重新加载两份产物。"
+        },
+        {
+          "title": "用两组实际校准值确认有没有读入参数",
+          "focus": "selected = with_adjustment if select_by_request else without_adjustment",
+          "explanation": "本机 PyTorch 2.15.0 中，向 None 产物的同一参数位置传 Tensor 可以完成调用，结果仍是 [2,4]。选择校准产物后，两组不同值分别得 [4,5]、[3,6]。应按发布版本核对实参合同和实际结果。 反向交叉调用也要测。当前 Tensor 样例产物收到 None 时，在检查张量尺寸处抛 AttributeError，其异常类型以固定版本的实跑为准。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 select_by_request，给同一个 None 产物传两组不同的校准张量。比较实际输出。",
+        "from": "select_by_request = True",
+        "to": "select_by_request = False",
+        "output": "普通 [2.0, 4.0]\n本次校准 [2.0, 4.0]\n另一次校准 [2.0, 4.0]\n"
+      },
+      "quiz": {
+        "question": "怎样检查减法分支真的读取当前校准值？",
+        "choices": [
+          "保持负载相同，改变校准张量并核对输出",
+          "确认调用没有抛错误"
+        ],
+        "answer": 0,
+        "explanation": "两份产物可以接到外观看起来一样的调用，只有计算值验收能发现未使用校准参数的情况。"
+      },
+      "references": [
+        {
+          "label": "torch.export.export",
+          "url": "https://docs.pytorch.org/docs/2.15/user_guide/torch_compiler/export/api_reference.html"
+        }
+      ]
+    },
+    {
+      "id": "project-export-tensor-branch",
+      "title": "重载导出文件后分别验收数据分支",
+      "question": "导出时只给过正均值输入，重新加载以后还能执行负均值分支吗？",
+      "prerequisites": [
+        "project-export-tensor-option",
+        "project-export-load-public-entry"
+      ],
+      "steps": [
+        {
+          "title": "让谓词保留为运行时张量",
+          "focus": "return torch.cond(batch.mean() > 0, lambda x: 2 * x + 1,",
+          "explanation": "torch.cond 把张量谓词及两条计算分支交给导出，运行时再按数据选择。两条分支都接收 batch 并返回相同形状和类型。这里使用无外部写入的分支。"
+        },
+        {
+          "title": "从重载的实际入口跑两边和等号",
+          "focus": "released = torch.export.load(stream).module()",
+          "explanation": "用正均值样例导出，读取后仍能让负均值及零均值进入第二条分支。用三批分别比较实际结果。写死正分支也会通过导出示例，只有另一侧和临界值能发现错误。torch.cond 的导出支持按课程的目标版本验证。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 keep_branch，观察哪几批开始不符合业务公式。",
+        "from": "keep_branch = True",
+        "to": "keep_branch = False",
+        "output": "均值、结果 1.0 [7.0, -1.0]\n均值、结果 -1.0 [-5.0, 3.0]\n均值、结果 0.0 [3.0, -1.0]\n"
+      },
+      "quiz": {
+        "question": "怎样验收保存在文件中的分支功能？",
+        "choices": [
+          "用重载入口测真、假及谓词等号",
+          "只看保存是否成功",
+          "只重跑最初给的正均值样例"
+        ],
+        "answer": 0,
+        "explanation": "运行时谓词的选择行为由多个输入共同验证。"
+      },
+      "references": [
+        {
+          "label": "torch.cond",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.cond.html"
+        }
+      ]
+    },
+    {
+      "id": "project-legacy-trace-branch",
+      "title": "读旧 TorchScript 时验收示例没走到的分支",
+      "question": "旧 trace 产物对两批样本各给一个结果，怎样发现它一直走同一个分支？",
+      "prerequisites": [
+        "project-export-tensor-branch",
+        "module-forward"
+      ],
+      "steps": [
+        {
+          "title": "用与示例数据相反的输入核对旧 trace",
+          "focus": "artifact = torch.jit.trace(eager, example)",
+          "explanation": "trace 运行正数例子时只记录加 1 的算子路径。把张量判定转成 bool 会遇到 TracerWarning。对 −2 的输入，旧 trace 仍执行加 1 得 −1。普通模块按负分支减 1，得 −3。"
+        },
+        {
+          "title": "辨认旧 script 产物是否保有控制流",
+          "focus": "artifact = torch.jit.script(eager)",
+          "explanation": "script 尝试编译源码的受支持子集，当前例子仍包含 if 的两条分支，因此对 −2 得 −3。TorchScript 已弃用，本机仍能执行这个小例。新的导出示例在前一节用 torch.cond 显式表达数据分支。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只打开 use_script。先预测负输入会走哪条分支。",
+        "from": "use_script = False",
+        "to": "use_script = True",
+        "output": "捕获到 trace 的数据分支警告 False\n旧产物 [-3.0]\n普通模块 [-3.0]\n"
+      },
+      "quiz": {
+        "question": "只重放用于 trace 的正数例子，能证明负数分支存在吗？",
+        "choices": [
+          "能",
+          "需要用示例没有走到的输入验收"
+        ],
+        "answer": 1,
+        "explanation": "trace 只观测到正分支时也能给出正确的正数结果。"
+      },
+      "references": [
+        {
+          "label": "torch.jit.trace（PyTorch 2.9 旧版文档）",
+          "url": "https://docs.pytorch.org/docs/2.9/generated/torch.jit.trace.html"
+        }
+      ]
+    },
+    {
+      "id": "project-export-shared-batch",
+      "title": "为两个导出输入声明同一个动态批长",
+      "question": "读数和倍率按行一一配对。eager 可以广播一行倍率，如何让导出入口拒绝这种输入？",
+      "prerequisites": [
+        "project-export-batch-contract",
+        "project-export-tensor-option",
+        "tensor-broadcast"
+      ],
+      "steps": [
+        {
+          "title": "把批长相等写到输入形状约束",
+          "focus": "shape_rules = ({0: batch}, {0: batch})",
+          "explanation": "dynamic_shapes 的两个项分别对应 data 和 factors。两个字典对轴 0 使用同一个 Dim，表达同一个长度，而非只碰巧落在相同的范围。 若两个输入的行数可以独立选择，例如查询与候选的点积只要求特征轴相同，就为两个行轴创建不同名字的 Dim。验收时分别只改其中一路的长度，避免只测两路碰巧等长。"
+        },
+        {
+          "title": "用可广播但违反合同的输入验收",
+          "focus": "predict(torch.ones(5, 2), torch.ones(1, 1))",
+          "explanation": "合法的 1 行、5 行在同一产物上与普通模型结果相同。两组行数 5、1 虽可在 eager 广播，却违反共享 Dim 的契约。当前样例若给两个独立符号，导出阶段也可能因它推断出必要的等长关系而拒绝声明。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 same_batch，观察当前版本如何处理声明为独立的两根轴。",
+        "from": "same_batch = True",
+        "to": "same_batch = False",
+        "output": "导出不接受独立约束 UserError\n"
+      },
+      "quiz": {
+        "question": "两个输入的批次轴必须相等，应如何配置两个轴？",
+        "choices": [
+          "复用一个 Dim",
+          "分配两个名字不同但范围相同的 Dim",
+          "仅使示例的两批长度相同"
+        ],
+        "answer": 0,
+        "explanation": "同一符号表达两个位置的相等约束。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.export dynamic shapes",
+          "url": "https://docs.pytorch.org/docs/2.15/export.html"
+        }
+      ]
+    },
+    {
+      "id": "project-export-even-dimension",
+      "title": "从组数派生偶数行的导出约束",
+      "question": "导出的入口只接收 4、6、8 行，怎样把偶数约束也写进动态形状？",
+      "prerequisites": [
+        "project-export-shared-batch"
+      ],
+      "steps": [
+        {
+          "title": "先定义组数的范围再派生实际轴",
+          "focus": "count = torch.export.Dim",
+          "explanation": "Dim 的整数线性表达式可以用于动态形状。这里第 0 轴是 2×组数，并且组数在 2 至 4。表达式同时约束范围和偶数，单独写 4 到 8 的范围不能表达成组关系。"
+        },
+        {
+          "title": "在导出入口验证不止导出样例",
+          "focus": "print(\"结果\", compiled(input_for(requested_rows)).tolist())",
+          "explanation": "导出样例用四行，原例实际调用六行。实测同一个入口接受 4、6、8，拒绝 2、5、7、10。验收调用 ExportedProgram.module 得到的入口才能检查产物实际采用的约束。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 requested_rows 改成 5，核对实际约束错误。",
+        "from": "requested_rows = 6",
+        "to": "requested_rows = 5",
+        "error": "AssertionError",
+        "errorMessage": "Guard failed"
+      },
+      "quiz": {
+        "question": "只允许两至四组，每组两行，输入第一轴如何声明？",
+        "choices": [
+          "2 * Dim(\"packet_groups\", min=2, max=4)",
+          "Dim(\"rows\", min=4, max=8)",
+          "固定写 4"
+        ],
+        "answer": 0,
+        "explanation": "派生维同时要求偶数和组数范围。"
+      },
+      "references": [
+        {
+          "label": "torch.export 动态形状",
+          "url": "https://docs.pytorch.org/docs/2.15/export.html"
+        }
+      ]
+    },
+    {
+      "id": "project-device-check",
+      "title": "探测 CUDA 与 MPS 的可用性",
+      "question": "同一份代码会在不同电脑上启动。如何判断 CUDA 或 Apple 的 MPS 此时能不能用，并保留一条 CPU 执行路径？",
+      "prerequisites": [
+        "tensor-matmul"
+      ],
+      "steps": [
+        {
+          "title": "读取当前机器的运行能力",
+          "explanation": "torch.cuda.is_available() 查询 CUDA 目前是否可用。torch.backends.mps.is_available() 查询 MPS 目前是否可用。is_built() 为真表示这一构建包含 MPS 支持，能否在当前机器运行还取决于系统和设备。取消探测输出那一行的注释可以看到本机结果。",
+          "focus": "mps_available = torch.backends.mps.is_available()"
+        },
+        {
+          "title": "从可用后端中选择候选设备",
+          "explanation": "本例的 auto 策略优先选 CUDA，其次选 MPS，两者不可用时保留 CPU。策略为 cpu 时直接保留 CPU。可用性查询是第一步，运行真实任务时还要确认所用算子支持该设备，并把模型和张量放到同一设备。",
+          "focus": "if policy == \"auto\":"
+        },
+        {
+          "title": "核对计算实际发生的设备",
+          "explanation": "本例的矩阵乘法固定在 CPU 上。features.device.type 输出实际设备名，权重也使用这个设备。测 CUDA 或 MPS 性能需要在有相应设备的机器上运行。设备操作可能异步执行，计时段前后应使用 torch.cuda.synchronize() 或 torch.mps.synchronize() 等待设备工作完成。",
+          "focus": "print(\"实际执行设备\", features.device.type)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把策略从 auto 改为 cpu。先预测策略、候选设备可用性和实际执行设备三项中哪几项会变，再运行。",
+        "from": "policy = \"auto\"",
+        "to": "policy = \"cpu\"",
+        "output": "选择策略 cpu\n候选设备可用 True\n实际执行设备 cpu\n预测 1.0\n"
+      },
+      "quiz": {
+        "question": "MPS 的 is_built() 为 True，is_available() 为 False。这台机器能否用 mps 张量来测量 MPS 前向耗时？",
+        "choices": [
+          "能，安装包包含 MPS 支持就够了",
+          "不能，当前运行环境尚不能使用 MPS"
+        ],
+        "answer": 1,
+        "explanation": "is_available() 反映当前能否使用该设备。这里需要换到可用的环境才能运行并测量 MPS 前向。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · CUDA is_available",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.cuda.is_available.html"
+        },
+        {
+          "label": "PyTorch 2.15 · MPS backend",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/mps.html"
+        }
+      ]
+    },
+    {
+      "id": "project-regression-data",
+      "title": "项目一 · 为两个输入特征组批",
+      "question": "一条观测有两个数作为特征，目标值按 2 × 第一项 − 第二项 + 1 生成。怎样给线性模型准备训练批次和单独的验证样本？",
+      "prerequisites": [
+        "tensor-shape",
+        "data-batches"
+      ],
+      "steps": [
+        {
+          "title": "保留目标值的列维度",
+          "explanation": "features[:, :1] 取第一列，features[:, 1:] 取第二列，两次切片都保留列维度。按给定公式计算后，每个样本得到一个目标值。N 个样本的特征形状是 (N, 2)，目标形状是 (N, 1)。",
+          "focus": "return 2 * features[:, :1] - features[:, 1:] + 1"
+        },
+        {
+          "title": "对齐特征与标签，保留独立验证集",
+          "explanation": "TensorDataset 用相同的样本下标读取特征和目标。DataLoader 依次组批，batch_size 给出每批最多包含的样本数。valid_x 的三行单独准备，只计算验证目标。它们没有放进训练的 DataLoader。",
+          "focus": "train = TensorDataset(train_x, make_targets(train_x))"
+        },
+        {
+          "title": "读出每批样本数和特征数",
+          "explanation": "xb 有两列，yb 有一列，它们的第一个维度都是当前批次的样本数。只要保留这个约定，最后一批即使较小也能交给同一个线性层。",
+          "focus": "tuple(xb.shape), tuple(yb.shape)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 batch_size 从 4 改成 3。先预测训练批数量和每批两种张量的形状，再运行。",
+        "from": "batch_size=4",
+        "to": "batch_size=3",
+        "output": "训练批 (3, 2) (3, 1)\n训练批 (3, 2) (3, 1)\n训练批 (2, 2) (2, 1)\n验证目标 [4.0, 1.0, 1.0]\n"
+      },
+      "quiz": {
+        "question": "训练批有 5 条样本，模型每条预测一个值，得到 (5, 1)。如果把目标张量写成 (5,)，能否按原样交给 MSELoss 做逐样本误差？",
+        "choices": [
+          "可以，两边都只有 5 个元素",
+          "应先把目标排成 (5, 1)，让每条预测和对应目标配对"
+        ],
+        "answer": 1,
+        "explanation": "(5,) 的长度 5 会按广播从右侧对齐，(5, 1) 与 (5,) 会扩展成 (5, 5)。保持形状一致，才能计算预期的逐样本误差。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Dataset 与 DataLoader",
+          "url": "https://docs.pytorch.org/docs/2.15/data.html"
+        },
+        {
+          "label": "PyTorch 2.15 · torch.nn.MSELoss",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.MSELoss.html"
+        }
+      ]
+    },
+    {
+      "id": "project-regression-train",
+      "title": "项目二 · 训练并用留出的样本验证",
+      "question": "训练批已经准备好。怎样更新线性层的权重，并用没参与更新的样本检查它是否学到了给定的数值关系？",
+      "prerequisites": [
+        "project-regression-data",
+        "grad-square",
+        "grad-modes",
+        "module-forward",
+        "loss-mse",
+        "train-loop",
+        "train-validation"
+      ],
+      "steps": [
+        {
+          "title": "让每行两个输入产生一个输出",
+          "explanation": "nn.Linear(2, 1) 用两个权重和一个偏置，对每行的两个特征生成一个预测。MSELoss 计算预测与目标之差的平方，再对本批求平均。本节使用上一节准备的训练与验证样本。",
+          "focus": "model = nn.Linear(2, 1)"
+        },
+        {
+          "title": "每个批次按顺序更新一次参数",
+          "explanation": "先切换到训练模式，每轮遍历一遍训练的 DataLoader。对每一批先清掉旧梯度，再前向计算损失、回传梯度，最后由 SGD 根据梯度更新参数。 训练完全不下降时，可先对同一小批反复执行这四步，确认优化器引用当前模型的参数且 step 后确实有值变化。这是对训练循环能否拟合这批输入的检查。泛化仍要用独立验证集。",
+          "focus": "loss.backward()"
+        },
+        {
+          "title": "用同一组验证样本比较前后结果",
+          "explanation": "evaluate() 切换到评估模式，在 no_grad 中计算验证的平均平方误差，不执行反向或参数更新。训练前后都用同一份留出的三条样本。下降值用于检查训练是否有效，0.001 是这个练习按目标数值设定的误差阈值。",
+          "focus": "final_mse = evaluate()"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把训练轮数从 30 改成 1。先预测两条检查会不会同时通过，再运行。",
+        "from": "range(30)",
+        "to": "range(1)",
+        "output": "验证损失下降 True\n验证 MSE 达标 False\n"
+      },
+      "quiz": {
+        "question": "数据改成训练和验证共用同几条样本后，训练结束的 MSE 也达标。这个结果还能回答模型在留出样本上的误差吗？",
+        "choices": [
+          "能，达到同一个阈值即可",
+          "不能，要对没有用于参数更新的样本单独计算"
+        ],
+        "answer": 1,
+        "explanation": "参与更新的样本已经被模型用来降低误差。要看它在留出样本上的表现，需要在独立的样本上评估。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.nn.Linear",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.Linear.html"
+        },
+        {
+          "label": "PyTorch 2.15 · torch.nn.MSELoss",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.MSELoss.html"
+        },
+        {
+          "label": "PyTorch 2.15 · torch.optim.SGD",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.optim.SGD.html"
+        }
+      ]
+    },
+    {
+      "id": "project-regression-inference",
+      "title": "项目三 · 保存权重并预测新输入",
+      "question": "模型已经在留出的样本上通过数值检查。怎样把参数写到文件，交给新建的模型，再预测输入里提供的新样本？",
+      "prerequisites": [
+        "project-regression-train",
+        "project-value-checks",
+        "state-save",
+        "state-inference"
+      ],
+      "steps": [
+        {
+          "title": "按上一节的流程训练，逐项核对验证预测",
+          "explanation": "train_model() 沿用相同的训练数据、分批方式和更新步骤。上一节的 0.001 用于比较全部样本的平均平方误差。这节的 atol=0.001 且 rtol=0 要求每一项预测与目标的绝对差都不超过 0.001。平均误差达标时仍可能有单项偏差超过逐项阈值。",
+          "focus": "torch.testing.assert_close(model(valid_x), make_targets(valid_x), rtol=0, atol=1e-3)"
+        },
+        {
+          "title": "把状态字典恢复到新模型",
+          "explanation": "state_dict() 包含训练得到的权重和偏置，torch.save 将它写入临时目录中的文件。新建同样的 nn.Linear(2, 1)，用 weights_only=True 加载状态，再交给 load_state_dict。map_location 指定把张量载入 CPU。TemporaryDirectory 会在退出 with 块后清理文件。",
+          "focus": "restored.load_state_dict(state)"
+        },
+        {
+          "title": "用恢复后的模型预测输入样本",
+          "explanation": "输入第一行给出样本数，每行两个整数形成两列浮点特征。restored.eval() 设置评估模式，torch.inference_mode() 禁用自动求导记录。模型产生形状 (N, 1) 的预测，flatten() 收成一行。练习按整数单位输出，round 取最近整数，保留输入顺序。",
+          "focus": "return restored(queries)"
+        },
+        {
+          "title": "核对权重文件和推理时的状态",
+          "focus": "torch.testing.assert_close(saved, model.state_dict())",
+          "explanation": "程序在执行 save_and_predict 时临时登记一个前向前置钩子。钩子是在模块正常前向之前调用的观察函数。验收时检查实际生成的文件、保存的权重值，以及新模型是否在评估和推理模式下执行过前向，再核对预测数值。这个检查已经写好，做题时只补 save_and_predict。"
+        }
+      ],
+      "experiment": {
+        "prompt": "默认输入是两行样本 (1, 2) 和 (3, 4)。只在调用 save_and_predict 时给每行的第一个特征加 1，验证时用同样改过的输入。先预测两项结果，再运行。",
+        "from": "    queries = queries + torch.tensor([0.0, 0.0])",
+        "to": "    queries = queries + torch.tensor([1.0, 0.0])",
+        "output": "3 5\n"
+      },
+      "quiz": {
+        "question": "已保存的是 nn.Linear(2, 1) 的状态字典。新模型误写为 nn.Linear(3, 1)。在输入三列样本前加载状态时会发生什么？",
+        "choices": [
+          "能加载，第三列的权重会保留默认值",
+          "加载报错，因为保存的 weight 与新层的 weight 形状不同"
+        ],
+        "answer": 1,
+        "explanation": "保存的权重形状是 (1, 2)，新层需要 (1, 3)。load_state_dict 要求对应张量的形状相容，不能隐式补上一列权重。"
+      },
+      "challenge": {
+        "goal": "补完 save_and_predict，把已训练模型的状态保存到 path，再由新建并加载权重的模型预测 queries。输入第一行是样本数 N（1 到 8），随后 N 行各含两个 −5 到 5 的整数。按输入顺序，将各行预测值取到最近整数并用单个空格连接，最后换行。",
+        "hint": "保留已有的训练、输入、校验和输出代码。用状态字典和 torch.save 写入权重，按保存前相同的输入和输出维度创建线性层。加载后调用 eval()，在 torch.inference_mode() 中前向。先用 2 × 第一项 − 第二项 + 1 算一下每组输入的预期，再运行。",
+        "cases": [
+          {
+            "name": "两条新样本",
+            "input": "2\n1 2\n3 4\n",
+            "output": "1 3\n"
+          },
+          {
+            "name": "单条样本含负特征",
+            "input": "1\n-2 -5\n",
+            "output": "2\n"
+          },
+          {
+            "name": "四条样本保持输入顺序",
+            "input": "4\n0 0\n-3 1\n0 1\n4 -2\n",
+            "output": "1 -6 0 11\n"
+          }
+        ]
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.save",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.save.html"
+        },
+        {
+          "label": "PyTorch 2.15 · torch.load",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.load.html"
+        },
+        {
+          "label": "PyTorch 2.15 · torch.inference_mode",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.grad_mode.inference_mode.html"
+        },
+        {
+          "label": "PyTorch 2.15 · Module 前向前置钩子",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.modules.module.register_module_forward_pre_hook.html"
+        }
+      ]
+    },
+    {
+      "id": "project-benchmark-threads",
+      "title": "测量时对齐部署的 CPU 线程数",
+      "question": "模型在部署端用两个 CPU 运算线程，怎样确认基准实际使用的线程数？",
+      "prerequisites": [
+        "project-data-bottleneck",
+        "project-value-checks"
+      ],
+      "steps": [
+        {
+          "title": "直接在被测代码内读取线程数",
+          "focus": "probe.timeit(1)",
+          "explanation": "torch.utils.benchmark.Timer 的 num_threads 默认是 1。其测量期间临时设置 PyTorch 的算子内部 CPU 线程数，结束后恢复原值。进程平时使用 2 线程，本例探针在 Timer 内读到 1。timeit 的预热也会调用探针，所以只检查读到的线程设定。"
+        },
+        {
+          "title": "使用相同计算条件比较两条实现",
+          "focus": "measurement = Timer(\"x @ w\", globals={\"x\": x, \"w\": w}, num_threads=2).timeit(1)",
+          "explanation": "先验证输出相同，再对各实现使用相同输入、推理模式和 num_threads。此处只示范一次计时调用的接口。比较性能时用较有代表性的输入，重复测量并查看结果波动。 用 Measurement.merge 整理多次计时前，把真实负载写入任务描述。同一 stmt 和描述即使在 globals 中使用两种形状，其测量也会被合并。可为这些 Timer 分别设 sub_label=\"rows=1\" 与 sub_label=\"rows=4\"，保留两组真实样本。 Timer.setup 在每组计时循环之前执行。每次请求都应发生的张量准备必须与评分一起写入 stmt。只在 setup 准备时，本例每组执行一次准备，stmt 才有 number_per_run 次。可用单独运行记录过程事件核对计时范围。"
+        }
+      ],
+      "experiment": {
+        "prompt": "给 probe 也显式传入 num_threads=2。预测计时期间和结束后的读数。",
+        "from": "\"seen\": observed, \"get_threads\": torch.get_num_threads,\n})",
+        "to": "\"seen\": observed, \"get_threads\": torch.get_num_threads,\n}, num_threads=2)",
+        "output": "计时期间 [2]\n测完后 2\n输出一致，计时完成 1\n"
+      },
+      "quiz": {
+        "question": "计时前在进程中设置了 4 线程，但 Timer 省略 num_threads，探针会读到几？",
+        "choices": [
+          "1",
+          "4",
+          "线程数完全不可预测"
+        ],
+        "answer": 0,
+        "explanation": "Timer 默认在测量范围设置为 1。需要测部署设置时显式指定。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Benchmark Timer",
+          "url": "https://docs.pytorch.org/docs/2.15/benchmark_utils.html#torch.utils.benchmark.Timer"
+        }
+      ]
+    },
+    {
+      "id": "project-close-reference",
+      "title": "核对浮点容差的参考值方向",
+      "question": "同一个预测和参考值，为什么交换 isclose 参数后会改变结果？",
+      "prerequisites": [
+        "project-value-checks",
+        "tensor-nan-reduction"
+      ],
+      "steps": [
+        {
+          "title": "区分比较的实测和参考值",
+          "focus": "print(torch.isclose(actual, reference, rtol=0.1, atol=0.005).tolist())",
+          "explanation": "有限值条件为 abs(actual−reference)≤atol+rtol×abs(reference)。第一项以 100 为第二个值时允许误差 10.005，差 10 通过；第二个值换成 90 后只允许 9.005，无法通过。 assert_close 的默认容差随 dtype 变化。[1000] 与 [1004] 在本机 BF16 默认可通过、float32 默认拒绝。业务允许绝对误差 8 时，显式设 rtol=0、atol=8，两个 dtype 按同一门槛验收。"
+        },
+        {
+          "title": "明确是否接受同位置的 NaN",
+          "focus": "same_missing = torch.isclose(actual, reference, rtol=0.1, atol=0.005, equal_nan=False)",
+          "explanation": "默认 equal_nan=False，两个 NaN 也不算接近。如果测试用 NaN 表示有效的缺测状态，可以设 True，让同位置的两个 NaN 通过。该开关不会允许一边为正常数、另一边为 NaN。 对应的 +inf 和 +inf，或 −inf 和 −inf，即使未开启 equal_nan 也可以在 assert_close 中通过。接口要求有效位置为有限值时，先用独立的有效掩码对参考与实际值都执行 isfinite 检查，再比较范围内的误差。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把最后一个调用的 equal_nan 改成 True，预测最后一行。",
+        "from": "equal_nan=False",
+        "to": "equal_nan=True",
+        "output": "[True, True, False]\n[False, True, False]\n对齐的缺测位置 True\n"
+      },
+      "quiz": {
+        "question": "哪一个参数决定相对容差项的标准值？",
+        "choices": [
+          "第一个张量",
+          "第二个张量",
+          "两侧最大绝对值"
+        ],
+        "answer": 1,
+        "explanation": "PyTorch 将第二个参数作为参考值，用其绝对值缩放 rtol。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.isclose",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.isclose.html"
+        }
+      ]
+    }
+  ]
+}

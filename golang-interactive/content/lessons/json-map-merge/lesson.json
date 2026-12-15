@@ -1,0 +1,33 @@
+{
+  "title": "重复 JSON 名字遇到映射字段",
+  "intro": "遇到重复的 JSON 字段名，encoding/json 按文档中出现的顺序处理。",
+  "prerequisites": [
+    "json",
+    "json-number",
+    "maps"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\traw := `{\"N\":1,\"M\":{\"x\":2,\"old\":9},\"N\":3,\"M\":{\"x\":4}}`",
+      "text": "用本例的 int 解码后面的值会覆盖前值；向非 nil map 解码对象时复用现有 map，保留这次没有写入的键。null 把 map 设为 nil，后续对象再解码会重新分配。"
+    }
+  ],
+  "experiment": {
+    "before": "\traw := `{\"N\":1,\"M\":{\"x\":2,\"old\":9},\"N\":3,\"M\":{\"x\":4}}`\n",
+    "after": "\traw := `{\"N\":1,\"M\":{\"x\":2,\"old\":9},\"N\":3,\"M\":null,\"M\":{\"x\":4}}`\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "true 3 4 0 false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "第二次对象不含 old，且未先解码 null，old 会被自动删除吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "遇到重复的 JSON 字段名，encoding/json 按文档中出现的顺序处理。用本例的 int 解码后面的值会覆盖前值；向非 nil map 解码对象时复用现有 map，保留这次没有写入的键。null 把 map 设为 nil，后续对象再解码会重新分配。"
+  },
+  "reference": "https://pkg.go.dev/encoding/json#Unmarshal"
+}

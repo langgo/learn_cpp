@@ -1,0 +1,69 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch09-03",
+  "title": "Rule of Zero：让资源成员管理自己",
+  "intro": "Note 有字符串资源，为什么不用自己写析构和深复制？让默认拷贝调用 string 的操作，再只修改副本，观察两份文本是否独立。",
+  "steps": [
+    {
+      "title": "把资源交给拥有型成员",
+      "body": "Note 的 text 是 std::string，字符存储由该成员管理。销毁 Note 时会自动销毁 text，不需要再手动释放 text 内部地址。",
+      "focus": [
+        "std::string text;"
+      ]
+    },
+    {
+      "title": "默认操作组合成员语义",
+      "body": "Note second = first 没有调用自写复制函数，而是按成员复制 first.text。两个 Note 各有一份字符串值；外层类可以沿用成员的资源管理能力。\n\n派生类采用隐式或默认化的复制构造时，直接基类和非静态成员都按对应子对象复制。手写非委托复制构造时，省略的直接基类会默认初始化。例如 Job(const Job& from) : name(from.name) {} 没有复制 Settings；若 Settings 的重试数默认为 1，源 Job 改到 4 后，副本仍得到 1。要复制基类，在初始化列表加 Settings(from)，或在逐子对象复制符合需求时令整个复制构造 = default。",
+      "focus": [
+        "Note second = first"
+      ]
+    },
+    {
+      "title": "修改副本验证独立值",
+      "body": "向 second.text 追加 c 后输出 ab abc，原 text 保持 ab。改为引用绑定时则会写原对象；Rule of Zero 的适用前提是这些默认成员语义符合类型的业务约定。",
+      "focus": [
+        "second.text +="
+      ]
+    }
+  ],
+  "trap": "先判断每个成员的所有权语义。这里复制 std::string 得到独立文本；如果类存储的是借用地址，默认拷贝只会复制该地址。",
+  "experiment": "只把 Note second = first; 改成 Note& second = first;。保持追加 c，输出应从 ab abc 变为 abc abc。",
+  "quiz": {
+    "question": "为什么 Note 可以用默认的析构和拷贝操作？",
+    "options": [
+      "std::string 成员自行管理字符，默认操作调用该成员的相应操作",
+      "struct 空间在程序结束时才统一释放",
+      "拷贝两个 Note 会共享同一份字符"
+    ],
+    "correct": 0,
+    "explanation": "析构 Note 时会析构其字符串成员，拷贝 Note 时会拷贝该成员。外层类可以复用这些语义。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/rule_of_three.html"
+    },
+    {
+      "label": "C++ 工作草案 [class.copy.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.copy.ctor"
+    },
+    {
+      "label": "C++ 工作草案 [class.base.init]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.base.init"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch09-01",
+    "ch09-02",
+    "ch08-01"
+  ],
+  "quizRevision": 2,
+  "followup": {
+    "question": "把 string 成员改成裸拥有指针，仍能依赖默认拷贝吗？",
+    "answer": "不能直接沿用结论。默认拷贝只复制指针值，可能产生两个释放者；优先继续使用已有拥有型成员，或明确设计资源操作。"
+  }
+}

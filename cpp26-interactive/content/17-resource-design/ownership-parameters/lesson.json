@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ownership-parameters",
+  "title": "形参表达所有权：借用对象，还是交付所有者？",
+  "intro": "把资源传进函数，调用结束时谁负责释放？先通过引用借用，再按值交付 unique_ptr，观察原所有者和析构日志。",
+  "steps": [
+    {
+      "title": "对象引用只是本次调用的借用",
+      "body": "borrow(Resource&) 修改仍由 owner 管理的对象，不负责释放。调用结束后 main 可以继续读取 8，没有 released 日志。",
+      "focus": [
+        "borrow(*owner);"
+      ]
+    },
+    {
+      "title": "按值形参接管独占所有权",
+      "body": "consume 按值接收 unique_ptr。std::move(owner) 允许移动构造形参，接管发生在进入函数体之前，owner 变空。函数未向外转交，形参在执行下一条语句前析构并释放对象。",
+      "focus": [
+        "void consume(std::unique_ptr<Resource> resource)",
+        "consume(std::move(owner));"
+      ]
+    },
+    {
+      "title": "比较释放与调用方继续执行的顺序",
+      "body": "先输出 consume 8，再 released，最后 owner alive false。转移发生在形参的移动构造中，不是看到 std::move 这个名字就自动转移。",
+      "focus": [
+        "static_cast<bool>(owner)"
+      ]
+    }
+  ],
+  "trap": "本例调用 consume 的约定是传入非空所有者；接口允许空值时应另行检查。裸指针或对象引用不自动表达接管释放责任。",
+  "experiment": "先把 consume 的形参改为 std::unique_ptr<Resource>&& resource，保持函数体。输出变为 borrow 8、consume 8、owner alive true、released。再把函数体改为先 auto owned = std::move(resource);，随后通过 owned 读取。现在接管发生在函数体内，released 再次出现在 owner alive false 之前。",
+  "quiz": {
+    "question": "原例 released 为什么先于 owner alive false？",
+    "options": [
+      "按值形参已接管对象，并在 consume 返回时析构",
+      "引用离开函数会删除所指对象",
+      "std::move 直接调用 Resource 的析构"
+    ],
+    "correct": 0,
+    "explanation": "形参是独立的 unique_ptr 对象，移动构造接管资源，其生命周期在调用结束时终止。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/memory/unique_ptr/unique_ptr.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.call"
+    }
+  ],
+  "ruleTable": {
+    "caption": "按接管发生的位置选择形参",
+    "headers": ["形参", "接管时机", "可传实参"],
+    "rows": [
+      ["按值 unique_ptr<T>", "初始化形参时已取得所有权", "临时所有者，或显式 std::move 的可移动所有者"],
+      ["固定右值引用 unique_ptr<T>&&", "函数体执行移动构造或移动赋值时才接管", "能绑定到该右值引用的所有者"],
+      ["模板转发引用 P&&", "把 std::forward<P>(p) 交给按值接收方，由接收方初始化时接管", "保留实参的值类别。unique_ptr 左值需要复制，因而无法交付"]
+    ]
+  },
+  "standard": 14,
+  "level": "reference",
+  "prerequisites": [
+    "ch08-03",
+    "parameter-passing"
+  ]
+}

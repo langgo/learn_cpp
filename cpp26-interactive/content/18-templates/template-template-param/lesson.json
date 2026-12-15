@@ -1,0 +1,68 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-template-param",
+  "title": "模板模板参数：把类模板交给另一个模板",
+  "intro": "同一个整数既要用方括号打印，也要用圆括号打印。能否把选择哪一种类模板交给调用者，再由函数决定它用 int 来实例化？",
+  "steps": [
+    {
+      "title": "读两层 template",
+      "body": "外层声明一个函数模板。内层 template <class> class Style 指定 Style 接受能匹配这一类型形参形式的类模板。Square 和 Round 都只有一个类型形参。",
+      "focus": [
+        "template <template <class> class Style>",
+        "struct Square",
+        "struct Round"
+      ]
+    },
+    {
+      "title": "先传模板，再用 int 实例化",
+      "body": "main 把 Square 和 Round 作为模板实参传给 print_number。函数体用 Style<int> 形成具体类型并创建对象，再调用 print。\n\n类模板本身和接收它的模板模板形参可以各自指定内层参数的默认值。例如 template<class T = long> struct Policy { using type = T; };。直接写 Policy<>::type 得到 long。若工作器声明 template<template<class = int> class P>，它内部的 P<>::type 用 int。删掉 P 的内层默认实参后，P<> 缺少一个类型实参。",
+      "focus": [
+        "print_number<Square>(7);",
+        "Style<int> style;"
+      ]
+    },
+    {
+      "title": "让输出显示选择了哪种样式",
+      "body": "两次普通函数实参都是整数 7。方括号和圆括号来自各自类型的成员函数。",
+      "focus": [
+        "print_number<Round>(7);",
+        "style.print(value);"
+      ]
+    }
+  ],
+  "trap": "Square 可以匹配这里的模板模板形参。写成 Square<int> 后已经形成具体类型，改为它会触发模板实参种类不匹配的编译诊断。",
+  "experiment": "只把第一条调用写成 print_number<Square<int> >(7);。C++98 下用空格分开两个右尖括号。编译器会指出此处需要模板实参。还原后再把第一条调用的 Square 换成 Round，两行都应显示 (7)。",
+  "quiz": {
+    "question": "Style<int> 在什么位置形成？",
+    "options": [
+      "main 传入 Square<int> 时",
+      "print_number 里使用 Style 时",
+      "程序读取 7 后重新推导时"
+    ],
+    "correct": 1,
+    "explanation": "main 传入类模板，print_number 用 int 专门化它。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 模板形参",
+      "url": "https://eel.is/c++draft/temp.param"
+    },
+    {
+      "label": "C++ 工作草案 · 模板模板实参",
+      "url": "https://eel.is/c++draft/temp.arg.template"
+    },
+    {
+      "label": "C++ 工作草案 [temp.param]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.param"
+    },
+    {
+      "label": "C++ 工作草案 [temp.arg.template]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.arg.template"
+    }
+  ],
+  "standard": 98,
+  "level": "advanced",
+  "prerequisites": [
+    "ch10-02"
+  ]
+}

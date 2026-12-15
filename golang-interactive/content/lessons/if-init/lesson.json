@@ -1,0 +1,31 @@
+{
+  "title": "if 的初始化语句",
+  "intro": "if 可以先执行一条初始化语句。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tif n := 2; n > 0 {",
+      "text": "初始化中的变量可用于条件、if 块和 else 块。 分号前可以写普通赋值，例如 if ready = true; ready { ... }。赋值不产生值，不能省略分号与布尔条件而写成 if ready = true { ... }。若要比较，用 ==。"
+    }
+  ],
+  "experiment": {
+    "before": "\tif n := 2; n > 0 {\n",
+    "after": "\tif n := -1; n > 0 {\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "else 中能读取 if 初始化声明的 n 吗？",
+    "correct": 0,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "if 可以先执行一条初始化语句。初始化中的变量可用于条件、if 块和 else 块。"
+  },
+  "reference": "https://go.dev/ref/spec#Statements"
+}

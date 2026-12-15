@@ -1,0 +1,33 @@
+{
+  "title": "给定义的函数类型声明方法",
+  "intro": "定义的函数类型可以声明方法，底层函数类型仍使值可直接调用。",
+  "prerequisites": [
+    "method-capture",
+    "function-value",
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tf := Step(inc)",
+      "text": "转换成 Step 后，同一个值也能通过 Apply 方法实现接口。普通函数字面量的未命名函数类型没有该方法。"
+    }
+  ],
+  "experiment": {
+    "before": "\tf := Step(inc)\n",
+    "after": "\tf := inc\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "missing method Apply"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "Step 底层是函数类型，它的值能直接写 f(2) 吗？",
+    "correct": 1,
+    "options": [
+      "只能通过方法调用",
+      "能"
+    ],
+    "explanation": "定义的函数类型可以声明方法，底层函数类型仍使值可直接调用。转换成 Step 后，同一个值也能通过 Apply 方法实现接口。普通函数字面量的未命名函数类型没有该方法。"
+  },
+  "reference": "https://go.dev/ref/spec#Method_declarations"
+}

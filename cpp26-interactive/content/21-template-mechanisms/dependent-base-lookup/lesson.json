@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "dependent-base-lookup",
+  "title": "依赖基类查找：为什么需要 this->？",
+  "intro": "基类模板里已经定义 read，派生类模板为什么不能直接写 read()？先用 this-> 标明依赖成员访问，再删除它观察定义时的查找。",
+  "steps": [
+    {
+      "title": "基类本身依赖模板参数",
+      "body": "Derived<T> 继承 Base<T>，基类类型随 T 变化。模板定义阶段不能把一个尚未确定的依赖基类的成员当作普通可见名称。",
+      "focus": [
+        "struct Derived : Base<T>"
+      ]
+    },
+    {
+      "title": "把调用写成依赖成员访问",
+      "body": "this 的类型依赖 Derived<T>，this->read() 标明成员访问。实例化 Derived<int> 时能找到 Base<int>::read，返回 7。",
+      "focus": [
+        "return this->read() * 2;"
+      ]
+    },
+    {
+      "title": "只删访问路径，观察不同查找时机",
+      "body": "裸写 read() 时没有使它依赖的实参，定义处的普通查找也没有找到这个名字。常见诊断会要求该名称已有可见声明，不能靠稍后创建 Derived<int> 来补救。",
+      "focus": [
+        "object.doubled()"
+      ]
+    }
+  ],
+  "trap": "不要通过在外层随意添加同名函数来掩盖问题，那可能改变实际调用目标。显式写 Base<T>::read() 也是一种限定方式，但虚调用等场景还要判断限定调用的含义。",
+  "experiment": "只把 this->read() 改成 read()，检查模板定义中的名字查找诊断。还原后另改成 Base<T>::read()，本例没有虚分派，仍输出 14。",
+  "quiz": {
+    "question": "this-> 在这里主要解决什么问题？",
+    "options": [
+      "把成员访问表达为依赖于当前模板实例",
+      "让所有成员自动变成虚函数",
+      "把 read 的返回类型改成指针"
+    ],
+    "correct": 0,
+    "explanation": "依赖成员访问能够在具体实例中进行相应查找，不能把依赖基类当成普通定义处作用域。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/temp.dep"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "template-07",
+    "class-08"
+  ]
+}

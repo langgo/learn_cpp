@@ -1,0 +1,31 @@
+{
+  "title": "内建 min 与 max",
+  "intro": "min 和 max 分别返回有序实参中的最小和最大值。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(min(3, 1, 2))",
+      "text": "实参必须符合类型规则。 浮点实参中有 NaN 时结果为 NaN。比较正零与负零时，min 选择负零，max 选择正零。 浮点负零与正零用 == 比较相等，可以用 math.Signbit 分辨符号。Go 数值常量没有负零，z := -0.0 得到正零；math.Copysign(0, -1) 可构造负零。 min 或 max 实参里有已定型数值时，其余无类型常量必须能用该类型表示。min(int16(7), 3) 得到 int16 类型的 3。两个不同的已定型整数类型不能混用，应先显式转换。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(min(3, 1, 2))\n",
+    "after": "\tfmt.Println(max(3, 1, 2))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "3\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "min(5, 2, 8) 返回什么？",
+    "correct": 0,
+    "options": [
+      "2",
+      "8"
+    ],
+    "explanation": "min 和 max 分别返回有序实参中的最小和最大值。实参必须符合类型规则。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

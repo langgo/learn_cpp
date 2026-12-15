@@ -1,0 +1,116 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "practice-02",
+  "title": "阶段练习：来源改变后，怎样保留窗口的旧值？",
+  "intro": "前两节说明扩容会让旧借用失效。本题读取 10、20、30、40，借用前两项，再复制成快照。来源首项改成 20 后，快照首项为何仍是 10？完成起始程序并使用已有验收用例检查空输入、非法输入与普通输入。",
+  "standard": 20,
+  "flags": "",
+  "outputNote": "来源扩容需资源分配成功；capacity达到max_size时明确失败退出。未执行失效span访问或模拟资源耗尽。",
+  "level": "core",
+  "prerequisites": [
+    "array-12",
+    "container-02",
+    "ch01-05"
+  ],
+  "steps": [
+    {
+      "title": "先确定最多两项的借用窗口",
+      "body": "owner 拥有整数存储，span 借用元素。先取 size 与 2 的较小值，再把长度交给 first。窗口可以为空，此时不能访问首项。",
+      "focus": [
+        "std::span<const int> all(owner)",
+        "all.first(length)"
+      ]
+    },
+    {
+      "title": "复制元素并按值返回快照",
+      "body": "逐项用 push_back 复制到新的 vector，再按值返回。快照存放独立元素，来源修改或销毁后仍可读取快照。",
+      "focus": [
+        "copy.push_back(value)",
+        "return copy"
+      ]
+    },
+    {
+      "title": "结束借用后再扩容",
+      "body": "先结束窗口作用域，再修改来源首项并请求比原容量更大的空间。reserve 成功后旧存储的借用全部失效。输出使用快照和扩容后从 owner 取得的值。",
+      "focus": [
+        "owner.reserve(owner.capacity() + 1)"
+      ]
+    }
+  ],
+  "trap": "扩容后继续访问旧span，或把返回span当成返回拥有数据。",
+  "experiment": "只把 owner.front() += 10 改为 += 20，使用默认输入。输出应是 window=2 sum=30 snapshot_first=10 owner_first=30。快照内容不变；所有窗口仍须在扩容之前结束使用。",
+  "quiz": {
+    "question": "函数要返回片段供调用者在来源销毁后使用，应返回什么？",
+    "options": [
+      "借用来源的span",
+      "span加const即可保证寿命",
+      "拥有元素的vector快照"
+    ],
+    "correct": 2,
+    "explanation": "span及const只限制访问接口，不拥有或延长来源寿命；按值返回vector保存独立元素，能脱离来源存储。"
+  },
+  "quizRevision": 1,
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/span.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/vector/reserve.html"
+    }
+  ],
+  "pitfalls": [
+    {
+      "mistake": "扩容后继续访问旧span，或把返回span当成返回拥有数据。",
+      "reason": "span及const只限制访问接口，不拥有或延长来源寿命；按值返回vector保存独立元素，能脱离来源存储。",
+      "prevention": "分别记录所有者、窗口范围和有效期；需跨修改保留的结果先复制为拥有容器，结构修改前结束全部借用使用。"
+    }
+  ],
+  "followup": {
+    "question": "std::span<const int> 能保住重分配前的地址吗？",
+    "answer": "不能。std::span<const int> 限制通过视图修改元素，但不延长底层存储寿命。const std::span<int> 只限定视图对象，仍能通过它修改整数元素。两者都只是借用，底层容器重分配后，指向旧存储的借用都会失效。"
+  },
+  "challenge": {
+    "objective": "按同一输入限制读取整数，借用最多前两项作为只读窗口，按值取得快照，再修改并扩容原容器。输出快照数量、总和以及快照和来源首项，空输入输出none。",
+    "requirements": [
+      "输入n及n项，数量0..8，值-100..100，拒绝额外数据",
+      "使用span借用最多前两项，只在owner有效且未修改时访问",
+      "返回vector快照，结束借用后修改来源并扩容",
+      "空窗口和空容器首项输出none，不执行无效访问"
+    ],
+    "hints": [
+      "先取min(size,2)，避免把first当作安全裁剪",
+      "返回vector，不能返回借用局部容器的span",
+      "用作用域结束全部窗口，再做结构修改"
+    ],
+    "starterFile": "starter.cpp",
+    "cases": [
+      {
+        "label": "两项窗口",
+        "input": "cases/01.stdin",
+        "output": "cases/01.stdout"
+      },
+      {
+        "label": "空窗口",
+        "input": "cases/02.stdin",
+        "output": "cases/02.stdout"
+      },
+      {
+        "label": "单项窗口",
+        "input": "cases/03.stdin",
+        "output": "cases/03.stdout"
+      },
+      {
+        "label": "非法数量",
+        "input": "cases/04.stdin",
+        "output": "cases/04.stdout"
+      },
+      {
+        "label": "拒绝尾随额外非空白数据",
+        "input": "cases/05.stdin",
+        "output": "cases/05.stdout"
+      }
+    ]
+  }
+}

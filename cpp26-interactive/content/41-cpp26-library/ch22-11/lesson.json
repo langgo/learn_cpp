@@ -1,0 +1,90 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch22-11",
+  "title": "execution：描述计算，再连接执行",
+  "intro": "写出计算链之后，谁真正开始执行它？",
+  "steps": [
+    {
+      "title": "先确认实际执行的分支与结果",
+      "body": "完整标准接口可用时，just 描述交付 21，then 描述倍增，sync_wait 启动并等待，成功后输出 42。先区分构造 sender 与启动计算 两处。若当前库只输出 unavailable，这条链既没有构建也没有执行，修改回调不会改变提示。",
+      "focus": [
+        "std::this_thread::sync_wait"
+      ]
+    },
+    {
+      "title": "先描述一次值完成",
+      "body": "just(21) 构造 sender，描述成功交付整数 21 的操作。此处尚未启动操作。",
+      "focus": [
+        "std::execution::just"
+      ]
+    },
+    {
+      "title": "描述成功完成后的变换",
+      "body": "then 为前一步的值完成增加变换，描述收到整数后乘以 2。这个例子没有请求调度到另一个工作线程。",
+      "focus": [
+        "std::execution::then"
+      ]
+    },
+    {
+      "title": "由消费端启动和等待",
+      "body": "this_thread::sync_wait 连接并启动计算，在调用线程等待完成。成功时返回含结果元组的 optional，取第 0 项得到预期的 42。\n\n手动接收结果时，用 std::execution::connect(sender, receiver) 产生操作状态，再对该状态调用一次 std::execution::start(state)。状态至少留到这次完成回调开始，期间销毁它属于未定义行为。完成可以发生在 start 返回之前。receiver 通过 set_value、set_error 或 set_stopped 接收一次完成。需要选定执行位置时，可通过 scheduler 描述调度并接入计算。\n\nstd::promise 与 std::future 共享一次结果的状态，任务由生产者或 std::async 等设施管理。这里的 sender 描述待连接的计算，组合 then 可以在启动前接入后续操作。",
+      "focus": [
+        "std::this_thread::sync_wait",
+        "std::get<0>(*result)"
+      ]
+    }
+  ],
+  "trap": "默认 GCC 16.2 尚未提供标准 sender 接口，因此只运行检测分支。标准 sender 能以值、错误或停止完成。对这类 sync_wait，值完成得到元组，错误完成传播异常，停止完成得到空 optional。例中的 just 加 then 主要展示值完成。",
+  "experiment": "仅在完整标准接口可用时，把回调的 value * 2 改为 value + 1，预测 sync_wait 成功结果从 42 变为 22。若仍只见 unavailable，记录标准分支未执行，不能把同一提示算作回调变体通过。",
+  "quiz": {
+    "question": "仅构建 sender 链就等于计算已经执行了吗？",
+    "options": [
+      "是",
+      "不是"
+    ],
+    "correct": 1,
+    "explanation": "描述与启动是两个阶段，需使用相应消费或连接执行机制。"
+  },
+  "refs": [
+    {
+      "label": "WG21 · P2300R10 执行模型",
+      "url": "https://wg21.link/P2300R10"
+    },
+    {
+      "label": "公开草案 · 执行控制",
+      "url": "https://eel.is/c++draft/exec"
+    },
+    {
+      "label": "C++ 工作草案 [exec.async.ops]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/exec.async.ops"
+    },
+    {
+      "label": "C++ 工作草案 [exec.connect]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/exec.connect"
+    },
+    {
+      "label": "C++ 工作草案 [exec.opstate.start]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/exec.opstate.start"
+    },
+    {
+      "label": "C++ 工作草案 [exec.sched]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/exec.sched"
+    },
+    {
+      "label": "C++ 工作草案 [futures.state]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/futures.state"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "有标准 sender 实现时应输出 42；默认 GCC 16.2 只运行检测提示，标准分支未执行。",
+  "level": "frontier",
+  "fallbackOutputs": [
+    "execution senders unavailable: standard branch not executed"
+  ],
+  "prerequisites": [
+    "ch17-05",
+    "ch15-01",
+    "ch16-04"
+  ]
+}

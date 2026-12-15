@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "noexcept-function-pointer",
+  "title": "函数指针上的 noexcept 会改变调用查询吗？",
+  "intro": "让两个指针指向同一个函数，但使用不同的指针类型。比较对两次调用写 noexcept 的结果。",
+  "steps": [
+    {
+      "title": "函数类型包含异常规格",
+      "body": "C++17 起，不抛异常的函数类型与相应的可能抛异常类型不同。SafePointer 保留 noexcept，Pointer 则可指向可能抛异常的函数。",
+      "focus": [
+        "using SafePointer",
+        "using Pointer"
+      ]
+    },
+    {
+      "title": "允许把不抛保证放宽",
+      "body": "两个指针都初始化为 safe。SafePointer 可转换为 Pointer，反向没有隐式转换规则。",
+      "focus": [
+        "Pointer p = safe",
+        "SafePointer q = safe"
+      ]
+    },
+    {
+      "title": "查询不调用函数",
+      "body": "经 p 调用的表达式按可能抛异常处理，返回 false；经 q 为 true。两个表达式都未执行，所以 runs 保持为 0。",
+      "focus": [
+        "noexcept(p())",
+        "noexcept(q())",
+        "std::cout << \"runs \" << runs"
+      ]
+    }
+  ],
+  "trap": "调用检查关注表达式和静态类型，不能根据函数运行时实际是否抛异常反推 noexcept(p())。",
+  "experiment": "只在 main 末尾增加 SafePointer invalid = p;。编译器会拒绝反向转换，之后删除这条语句。",
+  "quiz": {
+    "question": "noexcept(p()) 的结果为什么为 false？",
+    "options": [
+      "p 的类型允许指向可能抛异常的函数",
+      "查询会实际运行 p",
+      "safe 没有声明 noexcept"
+    ],
+    "correct": 0,
+    "explanation": "查询依据的是调用点使用的函数类型，两次查询都不执行函数。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/conv.fct"
+    }
+  ],
+  "standard": 17,
+  "level": "reference",
+  "prerequisites": [
+    "func-06"
+  ],
+  "followup": {
+    "question": "头文件声明 int read(bool) noexcept，实现文件包含它，却定义 int read(bool) 而省去 noexcept，这能当作另一重载吗？",
+    "answer": "不能。同一函数的可见声明与定义必须有兼容的异常说明；C++17 起 noexcept 属于函数类型，但不能仅靠它重载同样的名字和形参。这里应在编译时诊断不一致。如果实现确实需要把异常交给调用者，应去掉声明的 noexcept；仅在定义补上承诺，会使未处理异常逃出时调用 terminate。"
+  }
+}

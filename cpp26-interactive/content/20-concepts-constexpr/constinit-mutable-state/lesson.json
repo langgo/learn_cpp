@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "constinit-mutable-state",
+  "title": "constinit：初始化必须静态完成，之后仍可修改",
+  "intro": "全局计数器要避免动态初始化，但运行时仍需自增，该用 constexpr 吗？用 constinit 约束初始化阶段，再实际修改变量。",
+  "steps": [
+    {
+      "title": "给静态存储期变量增加初始化要求",
+      "body": "命名空间作用域的 counter 具有静态存储期。C++20 的 constinit 要求它满足静态初始化规则，不能依赖运行期动态初始化。",
+      "focus": [
+        "constinit int counter{1};"
+      ]
+    },
+    {
+      "title": "初始化承诺不改变可修改性",
+      "body": "counter 的类型仍是 int，没有 const。main 中 ++counter 合法，输出 2，说明 constinit 不等于 constexpr 变量。",
+      "focus": [
+        "++counter;"
+      ]
+    },
+    {
+      "title": "分别检查三个限定的职责",
+      "body": "const 限制修改，constexpr 变量要求常量初始化并具有 const 属性，constinit 约束静态或线程存储期变量的初始化。counter 也不会因此成为可在任意常量表达式中读取的对象。",
+      "focus": [
+        "std::cout << counter"
+      ]
+    }
+  ],
+  "trap": "constinit 不能用于普通自动存储期局部变量，也不解决运行期并发写入的数据竞争。它不自动让所有相关全局对象的业务初始化顺序正确。",
+  "experiment": "在 counter 前加 int initial() { return 1; }，把 {1} 改成 = initial()。检查会拒绝非 constexpr 调用作为这里的初始化。还原后另把整条 constinit 声明移入 main（不加 static），检查又会拒绝不符合存储期要求的局部声明。",
+  "quiz": {
+    "question": "原例为什么允许 ++counter？",
+    "options": [
+      "constinit 只限制初始化阶段，没有隐含 const",
+      "constinit 会暂时关闭类型检查",
+      "main 可以修改所有 constexpr 变量"
+    ],
+    "correct": 0,
+    "explanation": "静态初始化与运行时可修改性是不同要求；constinit int 仍是可修改整数。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/constinit.html"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "ch11-04",
+    "scope-01"
+  ]
+}

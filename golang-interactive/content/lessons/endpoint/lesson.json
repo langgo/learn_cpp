@@ -1,0 +1,99 @@
+{
+  "title": "阶段练习 · 解码 JSON 并返回 HTTP 响应",
+  "intro": "解码一组整数对，按给定范围校验，再返回总和。内存请求直接交给处理器。",
+  "prerequisites": [
+    "input-fold",
+    "json-strict",
+    "http",
+    "defer",
+    "http-route"
+  ],
+  "steps": [
+    {
+      "title": "区分读取失败和有效空数组",
+      "anchor": "if samples == nil",
+      "text": "解码目标是 []Sample。空数组创建长度为零的非 nil 切片，合法。null 得到 nil，此处返回错误。factor 用 *int，既能判断缺失或 null，又能表示有意义的 0。&& 与 || 从左向右按需计算，先判断指针为 nil 再解引用。"
+    },
+    {
+      "title": "计算项数与乘积之和",
+      "anchor": "result := Summary{Count: len(samples)}",
+      "text": "每个对象包含 n 和 factor。检验范围后把乘积加到 Total。指针类型的 factor 可以区分未提供字段与合法的数字 0。"
+    },
+    {
+      "title": "把处理结果转换成 HTTP 响应",
+      "anchor": "http.MaxBytesReader",
+      "text": "只接受 POST，其他方法返回 405 并加 Allow 头。MaxBytesReader 限制读取长度，errors.As 可从错误链匹配 *http.MaxBytesError，匹配后返回 413。无效数据返回 400。成功先写内容类型，再编码 Summary。"
+    },
+    {
+      "title": "按位置读出实际响应",
+      "anchor": "rec.Result().Header",
+      "text": "当前页面未开启网络监听，rec 记录处理器行为。三行分别对应状态码、Content-Type 和正文。本机可以用 go run . serve 监听 127.0.0.1:8080，再用 curl 验证同一处理器。"
+    }
+  ],
+  "experiment": {
+    "before": "POST",
+    "after": "GET",
+    "prompt": "把标准输入的请求方法换成 GET，预测汇总代码还会不会运行。",
+    "target": "input",
+    "output": "405\ntext/plain; charset=utf-8\nmethod not allowed\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "n 为 1，factor 为 0 时，应该返回什么？",
+    "options": [
+      "200，total 为 0",
+      "400，factor 必须大于 0",
+      "405，请求方法不支持"
+    ],
+    "correct": 0,
+    "explanation": "factor 指向值为 0 的 int，满足范围。合法输入的乘积为 0。"
+  },
+  "reference": "https://pkg.go.dev/net/http#MaxBytesReader",
+  "challenge": {
+    "task": "实现 summarize。输入是至多 100 个对象的 JSON 数组。每项 n 为 1 到 100，factor 为 0 到 10000。返回对象数和乘积总和。无效 JSON 或字段返回 400，超过 4096 字节返回 413，非 POST 返回 405。",
+    "hint": "先检查数组长度。检查 factor 是否为 nil，再检查它的值。所有通过检查的乘积都加到 Total。",
+    "cases": [
+      {
+        "name": "多项输入",
+        "input": "POST\n[{\"n\":2,\"factor\":250},{\"n\":1,\"factor\":120}]\n",
+        "output": "200\napplication/json\n{\"count\":2,\"total\":620}\n"
+      },
+      {
+        "name": "空数组",
+        "input": "POST\n[]\n",
+        "output": "200\napplication/json\n{\"count\":0,\"total\":0}\n"
+      },
+      {
+        "name": "零因子",
+        "input": "POST\n[{\"n\":1,\"factor\":0}]\n",
+        "output": "200\napplication/json\n{\"count\":1,\"total\":0}\n"
+      },
+      {
+        "name": "缺少因子",
+        "input": "POST\n[{\"n\":1}]\n",
+        "output": "400\ntext/plain; charset=utf-8\ninvalid samples\n"
+      },
+      {
+        "name": "值超限",
+        "input": "POST\n[{\"n\":101,\"factor\":1}]\n",
+        "output": "400\ntext/plain; charset=utf-8\ninvalid samples\n"
+      },
+      {
+        "name": "第二个 JSON 值",
+        "input": "POST\n[] []\n",
+        "output": "400\ntext/plain; charset=utf-8\ninvalid samples\n"
+      },
+      {
+        "name": "请求方法错误",
+        "input": "GET\n[]\n",
+        "output": "405\ntext/plain; charset=utf-8\nmethod not allowed\n"
+      },
+      {
+        "name": "请求体过大",
+        "input": "POST\n[]                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                \n",
+        "output": "413\ntext/plain; charset=utf-8\nbody too large\n"
+      }
+    ]
+  },
+  "sourceRevision": 2
+}

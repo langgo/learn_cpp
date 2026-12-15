@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "bitset-bounded-string-view",
+  "title": "C++26 bitset 从 string_view 读哪几个字符？",
+  "intro": "报文里几个字段相邻。给视图和给指针，看看构造器实际读取几个字符。",
+  "steps": [
+    {
+      "title": "先确定视图的范围",
+      "body": "field 从下标 1 开始且长 3，文本为 011。C++26 的 bitset 构造可直接接收有界 string_view。旧工具链则显式复制这段文字到 string，再构造 bitset。",
+      "focus": [
+        "packet.substr(1, 3)",
+        "std::bitset<4>{field}"
+      ]
+    },
+    {
+      "title": "用文本末位对应最低位",
+      "body": "文本构造最多读取有效文本前 N 个字符。读取段最后一个字符对应位 0，未占用的高位补零。有界视图的三位 011 得到 0011。\n\n对于恰好 N 位、全部参与构造的二进制字符串，文本下标 i 对应位编号 N-1-i。bitset::test(k) 查询编号 k 的位，string::at(i) 查询从开头数起的字符。例如 00100000 的文本下标 2 是字符 1，而位编号 2 为假。",
+      "focus": [
+        "const auto bounded = decode(field)",
+        "std::cout << bounded"
+      ]
+    },
+    {
+      "title": "对比只有地址的输入",
+      "body": "field.data() 不携带长度，指针构造从这里按零终止规则读。本例成功读取前四项 0111，比视图多读一位。第一行报告实际构造分支，不能以两种分支的同一业务值推断新增接口可用。",
+      "focus": [
+        "field.data()",
+        "std::cout << \"compat string\\n\"",
+        "return std::bitset<4>{std::string(field)}"
+      ]
+    }
+  ],
+  "trap": "传给指针构造的缓冲区必须满足该路径的有效范围要求。这里用原零终止字面量安全对照。",
+  "experiment": "只把 field 的长度从 3 改为 2。比较有界构造与传 data 后的位串。",
+  "experimentGuide": {
+    "focus": "packet.substr(1, 3)",
+    "prediction": "视图缩短会改变指针写法读取的范围吗？",
+    "observation": "第二行变为 0001 0111，实际分支见第一行。"
+  },
+  "quiz": {
+    "question": "要只读子视图所覆盖的文字，怎样给 bitset 构造实参？",
+    "options": [
+      "给带长度的视图，旧版用同范围的 string",
+      "仅给子视图的 data 地址",
+      "给整条报文的地址"
+    ],
+    "correct": 0,
+    "explanation": "只有给出长度或独立文本，才带上该字段的边界。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [bitset.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/bitset.cons"
+    },
+    {
+      "label": "C++ 工作草案 [bitset.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/bitset.members"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "string-plus-string-view",
+    "array-11"
+  ],
+  "outputNote": "默认 GCC 16.2 实跑新增构造；旧标准运行 compat string。",
+  "fallbackOutputs": [
+    "compat string\n0011 0111"
+  ]
+}

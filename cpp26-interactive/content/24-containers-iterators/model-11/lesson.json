@@ -1,0 +1,95 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "model-11",
+  "title": "initializer_list 优先：vector 花括号与圆括号是两种任务",
+  "intro": "想要三个 7，和想要两个元素 3、7，应该用同一种括号吗？用同一个打印函数输出每项，比较 vector 的数量构造和列表构造。",
+  "steps": [
+    {
+      "title": "圆括号指定数量和初值",
+      "body": "repeated 长度为 3，三个元素都是 7。这里的 3 是数量。",
+      "focus": [
+        "std::vector<int> repeated(3, 7)"
+      ]
+    },
+    {
+      "title": "花括号列出元素",
+      "body": "显式给出 3 和 7 时，非空列表优先尝试 initializer_list 构造，因此长度为 2。\n\n没有可行的 initializer_list 构造时，才用列表各项重新匹配其他构造。例如 vector<char>{\",\", \";\"} 中两项是字符串字面量，不能作为 char 元素，却可退化为 const char* 选中迭代器对构造。两个不同字符串字面量的地址没有构成有效范围，执行这次构造会产生未定义行为。要列出两个字符，使用 vector<char>{',', ';'}。",
+      "focus": [
+        "std::vector<int> explicit_values{3, 7}"
+      ]
+    },
+    {
+      "title": "逐项核对结果",
+      "body": "前两行分别显示长度和每个元素。列表元素转换需要满足窄化检查，例如 vector<int>{3, 7.5} 无法编译，即使也存在普通两参数构造。",
+      "focus": [
+        "print_values(repeated)",
+        "print_values(explicit_values)"
+      ]
+    },
+    {
+      "title": "复制整行，再只增加第一行的长度",
+      "body": "内层 vector<int>(3, 7) 创建一行三个 7，外层用同样的数量构造复制出两行。每个内层 vector 管理自己的元素和大小。给 rows[0] 追加 9 后，第一行有四项，第二行仍是三个 7。要知道某一行有几项，应读取该行的 size()。",
+      "focus": [
+        "rows(2, std::vector<int>(3, 7))",
+        "rows[0].push_back(9)"
+      ]
+    },
+    {
+      "title": "只传数量时分别创建每个元素",
+      "body": "C++11 起，vector<T>(n) 默认插入 n 项。默认分配器对每项分别执行值初始化。这里两个 unique_ptr<int> 都初始为空，输出 default handles: 2 1 1，即使元素的复制构造被删除也可以建立容器。传入两个参数的 vector<T>(n, value) 则要求能从给定的 value 复制创建各项。",
+      "focus": [
+        "std::vector<std::unique_ptr<int>> handles(2)"
+      ]
+    }
+  ],
+  "trap": "vector<int>{3,7} 不是三个 7。非空列表优先命中 initializer_list，遇到元素窄化不能假定会自动改选普通构造。",
+  "experiment": "只把 repeated 的圆括号 (3, 7) 改为花括号 {3, 7}。前两行都应为 2: 3 7，说明括号形式改变了构造任务。两行嵌套向量与最后一行 default handles 的输出照旧。",
+  "quiz": {
+    "question": "需要创建 3 个值为 7 的整数，应选择什么写法？",
+    "options": [
+      "std::vector<int> values(3, 7);",
+      "std::vector<int> values{3, 7};",
+      "std::vector<int> values; values.reserve(3);"
+    ],
+    "correct": 0,
+    "explanation": "数量构造创建三个元素并填入 7。花括号这里创建两个给定值，reserve 只调整容量而不创建元素。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/list_initialization.html"
+    },
+    {
+      "label": "C++ 标准草案 [over.match.list]",
+      "url": "https://eel.is/c++draft/over.match.list"
+    },
+    {
+      "label": "C++ 工作草案 [vector.cons]",
+      "url": "https://eel.is/c++draft/vector.cons"
+    },
+    {
+      "label": "C++ 工作草案 [container.alloc.reqmts]",
+      "url": "https://eel.is/c++draft/container.alloc.reqmts"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "为统一格式把 vector 的数量圆括号机械改成花括号",
+      "reason": "initializer_list 优先改变所选构造，元素数量和初值语义随之改变。",
+      "prevention": "先注明数量还是元素任务，再选择圆括号或花括号；核对 size 和实际元素。"
+    }
+  ],
+  "followup": {
+    "question": "std::vector<int> empty{} 会创建多少元素，调用哪种构造？",
+    "answer": "创建空 vector，size 为 0。类有默认构造时，空列表可走值初始化。这里调用 vector 的默认构造。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch13-01",
+    "ch02-02",
+    "ch05-01"
+  ]
+}

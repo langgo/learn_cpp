@@ -1,0 +1,31 @@
+{
+  "title": "按位与、或和异或",
+  "intro": "& 保留两边都为 1 的位，| 保留至少一边为 1 的位，^ 保留仅一边为 1 的位。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(6&3, 6|3, 6^3)",
+      "text": "& 保留两边都为 1 的位，| 保留至少一边为 1 的位，^ 保留仅一边为 1 的位。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(6&3, 6|3, 6^3)\n",
+    "after": "\tfmt.Println(6&3, 6|3, 6^1)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "2 7 7\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "5 ^ 5 的结果是什么？",
+    "correct": 0,
+    "options": [
+      "0",
+      "5"
+    ],
+    "explanation": "& 保留两边都为 1 的位，| 保留至少一边为 1 的位，^ 保留仅一边为 1 的位。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

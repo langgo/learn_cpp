@@ -1,0 +1,91 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "class-05",
+  "title": "friend 与 ADL：非成员接口也能靠实参被找到",
+  "intro": "distance 不是 Point 成员，也没有先写命名空间声明，为什么还能访问私有坐标并被调用？把访问授权与实参查找分开看。",
+  "steps": [
+    {
+      "title": "私有访问不要求成员身份",
+      "body": "distance 有两个普通参数，没有 this，可以读取两点的私有 x_。friend 表示访问授权，不会把函数变成 Point 的成员，也不让所有关联函数都获得相同权限。\n\n类模板里的 friend int units(const Batch&); 可以为每种 Batch<T> 声明一份独立的普通友元。若已有同名函数模板，ADL 找到的普通友元仍可能优先；普通友元缺定义时表现为链接错误。先声明所需函数模板，再写 friend int units<>(const Batch&);，授权给它的匹配特化。",
+      "focus": [
+        "friend int distance"
+      ]
+    },
+    {
+      "title": "实参触发关联查找",
+      "body": "普通未限定调用遇到 Point 实参后，ADL 会考虑其关联类和命名空间中的函数，包括隐藏友元。因此不写 using 声明也能找到此函数，并且得到两点的距离 7。\n\n直接写 emit(value) 时，若普通查找允许继续考察 ADL，会尝试实参的关联命名空间。写成 (emit)(value) 时，被调表达式已不是未限定的标识符，不再进行 ADL。若普通查找只看得到后备通用模板，括号版便选它。\n\n在 class 模板里定义 friend int read_code(int) 时，函数参数与当前特化无关。两个特化在同一翻译单元产生同一命名空间中同签名的友元定义，即使未调用也会报重定义。用 friend int read_code(const Badge& b) 定义时，Badge 表示本次特化；各签名因参数类型而不同，未限定调用可由 ADL 找到对应定义。",
+      "focus": [
+        "distance(first, second)"
+      ]
+    },
+    {
+      "title": "限定查找有不同规则",
+      "body": "本例没有在命名空间另行声明 distance，直接写 geometry::distance 不会通过这次 ADL 找到隐藏友元。需要限定调用接口时，应补充适当的命名空间声明，而非假设两种查找完全一样。",
+      "focus": [
+        "namespace geometry"
+      ]
+    }
+  ],
+  "trap": "friend 权限不传递、不继承；类内定义的隐藏友元并非总能通过命名空间限定名找到。",
+  "experiment": "只把 distance(first, second) 改成 geometry::distance(first, second)。检查会找不到该限定名；还原后未限定调用借助 Point 实参的 ADL 输出 7。",
+  "quiz": {
+    "question": "没有额外命名空间声明时，哪种调用能找到本例隐藏友元？",
+    "options": [
+      "first.distance(second)",
+      "geometry::distance(first, second)",
+      "distance(first, second)"
+    ],
+    "correct": 2,
+    "explanation": "它是非成员函数，未限定调用由 Point 实参触发 ADL。成员访问和限定查找不会自动使用这条隐藏友元查找路径。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/adl.html"
+    },
+    {
+      "label": "C++ 标准草案 [basic.lookup.argdep]",
+      "url": "https://eel.is/c++draft/basic.lookup.argdep"
+    },
+    {
+      "label": "C++ 工作草案 [basic.lookup.argdep]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.lookup.argdep"
+    },
+    {
+      "label": "C++ 工作草案 [temp.friend]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.friend"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.best.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.best.general"
+    },
+    {
+      "label": "C++ 工作草案 [temp.inst]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.inst"
+    },
+    {
+      "label": "C++ 工作草案 [basic.def.odr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.def.odr"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为 friend 定义自动公开一个可限定调用的成员",
+      "reason": "友元函数属于非成员，隐藏友元的可发现性取决于查找方式。",
+      "prevention": "为对称接口用未限定调用；需要限定名时提供命名空间级声明。"
+    }
+  ],
+  "followup": {
+    "question": "friend 是否让所有同命名空间函数都能读 x_？",
+    "answer": "不会。友元授权针对声明指定的函数或类型，不会按命名空间自动扩散，也不具有传递性。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch07-02",
+    "ch04-03",
+    "ch18-01"
+  ]
+}

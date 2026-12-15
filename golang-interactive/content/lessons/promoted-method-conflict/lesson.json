@@ -1,0 +1,32 @@
+{
+  "title": "同名提升方法的歧义",
+  "intro": "字段与方法都按选择器的最浅深度找候选。",
+  "prerequisites": [
+    "promoted-method",
+    "selector-ambiguous"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(c.A.Value(), c.B.Value())",
+      "text": "同层同名方法都可被提升时，外层的直接选择有歧义。写嵌入字段的路径可明确选择。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(c.A.Value(), c.B.Value())\n",
+    "after": "\tfmt.Println(c.Value())\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "ambiguous selector"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "移去 B 后 c.Value() 会调用哪个方法？",
+    "correct": 1,
+    "options": [
+      "仍有歧义",
+      "A.Value"
+    ],
+    "explanation": "字段与方法都按选择器的最浅深度找候选。同层同名方法都可被提升时，外层的直接选择有歧义。写嵌入字段的路径可明确选择。"
+  },
+  "reference": "https://go.dev/ref/spec#Selectors"
+}

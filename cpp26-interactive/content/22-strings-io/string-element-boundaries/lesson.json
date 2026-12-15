@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "string-element-boundaries",
+  "title": "字符串边界：元素、终止位置与 at 检查",
+  "intro": "字符串有三个元素，下标 size() 能不能读？先区分普通元素、string 的终止位置特例和 at 的检查，不实际访问非法下标。",
+  "steps": [
+    {
+      "title": "普通可修改元素位于半开区间",
+      "body": "text 有 c、a、t 三个元素，合法元素下标为 0、1、2。写 text[0] 后得到 Cat；size 不包括额外的终止零字符。",
+      "focus": [
+        "text[0] = 'C';"
+      ]
+    },
+    {
+      "title": "string 的下标接口有一个终止位置特例",
+      "body": "C++11 起读取 text[text.size()] 可得到零字符，所以输出 true。不能把这里写成非零字符，也不能再往后访问。string_view 没有这个终止位置特例。",
+      "focus": [
+        "text[text.size()] == '\\0'"
+      ]
+    },
+    {
+      "title": "at 对元素范围进行检查",
+      "body": "at 要求位置严格小于 size。text.at(text.size()) 因而抛出 out_of_range，进入 catch，而不是返回那个终止零字符。",
+      "focus": [
+        "text.at(text.size())"
+      ]
+    }
+  ],
+  "trap": "不能因为 string 的 size() 位置可读，就把所有容器或视图的尾后位置当元素。空字符串也不能调用 front 或 back；本例没有执行非法访问。",
+  "experiment": "只把 at(text.size()) 改成 at(text.size() - 1)。本例非空，最后一个元素是 t，末行从 out_of_range 变为 t，前两行不变。",
+  "quiz": {
+    "question": "原例 operator[] 与 at 在 size() 位置为什么结果不同？",
+    "options": [
+      "两个接口在这个位置有不同规定：string 下标可读终止零，at 只接受元素位置",
+      "at 自动追加字符",
+      "所有尾后位置都能任意读写"
+    ],
+    "correct": 0,
+    "explanation": "要依据具体接口契约判断边界，不能从一个接口的特例推广到其他接口。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/string/basic_string/operator_at.html"
+    }
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": [
+    "ch12-01",
+    "ch15-05"
+  ]
+}

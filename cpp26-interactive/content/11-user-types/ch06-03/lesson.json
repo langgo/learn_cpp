@@ -1,0 +1,59 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch06-03",
+  "title": "结构化绑定：拆开多个值",
+  "intro": "给坐标拆出 x、y 两个名字以后，写 x 会改原来的点吗？先观察不带引用的 auto，再只加一个 & 比较结果。",
+  "steps": [
+    {
+      "focus": [
+        "Point point"
+      ],
+      "title": "从已有对象拆出名字",
+      "body": "point 保存 2 和 3。auto [x, y] = point 按 Point 的成员声明顺序拆成两个名字；这里的 x、y 用于访问结构化绑定所关联的对象部分。"
+    },
+    {
+      "focus": [
+        "auto [x, y]"
+      ],
+      "title": "看清副本在哪里",
+      "body": "不带引用的 auto 先从 point 创建一个隐藏副本。x = 9 写入的是副本中的第一项，因此原 point.x 仍是 2，y 仍读到副本中的 3。"
+    },
+    {
+      "focus": [
+        "x = 9"
+      ],
+      "title": "只加引用符号作对照",
+      "body": "原输出为 2 9 3。把 auto 换成 auto& 后，隐藏绑定借用原 point，x 便访问原横坐标；同一句写入让输出变为 9 9 3。不是所有结构化绑定都会复制。"
+    }
+  ],
+  "trap": "auto& [x, y] = point 则借用原对象；引用绑定的生命周期仍受原对象限制。",
+  "experiment": "只把 auto [x, y] = point; 改成 auto& [x, y] = point;。运行核对 2 9 3 变为 9 9 3，再解释第一项为何也变了。",
+  "quiz": {
+    "question": "原例中 point.x 为什么没变？",
+    "options": [
+      "结构化绑定复制了 point",
+      "x 永远只读"
+    ],
+    "correct": 0,
+    "explanation": "这里未使用引用，绑定的是副本成员。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 结构化绑定：拆开多个值",
+      "url": "https://en.cppreference.com/w/cpp/language/structured_binding.html"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch06-01",
+    "ch02-03",
+    "ch05-01"
+  ],
+  "followup": {
+    "question": "如果只想借用坐标读取，不允许通过 x 改值，应怎样写？",
+    "answer": "使用 const auto& [x, y] = point;。它借用原对象并提供只读访问；此时 x = 9 会编译失败。"
+  }
+}

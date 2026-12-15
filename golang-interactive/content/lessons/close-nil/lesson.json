@@ -1,0 +1,31 @@
+{
+  "title": "关闭 nil 通道",
+  "intro": "关闭 nil 通道会 panic。",
+  "prerequisites": [
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tch = make(chan int)",
+      "text": "make 创建实际通道后才能关闭。"
+    }
+  ],
+  "experiment": {
+    "before": "\tch = make(chan int)\n",
+    "after": "\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "runDiagnostic": "close of nil channel"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "var ch chan int 后，ch 的零值是什么？",
+    "correct": 0,
+    "options": [
+      "nil",
+      "已关闭的通道"
+    ],
+    "explanation": "关闭 nil 通道会 panic。make 创建实际通道后才能关闭。"
+  },
+  "reference": "https://go.dev/ref/spec#Channel_types"
+}

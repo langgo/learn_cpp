@@ -1,0 +1,31 @@
+{
+  "title": "多个返回值",
+  "intro": "函数声明可以列出多个返回类型。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "func pair(n int) (int, int) { return n, n * 2 }",
+      "text": "调用者按顺序接收这些值。"
+    }
+  ],
+  "experiment": {
+    "before": "func pair(n int) (int, int) { return n, n * 2 }\n",
+    "after": "func pair(n int) (int, int) { return n, n * 3 }\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "3 9\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "pair 返回两个值，能写 a, _ := pair(1) 吗？",
+    "correct": 0,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "函数声明可以列出多个返回类型。调用者按顺序接收这些值。"
+  },
+  "reference": "https://go.dev/ref/spec#Function_declarations"
+}

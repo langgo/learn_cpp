@@ -1,0 +1,92 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "class-12",
+  "title": "dynamic_cast 与 typeid：运行期类型要有多态前提",
+  "intro": "Base 引用能否安全取回 Derived 的成员？让一次指针转换成功、另一次失败，再比较引用失败与 typeid 的结果。",
+  "steps": [
+    {
+      "title": "转换依据完整对象类型检查",
+      "body": "Base 声明了虚析构，因此是多态类型。这里先尝试把 base 的地址转换为 Derived*，取得结果后检查非空，再读取 value。",
+      "focus": [
+        "dynamic_cast<Derived*>(&base)"
+      ]
+    },
+    {
+      "title": "失败策略取决于目标形式",
+      "body": "other 的完整类型不是 Derived，指针转换返回 nullptr。引用不能表示空绑定，失败会抛 std::bad_cast，本例用 catch 明确处理，避免把异常和空指针混成同一种结果。\n\n同一个最派生对象可能含有两个独立的同类型非虚基类子对象。从两个基类指针分别 static_cast<void*> 仍保留各自的子对象地址。对有效的多态对象指针做 dynamic_cast<void*> 则取得最派生对象的地址。若两个指针来自同一完整对象，这两个转换结果相等。\n\n对多态类型的左值，typeid(*p) 会查询对象的动态类型。若 p 是空指针，按这个写法会抛 bad_typeid。若 *p 的类型不是多态类，则 typeid 的操作数不求值，只得到静态类型信息。同样写了星号，不能据此判断一定会访问对象。处理多态的可空指针时，通常在查询前先判空。\n\n在配套 Clang 项目中，使用 -fno-rtti 编译时，题中的 dynamic_cast<void*>(p) 仍可从多态子对象取得最派生对象的地址。改为 dynamic_cast<Derived*>(p) 需要运行时类型检查，Clang 在编译时拒绝。跨文件缺少类型信息符号的故障发生在链接阶段，需另看哪份源码生成该类型的信息。\n\n从 Derived* 转到公开且无歧义的 Base* 也可写 dynamic_cast<Base*>(p)。这一方向由静态类型就能确定。Clang 20 的 -fno-rtti 构建仍允许这个上行转换；将同一 Base* 转回 Derived* 则需要运行时检查。若只需要上行接口，直接写 Base* base = p 即可。",
+      "focus": [
+        "failure == nullptr"
+      ]
+    },
+    {
+      "title": "比较类型而不解析名字",
+      "body": "typeid 对多态左值 base 查询动态类型，比较得到 true。type_info::name 的文本由实现决定，不适合作为稳定类型标识；本例直接比较 type_info，不把 ABI 名称放入预期输出。",
+      "focus": [
+        "typeid(base) == typeid(Derived)"
+      ]
+    }
+  ],
+  "trap": "static_cast 下行不做动态类型检查。非空基类指针若未指向目标派生对象的相应基类子对象，错误转换本身就会产生未定义行为，即使暂不解引用也不能用它试探类型。动态类型不确定时用 dynamic_cast 并检查结果；禁用 RTTI 的选项不满足本例条件。",
+  "experiment": "只把 Base &base = derived; 改成 Base &base = other;。输出首行变为 no derived true，第二行为 false，末行仍 bad_cast；成功分支有非空检查，不会解引用失败结果。",
+  "quiz": {
+    "question": "引用形式 dynamic_cast<Derived&> 失败时会怎样？",
+    "options": [
+      "抛出 std::bad_cast",
+      "生成可检查的空引用",
+      "必然触发未定义行为"
+    ],
+    "correct": 0,
+    "explanation": "对于满足动态转换前提的对象，引用转换失败按规则抛出 bad_cast；指针形式则返回空指针。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/dynamic_cast.html"
+    },
+    {
+      "label": "C++ 标准草案 [expr.dynamic.cast]",
+      "url": "https://eel.is/c++draft/expr.dynamic.cast"
+    },
+    {
+      "label": "cppreference · static_cast 下行转换条件",
+      "url": "https://en.cppreference.com/w/cpp/language/static_cast.html"
+    },
+    {
+      "label": "C++ 标准草案 [expr.static.cast]",
+      "url": "https://eel.is/c++draft/expr.static.cast"
+    },
+    {
+      "label": "C++ 工作草案 [expr.dynamic.cast]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.dynamic.cast"
+    },
+    {
+      "label": "C++ 工作草案 [expr.typeid]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.typeid"
+    },
+    {
+      "label": "Clang · RTTI 选项",
+      "url": "https://clang.llvm.org/docs/ClangCommandLineReference.html#cmdoption-clang-frtti"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 static_cast 当作运行期下行类型检查",
+      "reason": "非空基类指针不指向目标派生对象的相应子对象时，static_cast 下行转换本身即为未定义行为，不是等到访问派生成员才违反规则。",
+      "prevention": "不确定类型时用 dynamic_cast 并处理失败；优先考虑是否可通过虚接口完成任务。"
+    }
+  ],
+  "followup": {
+    "question": "type_info::name() 的文本能作稳定协议字段吗？",
+    "answer": "不能。名称文本和编码由实现决定；本例比较 type_info 本身，不依赖 ABI 名称。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch07-05",
+    "ch05-03",
+    "ch15-05"
+  ],
+  "relatedExample": "examples/clang-rtti/README.md"
+}

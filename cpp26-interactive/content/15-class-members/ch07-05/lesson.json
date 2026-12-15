@@ -1,0 +1,72 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch07-05",
+  "title": "虚函数：通过基类接口调用实际实现",
+  "intro": "同一个 Circle 用 Shape 引用访问，为什么输出 circle 而非 shape？保留引用的静态类型，只改派生实现的返回文本作验证。",
+  "steps": [
+    {
+      "focus": [
+        "virtual const"
+      ],
+      "title": "基类声明虚接口",
+      "body": "Shape::name 是虚函数，基类提供一个默认实现。virtual 让通过基类访问时可以根据实际对象选择实现。"
+    },
+    {
+      "focus": [
+        "name() const override"
+      ],
+      "title": "派生类明确覆盖",
+      "body": "Circle 覆盖相同签名，并写 override 让编译器检查它确实覆盖基类函数。写错参数或 const 会被发现。\n\n基类声明 virtual int pending() const，派生类若定义 int pending()，缺少末尾 const，不会覆盖这条虚函数。通过基类引用调用仍选基类实现。Clang 的 -Woverloaded-virtual 可诊断派生同名函数隐藏了它。写 int pending() const override 让编译器检查覆盖并选中本例的派生行为。"
+    },
+    {
+      "focus": [
+        "shape.name"
+      ],
+      "title": "通过基类引用触发分派",
+      "body": "shape 引用的实际对象是 Circle，所以调用 Circle::name，输出 circle。没有把 Circle 按值复制成 Shape。\n\n签名已经匹配时，即使省略 override，虚调用仍分派到派生类。在 Clang 20.1.8 上，如果同一个类的一个覆盖写了 override，另一个覆盖漏写，-Winconsistent-missing-override 可在漏写处发出警告。改用 -Werror=inconsistent-missing-override 后，同一诊断会使构建失败。给第二个覆盖补上 override 后可通过严格构建。"
+    }
+  ],
+  "trap": "基类用于多态删除时应有适当的虚析构函数。按值复制成基类会发生切片。",
+  "experiment": "只把 Circle::name 中的 \"circle\" 改成 \"ellipse\"。调用方仍写 shape.name()，运行输出改成 ellipse，证明它选择派生实现。 还原文本后再做独立对照：只去掉 Shape::name 前的 virtual 和 Circle::name 后的 override，保留虚析构。输出变为 shape，普通成员调用按 Shape 这条静态接口选中；不能只删 virtual 而保留 override。",
+  "quiz": {
+    "question": "通过 shape 调用时选择哪个实现？",
+    "options": [
+      "Shape::name",
+      "Circle::name"
+    ],
+    "correct": 1,
+    "explanation": "虚调用根据被引用对象的动态类型选择实现。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 虚函数：通过基类接口调用实际实现",
+      "url": "https://en.cppreference.com/w/cpp/language/virtual.html"
+    },
+    {
+      "label": "C++ 工作草案 [class.virtual]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.virtual"
+    },
+    {
+      "label": "Clang · 隐藏虚函数诊断",
+      "url": "https://clang.llvm.org/docs/DiagnosticsReference.html#woverloaded-virtual"
+    },
+    {
+      "label": "Clang 20 · 覆盖标注诊断",
+      "url": "https://releases.llvm.org/20.1.0/tools/clang/docs/DiagnosticsReference.html#winconsistent-missing-override"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "class-08",
+    "ch07-03",
+    "ch05-04",
+    "ch05-01"
+  ],
+  "followup": {
+    "question": "去掉派生 name 的 const 而保留 override 会怎样？",
+    "answer": "检查会拒绝，因为签名不再覆盖基类 const 虚函数。override 帮助发现这种错误，不会自动修正签名。"
+  }
+}

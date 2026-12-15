@@ -1,0 +1,59 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "macos-dylib-symbol-export",
+  "title": "动态库已经构建，客户端为什么找不到函数定义？",
+  "intro": "查看 macOS 库的导出表，让确实需要的接口对客户端可见。",
+  "steps": [
+    {
+      "title": "先区分库生成与客户端链接",
+      "body": "配套工程用 -fvisibility=hidden 构建 libreport.dylib，read_report 有实现，动态库仍能生成。客户端引用的定义没有出现在公开导出表，因此链接时报未定义符号。",
+      "focus": [
+        "int read_report()"
+      ]
+    },
+    {
+      "title": "只公开接口的声明",
+      "body": "在公共头文件的 read_report 声明上添加 __attribute__((visibility(\"default\")))，定义它的源文件仍包含这份头。保持编译参数的默认隐藏设置，单独开放该符号。这个属性是这里所用 Clang 工具链的接口。",
+      "focus": [
+        "return 42;"
+      ]
+    },
+    {
+      "title": "查导出后再用客户端实跑",
+      "body": "用 nm -gU 检查动态库的公开定义。重建库及链接客户端后，macOS 配套工程输出 42。网页单文件只核对调用结果，不声称检查了导出表。",
+      "focus": [
+        "std::cout << read_report()"
+      ]
+    }
+  ],
+  "trap": "查找库文件和从库中找到公开符号是两件事。这个错误发生在客户端链接阶段。",
+  "experiment": "按配套说明检查隐藏版、公开版的导出表与客户端链接。网页将返回值改为 43，核对调用输出。",
+  "experimentGuide": {
+    "focus": "return 42;",
+    "prediction": "修改实现返回值后，网页会输出什么？",
+    "observation": "网页输出 43。请用配套库构建检查公开符号。"
+  },
+  "quiz": {
+    "question": "库中有实现，但默认隐藏，如何只开放需要的接口？",
+    "options": [
+      "在该公开声明上设置默认可见性并重建库",
+      "在启动后修改工作目录",
+      "重复应用相同的 -L 目录"
+    ],
+    "correct": 0,
+    "explanation": "客户端需要链接到该函数的公开定义。"
+  },
+  "refs": [
+    {
+      "label": "Clang · visibility 属性",
+      "url": "https://clang.llvm.org/docs/AttributeReference.html#visibility"
+    }
+  ],
+  "standard": 98,
+  "level": "advanced",
+  "prerequisites": [
+    "macos-dylib-runpath"
+  ],
+  "relatedExample": "examples/macos-dylib-runpath/README.md",
+  "outputNote": "网页编译一个文件，配套构建使用 Clang 与 Mach-O 检查实际导出和客户端链接。"
+}

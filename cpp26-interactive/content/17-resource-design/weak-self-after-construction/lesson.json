@@ -1,0 +1,82 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "weak-self-after-construction",
+  "title": "weak_from_this：构造时取得的副本为何一直为空？",
+  "intro": "对象通过 make_shared 创建，为什么构造函数保存的 weak_from_this 仍为空？用工厂在共享关联建立后重新取得弱自引用。",
+  "steps": [
+    {
+      "title": "在构造时观察尚未建立的共享关联",
+      "body": "Task 公开继承 enable_shared_from_this<Task>。构造函数执行时，共享所有者尚未把内部弱引用关联到控制块，weak_from_this 返回空副本。本例保存到 from_constructor，不在构造期尝试取得强自引用。",
+      "focus": [
+        "std::enable_shared_from_this<Task>",
+        "from_constructor{weak_from_this()}"
+      ]
+    },
+    {
+      "title": "make_shared 返回后重新取得弱指针",
+      "body": "make_shared 创建完成并建立适用的共享关联。工厂这时调用 owner->weak_from_this，得到关联同一控制块的弱指针并赋给 self。旧 from_constructor 是此前复制出来的空 weak_ptr，不会随着内部关联更新而自动变成有效观察者。\n\n若 Record 公开无二义性地继承 enable_shared_from_this<Record>，用 std::make_shared<Record>(*old) 复制的是对象。该基类的拷贝构造将新对象的内部弱引用默认初始化，make_shared 随后为它建立新的关联。saved->shared_from_this() 与 saved 共享新控制块；之前从 old 得到的弱引用仍观察原组。用 auto saved = old 则是复制共享句柄，仍保活原组。\n\n已经各自拥有共享组的两个对象做 *target = *source 时，enable_shared_from_this 基类赋值不会改动目标的内部弱引用。业务字段可以复制，target->shared_from_this() 仍从 target 的控制块取得自身。\n\n从 unique_ptr 转为 shared_ptr 时，enable_shared_from_this 的检查基于 release 得到的指针静态类型。若直接从 unique_ptr<Detail> 构造 shared_ptr<Report>，仍可用 Detail* 看到公开可访问的 enable_shared_from_this<Detail>。若先转换为 unique_ptr<Report>，再转共享时实际释放的是 Report*，不能据动态类型补回这份自引用。未建立关联的 weak_from_this 为空，shared_from_this 会抛 bad_weak_ptr。",
+      "focus": [
+        "std::make_shared<Task>()",
+        "owner->self = owner->weak_from_this()"
+      ]
+    },
+    {
+      "title": "比较旧副本、工厂副本和当前查询",
+      "body": "第一行按顺序是 true、false、false。expired 查询是否仍有强所有者；此时 owner 存在，self 和新查询可观察对象，但旧构造副本仍没有关联控制块。",
+      "focus": [
+        "owner->from_constructor.expired()",
+        "owner->self.expired()",
+        "owner->weak_from_this().expired()"
+      ]
+    },
+    {
+      "title": "使用弱自引用避免强自环",
+      "body": "observer 复制弱引用，不增加强拥有。owner.reset 释放最后一个强所有者，先输出 destroyed，再输出 expired true。self 若改成拥有自身的 shared_ptr，可能形成强自环；需要观察自身时保留弱引用并在使用处 lock。",
+      "focus": [
+        "auto observer = owner->self",
+        "owner.reset()",
+        "observer.expired()"
+      ]
+    }
+  ],
+  "trap": "make_shared 建立的是对象内部的共享关联，不会更新已经取得的空 weak_ptr 副本。不要用 shared_ptr(this) 为同一对象另建控制块，也不要通过强自引用制造自环；危险删除不执行。",
+  "experiment": "只把工厂中的 owner->self = owner->weak_from_this() 改成 owner->self = owner->from_constructor。self empty 变为 true，fresh empty 仍是 false；工厂复制了旧空值，不能借此取得刚建立的关联。",
+  "experimentGuide": {
+    "focus": "owner->self = owner->weak_from_this();",
+    "prediction": "复制构造期取得的旧弱指针，会自动连接现在的控制块吗？",
+    "observation": "constructor empty true self empty true fresh empty false；随后仍 destroyed 和 expired true。"
+  },
+  "quiz": {
+    "question": "注册器在对象构造中保存 weak_from_this 的返回值。make_shared 返回后，只重新给对象的 self 成员赋值，注册器保存的旧弱指针会自动有效吗？",
+    "options": [
+      "不会；应在关联建立后重新注册一份当前弱指针",
+      "会，所有空弱指针都会自动跟随 enable_shared_from_this",
+      "必须改成强自引用才能连接控制块"
+    ],
+    "correct": 0,
+    "explanation": "weak_from_this 返回弱指针的值副本。构造期空副本不与后来建立的内部弱引用联动；后置赋值只改变被赋值的那一个成员。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · enable_shared_from_this 与 weak_from_this",
+      "url": "https://eel.is/c++draft/util.smartptr.enab"
+    },
+    {
+      "label": "C++ 工作草案 · shared_ptr 关联 enable_shared_from_this",
+      "url": "https://eel.is/c++draft/util.smartptr.shared.const"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.shared.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.shared.const"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "level": "advanced",
+  "prerequisites": [
+    "resource-04",
+    "ch08-05",
+    "ch07-05"
+  ],
+  "outputNote": "GCC 16.2 与本机 C++17 已实跑原例和旧副本赋值变体。只使用 make_shared 建立共享关联，再保存弱自引用；不建立额外控制块或强自环。"
+}

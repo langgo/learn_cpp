@@ -1,0 +1,50 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "new-lesson",
+  "title": "填写知识点标题",
+  "intro": "说明本节用途与必要前提。",
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "steps": [
+    {
+      "title": "程序入口",
+      "body": "从main开始运行。",
+      "focus": [
+        "int main()"
+      ]
+    },
+    {
+      "title": "观察输出",
+      "body": "输出用于核对本节的确定行为。",
+      "focus": [
+        "std::cout"
+      ]
+    },
+    {
+      "title": "返回状态",
+      "body": "程序正常结束，返回成功状态。",
+      "focus": [
+        "return 0"
+      ]
+    }
+  ],
+  "trap": "填写边界和使用限制。",
+  "experiment": "填写一个具体修改任务。",
+  "quiz": {
+    "question": "程序从哪里开始？",
+    "options": [
+      "main",
+      "include"
+    ],
+    "correct": 0,
+    "explanation": "main是本程序入口。"
+  },
+  "refs": [
+    {
+      "label": "cppreference main",
+      "url": "https://en.cppreference.com/w/cpp/language/main_function.html"
+    }
+  ],
+  "level": "reference"
+}

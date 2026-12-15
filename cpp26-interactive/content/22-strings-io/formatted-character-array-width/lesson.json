@@ -1,0 +1,49 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "formatted-character-array-width",
+  "title": "提取到字符数组时，宽度和容量各限制多少？",
+  "intro": "向两个容量为 5 的字符数组读同一段连续文本。第一次数量受设置的宽度限制，第二次借助 C++20 的数组容量继续读取。分别核对内容、终止零和仍待提取的文本。",
+  "standard": 20,
+  "steps": [
+    {
+      "title": "给终止零留一个位置",
+      "body": "C++20 起，字符缓冲提取接收数组引用并获得容量 N。若 width() > 0，本次使用 min(width(), N) 个位置，否则使用 N 个位置。给终止零留一项，最多提取其余字符，遇到空白或输入结束也会停止。第一次 std::setw(4) 因此读出 abc，并在 first[3] 写入 '\\0'。",
+      "focus": ["char first[5]", "std::setw(4) >> first", "first[3]"]
+    },
+    {
+      "title": "提取完成后清掉宽度",
+      "body": "第一次提取后 width() 回到 0，第二次没有设置宽度，按 second 的容量最多读 4 个字符。它读出 defg，在 second[4] 写入 '\\0'。两次提取后都观察到宽度 0。达到长度上限时，后续字符仍留在流里，最后读出 hijklmnop。",
+      "focus": ["words.width()", "words >> second", "second[4]", "words >> remaining"]
+    },
+    {
+      "title": "旧代码在每次提取前给出容量",
+      "body": "C++17 及之前调用的是字符指针重载，数组退化后，接口不能从指针类型得到容量。先令 char* first_buffer = first 和 char* second_buffer = second，再写 words >> std::setw(4) >> first_buffer。第二次也设置宽度，即 words >> std::setw(5) >> second_buffer。设置的正宽度含终止零，最多取 width() - 1 个字符。对 12 项的数组，C++20 直接传数组时，即使第二次宽度已归零也最多取 11 个字符。旧指针接口需要分别设置安全宽度。C++20 起，纯 char* 实参已不能选择这个标准缓冲提取重载。",
+      "focus": ["char second[5]", "words >> second"]
+    }
+  ],
+  "trap": "数组容量限制每次写入的长度。较长输入被分段提取时，如需拒绝过长字段，还要检查输入边界。只需读取可变长度文本时可用 std::string。",
+  "experiment": "只把 std::setw(4) 改成 std::setw(9)。先预测两次提取各写多少个字符，再编译运行。",
+  "experimentGuide": {
+    "focus": "std::setw(4)",
+    "prediction": "宽度超过数组容量时，第一次读取哪几个字符？第二次从哪里开始？",
+    "observation": "第一行变为 abcd efgh，末行变为 ijklmnop。两次提取后 width 仍为零。第一次的终止零在 first[4]，所以第三行变为 false true。"
+  },
+  "quiz": {
+    "question": "两个容量为 5 的数组连续提取，第一次设置宽度为 4，第二次未设置。在输入足够长且中间没有空白时，两次最多分别存入几个输入字符？",
+    "options": ["3 和 4", "4 和 5", "3 和 3"],
+    "correct": 0,
+    "explanation": "第一次在宽度 4 内给终止零留一项，宽度随即归零。第二次由数组容量 5 提供空间，同样留一项给终止零。"
+  },
+  "refs": [
+    {
+      "label": "C++ 标准草案 [istream.extractors]",
+      "url": "https://eel.is/c++draft/istream.extractors"
+    },
+    {
+      "label": "P0487R1 · 修正字符缓冲提取的接口",
+      "url": "https://wg21.link/P0487R1"
+    }
+  ],
+  "level": "core",
+  "prerequisites": ["formatted-character-whitespace"]
+}

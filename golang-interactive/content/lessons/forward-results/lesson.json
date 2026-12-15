@@ -1,0 +1,32 @@
+{
+  "title": "把多个结果作为全部实参",
+  "intro": "当唯一实参表达式是一次多结果函数调用时，各个结果可按顺序填入外层调用的参数。",
+  "prerequisites": [
+    "multi-results",
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tshow(pair())",
+      "text": "与别的实参混写不合法。需要添加前缀就先用变量接住各个结果。"
+    }
+  ],
+  "experiment": {
+    "before": "\tshow(pair())\n",
+    "after": "\tfmt.Println(\"x\", pair())\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "multiple-value pair()"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "fmt.Println(pair()) 能直接打印两个结果吗？",
+    "correct": 0,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "当唯一实参表达式是一次多结果函数调用时，各个结果可按顺序填入外层调用的参数。与别的实参混写不合法。需要添加前缀就先用变量接住各个结果。"
+  },
+  "reference": "https://go.dev/ref/spec#Calls"
+}

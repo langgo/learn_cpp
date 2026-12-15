@@ -1,0 +1,77 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "sync-02",
+  "title": "异步捕获：值、拥有者与等待边界",
+  "intro": "主线程释放拥有者后，异步任务为什么还能读取对象？",
+  "steps": [
+    {
+      "title": "复制所有者，让任务保持对象存活",
+      "body": "第一项任务保存 owner 副本和 snapshot，主线程 reset 后它仍能计算 12。第二项任务借用 borrowed，主线程在它销毁前 get，得到 6。",
+      "focus": [
+        "owner.reset()"
+      ]
+    },
+    {
+      "title": "拥有者捕获保障对象寿命",
+      "body": "owner 按值捕获共享所有权，主线程 reset 后任务仍持有 Worker；snapshot 按值保存独立整数。任务只读取对象，没有其他写者，避免数据竞争。shared_ptr 只管理寿命，不会自动给 Worker 的字段读写加锁。",
+      "focus": [
+        "[owner, snapshot]"
+      ]
+    },
+    {
+      "title": "等待并取得任务结果",
+      "body": "async 明确使用 launch::async，任务的执行可能与主线程重叠。get 等待完成并取得 12。任务若抛出异常，get 会重新抛出该异常。普通 future 调用 get 后失去这份共享状态，通过它只能取一次结果。需要多个观察者读取同一个结果，要在调用 get 前用 share() 转成 shared_future。",
+      "focus": [
+        "task.get()"
+      ]
+    },
+    {
+      "title": "借用必须限制使用区间",
+      "body": "第二个任务引用 borrowed，但主线程在该局部整数销毁之前调用 get，期间不修改它，所以读取合法。捕获 this 同样只是保存对象地址，不延长其寿命；若异步逃出作用域，应捕获安全拥有者或独立值而非悬空借用。",
+      "focus": [
+        "[&borrowed]"
+      ]
+    }
+  ],
+  "trap": "以为捕获 this 或引用就自动延长对象生命，或 shared_ptr 自动保护字段并发写。",
+  "experiment": "只把 snapshot = 5 改成 snapshot = 9，预测第一行由 12 变为 16，第二行仍为 6。保留 owner 的值捕获和两处 get，不改变借用寿命与只读条件。",
+  "quiz": {
+    "question": "任务要在调用者离开后访问对象，哪项提供实际寿命保障？",
+    "options": [
+      "只捕获 this 地址",
+      "把引用换成裸指针即可",
+      "捕获合适的拥有者，并另约定数据同步"
+    ],
+    "correct": 2,
+    "explanation": "拥有者捕获保存对象寿命，裸指针、引用及 this 只是借用。拥有对象后并发字段写仍需要同步，等待也应有清楚边界。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/lambda.html"
+    },
+    {
+      "label": "C++ 标准草案 [expr.prim.lambda.capture]",
+      "url": "https://eel.is/c++draft/expr.prim.lambda.capture"
+    }
+  ],
+  "standard": 11,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "以为捕获 this 或引用就自动延长对象生命，或 shared_ptr 自动保护字段并发写。",
+      "reason": "拥有者捕获保存对象寿命，裸指针、引用及 this 只是借用。拥有对象后并发字段写仍需要同步，等待也应有清楚边界。",
+      "prevention": "异步接口优先传独立值或拥有对象；借用任务在所有者销毁前显式等待，共享可变字段另用锁或其他同步。"
+    }
+  ],
+  "followup": {
+    "question": "捕获 *this 可以解决所有异步问题吗？",
+    "answer": "它复制对象，可以保存副本，但副本可能仍含借用指针，复制成本与类型限制也存在。需继续检查成员所有权和任务的并发访问协议。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "ch17-05",
+    "ch08-04"
+  ]
+}

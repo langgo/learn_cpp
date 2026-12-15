@@ -1,0 +1,77 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "string-plus-string-view",
+  "title": "C++26 字符串拼接：哪一端需要拥有字符？",
+  "intro": "把拥有型前缀和只读名称视图拼成新的路径字符串，用实际分支确认工具链支持。",
+  "steps": [
+    {
+      "title": "一端为 string 时使用新重载",
+      "body": "C++26 增加 string 与可转换为相应 string_view 的实参做加法的重载。prefix 是 string，本例的新重载直接接受 name 视图，输出 operator+。",
+      "focus": [
+        "const std::string prefix",
+        "return prefix + name;"
+      ]
+    },
+    {
+      "title": "结果保存字符内容",
+      "body": "path 是独立拥有字符的 std::string，保留支持分支或兼容分支生成的 cache/config。这个结果不需要继续借用 prefix 或 name 的字符。\n\n左侧字符串是左值时，这个加法重载相当于复制字符串再追加视图。若它是 pmr::string，复制选择当前默认资源，未必沿用左侧的池。写 std::move(prefix) + name 时，右值重载可在 prefix 上追加后移动出结果，结果使用原来的池。需要保留左值本身并明确结果资源时，可显式用该分配器构造结果后 append。",
+      "focus": [
+        "const std::string path = compose",
+        "std::cout << path"
+      ]
+    },
+    {
+      "title": "两端都是视图时用拥有型对象组装",
+      "body": "只把 prefix 改成 std::string_view，两个视图并没有相应的 operator+。C++23 也缺少本例一端 string 的新增重载。两种情形都可先构造 std::string result(prefix)，再调用 result.append(name)。通用函数用 requires 检查实际表达式是否可用。",
+      "focus": [
+        "if constexpr (requires",
+        "result.append(name);"
+      ]
+    }
+  ],
+  "trap": "两个 string_view 相加不会自动选择一个拥有型结果。需要在旧工具链或两端都借用时，显式构造字符串再追加。",
+  "experiment": "只把 prefix 的类型从 std::string 改成 std::string_view。观察采用哪条分支及最终路径。",
+  "experimentGuide": {
+    "focus": "const std::string prefix",
+    "prediction": "两端都是视图后，仍会执行加号吗？",
+    "observation": "首行改为 compat append，第二行仍为 cache/config。"
+  },
+  "quiz": {
+    "question": "哪条路径会在两个实参都是 string_view 时使用？",
+    "options": [
+      "创建独立 string 并 append",
+      "直接计算两个视图之和",
+      "把路径保存为借用两个视图的对象"
+    ],
+    "correct": 0,
+    "explanation": "兼容写法构造拥有型结果，追加名称视图的字符。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [string.op.plus]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.op.plus"
+    },
+    {
+      "label": "C++ 工作草案 [string.nonmembers]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.nonmembers"
+    },
+    {
+      "label": "C++ 工作草案 [string.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.cons"
+    },
+    {
+      "label": "C++ 工作草案 [mem.poly.allocator.mem]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mem.poly.allocator.mem"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "map-heterogeneous-at",
+    "ch11-03"
+  ],
+  "outputNote": "输出的第一行是实现分支。旧标准模式只执行兼容追加；默认 GCC 16.2 实际执行新增运算符。",
+  "fallbackOutputs": [
+    "compat append\ncache/config"
+  ]
+}

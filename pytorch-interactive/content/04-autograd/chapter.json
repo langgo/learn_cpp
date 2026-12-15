@@ -1,0 +1,4302 @@
+{
+  "title": "从一个梯度到自动求导",
+  "summary": "用一个变量做第一次 backward，之后逐步解释多条路径、累积、向量输出和记录边界。",
+  "lessons": [
+    {
+      "id": "grad-square",
+      "title": "让 PyTorch 求一个标量的梯度",
+      "question": "若把 3 轻微改大，平方的值大约会怎样变？怎样让 PyTorch 算出这个变化率？",
+      "prerequisites": [
+        "tensor-scalar",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "告诉 PyTorch 要跟踪这个输入",
+          "focus": "torch.tensor(3., requires_grad=True)",
+          "explanation": "梯度描述输入稍微变化时输出的变化率。requires_grad=True 表示要追踪从 x 出发的可求导运算，x 仍是普通浮点张量。整数和布尔张量不能打开这项功能。"
+        },
+        {
+          "title": "先算输出，再反向传播",
+          "focus": "y.backward()",
+          "explanation": "y = x * x 得到 9。把 x 增加一点 h，平方增加 (x+h)²−x² = 2xh+h²。变化量除以 h 是 2x+h，当 h 趋近 0 时就是 2x。调用 backward() 以「y 对自己每增 1 变化 1」为起点，沿已记录的运算把梯度传回 x，所以 x.grad 存到 6。只做前向会留下数值 9，x.grad 此时还是 None。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把输入从 3 改为 5，先算平方值和梯度，再点击运行。",
+        "from": "torch.tensor(3.,",
+        "to": "torch.tensor(5.,",
+        "output": "25.0 10.0\n"
+      },
+      "quiz": {
+        "question": "若 x 改为 4，y.backward() 后 x.grad.item() 是多少？",
+        "choices": [
+          "16",
+          "8"
+        ],
+        "answer": 1,
+        "explanation": "y 的值是 16。平方在 4 处的梯度为 2×4 = 8。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Autograd mechanics",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/autograd.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-paths",
+      "title": "合并经过同一输入的多条路径",
+      "question": "同一个输入既算平方也乘以 2，最后取两项之和。两条路径的梯度会怎么合起来？",
+      "prerequisites": [
+        "grad-square"
+      ],
+      "steps": [
+        {
+          "title": "把 x 接到两个分支",
+          "focus": "total = square + linear",
+          "explanation": "前向运算建立一张求导记录图，图上的边记录结果对输入的依赖。这里 total 依赖 square 和 linear，两者都依赖 x。"
+        },
+        {
+          "title": "让梯度沿两条边返回",
+          "focus": "total.backward()",
+          "explanation": "反传沿每条边把已收到的梯度乘上该边的局部变化率，同一输入收到多路时相加。加法对两分支的局部变化率都是 1，x 得到平方分支 6 和线性分支 2，合计 8。若用减法，线性分支的局部变化率改为 −1，合计 6 − 2。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把两分支相加改成相减，先预测最终的梯度。",
+        "from": "total = square + linear",
+        "to": "total = square - linear",
+        "output": "4.0\n"
+      },
+      "quiz": {
+        "question": "从 x 出发的两条路径分别传回 2 与 -3，x 的总梯度是多少？",
+        "choices": [
+          "-1",
+          "2"
+        ],
+        "answer": 0,
+        "explanation": "同一个输入收到的各路径贡献相加。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Autograd mechanics",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/autograd.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-repeat-interleave-order",
+      "title": "用反向区分整组重复和逐项重复",
+      "question": "增益的初值相等，为什么重复顺序错误只在反向里显现？",
+      "prerequisites": [
+        "grad-paths",
+        "storage-expand",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "先根据数据排列决定重复顺序",
+          "focus": "expanded = gain.repeat_interleave(2)",
+          "explanation": "每个来源的两条读数相邻。repeat_interleave(2) 逐元素重复 [0,0,1,1] 的来源映射。repeat(2) 复制整个一维序列再拼到末尾，来源变成 [0,1,0,1]。 repeat_interleave 的 output_size 声明实际重复后的长度。沿列给 [0,2,1] 时输出长 3，零计数的列不进入结果，错传 output_size=4 会抛 RuntimeError。它不负责按额外宽度补值。"
+        },
+        {
+          "title": "比较相同前向值背后的路径",
+          "focus": "loss.backward()",
+          "explanation": "增益均为 1，两种重复都给预测 [1,2,3,4] 和损失 30。反传按实际来源分别累计。正确分组给梯度 [10,50]，整组重复给 [20,40]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 by_source，核对哪些梯度改变。",
+        "from": "by_source = True",
+        "to": "by_source = False",
+        "output": "预测 [1.0, 2.0, 3.0, 4.0] 损失 30.0\n各源梯度 [20.0, 40.0]\n"
+      },
+      "quiz": {
+        "question": "每个新样本按来源连续排两次，如何重复每个来源的增益？",
+        "choices": [
+          "repeat_interleave(2)",
+          "repeat(2)",
+          "将增益转成 Python 数值"
+        ],
+        "answer": 0,
+        "explanation": "先对照重复操作产生的位置对应关系。"
+      },
+      "references": [
+        {
+          "label": "torch.repeat_interleave",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.repeat_interleave.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-index-overwrite",
+      "title": "区分连续覆盖和索引累加的梯度来源",
+      "question": "同一位置收到两项更正，使用最后一项还是把两项都相加，会怎样改变梯度？",
+      "prerequisites": [
+        "grad-paths",
+        "storage-clone",
+        "tensor-scatter-add"
+      ],
+      "steps": [
+        {
+          "title": "先按已知时间顺序覆盖副本",
+          "focus": "output[position] = value",
+          "explanation": "逐项赋值让位置 1 只使用后到的 4。被覆盖的原数据及更早的 8 无法从最终输出取得梯度。clone 让原叶子不被原地改动，并保持未覆盖元素的梯度路径。"
+        },
+        {
+          "title": "累加时保留底值和所有来源",
+          "focus": "output = base.index_add",
+          "explanation": "index_add 沿指定轴把 update 的对应值加到目标位置，保留 base；重复位置的贡献都会相加。没有下划线的形式返回新结果，base 未原地修改。位置 1 的输出变成 6+8+4，每项都收到位置 1 对损失的系数 10。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 add_values，比较两条路径中输出值与梯度来源。",
+        "from": "add_values = False",
+        "to": "add_values = True",
+        "output": "输出与损失 [3.0, 18.0, 11.0] 1283.0\n底值梯度 [1.0, 10.0, 100.0]\n更正梯度 [10.0, 10.0, 100.0]\n"
+      },
+      "quiz": {
+        "question": "如果希望同一位置的第一次更正也收到梯度，哪条路径在本例会做到？",
+        "choices": [
+          "index_add 累加路径",
+          "逐次覆盖路径",
+          "两条都会"
+        ],
+        "answer": 0,
+        "explanation": "累加结果仍依赖第一次的值。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.Tensor.index_add",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.index_add.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-std-at-constant",
+      "title": "比较常量批的标准差反传路径",
+      "question": "去均值和除以带偏移的标准差在前向都正常。为什么展开标准差公式后，梯度仍可能为 NaN？",
+      "prerequisites": [
+        "grad-paths",
+        "tensor-variance-axis"
+      ],
+      "steps": [
+        {
+          "title": "识别常量输入的两条梯度路径",
+          "focus": "score = centered / (std + 0.5)",
+          "explanation": "常量批中心化后两项都是 0，总体标准差也为 0。前向分母为 .5，结果都为零。第一个输出还依赖分子 x[0]−mean(x)，其导数贡献分别为 1 和 −1。"
+        },
+        {
+          "title": "让实跑区分标准差的两个实现",
+          "focus": "std = x.std(correction=0)",
+          "explanation": "当前 CPU PyTorch 的 std 对该常量批将标准差的梯度处理为 0。展开为 sqrt(mean(centered²)) 时，sqrt 在接收 0 的节点上有无穷的局部导数，乘上传入的零梯度也可能产生 NaN。加在 sqrt 结果上的 .5 不处理这条内部路径。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只展开 std 为 centered.square().mean().sqrt()，预测前向和梯度中哪些部分会变。",
+        "from": "std = x.std(correction=0)",
+        "to": "std = centered.square().mean().sqrt()",
+        "output": "前向 [0.0, 0.0]\n梯度 [nan, nan]\n"
+      },
+      "quiz": {
+        "question": "分母加了正数且前向有限，是否已验证反传安全？",
+        "choices": [
+          "还需要检查实际梯度",
+          "已经验证，前向有限就足够",
+          "只需要检查 loss 形状"
+        ],
+        "answer": 0,
+        "explanation": "反向经过的中间节点可能仍处于不可微或非有限导数的边界。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.std",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.std.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-power-real-domain",
+      "title": "分别检查幂运算的底数与指数梯度",
+      "question": "负读数的平方可以是有限数，为什么把指数也设为可训练时会看到 NaN？",
+      "prerequisites": [
+        "grad-paths",
+        "grad-std-at-constant"
+      ],
+      "steps": [
+        {
+          "title": "保留任务规定的幅度幂",
+          "focus": "score = x.abs().pow(p).sum()",
+          "explanation": "业务取的是每个实数读数的绝对值，再取实数幂。初始指数为 2，两个位置的损失分别为 9、4。对读数的梯度是 [−6,4]，经过 abs 后负值的符号仍计入求导。"
+        },
+        {
+          "title": "分别验证各输入的梯度",
+          "focus": "print(\"指数梯度\", round(p.grad.item(), 6))",
+          "explanation": "对指数求导要用 a^p×log(a)；在两个正底数上分别得到 9 log(3)、4 log(2)。如果省去 abs，整数点 p=2 的前向刚好相同，但不能对负底数这样连续改变实数指数，指数路径出现 NaN。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只去掉 abs()，先预测前向值和两份梯度，再实跑。",
+        "from": "x.abs().pow(p)",
+        "to": "x.pow(p)",
+        "output": "值 13.0\n底数梯度 [-6.0, 4.0]\n指数梯度 nan\n"
+      },
+      "quiz": {
+        "question": "两个实现的前向和底数梯度都一样，哪项能区分它们？",
+        "choices": [
+          "指数自身的梯度",
+          "损失张量的 dtype",
+          "读数的元素数"
+        ],
+        "answer": 0,
+        "explanation": "底数和指数是运算的两个输入，分别记录各自的反向路径。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.pow",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.pow.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-accumulate",
+      "title": "两次 backward 会累加到同一个 grad",
+      "question": "用同一个输入重新计算两次平方，每次都反传。第二次能读到哪一个梯度？",
+      "prerequisites": [
+        "grad-square",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "保留第一次 backward 的结果",
+          "focus": "print(x.grad.item())",
+          "explanation": "第一次反传把 6 写入 x.grad。这里随后又执行一遍 x * x，构建第二次运算自己的计算记录。"
+        },
+        {
+          "title": "观察同一个 x.grad 的累积",
+          "focus": "print(\"第二次\", x.grad.item())",
+          "explanation": "第二次反传向现有的 x.grad 再加 6，所以结果是 12。开始新一轮独立计算前，可以把 x.grad = None，下一次才从空梯度开始。训练中的优化器也能清理参数梯度。"
+        }
+      ],
+      "experiment": {
+        "prompt": "在第二次计算前插入 x.grad = None。先预测两行各打印什么。",
+        "from": "print(x.grad.item())",
+        "to": "print(x.grad.item())\nx.grad = None",
+        "output": "6.0\n第二次 6.0\n"
+      },
+      "quiz": {
+        "question": "两次独立前向分别给同一个输入贡献 1 和 4，中途没清 grad，最终 grad 是多少？",
+        "choices": [
+          "4",
+          "5"
+        ],
+        "answer": 1,
+        "explanation": "向同一个叶子张量上已有的 .grad 累加，两次结果相加。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.grad",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.grad.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-leaf",
+      "title": "查看叶子和中间值的梯度",
+      "question": "想在反向传播结束后查看中间量的梯度，为什么只有 x.grad 有值？",
+      "prerequisites": [
+        "grad-square",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "先区分输入与中间结果",
+          "focus": "x.is_leaf, middle.is_leaf",
+          "explanation": "需要求导且由用户直接创建、没有生成运算的 x 是叶子张量。记录了生成运算的 middle 是中间结果，默认不在自己的 .grad 中保留反传值。"
+        },
+        {
+          "title": "提前要求保留中间梯度",
+          "focus": "middle.retain_grad()",
+          "explanation": "retain_grad() 要在 backward 之前调用，告诉 PyTorch 把中间梯度保存在 middle.grad。这里 middle=6，loss 对它的梯度为 12，再乘上 middle 对 x 的梯度 2，就得 x 的 24。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 middle = x * 2 改为 x * 3。先预测两项梯度哪个对应 middle。",
+        "from": "middle = x * 2",
+        "to": "middle = x * 3",
+        "output": "True False\n54.0 18.0\n"
+      },
+      "quiz": {
+        "question": "想观察某个中间量的 .grad，应何时调用 retain_grad()？",
+        "choices": [
+          "backward 之后",
+          "backward 之前"
+        ],
+        "answer": 1,
+        "explanation": "在反传开始前告诉 PyTorch 保留数值，反传时才能记录。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.is_leaf",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.is_leaf.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-vector",
+      "title": "给多元素输出提供反传起点",
+      "question": "程序返回平方值和线性值两个结果。若只关心其中一个，怎样让 backward 知道？",
+      "prerequisites": [
+        "grad-square",
+        "grad-paths",
+        "tensor-stack",
+        "tensor-elements",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "组成两个可区分的输出位置",
+          "focus": "outputs = torch.stack((x * x, 2 * x))",
+          "explanation": "前两个表达式各得到一个标量张量。stack 在位置 0 新建长度为 2 的轴，把平方与线性值放在一起。没有指定起点时，backward 无法确定怎样组合两个输出。我们为每项提供一个权重，形状要与 outputs 相同。"
+        },
+        {
+          "title": "按起点加权每个输出的梯度",
+          "focus": "outputs.backward(weight)",
+          "explanation": "[1, 0] 对应 1×平方梯度 + 0×线性梯度，得到 6。对于固定权重，也可以先逐项相乘并 sum 成一个标量，再对这个标量反传。逐项列出所有输出对所有输入的梯度会得到一张表，叫雅可比矩阵（Jacobian）。用一组权重合并表中各行得到对输入的梯度，称为向量与雅可比矩阵的乘积（VJP）。backward 直接算这个合并结果。 需要用多组输出种子查询多个向量-雅可比乘积时，可用 autograd.grad(..., grad_outputs=seeds, is_grads_batched=True)。seeds 的第 0 轴是查询批，每行形状匹配输出。例中 y=[x0+2x1,3x0−x1]，seeds=eye(2) 得两行梯度 [[1,2],[3,−1]]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把权重切换成 [0., 1.]，先预测输出向量和 x.grad 是否改变。",
+        "from": "torch.tensor([1., 0.])",
+        "to": "torch.tensor([0., 1.])",
+        "output": "[9.0, 6.0]\n2.0\n"
+      },
+      "quiz": {
+        "question": "若权重是 [1., 1.]，x.grad 得到什么？",
+        "choices": [
+          "8",
+          "两个元素 [6, 2]"
+        ],
+        "answer": 0,
+        "explanation": "backward 把两项各自贡献加起来，结果仍和 x 一样为零维张量。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.backward",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.backward.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-multiple-output-seeds",
+      "title": "按输出顺序分别提供反传种子",
+      "question": "两个输出一起反传，标量和向量能否各用一种种子写法？",
+      "prerequisites": [
+        "grad-vector",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "给每个输出找同一位置的种子",
+          "focus": "(per_row, summary), (torch.tensor(0.5) if wrong_rank else weights, None))",
+          "explanation": "两份序列逐项对应。此处 summary 是标量，None 使用隐式权重 1。per_row 为长度 2 的向量，显式种子也须包含两个分量。交换输出顺序时，两个种子也交换。"
+        },
+        {
+          "title": "把两个输出的贡献累计到同一输入",
+          "focus": "print(\"梯度\", x.grad.tolist())",
+          "explanation": "summary 传回 [1,1]，per_row 的种子 [0,.5] 传回 [0,3]，结果 [1,4]。前向乘法可广播标量，反传的显式向量种子不沿输出广播。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 wrong_rank，核对什么时候能使用标量种子。",
+        "from": "wrong_rank = False",
+        "to": "wrong_rank = True",
+        "output": "向量种子形状被拒绝 RuntimeError\n"
+      },
+      "quiz": {
+        "question": "若输出顺序变为 (summary, per_row)，种子应该是什么顺序？",
+        "choices": [
+          "(None, weights)",
+          "(weights, None)"
+        ],
+        "answer": 0,
+        "explanation": "种子位置必须与该轮输出序列一一对应。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · autograd.backward",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.backward.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-single-element-implicit-seed",
+      "title": "用元素数判断隐式反传权重",
+      "question": "同一份 (1,1) 损失为什么能省略权重，却拒绝长度为 1 的向量？",
+      "prerequisites": [
+        "grad-multiple-output-seeds",
+        "tensor-scalar"
+      ],
+      "steps": [
+        {
+          "title": "省略种子时先数实值结果",
+          "focus": "loss.backward()",
+          "explanation": "本例损失虽是二维，却只有一个实数元素。省略种子时，PyTorch 可隐式提供同形状的 1。若尾批有两行，即两个元素，就要明确提供反传权重或先归约为单元素。"
+        },
+        {
+          "title": "显式给出的种子必须匹配原形状",
+          "focus": "loss.backward(torch.ones(1))",
+          "explanation": "一维的 (1,) 与损失的 (1,1) 元素数相同，仍不满足形状合同。若想显式传权重，使用 torch.ones_like(loss)，本例与隐式种子得到同样的 36。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 explicit，观察叶子梯度何时仍为 None。",
+        "from": "explicit = False",
+        "to": "explicit = True",
+        "output": "向量种子被拒绝 RuntimeError None\n"
+      },
+      "quiz": {
+        "question": "一个形状 (1,1,1) 的实损失需要显式种子吗？",
+        "choices": [
+          "可以省略",
+          "有三个轴所以必须提供"
+        ],
+        "answer": 0,
+        "explanation": "元素总数是 1。显式种子则要匹配原形状。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.backward",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.backward.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-linear-interpolate",
+      "title": "按实际插值坐标分配端点梯度",
+      "question": "同样将两个读数放大成四个，为什么第二个输出对两个端点的梯度不同？",
+      "prerequisites": [
+        "grad-paths",
+        "tensor-searchsorted-interpolation",
+        "grad-vector"
+      ],
+      "steps": [
+        {
+          "title": "先确定输出位置映射到哪个源位置",
+          "focus": "output = F.interpolate(readings, size=4, mode=\"linear\", align_corners=match)",
+          "explanation": "三维输入的最后一轴是序列位置。线性插值从长度 2 变为 4。align_corners=True 对齐首尾格中心，第二个输出的源坐标为 1/3。False 按格边界尺度映射，第二个输出的源坐标为 (1+.5)×2/4−.5=.25。"
+        },
+        {
+          "title": "将标量损失的梯度分给两个端点",
+          "focus": "chosen = output[0, 0, position]",
+          "explanation": "坐标 t 位于两个端点之中时，选中值是 (1−t)×2+t×6。先前两种情况下分别为 10/3 和 3。反传只沿这个输出的依赖回到两个端点，得到 [2/3,1/3] 和 [.75,.25]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 position 改为 2。预测该输出更依赖哪一个端点。",
+        "from": "position = 1",
+        "to": "position = 2",
+        "output": "对齐端点 True 输出形状 (1, 1, 4)\n选中值 4.666667\n原输入梯度 [0.333333, 0.666667]\n对齐端点 False 输出形状 (1, 1, 4)\n选中值 5.0\n原输入梯度 [0.25, 0.75]\n"
+      },
+      "quiz": {
+        "question": "第二个输出源坐标为 0.25，以它为标量损失，原输入梯度是什么？",
+        "choices": [
+          "[0.75,0.25]",
+          "[0.25,0.75]",
+          "[1,1]"
+        ],
+        "answer": 0,
+        "explanation": "插值系数同时是输出对各输入值的局部梯度。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.nn.functional.interpolate",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.interpolate.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-linspace-trainable-endpoints",
+      "title": "让等距采样点的梯度传回两个端点",
+      "question": "采样点本身收到梯度，为什么两个可训练端点仍为空？",
+      "prerequisites": [
+        "grad-linear-interpolate",
+        "grad-leaf",
+        "tensor-factories"
+      ],
+      "steps": [
+        {
+          "title": "观察工厂新建的是哪一个求导起点",
+          "focus": "points = torch.linspace(low, high, 3, requires_grad=True)",
+          "explanation": "linspace 读取两个标量端点的值，构造一个新张量。这里 requires_grad=True 让采样点自身成为叶子。虽然前向值来自两个端点，构造调用没有记录返回端点的梯度边。"
+        },
+        {
+          "title": "用等距系数把端点写进前向图",
+          "focus": "points = torch.lerp(low, high, fraction)",
+          "explanation": "lerp 逐项计算 low+(high−low)×fraction。三个位置对两个端点的权重分别是 [1,.5,0] 与 [0,.5,1]。等距数值相同，反向两端各得 1.5。本例用 retain_grad 单独查看非叶子的点梯度。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 link_endpoints，观察叶子标记和两个梯度槽。",
+        "from": "link_endpoints = False",
+        "to": "link_endpoints = True",
+        "output": "采样点 [1.0, 3.0, 5.0] 叶子 False\n采样点梯度 [1.0, 1.0, 1.0]\n端点梯度 [1.5, 1.5]\n"
+      },
+      "quiz": {
+        "question": "采样点需要梯度，能据此知道端点也参与这张图吗？",
+        "choices": [
+          "可以",
+          "还要检查构造方式是否记录了端点路径"
+        ],
+        "answer": 1,
+        "explanation": "一个新叶子可以收到自己的梯度，却没有向另一张量的求导边。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.linspace",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.linspace.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-quantile-interpolation",
+      "title": "把分位数梯度传回原输入位置",
+      "question": "下侧取值和线性中位数碰巧相等，会把训练信号传给相同位置吗？",
+      "prerequisites": [
+        "grad-linear-interpolate",
+        "tensor-quantile-rank"
+      ],
+      "steps": [
+        {
+          "title": "先算分位点落在哪两个排序位置",
+          "focus": "median = torch.quantile(scores, 0.5, interpolation=method)",
+          "explanation": "四个值的中位位置是 (4−1)×0.5=1.5。linear 将有序位置 1、2 各占一半，lower 只读取位置 1。本例两位置都为 2，因此两种前向相同。"
+        },
+        {
+          "title": "沿选择和插值权重传回原数组",
+          "focus": "print(\"原位置梯度\", scores.grad.tolist())",
+          "explanation": "linear 把 −1 的上游梯度按各半传给两个原位置。lower 只传给被选中的位置。在本机 CPU 运行的实例中 lower 选择原位置 1；存在并列时，既有位置中的哪一个被选中不作为跨版本的顺序约定。"
+        }
+      ],
+      "experiment": {
+        "prompt": "换成 lower，先预测梯度会落在几个原位置。",
+        "from": "method = \"linear\"",
+        "to": "method = \"lower\"",
+        "output": "中位数 2.0\n原位置梯度 [0.0, -1.0, 0.0, 0.0]\n"
+      },
+      "quiz": {
+        "question": "中间两项均为 2 时，两种插值是否一定给相同的训练梯度？",
+        "choices": [
+          "不一定，贡献项数可能不同",
+          "相同，因为中位数相同",
+          "两种都无梯度"
+        ],
+        "answer": 0,
+        "explanation": "训练要同时核对取值路径和传回原位置的系数。"
+      },
+      "references": [
+        {
+          "label": "torch.quantile",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.quantile.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-detach",
+      "title": "让计算继续但停止某条求导路径",
+      "question": "希望数值里包含一个分支，只让另一个分支参与梯度。怎样切断那条边？",
+      "prerequisites": [
+        "grad-paths",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "对单个张量结果截断记录",
+          "focus": "(2 * x).detach()",
+          "explanation": "detach 返回不带该求导历史的张量，数值仍是 6。返回结果与被 detach 的张量共享存储。需要独立副本也需要截断时可用 detach().clone()。 在已有张量上调用 torch.as_tensor 且 dtype 和设备匹配时，可以返回原对象并保留梯度历史。torch.tensor(existing) 重新复制数值并创建无原图的叶子，目标版本提示改用 detach().clone() 明确表达。要复制数值并保留回传用 clone()。"
+        },
+        {
+          "title": "让未截断的路径照常反传",
+          "focus": "loss = tracked + fixed",
+          "explanation": "loss 的值仍为 15。线性分支只提供数值，所以 x 的梯度来自 x * x，为 6。clone 本身可求导，单独调用 clone 不能截断。"
+        }
+      ],
+      "experiment": {
+        "prompt": "去掉 detach()，先预测 loss 的值和 x 的梯度。",
+        "from": "(2 * x).detach()",
+        "to": "2 * x",
+        "output": "15.0 True\n8.0\n"
+      },
+      "quiz": {
+        "question": "想保留数值、脱离求导且后续修改不写回原数据，用哪个？",
+        "choices": [
+          "x.detach()",
+          "x.detach().clone()"
+        ],
+        "answer": 1,
+        "explanation": "detach 截断求导但共享存储，clone 再复制一次数据。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.detach",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.detach.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-unique-report-branch",
+      "title": "把去重报表从训练的反传路径中分开",
+      "question": "去重结果显示 requires_grad=True，为什么反传时仍找不到梯度实现？",
+      "prerequisites": [
+        "grad-detach",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "先划分训练所需样本与报表记录",
+          "focus": "report = scores.detach().unique()",
+          "explanation": "训练需求是三条样本分别进入损失，给出的平方和是 44，三个原始分数各自的梯度为 [4,4,12]。报表只需要两个不同的观测值，可从 detach 路径去重。"
+        },
+        {
+          "title": "检查实际的反传实现",
+          "focus": "distinct.sum().backward()",
+          "explanation": "在本版，unique 输出仍可能带 requires_grad=True，但这个算子未实现普通 backward。关掉训练主线后，先打印标志，再看到实际反传异常。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_full_scores，查看标志为真时的实际失败。",
+        "from": "use_full_scores = True",
+        "to": "use_full_scores = False",
+        "error": "NotImplementedError"
+      },
+      "quiz": {
+        "question": "训练要三条都贡献梯度，报表要唯一值，怎样同时满足？",
+        "choices": [
+          "训练用原分数，报表在脱图路径去重",
+          "先只保留不同分数再训练",
+          "通过重设 requires_grad 补实现"
+        ],
+        "answer": 0,
+        "explanation": "分别按两个输出的用途安排计算路径。"
+      },
+      "references": [
+        {
+          "label": "torch.unique",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.unique.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-no-inplace-detach-view",
+      "title": "让一个切片停止求导并保留原张量的图",
+      "question": "只截断前半条评分的梯度，为什么在切片上调用 detach_ 会报错？",
+      "prerequisites": [
+        "grad-detach",
+        "storage-view",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "识别切片持有的是视图",
+          "focus": "first = score[:1]",
+          "explanation": "切片 first 指向原 score 的一部分。detach_ 是原地改求导状态的接口，PyTorch 拒绝对 Tensor 视图调用它。"
+        },
+        {
+          "title": "保留旧张量和未截断的梯度路径",
+          "focus": "fixed = first.detach_() if inplace else first.detach()",
+          "explanation": "detach 返回脱离求导的张量，仍共享存储。原 score 的求导标志保留，未截断的第二项还能回到 x，因此数值为 10，梯度是 [0,2]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 inplace，查看视图调用原地 detach_ 时的异常。",
+        "from": "inplace = False",
+        "to": "inplace = True",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "只让当前切片的这一路停止求导，使用哪个入口？",
+        "choices": [
+          "切片.detach()",
+          "切片.detach_()",
+          "对 score 关闭整个梯度记录"
+        ],
+        "answer": 0,
+        "explanation": "接收一个脱图结果，同时保持原张量的求导路径。"
+      },
+      "references": [
+        {
+          "label": "Tensor.detach_",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.detach_.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-copy-nonleaf",
+      "title": "复制仍需反传的中间激活",
+      "question": "中间激活需要一份可参与训练的副本，Python 的 deepcopy 能直接用吗？",
+      "prerequisites": [
+        "grad-detach",
+        "grad-paths",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "找出需要复制的节点",
+          "focus": "activation = 2 * gain",
+          "explanation": "activation 是运算生成的非叶子张量。PyTorch 2.15 的普通 Tensor deepcopy 只支持叶子。这里传入非叶子会触发 RuntimeError。"
+        },
+        {
+          "title": "同时保留独立存储和求导连接",
+          "focus": "copied = activation.clone() if use_clone else deepcopy(activation)",
+          "explanation": "clone 给副本一份新的存储，仍把复制操作接到原图。激活值 6 的平方对激活求导得到 12，再乘前一步变化率 2，gain.grad 为 24。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_clone，找出 deepcopy 失败的对象。",
+        "from": "use_clone = True",
+        "to": "use_clone = False",
+        "error": "RuntimeError",
+        "errorMessage": "graph leaves"
+      },
+      "quiz": {
+        "question": "需要独立副本，还要把梯度传回旧图，用什么？",
+        "choices": [
+          "张量.clone()",
+          "张量.detach().clone()",
+          "对本例非叶子直接 deepcopy"
+        ],
+        "answer": 0,
+        "explanation": "clone 的复制操作可求导。"
+      },
+      "references": [
+        {
+          "label": "torch.clone",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.clone.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-modes",
+      "title": "用 no_grad 暂停记录一个代码块",
+      "question": "推理时需要数值但不准备反传，能让一段计算不用保存求导记录吗？",
+      "prerequisites": [
+        "grad-square",
+        "grad-detach"
+      ],
+      "steps": [
+        {
+          "title": "在 with 代码块内关闭运算记录",
+          "focus": "with torch.no_grad():",
+          "explanation": "no_grad 是上下文管理器。进入缩进代码块后，普通张量运算不记录自动求导，退出恢复原模式。带显式 requires_grad 参数的工厂函数有例外，输入自身的标志也不被改写。"
+        },
+        {
+          "title": "对照块内和块外的结果",
+          "focus": "preview.requires_grad, tracked.requires_grad",
+          "explanation": "相同运算的值一样。preview 的 requires_grad 为 False，块外 tracked 为 True。torch.enable_grad() 可在嵌套区段恢复记录。模型 train()/eval() 改的是层的前向模式，和 no_grad 属于两项独立设置。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 no_grad() 改为 enable_grad()，先预测两项结果标志。",
+        "from": "torch.no_grad()",
+        "to": "torch.enable_grad()",
+        "output": "True\nTrue True\n"
+      },
+      "quiz": {
+        "question": "离开 no_grad 后，一个原先标为 True 的输入会变成 False 吗？",
+        "choices": [
+          "会",
+          "不会"
+        ],
+        "answer": 1,
+        "explanation": "no_grad 影响代码块内运算是否建图。已有张量的属性没有被改写。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.no_grad",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.no_grad.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-no-grad-preview-view",
+      "title": "预览切片的求导标志与实际回传路径",
+      "question": "在 no_grad 里取得的切片显示需要梯度，为什么用它训练时原读数没有收到梯度？",
+      "prerequisites": [
+        "grad-modes",
+        "grad-leaf",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "确定训练切片在哪里取得",
+          "focus": "with torch.no_grad():",
+          "explanation": "两路读取相同的数 3、5。本机 PyTorch 2.15.0 中，从可求导的读数在 no_grad 里创建这个普通切片，切片仍可显示 requires_grad=True，但构造它时没有建立可回到原读数的求导路径。"
+        },
+        {
+          "title": "分别核对两个输入的梯度",
+          "focus": "loss.backward()",
+          "explanation": "损失等于 gain×(3+5)，两路都为 16。增益的梯度使用的是切片数值之和，所以两路都为 8。原读数的梯度还要沿切片操作回传。只在开启记录时创建切片，原读数才得到 [0,2,2,0]。训练前向重新取训练切片即可。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 preview_first，观察切片标志相同时哪个原始梯度没有写入。",
+        "from": "preview_first = False",
+        "to": "preview_first = True",
+        "output": "切片需要梯度 True\n损失 16.0\n原读数梯度 None\n增益梯度 8.0\n"
+      },
+      "quiz": {
+        "question": "训练需要让原读数和增益都收到梯度，什么时候应取得切片？",
+        "choices": [
+          "在训练前向的梯度记录作用域内",
+          "在预览的 no_grad 块里提前取",
+          "任何时点都可以，先查布尔标志即可"
+        ],
+        "answer": 0,
+        "explanation": "标志说明张量可以参与求导，能否传给原读数还取决于实际的视图创建路径。"
+      },
+      "references": [
+        {
+          "label": "torch.no_grad",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.no_grad.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-backward-inputs",
+      "title": "在同一损失中限定本次梯度写入",
+      "question": "同一个损失依赖增益和偏置。怎样计算偏置的梯度，同时保留增益已有的梯度？",
+      "prerequisites": [
+        "grad-accumulate",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "预先填入增益的梯度槽",
+          "focus": "gain.grad = torch.tensor(1.)",
+          "explanation": "这些新建叶子的 .grad 都从 None 开始。这里给 gain.grad 预装 1，模拟上一批留下的梯度。前向计算读取的 gain 仍为 3。"
+        },
+        {
+          "title": "保留同一份前向依赖",
+          "focus": "loss = (gain * 2 + offset - 4).square()",
+          "explanation": "损失仍使用增益和偏置，值是 (6+1−4)²=9。对偏置的一阶变化率是 6，对增益则再经过乘 2 得到 12。"
+        },
+        {
+          "title": "限定这次 backward 的累积目标",
+          "focus": "loss.backward(inputs=[offset] if only_offset else None)",
+          "explanation": "写明 inputs=[offset] 让这次只累积偏置梯度。增益未列入，已有的 1 保持不变。省略 inputs 或传 None 则按常规让有关叶子都累积；增益从 1 变成 13。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关掉 only_offset。先预测损失与增益槽，再运行。",
+        "from": "only_offset = True",
+        "to": "only_offset = False",
+        "output": "损失 9.0\n增益和偏置梯度 13.0 6.0\n"
+      },
+      "quiz": {
+        "question": "只向偏置累积梯度时，前向是否仍读取 gain？",
+        "choices": [
+          "读取，损失表达式没有变",
+          "不会读取增益"
+        ],
+        "answer": 0,
+        "explanation": "inputs 选择这次反传的累积目标，前向仍依赖表达式中的两个数。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.backward",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.backward.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-copy-report-buffer",
+      "title": "让跨步报表缓冲脱离反传",
+      "question": "缓存创建时不需要梯度，为什么第二次向它复制分数并反传时会重复访问旧图？",
+      "prerequisites": [
+        "grad-detach",
+        "grad-accumulate",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "报告数值时先切断求导记录",
+          "focus": "report.copy_(score.detach() if detach_report else score)",
+          "explanation": "第一组从普通报表缓冲开始，只复制 score.detach() 的数值，报表保持 requires_grad=False。反传直接使用当步计算的 score，依次得到 4 和 6。也可只在写报表时使用 no_grad。"
+        },
+        {
+          "title": "在记录复制时，只改变反传起点",
+          "focus": "loss = report if backward_from_report else score",
+          "explanation": "第二组记录 copy_，报表因此带上求导记录。两轮都从当步 score 反传时，梯度仍各为 4、6。只把起点改成 report，第二轮报表的复制节点仍连着第一轮，反传会访问第一次已释放的记录。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将第二组的 backward_from_report 改为 True。复制仍被记录，只切换反传起点，观察第二轮。",
+        "from": "backward_from_report = False",
+        "to": "backward_from_report = True",
+        "error": "RuntimeError",
+        "errorMessage": "backward through the graph a second time"
+      },
+      "quiz": {
+        "question": "既要复用报表存储，又要反传当前损失，在哪一步暂停记录？",
+        "choices": [
+          "只在写报表时暂停",
+          "在构造当前损失时暂停",
+          "在计算后使用报表反传"
+        ],
+        "answer": 0,
+        "explanation": "报表向读者提供数值，训练损失需要保留本步的求导路径。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.copy_",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.copy_.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-set-enabled-scope",
+      "title": "验收函数返回后的梯度环境",
+      "question": "两种推理写法都输出无梯度的结果。为什么其中一种会让调用者随后训练失败？",
+      "prerequisites": [
+        "grad-modes",
+        "grad-square"
+      ],
+      "steps": [
+        {
+          "title": "只在缩进代码块里切换梯度模式",
+          "focus": "with torch.set_grad_enabled(False):",
+          "explanation": "set_grad_enabled 可作为上下文管理器使用。进入时按传入布尔值控制记录，退出时恢复外层模式。本例推理输出是 6，且该次乘法没有自动求导记录。"
+        },
+        {
+          "title": "验证调用者仍能训练",
+          "focus": "print(\"调用后仍开启\", torch.is_grad_enabled())",
+          "explanation": "如果直接调用 set_grad_enabled(False) 而没有 with，切换会继续影响当前线程后续运算。对照两次推理，只有检查调用后模式和一次新的反传，才能发现这一差别。外层 enable_grad 让单次试验结束时恢复原状态。 将 manager = torch.set_grad_enabled(False) 提前定义也已执行切换。后来 with manager 的退出会恢复创建时保存的状态。若定义到进入之间仍有训练代码，直接在 with 这一行创建上下文，让训练按原模式执行。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 inference 中的 set_grad_enabled 改成裸调用。预测随后计算的梯度。",
+        "from": "    with torch.set_grad_enabled(False):\n        return w * x",
+        "to": "    torch.set_grad_enabled(False)\n    return w * x",
+        "output": "推理值与图 6.0 False\n调用后仍开启 False\n随后训练梯度 None\n"
+      },
+      "quiz": {
+        "question": "要让函数暂时关闭梯度且返回后恢复原环境，应选哪条？",
+        "choices": [
+          "用 no_grad 或 set_grad_enabled(False) 的上下文",
+          "只调用一次 set_grad_enabled(False)",
+          "每个调用方都必须手工猜测如何恢复"
+        ],
+        "answer": 0,
+        "explanation": "上下文保存并恢复进入时的梯度模式。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.set_grad_enabled",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.grad_mode.set_grad_enabled.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-thread-local-mode",
+      "title": "在真正执行前向的线程关闭求导记录",
+      "question": "调用线程已进入 no_grad，为什么它交给线程池的数值计算仍带求导记录？",
+      "prerequisites": [
+        "grad-modes",
+        "grad-set-enabled-scope"
+      ],
+      "steps": [
+        {
+          "title": "把开关放进实际运行函数",
+          "focus": "@torch.no_grad()",
+          "explanation": "梯度记录开关由当前线程保存。线程池的工作线程实际调用 predict；装饰器在这个线程进入 no_grad，函数退出后恢复该线程原来模式。只在提交者写 with，不会把它的开关传给另一线程。 在同一线程的异步任务里，避免让 with torch.no_grad() 跨过 await。暂停期间同线程的另一个任务能看到关闭的开关。装饰 async def 的调用只生成协程，稍后执行函数体时没有这层梯度上下文。先 await 取数据，再在无 await 的同步推理段使用 with。"
+        },
+        {
+          "title": "同时核对工作结果与调用者状态",
+          "focus": "y = pool.submit(predict, x).result()",
+          "explanation": "submit 提交一个函数和输入，result 等到结果返回。这里成功得到数值 9 但梯度标志为 False。提交线程离开本地的 with 以后，再次本地计算仍可记录。只看数值分不出两条路径。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把提交的函数从 predict 改为 square。先预测数值和梯度标志，再运行。",
+        "from": "pool.submit(predict, x)",
+        "to": "pool.submit(square, x)",
+        "output": "工作线程的值和梯度标志 9.0 True\n调用线程块外仍可建图 True\n"
+      },
+      "quiz": {
+        "question": "调用线程进了 no_grad，但实际乘法在另一个普通线程执行。哪里应设置 no_grad？",
+        "choices": [
+          "在执行乘法的线程里",
+          "只在调用者创建线程池前",
+          "只在读取 result 以后"
+        ],
+        "answer": 0,
+        "explanation": "只有实际执行运算的线程自己的梯度记录设置会影响这次乘法。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · no_grad",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.no_grad.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-complex-real-loss",
+      "title": "用实值损失检验复数的更新方向",
+      "question": "复数参数的两个分量都可以训练。把 grad 再做一次共轭为什么会让误差上升？",
+      "prerequisites": [
+        "grad-paths",
+        "grad-modes",
+        "storage-conjugate-view"
+      ],
+      "steps": [
+        {
+          "title": "把误差写成两个实方向的平方和",
+          "focus": "return error.real.square() + error.imag.square()",
+          "explanation": "标量损失为实数。固定虚部并增加实部时，平方误差的局部变化率是 2。固定实部并增加虚部时，局部变化率是 4。PyTorch 将两个分量放在复数梯度 2+4j 中，可直接作为这个实值目标的下降方向。"
+        },
+        {
+          "title": "同时检查参数与损失下降",
+          "focus": "w.sub_(0.25 * w.grad)",
+          "explanation": "沿梯度反方向更新后，实部和虚部都接近目标，误差由 5 变为 1.25。若在步进前再次共轭梯度，只反转虚部的更新，它反而会离目标更远。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 w.grad 替换为 w.grad.conj()。预测哪个分量的更新方向翻转，以及误差会怎样变化。",
+        "from": "0.25 * w.grad",
+        "to": "0.25 * w.grad.conj()",
+        "output": "初始误差 5.0\n梯度 (2+4j)\n更新后参数 (1.5+4j)\n更新后误差 9.25\n"
+      },
+      "quiz": {
+        "question": "本例损失是实数，想同时沿负梯度更新实部和虚部时，应怎样处理 w.grad？",
+        "choices": [
+          "直接用于梯度下降",
+          "先手动翻转虚部分量",
+          "只取实部用于两个方向"
+        ],
+        "answer": 0,
+        "explanation": "梯度已经携带两个实方向的变化率。额外共轭会把虚部方向反转。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Autograd for complex numbers",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/autograd.html#autograd-for-complex-numbers"
+        }
+      ]
+    },
+    {
+      "id": "grad-retain-graph",
+      "title": "要复用同一次前向，先保留求导记录",
+      "question": "已经用同一个 loss 做过一次 backward，还能从这个 loss 再反传吗？",
+      "prerequisites": [
+        "grad-accumulate"
+      ],
+      "steps": [
+        {
+          "title": "明确保留第一次反传需要的记录",
+          "focus": "loss.backward(retain_graph=True)",
+          "explanation": "反向时可能需要前向保存的中间值，默认用完释放。retain_graph=True 让第一次 backward 保留这些信息，供同一个 loss 再反传。 如果两条损失共享同一次 h=x+1 的前向，这个加法节点无需读已保存的输入，实测两次普通 backward 都能完成。只换共享节点为 h=x.square()，第二次便会因平方反向需要旧 x 而失败。可把两项损失先相加并只反传一次。"
+        },
+        {
+          "title": "观察第二次仍然累加梯度",
+          "focus": "print(\"第二次\", x.grad.item())",
+          "explanation": "此处同一个 loss 被使用两次，两次各给 6。仅需要一次反传时保留图会增加内存占用；需重新计算时可重新进行前向。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把第一次的 retain_graph 关掉。先预测第二次 backward 会发生什么。",
+        "from": "retain_graph=True",
+        "to": "retain_graph=False",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "每一步都重新计算 loss，通常还需要 retain_graph=True 吗？",
+        "choices": [
+          "需要",
+          "不需要"
+        ],
+        "answer": 1,
+        "explanation": "每次前向建立新的记录，可以正常反传并释放。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.autograd.backward",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.backward.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-inplace",
+      "title": "反传需要前向保存的旧值",
+      "question": "前向算完平方后，先把用到的输入改大再反传，能得到旧值对应的梯度吗？",
+      "prerequisites": [
+        "grad-modes",
+        "storage-clone",
+        "grad-square"
+      ],
+      "steps": [
+        {
+          "title": "另算一个值，保留反传会读取的张量",
+          "focus": "preview = x + 1",
+          "explanation": "这里的 + 返回新张量，x 仍是 3，平方在反传时可读取当初用过的值。PyTorch 会跟踪参与反传的张量是否被原地改过。"
+        },
+        {
+          "title": "看梯度仍对应前向时的 x",
+          "focus": "loss.backward()",
+          "explanation": "如果在前向和反传之间用 x.add_(1) 修改 x，版本计数会变化，反传发现保存的值已被覆盖就报错。no_grad 仅禁止建图，它不恢复旧值。普通训练是在 backward 后更新参数。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把预览改成 x.add_(1)，先判断 no_grad 是否能避免图内旧值被改写的问题。",
+        "from": "preview = x + 1",
+        "to": "preview = x.add_(1)",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "要让本例继续使用原来前向的 x，额外计算应写 x + 1 还是 x.add_(1)？",
+        "choices": [
+          "x + 1",
+          "x.add_(1)"
+        ],
+        "answer": 0,
+        "explanation": "非原地计算使原来的 x 数据保留，反传仍能使用它。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Autograd mechanics",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/autograd.html#in-place-operations-with-autograd"
+        }
+      ]
+    },
+    {
+      "id": "grad-unbind-view-update",
+      "title": "通过新值修正同一来源拆出的分量",
+      "question": "拆开两个可导分量后，能否给其中一个直接原地加偏移？",
+      "prerequisites": [
+        "grad-inplace",
+        "grad-paths",
+        "storage-view"
+      ],
+      "steps": [
+        {
+          "title": "确认一个拆分运算同时交出多个视图",
+          "focus": "left, right = (2 * weight).unbind()",
+          "explanation": "unbind 沿轴逐项拆出两个分量，两个输出来自同一个多输出视图运算。启用梯度时，本例不能对它的单个输出做原地修改。开启实验后，RuntimeError 出现在 left.add_ 这一行。"
+        },
+        {
+          "title": "用非原地表达式保留原计算路径",
+          "focus": "left = left + 1",
+          "explanation": "加法产生新张量。损失使用新左项 3 和右项 4，得到 25。两条分量仍连接权重，分别得到梯度 12 和 16。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 change_in_place，只改变左项的写入方式，观察出错时点。",
+        "from": "change_in_place = False",
+        "to": "change_in_place = True",
+        "error": "RuntimeError",
+        "errorMessage": "returns multiple views"
+      },
+      "quiz": {
+        "question": "要修正左分量且保留两条反传路径，本例怎样写？",
+        "choices": [
+          "用 left + 1 得到新值",
+          "用 left.add_(1) 原地覆盖",
+          "先 detach 两个分量再修改"
+        ],
+        "answer": 0,
+        "explanation": "非原地计算既不修改多输出视图，也继续记录依赖。"
+      },
+      "references": [
+        {
+          "label": "torch.unbind",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.unbind.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-leaf-view-copy-update",
+      "title": "在仍可反传的副本上改叶子的切片",
+      "question": "直接写叶子视图会当场报错，怎样保留原数据，又让两个位置的梯度乘三？",
+      "prerequisites": [
+        "grad-inplace",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "在可导副本上执行需要的改动",
+          "focus": "work = x.clone() if working_copy else x",
+          "explanation": "clone 获得独立值存储，同时在反向图中保留复制关系。这里的副本不是叶子，切片可进行这个原地乘法。"
+        },
+        {
+          "title": "对照叶子视图的立即诊断",
+          "focus": "work[::2].mul_(3)",
+          "explanation": "如果直接在需要梯度的叶子视图上做原地乘法，PyTorch 会在该行立即拒绝。用副本可让 x 保持原值，位置 0、2 的梯度经过乘三变成 6、12。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 working_copy，核对错误发生在原地操作这一行。",
+        "from": "working_copy = True",
+        "to": "working_copy = False",
+        "error": "RuntimeError",
+        "errorMessage": "view of a leaf Variable"
+      },
+      "quiz": {
+        "question": "哪一项既隔离存储又连接梯度？",
+        "choices": [
+          "x.clone()",
+          "x.detach()",
+          "直接引用 x"
+        ],
+        "answer": 0,
+        "explanation": "clone 的反传仍会抵达原叶子。"
+      },
+      "references": [
+        {
+          "label": "PyTorch autograd",
+          "url": "https://docs.pytorch.org/docs/2.15/autograd.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-out-buffer-boundary",
+      "title": "把可导计算和监控缓冲写入分开",
+      "question": "想复用校准结果缓冲。为什么给乘法加 out= 后，计算还没到 backward 就失败？",
+      "prerequisites": [
+        "grad-detach",
+        "grad-inplace",
+        "storage-copy-broadcast"
+      ],
+      "steps": [
+        {
+          "title": "让记录梯度的乘法产生自己的结果",
+          "focus": "result = torch.mul(signal, 3)",
+          "explanation": "普通乘法保有从信号到结果的计算图。输出 [6,12]，和对两项输入的导数是 [3,3]。本例指定的 torch.mul(out=...) 形式遇到需要梯度的参数时，在前向就拒绝。"
+        },
+        {
+          "title": "监控另用独立的可写张量",
+          "focus": "report.copy_(result.detach())",
+          "explanation": "等可导路径算完后，把结果的数值写到监控自己的缓冲。detach 返回不参与这条自动求导的视图，copy_ 把值复制到 report，而不改变计算图里的 result。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只启用 reuse_in_forward，观察错误发生在乘法还是反传。",
+        "from": "reuse_in_forward = False",
+        "to": "reuse_in_forward = True",
+        "error": "RuntimeError",
+        "errorMessage": "support automatic differentiation"
+      },
+      "quiz": {
+        "question": "训练保留反传，监控也要复用缓冲，应该在哪里复用？",
+        "choices": [
+          "可导结果算完后复制给监控",
+          "设成训练乘法的 out",
+          "用监控张量替代原输入"
+        ],
+        "answer": 0,
+        "explanation": "监控路径和可导计算保留不同的结果张量。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.mul",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.mul.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-functional",
+      "title": "用 autograd.grad 直接拿到梯度",
+      "question": "想直接得到某个输入的梯度用来检查，而不往 x.grad 里写，怎样调用？",
+      "prerequisites": [
+        "grad-square",
+        "grad-accumulate"
+      ],
+      "steps": [
+        {
+          "title": "从返回值读取请求的梯度",
+          "focus": "torch.autograd.grad(loss, x)",
+          "explanation": "grad(output, input) 根据相同的反传规则算梯度，返回元组。这里输入只有 x，(gradient,) 将单项元组解包给 gradient。"
+        },
+        {
+          "title": "核对它没有积到参数缓冲区",
+          "focus": "print(x.grad)",
+          "explanation": "执行后 x.grad 还是 None。backward() 适用于把值累积到叶子梯度，autograd.grad 让调用者显式使用返回值。参数 create_graph=True 可为求导结果接着构建可求导的记录。 autograd.grad 按输入 Tensor 的身份查询导数。例如 f(a,b)=a+3b，若 a 和 b 指向同一叶子 x，输出对 x 的梯度为 4。把 inputs 写成 (x,x) 会按两项都返回 4。要分别测两个参数位置，先让它们引用不同的可求导输入。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 loss 换成 x * x * x。先预测返回的梯度与 x.grad 各是什么。",
+        "from": "loss = x * x",
+        "to": "loss = x * x * x",
+        "output": "27.0\nNone\n"
+      },
+      "quiz": {
+        "question": "用 autograd.grad 直接读到梯度后，普通优化器会从 x.grad 自动读到它吗？",
+        "choices": [
+          "会",
+          "不会"
+        ],
+        "answer": 1,
+        "explanation": "返回值与 x.grad 是不同接口，这次调用没有写入 x.grad。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.autograd.grad",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.grad.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-weighted-bincount-limit",
+      "title": "同样能按组求和，检查算子能否反传",
+      "question": "加权 bincount 给出正确的组和，为什么训练停在 backward？",
+      "prerequisites": [
+        "grad-functional",
+        "tensor-scatter-add"
+      ],
+      "steps": [
+        {
+          "title": "为可训练的贡献选择按组累加接口",
+          "focus": "totals = values.new_zeros(2).index_add(0, groups, values)",
+          "explanation": "先建两格零结果。groups 中每个位置告诉 index_add 将对应的 values 累加给哪一格。第 0 组获得 2+4=6，第 1 组得到 3。两组目标分别是 5 和 4。"
+        },
+        {
+          "title": "核对相同前向是否也能支持训练",
+          "focus": "totals = torch.bincount(groups, weights=values, minlength=2)",
+          "explanation": "加权 bincount 同样给 [6,3]，但当前 CPU PyTorch 不提供它对 weights 的反向。index_add 路径会沿每条贡献回传，得到 [2,−2,2]。在选作训练接口时要实际执行 backward。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 use_index_add。先预测组和、损失和 backward 结果。",
+        "from": "use_index_add = True",
+        "to": "use_index_add = False",
+        "output": "组和与损失 [6.0, 3.0] 2.0\n当前算子未提供权重的反向\n"
+      },
+      "quiz": {
+        "question": "两路给出相同的 loss，能据此确认都能更新可训练贡献吗？",
+        "choices": [
+          "能",
+          "还要实际检查求导"
+        ],
+        "answer": 1,
+        "explanation": "框架为不同算子实现的导数接口可能不同。"
+      },
+      "references": [
+        {
+          "label": "torch.index_add",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.index_add.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-query-retains-middle",
+      "title": "给已有中间梯度的图做探查时隔离报表",
+      "question": "查询叶子的梯度后，为什么正式反传的中间值翻倍？",
+      "prerequisites": [
+        "grad-functional",
+        "grad-leaf",
+        "grad-retain-graph"
+      ],
+      "steps": [
+        {
+          "title": "看梯度查询经过了哪些张量",
+          "focus": "gradient, = torch.autograd.grad(loss, source, retain_graph=True)",
+          "explanation": "这次查询返回叶子梯度 [18,36]，没有写入 source.grad。计算时经过 middle。它已经调用 retain_grad，因此记录到入站梯度 [6,12]。retain_graph 让正式反传还能使用这次前向。"
+        },
+        {
+          "title": "让正式报表只统计正式反传",
+          "focus": "middle.grad = None",
+          "explanation": "把 middle.grad 重新清成 None 后，正式 backward 给中间张量一份 [6,12]。若漏掉清理，两次贡献相加成为 [12,24]，而叶子的正式梯度始终只有一份。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 reset_middle。先预测两份正式反传读数中的哪一份会变化。",
+        "from": "reset_middle = True",
+        "to": "reset_middle = False",
+        "output": "探查返回、叶子、中间 [18.0, 36.0] None [6.0, 12.0]\n正式反传 [18.0, 36.0] [12.0, 24.0]\n"
+      },
+      "quiz": {
+        "question": "探查后 source.grad 为空，能否判断所有中间张量的 grad 也为空？",
+        "choices": [
+          "能",
+          "还要核对中间张量是否留存梯度"
+        ],
+        "answer": 1,
+        "explanation": "中间节点上的留存记录依然可以在探查途中发生。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.retain_grad",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.retain_grad.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-hessian-strict-affine",
+      "title": "区分零 Hessian 与严格检查报错",
+      "question": "一阶梯度明明有值，为什么二阶检查仍报错？",
+      "prerequisites": [
+        "grad-functional"
+      ],
+      "steps": [
+        {
+          "title": "计算随输入变化的一阶得分",
+          "focus": "slope, = torch.autograd.grad(value, gain)",
+          "explanation": "两项系数是 2 和 3。在任意 gain 上，一阶灵敏度都等于 [2,3]。Hessian 是对这两个一阶量继续求导后得到的二阶矩阵。"
+        },
+        {
+          "title": "让框架报告零贡献或诊断依赖",
+          "focus": "curvature = torch.autograd.functional.hessian(score, gain, strict=strict)",
+          "explanation": "默认模式把一阶导数与输入无关的情况补成零。strict=True 检查一阶导数的输入依赖，该例报错。它只表示这里没有二阶变化，原始两项输入仍能改变评分。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只打开 strict。先预测一阶读数是否仍打印，以及二阶检查结果。",
+        "from": "strict = False",
+        "to": "strict = True",
+        "output": "得分和一阶梯度 30.0 [2.0, 3.0]\n严格检查发现一阶梯度与输入没有依赖\n"
+      },
+      "quiz": {
+        "question": "这个例子里 Hessian 为零时，能否推出两项输入对原始得分没有作用？",
+        "choices": [
+          "能",
+          "不能，两项一阶系数分别为 2 和 3"
+        ],
+        "answer": 1,
+        "explanation": "二阶量测的是一阶灵敏度的变化。这里原始灵敏度固定且非零。"
+      },
+      "references": [
+        {
+          "label": "torch.autograd.functional.hessian",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.functional.hessian.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-initial-buffer-layout",
+      "title": "第一次反传为转置参数分配梯度槽",
+      "question": "求出来的梯度值相同，为什么 autograd.grad 返回的步长和 backward 写入的步长不同？",
+      "prerequisites": [
+        "grad-functional",
+        "grad-accumulate",
+        "storage-stride"
+      ],
+      "steps": [
+        {
+          "title": "转置完成后再使参数参与求导",
+          "focus": "weight = torch.arange(6.).reshape(2, 3).T.requires_grad_()",
+          "explanation": "先在不跟踪梯度的张量上完成重排和转置，再就地开启 requires_grad。这里的 weight 是叶子。转置只改变步长，六个元素仍各占同一连续范围中的一个位置，没有重叠或空洞。"
+        },
+        {
+          "title": "观察两条求导入口的写入位置",
+          "focus": "functional, = torch.autograd.grad((weight * slopes).sum(), weight)",
+          "explanation": "autograd.grad 返回本次算出的张量，不改变 weight.grad。当前返回的梯度步长是 (2,1)，与转置参数的 (1,3) 不同。"
+        },
+        {
+          "title": "反传首次为参数建立梯度缓冲区",
+          "focus": "previous = weight.grad",
+          "explanation": "无重叠且稠密的参数默认让首个 .grad 匹配参数步长。叶子布局有空洞时，默认使用行优先连续梯度。对于 create_graph=False 的后续 backward，已有槽上原地累积。清零保留该对象，设 None 则下次重新分配。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 reuse，将梯度槽置 None。比较对象身份与布局。",
+        "from": "reuse = True",
+        "to": "reuse = False",
+        "output": "参数、函数梯度、槽未写 (1, 3) (2, 1) True\n首次槽 (1, 3) [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]]\n同一槽 False (1, 3) [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]]\n"
+      },
+      "quiz": {
+        "question": "只需让本轮梯度从零开始，同时让已持有的槽引用继续有效，怎样清理？",
+        "choices": [
+          "原地 zero_()",
+          "把 weight.grad 设为 None"
+        ],
+        "answer": 0,
+        "explanation": "原地清零保留槽对象。下一次真实反传会继续往这个槽累积。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 默认梯度布局",
+          "url": "https://docs.pytorch.org/docs/2.15/autograd.html#default-gradient-layouts"
+        }
+      ]
+    },
+    {
+      "id": "grad-create-graph-replaces-buffer",
+      "title": "观察高阶反传怎样写回梯度槽",
+      "question": "两次反传后的梯度都为 15，为什么监控端的旧引用会读到不同值？",
+      "prerequisites": [
+        "grad-initial-buffer-layout",
+        "grad-functional",
+        "grad-detach"
+      ],
+      "steps": [
+        {
+          "title": "区分引用和独立快照",
+          "focus": "snapshot = observer.detach().clone()",
+          "explanation": "旧引用指向第一次反传的梯度张量，值为 3。快照独立，后来任意一次累积都不会改掉它。"
+        },
+        {
+          "title": "按是否创建高阶记录选择梯度写回方式",
+          "focus": "weight.pow(3).backward(create_graph=track_gradient)",
+          "explanation": "关闭时把新梯度 12 原地加进旧槽，旧引用也读到 15。开启时构造旧梯度加新梯度的结果并替换 .grad，旧引用保留 3，当前可继续求导得到 12。需要高阶关系通常用 autograd.grad。这里展示 backward 的副作用，用完将 .grad 设为 None 解除引用环。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 track_gradient，预测旧引用数值、身份和曲率。",
+        "from": "track_gradient = False",
+        "to": "track_gradient = True",
+        "output": "旧引用和当前梯度 3.0 15.0 False\n快照和求导标记 3.0 True\n曲率 12.0\n"
+      },
+      "quiz": {
+        "question": "保存第一次 .grad 的对象引用能在普通累加后保留第一次的值吗？",
+        "choices": [
+          "能",
+          "应复制后再保存"
+        ],
+        "answer": 1,
+        "explanation": "普通累加原地改已有槽。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · 默认梯度布局",
+          "url": "https://docs.pytorch.org/docs/2.15/autograd.html#default-gradient-layouts"
+        }
+      ],
+      "allowedStderr": "[^\\n]+/torch/autograd/graph\\.py:\\d+:\\ UserWarning:\\ Using\\ backward\\(\\)\\ with\\ create_graph=True\\ will\\ create\\ a\\ reference\\ cycle\\ between\\ the\\ parameter\\ and\\ its\\ gradient\\ which\\ can\\ cause\\ a\\ memory\\ leak\\.\\ We\\ recommend\\ using\\ autograd\\.grad\\ when\\ creating\\ the\\ graph\\ to\\ avoid\\ this\\.\\ If\\ you\\ have\\ to\\ use\\ this\\ function,\\ make\\ sure\\ to\\ reset\\ the\\ \\.grad\\ fields\\ of\\ your\\ parameters\\ to\\ None\\ after\\ use\\ to\\ break\\ the\\ cycle\\ and\\ avoid\\ the\\ leak\\.\\ \\(Triggered\\ internally\\ at\\ /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/engine\\.cpp:1450\\.\\)\\\n\\ \\ return\\ Variable\\._execution_engine\\.run_backward\\(\\ \\ \\#\\ Calls\\ into\\ the\\ C\\+\\+\\ engine\\ to\\ run\\ the\\ backward\\ pass\\\n"
+    },
+    {
+      "id": "grad-zero-seed-detached-output",
+      "title": "零反传权重也要求输出可求导",
+      "question": "一次求导传入训练损失和脱图后的报表值。报表权重设为零，为何仍直接报错？",
+      "prerequisites": [
+        "grad-functional",
+        "grad-detach",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "选择一组输出与对应的反向种子",
+          "focus": "(loss, report_value), x,",
+          "explanation": "评分 3x 在 x=2 时为 6。损失的局部导数是 2×(6−5)×3=6，评分对 x 的导数是 3。原例两项都可求导，种子 1 和 0 加权出 1×6+0×3=6。autograd.grad 返回这个值，x.grad 仍为 None。"
+        },
+        {
+          "title": "先核对每个输出能否求导",
+          "focus": "report_value = score.detach() if drop_graph else score",
+          "explanation": "detach 让报表仍读到 6，却移除它的求导记录。autograd.grad 检查每个传入的输出，再用 grad_outputs 加权。第二项即使种子为 0，也会因为不可求导而被拒。可以只对 loss 求导，并把脱图的评分另行交给报表。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 drop_graph，观察零种子的第二项仍在哪一步被拒绝。",
+        "from": "drop_graph = False",
+        "to": "drop_graph = True",
+        "error": "RuntimeError",
+        "errorMessage": "element 1 of tensors does not require grad"
+      },
+      "quiz": {
+        "question": "报表必须脱图，且训练梯度只依赖损失，哪项可直接传给 autograd.grad？",
+        "choices": [
+          "只传 loss",
+          "传 (loss, 脱图报表)，并给报表零权重",
+          "只传脱图报表"
+        ],
+        "answer": 0,
+        "explanation": "用零种子合并的是已经有效的求导输出。无需参与求导的报表值可以留在调用之外。"
+      },
+      "references": [
+        {
+          "label": "torch.autograd.grad",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.grad.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-complex-vjp-seed",
+      "title": "为复数输出显式给实部与虚部的权重",
+      "question": "只拿到复数平方的输出，怎样得到与实目标相同的梯度？",
+      "prerequisites": [
+        "grad-complex-real-loss",
+        "grad-vector",
+        "grad-functional"
+      ],
+      "steps": [
+        {
+          "title": "按实目标对两个分量的权重指定种子",
+          "focus": "grad_outputs=y.new_tensor(3. - 2.j)",
+          "explanation": "实目标对 y 的实部和虚部权重是 3 和 −2。本例用复数种子 3−2j 表示这两个分量。对平方反传后得到 −2−16j。"
+        },
+        {
+          "title": "核对自动创建种子的适用条件",
+          "focus": "grad, = torch.autograd.grad(y, z)",
+          "explanation": "复数标量不能省略种子。直接构造实标量时可用默认的实数种子，从两个表达式都得到同样的实、虚旋钮梯度。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_seed，核对这个复数输出缺种子时的诊断。",
+        "from": "use_seed = True",
+        "to": "use_seed = False",
+        "error": "RuntimeError",
+        "errorMessage": "only for real scalar outputs"
+      },
+      "quiz": {
+        "question": "给 3×实部−2×虚部 的真实目标构造复数种子应取什么？",
+        "choices": [
+          "3−2j",
+          "3+2j",
+          "1+0j"
+        ],
+        "answer": 0,
+        "explanation": "实部与虚部对应两个可观察的变化率。"
+      },
+      "references": [
+        {
+          "label": "torch.autograd.grad",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.grad.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-pause-inference-mode",
+      "title": "临时退出推理模式以做灵敏度检查",
+      "question": "is_grad_enabled 为 True 时，为什么 square 的结果仍不能求导？",
+      "prerequisites": [
+        "grad-modes",
+        "grad-functional"
+      ],
+      "steps": [
+        {
+          "title": "区分两个运行开关",
+          "focus": "print(\"梯度开关、推理模式\"",
+          "explanation": "在 no_grad 内套 enable_grad 可以恢复自动求导。inference_mode 还控制推理专用执行路径。仅启用梯度开关时，当前推理模式仍然生效，普通平方也不会建立反向记录。"
+        },
+        {
+          "title": "以局部作用域关闭推理模式",
+          "focus": "with torch.inference_mode(not leave_inference), torch.enable_grad():",
+          "explanation": "inference_mode(False) 退出内层推理模式，enable_grad 恢复梯度记录。x 是块外建成的普通叶子张量，平方可求出 6。离开内层后恢复外层推理，autograd.grad 不写 x.grad。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 leave_inference，观察两个开关和分数的 requires_grad。",
+        "from": "leave_inference = True",
+        "to": "leave_inference = False",
+        "output": "梯度开关、推理模式 True True\n分数有梯度记录 False\n回到外层推理 True\n原梯度槽 None\n"
+      },
+      "quiz": {
+        "question": "为何只启用梯度开关仍取不到本例的导数？",
+        "choices": [
+          "仍处于推理模式",
+          "x 在块内创建成了推理张量",
+          "求的是非标量"
+        ],
+        "answer": 0,
+        "explanation": "内层需要同时处理推理模式和梯度记录。"
+      },
+      "references": [
+        {
+          "label": "torch.autograd.grad_mode.inference_mode",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.grad_mode.inference_mode.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-det-singular",
+      "title": "用已知多项式校验奇异点的行列式梯度",
+      "question": "2×2 矩阵退化成面积零时，改变其中一个元素还会影响面积吗？",
+      "prerequisites": [
+        "grad-square",
+        "grad-functional",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "从有向面积的两项乘积开始",
+          "focus": "area = a[0, 0]",
+          "explanation": "给定 2×2 矩阵的有向面积为 ad−bc。a 与 d 的当前乘积等于 b 与 c 的乘积，所以面积为零。只改变 a 时面积变化率仍是 d=4，梯度不会随整个表达式的值一起为零。"
+        },
+        {
+          "title": "核对当前工具链在退化点的梯度",
+          "focus": "area = torch.linalg.det(a)",
+          "explanation": "两种写法在 CPU PyTorch 2.15.0 对本输入的前向都是零。实测 linalg.det 的反传给出全零；展开多项式得到 [[4,−2],[−2,1]]。这是目标实现对该奇异输入的观察，其他版本、设备或样例要分别测试。题目给出 2×2 的多项式时，可用它作为值和梯度的对照。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 direct，保持完全相同的输入，观察前向和梯度。",
+        "from": "direct = True",
+        "to": "direct = False",
+        "output": "面积为零 True\n四项梯度 [[0.0, 0.0], [0.0, 0.0]]\n"
+      },
+      "quiz": {
+        "question": "两个 API 在测试点的值相同，还需要核对什么才能判定此处梯度一致？",
+        "choices": [
+          "两路反传的值",
+          "两个变量是否都叫 area",
+          "输出是否为标量"
+        ],
+        "answer": 0,
+        "explanation": "相同前向值不足以验证反传是否有同一结果。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.linalg.det",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.linalg.det.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-lowest-symmetric-eigenvalue",
+      "title": "把最低特征值的损失传回两路增益",
+      "question": "对称矩阵的对角项都可训练，怎样核对最低特征值的梯度？",
+      "prerequisites": [
+        "grad-det-singular",
+        "grad-functional",
+        "tensor-stack"
+      ],
+      "steps": [
+        {
+          "title": "用对称矩阵接口取有序特征值",
+          "focus": "value = torch.linalg.eigvalsh(matrix)[index]",
+          "explanation": "eigvalsh 用于实对称或复 Hermitian 矩阵，返回升序特征值。这里 2×2 矩阵的两个特征值为 1 和 3。用 stack 组合 a,b 保留计算图。 UPLO 选择可信的三角。[[2,3],[1,2]] 取 L 时用对角与下三角得 [1,3]。取 U 时用上三角得 [-1,5]。不需要清零另一侧。"
+        },
+        {
+          "title": "核对简单特征值的两路梯度",
+          "focus": "da, db = torch.autograd.grad(loss, (a, b))",
+          "explanation": "最低值的单位特征向量两个分量的平方都是 1/2。损失对最低值的梯度是 −4，两路于是各为 −2。选最高值时损失已经为零。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 take_lowest，比较实际目标和梯度。",
+        "from": "take_lowest = True",
+        "to": "take_lowest = False",
+        "output": "特征值和损失 3.0 0.0\n两个梯度 0.0 0.0\n"
+      },
+      "quiz": {
+        "question": "如何从 eigvalsh 的结果取得最低值？",
+        "choices": [
+          "读第一项",
+          "读最后一项",
+          "取绝对值最大项"
+        ],
+        "answer": 0,
+        "explanation": "返回值已按升序排好。"
+      },
+      "references": [
+        {
+          "label": "torch.linalg.eigvalsh",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.linalg.eigvalsh.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-eigh-repeated-values",
+      "title": "在特征值相等时检查特征向量反传",
+      "question": "两个校准方向等强时，投影得分没有变。对用于构造平面的特征向量求导还可靠吗？",
+      "prerequisites": [
+        "grad-lowest-symmetric-eigenvalue",
+        "tensor-batched-solve-ex"
+      ],
+      "steps": [
+        {
+          "title": "分开检查前向得分和反向的向量选择",
+          "focus": "eigenvalues, vectors = torch.linalg.eigh(directions @ directions.T)",
+          "explanation": "这个对称矩阵的特征值为 [0,1,1]。最大的两个特征值相同，平面确定，但其中单个特征向量可以随基底选择改变。通过 eigh 的特征向量反传依赖特征值间隔，本例在零间隔时得到非有限梯度。"
+        },
+        {
+          "title": "在可用的基底上计算同样的投影",
+          "focus": "coeff = torch.linalg.solve(directions.T @ directions, directions.T @ probe)",
+          "explanation": "原始两列保持线性无关，内积矩阵可逆。令投影残差与两列都正交，可得这条系数方程。两种方法在此的前向平方长度均为 2。直接解系数的路径不依赖单个分解向量的选择，最后一行得到有限梯度 [2,2]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_original_basis，比较相等的前向得分和梯度是否有限。",
+        "from": "use_original_basis = True",
+        "to": "use_original_basis = False",
+        "output": "特征值 [0.0, 1.0, 1.0]\n得分与梯度有限性 2.0 False\n"
+      },
+      "quiz": {
+        "question": "这个例子中两条路线得分都是 2，还需要核对哪项？",
+        "choices": [
+          "用于训练的梯度是否有限",
+          "输出张量能否显示整数样式",
+          "是否都创建三维输入"
+        ],
+        "answer": 0,
+        "explanation": "相同前向值不能证明各自反向路径在特征值相等时可用。"
+      },
+      "references": [
+        {
+          "label": "torch.linalg.eigh",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.linalg.eigh.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-unit-triangular-solve",
+      "title": "只让三角系统读取需要的系数",
+      "question": "单位对角由方程决定时，提前填在存储里的对角项会参与训练吗？",
+      "prerequisites": [
+        "grad-paths",
+        "tensor-batched-solve-ex"
+      ],
+      "steps": [
+        {
+          "title": "从结构参数读出真正的方程",
+          "focus": "coefficients, rhs, upper=False, unitriangular=True,",
+          "explanation": "upper=False 只使用下三角部分。unitriangular=True 将对角按 1 使用，不读取工作表里存的 2 和 4。本例解的是 z0=2、3×z0+z1=8，所以 z=[2,2]。"
+        },
+        {
+          "title": "用梯度区分参与方程和未读槽位",
+          "focus": "print(\"系数梯度\", coefficients.grad.tolist())",
+          "explanation": "前向只从工作表读到左下角的 3，所以它能传回梯度，存储对角和右上项的梯度为零。关闭单位对角模式后实际对角进入方程与反传，右上项仍未参与。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭单位对角模式，核对解与两个对角位置的梯度。",
+        "from": "unitriangular=True",
+        "to": "unitriangular=False",
+        "output": "解 [1.0, 1.25]\n系数梯度 [[-0.0625, 0.0], [-0.625, -0.78125]]\n右端梯度 [0.0625, 0.625]\n"
+      },
+      "quiz": {
+        "question": "保持单位对角模式时，改写系数表右下角会改变解吗？",
+        "choices": [
+          "不会，这个槽位未读取",
+          "会，取值变动参与求解",
+          "只会改变右上角的梯度"
+        ],
+        "answer": 0,
+        "explanation": "unitriangular=True 把该方程的对角固定为 1。"
+      },
+      "references": [
+        {
+          "label": "torch.linalg.solve_triangular",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.linalg.solve_triangular.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-custom-numpy-backward",
+      "title": "让外部计算接收正确的上游梯度",
+      "question": "NumPy 校准对各元素求平方。为什么手写反传在输出求和时看起来正确，加权后却不对？",
+      "prerequisites": [
+        "grad-vector",
+        "storage-numpy",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "给外部前向保存反向需要的输入",
+          "focus": "ctx.save_for_backward(values)",
+          "explanation": "自定义 Function 用 apply 调用。forward 内可以计算 NumPy 输出，在 ctx 里保存反传要用的张量。NumPy 运算本身不会自动生成 PyTorch 的求导路径，这里由我们提供 backward。"
+        },
+        {
+          "title": "把收到的梯度乘局部变化率",
+          "focus": "return incoming * (2 * values)",
+          "explanation": "incoming 是损失对这一次输出每项的梯度。平方对每项输入的变化率是 2x，返回的一个张量对应唯一输入 values。输出求和时 incoming 恰好全 1，可能掩盖少乘了它。加权后得到 [−2,−12]，可同原生平方路径逐项核对。"
+        }
+      ],
+      "experiment": {
+        "prompt": "删除 incoming 的乘法，预测前向和反向各会怎样。",
+        "from": "return incoming * (2 * values)",
+        "to": "return 2 * values",
+        "output": "校准值与损失 [4.0, 9.0] -16.0\n自定义梯度 [-4.0, 6.0]\n原生梯度 [-2.0, -12.0]\n"
+      },
+      "quiz": {
+        "question": "手工实现可导算子时，局部导数一般怎样用于 backward？",
+        "choices": [
+          "乘上该路径收到的梯度后返回给输入",
+          "直接作为最终输入梯度",
+          "只用来修正 forward 的输出"
+        ],
+        "answer": 0,
+        "explanation": "下游使用算子输出的方式会改变传入梯度。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.autograd.Function",
+          "url": "https://docs.pytorch.org/docs/2.15/autograd.html#torch.autograd.Function"
+        }
+      ]
+    },
+    {
+      "id": "grad-function-direct-tensor-args",
+      "title": "让自定义 Function 看到可求导参数",
+      "question": "把一项可训练张量包装在 Python 列表中，为什么它没收到梯度？",
+      "prerequisites": [
+        "grad-custom-numpy-backward"
+      ],
+      "steps": [
+        {
+          "title": "默认把倍率作为独立 Tensor 传入",
+          "focus": "use_list = False",
+          "explanation": "TensorScale.apply 直接看到 x 和 w。乘积反传给 x 的梯度是 3，给 w 的梯度是 2。"
+        },
+        {
+          "title": "列表作为普通参数处理",
+          "focus": "return g * w, None",
+          "explanation": "Function 接收的第二个参数是列表时，只按普通参数看待。它不会为列表成员 w 建立输入梯度边。backward 对该列表槽返回 None。"
+        }
+      ],
+      "experiment": {
+        "prompt": "用列表传入同一份倍率，查看哪份 .grad 消失。",
+        "from": "use_list = False",
+        "to": "use_list = True",
+        "output": "3.0 None\n"
+      },
+      "quiz": {
+        "question": "需要让倍率有梯度时，应如何交给自定义函数？",
+        "choices": [
+          "把 w 直接传给 apply",
+          "仅让列表里的 w 设置 requires_grad"
+        ],
+        "answer": 0,
+        "explanation": "参与求导的 w 应成为直接的张量参数。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/extending.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-custom-report",
+      "title": "给自定义求导函数留一个纯报表输出",
+      "question": "自定义算子返回可训练的评分和一个显示值，如何让报表加进损失也不贡献梯度？",
+      "prerequisites": [
+        "grad-custom-numpy-backward",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "声明只有评分输出走反向",
+          "focus": "ctx.mark_non_differentiable(report)",
+          "explanation": "Function.apply 在自定义算子边界创建自动求导节点。forward 内通过 mark_non_differentiable 指定浮点报表只提供数值，report.requires_grad 是 False。它加进 loss 后会增大打印的损失值。"
+        },
+        {
+          "title": "保留与输出对应的梯度参数",
+          "focus": "def backward(ctx, grad_score, grad_report):",
+          "explanation": "backward 依然接收每个输出位置的参数。默认会把本例的报表梯度补成零标量，评分位置的梯度是 [1,1]。x 是唯一输入，因此只返回评分路径乘局部导数 3 得到的 [3,3]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 include_report 设为 False，先预测损失和输入梯度各会不会改变。",
+        "from": "include_report = True",
+        "to": "include_report = False",
+        "output": "评分 [6.0, 12.0] 报表 9.0 False\n损失 18.0\n上游梯度 [1.0, 1.0] 0.0\n输入梯度 [3.0, 3.0]\n"
+      },
+      "quiz": {
+        "question": "将浮点报表标为不可求导后，backward 中对应的入参怎样写？",
+        "choices": [
+          "保留该输出所在位置的梯度参数",
+          "从参数列表删除这一位置",
+          "多返回一个报表梯度"
+        ],
+        "answer": 0,
+        "explanation": "backward 的入参和 forward 的输出位置对齐，返回值才和 forward 的输入位置对齐。"
+      },
+      "references": [
+        {
+          "label": "FunctionCtx.mark_non_differentiable",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.function.FunctionCtx.mark_non_differentiable.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-materialize-output-gradients",
+      "title": "把未使用输出和实际零梯度区分开",
+      "question": "自定义反传的辅助梯度都是零，怎样看出这条输出到底有没有被损失使用？",
+      "prerequisites": [
+        "grad-custom-numpy-backward",
+        "grad-vector"
+      ],
+      "steps": [
+        {
+          "title": "决定怎样传递未定义的输出梯度",
+          "focus": "ctx.set_materialize_grads(materialize)",
+          "explanation": "自定义 Function 默认把未定义的梯度物化为零张量。设置 False 后，未参与损失的辅助输出在 backward 收到 None，需要显式处理。"
+        },
+        {
+          "title": "让另一条已被引用的支路乘 0",
+          "focus": "loss = main.sum() if factor is None else main.sum() + factor * aux.sum()",
+          "explanation": "乘零仍在图中创建通往辅助项的路径，传回的是实际的零张量。factor=1 时辅助项正常贡献 3，输入梯度由 2 变为 5。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 materialize，对照未使用与乘零两种情况下传入的参数。",
+        "from": "materialize = False",
+        "to": "materialize = True",
+        "output": "辅助路径梯度 [0.0, 0.0]\n权重和输入梯度 None [2.0, 2.0]\n辅助路径梯度 [0.0, 0.0]\n权重和输入梯度 0 [2.0, 2.0]\n辅助路径梯度 [1.0, 1.0]\n权重和输入梯度 1 [5.0, 5.0]\n"
+      },
+      "quiz": {
+        "question": "关闭物化后，已经计算出的零梯度是否变成 None？",
+        "choices": [
+          "仍然是零张量",
+          "会变成 None",
+          "会变成 1"
+        ],
+        "answer": 0,
+        "explanation": "该开关只影响未定义的梯度。"
+      },
+      "references": [
+        {
+          "label": "FunctionCtx.set_materialize_grads",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.function.FunctionCtx.set_materialize_grads.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-sparse-values",
+      "title": "通过合并后的 COO 值向每条原记录反传",
+      "question": "正向都得到同样的稀疏值，为什么把 values 换成 _values 后无法反传？",
+      "prerequisites": [
+        "storage-sparse-observed-zero",
+        "grad-paths",
+        "grad-functional"
+      ],
+      "steps": [
+        {
+          "title": "把重复坐标归约为一项",
+          "focus": "merged = torch.sparse_coo_tensor(coords, original, (2,), check_invariants=True).coalesce()",
+          "explanation": "coalesce 让两个坐标 0 的来源相加，得到 1+3=4；坐标 1 的值是 5。从这两项计算的平方和为 41。"
+        },
+        {
+          "title": "选择会保留求导路径的取值入口",
+          "focus": "observed = merged.values()",
+          "explanation": "coalesce 后使用 values() 参与计算，输出仍依赖每条原值。坐标 0 的两条来源都得到梯度 8，坐标 1 的来源得到 10。_values() 返回不带这条自动求导记录的张量。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 values() 换成 _values()，预测数值和可导标志是否都变。",
+        "from": "observed = merged.values()",
+        "to": "observed = merged._values()",
+        "output": "合并的值 [4.0, 5.0]\n损失 41.0 可导 False\n"
+      },
+      "quiz": {
+        "question": "希望按合并值算损失，并更新每条原始上报，应选哪个？",
+        "choices": [
+          "coalesce 后的 values()",
+          "直接使用 _values()",
+          "把合并值先转成列表再建张量"
+        ],
+        "answer": 0,
+        "explanation": "损失的计算必须保留合并后的值到原始记录的图。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Sparse COO",
+          "url": "https://docs.pytorch.org/docs/2.15/sparse.html#sparse-coo-tensors"
+        }
+      ]
+    },
+    {
+      "id": "grad-normal-rsample",
+      "title": "让一次正态抽样把损失传回均值和尺度",
+      "question": "希望训练需求分布的均值和尺度。为什么抽到了具体数值，损失却可能没有参数梯度？",
+      "prerequisites": [
+        "grad-paths",
+        "grad-functional"
+      ],
+      "steps": [
+        {
+          "title": "为抽样值保留参数依赖",
+          "focus": "sample = normal.rsample()",
+          "explanation": "rsample 是可重参数化的抽样。对本例的正态分布，它先取标准噪声 ε，再得到 mean+scale×ε。该次抽样的噪声作为给定值，均值和尺度仍在图里。sample() 返回抽到的值，不保留这条参数求导路径。"
+        },
+        {
+          "title": "用同一次噪声核对两项梯度",
+          "focus": "error.backward()",
+          "explanation": "令 d 为抽样值，损失对 d 的梯度为 2(d−1)。d 对均值的导数为 1，对尺度的导数为 ε，可由 (d−mean)/scale 从本次样本核对。尺度应为正数。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只换成 normal.sample()，先预测在相同种子下抽样值与可导标志各会怎样。",
+        "from": "sample = normal.rsample()",
+        "to": "sample = normal.sample()",
+        "output": "样本 4.21289 可导 False\n抽样没有到分布参数的求导路径\n"
+      },
+      "quiz": {
+        "question": "正态分布的均值和尺度也要跟着本次样本损失更新，使用哪个入口？",
+        "choices": [
+          "rsample()",
+          "sample()",
+          "对样本调用 detach()"
+        ],
+        "answer": 0,
+        "explanation": "rsample 让抽样值继续依赖分布参数。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Normal",
+          "url": "https://docs.pytorch.org/docs/2.15/distributions.html#torch.distributions.normal.Normal"
+        }
+      ]
+    },
+    {
+      "id": "grad-normal-observed-logprob",
+      "title": "区分对数概率的观测输入与分布参数",
+      "question": "数值同样是 7，为什么在训练中当作生成值与固定观测值会有不同的梯度？",
+      "prerequisites": [
+        "grad-normal-rsample",
+        "grad-detach",
+        "grad-functional"
+      ],
+      "steps": [
+        {
+          "title": "用当前参数给指定值打分",
+          "focus": "score = torch.distributions.Normal",
+          "explanation": "Normal 接收均值和正尺度，log_prob(value) 返回指定数值的对数密度。本例的固定噪声是 2，生成值为 7。固定观测与生成值的前向打分相同。"
+        },
+        {
+          "title": "只根据任务固定观测值这一路",
+          "focus": "value = sample.detach() if observed else sample",
+          "explanation": "固定观测的情况下，分布参数仍可求导，梯度为 (1,3)。不截断生成值时，参数既影响分布又影响输入。在本例有 (value−mean)/scale 恒为 2，只剩 −log(scale) 随尺度变化，得到 (0,−1)。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 observed，只让观测值随参数变化，比较数值和梯度。",
+        "from": "observed = True",
+        "to": "observed = False",
+        "output": "观测与对数概率 7.0 -3.612086\n参数梯度 0.0 -1.0\n"
+      },
+      "quiz": {
+        "question": "要拟合已采集到的固定观测，应保留哪些梯度路径？",
+        "choices": [
+          "通过分布参数的路径",
+          "通过重新生成观测的路径",
+          "让整个 log_prob 不记录梯度"
+        ],
+        "answer": 0,
+        "explanation": "输入固定不影响分布参数求导。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.distributions.Normal",
+          "url": "https://docs.pytorch.org/docs/2.15/distributions.html#torch.distributions.normal.Normal"
+        }
+      ]
+    },
+    {
+      "id": "grad-logsumexp-routes",
+      "title": "在对数域合并很小的路径似然",
+      "question": "两条路径的对数似然约为 −1000。怎样避免先算概率时把两项都舍入为 0？",
+      "prerequisites": [
+        "grad-paths",
+        "grad-normal-observed-logprob",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "把先验权重加到各条对数似然上",
+          "focus": "combined = log_likelihood + prior.log()",
+          "explanation": "对一条路径的原概率乘先验，在对数域等价于加上先验的对数。直接将两个约 −1000 的值送入 exp，在本例都下溢为零，最终 log(0) 是负无穷。"
+        },
+        {
+          "title": "使用稳定的指数和取对数",
+          "focus": "score = combined.logsumexp(dim=0)",
+          "explanation": "logsumexp 用稳定方式计算 log(sum(exp(x)))。可把计算理解为从每项减去同一个最大值，取指数求和后再把最大值加回来。梯度是各项的相对份额；这里两项约为 .475367 和 .524633，总和为 1。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 stable，观察直接处理原概率的前向结果。",
+        "from": "stable = True",
+        "to": "stable = False",
+        "output": "总对数似然 -inf\n"
+      },
+      "quiz": {
+        "question": "为什么先加 log(prior) 而不是加 prior？",
+        "choices": [
+          "因为要在原概率中乘先验",
+          "因为每项先验已经是对数",
+          "这样能自动去掉梯度"
+        ],
+        "answer": 0,
+        "explanation": "同一路径的概率乘法在对数域对应相加。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.logsumexp",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.logsumexp.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-stable-exp-complement",
+      "title": "小概率直接用 expm1 保留训练梯度",
+      "question": "明明两条曝光记录都有正概率，为什么负对数损失和标定梯度变成无穷？",
+      "prerequisites": [
+        "grad-logsumexp-routes",
+        "tensor-elements",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "在浮点运算中直接得到小差值",
+          "focus": "probability = -torch.expm1(-rate) if stable else 1 - torch.exp(-rate)",
+          "explanation": "expm1(z) 直接计算 exp(z)−1。取 z=−rate 并取反，得到需要的正概率。当 rate=1e−8 时，普通 exp(-rate) 在 float32 会舍入到 1。先做这个指数运算再相减就只剩 0。"
+        },
+        {
+          "title": "同时核对损失与梯度",
+          "focus": "loss.backward()",
+          "explanation": "每条记录对权重的梯度贡献是 (−1/概率)×exp(−rate)×曝光量。稳定路径保留约 1e−8，损失约 18.8794，合计梯度约 −1.58198。小量直接归零会使 log(0) 为负无穷，梯度也出现无穷值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 stable，比较小曝光的概率、损失和梯度。",
+        "from": "stable = True",
+        "to": "stable = False",
+        "output": "概率 ['0', '0.632121']\n损失 inf\n梯度 -inf\n"
+      },
+      "quiz": {
+        "question": "需要稳定地计算 1−exp(−r)，应该怎样调用 expm1？",
+        "choices": [
+          "-torch.expm1(-r)",
+          "torch.expm1(r)",
+          "1 - torch.expm1(-r)"
+        ],
+        "answer": 0,
+        "explanation": "expm1 已做减 1，给 −r 并取负号即可。"
+      },
+      "references": [
+        {
+          "label": "torch.expm1",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.expm1.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-mask-before-divide",
+      "title": "在做除法前处理无效位置",
+      "question": "计算倒数时，最后用 where 得到有限输出，为什么梯度仍可能是 NaN？",
+      "prerequisites": [
+        "grad-vector",
+        "grad-inplace",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "先产生适合做除法的输入",
+          "focus": "denominator = torch.where(valid, x, 1.)",
+          "explanation": "where 按位置在两侧值中选一个。这里无效位置的分母先替换成 1，被选中的分支是常量，反向不会把梯度沿那条分支传到 x。"
+        },
+        {
+          "title": "用 where 把无效输出写成约定的零",
+          "focus": "result = torch.where(valid, 1 / denominator, 0.)",
+          "explanation": "Python 先求 where 的参数，所以除法已经执行。只在末尾遮盖无效值时，前向可能仍得到表面合法的结果，但反传沿已经记录的除零运算会得到 NaN。例如上游梯度为 0，也可能在除法的反向公式里遇到 0/0。应在除法之前筛掉或替换无效位置。"
+        }
+      ],
+      "experiment": {
+        "prompt": "让 denominator 直接等于 x。先预测前向结果和梯度是否都会变化。",
+        "from": "denominator = torch.where(valid, x, 1.)",
+        "to": "denominator = x",
+        "output": "[0.0, 0.5]\n[nan, -0.25]\n"
+      },
+      "quiz": {
+        "question": "若上游给某个位置的梯度是 0，能保证已执行的非法除法在反传中安全通过吗？",
+        "choices": [
+          "可以",
+          "不能"
+        ],
+        "answer": 1,
+        "explanation": "梯度回传仍会使用前向保存的分母。分母应在除法前处理。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Autograd mechanics",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/autograd.html#division-by-zero-in-autograd"
+        }
+      ]
+    },
+    {
+      "id": "grad-logsumexp-empty-support",
+      "title": "在归约前去掉没有可用候选的样本",
+      "question": "训练只采用有候选的那一行，为什么空行仍收到 NaN 梯度？",
+      "prerequisites": [
+        "grad-mask-before-divide",
+        "grad-logsumexp-routes"
+      ],
+      "steps": [
+        {
+          "title": "识别整行没有可用输入",
+          "focus": "allowed = (~bias.isneginf()).any(dim=1)",
+          "explanation": "第一行有两个可用值。第二行经加性遮罩后全为 −inf，logsumexp 的前向为 −inf。反向若计算各项的归一化贡献，会遇到未定义的 0 除以 0。 isneginf 先逐格标记负无穷。取反后沿类别轴做 any，只保留每行是否至少有一个可用类别，本例得到 [True,False]，随后用它选择完整行。"
+        },
+        {
+          "title": "在归约前先确定本次求导的行",
+          "focus": "kept = torch.logsumexp(adjusted[allowed], dim=1)",
+          "explanation": "提前选行时，无效行不参与这个归约，梯度为零。事后再删掉空行时，前向损失仍为 log(2)，本机反向却给第二行全 NaN，因为零上游仍经过该归约。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 mask_early，比较前向损失与空行梯度。",
+        "from": "mask_early = True",
+        "to": "mask_early = False",
+        "output": "有效损失 0.693147\n两行梯度 [[0.5, 0.5, 0.0], [nan, nan, nan]]\n"
+      },
+      "quiz": {
+        "question": "既然最终损失只保留第一行，空行就一定没有梯度风险吗？",
+        "choices": [
+          "一定",
+          "还要检查先后执行的归约"
+        ],
+        "answer": 1,
+        "explanation": "先归约时空行已经进入求导记录。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.logsumexp",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.logsumexp.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-solve-only-valid-batch",
+      "title": "只让可逆样本进入可导的矩阵求解",
+      "question": "两种写法对坏样本都打零分，为什么只有一种给出零梯度？",
+      "prerequisites": [
+        "grad-mask-before-divide",
+        "tensor-batched-solve-ex"
+      ],
+      "steps": [
+        {
+          "title": "先预检分解状态",
+          "focus": "_, info = torch.linalg.solve_ex(matrices, rhs)",
+          "explanation": "两个状态为 0 和 2。0 表示该块成功，2 表示第二个主元为零。先用无梯度路径确定可求解的块。"
+        },
+        {
+          "title": "只为成功块建立求导路径",
+          "focus": "solved = torch.linalg.solve(matrices[good], rhs[good])",
+          "explanation": "先索引再求解，分数仍可补回原批次顺序。坏块未参与可导求解，原批张量的对应梯度为零。若先整批求解再用 where 屏蔽分数，反向仍会使用已经记录的分解。本机这个奇异块给出 NaN 梯度。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 filter_early，先预测前向得分和坏块的梯度是否一起改变。",
+        "from": "filter_early = True",
+        "to": "filter_early = False",
+        "output": "分解状态 [0, 2]\n得分 [5.0, 0.0]\n坏批梯度 [[nan, nan], [nan, nan]]\n好批梯度 [[-1.0, -1.5], [-2.0, -3.0]]\n"
+      },
+      "quiz": {
+        "question": "看到分数为 0，可以据此断定这一块梯度为 0 吗？",
+        "choices": [
+          "可以",
+          "要核对可导路径是否包含奇异求解"
+        ],
+        "answer": 1,
+        "explanation": "末尾的零分可能只是选值的结果，已经记录的求解仍参加反向。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · linalg.solve_ex",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.linalg.solve_ex.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-unused",
+      "title": "区分没连接和梯度恰为零",
+      "question": "有个模型分支这轮没有用到。它和参与了计算但梯度刚好为零的分支怎样区分？",
+      "prerequisites": [
+        "grad-functional",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "按指定输入顺序读取梯度",
+          "focus": "(active, zero, unused)",
+          "explanation": "grad 返回元组，顺序与传入的输入一致。active 的局部梯度为 4，zero 确实连接到 loss，乘 0 的局部梯度给它一个数值为零的张量。"
+        },
+        {
+          "title": "允许返回没有路径的输入",
+          "focus": "allow_unused=True",
+          "explanation": "unused 没有参与计算。allow_unused=True 且 materialize_grads 保持默认 False 时，这一项返回 None。诊断时先记录是否 None，再决定是否填零来显示。本例这些输入都是叶子，查询后各自的 .grad 保持为空。 如果调用方明确需要每个输入都有一份张量梯度，可设 materialize_grads=True，未参与的输入返回零张量，该输入仍没有参与图。此时 allow_unused 可省略或设 True，显式 False 与 materialize_grads=True 组合在入口被拒绝。 allow_unused 允许启用求导但没参与这次计算的输入。冻结的 requires_grad=False 张量不能列在 autograd.grad 的 inputs 中，传入会被拒绝。需要一份对照报告时先过滤冻结项，在结果中另行标记。 在本机用 create_graph=True 求导时，对未使用输入物化出的零也有 requires_grad=True，但与原输入没有求导路径。若要区分它和 x=0 时 x.square() 的零斜率，可以求二阶导。后者二阶值为 2，前者对原输入为 None。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 allow_unused 改为 False，先预测第一行还能否打印。",
+        "from": "allow_unused=True",
+        "to": "allow_unused=False",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "把 None 显示成 0 后，还能仅靠数值判断参数是否参与过吗？",
+        "choices": [
+          "能",
+          "不能，需先保留 None 的信息"
+        ],
+        "answer": 1,
+        "explanation": "参与的输入也可能得到数值零，两者的返回类型不同。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.autograd.grad",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.grad.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-jacobian-strict-input",
+      "title": "用严格雅可比检查漏接的输入",
+      "question": "两个偏导都是零，怎样区分漏接和局部零？",
+      "prerequisites": [
+        "grad-unused"
+      ],
+      "steps": [
+        {
+          "title": "先看两项为什么都是零",
+          "focus": "def score(x, y):",
+          "explanation": "x 参与平方运算，在零点导数为零。y 从未参加，普通 jacobian 同样交付一个零。"
+        },
+        {
+          "title": "按依赖关系检查",
+          "focus": "if include_y:",
+          "explanation": "strict=True 检查输出是否沿求导路径连接每个输入。只查 x 时可以通过，结果仍是 0。把漏接的 y 列入严格检查会报 RuntimeError。 这里检查的是输出到输入的求导路径。即使多接一项 0*y 也存在路径，数值偏导仍是零。functional.jacobian 会为调用中的输入准备求导所需的记录，本例构造 x 和 y 时无需先写 requires_grad=True。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 y 列入严格检查的输入。",
+        "from": "include_y = False",
+        "to": "include_y = True",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "严格检查关注什么？",
+        "choices": [
+          "输入是否影响输出",
+          "测到的梯度是否非零"
+        ],
+        "answer": 0,
+        "explanation": "零点导数为零仍可具有依赖。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.functional.jacobian.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-sort-values",
+      "title": "排序下标与排序值的梯度路径不同",
+      "question": "按照分数挑两条记录时，读到的是排序下标还是排序数值，会怎样改变分数梯度？",
+      "prerequisites": [
+        "tensor-stable-sort",
+        "tensor-gather",
+        "grad-paths",
+        "grad-unused"
+      ],
+      "steps": [
+        {
+          "title": "沿整数下标选取可导载荷",
+          "focus": "loss = payload[ordered.indices[chosen]].sum()",
+          "explanation": "sort 同时返回排序后的 values 和原位置 indices。整数索引只负责选择位置，无法沿它返回生成下标的 scores。载荷仍是这次取值运算的输入，读取的元素收到梯度 [0,1,1]。"
+        },
+        {
+          "title": "使用排序值建立第二条路径",
+          "focus": "loss = loss + ordered.values[chosen].sum()",
+          "explanation": "排序值仍来自原 scores，使用它会让梯度回到它们各自的原位置。结果分数梯度从 None 变为 [0,1,1]，载荷梯度保持 [0,1,1]。样例没有并列项。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 chosen 从最小两项改为最大两项。预测哪些原位置的分数和载荷收到梯度。",
+        "from": "chosen = slice(0, 2)",
+        "to": "chosen = slice(1, 3)",
+        "output": "使用排序值 False 损失 40.0\n分数梯度 None\n载荷梯度 [1.0, 0.0, 1.0]\n使用排序值 True 损失 45.0\n分数梯度 tensor([1., 0., 1.])\n载荷梯度 [1.0, 0.0, 1.0]\n"
+      },
+      "quiz": {
+        "question": "损失只使用 ordered.indices 选择另一份可导张量时，scores.grad 是什么？",
+        "choices": [
+          "None",
+          "所有分数的梯度一定为零张量",
+          "按排名比例分配的梯度"
+        ],
+        "answer": 0,
+        "explanation": "真实图从排序值才连接到原分数，整数索引不提供该路径。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.sort",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.sort.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-max-ties",
+      "title": "同样的最大值可以有不同的反传",
+      "question": "两项分数同为本行最高。求最大值之后反传，梯度会传给一个位置还是两个？",
+      "prerequisites": [
+        "grad-vector",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "用带索引的归约选择一个位置",
+          "focus": "scores.max(dim=1).values",
+          "explanation": "max(dim=...) 计算每组的最大值和索引。并列时索引指向该组里第一个最大值，反传只把梯度给被选中的位置。"
+        },
+        {
+          "title": "对照不返回索引的归约",
+          "focus": "scores.grad.tolist()",
+          "explanation": "amax(dim=...) 只返回最大值，在并列的最大位置均分梯度。max() 不指定 dim 时对全量归约，也对全局并列最大值均分。前向值一致不足以验证反向等价。"
+        }
+      ],
+      "experiment": {
+        "prompt": "改成 amax(dim=1)。先预测最高分是否变化、两个并列位置分别得到多少梯度。",
+        "from": "scores.max(dim=1).values",
+        "to": "scores.amax(dim=1)",
+        "output": "[2.0, 3.0]\n[[0.5, 0.5, 0.0], [0.0, 0.5, 0.5]]\n"
+      },
+      "quiz": {
+        "question": "这份数据使用无参数的 scores.max() 时，第一行的两个 2 会分到梯度吗？",
+        "choices": [
+          "会，它们是第一行最大值",
+          "不会，只有全局最大值 3 的位置分到"
+        ],
+        "answer": 1,
+        "explanation": "无参数时所有位置只参加一个全局归约。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.max",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.max.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-scatter-max-buffer-tie",
+      "title": "核对分组最大值的并列梯度",
+      "question": "给空组留的默认零与真实最大值相等时，能否只比较前向结果？",
+      "prerequisites": [
+        "grad-max-ties",
+        "tensor-scatter-group-max"
+      ],
+      "steps": [
+        {
+          "title": "只让各组的实际记录参与最大值",
+          "focus": "part.amax() if part.numel() else readings.new_zeros(())",
+          "explanation": "先选该组的真实记录。前向结果 [0,0,−2] 的中间项来自空组约定。第 0 组两个实际记录并列，amax 在这两项平分梯度。第 2 组唯一项得到 1。"
+        },
+        {
+          "title": "用同值前向的替代实现检查梯度",
+          "focus": "0, groups, readings, reduce=\"amax\", include_self=False,",
+          "explanation": "这个 PyTorch 2.15.0 CPU 示例中，零缓冲的 scatter_reduce 即便使用 include_self=False，也令第 0 组的实际梯度各为三分之一。此处记录的是特定输入和版本的反向实测。若业务要求只向真实最高项均分，可采用第一条路径，并比较梯度。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 only_observed，核对同一个前向结果能否得到相同的并列梯度。",
+        "from": "only_observed = True",
+        "to": "only_observed = False",
+        "output": "各组 [0.0, 0.0, -2.0]\n各记录梯度 [0.333333, 0.333333, 1.0]\n"
+      },
+      "quiz": {
+        "question": "两个分组计算前向相同，如何确认训练只向真实最高记录传回贡献？",
+        "choices": [
+          "直接对两路反传并比较每条记录的梯度",
+          "再比较一次各组前向值",
+          "只核对空组原来有没有数据"
+        ],
+        "answer": 0,
+        "explanation": "比较前向无法验证一组并列的候选在反传中如何分配贡献。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.scatter_reduce",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.scatter_reduce.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-round-display",
+      "title": "只给显示用的预测取整",
+      "question": "页面需要显示整数分钟。把取整结果拿去训练，会让参数看到怎样的梯度？",
+      "prerequisites": [
+        "grad-square",
+        "grad-detach",
+        "tensor-scalar"
+      ],
+      "steps": [
+        {
+          "title": "把显示用的整数值单独算出来",
+          "focus": "reported = prediction.round()",
+          "explanation": "round 在 PyTorch 的反向传播里给输入零梯度。可以像这里一样保留显示值，同时继续用连续数值训练。如果显示过程不需要参与计算图，也可从 prediction.detach() 取整。"
+        },
+        {
+          "title": "让目标公式使用未取整的预测",
+          "focus": "loss = (prediction - 3).square()",
+          "explanation": "连续平方误差是 (2.25−3)²=0.5625，梯度 2×(2.25−3)=−1.5。若损失改用 reported，虽然能反传，梯度到取整节点就变成 0。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只将损失中的 prediction 换为 reported。先预测损失与梯度。",
+        "from": "loss = (prediction - 3).square()",
+        "to": "loss = (reported - 3).square()",
+        "output": "界面数值 2.0\n损失 1.0\n梯度 0.0\n"
+      },
+      "quiz": {
+        "question": "只给日志输出取整，训练梯度还会受它影响吗？",
+        "choices": [
+          "不会，连续损失没有使用显示结果",
+          "会，只要调用 round 梯度就全部为空"
+        ],
+        "answer": 0,
+        "explanation": "是否经过 round 取决于实际参与损失的依赖路径。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.round",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.round.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-numpy-mutation",
+      "title": "导出日志时保留反传保存的值",
+      "question": "反传前交给 NumPy 的日志数组被修改，能否靠 PyTorch 检查发现？",
+      "prerequisites": [
+        "storage-numpy",
+        "grad-inplace",
+        "grad-detach"
+      ],
+      "steps": [
+        {
+          "title": "先完成前向并记录 loss",
+          "focus": "loss = prediction.square().sum()",
+          "explanation": "平方反传需要读取当时保存的 prediction。当前 prediction 为 [4,-2]，所以前向 loss 是 20。"
+        },
+        {
+          "title": "把日志改动隔离到一份独立存储",
+          "focus": "log_values = prediction.detach().numpy().copy()",
+          "explanation": "这里 detach 去掉求导记录，NumPy 导出仍能共享 CPU 存储。NumPy 直接写入这块存储时不会递增 PyTorch 的版本计数，平方反传可能读到被改过的值而不报错。对日志用 copy 或先在 PyTorch 中 detach().clone()，可保留原梯度。"
+        }
+      ],
+      "experiment": {
+        "prompt": "移除 copy。预测前向损失和反传梯度是否一起改变。",
+        "from": "prediction.detach().numpy().copy()",
+        "to": "prediction.detach().numpy()",
+        "output": "20.0\n[400.0, -8.0]\n"
+      },
+      "quiz": {
+        "question": "只调用 detach 能防止共享日志数组改掉原张量的数据吗？",
+        "choices": [
+          "能",
+          "不能"
+        ],
+        "answer": 1,
+        "explanation": "断开梯度记录与复制存储是两项独立操作。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.numpy",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.numpy.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-numpy-independent-wrapper",
+      "title": "两次包装同一 NumPy 缓冲仍会改到反传输入",
+      "question": "两个 from_numpy 都得到 PyTorch 张量，为什么在另一份上原地修改，反传依然会读错旧值？",
+      "prerequisites": [
+        "grad-numpy-mutation",
+        "storage-numpy",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "在记录前保存参与训练的值",
+          "focus": "training_input = captured.clone() if snapshot else captured",
+          "explanation": "原前向 x[0]×w+x[1]×w 得 5，w 的梯度是 x[0]+x[1]。即使输入 x 自身不求梯度，反传也需要这两个数。复制后保留 [2,3]，梯度为 5。"
+        },
+        {
+          "title": "分别核对共享存储和版本计数",
+          "focus": "editor = torch.from_numpy(samples)",
+          "explanation": "editor 与 captured 都借用同一 NumPy 缓冲，但在两次独立包装时没有共享版本计数。因此在 editor 上原地写 9 会改变捕获值。未复制时可能不报错，反传却读取 [9,3]，梯度变为 12。对同一个包装或其普通切片原地写入，版本检查可以捕获变化。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 snapshot，只去掉前向的独立副本。对比前向值不变时反传输入和梯度。",
+        "from": "snapshot = True",
+        "to": "snapshot = False",
+        "output": "原前向 5.0\n反传输入值 [9.0, 3.0]\n权重梯度 12.0\n"
+      },
+      "quiz": {
+        "question": "要求另一消费者仍能原地编辑 NumPy，而训练梯度用旧读数，在哪一步复制？",
+        "choices": [
+          "放进训练前向之前",
+          "等编辑之后再复制",
+          "只比较两个 Tensor 的 Python 对象身份"
+        ],
+        "answer": 0,
+        "explanation": "复制前向所需数据，才能让其保留原时点的值。"
+      },
+      "references": [
+        {
+          "label": "torch.from_numpy 与自动求导",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/autograd.html#in-place-correctness-checks"
+        }
+      ]
+    },
+    {
+      "id": "grad-saved-mask",
+      "title": "反向也可能依赖不求导的掩码",
+      "question": "同一个布尔张量在两条分支里用作掩码，前向之间可以重写它吗？",
+      "prerequisites": [
+        "grad-inplace",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "把每条路径的掩码分开存",
+          "focus": "left = values.masked_fill(old, 0.0)",
+          "explanation": "masked_fill 的真位置被替换为常量，反向需要知道这一组位置，才能让这些位置对输入的梯度为零。掩码不需要梯度，但仍可能作为反传用到的前向数据保存。"
+        },
+        {
+          "title": "原地修改会破坏旧分支的前向信息",
+          "focus": "right = values.masked_fill(new, 0.0)",
+          "explanation": "使用不同掩码时，两个分支分别保存各自数据。若先 old.copy_(new) 再用 old 构造右分支，前向损失仍相同；反向在读取左分支旧掩码时会因版本已变化报错。"
+        }
+      ],
+      "experiment": {
+        "prompt": "在计算右分支前覆写旧掩码，观察相同损失是否还能反传。",
+        "from": "right = values.masked_fill(new, 0.0)",
+        "to": "old.copy_(new)\nright = values.masked_fill(old, 0.0)",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "requires_grad=False 的掩码在前向后是否总能安全修改？",
+        "choices": [
+          "能",
+          "不能，前向保存它时反传还要读"
+        ],
+        "answer": 1,
+        "explanation": "是否记录该张量的梯度，与是否保存其值，是两个问题。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.masked_fill",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.masked_fill.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-saved-hook-snapshot",
+      "title": "给反传保存读数快照",
+      "question": "采集器在反传前会重用同一个缓冲区，pack 钩子应该存哪份读数？",
+      "prerequisites": [
+        "grad-saved-mask",
+        "grad-detach",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "在前向保存乘法用的读数",
+          "focus": "loss = (gain * readings).sum()",
+          "explanation": "损失在前向已经算成 14。计算增益的梯度还要用到 3 和 4。pack 在前向保存张量时调用，反传时 unpack 把数据交还给求导器。 上下文包住前向保存动作。即使执行 backward 时已经退出 with，保存动作也已关联这对钩子。这里的 lambda saved: saved 把 pack 返回的张量直接交还给反传。"
+        },
+        {
+          "title": "分辨脱图别名和独立快照",
+          "focus": "return value.detach().clone() if keep_snapshot else value.detach()",
+          "explanation": "detach 保留同一份存储，采集器改写后会看到 13 和 14。普通保存路径在本例会检查原张量版本并报错。自定义钩子交还同一存储时，本例可静默得到 27。复制出的快照仍保留 3 和 4，梯度为 7。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 keep_snapshot，预测在前向数值相同的情况下梯度用哪两个读数。",
+        "from": "keep_snapshot = True",
+        "to": "keep_snapshot = False",
+        "output": "前向损失和当前读数 14.0 [13.0, 14.0]\n增益梯度 27.0\n"
+      },
+      "quiz": {
+        "question": "如何让反传读到采集器更新前的值？",
+        "choices": [
+          "在 pack 中复制一份数据",
+          "在 pack 中只执行 detach"
+        ],
+        "answer": 0,
+        "explanation": "detach 改变求导记录关系。clone 创建独立存储，此处保留原前向的数据。"
+      },
+      "references": [
+        {
+          "label": "saved_tensors_hooks",
+          "url": "https://docs.pytorch.org/docs/2.15/autograd.html#torch.autograd.graph.saved_tensors_hooks"
+        }
+      ]
+    },
+    {
+      "id": "grad-saved-mutation-offset-alias",
+      "title": "实测写时复制是否保住了旧读数",
+      "question": "原地更新用了别名切片，为什么旧损失正确却可能求出不同的梯度？",
+      "prerequisites": [
+        "grad-saved-hook-snapshot",
+        "storage-offset-contiguous"
+      ],
+      "steps": [
+        {
+          "title": "把两次求导放在实际保存数据的上下文中",
+          "focus": "with allow_mutation_on_saved_tensors():",
+          "explanation": "这一模式按需为原地修改前保存的张量留副本。本例旧版前向已得 76；正确旧梯度是 2×(2²+3²+5²)，即 76。新版正确的损失和梯度都是 156。 samples 自己不求梯度，乘法依然需要保存它来求 gain 的导数。旧前向给 [4,6,10]，再乘旧读数 [2,3,5] 得 76；若反传重读 [2,5,7]，就得到 108。本机的 samples[:-1] 对照仍保留旧梯度，具体结果需核对写入路径。"
+        },
+        {
+          "title": "单独检验带偏移视图上的原地改写",
+          "focus": "samples[1:].add_(2.)",
+          "explanation": "本机 PyTorch 2.15.0 CPU 对这段非零偏移别名写入时，旧梯度会变成 108，而旧前向仍为 76。直接按采集张量写入给出正确的 76。在需要独立历史时也可以使用上一节展示的显式快照。 allow_mutation_on_saved_tensors 用同一个实例包住前向和反向。只在反向开启无法为之前已改写的存储留副本。在作用域内执行前向后退出再反传，本机检测到保存对象不在原上下文并抛 AssertionError。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 write_owner。核对前向值相同的两条路径是否保留同一个旧梯度。",
+        "from": "write_owner = True",
+        "to": "write_owner = False",
+        "output": "旧版分数与梯度 76.0 108.0\n新版分数与梯度 156.0 156.0\n读数 [2.0, 5.0, 7.0]\n"
+      },
+      "quiz": {
+        "question": "既有损失在覆盖后还保持 76，能用这个值判断旧梯度也保持 76 吗？",
+        "choices": [
+          "不能，还须验实际反传",
+          "能，旧损失决定所有保存数据"
+        ],
+        "answer": 0,
+        "explanation": "前向结果早已算好。反传还会读取输入记录或其快照。"
+      },
+      "references": [
+        {
+          "label": "allow_mutation_on_saved_tensors",
+          "url": "https://docs.pytorch.org/docs/2.15/autograd.html#torch.autograd.graph.allow_mutation_on_saved_tensors"
+        }
+      ]
+    },
+    {
+      "id": "grad-cast-leaf",
+      "title": "先转换 dtype 再建立可训练叶子",
+      "question": "同一浮点值先开启求导再改 dtype，为什么可能不能直接交给 SGD？",
+      "prerequisites": [
+        "grad-leaf",
+        "storage-to",
+        "grad-detach"
+      ],
+      "steps": [
+        {
+          "title": "类型转换也可以是计算图的一步",
+          "focus": "parameter = source.to(torch.float32).requires_grad_()",
+          "explanation": "此例把 float64 转成 float32。先从未求导的 source 产生 float32，再开启 requires_grad，新的张量是叶子。若 source 先开启求导，float64 到 float32 的实质转换会产生有 grad_fn 的非叶张量，反传记录在源叶子上。"
+        },
+        {
+          "title": "把真正希望更新的张量交给优化器",
+          "focus": "optimizer = torch.optim.SGD([parameter], lr=0.25)",
+          "explanation": "普通 SGD 默认要求目标是叶子或显式保留该张量的梯度。示例想把转换后的参数作为独立变量，因此先定 dtype 再开启求导。不能把不发生转换、直接返回原对象的 .to 调用与此例混同。 如果已先做了转换，又只想更新转换后的值，可以用 parameter.detach().requires_grad_() 建立独立的求导起点，再交给优化器。这会断开梯度路径；还要隔离写入时使用 detach().clone().requires_grad_()。"
+        }
+      ],
+      "experiment": {
+        "prompt": "交换开启求导与转换的次序，检查叶子属性和优化器诊断。",
+        "from": "parameter = source.to(torch.float32).requires_grad_()",
+        "to": "parameter = source.requires_grad_().to(torch.float32)",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "想固定初始值和目标 dtype 后再独立更新，应先做哪一步？",
+        "choices": [
+          "完成 dtype 转换再开启求导",
+          "先追踪 source 的梯度再转 dtype"
+        ],
+        "answer": 0,
+        "explanation": "后一种实质转换会建立从 source 到结果的计算节点。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.is_leaf",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.is_leaf.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-cast-fp16-backward",
+      "title": "检查窄类型中间量的反向梯度",
+      "question": "两条训练路径的损失都为零，为什么经过 float16 的一条权重梯度却是无穷？",
+      "prerequisites": [
+        "grad-cast-leaf",
+        "grad-detach",
+        "tensor-scalar-promotion"
+      ],
+      "steps": [
+        {
+          "title": "显示路径单独降精度",
+          "focus": "panel = prediction.detach().half()",
+          "explanation": "面板读取值，不参与训练。先 detach 再转 half，训练仍可沿 prediction 的 float32 路径反传。这里的损失是 0，但减法后乘 100000 的局部梯度仍为 100000。"
+        },
+        {
+          "title": "算出反向必须经过的类型",
+          "focus": "training_score = prediction.half().float() if through_half else prediction",
+          "explanation": "实验中的前向值不变。反传到中间 half 张量时，局部梯度会转换回 float16，100000 超过它的有限范围而成为 inf，再转回 float32 也仍是 inf。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 through_half，先猜哪项输出会变。",
+        "from": "through_half = False",
+        "to": "through_half = True",
+        "output": "面板 torch.float16 False\n损失与梯度 0.0 inf\n"
+      },
+      "quiz": {
+        "question": "必须给面板 half 数据，应从哪里转换？",
+        "choices": [
+          "在独立的 detach 分支",
+          "全部训练预测先 half 再 float",
+          "只需把最后的梯度转 float"
+        ],
+        "answer": 0,
+        "explanation": "保持训练图的精度，显示数据单独处理。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.to",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.to.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-integer-round-trip",
+      "title": "为整数对账另留一条支路",
+      "question": "把参考值转成整数再转回双精度，数值没变，为什么梯度反向了？",
+      "prerequisites": [
+        "grad-cast-leaf",
+        "grad-paths",
+        "grad-detach"
+      ],
+      "steps": [
+        {
+          "title": "对账值可以由训练值派生",
+          "focus": "ledger = reference.to(torch.int64)",
+          "explanation": "整数张量不能要求梯度。将带求导记录的浮点张量转到整数会切断这一路的自动求导；再转回 float64 也没有连接可恢复。原 reference 仍由 weight 计算。"
+        },
+        {
+          "title": "沿实际进入损失的支路反传",
+          "focus": "loss = (predicted - target).square()",
+          "explanation": "两路在 weight=2 都得到差 −2、损失 4。使用原 reference 时，差对 weight 的局部变化率是 2−3=−1，所以梯度为 4。对账路径只有预测提供变化率 2，梯度变成 −8。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 train_with_reference，比较目标标志与梯度。",
+        "from": "train_with_reference = True",
+        "to": "train_with_reference = False",
+        "output": "参考值与损失 6.0 4.0\n参考值连接求导 False\n权重梯度 -8.0\n对账整数 6\n"
+      },
+      "quiz": {
+        "question": "既要能对账、又要让参考值参与求导，损失应读取哪个值？",
+        "choices": [
+          "原来的浮点 reference",
+          "整数值转回浮点后的张量",
+          "脱离梯度的 reference"
+        ],
+        "answer": 0,
+        "explanation": "训练使用原表达式，对账整数可以独立导出。"
+      },
+      "references": [
+        {
+          "label": "Tensor.to",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.to.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-branch-hook",
+      "title": "在梯度合流前处理指定分支",
+      "question": "要缩放一个分支的梯度且不改前向值，钩子应挂在分支结果还是共享输入？",
+      "prerequisites": [
+        "grad-paths",
+        "grad-functional"
+      ],
+      "steps": [
+        {
+          "title": "从钩子返回替换后的反向梯度",
+          "focus": "target.register_hook(lambda incoming: incoming * 0.5)",
+          "explanation": "Tensor.register_hook 在该张量有反传梯度时收到梯度。返回新的张量决定接下来使用的梯度；不应修改传入值本身。这里只影响反向，三条前向损失相同。handle.remove() 可以撤销注册。"
+        },
+        {
+          "title": "在合流前挂载才能只改指定部分",
+          "focus": "target = square if place == \"branch\" else x",
+          "explanation": "挂在 square 上，对 x 的平方贡献由 4 改为 2，线性贡献仍是 3。挂在叶子 x 上，收到两路已合并的 7，减半得到 3.5。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只对比分支与基线，核对前向损失。",
+        "from": "for site in (\"none\", \"branch\", \"leaf\"):",
+        "to": "for site in (\"none\", \"branch\"):",
+        "output": "10.0 7.0\n10.0 5.0\n"
+      },
+      "quiz": {
+        "question": "只需要衰减平方路径，应在哪个张量注册？",
+        "choices": [
+          "square，即平方结果",
+          "共享叶子 x"
+        ],
+        "answer": 0,
+        "explanation": "此处在两路梯度累加之前。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.register_hook",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.register_hook.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-hook-expanded-input",
+      "title": "让梯度钩子返回一个新结果",
+      "question": "平方和能原地缩放的钩子，为什么直接求和时反而报错？",
+      "prerequisites": [
+        "grad-branch-hook",
+        "storage-expand",
+        "grad-square"
+      ],
+      "steps": [
+        {
+          "title": "先观察进入钩子的张量布局",
+          "focus": "print(name, \"入站步长\", gradient.stride())",
+          "explanation": "本机平方和计算了逐项导数，入站梯度步长为 (1,)。直接求和的反向把一个单位权重展成两格，视图步长为 (0,)，两格读取同一个值。"
+        },
+        {
+          "title": "按钩子接口返回缩放后的新张量",
+          "focus": "return gradient.mul_(2) if edit_in_place else gradient * 2",
+          "explanation": "应避免改写钩子接收的张量。mul_ 还会碰到零步长目标的重叠写限制。返回 gradient*2 可以对两种输入正常计算，结果分别是 [8,12] 和 [2,2]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 edit_in_place，比较哪条反传拒绝原地写。",
+        "from": "edit_in_place = False",
+        "to": "edit_in_place = True",
+        "output": "平方和 入站步长 (1,)\n梯度 [8.0, 12.0]\n直接求和 入站步长 (0,)\n拒绝重叠写 RuntimeError\n"
+      },
+      "quiz": {
+        "question": "看见梯度形状为 (2,)，能推断两格可独立原地改写吗？",
+        "choices": [
+          "可以",
+          "还需检查步长和存储关系"
+        ],
+        "answer": 1,
+        "explanation": "零步长展开可能让多个逻辑位置指向同一格。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.register_hook",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.register_hook.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-clamp-saturation",
+      "title": "检查硬截断的界外梯度",
+      "question": "换一个损失目标后，能让输出范围已经饱和的传感器位置获得梯度吗？",
+      "prerequisites": [
+        "grad-functional",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "检查截断前向在各区间的行为",
+          "focus": "clipped = raw.clamp(-1, 1)",
+          "explanation": "clamp 把严格小于下界和严格大于上界的值分别换成常量边界。内部的值保持原样，本例不含恰好等于边界的输入。"
+        },
+        {
+          "title": "把损失导数与截断的局部变化率相乘",
+          "focus": "gradient, = torch.autograd.grad(objective, raw)",
+          "explanation": "严格界外局部斜率是 0，换损失也不能使该位置通过这条路径获得梯度。界内斜率是 1，梯度取决于平方误差的目标。两个 measure 调用各建独立前向图。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把第二个目标改为 −0.5，检查哪些位置梯度变化。",
+        "from": "measure(0.5)",
+        "to": "measure(-0.5)",
+        "output": "[-1.0, -0.5, 0.25, 1.0] [0.0, -1.0, 0.5, 0.0]\n[-1.0, -0.5, 0.25, 1.0] [0.0, 0.0, 1.5, 0.0]\n"
+      },
+      "quiz": {
+        "question": "raw=-2 在下界 −1 之外，改平方目标是否能改变这个位置的梯度？",
+        "choices": [
+          "能",
+          "不能"
+        ],
+        "answer": 1,
+        "explanation": "该位置通过截断节点的局部变化率是 0。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.clamp",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.clamp.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-clamp-tensor-boundaries",
+      "title": "为可训练限幅线指定等值梯度",
+      "question": "分数刚好等于可训练的下界或上界，梯度要交给谁？",
+      "prerequisites": [
+        "grad-clamp-saturation",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "用严格比较决定等值位置留下谁",
+          "focus": "capped = torch.where(below, lower, torch.where(above, upper, score))",
+          "explanation": "分数等于任一界时，两个严格比较都为假，where 选择 score。自动求导沿被选择的分支返回梯度，所以下界只得严格界外项的 1，上界只得 5。 先看打印的两个严格比较掩码。相等项在两张表都为假，所以显式 where 让它们留在分数路径。"
+        },
+        {
+          "title": "单独实测两条 Tensor 边界的平局",
+          "focus": "capped = torch.clamp(score, min=lower, max=upper)",
+          "explanation": "PyTorch 2.15.0 CPU 本例的 clamp 使用两个 Tensor 界，等值位置的梯度在分数和命中的可训练界之间平分。前向值保持相同。用 minimum(maximum(score,lower),upper) 也观察到同样的平分。接口或版本改变时用实际 autograd 核对。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 priority_to_score。比较命中界的两项和两个界的梯度。",
+        "from": "priority_to_score = True",
+        "to": "priority_to_score = False",
+        "output": "严格界外 [True, False, False, False, False] [False, False, False, False, True]\n限幅值 [-2.0, -2.0, 0.0, 3.0, 3.0]\n分数梯度 [0.0, 1.0, 3.0, 2.0, 0.0]\n上下界梯度 2.0 7.0\n"
+      },
+      "quiz": {
+        "question": "业务把恰好等于下界的梯度全交给原分数，比较条件该怎么写？",
+        "choices": [
+          "score < lower 时选下界",
+          "score <= lower 时选下界"
+        ],
+        "answer": 0,
+        "explanation": "严格比较把相等项保留到分数分支。"
+      },
+      "references": [
+        {
+          "label": "torch.clamp",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.clamp.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-stack-existing-losses",
+      "title": "合并现有损失时保留各自的梯度路径",
+      "question": "多个标量 Tensor 已经算好，为什么重装一遍和直接 stack 的数值一样，反传却不同？",
+      "prerequisites": [
+        "grad-vector",
+        "grad-detach",
+        "tensor-stack"
+      ],
+      "steps": [
+        {
+          "title": "stack 是计算图中的合并操作",
+          "focus": "packed = torch.stack(parts)",
+          "explanation": "每项损失已经依赖原 weight。stack 合并这些 Tensor 时会建立到各项的反向边。加权和的数值为 6.5，一次 backward 将 [4,−3] 写回原参数。"
+        },
+        {
+          "title": "新建常量容器会从数值重新开始",
+          "focus": "loss.backward()",
+          "explanation": "torch.tensor(parts) 在该标量列表中读出数值，并构造新的 Tensor。其值仍然正确，但原来的计算图不随数值复制。即使让新 Tensor 自己可导，也不能重新接回原 weight。"
+        }
+      ],
+      "experiment": {
+        "prompt": "改用 torch.tensor 构造数值列表，再运行 backward。",
+        "from": "packed = torch.stack(parts)",
+        "to": "packed = torch.tensor(parts)",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "已经有一组可导标量，哪种合并可继续对它们原来的变量求导？",
+        "choices": [
+          "torch.stack(parts)",
+          "torch.tensor(parts)"
+        ],
+        "answer": 0,
+        "explanation": "stack 保留各元素的反向依赖。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.tensor",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.tensor.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-detached-version",
+      "title": "比较别名改写后的两条反传",
+      "question": "前向执行后，通过 detach 得到的视图改写原数据，什么时候反传会报错？",
+      "prerequisites": [
+        "grad-inplace",
+        "grad-detach",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "让别名退出梯度记录",
+          "focus": "alias = x.detach()",
+          "explanation": "别名不带 x 的求导历史，仍指向同一块存储。通过该别名调用 PyTorch 的原地操作会修改 x 的数据，并推进两个张量共享的版本计数。 普通原地操作即使最终数值未变也会推进版本。对全部为正的 x 执行 x.clamp_min_(0)，旧训练图仍可能拒绝读取其保存值。no_grad 不抑制原地操作的版本更新。"
+        },
+        {
+          "title": "对照反传需要的数据",
+          "focus": "loss.backward()",
+          "explanation": "平方的局部梯度依赖前向时的 x。回读保存值时版本已变，所以报错。乘 Python 常数 3 的局部梯度只需要常数，能算出 [3,3]。两条路径算好的 loss 都保持前向的数值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只让 alias 也复制数据。先预测 x 会不会改变，两条反传各给什么结果。",
+        "from": "alias = x.detach()",
+        "to": "alias = x.detach().clone()",
+        "output": "13.0 [2.0, 3.0]\n[4.0, 6.0]\n15.0 [2.0, 3.0]\n[3.0, 3.0]\n"
+      },
+      "quiz": {
+        "question": "平方的反传还没执行。应怎样准备一份随后可以原地改写的日志张量？",
+        "choices": [
+          "x.detach()",
+          "x.detach().clone()",
+          "再次对 x 调用 detach 两次"
+        ],
+        "answer": 1,
+        "explanation": "detach().clone() 在退出求导的同时建立独立存储，日志改写不触及反传的保存值。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.detach",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.detach.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-function-mark-dirty",
+      "title": "在自定义求导里声明外部代码改过输入",
+      "question": "扩展原地改了数据，怎样让 PyTorch 识别旧前向已失效？",
+      "prerequisites": [
+        "grad-detached-version",
+        "storage-numpy",
+        "grad-custom-numpy-backward"
+      ],
+      "steps": [
+        {
+          "title": "让扩展只改写非叶子工作值",
+          "focus": "work.detach().numpy()[...] += 1",
+          "explanation": "work 是 source 派生的非叶子，旧平方损失保存的是改写前的 work。NumPy 借用其存储后可以写入 3，这个写入绕过了 PyTorch 自己的原地版本更新。"
+        },
+        {
+          "title": "向 Autograd 登记改写过的输入",
+          "focus": "ctx.mark_dirty(work)",
+          "explanation": "自定义 Function 的 forward 中用 mark_dirty 标记这个输入已在原地改写，并把修改过的 work 作为 forward 结果返回。反向公式对加 1 传入的张量梯度原样传递，对布尔开关返回 None。此处声明的作用是让旧平方损失检查保存的版本。"
+        },
+        {
+          "title": "核对前向和反向读的是不是同一份值",
+          "focus": "old_loss.backward()",
+          "explanation": "旧分数是 4，以初值 2 求导应为 4。声明后，旧前向发现保存的版本变了并拒绝。如果关掉声明，它可能误用当前 3 算出 6。确实要回传旧分数时，可在旧平方之前用 work.clone() 保存独立的可导副本。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关掉 declare。先预测旧分数、当前工作区和梯度，再运行。",
+        "from": "declare = True",
+        "to": "declare = False",
+        "output": "前向和当前读数 4.0 3.0\n读到的梯度 6.0\n"
+      },
+      "quiz": {
+        "question": "mark_dirty 之后，旧前向用的值会恢复成原值吗？",
+        "choices": [
+          "会，标记会生成旧快照",
+          "旧前向检查到版本已变化"
+        ],
+        "answer": 1,
+        "explanation": "要保存旧值请在改写之前做独立快照。"
+      },
+      "references": [
+        {
+          "label": "torch.autograd.function.FunctionCtx.mark_dirty",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.function.FunctionCtx.mark_dirty.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-legacy-data-mutation",
+      "title": "用可写的独立快照保护前向保存值",
+      "question": "先算平方再改调试副本时，如何避免损失显示 4，梯度却读到被改过的值？",
+      "prerequisites": [
+        "grad-detached-version",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "把调试写入移到独立存储",
+          "focus": "snapshot = x.detach().clone()",
+          "explanation": "detach 去掉求导连接，clone 复制值。对这个快照写入不改 x，平方反传读到原来的 2，得到梯度 4。仅 detach 会继续共享存储与版本检查，修改它会让这里的反传报错。"
+        },
+        {
+          "title": "用受控的旧代码重现静默错误",
+          "focus": "snapshot.fill_(3.)",
+          "explanation": "旧接口 x.data 共享值，但通过它写入可能绕过原张量的版本检查。实验用它修改前向保存的值。loss 已经算成 4，反传却读到 3，得到错误梯度 6。需要可写的调试数据时，用带独立存储的快照。"
+        }
+      ],
+      "experiment": {
+        "prompt": "在隔离的示例里将快照赋值替换成 x.data，观察损失与梯度各自读到了什么。",
+        "from": "snapshot = x.detach().clone()",
+        "to": "snapshot = x.data",
+        "output": "原值 3.0\n前向结果 4.0\n梯度 6.0\n"
+      },
+      "quiz": {
+        "question": "只想让调试方独立写入，应使用哪种写法？",
+        "choices": [
+          "x.detach().clone()",
+          "x.detach()",
+          "x.data"
+        ],
+        "answer": 0,
+        "explanation": "这里需要同时去掉求导连接和存储共享。"
+      },
+      "references": [
+        {
+          "label": "PyTorch migration guide",
+          "url": "https://pytorch.org/blog/pytorch-0_4_0-migration-guide/"
+        }
+      ]
+    },
+    {
+      "id": "grad-hvp",
+      "title": "沿一个方向再求一次梯度",
+      "question": "想知道参数朝某个方向轻微移动时，各项梯度如何变化，怎样绕过完整二阶矩阵？",
+      "prerequisites": [
+        "grad-functional",
+        "grad-unused",
+        "grad-vector",
+        "tensor-matmul"
+      ],
+      "steps": [
+        {
+          "title": "给第一次梯度保留求导路径",
+          "focus": "gradient, = torch.autograd.grad(loss, x, create_graph=True)",
+          "explanation": "gradient 含标量 loss 对各输入项的导数。create_graph=True 记录求导时执行的可导运算；第二次可以沿这些记录求导。grad 返回结果，保留 x.grad 的原值。"
+        },
+        {
+          "title": "固定方向，把梯度向量合并为一个标量",
+          "focus": "product = gradient @ direction.detach()",
+          "explanation": "将第一遍的梯度按方向向量加权，第二遍算这个加权和对 x 的梯度。对这里连续二阶可导的标量函数，混合偏导对称，这个结果是 Hessian 与方向向量的积，无需先建矩阵。detach 让方向只提供数值。"
+        },
+        {
+          "title": "处理梯度是常数或与输入无关的情况",
+          "focus": "if not product.requires_grad:",
+          "explanation": "线性 loss 的一阶梯度是常数，create_graph=True 也可能得到 requires_grad=False 的结果，直接返回零。若结果带有其他输入的图但没有 x 的路径，allow_unused=True 会让第二遍返回 None，这里同样补零。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将方向改成 [0, 1]。预测二阶变化的第一项是否为零；用包含 x[0] 和 x[1] 的乘积项解释。",
+        "from": "direction = torch.tensor([3.0, 4.0])",
+        "to": "direction = torch.tensor([0.0, 1.0])",
+        "output": "[4.0, -6.0]\n[0.0, 0.0]\nNone\n"
+      },
+      "quiz": {
+        "question": "对线性损失求出常量梯度，为什么提前返回零？",
+        "choices": [
+          "create_graph=True 只能记录实际发生的可导运算",
+          "autograd.grad 已提前写好 x.grad",
+          "方向向量一定为零"
+        ],
+        "answer": 0,
+        "explanation": "一阶梯度是常数时可能没有求导路径，常数沿各输入方向的变化都为零。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.autograd.grad",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.grad.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-hook-before-accumulate",
+      "title": "观察本次反传和已积累梯度的区别",
+      "question": "两项损失分别反传或合并后反传，梯度总量一样，普通梯度钩子分别会看到什么？",
+      "prerequisites": [
+        "grad-branch-hook",
+        "grad-accumulate"
+      ],
+      "steps": [
+        {
+          "title": "对照钩子传入值与当前梯度槽",
+          "focus": "previous = None if weight.grad is None else weight.grad.item()",
+          "explanation": "register_hook 的参数是这一遍反传计算给该张量的梯度。普通梯度钩子先执行，之后才把传入值加到叶子的 .grad。因此第一遍进来是 2，已有槽还是 None。"
+        },
+        {
+          "title": "比较拆开的两次通知与合并的一次通知",
+          "focus": "loss_a.backward()\n    loss_b.backward()",
+          "explanation": "第二遍进来是 3，已有槽为 2。两次后总量 5。把损失相加后一次反传时，两项贡献先合并，一次通知收到 5，此时已有槽仍为 None。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只替换本次反传的语句，改为先合并损失。预测日志条数和最终梯度。",
+        "from": "loss_a.backward()\n    loss_b.backward()",
+        "to": "(loss_a + loss_b).backward()",
+        "output": "本次梯度与已有槽 [(5.0, None)]\n最终梯度 5.0\n"
+      },
+      "quiz": {
+        "question": "分开反传时，第二次普通钩子应从哪个值读取当前反传带来的梯度？",
+        "choices": [
+          "收到的 incoming",
+          "叶子上已有的 .grad",
+          "第一次损失的前向值"
+        ],
+        "answer": 0,
+        "explanation": "incoming 是本次贡献；已有槽的值还未加上这次。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Backward hooks execution",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/autograd.html#backward-hooks-execution"
+        }
+      ]
+    },
+    {
+      "id": "grad-backward-selected-hooks",
+      "title": "只向一个叶子反传时，哪些张量钩子会收到梯度",
+      "question": "一个叶子有旧梯度，怎样确认这一遍是否真的有新值到达？",
+      "prerequisites": [
+        "grad-backward-inputs",
+        "grad-hook-before-accumulate",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "在每个张量上登记当次读数",
+          "focus": "tensor.register_hook(save(name))",
+          "explanation": "普通 Tensor 钩子收到的是本次反传到达该张量的量。save(name) 为每个张量保留自己的名称，回调只记录标量。没有执行回调的位置由字典的 get 返回 None。offset.grad 预先写入的 9 属于过去。"
+        },
+        {
+          "title": "比较本轮到达值和累计值",
+          "focus": "loss.backward(inputs=[gain] if only_gain else None)",
+          "explanation": "限定累积到 gain 后，near 仍在通往 gain 的路径上，所以它的钩子收到 1。offset 是未选中的叶子，本次不需要向它传梯度。它的钩子不执行，旧槽仍是 9。去掉限制后 offset 的钩子收到 5，槽里的总量变成 14。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 only_gain。先预测 offset 本次收到的值和累积值，再运行。",
+        "from": "only_gain = True",
+        "to": "only_gain = False",
+        "output": "本轮到达 [5.0, 5.0, 1.0]\n叶子里的总量 5.0 14.0\n"
+      },
+      "quiz": {
+        "question": "第一行 offset 为 None，第二行却是 9。哪个量能说明这一遍没收到新梯度？",
+        "choices": [
+          "第一个量",
+          "第二个量"
+        ],
+        "answer": 0,
+        "explanation": "第一个量记录本次钩子是否到达，第二个是叶子的历史累积槽。"
+      },
+      "references": [
+        {
+          "label": "Autograd mechanics · Backward Hooks execution",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/autograd.html#backward-hooks-execution"
+        }
+      ]
+    },
+    {
+      "id": "grad-hook-after-accumulate",
+      "title": "用叶子累计钩子观察梯度槽的更新",
+      "question": "autograd.grad 已经返回梯度，为什么另一个记录梯度槽的钩子没有运行？",
+      "prerequisites": [
+        "grad-hook-before-accumulate",
+        "grad-functional"
+      ],
+      "steps": [
+        {
+          "title": "区分计算到的梯度和叶子槽中的当前值",
+          "focus": "x.register_hook",
+          "explanation": "register_hook 收到这一遍到达 x 的梯度。autograd.grad 算到了 2 并返回它，所以普通钩子收到 2，x.grad 仍为 None。"
+        },
+        {
+          "title": "在叶子写入之后观察累计结果",
+          "focus": "x.register_post_accumulate_grad_hook",
+          "explanation": "这个钩子只用于叶子，参数是叶子本身。叶子梯度槽发生实际累计后才能读到新值。两次 backward 依次传入 3、5，累计钩子看到 3、8。函数式求导不写槽，也不触发该钩子。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 store_first，让首次也写入梯度槽，比较两种记录。",
+        "from": "store_first = False",
+        "to": "store_first = True",
+        "output": "第一步梯度槽 2.0\n输入梯度 [2.0, 3.0, 5.0]\n累计值 [2.0, 5.0, 10.0]\n"
+      },
+      "quiz": {
+        "question": "只查询梯度而不写 .grad 时，哪个钩子仍可以收到数值？",
+        "choices": [
+          "register_hook",
+          "只会触发累计后钩子",
+          "两个都不会"
+        ],
+        "answer": 0,
+        "explanation": "普通钩子跟随传入本张量的计算结果，累计后钩子跟随实际写槽。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.register_post_accumulate_grad_hook",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.register_post_accumulate_grad_hook.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-hook-multi-inputs",
+      "title": "用多张量钩子记录本次反传的梯度",
+      "question": "只求校准参数的梯度时，如何让监控记录区分没有参与的参数？",
+      "prerequisites": [
+        "grad-hook-after-accumulate",
+        "grad-backward-inputs"
+      ],
+      "steps": [
+        {
+          "title": "按注册顺序接收当前反传的对应项",
+          "focus": "handle = register_multi_grad_hook(watch, observe, mode=mode)",
+          "explanation": "all 模式等相关梯度都准备好后回调一次，按 watch 顺序给列表。未连接损失的 unused 和被 backward(inputs=...) 排除的 offset 都用 None 占位。旧的 .grad 不会填进此处的空位。"
+        },
+        {
+          "title": "只想在第一个相关梯度就绪时通知",
+          "focus": "(2 * gain + 3 * offset).backward(inputs=(gain,))",
+          "explanation": "any 模式传一个梯度 Tensor，并在本次第一个相关梯度可用时回调。这里 inputs 只选 gain，所以第一个也是唯一一个，数值为 2。如果多个参数都参与，不能据此假定哪一个先到。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 mode 改成 \"any\"，预测回调参数的类型以及哪些梯度槽发生累计。",
+        "from": "mode = \"all\"",
+        "to": "mode = \"any\"",
+        "output": "先收到的单个梯度 2.0\n是否累计 [False, False, True]\n"
+      },
+      "quiz": {
+        "question": "all 模式下，上一轮留在 offset.grad 的数值会出现在这轮回调的 offset 位置吗？",
+        "choices": [
+          "会原样复制",
+          "本轮未求该项，回调位置为 None"
+        ],
+        "answer": 1,
+        "explanation": "回调反映本轮的梯度事件，梯度槽则可能保留早先的结果。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · register_multi_grad_hook",
+          "url": "https://docs.pytorch.org/docs/2.15/autograd.html#torch.autograd.graph.register_multi_grad_hook"
+        }
+      ]
+    },
+    {
+      "id": "grad-multiple-hook-order",
+      "title": "按注册顺序串联两个梯度处理钩子",
+      "question": "想先把梯度缩小，再做限幅。为什么换个注册顺序就得到不同梯度？",
+      "prerequisites": [
+        "grad-branch-hook",
+        "grad-hook-before-accumulate"
+      ],
+      "steps": [
+        {
+          "title": "两个钩子登记在同一张量上",
+          "focus": "handles = [x.register_hook(change) for change in transforms]",
+          "explanation": "同一张量上的 Tensor 钩子按注册顺序执行。一个钩子返回的梯度会传给下一个。保持回调只返回计算结果，避免原地修改收到的梯度。"
+        },
+        {
+          "title": "从每个回调入口观察实际值",
+          "focus": "x.square().backward()",
+          "explanation": "平方在 x=2 处给梯度 4。先缩小得到 1，第二个钩子收到 1 并原样返回。先限幅时第二个钩子收到 2，最终叶子积累 0.5。两路的前向计算相同。"
+        }
+      ],
+      "experiment": {
+        "prompt": "交换 transforms 中两项的顺序，预测第二个钩子收到什么。",
+        "from": "transforms = (quarter, limit)",
+        "to": "transforms = (limit, quarter)",
+        "output": "限幅收到 4.0\n缩放收到 2.0\n累积结果 0.5\n"
+      },
+      "quiz": {
+        "question": "希望先把梯度变成四分之一、再限制范围，应先注册什么？",
+        "choices": [
+          "缩放钩子",
+          "限幅钩子",
+          "顺序无影响"
+        ],
+        "answer": 0,
+        "explanation": "第一个钩子的返回值传入第二个钩子，顺序决定第二步的输入。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Autograd hooks",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/autograd.html#backward-hooks-execution"
+        }
+      ]
+    },
+    {
+      "id": "grad-hook-after-inplace",
+      "title": "在需要观察的运算完成后登记钩子",
+      "question": "最终结果都是 12，为什么同一个张量变量在原地操作前后登记的钩子会读到不同梯度？",
+      "prerequisites": [
+        "grad-multiple-hook-order",
+        "grad-inplace",
+        "grad-paths"
+      ],
+      "steps": [
+        {
+          "title": "按登记时的反传节点理解回调",
+          "focus": "if register_early:",
+          "explanation": "钩子登记到当时的自动求导节点。原地乘 3 后，同一变量的当前输出对应乘完之后的节点。原先的钩子仍挂在乘 3 之前的节点，因此收到 3。"
+        },
+        {
+          "title": "用叶子梯度核对整条计算路径",
+          "focus": "value.backward()",
+          "explanation": "末端反传种子为 1，后登记的钩子直接收到 1。再沿局部导数 3 和 2 传回 x。两条路线只移动检查位置，输入梯度都为 6。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 register_early，预测最终值、回调收到的值及输入梯度。",
+        "from": "register_early = True",
+        "to": "register_early = False",
+        "output": "输出 12.0\n回调收到 [1.0]\n输入梯度 6.0\n"
+      },
+      "quiz": {
+        "question": "要观察乘 3 之后的输出梯度，应在哪一步登记？",
+        "choices": [
+          "原地乘完以后",
+          "原地乘 3 之前",
+          "只对输入 x 登记"
+        ],
+        "answer": 0,
+        "explanation": "回调位置由登记时相应张量的反传节点决定。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 的原地操作与 Tensor 钩子",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/autograd.html#behavior-of-tensor-hooks-when-tensor-is-modified-in-place"
+        }
+      ]
+    },
+    {
+      "id": "grad-jvp",
+      "title": "沿同一输入方向观察多个输出",
+      "question": "参数沿一个给定方向改变时，两个评分各怎么变？只看评分和会遗漏什么？",
+      "prerequisites": [
+        "grad-vector",
+        "tensor-stack"
+      ],
+      "steps": [
+        {
+          "title": "让方向分量对应每个输入",
+          "focus": "direction = (torch.tensor(1.0), torch.tensor(-4.0))",
+          "explanation": "传给 jvp 的第二项 primals 是实参元组，第三项 tangents 是对应的方向元组。这里第一个输入沿正向走 1 个单位，第二个沿负向走 4 个单位。方向和对应输入有相同形状。"
+        },
+        {
+          "title": "分别读取前向值和方向导数",
+          "focus": "values, rates = torch.func.jvp(scores, point, direction)",
+          "explanation": "返回的第一项是直接调用 scores 的值，第二项是沿指定方向的变化率。对这里的线性公式，变化率分别为 1+2×(−4)=−7、3×1−(−4)=7。jvp 是雅可比矩阵乘输入方向，结果形状与函数输出相同。 当前 Python 3.15 的 PyTorch 构建可能打印一条来自 TorchScript 导入的 FutureWarning，评分和方向导数仍可按运行结果核对。 若改用 torch.autograd.functional.jacobian，forward-mode 需要 vectorize=True。对于 float64 输入、float32 输出，本机前向雅可比为 float32，反向雅可比为 float64。即使打印后都显示为 4.0，保留原精度检查时仍能区分原导数中的微小差值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把第二个输入的方向改成 0。预测两项当前评分是否会变，以及新的变化率。",
+        "from": "direction = (torch.tensor(1.0), torch.tensor(-4.0))",
+        "to": "direction = (torch.tensor(1.0), torch.tensor(0.0))",
+        "output": "评分 [8.0, 3.0]\n变化率 [1.0, 3.0]\n合计变化率 4.0\n"
+      },
+      "quiz": {
+        "question": "合计变化率为零，能说明两个评分各自都不随输入方向变化吗？",
+        "choices": [
+          "能，两个方向导数都必须为零",
+          "不能，两项变化可能抵消",
+          "能，jvp 只会计算输入之和"
+        ],
+        "answer": 1,
+        "explanation": "本例两个评分分别变化 −7 和 +7。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.func.jvp",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.func.jvp.html"
+        }
+      ],
+      "allowedStderr": "[^\\n]+/torch/jit/_script\\.py:\\d+: FutureWarning: `torch\\.jit\\.script` is not supported in Python 3\\.14\\+ and may break\\. Please switch to `torch\\.compile` or `torch\\.export`\\.\\n  warnings\\.warn\\(\\n"
+    },
+    {
+      "id": "grad-jvp-backward-backed",
+      "title": "用反传公式计算自定义算子的方向导数",
+      "question": "只写了 backward，是否能用两个 JVP 入口？",
+      "prerequisites": [
+        "grad-jvp"
+      ],
+      "steps": [
+        {
+          "title": "只定义平方的反传",
+          "focus": "return grad * 2 * x",
+          "explanation": "平方在 x=3 的导数是 6。给定方向 2，期望变化率为 12。"
+        },
+        {
+          "title": "比较两个 JVP 入口",
+          "focus": "result = torch.autograd.functional.jvp(Square.apply, x, direction)",
+          "explanation": "functional.jvp 通过两次反向得到方向导数。torch.func.jvp 使用前向自动求导。它需要自定义 Function 提供 jvp，本例只写了 backward，切换后会报告缺少实现。"
+        }
+      ],
+      "experiment": {
+        "prompt": "切到前向 AD，查看这次执行的异常。",
+        "from": "use_forward_ad = False",
+        "to": "use_forward_ad = True",
+        "error": "NotImplementedError"
+      },
+      "quiz": {
+        "question": "哪个入口能使用本例的反传公式？",
+        "choices": [
+          "functional.jvp",
+          "func.jvp"
+        ],
+        "answer": 0,
+        "explanation": "functional.jvp 通过反向运算实现。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.functional.jvp.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-linearize-reuse",
+      "title": "在同一个点复用多次方向导数",
+      "question": "反复改变探测方向时，怎样复用这个工作点的求导结果？",
+      "prerequisites": [
+        "grad-jvp"
+      ],
+      "steps": [
+        {
+          "title": "固定求导的输入点",
+          "focus": "value, response = torch.func.linearize(score, point)",
+          "explanation": "linearize 返回一份真实前向值和一个可调用的线性映射。在线性映射里，参与求导的输入已固定在 point。调用 response 时只交新的方向，不再传求导点。"
+        },
+        {
+          "title": "用同一映射计算正反两个方向",
+          "focus": "print(\"两个方向\", response(direction).item(), response(-direction).item())",
+          "explanation": "平方的导数是 2×point，所以在点 2 的正、负单位方向分别得 4 和 −4。把输入真正从 2 加到 3，分数差是 9−4=5。有限移动还包含平方项，方向导数表示当前位置的一阶变化率。"
+        },
+        {
+          "title": "改变求导点时重新建立映射",
+          "focus": "point = torch.tensor(2.0)",
+          "explanation": "在点 4 的正方向导数是 8。把点改成 4 后要重新调用 linearize 才能用这个新斜率。当前接口会对函数求值两次并保存中间计算，少量方向也可直接用 jvp。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 point 从 2 改成 4。先预测一阶响应和真正走一格的差，再运行。",
+        "from": "point = torch.tensor(2.0)",
+        "to": "point = torch.tensor(4.0)",
+        "output": "分数 16.0\n两个方向 8.0 -8.0\n实际走一格的差 9.0\n"
+      },
+      "quiz": {
+        "question": "已经得到点 2 的 response，现在要查询点 4 的同一方向，该怎么做？",
+        "choices": [
+          "把旧 response 再调用一次",
+          "在点 4 重新调用 linearize"
+        ],
+        "answer": 1,
+        "explanation": "方向可以换，原 response 仍绑定在点 2。"
+      },
+      "references": [
+        {
+          "label": "torch.func.linearize",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.func.linearize.html"
+        }
+      ],
+      "allowedStderr": "(?:[^\\n]+/torch/jit/_script\\.py:\\d+: FutureWarning: `torch\\.jit\\.script` is not supported in Python 3\\.14\\+ and may break\\. Please switch to `torch\\.compile` or `torch\\.export`\\.\\n  warnings\\.warn\\(\\n)?(?:[^\\n]+/torch/fx/experimental/const_fold\\.py:\\d+: UserWarning: Attempted to insert a get_attr Node with no underlying reference in the owning GraphModule! Call GraphModule\\.add_submodule to add the necessary submodule, GraphModule\\.add_parameter to add the necessary Parameter, or nn\\.Module\\.register_buffer to add the necessary buffer\\n  new_node = root_const_gm\\.graph\\.get_attr\\(in_node\\.target\\)\\n)?"
+    },
+    {
+      "id": "grad-jvp-in-no-grad",
+      "title": "在 no_grad 中核对仍可得到的前向方向导数",
+      "question": "页面推理已关闭反向记录，需要看单条输入沿某个方向变化多快，还能直接算吗？",
+      "prerequisites": [
+        "grad-jvp",
+        "grad-modes",
+        "grad-functional"
+      ],
+      "steps": [
+        {
+          "title": "把反向记录开关与方向传播分开",
+          "focus": "with torch.set_grad_enabled(not disable_reverse):",
+          "explanation": "禁用这一开关与 no_grad 一样，普通评分不保存反向图，autograd.grad 不能从该结果反传。前向自动求导是另一条路径。JVP 一边做前向，一边传播输入方向，不要求为反向保留记录。"
+        },
+        {
+          "title": "用块外的完整梯度对照当前位置的斜率",
+          "focus": "value, tangent = torch.func.jvp(score, (x,), (direction,))",
+          "explanation": "这次评分是 17。沿给定向量 [2,−1] 的变化率来自 [2,8]·[2,−1]=−4，和 JVP 同值。两次使用同一个 x 和同一方向。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只启用反向记录，核对普通评分的标志和 JVP 的数值各是否变化。",
+        "from": "disable_reverse = True",
+        "to": "disable_reverse = False",
+        "output": "普通评分可反传 True\n值与方向导数 17.0 -4.0\n块外反向点积 -4.0\n"
+      },
+      "quiz": {
+        "question": "当前只禁用了 reverse-mode，torch.func.jvp 的方向导数还可计算吗？",
+        "choices": [
+          "可以，它沿前向传播方向",
+          "不能，所有梯度都关闭了",
+          "只能对零维输入计算"
+        ],
+        "answer": 0,
+        "explanation": "torch.no_grad 的作用不包括 forward-mode，并不依赖普通反向图。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.no_grad",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.no_grad.html"
+        }
+      ],
+      "allowedStderr": "[^\\n]+/torch/jit/_script\\.py:\\d+: FutureWarning: `torch\\.jit\\.script` is not supported in Python 3\\.14\\+ and may break\\. Please switch to `torch\\.compile` or `torch\\.export`\\.\\n  warnings\\.warn\\(\\n"
+    },
+    {
+      "id": "grad-forward-ad-inference-mode",
+      "title": "选择保留前向切向的诊断模式",
+      "question": "只想拿到方向导数并省去反向图，该用 no_grad 还是 inference_mode？",
+      "prerequisites": [
+        "grad-jvp-in-no-grad",
+        "grad-modes"
+      ],
+      "steps": [
+        {
+          "title": "给当前值附上一阶方向量",
+          "focus": "seeded = forward_ad.make_dual(readings, direction)",
+          "explanation": "dual_level 定界一次前向求导。make_dual 保留两个输入实际值及对应的方向。无控制块时，结果仍可反传，同时传播切向 [−2,−5]。"
+        },
+        {
+          "title": "对照两个禁止反传的执行方式",
+          "focus": "values, tangent = forward_ad.unpack_dual(output)",
+          "explanation": "no_grad 关掉反向记录，仍沿前向传播方向。使用 inference_mode 时，前向 AD 也被关闭，本例拿不到切向。三种方式的分数都为 [−2,4]。 每次并排打印默认模式和当前选中的诊断模式。输入方向为 [0,0] 时，no_grad 仍然返回零切向 [0,0]。None 表示本次前向没有传播切向。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 use_inference。比较两种诊断模式的 requires_grad 和切向。",
+        "from": "use_inference = False",
+        "to": "use_inference = True",
+        "output": "default [-2.0, 4.0] True [-2.0, -5.0]\ninference_mode [-2.0, 4.0] False None\n"
+      },
+      "quiz": {
+        "question": "只保留指定方向的一阶变化、无需建反向图，该用哪一种模式？",
+        "choices": [
+          "no_grad",
+          "inference_mode"
+        ],
+        "answer": 0,
+        "explanation": "本例的主动计算在 no_grad 内仍传播切向。"
+      },
+      "references": [
+        {
+          "label": "torch.autograd forward-mode AD",
+          "url": "https://docs.pytorch.org/docs/2.15/autograd.html#forward-mode-automatic-differentiation"
+        }
+      ]
+    },
+    {
+      "id": "grad-detach-or-no-grad-forward-ad",
+      "title": "停止一条反向路径并选择是否保留方向导数",
+      "question": "平方项只负责计分，但还想让它参与前向灵敏度，怎样写？",
+      "prerequisites": [
+        "grad-forward-ad-inference-mode",
+        "grad-jvp-in-no-grad",
+        "grad-detach"
+      ],
+      "steps": [
+        {
+          "title": "先核对数值和反向的贡献",
+          "focus": "value.backward()",
+          "explanation": "两路数值都是 2×3+3²=15。反向都只沿线性项传播，所以 gain.grad 为 2。"
+        },
+        {
+          "title": "再比较平方项是否携带前向切向",
+          "focus": "square = gain.square().detach()",
+          "explanation": "no_grad 关闭块内反向记录，前向 AD 仍将平方变化率 6 传播到结果，合计为 8。detach 同时去掉该结果的前向切向和反向记录，因此方向导数只有 2。 当前 Python 3.15 构建可能附带 PyTorch 内部的 TorchScript 兼容性提示。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只开启 detach_square，先预测前向数值、反向梯度和方向导数分别会不会变化。",
+        "from": "detach_square = False",
+        "to": "detach_square = True",
+        "output": "分数和反向梯度 15.0 2.0\n前向方向导数 2.0\n"
+      },
+      "quiz": {
+        "question": "需要平方项保留前向方向导数，该选哪一种？",
+        "choices": [
+          "局部 no_grad",
+          "先算平方再 detach"
+        ],
+        "answer": 0,
+        "explanation": "两路都阻止平方反向，前向切向的处理不同。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.detach",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.detach.html"
+        }
+      ],
+      "allowedStderr": "[^\\n]+/torch/jit/_script\\.py:\\d+: FutureWarning: `torch\\.jit\\.script` is not supported in Python 3\\.14\\+ and may break\\. Please switch to `torch\\.compile` or `torch\\.export`\\.\\n  warnings\\.warn\\(\\n"
+    },
+    {
+      "id": "grad-func-grad-context",
+      "title": "区分梯度变换内外的 no_grad",
+      "question": "调用点在关闭梯度的评估环境。同一个函数内再关闭一段，为什么 torch.func.grad 的结果变了？",
+      "prerequisites": [
+        "grad-jvp-in-no-grad",
+        "grad-modes",
+        "grad-functional"
+      ],
+      "steps": [
+        {
+          "title": "区分调用者和被变换函数中的上下文",
+          "focus": "with torch.no_grad():\n    print(\"普通值\", score(x).item())",
+          "explanation": "torch.func.grad 是返回可计算梯度的函数的变换。调用这个变换后的函数时，即使调用者用 no_grad 包住，也会为该函数的求导建立所需的记录。score 的两项均连接输入时，梯度为 12。"
+        },
+        {
+          "title": "用内部关闭的对照观察断开的路径",
+          "focus": "stop_second = False",
+          "explanation": "若在被变换函数中明确把第二项放在 no_grad 里，这条停梯度指令仍生效。x=3 时两次普通值均为 18，但第二项对导数的贡献被截掉，只剩 6。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只启用 stop_second，比较值和梯度是否一起改变。",
+        "from": "stop_second = False",
+        "to": "stop_second = True",
+        "output": "普通值 18.0\n变换梯度 6.0\n"
+      },
+      "quiz": {
+        "question": "torch.func.grad 中哪一处 no_grad 会切断 score 的一条分支？",
+        "choices": [
+          "score 自己内部的 no_grad",
+          "只包住变换调用的外层 no_grad",
+          "二者都会阻断整个变换"
+        ],
+        "answer": 0,
+        "explanation": "变换能够明确建立求导记录，但遵守被变换函数自身的局部规则。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.func.grad",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.func.grad.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-func-has-aux",
+      "title": "在求梯度时带回同次前向的额外结果",
+      "question": "函数为了日志改成返回损失和预测，为什么原来的 torch.func.grad 不再能用？",
+      "prerequisites": [
+        "grad-func-grad-context",
+        "grad-functional"
+      ],
+      "steps": [
+        {
+          "title": "区分损失和附带结果",
+          "focus": "return loss, prediction",
+          "explanation": "默认 torch.func.grad 要求原函数返回一个标量张量。这里函数返回二元组，第一项是要微分的损失，第二项是供调用者使用的预测。"
+        },
+        {
+          "title": "开启附带结果约定",
+          "focus": "run = torch.func.grad(evaluate, has_aux=has_aux)",
+          "explanation": "has_aux=True 读取 (损失, 附带结果)，变换后的函数返回 (梯度, 附带结果)。两条预测是 2 和 4，损失等于 2.5×(gain−1)²，当前梯度是 5。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 has_aux，观察默认入口如何处理二元组。",
+        "from": "has_aux = True",
+        "to": "has_aux = False",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "如何同时得到相同一次计算中的梯度和预测？",
+        "choices": [
+          "返回 (损失,预测) 并设 has_aux=True",
+          "只把两个预测求和作为新损失",
+          "直接将二元组交给默认 grad"
+        ],
+        "answer": 0,
+        "explanation": "附带结果由变换原样交付，求导用第一项。"
+      },
+      "references": [
+        {
+          "label": "torch.func.grad",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.func.grad.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-vmap-transform",
+      "title": "把逐样本求导拆成 grad 和 vmap",
+      "question": "单条梯度函数能运行，为什么给它套 vmap 时普通 autograd.grad 会拒绝？",
+      "prerequisites": [
+        "grad-func-has-aux",
+        "grad-functional"
+      ],
+      "steps": [
+        {
+          "title": "先把一次损失计算变成求导函数",
+          "focus": "per_row = grad(loss) if compose else with_autograd",
+          "explanation": "torch.func.grad(loss) 返回对首参数求导的函数。单个样本的梯度为 (w×x−y)×x，给定两条记录分别是 1 和 −2。普通 autograd.grad 的写法可以在外部逐条调用。"
+        },
+        {
+          "title": "向量化时明确共享与逐样本参数",
+          "focus": "answer = vmap(per_row, in_dims=(None, 0, 0))(weight, x, y)",
+          "explanation": "vmap 沿输入的指定轴批量应用函数。这里 None 让每条样本共用 weight，两个 0 分别从 x 和 y 的第 0 轴成对取项。切回普通 autograd.grad 时，本例追踪到的损失不能沿该调用求导，返回 RuntimeError。两个 torch.func 变换可直接组合。 这里诊断中的张量指函数中产生的损失。示例权重已经设置 requires_grad=True，额外开启这个标志不能解决变换组合的问题。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 compose，在同样的 vmap 调用中观察诊断。",
+        "from": "compose = True",
+        "to": "compose = False",
+        "error": "RuntimeError",
+        "errorMessage": "does not require grad"
+      },
+      "quiz": {
+        "question": "保持参数共享并返回每条样本的梯度，怎样组合接口？",
+        "choices": [
+          "vmap(grad(loss), in_dims=(None,0,0))",
+          "对整个批次做一次普通 grad 再重复",
+          "让 vmap 为每条样本拆开共享标量 weight"
+        ],
+        "answer": 0,
+        "explanation": "先定义单样本梯度，再由 vmap 沿样本轴交付每条结果。"
+      },
+      "references": [
+        {
+          "label": "PyTorch torch.func",
+          "url": "https://docs.pytorch.org/docs/2.15/func.ux_limitations.html#torch-autograd-apis"
+        }
+      ]
+    },
+    {
+      "id": "grad-relu-at-zero",
+      "title": "在 ReLU 折点独立核对梯度",
+      "question": "数值差分测试只在罚分刚好为零的地方失败，应该怎样写测试？",
+      "prerequisites": [
+        "grad-functional",
+        "grad-square"
+      ],
+      "steps": [
+        {
+          "title": "观察 ReLU 在边界的反向约定",
+          "focus": "gradient, = torch.autograd.grad(penalty(score), score)",
+          "explanation": "分数低于 3 时，罚分为 3−score，局部梯度 −1。高于 3 时罚分恒为 0，梯度 0。恰好 3 时左右斜率不同，PyTorch 在 ReLU 的零输入选择的反向值是 0。"
+        },
+        {
+          "title": "确认差分是否跨过折点",
+          "focus": "numeric = (penalty(score + h) - penalty(score - h)) / (2 * h)",
+          "explanation": "中心差分的一侧处在斜率 −1 的区间，另一侧处在斜率 0 的区间，结果为 −0.5。只在两端落在同一光滑区间时拿差分对照，折点单独检查框架给定的行为。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将分数改成 2.5，保持步长。预测差分两端是否还跨过 3。",
+        "from": "torch.tensor(3.0, dtype=torch.float64",
+        "to": "torch.tensor(2.5, dtype=torch.float64",
+        "output": "PyTorch 梯度 -1.0\n中心差分 -1.0\n"
+      },
+      "quiz": {
+        "question": "对 ReLU 的零输入用很小的中心差分比较 PyTorch，哪种说法正确？",
+        "choices": [
+          "PyTorch 的梯度必须是差分结果",
+          "差分混合两侧斜率，PyTorch 在此选零",
+          "点上没有前向输出"
+        ],
+        "answer": 1,
+        "explanation": "非光滑点需要独立验收 PyTorch 的梯度约定。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Autograd notes",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/autograd.html#gradients-for-non-differentiable-functions"
+        }
+      ]
+    },
+    {
+      "id": "gradcheck-expanded-input",
+      "title": "对展开前的独立参数做梯度检查",
+      "question": "一行的系数被复用三次。梯度检查应该选择原参数还是展开后的三个位置？",
+      "prerequisites": [
+        "grad-relu-at-zero",
+        "storage-expand",
+        "grad-functional"
+      ],
+      "steps": [
+        {
+          "title": "先确定数学上有几个独立坐标",
+          "focus": "return loss(values.expand(-1, 3))",
+          "explanation": "gradcheck 用小扰动改变一个输入坐标，再和自动梯度对照。expand 产生零步长轴；在该轴改一格会同时改变共享存储的其他格，无法按独立位置做差分。"
+        },
+        {
+          "title": "在被测函数内部执行共享关系",
+          "focus": "print(\"gradcheck\", torch.autograd.gradcheck(model, (coeff,)))",
+          "explanation": "把独立的两个系数传入，再在函数内部展开。每个系数在损失里贡献三次平方，梯度为 [[12],[18]]。即使 clone 展开结果能通过检查，那也在检查六个独立值的问题。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关掉 expand_inside，改为直接传展开视图，观察 gradcheck 拒绝的位置。",
+        "from": "expand_inside = True",
+        "to": "expand_inside = False",
+        "error": "RuntimeError",
+        "errorMessage": "stride 0"
+      },
+      "quiz": {
+        "question": "目标只有两个独立参数，函数内复制使用这些参数时，应差分几个坐标？",
+        "choices": [
+          "两个原始参数",
+          "六个展开后的位置",
+          "零步长轴上任选一项再重复六次"
+        ],
+        "answer": 0,
+        "explanation": "有限差分需要针对真正独立的输入。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · gradcheck",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.gradcheck.gradcheck.html"
+        }
+      ]
+    },
+    {
+      "id": "gradcheck-second-derivatives",
+      "title": "用二阶梯度检查区分两个一阶正确的实现",
+      "question": "立方有两个自定义实现，前向和一阶结果都相同，怎样测出其中一个无法二阶求导？",
+      "prerequisites": [
+        "grad-custom-numpy-backward",
+        "grad-hvp",
+        "gradcheck-expanded-input"
+      ],
+      "steps": [
+        {
+          "title": "先用有限差分检查普通反传",
+          "focus": "print(\"一阶检查\"",
+          "explanation": "gradcheck 对输入作小幅改动，让差分近似与 backward 的导数比较。这里两个实现都返回正确的一阶值。浮点差分用 float64 测小输入，遇到不可微的点则另选输入。"
+        },
+        {
+          "title": "再检查反传计算能否继续求导",
+          "focus": "print(\"二阶检查\"",
+          "explanation": "gradgradcheck 检查梯度的梯度。自定义 Function 的 forward 不记录内部张量运算，在那一步保存计算好的 3*x² 会失去系数到 x 的记录。在 backward 使用保存的原 x 现场计算系数时，可在需要二阶导数的反传中建起这条记录。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只打开 save_factor，对照两项检查是否仍同时通过。",
+        "from": "save_factor = False",
+        "to": "save_factor = True",
+        "output": "一阶检查 True\n二阶检查 False\n"
+      },
+      "quiz": {
+        "question": "前向准确且 gradcheck 通过，如何验证二阶路径？",
+        "choices": [
+          "再执行 gradgradcheck",
+          "把 gradcheck 重复一遍",
+          "只输出不同的前向输入"
+        ],
+        "answer": 0,
+        "explanation": "二阶检查针对反传内部对输入的依赖。"
+      },
+      "references": [
+        {
+          "label": "PyTorch · Double backward with custom Functions",
+          "url": "https://docs.pytorch.org/tutorials/intermediate/custom_function_double_backward_tutorial.html"
+        }
+      ]
+    },
+    {
+      "id": "gradcheck-forward-ad",
+      "title": "用差分验收自定义的前向方向导数",
+      "question": "自定义平方算子的反向检查通过，怎样确认它独立实现的 jvp 也返回正确结果？",
+      "prerequisites": [
+        "gradcheck-second-derivatives",
+        "grad-jvp"
+      ],
+      "steps": [
+        {
+          "title": "分别保存反向和前向各自要用的张量",
+          "focus": "ctx.save_for_forward(x)",
+          "explanation": "反向的局部导数由 backward 返回，前向的方向导数由 jvp 返回。两条方法通过 save_for_backward 和 save_for_forward 分别取回前向数据。"
+        },
+        {
+          "title": "让 gradcheck 同时验证前向模式",
+          "focus": "Square.apply, (x,), check_forward_ad=True, raise_exception=False",
+          "explanation": "默认只核对反向 AD。开启 check_forward_ad 后也比较 JVP 和有限差分。本例多加了一项方向量，前向值和默认检查都正常，合并检查返回 False。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 jvp 的系数由 (2 * x + 1) 改成 (2 * x)，观察前向、默认检查和合并检查。",
+        "from": "return (2 * x + 1) * direction",
+        "to": "return (2 * x) * direction",
+        "output": "前向值 [0.0625, 4.0]\n默认检查 True\n同时检查 JVP True\n"
+      },
+      "quiz": {
+        "question": "若库只验证默认 gradcheck，这个 jvp 的错误能被发现吗？",
+        "choices": [
+          "不能，默认只检查反向",
+          "能，默认测试同时使用 jvp"
+        ],
+        "answer": 0,
+        "explanation": "附加 check_forward_ad=True 后，数值差分也会用来验证前向方向导数。"
+      },
+      "references": [
+        {
+          "label": "torch.autograd.gradcheck",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.gradcheck.gradcheck.html"
+        }
+      ]
+    },
+    {
+      "id": "grad-equivalent-positive-part",
+      "title": "比较相同正部分在零点的梯度",
+      "question": "三种写法在每个输入的前向值都一样，能直接在训练中相互替换吗？",
+      "prerequisites": [
+        "grad-relu-at-zero",
+        "grad-max-ties",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "从条件判断哪条求导路径被选择",
+          "focus": "return torch.where(x >= 0, x, 0)",
+          "explanation": "三条路径前向都是 [0,0,2]。where 在零处条件为真，选择输入本身，反传局部梯度为 1。若条件改成 x>0，零会选常量分支。"
+        },
+        {
+          "title": "对照另两种运算的相等规则",
+          "focus": "print(\"逐项最大值\", check(lambda x: torch.maximum(x, torch.zeros_like(x))))",
+          "explanation": "ReLU 对零输入的梯度为 0。逐项 maximum 在两项相等时把梯度平均分给两个操作数，此处原输入分到 0.5。它们的输出一致，仍要单独验收边界梯度。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将 where 的判断改成 x>0。预测三条路径中哪一条的零点梯度变化。",
+        "from": "torch.where(x >= 0, x, 0)",
+        "to": "torch.where(x > 0, x, 0)",
+        "output": "ReLU ([0.0, 0.0, 2.0], [0.0, 0.0, 1.0])\n按条件选择 ([0.0, 0.0, 2.0], [0.0, 0.0, 1.0])\n逐项最大值 ([0.0, 0.0, 2.0], [0.0, 0.5, 1.0])\n"
+      },
+      "quiz": {
+        "question": "业务要求达标点不再训练，同时保持正部分的值，给定三个原方案中哪条符合？",
+        "choices": [
+          "ReLU",
+          "where(x >= 0,x,0)",
+          "maximum(x,0)"
+        ],
+        "answer": 0,
+        "explanation": "ReLU 在这个点的梯度为 0。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Autograd notes",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/autograd.html#gradients-for-non-differentiable-functions"
+        }
+      ]
+    },
+    {
+      "id": "grad-read-before-backward",
+      "title": "读取一份梯度后复用同一次前向",
+      "question": "先读取当前损失的梯度作为诊断，再对同一个 loss 正常反传，怎样保留前向记录？",
+      "prerequisites": [
+        "grad-functional",
+        "grad-retain-graph",
+        "grad-accumulate"
+      ],
+      "steps": [
+        {
+          "title": "读取本次贡献并保留已有槽",
+          "focus": "diagnostic, = torch.autograd.grad(loss, weight, retain_graph=True)",
+          "explanation": "autograd.grad 返回当前 loss 对该输入的梯度 4，已有的 .grad 仍为 10。这里的 retain_graph=True 在函数式求导后保留已经用过的计算记录。"
+        },
+        {
+          "title": "沿原图再反向一次",
+          "focus": "loss.backward()",
+          "explanation": "平方反传要重新读取前向保存值。保留的记录让同一个 loss 能再次反传，将 4 加到 10 上得到 14。若关闭 retain_graph，值已经释放，第二次求导会报错。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 retain_graph。先预测梯度槽在哪一步之前仍为 10，再运行核对诊断。",
+        "from": "retain_graph=True",
+        "to": "retain_graph=False",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "只需要读取本次梯度且不会复用该图时，哪种做法更合适？",
+        "choices": [
+          "让 autograd.grad 使用默认保留设置",
+          "每次都把 retain_graph 设为 True",
+          "读已有的 .grad，当作本次贡献"
+        ],
+        "answer": 0,
+        "explanation": "只求一次时通常让框架释放已用保存值。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.autograd.grad",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.autograd.grad.html"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "generator-error-ends-iteration",
+  "title": "生成器抛出异常后，原迭代器还能继续吗？",
+  "intro": "读取第一项成功，推进到第二项时数据源失败。观察异常到达哪次调用，随后只检查是否已经到末尾。",
+  "steps": [
+    {"title": "第一次推进只运行到首项", "body": "begin() 把 readings 从初始暂停推进到 co_yield 4。第一次解引用得到 4，失败检查尚未执行。", "focus": ["co_yield 4;", "auto item = stream.begin();"]},
+    {"title": "恢复执行时，异常传到调用者", "body": "++item 继续执行 readings，失败时抛出 runtime_error。本例是顶层生成器，没有外层委托者。标准 promise 的 unhandled_exception 在该路径重新抛出，主程序能在这次 ++ 周围捕获它。", "focus": ["++item;", "throw std::runtime_error", "catch (const std::runtime_error &)"]},
+    {"title": "检查结束状态，重试需新实例", "body": "unhandled_exception 以异常退出时，语言将协程视为停在最终暂停点。生成器迭代器与 end 的比较用句柄的 done()，因而输出 failed true。不能再恢复或解引用这条迭代路径；要从备用数据源读取，应先创建另一个生成器。", "focus": ["item == stream.end()", "auto stream = readings(true);"]}
+  ],
+  "trap": "调用者自己的异常若在生成器外捕获，且保存的生成器仍活着，不会自动改变其暂停位置。这里是生成器本身逃出异常，不能对结束后的迭代器执行 ++，也不能用重复 begin 从头读。",
+  "experiment": "只把 readings(true) 的实参改为 false。先预测第二行和 catch 是否执行，再运行。两行是 4、6，不进入 catch。",
+  "experimentGuide": {"focus": "auto stream = readings(true);", "prediction": "关闭读取失败时，原来的 ++ 会取得第二项还是到末尾？", "observation": "第二行变为 6。这条路径在第二次 co_yield 暂停，没有产生异常。"},
+  "quiz": {"question": "顶层生成器已抛异常并比较等于 end。要读取一个新数据源，哪一步合法？", "options": ["再 ++ 原迭代器", "对原生成器重新开始 begin", "调用生成器函数建立新的实例，再获取新迭代器"], "correct": 2, "explanation": "旧协程已到最终暂停。新调用有自己尚处于初始暂停的协程帧。"},
+  "refs": [{"label": "C++ 工作草案 · generator 的异常协议", "url": "https://eel.is/c++draft/coro.generator.promise"}, {"label": "C++ 工作草案 · 协程异常退出", "url": "https://eel.is/c++draft/dcl.fct.def.coroutine"}, {"label": "C++ 工作草案 · 迭代器结束比较", "url": "https://eel.is/c++draft/coro.generator.iterator"}],
+  "standard": 23,
+  "level": "reference",
+  "prerequisites": ["ch18-06", "coro-final", "ch15-05"],
+  "outputNote": "已结束的原迭代器只作结束检查。缺少标准库接口时只运行检测分支，不计作生成器异常实验已执行。",
+  "fallbackOutputs": ["generator unavailable: standard branch not executed\n"]
+}

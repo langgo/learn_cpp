@@ -1,0 +1,52 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "signed-division",
+  "title": "负数整除与余数：商往哪里截断？",
+  "intro": "7 除以 3 得 2。只换一个符号，-7 除以 3 会落向 -3 还是 -2？用 / 和 % 同时求出商和余数，再重建被除数。",
+  "steps": [
+    {
+      "title": "先用除法确定商",
+      "body": "C++11 起，整数除法的商丢掉小数部分，方向朝零。-7 / 3 的商是 -2。",
+      "focus": [
+        "int quotient = dividend / divisor;"
+      ]
+    },
+    {
+      "title": "用同一对数求余数",
+      "body": "-7 % 3 得到 -1。非零余数的符号跟随被除数。在结果可表示时，余数的绝对值小于除数的绝对值。",
+      "focus": [
+        "int remainder = dividend % divisor;"
+      ]
+    },
+    {
+      "title": "用第二行核对原值",
+      "body": "3 乘以 -2 加上 -1 得到 -7，与被除数相同。除法和余数使用的是同一组输入。",
+      "focus": [
+        "divisor * quotient + remainder"
+      ]
+    }
+  ],
+  "trap": "除数为零或商无法用结果类型表示时，不应执行整数 / 与 %。后面的整数除法练习会加入这些检查。",
+  "experiment": "只把 divisor 从 3 改为 -3，保留被除数 -7。商变成 2，余数仍是 -1。再把被除数改为 7，商变成 -2，余数变为 1。",
+  "quiz": {
+    "question": "只把除数改成 -3 时，原例的余数是什么？",
+    "options": [
+      "-1",
+      "1",
+      "0"
+    ],
+    "correct": 0,
+    "explanation": "被除数仍为 -7。非零余数跟随被除数的符号。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/expr.mul"
+    }
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": [
+    "ch03-01"
+  ]
+}

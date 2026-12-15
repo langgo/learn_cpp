@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "pp-11",
+  "title": "指针类型别名加 const，会限制哪一层？",
+  "intro": "上一节分清 int* const 与 const int*。若先把 int* 命名为 Pointer，再写 const Pointer，const 修饰的是整个指针类型，还是 int？",
+  "steps": [
+    {
+      "title": "别名表示完整的指针类型",
+      "body": "using Pointer = int* 给整个 int 指针类型命名，不是把 Pointer 当成记号片段再替换。理解完整类型后，才能判断后面加 const 限制的是哪一层。",
+      "focus": [
+        "using Pointer = int*"
+      ]
+    },
+    {
+      "title": "const 作用在别名代表的类型上",
+      "body": "const Pointer 等同于 int* const，固定 pointer 的地址，而不是 const int*。value 是可修改的 int，不能因为声明里有 const 就禁止通过 pointer 写入。",
+      "focus": [
+        "const Pointer pointer"
+      ]
+    },
+    {
+      "title": "读取原值确认允许写入",
+      "body": "*pointer = 9 修改 value，输出为 9。实验只换成写入 12，输出为 12；若改地址则会编译失败，这是指针本身受 const 限制的另一项规则。",
+      "focus": [
+        "*pointer = 9"
+      ]
+    }
+  ],
+  "trap": "给指针别名加 const 不等于把所指对象设为只读。复杂声明应先展开完整类型再读限定符。",
+  "experiment": "只把 *pointer = 9 改为 *pointer = 12。输出变为 12，说明通过该指针写 int 合法；const Pointer 限制的是指针自身，不能改地址。",
+  "quiz": {
+    "question": "const Pointer 在这里相当于哪种类型？",
+    "options": [
+      "int* const",
+      "const int*",
+      "const int* const"
+    ],
+    "correct": 0,
+    "explanation": "顶层const作用于别名代表的指针类型。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/type_alias.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 const Pointer 读成 const int*",
+      "reason": "给指针别名加 const 不等于把所指对象设为只读。复杂声明应先展开完整类型再读限定符。",
+      "prevention": "先把别名展开为完整类型，再区分指针本身和所指对象的限定。"
+    }
+  ],
+  "followup": {
+    "question": "如果改用 const int* pointer，能让它指向另一个 int 吗？",
+    "answer": "可以改写指针保存的地址。const 在这里限制的是通过指针访问的 int，因此不能用 *pointer 给该整数赋值。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "pp-10",
+    "array-07"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "顺序拼接多个输入流",
+  "intro": "MultiReader 依次读取各输入。",
+  "prerequisites": [
+    "scanner-line-bytes",
+    "io-eof"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tr := io.MultiReader(strings.NewReader(\"ab\"), strings.NewReader(\"cd\\n\"))",
+      "text": "前一个输入返回 EOF 后便接着读下一个，不插入换行或其他分隔符。Scanner 仍按实际读到的换行分行。遇到其他非 nil 错误时，MultiReader 原样返回该错误，不跳过出错的输入去读取后面的 Reader。已读的字节仍需按实际数量处理。"
+    }
+  ],
+  "experiment": {
+    "before": "\tr := io.MultiReader(strings.NewReader(\"ab\"), strings.NewReader(\"cd\\n\"))\n",
+    "after": "\tr := io.MultiReader(strings.NewReader(\"ab\\n\"), strings.NewReader(\"cd\\n\"))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "\"ab\"\n\"cd\"\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "两个 Reader 分别提供 ab 和 cd，它们拼接之后有内置换行吗？",
+    "correct": 1,
+    "options": [
+      "有",
+      "没有"
+    ],
+    "explanation": "MultiReader 依次读取各输入。前一个输入正常结束便接着读下一个，不插入换行或其他分隔符。Scanner 仍按实际读到的换行分行。"
+  },
+  "reference": "https://pkg.go.dev/io#MultiReader"
+}

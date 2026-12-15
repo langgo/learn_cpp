@@ -1,0 +1,82 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "class-03",
+  "title": "static 与 inline 成员：类共享状态的定义位置",
+  "intro": "两个 Meter 各有自己的 value，为什么它们又共用 total？先读构造后的一行，再只修改 first.value，比较共享累计值是否自动重算。",
+  "steps": [
+    {
+      "focus": [
+        "inline static int total"
+      ],
+      "title": "构造时更新共享状态",
+      "body": "total 是一份类共享数据。两个构造依次加入 2 和 5，第一次输出为 2 5 7；value 是实例成员，各对象仍各有一份。inline 是 C++17 的定义规则，不提供并发同步。"
+    },
+    {
+      "focus": [
+        "first.value = 9"
+      ],
+      "title": "只改实例观察累计量",
+      "body": "给 first.value 赋 9 后，第二行是 9 5 7。这个类只在构造时更新 total，普通成员赋值不会自动触发统计。因此“共享状态”不等于“每次读取都重新求和”。"
+    },
+    {
+      "focus": [
+        "static int sum()"
+      ],
+      "title": "通过类接口读共享量",
+      "body": "Meter::sum() 没有 this，只读取 static total。实验把 9 改成 4 后只影响第二行第一项；头文件中的 inline 定义与实例赋值是两层规则，旧定义形式可另行对照。\n\n若 acquire() 返回一个 Meter 对象，静态数据成员可写成 Meter::total，也可通过 acquire().total 访问。后者仍会求值点号左侧的 acquire()，例如执行计数或输出。取用的是共同的静态数据，左侧求得的对象值本身被丢弃。只需要静态成员时可直接用所属类名。"
+    }
+  ],
+  "trap": "static 不会自动同步线程，也不会自动追踪每个实例后来发生的变化；inline 与函数是否内联展开无必然关系。",
+  "experiment": "只把 first.value = 9 改成 first.value = 4。首行仍是 2 5 7，末行变成 4 5 7；total 只由本例构造函数更新。",
+  "quiz": {
+    "question": "把 Meter 定义放进多个源文件都包含的头文件，C++17 怎样定义 total？",
+    "options": [
+      "类内 inline static int total{0};",
+      "每个源文件再写一份非 inline 类外定义",
+      "把 total 改为普通成员即可共享"
+    ],
+    "correct": 0,
+    "explanation": "inline 数据成员可以在多个翻译单元中有满足 ODR 要求的相同定义，并表示同一实体。普通成员则每个对象各有一份。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/static.html"
+    },
+    {
+      "label": "C++ 标准草案 [class.static.data]",
+      "url": "https://eel.is/c++draft/class.static.data"
+    },
+    {
+      "label": "C++ 工作草案 [class.static]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.static"
+    },
+    {
+      "label": "C++ 工作草案 [expr.ref]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.ref"
+    },
+    {
+      "label": "C++ 工作草案 [expr.context]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.context"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把共享普通整数当成线程安全计数器",
+      "reason": "static 只改变所属关系和存储期，并不提供并发同步。",
+      "prevention": "共享修改按需求使用互斥量或原子操作；通过类名访问以表明共享性质。"
+    }
+  ],
+  "followup": {
+    "question": "inline static total 是每个实例各有一份吗？",
+    "answer": "不是。它属于类共享状态；inline 允许满足 ODR 的定义出现在多个翻译单元中，不会把它变成普通实例成员。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch07-02",
+    "scope-06"
+  ]
+}

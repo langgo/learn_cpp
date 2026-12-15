@@ -1,0 +1,31 @@
+{
+  "title": "静态检查接口实现",
+  "intro": "var _ I = expr 让编译器检查赋值是否成立。",
+  "prerequisites": [
+    "methods"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "var _ I = (*X)(nil)",
+      "text": "使用空白标识符无需保留这个值。"
+    }
+  ],
+  "experiment": {
+    "before": "var _ I = (*X)(nil)\n",
+    "after": "var _ I = X{}\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "method M has pointer receiver"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "把 *X 改成 X 时，指针接收者方法仍在 X 的方法集中吗？",
+    "correct": 1,
+    "options": [
+      "在",
+      "不在"
+    ],
+    "explanation": "var _ I = expr 让编译器检查赋值是否成立。使用空白标识符无需保留这个值。"
+  },
+  "reference": "https://go.dev/ref/spec#Interface_types"
+}

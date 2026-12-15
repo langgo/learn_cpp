@@ -1,0 +1,32 @@
+{
+  "title": "多路就绪时只选一路",
+  "intro": "多个通信都能继续时，select 伪随机选择一个。",
+  "prerequisites": [
+    "channels",
+    "channel-close"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tb <- 2",
+      "text": "测试应检查所选值来自允许的分支集合。"
+    }
+  ],
+  "experiment": {
+    "before": "\tb <- 2\n",
+    "after": "\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "true\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "固定把 a 写在第一分支，可保证每次都读到 a 吗？",
+    "correct": 0,
+    "options": [
+      "不能",
+      "能"
+    ],
+    "explanation": "多个通信都能继续时，select 伪随机选择一个。测试应检查所选值来自允许的分支集合。"
+  },
+  "reference": "https://go.dev/ref/spec#Select_statements"
+}

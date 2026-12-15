@@ -1,0 +1,82 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "types-10",
+  "title": "char8_t 与 UTF-8 代码单元",
+  "intro": "一个汉字在 UTF-8 中是否只占一个元素？用 u8 字面量分别查询内容长度、数组元素数和第一个代码单元，不用普通字符输出猜编码。",
+  "steps": [
+    {
+      "title": "前缀确定文本编码",
+      "body": "u8\"中\" 明确采用 UTF-8，C++20 起元素为 char8_t。它与普通 char 是不同类型，不能直接套用普通字符流输出。",
+      "focus": [
+        "const char8_t text"
+      ]
+    },
+    {
+      "title": "size 数的是代码单元",
+      "body": "这个码点占三个代码单元，view.size() 为 3；完整数组还含终止零，共四项。用 sizeof 比值数元素，不假定存储字节宽度。",
+      "focus": [
+        "view.size()"
+      ]
+    },
+    {
+      "title": "单个元素不是完整字符",
+      "body": "终止位置检查为 true，第一个代码单元为 0xE4。单独这一项不是整个汉字，代码单元数量也不等于一般的显示字符数量。\n\n单个 UTF-8 字符字面量只能保存一个码元。é 由两个码元组成，因此 u8'\\u00E9' 会编译失败。u8'\\xE9' 则用数值转义直接指定一个能由 char8_t 表示的码元。若需要完整文本，u8\"\\u00E9\" 的数组存放 C3、A9 和终止零。",
+      "focus": [
+        "text[0] == char8_t{0xE4}"
+      ]
+    }
+  ],
+  "trap": "size() 为 3 不表示有三个汉字；char8_t 类型也不自动验证用户输入一定是合法 UTF-8。",
+  "experiment": "只把 u8 字面量中的 \\u4E2D（中）改为 \\u6587（文）。前两行仍为 3 4 和 true，最后一行为 false：长度相同，但首个 UTF-8 代码单元从 0xE4 变为 0xE6。",
+  "quiz": {
+    "question": "u8string_view 的 size() 在本例数什么？",
+    "options": [
+      "Unicode 码点数",
+      "UTF-8 代码单元数",
+      "终止零也包含的数组元素数"
+    ],
+    "correct": 1,
+    "explanation": "它按元素计数且不包含终止零。若改为 ASCII 文本，代码单元数通常等于码点数；若字符串含组合字符，码点数也未必等于用户看到的字符数。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/types.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/string_literal.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/string/basic_string_view/size.html"
+    },
+    {
+      "label": "C++ 工作草案 [lex.ccon]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/lex.ccon"
+    },
+    {
+      "label": "C++ 工作草案 [lex.string]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/lex.string"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 UTF-8 代码单元数当成显示字符数",
+      "reason": "多代码单元编码和组合字符都会使这些数量不同。",
+      "prevention": "按需求明确计量单位，需要字符级处理时使用理解该编码的算法。"
+    }
+  ],
+  "followup": {
+    "question": "能否用 u8string_view 单独判断输入一定是合法 UTF-8？",
+    "answer": "不能。它只是 char8_t 序列的视图，构造不会验证编码有效性；类型表明用途，输入校验仍是独立任务。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "array-02",
+    "ch05-06"
+  ]
+}

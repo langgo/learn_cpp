@@ -1,0 +1,93 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch13-03",
+  "title": "map：按键组织有序数据",
+  "intro": "查找键 10 和用下标访问键 10，会对同一个 map 产生一样的影响吗？先看数量变化，再看后来插入的小键如何排到开头。",
+  "steps": [
+    {
+      "title": "用 find 查询缺失键",
+      "body": "容器只有键 20。查找 10 返回 end()，查询后的 size 仍是 1。\n\n容器的数据竞争约定把 find 和 end 等操作视为 const。没有并发修改时，两个线程可以从同一 map 查询不同键，即使用的是可写 map 变量。关联容器的 operator[] 不在这组操作中，缺失键还会被插入。共享的只读查询用 find，结构修改和读取按同一同步协议执行。",
+      "focus": [
+        "scores.find(10)"
+      ]
+    },
+    {
+      "title": "用 [] 访问会插入缺失键",
+      "body": "scores[10] 插入键 10，并值初始化映射的 int，得到 0。把插入和读取 size 分成两条语句，随后可以看到 size 已是 2。",
+      "focus": [
+        "scores[10]"
+      ]
+    },
+    {
+      "title": "检查按比较规则排列的第一个键",
+      "body": "默认比较按整数从小到大排列。begin() 指向首个键值对，->first 读取它的键。键 10 虽然后插入，仍排在键 20 之前。\n\nmap<Key,T> 的 value_type 为 pair<const Key,T>。用 const pair<Key,T>& 作范围 for 的循环变量时，若转换可用，每次迭代会先构造目标 pair 临时对象，再让引用绑定它，可能复制字符串键。用 const auto& 则直接借用实际元素。Clang 的 -Wrange-loop-construct 可指出这次转换，指定 -Werror=range-loop-construct 会让构建失败。\n\nfind、lower_bound 和 upper_bound 都是对数复杂度。find 查等价键，lower_bound 找按比较规则第一个不排在查询键之前的位置，upper_bound 找第一个排在查询键之后的位置。常见的平衡搜索树实现每步只沿一个子树继续，树高随元素数对数增长。具体结构由实现选择。\n\n需要按键遍历或按范围取连续的一组键时，可用有序 map。unordered_map 按哈希和键等价关系查找，平均常数、最坏线性，适用于主要做精确查找的场景。\n\n查找使用比较器定义的键等价；operator== 则逐项比较实际保存的 pair<const Key, T>。例如比较器把编号 1201 与 1207 归为同一组，find(1207) 可以命中保存的 1201。若两个 map 各自只保存这两个不同编号之一，即使映射值相同，整张表仍不相等。",
+      "focus": [
+        "scores.begin()->first"
+      ]
+    }
+  ],
+  "trap": "[] 在键缺失时插入。at(key) 与 find(key) 都不会插入，缺失时分别抛 std::out_of_range 和返回 end()。map 的键通过元素访问时是 const，不能原地修改键。",
+  "experiment": "只把 scores[10] 改成 scores[20]，保留前面的 find(10)。三行应为 true 1、36 1、20；读取已存在的键没有插入新项。",
+  "quiz": {
+    "question": "map::operator[] 访问不存在的键会插入吗？",
+    "options": [
+      "会",
+      "不会"
+    ],
+    "correct": 0,
+    "explanation": "它会插入带默认映射值的项。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · map：按键组织有序数据",
+      "url": "https://en.cppreference.com/w/cpp/container/map.html"
+    },
+    {
+      "label": "C++ 工作草案 [map.overview]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/map.overview"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.ranged]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.ranged"
+    },
+    {
+      "label": "Clang · 范围循环构造诊断",
+      "url": "https://clang.llvm.org/docs/DiagnosticsReference.html#wrange-loop-construct"
+    },
+    {
+      "label": "C++ 工作草案 [container.requirements.dataraces]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/container.requirements.dataraces"
+    },
+    {
+      "label": "C++ 工作草案 [map.access]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/map.access"
+    },
+    {
+      "label": "C++ 工作草案 [associative.reqmts]",
+      "url": "https://eel.is/c++draft/associative.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 [unord.req]",
+      "url": "https://eel.is/c++draft/unord.req"
+    },
+    {
+      "label": "C++ 工作草案 [associative.reqmts]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/associative.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 [container.reqmts]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/container.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 [pairs.spec]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/pairs.spec"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch13-05"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "exception-pointer-observation",
+  "title": "从 exception_ptr 观察错误后怎样保留重试参数？",
+  "intro": "先判断异常类型，再复制出额度并清掉异常句柄。第一行标出本次编译选中的接口路径。",
+  "steps": [
+    {"title": "像处理器一样匹配类型", "body": "工作草案的 exception_ptr_cast<E> 按 const E& 处理器规则匹配，E 须为完整且无 cv 限定的非数组、非指针、非成员指针对象类型。Overflow 的公开基类 LimitError 能匹配，ParseError 不能。当前签名返回 optional<const E&>，未匹配时无值。", "focus": ["std::exception_ptr_cast<LimitError>(ticket)", "std::exception_ptr_cast<ParseError>(ticket)"]},
+    {"title": "保留独立数据，再释放句柄", "body": "返回的引用借用异常对象。它不会成为异常对象的持有者。最后一个 exception_ptr 释放且没有活跃处理器时，异常对象可被销毁。这里先将 needed 复制到 optional<int>，清掉 ticket 后仍可读出 6。", "focus": ["return limit->needed", "auto needed = save_needed(ticket)", "ticket = {};", "needed.value_or(-1)"]},
+    {"title": "根据签名标出实跑分支", "body": "GCC 16.2 的接口仍返回 const E*，输出 compat pointer。库不提供该函数时，通过 rethrow_exception 和 catch 完成复制，输出 compat rethrow。只有精确匹配当前签名的路径才输出 optional reference。兼容路径不会被计成工作草案接口的实跑。", "focus": ["show_signature<LimitError>(limit)", "std::rethrow_exception(ticket)", "return limit.needed"]}
+  ],
+  "trap": "禁止在最后一个句柄释放后解引用借用结果。兼容的重新抛出路径也要在处理器内复制数据，不能把该处理器中的引用返回给调用端。",
+  "experiment": "只把 std::make_exception_ptr(Overflow{{6}}) 改为 std::make_exception_ptr(ParseError{})。检查类型匹配和保存的额度。",
+  "experimentGuide": {"focus": "auto ticket = std::make_exception_ptr(Overflow{{6}});", "prediction": "类型换成 ParseError 后，还能保存额度吗？", "observation": "签名路径不变，后两行变为 false true 和 -1。"},
+  "quiz": {"question": "如果调度器只留下 exception_ptr_cast 返回的可选引用，并释放最后一个异常句柄，怎样让额度仍可用？", "options": ["释放前复制 needed 到独立整数", "先清掉句柄再读取", "把可选引用再复制一份即可"], "correct": 0, "explanation": "观察结果不保活异常对象。独立整数没有该寿命依赖。"},
+  "refs": [{"label": "C++ 工作草案 · exception_ptr 与异常传播", "url": "https://eel.is/c++draft/propagation"}, {"label": "C++ 工作草案 · 处理器匹配与异常对象销毁", "url": "https://eel.is/c++draft/except.handle"}],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": ["sync-03", "ch15-01", "ch22-04"],
+  "fallbackOutputs": ["compat pointer\ntrue false\n6\n", "compat rethrow\ntrue false\n6\n"]
+}

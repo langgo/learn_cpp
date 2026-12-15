@@ -1,0 +1,83 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch20-05",
+  "title": "枚举反射：名字与值自动对应",
+  "intro": "两个枚举名字对应同一个整数，反射会只留下一个吗？",
+  "steps": [
+    {
+      "title": "同值的两个枚举项分别输出",
+      "body": "输出 red=1、green=2、lime=2。green 与 lime 的整数值相同，各自仍有独立的名字和声明。查询返回这两个声明。",
+      "focus": [
+        "lime = 2"
+      ]
+    },
+    {
+      "title": "从声明取得每个具名枚举项",
+      "body": "enumerators_of 按声明顺序提供反射值。green 和 lime 的整数值相同，两者仍各有一个描述。",
+      "focus": [
+        "std::meta::enumerators_of",
+        "lime = 2"
+      ]
+    },
+    {
+      "title": "给展开语句准备可遍历的静态存储",
+      "body": "define_static_array 把临时查询列表的元素复制到静态存储并返回范围。template for 为其中每项生成一份操作。",
+      "focus": [
+        "std::define_static_array",
+        "template for"
+      ]
+    },
+    {
+      "title": "分别取标识符和枚举常量",
+      "body": "identifier_of 取得声明的名字，[:item:] 拼接出枚举常量。转成 int 后可以直接看到 green=2 和 lime=2。",
+      "focus": [
+        "std::meta::identifier_of(item)",
+        "[:item:]",
+        "static_cast<int>"
+      ]
+    },
+    {
+      "title": "把运行期读到的名字转成枚举值",
+      "body": "把展开语句放到 std::optional<Color> color_from_name(std::string_view text) 中，加入 <optional> 和 <string_view>。每次展开保留 name 和 value，把输出改为 if (name == text) return value;，函数末尾返回 std::nullopt。名字在编译期已知，比较和返回在运行期进行。本例 green 和 lime 都返回值为 2 的 Color，输入 blue 得到空 optional。C++23 可以手写一张名字和值的表完成同样的解析。",
+      "focus": [
+        "std::meta::identifier_of(item)",
+        "std::cout << name"
+      ]
+    }
+  ],
+  "trap": "这里按声明列举枚举项。同值声明可以有多个名字，单凭枚举值无法推断唯一的原始名字。",
+  "experiment": "在枚举末尾新增 blue = 4，预测多出 blue=4。green=2 与 lime=2 仍分别保留，说明查询列举具名声明而非不同整数值。",
+  "quiz": {
+    "question": "新增枚举项后需要手写更新名字表吗？",
+    "options": [
+      "需要",
+      "本例不需要"
+    ],
+    "correct": 1,
+    "explanation": "列表通过反射从声明中取得。"
+  },
+  "refs": [
+    {
+      "label": "WG21 · P2996R13 枚举查询",
+      "url": "https://wg21.link/P2996R13"
+    },
+    {
+      "label": "WG21 · P3491R3 静态定义工具",
+      "url": "https://wg21.link/P3491R3"
+    },
+    {
+      "label": "N5050 [meta.reflection.member.queries]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.reflection.member.queries"
+    }
+  ],
+  "standard": 26,
+  "flags": "-freflection",
+  "outputNote": "需要支持 C++26 静态反射的编译器。网页默认验证使用 GCC 16.2 和 -freflection。",
+  "level": "frontier",
+  "prerequisites": [
+    "ch20-02",
+    "ch19-03",
+    "ch06-02",
+    "ch15-01"
+  ]
+}

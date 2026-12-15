@@ -1,0 +1,92 @@
+{
+  "cleanCopyWithoutAgentFiles": true,
+  "deterministicBuild": true,
+  "manualTitleAppearsInPageDataAndCatalog": true,
+  "staleGeneratedFilesRejected": true,
+  "quizVersionChangeRequired": true,
+  "originalLessonsPreserved": 355,
+  "currentLessons": 362,
+  "records": [
+    {
+      "command": [
+        "node",
+        "scripts/build-course.mjs"
+      ],
+      "exitCode": 0,
+      "stdout": "已生成 41 章、362 个知识点\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "scripts/build-course.mjs"
+      ],
+      "exitCode": 0,
+      "stdout": "已生成 41 章、362 个知识点\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "scripts/check-content.mjs"
+      ],
+      "exitCode": 0,
+      "stdout": "内容结构、定位、路线、题目版本与生成物全部一致\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "scripts/check-content.mjs"
+      ],
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "curriculum.js: 生成物过期，请运行 node scripts/build-course.mjs\nCATALOG.md: 生成物过期，请运行 node scripts/build-course.mjs\n"
+    },
+    {
+      "command": [
+        "node",
+        "scripts/build-course.mjs"
+      ],
+      "exitCode": 0,
+      "stdout": "已生成 41 章、362 个知识点\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "scripts/check-content.mjs"
+      ],
+      "exitCode": 0,
+      "stdout": "内容结构、定位、路线、题目版本与生成物全部一致\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "scripts/build-course.mjs"
+      ],
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "ch01-05.quizRevision: 题目已修改，请递增版本（当前 1）\n"
+    },
+    {
+      "command": [
+        "node",
+        "scripts/build-course.mjs"
+      ],
+      "exitCode": 0,
+      "stdout": "已生成 41 章、362 个知识点\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "scripts/check-content.mjs"
+      ],
+      "exitCode": 0,
+      "stdout": "内容结构、定位、路线、题目版本与生成物全部一致\n",
+      "stderr": ""
+    }
+  ]
+}

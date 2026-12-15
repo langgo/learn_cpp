@@ -1,0 +1,33 @@
+{
+  "title": "读取时同步复制字节",
+  "intro": "TeeReader 每次读取时，也把这次读到的字节写给指定 Writer。",
+  "prerequisites": [
+    "io-reader",
+    "io-writer",
+    "read-full"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfirst := make([]byte, 1)",
+      "text": "创建包装器不读取数据，复制与每次读操作同步。这里用 bytes.Buffer 观察累计副本。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfirst := make([]byte, 1)\n",
+    "after": "\tfirst := make([]byte, 2)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "\"\"\n\"ab\"\n\"abc\"\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "还没调用 Read 就检查副本，里面会有输入内容吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "TeeReader 每次读取时，也把这次读到的字节写给指定 Writer。创建包装器不读取数据，复制与每次读操作同步。这里用 bytes.Buffer 观察累计副本。"
+  },
+  "reference": "https://pkg.go.dev/io#TeeReader"
+}

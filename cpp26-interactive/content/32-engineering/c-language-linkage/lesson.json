@@ -1,0 +1,87 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "c-language-linkage",
+  "title": "调用 C 实现：普通 extern 为什么不能替代 extern \"C\"？",
+  "intro": "adjust 的定义由 C 编译器生成，调用者却是 C++。先在网页用同一接口输出 4，再用公共头把 C17 实现与 C++23 调用分开编译和链接。",
+  "steps": [
+    {
+      "title": "在命名空间作用域指定语言链接",
+      "body": "extern \"C\" 是 C++ 的语言链接说明（language linkage），本例声明 adjust 的函数名和函数类型采用 C 语言链接。它只能出现在命名空间作用域；这里位于全局命名空间，不能搬进 main 的函数体。说明中的花括号不建立一个新的命名空间。",
+      "focus": [
+        "extern \"C\" {",
+        "int adjust(int value);"
+      ]
+    },
+    {
+      "title": "让定义继承已有的链接说明",
+      "body": "后面的定义没有新的语言链接说明，继承前面声明的 C 语言链接。函数体依然按 C++ 编译，并把 3 加一得到 4。普通 extern 不指定 C 语言链接；没有先前 C 链接声明时，C++ 中 extern int adjust(int) 仍使用默认的 C++ 语言链接。\n\n普通命名空间中的两个 extern \"C\" int quota(); 声明即使所在命名空间不同，也声明同一个函数。命名空间仍影响 C++ 对限定名的查找。若在两个 .cpp 中分别给该函数提供普通非 inline 定义，单独编译可能通过，直接链接两个目标文件会冲突。需要同时保留两个 C 接口时，给它们不同的函数名。\n\n同一处声明带 C 语言链接的 int port() 和 int port(int) 会使两个签名争用同一个 C 名字，包含此头的 C++ 源文件会在编译阶段被拒绝。可以只在 extern \"C\" 块中写 int port();，然后在同一命名空间的块外声明 C++ 重载 int port(int);。在 Clang 20 中重新编译两份源文件、链接再运行，才可确认两个接口均能调用。",
+      "focus": [
+        "int adjust(int value) {",
+        "return value + 1;",
+        "adjust(3)"
+      ]
+    },
+    {
+      "title": "用公共头分别满足 C 和 C++ 编译器",
+      "body": "配套 adjust.h 用 __cplusplus 条件包住 extern \"C\"。C++ 编译器看到 C 语言链接说明，C 编译器跳过这段 C++ 专用语法，只看到普通 C 函数声明。adjust.c 按 C17 编译，main.cpp 按 C++23 编译，然后用 C++ 链接器链接，真实工程也输出 4。",
+      "focus": [
+        "extern \"C\" {",
+        "int adjust(int value);",
+        "std::cout << adjust(3)"
+      ]
+    },
+    {
+      "title": "修改公共声明后重新编译两端",
+      "body": "只在 C++ 头中写普通 extern，不一定与按 C 编译的实现形成匹配引用；配套实验记录本机工具链的链接失败，再恢复受保护的 extern \"C\" 声明。公共头改变后，重新编译 C 实现和 C++ 调用者并重新链接。网页单文件提供了自己的定义，其成功输出不能代替真实 C/C++ 工程验收。",
+      "focus": [
+        "int adjust(int value);",
+        "int adjust(int value) {",
+        "std::cout << adjust(3)"
+      ]
+    }
+  ],
+  "trap": "编译错误：在函数体中写 extern \"C\" 声明。编译错误：可见的同一函数声明分别明确指定 C 与 C++ 语言链接。extern \"C\" 不把 C++ 源文件改成 C，不承诺统一的符号编码，也不保证任意不同平台或工具链 ABI 都兼容；本课实测的是所选工具链下的 int 接口。",
+  "experiment": "只把定义行 int adjust(int value) { 改成 extern \"C++\" int adjust(int value) {。先预测是仍输出 4 还是编译失败。先前可见声明要求 C 链接，这次定义明确要求 C++ 链接，应产生冲突诊断。还原后再按配套入口运行真正的两语言工程。",
+  "experimentGuide": {
+    "focus": "int adjust(int value) {",
+    "prediction": "同一个可见函数能在声明中采用 C 语言链接，在定义中明确改用 C++ 语言链接吗？",
+    "observation": "检查 conflicting linkage 一类诊断。原例的普通定义继承先前说明，显式指定另一种语言链接则改变了条件。"
+  },
+  "quiz": {
+    "question": "另一个 C 接口 read_count 已有实现。为了临时调用它，在某个 C++ 函数体内写 extern \"C\" int read_count();，是否合法？",
+    "options": [
+      "不合法，应把语言链接声明放到命名空间作用域的公共头或声明处",
+      "合法，所有 extern 声明都允许出现在函数体内",
+      "合法，C 没有命名空间，所以 C++ 的作用域限制不适用"
+    ],
+    "correct": 0,
+    "explanation": "语言链接说明只能出现在命名空间作用域。普通 extern 的局部声明规则不能直接套到 extern \"C\" 说明上。"
+  },
+  "refs": [
+    {
+      "label": "C++ 标准草案 · 语言链接说明",
+      "url": "https://eel.is/c++draft/dcl.link"
+    },
+    {
+      "label": "C++ 标准草案 · __cplusplus 预定义宏",
+      "url": "https://eel.is/c++draft/cpp.predefined"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.link]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.link"
+    },
+    {
+      "label": "C++ 工作草案 [basic.def.odr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.def.odr"
+    }
+  ],
+  "standard": 98,
+  "level": "core",
+  "prerequisites": [
+    "tool-01",
+    "pp-07",
+    "ch18-01",
+    "scope-04"
+  ],
+  "relatedExample": "examples/c-language-linkage/index.html"
+}

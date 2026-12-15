@@ -1,0 +1,32 @@
+{
+  "title": "方法值保存接收者",
+  "intro": "x.M 求值时保存接收者。",
+  "prerequisites": [
+    "functions",
+    "structs"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ta.N = 9",
+      "text": "值接收者保存的是当时的值。 指针接收者的方法值保存地址。它后续读取指针指向的值，可能观察到原对象之后的字段修改。"
+    }
+  ],
+  "experiment": {
+    "before": "\ta.N = 9\n",
+    "after": "\ta.N = 7\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "2 7\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "修改 a.N 后，已经得到的值接收者方法值会改吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "x.M 求值时保存接收者。值接收者保存的是当时的值。"
+  },
+  "reference": "https://go.dev/ref/spec#Method_declarations"
+}

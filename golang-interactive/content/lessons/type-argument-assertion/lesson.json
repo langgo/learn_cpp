@@ -1,0 +1,32 @@
+{
+  "title": "对类型参数值做类型断言",
+  "intro": "类型断言要求操作数是接口值。",
+  "prerequisites": [
+    "generics",
+    "type-assertion"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn, ok := any(value).(int)",
+      "text": "即使约束写作 any，泛型参数 value 的静态类型仍是 T，不能直接断言。any(value) 将它转成接口值，随后按动态类型判断。失败时第二个结果为 false，第一个结果是目标类型的零值。 类型参数 T 可以是断言的目标，例如 func extract[T any](v any) (T, bool) { result, ok := v.(T); return result, ok }。调用 extract[string] 时，断言按 string 检查 v 的动态类型。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn, ok := any(value).(int)\n",
+    "after": "\tn, ok := value.(int)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "cannot use type assertion on type parameter value"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "T 的约束是 any，能否直接写 value.(int)？",
+    "correct": 1,
+    "options": [
+      "能，any 约束会让它成为接口值",
+      "不能，先将值转换成接口"
+    ],
+    "explanation": "类型断言要求操作数是接口值。即使约束写作 any，泛型参数 value 的静态类型仍是 T，不能直接断言。any(value) 将它转成接口值，随后按动态类型判断。失败时第二个结果为 false，第一个结果是目标类型的零值。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_assertions"
+}

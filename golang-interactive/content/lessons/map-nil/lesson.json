@@ -1,0 +1,31 @@
+{
+  "title": "nil map 的访问",
+  "intro": "nil map 可读取，缺失键给零值。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tm = make(map[string]int)",
+      "text": "写入前要用 make 或字面量初始化。 nil map 的长度为 0，遍历没有条目。map 值只能与 nil 比较，不能用 == 比较两个 map。"
+    }
+  ],
+  "experiment": {
+    "before": "\tm = make(map[string]int)\n",
+    "after": "\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "runDiagnostic": "assignment to entry in nil map"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "读 nil map 的 m[\"a\"] 会 panic 吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "nil map 可读取，缺失键给零值。写入前要用 make 或字面量初始化。"
+  },
+  "reference": "https://go.dev/ref/spec#Map_types"
+}

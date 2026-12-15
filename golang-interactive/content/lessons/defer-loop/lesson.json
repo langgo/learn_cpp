@@ -1,0 +1,31 @@
+{
+  "title": "循环中的 defer",
+  "intro": "每次执行循环体都会注册一个 defer。",
+  "prerequisites": [
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfor i := 0; i < 2; i++ {",
+      "text": "它们在整个函数结束时逆序执行。 若每一轮都要单独释放，可把一轮循环体放进立即调用的函数，让 defer 绑定这次函数返回。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfor i := 0; i < 2; i++ {\n",
+    "after": "\tfor i := 0; i < 1; i++ {\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "end\n0\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "循环大括号结束后，defer 就会执行吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "每次执行循环体都会注册一个 defer。它们在整个函数结束时逆序执行。"
+  },
+  "reference": "https://go.dev/ref/spec#Handling_panics"
+}

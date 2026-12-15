@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch16-04",
+  "title": "tuple 与 apply：怎样把一条记录展开成函数参数？",
+  "intro": "本章从同时返回或保存多个值开始。tuple 保存数量 3 和标签 cpp，apply 怎样把它们交给两个参数并得到 cpp 3？先看位置展开，再讨论分解时复制还是引用，最后进入类型与调用包装。",
+  "steps": [
+    {
+      "title": "先组合一项整数与一项文本",
+      "body": "tuple<int, string> 声明两个位置的类型，分别保存整数 3 和字符串 cpp。",
+      "focus": [
+        "std::tuple<int, std::string>"
+      ]
+    },
+    {
+      "title": "按位置展开为实参",
+      "body": "apply 把整数交给 count，把字符串交给 label。lambda 只读取 label，因此接收 const 引用。\n\nC++11 可用编译期递归逐项访问。先用 std::tuple_size<decltype(record)>::value 取得数量 N，decltype(record) 是本例具体的 tuple 类型。定义主模板 Walk<I, N>，它的访问函数 run 调用 visit(std::get<I>(record))，再调用 Walk<I + 1, N>::run(record, visit)。部分特化 Walk<N, N> 的访问函数直接结束，空元组从这一特化开始。从 Walk<0, N>::run(record, visit) 启动。访问器可用带多个 operator() 重载的类，分别处理 int 和 const std::string&。运行期循环变量不能作为 get<I> 的模板实参。\n\nstd::tuple 按编译期位置访问，每项可以是不同类型。它没有供普通范围 for 使用的 begin 和 end。需要逐项执行同一操作时，可以用 std::apply 接收一组 auto 参数，再用逗号折叠，例如 std::apply([](const auto&... item) { (show(item), ...); }, record);。这里 show 要能接收各项的类型。",
+      "focus": [
+        "std::apply",
+        "[](int count, const std::string &label)"
+      ]
+    },
+    {
+      "title": "使用函数返回结果",
+      "body": "lambda 把标签和数量组成字符串 cpp 3。apply 返回这次函数调用的结果。",
+      "focus": [
+        "return label +",
+        "std::cout << text"
+      ]
+    }
+  ],
+  "trap": "apply 不自动检查业务上的位置含义。字段有明确语义时，具名 struct 通常更好读。",
+  "experiment": "只把 record 的数量 3 改为 4。输出变为 cpp 4，标签不变；apply 仍把第零项交给 count、第一项交给 label。",
+  "quiz": {
+    "question": "apply 会把 tuple 的元素如何传给函数？",
+    "options": [
+      "依次作为多个参数",
+      "合并成一个字符串"
+    ],
+    "correct": 0,
+    "explanation": "tuple 的各元素展开为对应实参。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · tuple 与 apply：把多个值交给函数",
+      "url": "https://en.cppreference.com/w/cpp/utility/apply.html"
+    },
+    {
+      "label": "C++ 工作草案 [tuple.elem]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/tuple.elem"
+    },
+    {
+      "label": "C++ 工作草案 [tuple.apply]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/tuple.apply"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.ranged]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.ranged"
+    },
+    {
+      "label": "C++ 工作草案 [expr.prim.fold]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.fold"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "ch04-06",
+    "ch12-01",
+    "ch05-01"
+  ]
+}

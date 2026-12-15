@@ -1,0 +1,31 @@
+{
+  "title": "带标签的 continue",
+  "intro": "continue 后加标签，会开始该外层 for 的下一轮。",
+  "prerequisites": [
+    "branches"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t\t\t\tcontinue outer",
+      "text": "标签要标记包围该语句的 for。"
+    }
+  ],
+  "experiment": {
+    "before": "\t\t\t\tcontinue outer\n",
+    "after": "\t\t\t\tcontinue\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0 1\n1 1\ndone\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "continue 的标签可以标记 switch 吗？",
+    "correct": 0,
+    "options": [
+      "不可以",
+      "可以"
+    ],
+    "explanation": "continue 后加标签，会开始该外层 for 的下一轮。标签要标记包围该语句的 for。"
+  },
+  "reference": "https://go.dev/ref/spec#For_statements"
+}

@@ -1,0 +1,48 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "variant-index-access",
+  "title": "variant 的候选类型重复时，怎样选择与读取？",
+  "intro": "两个 int 候选可以代表不同结果位置。variant<int,int,string> 仍是合法类型，但只写 get<int> 能指出哪一个吗？先显式构造第二个 int，再比较类型查询与索引查询。",
+  "steps": [
+    {
+      "title": "按从零开始的索引选择候选",
+      "body": "in_place_index<1> 指定索引 1，即第二个 int，后面的 11 用来构造它。index() 返回当前活跃索引，get<1> 取得该值，第一行为 1 11。重复类型可以存在；只写 entry{11} 不能唯一选择这两个 int，应使用显式索引。",
+      "focus": ["std::in_place_index<1>, 11", "std::get<1>(entry)"]
+    },
+    {
+      "title": "类型查询先要求候选恰好出现一次",
+      "body": "get<T> 与 get_if<T> 都要求 T 在候选列表中恰好出现一次。string 满足要求，但此时未活跃，get_if<string> 返回空指针；get_if<1> 则匹配当前索引并返回非空指针。int 出现两次，所以 get<int> 与 get_if<int> 是编译错误，不会退化为运行时的空指针查询。",
+      "focus": ["std::get_if<std::string>(&entry)", "std::get_if<1>(&entry)"]
+    },
+    {
+      "title": "切换候选后，用相应索引或唯一类型访问",
+      "body": "emplace<0>(3) 选择第一个 int，并以 3 构造它。此时 get<0> 读到 3，get_if<1> 返回空指针，即使两个候选的类型相同也不能混用活跃索引。赋值 string 后索引为 2，get<string> 依据唯一的类型取得 ok。",
+      "focus": ["entry.emplace<0>(3);", "std::get<0>(entry)", "std::get<std::string>(entry)"]
+    }
+  ],
+  "trap": "编译错误：get<int>、get_if<int> 因 int 重复而不合法；get<double>、get_if<double> 因 double 未出现而不合法。对于合法的唯一类型或索引，get 在目标不活跃时抛 bad_variant_access，get_if 返回 nullptr。先分清编译期候选要求和运行时活跃状态。",
+  "experiment": "只把第一条输出中的 std::get<1>(entry) 改成 std::get<int>(entry)。先预测是打印 11、抛异常还是编译失败，再检查诊断。应在编译阶段因 int 不恰好出现一次而失败；还原后核对四行输出。",
+  "experimentGuide": {
+    "focus": "std::cout << entry.index() << ' ' << std::get<1>(entry)",
+    "prediction": "索引 1 已知活跃，是否因此就允许用重复的 int 类型访问？",
+    "observation": "检查 exactly once 一类的编译诊断。当前活跃状态不能取消 get<T> 对候选列表的要求。"
+  },
+  "quiz": {
+    "question": "消息类型为 variant<string,int,string>，当前活跃索引为 2。哪组访问合法并能取得当前字符串？",
+    "options": [
+      "get<2> 与检查非空后的 get_if<2>",
+      "get<string> 与 get_if<string>，因为当前确实是字符串",
+      "get<0>，因为它与索引 2 的类型相同"
+    ],
+    "correct": 0,
+    "explanation": "string 出现两次，类型形式的访问在编译阶段不合法。索引形式区分两个候选；索引 0 当前不活跃，get<0> 会抛异常。"
+  },
+  "refs": [
+    {"label": "C++ 标准草案 · variant 取值规则", "url": "https://eel.is/c++draft/variant.get"},
+    {"label": "C++ 标准草案 · variant 构造与 in_place_index", "url": "https://eel.is/c++draft/variant.ctor"},
+    {"label": "C++ 标准草案 · variant::emplace", "url": "https://eel.is/c++draft/variant.mod"}
+  ],
+  "standard": 17,
+  "level": "reference",
+  "prerequisites": ["ch15-04"]
+}

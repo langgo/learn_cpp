@@ -1,0 +1,36 @@
+{
+  "title": "从 main 输出一行",
+  "intro": "Go 可执行程序从 main 函数开始。点「运行」，看编辑器下方的输出。",
+  "prerequisites": [],
+  "steps": [
+    {
+      "title": "找到程序入口",
+      "anchor": "func main() {",
+      "text": "package main 声明这是可执行程序所在的包。func 声明函数。程序启动后会调用 main，花括号之间是它要执行的语句。 入口函数的签名是 func main()，没有参数，也没有返回值。"
+    },
+    {
+      "title": "在输出区读一行文字",
+      "anchor": "fmt.Println(",
+      "text": "import 引入标准库的 fmt 包。双引号括起字符串，也就是一段文本。fmt.Println 把文本写到标准输出并换行，双引号属于源码。"
+    }
+  ],
+  "experiment": {
+    "before": "\"Hello, Go\"",
+    "after": "\"Hello, world\"",
+    "prompt": "只把双引号内的文字改成「Hello, world」。先说出运行后会显示什么，再动手运行。",
+    "output": "Hello, world\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "如果把引号内的文字改成 12，编辑器下方会显示哪一行？",
+    "options": [
+      "12",
+      "\"12\"",
+      "fmt.Println(12)"
+    ],
+    "correct": 0,
+    "explanation": "双引号把 12 写成字符串。Println 输出其中的文字，再换行。"
+  },
+  "reference": "https://go.dev/ref/spec#Program_execution",
+  "sourceRevision": 2
+}

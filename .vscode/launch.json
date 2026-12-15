@@ -1,0 +1,53 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "C++: Run active Tour example",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${input:tourExecutable}",
+            "cwd": "${input:tourWorkingDirectory}",
+            "args": [],
+            "stopAtEntry": false,
+            "MIMode": "lldb",
+            "externalConsole": false,
+            "preLaunchTask": "C++: build active example"
+        }
+    ],
+    "inputs": [
+        {
+            "id": "tourExecutable",
+            "type": "command",
+            "command": "shellCommand.execute",
+            "args": {
+                "command": "/usr/bin/python3",
+                "commandArgs": [
+                    ".vscode/run_active_example.py",
+                    "--workspace", ".",
+                    "--source", "-",
+                    "--launch-path", "program"
+                ],
+                "cwd": "${workspaceFolder}",
+                "stdin": "${file}",
+                "useSingleResult": true
+            }
+        },
+        {
+            "id": "tourWorkingDirectory",
+            "type": "command",
+            "command": "shellCommand.execute",
+            "args": {
+                "command": "/usr/bin/python3",
+                "commandArgs": [
+                    ".vscode/run_active_example.py",
+                    "--workspace", ".",
+                    "--source", "-",
+                    "--launch-path", "cwd"
+                ],
+                "cwd": "${workspaceFolder}",
+                "stdin": "${file}",
+                "useSingleResult": true
+            }
+        }
+    ]
+}

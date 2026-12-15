@@ -1,0 +1,52 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "function-specialization-overload",
+  "title": "函数全特化：先选主模板，再使用它的特化",
+  "intro": "已经给 int* 写了一个函数模板全特化，再加一个指针重载，普通指针调用会选谁？为三个函数各写一个返回标记，观察候选选择。",
+  "steps": [
+    {
+      "title": "区分一个主模板和它的全特化",
+      "body": "describe<int*>(int*) 给 describe(T) 在 T=int* 时提供专门实现。它不作为独立候选与其他重载一起重新竞争。",
+      "focus": [
+        "template <> const char *describe<int *>(int *)"
+      ]
+    },
+    {
+      "title": "普通调用先选择更合适的函数模板",
+      "body": "describe(&value) 在 describe(T) 与 describe(T*) 两个模板间选择。指针形式更具体，选中第二个模板，输出 pointer overload；前面的特化属于另一个主模板。",
+      "focus": [
+        "describe(&value)"
+      ]
+    },
+    {
+      "title": "显式模板实参改变可行匹配",
+      "body": "describe<int*>(&value) 固定 T=int*。对 describe(T*) 来说参数将是 int**，不匹配这里的 int*；于是选择 describe(T)，再使用它已有的 int* 特化，输出 specialized primary。",
+      "focus": [
+        "describe<int *>(&value)"
+      ]
+    }
+  ],
+  "trap": "函数模板全特化和函数重载不是同一种定制机制。类模板的偏特化规则也不能原样套到函数模板上。 函数模板的完整特化是否 inline、constexpr，与主模板独立；不会因主模板有 inline 就自动成为 inline。把完整特化的普通函数定义放进多个翻译单元都包含的头文件时，要为该特化单独写 inline，或只在一个实现文件中定义。",
+  "experiment": "只删除整个 describe(T*) 指针重载，保留主模板及 int* 全特化。两次调用都变成 specialized primary；没有另一个指针主模板参与选择了。",
+  "quiz": {
+    "question": "原例普通 describe(&value) 为什么没有使用已有的 int* 全特化？",
+    "options": [
+      "它选中另一个更具体的指针函数模板，特化并不属于那个模板",
+      "全特化在运行期才决定是否生效",
+      "int* 不允许作为函数模板实参"
+    ],
+    "correct": 0,
+    "explanation": "先进行重载选择，再看所选模板是否存在对应全特化，不能把全部特化摊平当成普通重载。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/temp.over"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "template-03"
+  ]
+}

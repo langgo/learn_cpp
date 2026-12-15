@@ -1,0 +1,57 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "projected-descending-bounds",
+  "title": "降序查询：lower_bound 与 upper_bound 比较谁在前？",
+  "intro": "记录按优先级 90、70、70、40 降序排列。要找到所有优先级等于 70 的记录，先比较两种边界的下标和记录名。",
+  "steps": [
+    {
+      "title": "沿用源数据的降序与字段投影",
+      "body": "std::ranges::greater{} 是严格大于关系，comp(a, b) 等价于 a > b。&Record::priority 把每条记录投影为整数优先级，查询值 target 已经是整数，不再投影。数据按同一关系排序，足以满足两种二分查询各自要求的分区前提；不能只把升序口诀搬到降序。",
+      "focus": ["records{{90", "std::ranges::greater{}, &Record::priority"]
+    },
+    {
+      "title": "lower_bound 把元素放在比较器左侧",
+      "body": "lower_bound 跳过 comp(proj(element), value) 为 true 的前缀，返回该表达式首次为 false 的位置。对 greater，就是跳过 priority > target，找到首个 priority <= target。本例下标 1 指向 B，正是第一个 70。",
+      "focus": ["std::ranges::lower_bound", "std::distance(records.begin(), lower)"]
+    },
+    {
+      "title": "upper_bound 把查询值放在比较器左侧",
+      "body": "upper_bound 的方向相反：它返回 comp(value, proj(element)) 首次为 true 的位置，要求范围按 !comp(value, proj(element)) 分区。对 greater，就是首个 target > priority，即 priority < target。本例下标 3 指向 D。两边界之间是 B、C，与查询值按比较关系等价。返回 end 时不能解引用。",
+      "focus": ["std::ranges::upper_bound", "if (upper != records.end())"]
+    }
+  ],
+  "ruleTable": {
+    "caption": "用同一 comp 查两种边界；经典算法没有 proj 参数",
+    "headers": ["算法", "比较表达式", "返回边界"],
+    "rows": [
+      ["std::lower_bound", "comp(element, value)", "首个 false"],
+      ["std::upper_bound", "comp(value, element)", "首个 true"],
+      ["ranges::lower_bound", "comp(proj(element), value)", "首个 false"],
+      ["ranges::upper_bound", "comp(value, proj(element))", "首个 true"]
+    ]
+  },
+  "trap": "默认升序下的“不小于”和“大于”来自 less 的比较方向。换 greater 后必须重新代入表达式；用错方向可能破坏分区前提。返回有效边界也不能直接证明目标存在。",
+  "experiment": "只把 target = 70 改成 target = 80。先预测两种边界是否相等、是否表示命中，再运行。",
+  "experimentGuide": {
+    "focus": "const int target = 70;",
+    "prediction": "80 不在源数据中。第一个 <= 80 与第一个 < 80 分别在哪里？",
+    "observation": "输出 lower 1 B 和 upper 1 B。两个边界相等，等价范围为空；B 的优先级是 70，不能把有效位置当作找到 80。"
+  },
+  "quiz": {
+    "question": "编号按 greater 降序为 12、9、9、5。查找 10 时，lower 和 upper 都指向第一个 9。能否据此计算编号等价于 10 的数量？",
+    "options": [
+      "能，两个边界间距离为 0，因此没有与 10 等价的记录",
+      "不能，只有升序时能用两个边界计数",
+      "能，lower 有效说明至少存在一个 10"
+    ],
+    "correct": 0,
+    "explanation": "lower 首个编号 <= 10，upper 首个编号 < 10，都是下标 1。相同的比较关系下，两边界界定等价元素范围；距离为 0 表示缺失，指向 9 只是插入边界。"
+  },
+  "refs": [
+    {"label": "C++ 工作草案 [lower.bound]：元素、查询值与投影方向", "url": "https://eel.is/c++draft/lower.bound"},
+    {"label": "C++ 工作草案 [upper.bound]：查询值、元素与投影方向", "url": "https://eel.is/c++draft/upper.bound"}
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": ["projected-lower-bound", "algorithm-07"]
+}

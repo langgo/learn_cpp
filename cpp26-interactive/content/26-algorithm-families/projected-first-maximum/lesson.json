@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "projected-first-maximum",
+  "title": "用 max_element 取出第一个最高优先级元素",
+  "intro": "提示按登记顺序保存。比较优先级字段，同分时取更早登记的一项。",
+  "steps": [
+    {
+      "title": "投影到优先级",
+      "body": "ranges::max_element 的第二个实参 {} 使用默认比较器，第三个实参把每条 Hint 投影到 priority。返回的仍是原范围的迭代器，可以读取该条记录的 id。",
+      "focus": [
+        "std::ranges::max_element",
+        "&Hint::priority"
+      ]
+    },
+    {
+      "title": "比较并列的候选项",
+      "body": "11 与 12 同为最高优先级。max_element 在等价的最大项里返回第一处，所以输出 11。整个范围保持原顺序。",
+      "focus": [
+        "{11, 5}",
+        "next->id"
+      ]
+    },
+    {
+      "title": "检查没有结果的路径",
+      "body": "空范围没有可返回的元素，结果是该范围的尾后位置。先与 hints.end() 比较，再使用迭代器。第二次调用输出 empty。",
+      "focus": [
+        "next == hints.end()",
+        "show_next({})"
+      ]
+    }
+  ],
+  "trap": "迭代器指向记录而非投影结果。空范围的尾后迭代器不能解引用。",
+  "experiment": "只把 {12, 5} 改成 {12, 6}。先判断这次谁的优先级最高，再观察两行输出。",
+  "experimentGuide": {
+    "focus": "{12, 5}",
+    "prediction": "末项的优先级提高后，还需要沿用同分先到的规则吗？",
+    "observation": "第一行变为 12，第二行仍为 empty。"
+  },
+  "quiz": {
+    "question": "把所有记录的优先级改成相同值，第一行会显示哪个编号？",
+    "options": [
+      "10",
+      "12",
+      "empty"
+    ],
+    "correct": 0,
+    "explanation": "所有元素都达最大值，算法返回第一处。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [alg.min.max]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.min.max"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "algorithm-result-boundary"
+  ]
+}

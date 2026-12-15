@@ -1,0 +1,80 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "class-01",
+  "title": "构造顺序：先基类，再按声明顺序构造成员",
+  "intro": "构造函数体开始前，基类和两个成员已经做了什么？先读 base+、first+、second+，再核对离开作用域时的逆序输出。",
+  "steps": [
+    {
+      "title": "继承与声明决定次序",
+      "body": "Whole 含一个 Base 基类和两个 Part 成员。非虚直接基类先构造，随后成员按声明顺序构造；把初始化列表换序不能改变这条规则，还可能产生有效的编译警告。",
+      "focus": [
+        "struct Whole : Base"
+      ]
+    },
+    {
+      "title": "函数体最后执行",
+      "body": "进入构造函数体前，基类和成员已经完成初始化。输出 base+、first+、second+ 后才出现 body，所以不能在函数体中补救先前读取未初始化成员的错误。\n\n在 Clang 20.1.8 上，将两个成员在初始化列表中的顺序对调，再用 -std=c++23 -Wall -Wextra -pedantic 构建。编译器在构造函数初始化列表报告 -Wreorder-ctor，构建仍成功，运行按成员声明顺序打印日志。另加 -Werror=reorder-ctor 后，这条警告升级为编译错误。将初始化列表改回声明顺序即可通过严格构建。",
+      "focus": [
+        "Whole() : Base()"
+      ]
+    },
+    {
+      "title": "析构按完成构造的逆序",
+      "body": "离开 main 时先销毁 second，再销毁 first，最后销毁 Base。若某个子对象构造抛出异常，只清理已完成构造的子对象，Whole 自身的析构不会执行。 正常结束析构函数体时先清理其中的自动局部对象，然后才继续成员和基类的自动清理；析构函数体的return不跳过这一步，无需手工调用成员析构。",
+      "focus": [
+        "~Part()"
+      ]
+    }
+  ],
+  "trap": "用初始化列表位置推断成员依赖，会让先声明的成员读到尚未初始化的后声明成员。",
+  "experiment": "只交换初始化列表中的 first(\"first\") 与 second(\"second\")，不改成员声明。检查会提示顺序不一致；若以允许警告的方式运行，构造仍按声明先 first 再 second。实验后还原列表顺序。",
+  "quiz": {
+    "question": "在second声明之后新增Part third，并把third的初始化写在first初始化之前，实际先构造哪个成员？",
+    "options": [
+      "按初始化列表构造 third",
+      "仍先构造声明在前的 first",
+      "编译器任选一个顺序"
+    ],
+    "correct": 1,
+    "explanation": "成员构造顺序由类中声明顺序决定。列表重排不会改变次序，编译器通常会对不一致的书写发出警告。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/initializer_list.html"
+    },
+    {
+      "label": "C++ 标准草案 [class.base.init]",
+      "url": "https://eel.is/c++draft/class.base.init"
+    },
+    {
+      "label": "C++ 工作草案 [class.base.init]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.base.init"
+    },
+    {
+      "label": "Clang 20 · 构造成员次序诊断",
+      "url": "https://releases.llvm.org/20.1.0/tools/clang/docs/DiagnosticsReference.html#wreorder-ctor"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "让先声明成员依赖后声明成员的初值",
+      "reason": "后声明成员此时尚未完成初始化，列表书写顺序不提供保障。",
+      "prevention": "把依赖项声明在前；保持初始化列表与声明顺序一致，并启用 -Wreorder。"
+    }
+  ],
+  "followup": {
+    "question": "在构造体里再给成员赋值，能改变它先前的构造顺序吗？",
+    "answer": "不能。进入函数体时相关子对象已初始化；赋值只能修改现有成员，不能替代或重排此前构造。"
+  },
+  "quizRevision": 2,
+  "level": "reference",
+  "prerequisites": [
+    "class-08",
+    "ch07-02",
+    "ch05-04"
+  ]
+}

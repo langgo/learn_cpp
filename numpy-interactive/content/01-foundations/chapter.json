@@ -1,0 +1,906 @@
+{
+  "title": "认识数组",
+  "summary": "从把列表变成数组开始，再检查形状和类型，最后用一行运算处理整组数。",
+  "lessons": [
+    {
+      "id": "array-first",
+      "title": "第一个 NumPy 数组",
+      "question": "手里有三天的读数 12、15、13。怎样把它们放进 NumPy，并确认得到的是哪种对象？",
+      "steps": [
+        {
+          "title": "从列表构造数组",
+          "explanation": "import numpy as np 把库导入为 np。np.array 接收一个列表，创建一个 ndarray。ndarray 是 NumPy 用来存放一组同类型元素的数组。",
+          "focus": "np.array([12, 15, 13])"
+        },
+        {
+          "title": "核对类型和内容",
+          "explanation": "type(...).__name__ 打印类型名 ndarray。下一行打印三个读数，空格是 NumPy 的默认显示格式。",
+          "focus": "print(type(readings).__name__)"
+        }
+      ],
+      "experiment": {
+        "prompt": "把中间的 15 改成 18。先预测两行中哪一行会变。",
+        "from": "[12, 15, 13]",
+        "to": "[12, 18, 13]"
+      },
+      "quiz": {
+        "question": "若把列表改为 [3, 5]，类型名变成什么？",
+        "choices": [
+          "仍是 ndarray",
+          "变成 list"
+        ],
+        "answer": 0,
+        "explanation": "np.array 负责构造数组，列表里的值和数量可以改变。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/absolute_beginners.html"
+        }
+      ],
+      "prerequisites": []
+    },
+    {
+      "id": "shape",
+      "title": "形状、维数和元素数",
+      "question": "两行各记了三次读数。怎样让程序说清有几行、几列和几个值？",
+      "steps": [
+        {
+          "title": "让内层列表对应一行",
+          "explanation": "两个内层列表长度相同，各表示一行。数组有两个轴，轴是形状记录的一个方向。",
+          "focus": "[[12, 15, 13], [11, 14, 16]]"
+        },
+        {
+          "title": "分别查看每个量",
+          "explanation": "shape 给各轴的长度 (2, 3)。ndim 是轴的个数 2，size 是元素总数 6。",
+          "focus": "print(readings.ndim, readings.size)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只追加一行同样长的读数。先预测 shape、ndim、size。",
+        "from": "[[12, 15, 13], [11, 14, 16]]",
+        "to": "[[12, 15, 13], [11, 14, 16], [10, 12, 14]]"
+      },
+      "quiz": {
+        "question": "三行两列与两行三列的 size 一样，shape 也一样吗？",
+        "choices": [
+          "都为 (6,)",
+          "shape 分别为 (3, 2) 和 (2, 3)"
+        ],
+        "answer": 1,
+        "explanation": "size 只数总量，shape 保留每个轴的长度和顺序。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ndarray.shape.html"
+        }
+      ],
+      "prerequisites": [
+        "array-first"
+      ]
+    },
+    {
+      "id": "array-ndmin",
+      "title": "创建数组时从前面补轴",
+      "question": "同样的三个值，怎样在创建时表示成一批、一行和三列？",
+      "steps": [
+        {
+          "title": "给出最少轴数",
+          "explanation": "列表自身只形成一条长度为 3 的轴。ndmin=3 要求至少三条轴，NumPy 在已有轴前面补两个长度为 1 的轴。",
+          "focus": "ndmin=3"
+        },
+        {
+          "title": "核对轴的位置",
+          "explanation": "结果是 (1, 1, 3)，值的顺序保持原样。输入已有足够多的轴时，ndmin 不会删除任何轴。",
+          "focus": "print(values.shape, values.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "ndmin=3",
+        "to": "ndmin=2",
+        "prompt": "改成至少二维，预测留下几条长度为 1 的轴。"
+      },
+      "quiz": {
+        "question": "对已有形状 (2, 3) 的输入指定 ndmin=4，结果形状是什么？",
+        "choices": [
+          "(1, 1, 2, 3)",
+          "(2, 3, 1, 1)",
+          "(1, 2, 1, 3)"
+        ],
+        "answer": 0,
+        "explanation": "两条新轴都添加在已有轴之前。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.array.html"
+        }
+      ],
+      "prerequisites": [
+        "shape"
+      ]
+    },
+    {
+      "id": "ragged-array",
+      "title": "多维数组为什么要求各行一样长",
+      "question": "两行数据长度不同，还能直接创建规则的二维数值数组吗？",
+      "steps": [
+        {
+          "title": "由嵌套层数与各轴长度确定形状",
+          "explanation": "两行各两项，shape为(2,2)，各行共享相同列数。普通多维数组在每条轴上需要规则的长度。",
+          "focus": "rows = [[1, 2], [3, 4]]"
+        },
+        {
+          "title": "先处理不等长的数据",
+          "explanation": "若第二行仅有一个值，默认array会抛ValueError，而不会自动补零。需要先明确补值/删值策略；确实要保存不等长对象时，后面的object数组另行说明。",
+          "focus": "values = np.array(rows)"
+        }
+      ],
+      "experiment": {
+        "from": "rows = [[1, 2], [3, 4]]",
+        "to": "rows = [[1, 2], [3]]",
+        "prompt": "删去第二行末项，预测构造是否成功。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "不等长的行能默认创建规则的二维array吗？",
+        "choices": [
+          "不能，需先约定数据处理方式",
+          "可以，缺少位置自动变0"
+        ],
+        "answer": 0,
+        "explanation": "普通多维数组不会替你选择缺失值策略。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.creation.html"
+        }
+      ],
+      "prerequisites": [
+        "shape"
+      ]
+    },
+    {
+      "id": "zero-dimensional-array",
+      "title": "一个数也可以是零维数组",
+      "question": "同一个数 7 单独传给 array、放在列表里、放在嵌套列表里，三个数组有几个轴？",
+      "steps": [
+        {
+          "title": "直接传入一个数",
+          "explanation": "np.array(7) 仍创建 ndarray。它有一个元素，还有 0 个轴，因此 shape 为空元组 ()。",
+          "focus": "scalar = np.array(7)"
+        },
+        {
+          "title": "增加外层列表就增加轴",
+          "explanation": "[7] 对应长度为 1 的单轴，[[7]] 对应两条长度为 1 的轴。三者的 size 都是 1。",
+          "focus": "matrix = np.array([[7]])"
+        }
+      ],
+      "experiment": {
+        "from": "matrix = np.array([[7]])",
+        "to": "matrix = np.array([[[7]]])",
+        "prompt": "只给最后一个输入再包一层列表。预测最后一行的 shape、ndim 和 size。"
+      },
+      "quiz": {
+        "question": "为什么 shape 为 () 的数组仍可以保存一个元素？",
+        "choices": [
+          "shape 只记录各轴长度。零维数组有一个标量元素",
+          "空元组代表数组没有任何元素"
+        ],
+        "answer": 0,
+        "explanation": "轴的计数和元素的计数分别由 ndim 与 size 表示。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/arrays.ndarray.html"
+        }
+      ],
+      "prerequisites": [
+        "shape"
+      ]
+    },
+    {
+      "id": "array-dtype",
+      "title": "数组中的元素是什么类型",
+      "question": "三项整数怎样指定保存的位宽，并查出每项占多少字节？",
+      "steps": [
+        {
+          "title": "显式指定元素类型",
+          "explanation": "dtype 表示数组元素统一使用的类型。np.int32 表示 32 位有符号整数；需要保存小数时，可选择 np.float64，即 64 位浮点数。",
+          "focus": "dtype=np.int32"
+        },
+        {
+          "title": "查看每项字节数",
+          "explanation": "dtype.name 输出 int32，itemsize 是一个元素所占的字节数，得到 4。",
+          "focus": "print(readings.itemsize)"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 int32 改成 int16。先预测类型名和单项字节数。",
+        "from": "dtype=np.int32",
+        "to": "dtype=np.int16"
+      },
+      "quiz": {
+        "question": "dtype 改成 np.float64，有多少个元素？",
+        "choices": [
+          "仍有三个元素",
+          "减少为一个元素"
+        ],
+        "answer": 0,
+        "explanation": "dtype 决定每项的表示方式，元素数由输入和形状决定。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/arrays.dtypes.html"
+        }
+      ],
+      "prerequisites": [
+        "shape"
+      ]
+    },
+    {
+      "id": "isdtype-category",
+      "title": "检查数组的 dtype 类别",
+      "question": "入口接受有符号和无符号整数，应该检查哪个类别？",
+      "steps": [
+        {
+          "title": "只按 dtype 判定",
+          "explanation": "isdtype 检查一个 dtype 是否属于指定的类别。signed integer 只匹配有符号整数，uint16 不在其中。",
+          "focus": "np.isdtype(values.dtype, \"signed integer\")"
+        },
+        {
+          "title": "匹配两类整数",
+          "explanation": "integral 包含有符号和无符号整数，所以本例第二次检查为真。",
+          "focus": "np.isdtype(values.dtype, \"integral\")"
+        }
+      ],
+      "experiment": {
+        "from": "dtype=np.uint16",
+        "to": "dtype=np.int16",
+        "prompt": "把数组改成有符号整数，比较两项。"
+      },
+      "quiz": {
+        "question": "dtype=np.bool_ 是否属于 integral？",
+        "choices": [
+          "不属于",
+          "属于 unsigned integer",
+          "属于 signed integer"
+        ],
+        "answer": 0,
+        "explanation": "布尔类型有自己的类别，integral 包含两类整数 dtype。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.isdtype.html"
+        }
+      ],
+      "prerequisites": [
+        "array-dtype"
+      ]
+    },
+    {
+      "id": "fromiter-records",
+      "title": "用 fromiter 从同一迭代器分批读入",
+      "question": "每次产生一对数值，如何先读两条，再读剩余记录？",
+      "steps": [
+        {
+          "title": "用子数组 dtype 表示每条记录的宽度",
+          "explanation": "从迭代器读取时，一个二元组是一条记录。dtype=(int16,(2,)) 给每条记录添上长度为2的结果轴。输出元素的dtype仍是int16。",
+          "focus": "np.dtype((np.int16, (2,)))"
+        },
+        {
+          "title": "从迭代器当前进度继续",
+          "explanation": "count=2先消费两条。随后count=-1读取当前位置直到耗尽。显式数量超过剩余长度时会抛ValueError。",
+          "focus": "np.fromiter(rows, dtype=row_type, count=-1)"
+        }
+      ],
+      "experiment": {
+        "from": "count=2",
+        "to": "count=4",
+        "prompt": "要求先读取四条，观察迭代器提前耗尽时的诊断。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "初次读取 count=2 会消耗几个二元组？",
+        "choices": [
+          "2 个",
+          "4 个"
+        ],
+        "answer": 0,
+        "explanation": "count数迭代器条目，记录宽度由dtype决定。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.fromiter.html"
+        }
+      ],
+      "prerequisites": [
+        "array-dtype",
+        "shape"
+      ]
+    },
+    {
+      "id": "dtype-inference",
+      "title": "混合整数和小数时怎样得到统一 dtype",
+      "question": "一个列表同时有整数和小数，NumPy 会怎样保存这些元素？",
+      "steps": [
+        {
+          "title": "由输入推导一个公共元素类型",
+          "explanation": "普通数组的元素共用一个 dtype。这里有浮点数，因此推导出浮点类型。dtype.kind 为 f 表示浮点类别。",
+          "focus": "values = np.array(raw)"
+        },
+        {
+          "title": "核对类型推导对输出的影响",
+          "explanation": "tolist() 将数组转成 Python 列表，便于查看各项。三个值都以浮点形式保存，输出 [1.0, 2.5, 3.0]。本例全部改为整数时，dtype.kind 变为 i，表示有符号整数。",
+          "focus": "print(values.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "raw = [1, 2.5, 3]",
+        "to": "raw = [1, 2, 3]",
+        "prompt": "把唯一的小数改为整数，先预测类型类别和输出格式。"
+      },
+      "quiz": {
+        "question": "np.array([2, 3.5]) 默认会把两个数统一成什么类别？",
+        "choices": [
+          "浮点",
+          "整数"
+        ],
+        "answer": 0,
+        "explanation": "数组为整数和小数选择能表示两者的公共类型。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/arrays.promotion.html"
+        }
+      ],
+      "prerequisites": [
+        "array-dtype"
+      ]
+    },
+    {
+      "id": "bool-numeric",
+      "title": "布尔值与数值共用一个 dtype",
+      "question": "True、False 单独组成数组是什么类型？混入一个小数后，原来的真假值怎样保存？",
+      "steps": [
+        {
+          "title": "先保留真假类型",
+          "explanation": "只有 True 和 False 时，array 推导为 bool，仍用真假值表示各项。",
+          "focus": "flags = np.array([True, False])"
+        },
+        {
+          "title": "为所有元素选择公共数值类型",
+          "explanation": "混入 Python 浮点数后，本例统一为 float64。转换成数值时，True 对应 1，False 对应 0，因此前两项成为 1.0、0.0。",
+          "focus": "values = np.array([True, False, 0.5])"
+        }
+      ],
+      "experiment": {
+        "from": "values = np.array([True, False, 0.5])",
+        "to": "values = np.array([True, False, 2])",
+        "prompt": "把小数换成整数，预测第二行的数值形式与 dtype。"
+      },
+      "quiz": {
+        "question": "np.array([True, False], dtype=np.int32).tolist() 得到什么？",
+        "choices": [
+          "[1, 0]",
+          "[True, False]"
+        ],
+        "answer": 0,
+        "explanation": "显式转换为整型时，两个真假值分别写成 1 和 0。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/arrays.promotion.html"
+        }
+      ],
+      "prerequisites": [
+        "dtype-inference"
+      ]
+    },
+    {
+      "id": "object-reference",
+      "title": "object 数组保存的是 Python 对象引用",
+      "question": "确实需要在每项存一份不同长度的列表，怎样创建数组？修改原列表是否会影响它？",
+      "steps": [
+        {
+          "title": "显式选择对象存储",
+          "explanation": "对于这里不规则的嵌套列表，dtype=object创建(2,)数组，每项引用一个Python列表。规则的嵌套输入即使选object，也可能形成多维数组；object本身并不强制一维。",
+          "focus": "objects = np.array(rows, dtype=object)"
+        },
+        {
+          "title": "修改对象与重新绑定变量不同",
+          "explanation": "append修改同一列表，所以objects[0]也看到[1,2,9]。把rows[0]绑定到新列表则不会改已有数组引用。普通数组copy复制数组元素，但不会深复制这些列表对象。",
+          "focus": "rows[0].append(9)"
+        }
+      ],
+      "experiment": {
+        "from": "rows[0].append(9)",
+        "to": "rows[0] = rows[0] + [9]",
+        "prompt": "改成给rows[0]重新绑定一个新列表，预测数组保存的列表与is比较。"
+      },
+      "quiz": {
+        "question": "object数组的copy会自动深复制元素里的列表吗？",
+        "choices": [
+          "不会，列表对象仍被引用",
+          "会，每个列表一定独立"
+        ],
+        "answer": 0,
+        "explanation": "数组元素保存的是对象引用。确需深复制时要明确对对象也做复制。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/arrays.dtypes.html"
+        }
+      ],
+      "prerequisites": [
+        "ragged-array",
+        "array-dtype"
+      ]
+    },
+    {
+      "id": "unicode-width",
+      "title": "查看普通字符串数组的固定长度",
+      "question": "把更长的文本写回已有数组，会发生什么？",
+      "steps": [
+        {
+          "title": "从初始值推断字符宽度",
+          "explanation": "普通 Unicode 文本经 array 构造时，默认采用定宽 Unicode dtype。初始最长的字符串 ab 有两个字符，所以这里是 U2。dtype.kind 显示 U，itemsize 除以 U1 的字节数得到每项的字符容量。",
+          "focus": "labels = np.array"
+        },
+        {
+          "title": "观察超长值被截断",
+          "explanation": "后续赋值保持 dtype 的宽度，north 只留下 no。需要更宽的字符串可在构造时明确传 dtype='U8'。object 数组存 Python 对象，这里的字符串不受那个固定宽度限制。",
+          "focus": "labels[1] ="
+        }
+      ],
+      "experiment": {
+        "from": "np.array([\"ab\", \"c\"])",
+        "to": "np.array([\"ab\", \"c\"], dtype=\"U8\")",
+        "prompt": "预留八个字符再写入，观察两次文本列表。"
+      },
+      "quiz": {
+        "question": "已有 U2 数组被赋值为四字符字符串时，会自动升级 dtype 吗？",
+        "choices": [
+          "不会，写回时截断",
+          "会，按最长新值自动调整"
+        ],
+        "answer": 0,
+        "explanation": "固定宽度在构造时确定。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.strings.html"
+        }
+      ],
+      "prerequisites": [
+        "array-dtype",
+        "object-reference"
+      ]
+    },
+    {
+      "id": "variable-strings",
+      "title": "在定宽和可变长字符串之间选择",
+      "question": "状态从两个字符改成三个字符，如何避免截断？",
+      "steps": [
+        {
+          "title": "先查看已有的定宽容量",
+          "explanation": "U2给每项预留两个Unicode码点，每个码点占四字节，因此itemsize为8。写入第三个字符时，只保留前两个。 字节字符串的 S4 则最多存4个字节。例如 UTF-8 编码的“咖啡”有6个字节，S4 会截断第二个汉字的编码，后续decode可能报 UnicodeDecodeError。已编码的两个字需要 S6；直接保存 Unicode 文本时用 U 类型，宽度以码点计。",
+          "focus": "fixed[1] = next_code"
+        },
+        {
+          "title": "让每个值保留自己的文本长度",
+          "explanation": "NumPy 2.0引入可变长StringDType。它允许同一数组内的文本长度不同，新值不受原有最大长度限制。固定字符串数组的itemsize规则不用于计算这种数组里的全部文本字节。",
+          "focus": "variable[1] = next_code"
+        }
+      ],
+      "experiment": {
+        "from": "next_code = \"SSE\"",
+        "to": "next_code = \"E\"",
+        "prompt": "换成一个字符，比较定宽容量和两个数组的文本。"
+      },
+      "quiz": {
+        "question": "已有 U2，写入三个字符而且需要全部保留，应该怎样处理？",
+        "choices": [
+          "用足够宽的dtype或可变长StringDType",
+          "直接写入U2"
+        ],
+        "answer": 0,
+        "explanation": "U2每项最多保留两个码点。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.strings.html"
+        }
+      ],
+      "prerequisites": [
+        "unicode-width",
+        "array-dtype"
+      ]
+    },
+    {
+      "id": "string-missing-add",
+      "title": "给字符串加前缀并保留缺失标记",
+      "question": "文本 'nan' 与缺失值 np.nan 同时存在时，怎么只为已有文本加前缀？",
+      "steps": [
+        {
+          "title": "显式指定缺失对象",
+          "explanation": "StringDType 的 na_object 指定缺失标记。本例 np.nan 作为缺失对象，文本 'nan' 仍是普通文本。dtype=str 的定宽数组会将浮点 np.nan 字符串化并混同这两项。",
+          "focus": "np.dtypes.StringDType(na_object=np.nan)"
+        },
+        {
+          "title": "用同一个 dtype 连接两侧文本",
+          "explanation": "prefix 是零维的同类型数组，广播到全部文本位置。这里的 strings.add 将 NaN 型缺失值传播到结果中，普通文字 'nan' 得到带前缀的 'id:nan'。",
+          "focus": "np.strings.add(prefix, text)"
+        }
+      ],
+      "experiment": {
+        "from": "np.dtypes.StringDType(na_object=np.nan)",
+        "to": "str",
+        "prompt": "把两侧的 dtype 都改成定宽 Unicode，观察缺失位置。"
+      },
+      "quiz": {
+        "question": "用相同的 StringDType(na_object=np.nan) 做拼接，缺失项会得到什么？",
+        "choices": [
+          "仍是 np.nan",
+          "包含前缀的文字",
+          "空字符串"
+        ],
+        "answer": 0,
+        "explanation": "这个缺失标记在该操作中会传播。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.strings.html"
+        }
+      ],
+      "prerequisites": [
+        "variable-strings",
+        "zero-dimensional-array"
+      ]
+    },
+    {
+      "id": "arange",
+      "title": "从起点按步长生成整数",
+      "question": "需要给每隔两小时的记录编号。怎样生成 0、2、4、6？",
+      "steps": [
+        {
+          "title": "指定起点、终点、步长",
+          "explanation": "np.arange(0, 8, 2) 从 0 开始，每次增加 2，在 8 之前停止。 生成整数索引时适合明确写整数步长。浮点步长可能有舍入误差，若需求是精确约定点数与端点，使用下一节的 linspace。 start、stop 和 step 是标量。若有一组起点，先用 arange(count) 生成固定数量的偏移，再以 starts[:, None] + step * np.arange(count) 做广播。count=0 时结果的采样轴长度为 0。直接传数组端点不会分别生成多条序列。",
+          "focus": "np.arange(0, 8, 2)"
+        },
+        {
+          "title": "用列表看边界",
+          "explanation": "tolist 把数组转成 Python 列表。输出有 6，没有终点 8。",
+          "focus": "hours.tolist()"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测终点改成 9 后，末项是否成为 8。",
+        "from": "np.arange(0, 8, 2)",
+        "to": "np.arange(0, 9, 2)"
+      },
+      "quiz": {
+        "question": "arange(2, 7, 2) 的最后一项是多少？",
+        "choices": [
+          "8",
+          "6"
+        ],
+        "answer": 1,
+        "explanation": "从 2 走到 4、6。再加 2 就越过了 7。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.arange.html"
+        }
+      ],
+      "prerequisites": [
+        "array-first"
+      ]
+    },
+    {
+      "id": "linspace",
+      "title": "固定点数并包含端点",
+      "question": "测量范围从 0 到 1，共取五个均匀分布的点。怎样按点数生成？",
+      "steps": [
+        {
+          "title": "用 num 指定点数",
+          "explanation": "linspace 生成均匀间隔的点。0 与 1 默认都包含在内，5 个点形成 4 段。",
+          "focus": "np.linspace(0, 1, num=5)"
+        },
+        {
+          "title": "核对间隔和数量",
+          "explanation": "相邻点相差 0.25，总数为 5。endpoint=False 时终点不参与取样。",
+          "focus": "print(samples.size)"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 num 从 5 改成 3，预测步距以及最末一点。",
+        "from": "num=5",
+        "to": "num=3"
+      },
+      "quiz": {
+        "question": "从 0 到 8 取 3 个点，默认间隔是多少？",
+        "choices": [
+          "4",
+          "8/3"
+        ],
+        "answer": 0,
+        "explanation": "包含两个端点时，3 个点之间有 2 个间隔。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linspace.html"
+        }
+      ],
+      "prerequisites": [
+        "arange",
+        "shape"
+      ]
+    },
+    {
+      "id": "linspace-array-axis",
+      "title": "按多个区间生成同样数量的采样点",
+      "question": "每行用一个区间，如何让采样轴放在列上？",
+      "steps": [
+        {
+          "title": "把两对端点分别配到采样区间",
+          "explanation": "start 和 stop 同一位置的端点决定一个区间。num=3、endpoint=False 时，步长为区间长度除以 3，保留左端点，排除右端点。这里步长分别为 2 和 4。",
+          "focus": "num=3, endpoint=False"
+        },
+        {
+          "title": "选择采样点所在的轴",
+          "explanation": "使用数组端点时，linspace 增加一条采样轴。axis=1 时结果为 (2, 3)，每行一个设备的区间。默认 axis=0 得到 (3, 2)，每列是同一个设备。",
+          "focus": "axis=1"
+        }
+      ],
+      "experiment": {
+        "from": ", axis=1",
+        "to": "",
+        "prompt": "使用默认采样轴，预测结果行列含义。"
+      },
+      "quiz": {
+        "question": "两个区间各取五个点，默认 axis=0 时输出什么形状？",
+        "choices": [
+          "(5, 2)",
+          "(2, 5)"
+        ],
+        "answer": 0,
+        "explanation": "第 0 轴区分采样点。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linspace.html"
+        }
+      ],
+      "prerequisites": [
+        "linspace",
+        "shape"
+      ]
+    },
+    {
+      "id": "linspace-integer-rounding",
+      "title": "区分整型采样点的三种取整方式",
+      "question": "把校准点送给整型接口，怎样确保最近点、半整数取偶？",
+      "steps": [
+        {
+          "title": "查看直接指定整型的结果",
+          "explanation": "linspace 直接指定整数 dtype 时将计算出的点向负无穷取整。先取浮点点位再用 astype 转整型，才是向零截断。-1.5 在两条路径中分别得到 -2 和 -1。 retstep=True 返回点位和生成步长。步长来自整型转换前的网格。例如 linspace(-3,2,4,endpoint=False,retstep=True,dtype=np.int64) 的数组是 [-3,-2,-1,0]，步长仍为 1.25。整数数组的实际差值用 np.diff 查看。",
+          "focus": "np.linspace(-3, 3, 5, dtype=np.int16)"
+        },
+        {
+          "title": "先完成所需舍入，再转换存储类型",
+          "explanation": "np.rint 会舍入到最近整数，恰好居中时取偶数。先对浮点点位舍入，再转 int16，可以保留所需的半整数规则。",
+          "focus": "np.rint(points).astype(np.int16)"
+        }
+      ],
+      "experiment": {
+        "from": "np.rint(points)",
+        "to": "np.ceil(points)",
+        "prompt": "换成向正无穷取整，观察两边的半整数如何变化。"
+      },
+      "quiz": {
+        "question": "从浮点采样点得到最近整数，哪种表达式符合半整数取偶？",
+        "choices": [
+          "np.rint(points).astype(np.int16)",
+          "np.linspace(a,b,n,dtype=np.int16)"
+        ],
+        "answer": 0,
+        "explanation": "直接生成整型采样点采用向下取整。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linspace.html"
+        }
+      ],
+      "prerequisites": [
+        "linspace-array-axis",
+        "array-dtype"
+      ]
+    },
+    {
+      "id": "filled-arrays",
+      "title": "先按形状准备初值",
+      "question": "要做一张两行三列的初始表，怎样让六个位置都带上同一个值？",
+      "steps": [
+        {
+          "title": "用形状决定布局",
+          "explanation": "full 的首个参数 (2, 3) 指定形状，每行放三个数，共两行。",
+          "focus": "np.full((2, 3), -1, dtype=np.int32)"
+        },
+        {
+          "title": "让每项都有明确初值",
+          "explanation": "第二个参数 -1 是填充值。需要全部为零或为一时，可以用 zeros 或 ones。empty 的元素内容取决于原内存，读取前要先写入。",
+          "focus": "print(readings.tolist())"
+        }
+      ],
+      "experiment": {
+        "prompt": "把形状改成 (3, 2)，预测行数、列数和填充值。",
+        "from": "((2, 3), -1",
+        "to": "((3, 2), -1"
+      },
+      "quiz": {
+        "question": "要用一个 4×2 的表记录计数，初始计数是零。哪个写法表达任务？",
+        "choices": [
+          "np.empty((4, 2), dtype=np.int32)",
+          "np.zeros((4, 2), dtype=np.int32)"
+        ],
+        "answer": 1,
+        "explanation": "zeros 明确将每项设为零。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.full.html"
+        }
+      ],
+      "prerequisites": [
+        "shape",
+        "array-dtype"
+      ]
+    },
+    {
+      "id": "array-like-initialization",
+      "title": "用已有数组的形状和 dtype 创建零数组",
+      "question": "已有一个用于保存整数读数的二维表，怎样创建同样形状和类型的计数缓冲区？",
+      "steps": [
+        {
+          "title": "复用参考布局",
+          "explanation": "zeros_like(data) 取已有数组的形状和 dtype。结果默认是 (2, 2) 的 int32 数组。",
+          "focus": "buffer = np.zeros_like(data)"
+        },
+        {
+          "title": "初始化全部位置",
+          "explanation": "每个元素都已设为零。调用时传 dtype 可以改元素类型。empty_like 则需要在读取前先填值。 full_like(data, 0.5) 按 data 的形状填满 0.5，默认也沿用 dtype。若 data 是整型，0.5 在写入时会变成 0。传 dtype=np.float32 可以保留小数。先切出一列再调用时，结果形状取决于该切片是否保留列轴。",
+          "focus": "print(buffer.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "np.zeros_like(data)",
+        "to": "np.zeros_like(data, dtype=np.float64)",
+        "prompt": "只覆盖 dtype，先预测形状是否变化，以及显示的零是什么形式。"
+      },
+      "quiz": {
+        "question": "zeros_like(data, dtype=float) 会改变 data 吗？",
+        "choices": [
+          "原数组继续保持原样",
+          "把原数组里的数字全改成浮点零"
+        ],
+        "answer": 0,
+        "explanation": "zeros_like 创建新的数组，data 提供形状和默认类型。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.zeros_like.html"
+        }
+      ],
+      "prerequisites": [
+        "filled-arrays",
+        "array-dtype"
+      ]
+    },
+    {
+      "id": "eye-offset",
+      "title": "按行列尺寸生成对角线数组",
+      "question": "两行四列的表中，每行只有一个 1，其余为 0。怎样让这个 1 比主对角线向右偏一列？",
+      "steps": [
+        {
+          "title": "分别指定行数与列数",
+          "explanation": "eye 的前两个参数是行数和列数，所以这里得到 (2, 4)。省略第二个参数时，列数与行数相同。",
+          "focus": "print(table.shape)"
+        },
+        {
+          "title": "用 k 移动放置 1 的位置",
+          "explanation": "行列位置都从 0 计数。k=0 时，行列位置相等处为 1；k=1 时，列位置等于行位置加 1，所以两行的 1 分别落在第 2、3 列。负的 k 向主对角线下方偏移。",
+          "focus": "k=1"
+        },
+        {
+          "title": "其余位置都初始化为零",
+          "explanation": "eye 不要求正方形。只有正方形且 k=0 时，才是对角线为 1 的单位矩阵。",
+          "focus": "print(table.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "k=1",
+        "to": "k=0",
+        "prompt": "把 k 改为 0，先逐行预测 1 的位置；形状会改变吗？"
+      },
+      "quiz": {
+        "question": "np.eye(3, 2, k=-1) 的两个 1 位于哪些从零开始的坐标？",
+        "choices": [
+          "(1, 0) 与 (2, 1)",
+          "(0, 1) 与 (1, 2)"
+        ],
+        "answer": 0,
+        "explanation": "k=-1 表示列位置比行位置小 1；给定形状只有两列。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.eye.html"
+        }
+      ],
+      "prerequisites": [
+        "shape",
+        "array-dtype",
+        "filled-arrays"
+      ]
+    },
+    {
+      "id": "vector-arithmetic",
+      "title": "用一行运算校准读数",
+      "question": "三次读数都偏低 2。怎样用同一条操作得到校准后的数组？",
+      "steps": [
+        {
+          "title": "对每项应用同一个数",
+          "explanation": "这里数组加 2 会逐项计算，得到新的数组 [14, 17, 15]。",
+          "focus": "corrected = readings + 2"
+        },
+        {
+          "title": "查看原值是否变化",
+          "explanation": "新的结果用 corrected 接收。普通 + 产生结果数组，readings 里仍是原来的读数。",
+          "focus": "print(readings.tolist())"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 + 2 改为 * 2。分别预测校准结果和原数组。",
+        "from": "readings + 2",
+        "to": "readings * 2"
+      },
+      "quiz": {
+        "question": "[2, 5] 转成数组后减去 1，结果是什么？",
+        "choices": [
+          "[1, 4]",
+          "[-1, 2, 5]"
+        ],
+        "answer": 0,
+        "explanation": "减去标量会应用到每个元素。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/absolute_beginners.html#basic-array-operations"
+        }
+      ],
+      "prerequisites": [
+        "array-first"
+      ]
+    }
+  ]
+}

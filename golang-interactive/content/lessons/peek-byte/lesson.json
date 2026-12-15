@@ -1,0 +1,32 @@
+{
+  "title": "预览字节不前进读位置",
+  "intro": "Peek 提供接下来 n 字节的视图，不移动 Reader 的读取位置。",
+  "prerequisites": [
+    "read-string-delimiter",
+    "io-reader"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(string(b))",
+      "text": "第一次 ReadByte 仍读取首字节，随后才前进。Peek 返回的切片只应使用到下一次读取。如果凑不齐 n 字节，Peek 会返回已有的字节及非 nil 错误；请求数量超过内部缓冲区大小时，错误是 bufio.ErrBufferFull。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(string(b))\n",
+    "after": "\tfmt.Println(string(b))\n\t_, _ = r.ReadByte()\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "ab\nb\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "只调用两次 Peek(1)，第二次会查看下一个字节吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "Peek 提供接下来 n 字节的视图，不移动 Reader 的读取位置。第一次 ReadByte 仍读取首字节，随后才前进。Peek 返回的切片只应使用到下一次读取。"
+  },
+  "reference": "https://pkg.go.dev/bufio#Reader.Peek"
+}

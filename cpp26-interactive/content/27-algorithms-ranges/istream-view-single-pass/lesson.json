@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "istream-view-single-pass",
+  "title": "istream_view：range 一定能重复遍历吗？",
+  "intro": "numbers 看起来是 range，第一次读出 1、2、3 后，第二次为什么没有元素？观察 view 与同一个流状态的关系。",
+  "steps": [
+    {
+      "title": "view 从流中按需提取整数",
+      "body": "istream_view 保存对 input 的关联，遍历推进时执行格式化整数提取。它没有先把全部输入复制成容器。",
+      "focus": [
+        "std::ranges::istream_view<int>(input)"
+      ]
+    },
+    {
+      "title": "第一遍消费底层输入",
+      "body": "第一次 range-for 依次读取 1、2、3，并在寻找后续值时到达输入末尾。输出为 first: 1 2 3。",
+      "focus": [
+        "for (int value : numbers)"
+      ]
+    },
+    {
+      "title": "input_range 不保证多遍",
+      "body": "第二次遍历面对已经消费且失败的流，没有新元素，count 为 0。需要重复处理时应先物化为容器，而不是依赖 view 名称推断多遍。\n\n如果泛型收集器要为已知大小的输入预留空间，可以用 if constexpr (std::ranges::sized_range<R>)，在该分支中调用 out.reserve(std::ranges::size(input))。size 查询不需要从头逐项遍历这种范围。本例的 istream_view 不满足 sized_range，跳过预留，直接用同一个循环一次收集。不能为了预留先对任意 input_range 调用 distance。",
+      "focus": [
+        "int count{0}",
+        "++count"
+      ]
+    }
+  ],
+  "trap": "复制或保存 istream_view 不会复制底层输入。distance、查找或第一次遍历都可能消费单遍来源；不要保存旧迭代器继续读取。",
+  "experiment": "只把输入改成 \"4 5\"。第一行变为 first: 4 5，第二行仍为 second: 0。",
+  "quiz": {
+    "question": "第二次遍历为何没有重新得到 1、2、3？",
+    "options": [
+      "第一次遍历已消费同一个流",
+      "range-for 每次只能处理三个元素",
+      "istream_view 会在第二遍删除源字符串"
+    ],
+    "correct": 0,
+    "explanation": "input_range 只保证单遍消费能力，不提供自动回卷或快照。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · basic_istream_view",
+      "url": "https://en.cppreference.com/w/cpp/ranges/basic_istream_view.html"
+    },
+    {
+      "label": "C++ 工作草案 [range.sized]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.sized"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "single-pass-input",
+    "ch12-03"
+  ]
+}

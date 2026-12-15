@@ -1,0 +1,62 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "promise-at-thread-exit",
+  "title": "值已登记，为什么 future 仍未就绪？",
+  "intro": "用门闩把工作线程停在退出前，区别登记一个值和把这个值交给等待者。",
+  "steps": [
+    {
+      "title": "选择线程退出才就绪的接口",
+      "body": "set_value_at_thread_exit 保存结果，但直到当前线程退出并销毁它的线程局部对象后，状态才就绪。普通 set_value 在调用中使状态就绪。错误结果的 set_exception_at_thread_exit 与 set_exception 也按各自时机发布。",
+      "focus": [
+        "producer.set_value_at_thread_exit(7)",
+        "producer.set_value(7)"
+      ]
+    },
+    {
+      "title": "控制观察时点",
+      "body": "registered 让主线程在登记以后判断状态。allow_exit 还没放行，工作线程不能退出，所以默认的零时长查询返回 timeout。此结论依赖门闩顺序，不依赖谁运行得快。",
+      "focus": [
+        "registered.wait();",
+        "allow_exit.wait();",
+        "result.wait_for(std::chrono::seconds{0})"
+      ]
+    },
+    {
+      "title": "先放行，再等结果",
+      "body": "主线程必须先 count_down，再通过 get 等到状态就绪并取得 7。如果把 get 提到放行前，双方互等。原例不运行这一变体。",
+      "focus": [
+        "allow_exit.count_down();",
+        "result.get()"
+      ]
+    }
+  ],
+  "trap": "登记返回只表示结果已存下。等待方执行的其他动作若也是线程退出前提，就要先完成该动作，不能直接阻塞等待。",
+  "experiment": "只把 at_exit 改成 false。工作线程仍卡在门闩上，比较此时的查询结果。",
+  "experimentGuide": {
+    "focus": "bool at_exit = true;",
+    "prediction": "如果普通 set_value 已调用，工作线程还没退出时状态是什么？",
+    "observation": "首行 ready，最后仍为 7。"
+  },
+  "quiz": {
+    "question": "使用 set_exception_at_thread_exit 后，为何门闩放行前不应以 get 领取错误？",
+    "options": [
+      "状态要等线程退出才就绪，get 此时会等",
+      "get 会提前抛出已存异常",
+      "未就绪的 future 永远不能 get"
+    ],
+    "correct": 0,
+    "explanation": "线程局部清理完成后才发布。放行后可以等待并获得异常。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · promise",
+      "url": "https://eel.is/c++draft/futures.promise"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "sync-09",
+    "sync-08"
+  ]
+}

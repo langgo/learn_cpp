@@ -1,0 +1,189 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "cmake-public-compile-features",
+  "title": "头文件使用 span，客户目标也需要 C++20 吗？",
+  "intro": "公共接口使用 C++20 的 span。把编译要求写在库目标上，并验证它能否传到包含头文件的客户目标。",
+  "steps": [
+    {
+      "title": "确定要求来自哪段源码",
+      "body": "声明 total 使用 std::span<const int>。库实现和客户编译单元都要读这个声明，所以两者均需要支持该类型的 C++20 模式及标准库。网页在一个文件里验证接口和输出。",
+      "focus": [
+        "int total(std::span<const int> counts)"
+      ]
+    },
+    {
+      "title": "发布接口的编译特性",
+      "body": "在配套工程中，target_compile_features(core PRIVATE cxx_std_20) 只给 core 自己设置要求。PUBLIC 同时记录 core 的编译要求和供使用者继承的接口要求。app 通过 target_link_libraries(app PRIVATE core) 消费 core 的接口，app 对外是否传播依赖由这处 PRIVATE 控制。\n\nINTERFACE 只向使用者传递，不改变 core 自己的编译要求。把本例的 PUBLIC 改成 INTERFACE 后，app 的编译命令已配置为 C++20，但 core 仍用默认 C++17，先在 total.cpp 的头文件处失败。app 尚未开始编译。\n\n公开头存到独立 include 目录时，搜索路径也是目标的用法要求。用 target_include_directories(core PUBLIC …) 让库和客户端都找到头。PRIVATE 只给 core，客户端编译时找不到。INTERFACE 只给客户端，若 core 自己也包含该头，库会先编译失败。",
+      "focus": [
+        "total(counts)"
+      ]
+    },
+    {
+      "title": "从每个编译命令核对结果",
+      "body": "配套工程原先给所有目标默认 C++17，库的 PRIVATE 要求只把 total.cpp 提升到 C++20，main.cpp 解析公开头时失败。改成 PUBLIC 后两个编译命令都采用 C++20，链接运行得到 6。以目标实际编译选项为准。\n\nCXX_EXTENSIONS 独立于 CXX_STANDARD：前者选择是否允许编译器扩展模式，后者选标准级别。以 Clang 构建时，从 gnu++20 改用严格 c++20 可能不再接受 GNU 的 typeof。用 decltype(previous) 可以取得此处所需的声明类型。通过实际编译命令核对生成器选择的旗标。\n\n如需核对目标名、安装产物或导入名字，继续做「安装后的程序为什么仍缺配置？」。",
+      "focus": [
+        "const int counts[]{2, 4}"
+      ]
+    }
+  ],
+  "trap": "库自己的目标文件已经编好，客户编译当前源文件时仍须解析公共头。链接步骤不能补齐这项语言要求。",
+  "experiment": "在配套工程把 core 的编译特性从 PUBLIC 改为 PRIVATE，重新构建核对两条命令。网页可把 counts 的第二项改成 5 来检查参数、调用与输出。",
+  "experimentGuide": {
+    "focus": "const int counts[]{2, 4}",
+    "prediction": "将第二项改为 5 后，这个 span 指向的元素和值是多少？",
+    "observation": "仍是两个元素，网页输出为 7。编译特性传播需在配套工程核对。"
+  },
+  "quiz": {
+    "question": "核心库的公共头声明了 span 形参，应把 cxx_std_20 放在哪里？",
+    "options": [
+      "作为核心库的 PUBLIC 编译特性",
+      "只作为核心库的 PRIVATE 编译特性",
+      "只修改最终链接器选项"
+    ],
+    "correct": 0,
+    "explanation": "PUBLIC 同时约束库本身和所有使用该接口的目标。"
+  },
+  "refs": [
+    {
+      "label": "CMake · target_compile_features",
+      "url": "https://cmake.org/cmake/help/latest/command/target_compile_features.html"
+    },
+    {
+      "label": "CMake · 目标用法要求",
+      "url": "https://cmake.org/cmake/help/latest/manual/cmake-buildsystem.7.html#target-usage-requirements"
+    },
+    {
+      "label": "CMake · target_link_libraries",
+      "url": "https://cmake.org/cmake/help/latest/command/target_link_libraries.html"
+    },
+    {
+      "label": "CMake · LINK_ONLY",
+      "url": "https://cmake.org/cmake/help/latest/manual/cmake-generator-expressions.7.html#genex:LINK_ONLY"
+    },
+    {
+      "label": "CMake · target_include_directories",
+      "url": "https://cmake.org/cmake/help/latest/command/target_include_directories.html"
+    },
+    {
+      "label": "CMake · CXX_STANDARD",
+      "url": "https://cmake.org/cmake/help/latest/prop_tgt/CXX_STANDARD.html"
+    },
+    {
+      "label": "CMake 参考手册",
+      "url": "https://cmake.org/cmake/help/v4.4/command/target_link_libraries.html#linking-object-libraries"
+    },
+    {
+      "label": "CMake · CXX_EXTENSIONS",
+      "url": "https://cmake.org/cmake/help/latest/prop_tgt/CXX_EXTENSIONS.html"
+    },
+    {
+      "label": "CMake · Option De-duplication",
+      "url": "https://cmake.org/cmake/help/latest/command/target_compile_options.html#option-de-duplication"
+    },
+    {
+      "label": "CMake · EXCLUDE_FROM_ALL",
+      "url": "https://cmake.org/cmake/help/latest/prop_tgt/EXCLUDE_FROM_ALL.html"
+    },
+    {
+      "label": "CMake · install DESTINATION",
+      "url": "https://cmake.org/cmake/help/latest/command/install.html"
+    },
+    {
+      "label": "CMake · DEBUG_CONFIGURATIONS",
+      "url": "https://cmake.org/cmake/help/latest/prop_gbl/DEBUG_CONFIGURATIONS.html"
+    },
+    {
+      "label": "CMake · EXPORT_NAME",
+      "url": "https://cmake.org/cmake/help/latest/prop_tgt/EXPORT_NAME.html"
+    },
+    {
+      "label": "CMake · install(EXPORT)",
+      "url": "https://cmake.org/cmake/help/latest/command/install.html#export"
+    },
+    {
+      "label": "CMake · target_sources",
+      "url": "https://cmake.org/cmake/help/latest/command/target_sources.html"
+    },
+    {
+      "label": "CMake · EXCLUDE_FROM_ALL 目录属性",
+      "url": "https://cmake.org/cmake/help/latest/prop_dir/EXCLUDE_FROM_ALL.html"
+    },
+    {
+      "label": "CMake · CMakeFindDependencyMacro",
+      "url": "https://cmake.org/cmake/help/latest/module/CMakeFindDependencyMacro.html"
+    },
+    {
+      "label": "CMake · Install a Project",
+      "url": "https://cmake.org/cmake/help/latest/manual/cmake.1.html#install-a-project"
+    },
+    {
+      "label": "CMake · target_compile_options",
+      "url": "https://cmake.org/cmake/help/latest/command/target_compile_options.html"
+    },
+    {
+      "label": "CMake · install(DIRECTORY)",
+      "url": "https://cmake.org/cmake/help/latest/command/install.html#directory"
+    },
+    {
+      "label": "CMake · OUTPUT_NAME",
+      "url": "https://cmake.org/cmake/help/latest/prop_tgt/OUTPUT_NAME.html"
+    },
+    {
+      "label": "CMake · find_library",
+      "url": "https://cmake.org/cmake/help/latest/command/find_library.html"
+    },
+    {
+      "label": "CMake · add_compile_definitions",
+      "url": "https://cmake.org/cmake/help/latest/command/add_compile_definitions.html"
+    },
+    {
+      "label": "CMake · COMPILE_DEFINITIONS",
+      "url": "https://cmake.org/cmake/help/latest/prop_dir/COMPILE_DEFINITIONS.html"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "static-archive-member-selection",
+    "ch05-05"
+  ],
+  "relatedExample": "examples/cmake-public-features/README.md",
+  "outputNote": "网页单文件执行不验证构建传播。配套示例记录真实 CMake 构建及 C++17 失败路径。",
+  "ruleTable": {
+    "caption": "检查编译命令时会遇到的目标配置",
+    "headers": [
+      "场景",
+      "规则"
+    ],
+    "rows": [
+      [
+        "传递警告选项",
+        "target_compile_options(quota PUBLIC -Werror) 把选项用于库，也纳入公开使用要求。即使 report 用 target_link_libraries(report PRIVATE quota)，它仍消费 quota 的使用要求。若只让库的警告成为错误，将库的选项改为 PRIVATE。配套工程分别查看两份编译命令，再启动通过链接的程序。"
+      ],
+      [
+        "处理子目录时继承宏",
+        "add_compile_definitions 把宏加入当前目录及当前 CMakeLists 中相应目标。add_subdirectory 会立即处理子目录，并以当时父目录的属性初始化子目录。先处理子目录再给父目录加宏时，父目标能看到宏，子目标并未继承这一改动。要一起应用，先在父目录设置宏再处理子目录。"
+      ],
+      [
+        "系统头搜索顺序",
+        "target_include_directories 的 BEFORE 影响目录在列表中的位置。SYSTEM 把路径传为系统搜索路径，系统目录仍在普通路径后搜索。遇到同名头时，SYSTEM BEFORE 不是压过普通路径的方法。配套工程核对了 -I 与 -isystem，并实跑得到 7 与 9。"
+      ],
+      [
+        "创建目标时选择标准",
+        "CMAKE_CXX_STANDARD 在创建目标时为该目标的 CXX_STANDARD 属性设初值。若先用 17 创建 report，再把变量设为 23 创建 check，后一次设置不会更新 report。用 set_property(TARGET report PROPERTY CXX_STANDARD 23) 修改已有目标，再核对其实际编译参数。"
+      ],
+      [
+        "对象文件与目标用法",
+        "若 wire 是 CMake OBJECT 库，target_sources(reader PRIVATE $<TARGET_OBJECTS:wire>) 可把已编译的对象文件列到 reader，但不会给 reader 应用 wire 的公开编译用法。直接写 target_link_libraries(reader PRIVATE wire) 则既使用目标文件，也应用公开宏和其他使用要求。配套工程对照同一 reader 源码。"
+      ],
+      [
+        "成组选项的去重",
+        "target_compile_options 会去掉重复选项。把 -include quota.h 与 -include tier.h 逐个参数列出时，第二个 -include 可能被合并，tier.h 成了无配对的编译输入。各写成一个带 SHELL: 的选项组，使整体参与去重，再由 CMake 拆出编译器参数。核对详细编译行中的两对参数和最终程序输出。"
+      ],
+      [
+        "决定哪一个目标编译源文件",
+        "target_sources(policy PRIVATE report.cpp) 把 report.cpp 加入 policy 自身源码，采用它的编译定义。把 PRIVATE 改成 INTERFACE 后，消费者编译这份源码，使用消费者自己的定义。配套工程用 compile_commands.json 同时核对 report.cpp 的目标和宏值。"
+      ]
+    ]
+  }
+}

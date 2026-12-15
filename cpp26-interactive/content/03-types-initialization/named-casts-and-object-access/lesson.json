@@ -1,0 +1,51 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "named-casts-and-object-access",
+  "title": "四种命名转换：转换后能访问哪个对象？",
+  "intro": "给定基类指针、只读引用和不同类型的指针，分别核对编译期转换条件、运行期类型检查及转换后的访问条件。",
+  "steps": [
+    {
+      "title": "已知实际类型时进行静态向下转换",
+      "body": "static_cast 可用于前面讲过的数值转换，也可在满足条件时进行类指针转换。这里 Record 是 Detail 的公开、无歧义、非虚基类，known 确实指向 Detail 内的 Record 子对象，转换后读取 value 得到 7。编译器检查类型关系，但不检查这个地址上实际存在什么。把 known 改为指向独立的 Record，再做同样的非空向下转换，行为未定义。",
+      "focus": ["static_cast<Detail*>(known)"]
+    },
+    {
+      "title": "用多态接口检查实际类型",
+      "body": "Record 声明虚析构函数，是多态类型。向下转指针时，dynamic_cast 检查实际对象是否满足目标要求。other 是独立的 Record，转换返回 nullptr，found 为 0。向下转引用若失败则抛出 std::bad_cast。",
+      "focus": ["dynamic_cast<Detail*>(unknown)"]
+    },
+    {
+      "title": "移除访问路径上的限定",
+      "body": "const_cast 调整 const、volatile 限定。view 是 quota 的只读访问路径，quota 本来就是可写的 int，所以经恢复的 int& 可将它改为 9。若对象本来就是 const，经去限定引用写入会产生未定义行为。",
+      "focus": ["const_cast<int&>(view)"]
+    },
+    {
+      "title": "只检查指针往返",
+      "body": "reinterpret_cast 可转换某些低层指针类型。这里从 int 的地址转到对齐要求不更严格的 unsigned char 指针，再转回原指针类型，得到原来的地址。转换本身不会分配存储、开始对象寿命或让任意目标类型的解引用合法。这里没有读取字节，需复制对象表示时可按对象表示规则选用 memcpy。",
+      "focus": ["reinterpret_cast<const unsigned char*>(&quota)", "reinterpret_cast<const int*>(bytes)"]
+    }
+  ],
+  "trap": "旧式 (T)value 的解释顺序是 const_cast、static_cast、static_cast 后再 const_cast、reinterpret_cast、reinterpret_cast 后再 const_cast，并有特定基类转换的访问例外。如果有多种解释，采用列表中最先出现的解释，即使它使转换非良构。读旧代码时先识别实际发生的转换，再改成有明确意图的命名写法。",
+  "experiment": "只把 unknown 的初值改成 &detail。先预测输出中的 found，再编译运行。",
+  "experimentGuide": {
+    "focus": "Record *unknown = &other;",
+    "prediction": "这个 Record* 现在指向的完整对象是什么类型？dynamic_cast 的结果为空吗？",
+    "observation": "found 从 0 变成 1。通过转换检查后指针指向 detail，其余三行输出不变。"
+  },
+  "quiz": {
+    "question": "如果 quota 本身改成 const int，仍经 const_cast<int&>(view) 写入，会发生什么？",
+    "options": ["写入为未定义行为", "会合法更新 quota", "转换自动生成一份可写副本"],
+    "correct": 0,
+    "explanation": "const_cast 改变表达式的 cv 限定，不改变被引用对象的属性，也不复制对象。"
+  },
+  "refs": [
+    {"label": "C++ 工作草案 [expr.static.cast]", "url": "https://eel.is/c++draft/expr.static.cast"},
+    {"label": "C++ 工作草案 [expr.dynamic.cast]", "url": "https://eel.is/c++draft/expr.dynamic.cast"},
+    {"label": "C++ 工作草案 [expr.const.cast]", "url": "https://eel.is/c++draft/expr.const.cast"},
+    {"label": "C++ 工作草案 [expr.reinterpret.cast]", "url": "https://eel.is/c++draft/expr.reinterpret.cast"},
+    {"label": "C++ 工作草案 [expr.cast]", "url": "https://eel.is/c++draft/expr.cast"}
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": ["ch02-06"]
+}

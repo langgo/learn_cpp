@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch03-03",
+  "title": "短路：先检查，再使用",
+  "intro": "除数为零，代码里出现除法就一定执行了吗？先观察 skipped，再只换一个合法除数，验证内建 && 的先检查后使用。",
+  "steps": [
+    {
+      "title": "先定位右侧的前提",
+      "body": "初值为零，直接执行整数除法会除零。本例保留安全的检查顺序；不要为了看结果交换两侧，也不要运行没有保护的危险变体。",
+      "focus": [
+        "divisor{0}"
+      ]
+    },
+    {
+      "title": "左侧决定是否继续",
+      "body": "内建 && 先计算左侧，零不满足非零检查，整个条件已经为 false。语言短路规则使右侧完全不求值，不是先执行除法再由 if 处理错误。",
+      "focus": [
+        "divisor != 0"
+      ]
+    },
+    {
+      "title": "在分支输出里核对变化",
+      "body": "原例输出 skipped。只把除数换成三，右侧计算十二除以三大于二，输出 large；换成六时右侧等于二，仍 skipped，但这次除法实际执行了。",
+      "focus": [
+        "12 / divisor"
+      ]
+    }
+  ],
+  "trap": "内置 && 先检查左侧。ptr && *ptr > 0 可使空指针分支跳过读取，*ptr > 0 && ptr 则会先尝试读取空指针，属于未定义行为。内置按位 & 不短路，重载的 operator&& 也没有这条跳过求值的保证。",
+  "experiment": "只把 divisor{0} 改成 divisor{3}，输出 large。还原后只改成六，输出 skipped；同样的 skipped 可以来自不同的条件计算路径。",
+  "quiz": {
+    "question": "保持 divisor{0}，只交换本例内置 && 两侧为 12 / divisor > 2 && divisor != 0。右侧检查还能保护除法吗？",
+    "options": [
+      "能，&& 总会先找到较便宜检查",
+      "不能，左侧除零在检查前已经发生",
+      "能，编译器必须自动重排检查"
+    ],
+    "correct": 1,
+    "explanation": "内置 && 按左到右短路，但左侧本身必须合法。交换后先执行整数除零，属于未定义行为；后置检查不能补救。危险变体不运行。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 短路：先检查，再使用",
+      "url": "https://en.cppreference.com/w/cpp/language/operator_logical.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "把 && 改为按位 &，保留两侧比较表达式，是否仍能依赖跳过除法？",
+    "answer": "不能。内置按位 & 没有逻辑短路保证，会求值两个操作数；重载 operator&& 也不能保留内置运算符“不求值右操作数”的能力。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "ch03-02",
+    "ch03-01"
+  ]
+}

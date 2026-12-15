@@ -1,0 +1,81 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "expr-08",
+  "title": "前置与后置增量的结果",
+  "intro": "count++ 和 ++count 都加一，读出的值为什么不同？在每次增量语句之后立即输出保存值和 count，观察旧值与新状态。",
+  "steps": [
+    {
+      "title": "后置表达式先提供旧值",
+      "body": "count 初始为二，后置增量表达式给 old_value 提供二，同时把 count 更新为三。下一行输出 2 3，说明表达式结果与修改后的对象值可以不同。\n\n后置减量 count-- 同样先提供旧值，但把原对象减一；前置 --count 则提供减一后的值。本节讨论内建整数运算，保持结果在类型范围内。",
+      "focus": [
+        "int old_value = count++"
+      ]
+    },
+    {
+      "title": "前置表达式表示新状态",
+      "body": "接着前置增量把三变成四，new_value 得到更新后的四。第二次输出 4 4。对内建整数这是语言规定；自定义类的重载增量还需查看它的接口定义。\n\n内建前置 ++count 的结果是指代 count 的左值。若函数接收 int&，它可以修改这个刚递增的整数。后置 count++ 的结果是原值的纯右值，不能用来初始化 int&。前置与后置都会修改原变量，只是提供给外部表达式的东西不同。",
+      "focus": [
+        "int new_value = ++count"
+      ]
+    },
+    {
+      "title": "以独立语句保证观察时机",
+      "body": "每条输出都在相应增量的完整表达式之后，所以副作用已经完成。实验每次只替换一个增量形式；不要把两次修改塞进 i++ + ++i 这种无顺序保护的表达式。\n\n同一标量的读取和修改也不能彼此无序。若下标都在范围内，values[index] + ++index 仍是未定义行为，因为内建 + 不规定两边的求值先后。C++17 起下标左侧先于方括号内的表达式求值，但这条规则不约束整个下标表达式与 + 的另一侧。将读取和自增写成两条语句可明确顺序。",
+      "focus": [
+        "std::cout << new_value"
+      ]
+    }
+  ],
+  "trap": "不要把 i++ + ++i 作为有效练习；对同一标量的无顺序修改会触发未定义行为。",
+  "experiment": "只把第一处 count++ 改成 ++count，第一行应为 3 3，第二行仍为 4 4。还原后运行，再对照原来的 2 3。",
+  "quiz": {
+    "question": "初值为 2 时，int old = count++; 语句结束后的两项值是什么？",
+    "options": [
+      "old 为 2，count 为 3",
+      "两者均为 2",
+      "两者均为 3"
+    ],
+    "correct": 0,
+    "explanation": "后置表达式提供旧值，对象本身已递增。若改成 ++count，则 old 和 count 都为三；若自定义类重载了增量运算符，还须核对该类接口。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/operator_incdec.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/eval_order.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.pre.incr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.pre.incr"
+    },
+    {
+      "label": "C++ 工作草案 [expr.post.incr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.post.incr"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.init.ref]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init.ref"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "在普通加法里多次修改同一变量",
+      "reason": "普通加法未提供这些副作用之间所需的顺序关系。",
+      "prevention": "每次修改独立成语句，或仅在明确提供顺序的操作中组合。"
+    }
+  ],
+  "followup": {
+    "question": "单独执行 count++; 或 ++count;，下一条语句读到的 count 有区别吗？",
+    "answer": "对这个 int 计数，两种形式都会加一。单独写成一条语句时，表达式的结果被丢弃，读不到前置和后置的结果差异。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch02-03"
+  ]
+}

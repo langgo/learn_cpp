@@ -1,0 +1,41 @@
+{
+  "title": "将 JSON 字段读入结构体",
+  "intro": "结构体标签指定 JSON 字段名。把解码目标的地址传给 Decoder.Decode。",
+  "prerequisites": [
+    "structs",
+    "pointers",
+    "errors"
+  ],
+  "steps": [
+    {
+      "title": "用导出字段和标签对应名字",
+      "anchor": "json:\"label\"",
+      "text": "encoding/json 可填充导出的字段。json 标签指定字段对应的 JSON 键。默认忽略未知键，缺失的键保持目标字段的原值。需要独立读取多个值时，每次使用新声明的结构体。 解码 null 会把指针、切片、映射或接口设为 nil；对 int 等非 nil 类型，null 不改变该值。"
+    },
+    {
+      "title": "把目标地址交给 Decode",
+      "anchor": "Decode(&sample)",
+        "text": "Decoder 从 Reader 读取 JSON，os.Stdin 实现了读取能力。Decode 的参数用 &sample，使解码器能填充该对象。格式或类型错误返回 error，失败后不应使用可能只填完一部分的对象。 JSON 已经放在 []byte 中时可用 json.Unmarshal(data, &sample)。若目标变量是 nil 的 *T，传入它的地址 **T 并解码非 null 对象时，Unmarshal 会分配新值再填充；解码 null 则把该指针设为 nil。JSON 整数 2 可解码到 int；带小数点的 2.0 不能解码到 int，即使数学值为整数，也会得到 *json.UnmarshalTypeError。解码数组时传入切片地址，元素保留 JSON 数组的顺序。 Unmarshal 的 JSON 语法错误可用 errors.As 匹配 *json.SyntaxError。值的类型不适合目标字段或数值溢出时，通常会得到 *json.UnmarshalTypeError。解码可进行到一半，err 非 nil 时只按失败处理，勿把目标当作完整结果。"
+    }
+  ],
+  "experiment": {
+    "before": "\"n\":2",
+    "after": "\"n\":\"2\"",
+    "prompt": "只给 JSON 数量加双引号。预测 int 字段能否接受字符串。",
+    "target": "input",
+    "output": "JSON 无效\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "输入 {\"label\":\"语\"}，按本例能解码吗，N 会是多少？",
+    "options": [
+      "成功，N 为 0",
+      "失败，n 必填",
+      "成功，N 为 1"
+    ],
+    "correct": 0,
+    "explanation": "没有标签或输入检查把 n 声明为必填，解码前它就是 int 零值 0。"
+  },
+  "reference": "https://pkg.go.dev/encoding/json#Decoder.Decode",
+  "sourceRevision": 2
+}

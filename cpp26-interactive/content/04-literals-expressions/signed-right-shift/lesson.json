@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "signed-right-shift",
+  "title": "负整数右移和除以 2 的幂，结果为什么不同？",
+  "intro": "对同一个负数计算商余，再右移并读取低位。这里对照 C++20 保证的两种取整方向。",
+  "steps": [
+    {
+      "title": "整数除法向零截断",
+      "body": "-9 / 4 得到 -2，余数为 -1，因为 -9 = (-2) × 4 + (-1)。",
+      "focus": [
+        "value / 4",
+        "value % 4"
+      ]
+    },
+    {
+      "title": "有符号右移向下取整",
+      "body": "C++20 起，右移两位相当于除以 4 再向负无穷取整。-9 右移两位得到 -3。C++20 之前，负的有符号整数右移由实现定义。",
+      "focus": [
+        "value >> 2"
+      ]
+    },
+    {
+      "title": "位掩码留下低两位",
+      "body": "C++20 的二进制补码表示使 -9 的低两位为 11。与 3 按位与得到 3。也可以由 -9 = (-3) × 4 + 3 核对，它与向下取整的商配对。",
+      "focus": [
+        "value & 3"
+      ]
+    }
+  ],
+  "trap": "负数的 % 4 和 & 3 可能不同。移位位数仍须小于提升后左操作数的位宽，且不能为负。",
+  "experiment": "将 value 从 -9 改成 9。两行均输出 2 1，因为正数在这两种规则下的商相同。",
+  "quiz": {
+    "question": "C++20 中 -9 右移两位得到什么？",
+    "options": [
+      "-3",
+      "-2",
+      "3"
+    ],
+    "correct": 0,
+    "explanation": "除以 4 得到 -2.25，按右移规则向负无穷取整得 -3。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 移位",
+      "url": "https://eel.is/c++draft/expr.shift"
+    },
+    {
+      "label": "C++ 工作草案 · 整数类型表示",
+      "url": "https://eel.is/c++draft/basic.fundamental"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "signed-division",
+    "bitwise-and-logical"
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "expr-15",
+  "title": "字面量加一个后缀，怎样调用函数？",
+  "intro": "刚才按实参类型选择重载。2.5_km 和 2_km 也会选择函数吗？对照两个 operator\"\"_km，再看字符串后缀怎样接收长度。",
+  "steps": [
+    {
+      "title": "用实参类型选择数字后缀函数",
+      "body": "2.5_km 交给 long double 参数的重载，换算后打印 2500；2_km 交给 unsigned long long 参数的重载，打印 2000。后缀产生普通 long double 结果，本例数值很小且可表示。\n\n用户定义的整数字面量 2_kib 对应数值参数 unsigned long long，浮点字面量 1.5_kib 对应 long double。需要支持两种写法时分别提供同一后缀的两个数值重载。编译器不会把整数字面量先转换成浮点数来匹配仅提供的 long double 重载，浮点字面量也不会借用整数重载。",
+      "focus": [
+        "operator\"\"_km(long double value)",
+        "2.5_km"
+      ]
+    },
+    {
+      "title": "字符串后缀还收到长度",
+      "body": "operator\"\"_len 接收字符地址与长度，这里只返回长度。\"A\\0B\" 的三个字符都计入长度，末尾额外的终止零不计入，所以最后打印 3；它不是按零字符停止扫描。",
+      "focus": [
+        "operator\"\"_len",
+        "\"A\\0B\"_len"
+      ]
+    },
+    {
+      "title": "只改一项，核对其他项不变",
+      "body": "实验仅把浮点字面量换为 1.5_km，第一项应变为 1500。整数后缀与字符串后缀的输入没变，因此后两项仍为 2000 和 3；这样把选择与换算限制在一个观察点。",
+      "focus": [
+        "std::cout << 2.5_km"
+      ]
+    }
+  ],
+  "trap": "字面量后缀不等于强类型单位；返回普通数值时，编译器仍允许与其他普通数值混算。",
+  "experiment": "只把 2.5_km 改为 1.5_km。第一项从 2500 变为 1500，后面的 2000 和 3 不变；这里的小数换算可精确表示。",
+  "quiz": {
+    "question": "\"A\\0B\"_len 与 strlen(\"A\\0B\") 为什么可能得到不同长度？",
+    "options": [
+      "后缀长度参数计算三个字符，strlen 在第一个零字符结束",
+      "编译器丢弃了 B",
+      "零字符不能出现在字符串字面量中"
+    ],
+    "correct": 0,
+    "explanation": "后缀参数给出字面量长度，strlen 遵循零终止字符串的接口约定。二者解释数据的方式不同。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/user_literal.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/identifiers.html"
+    },
+    {
+      "label": "C++ 工作草案 [lex.ext]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/lex.ext"
+    },
+    {
+      "label": "C++ 工作草案 [over.literal]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.literal"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用后缀名当作单位与范围的完整检查",
+      "reason": "函数返回普通数值，类型系统没有获得新的单位不变量。",
+      "prevention": "需要禁止单位混算时返回单独的类型；扩大数字前检查范围。"
+    }
+  ],
+  "followup": {
+    "question": "标准库的 s、sv 后缀与用户后缀有什么区别？",
+    "answer": "用户后缀使用 _ 开头，并避开保留标识符。标准库的字符串 s（C++14）来自 std::literals::string_literals，创建拥有数据的 string；sv（C++17）来自 std::literals::string_view_literals，创建借用视图。使用相应命名空间启用后缀，sv 仍依赖被借用字符的寿命。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "func-03",
+    "expr-03"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "用 %q 显示字符串边界",
+  "intro": "%q 用带引号的形式显示字符串。",
+  "prerequisites": [
+    "strings",
+    "errors"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Printf(\"[ %q ]\\n\", \" a \")",
+      "text": "它保留可见的边界并转义控制字符。Printf 的 %q 遇到 rune 这样的整数码点时，用单引号显示对应字符。对字符串则使用双引号。例如含换行的字符串 \"a\\n\"，用 %q 输出时显示为 \"a\\n\"，其中的反斜杠和 n 都可见，不在字符串内部换行。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Printf(\"[ %q ]\\n\", \" a \")\n",
+    "after": "\tfmt.Printf(\"[ %s ]\\n\", \" a \")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[  a  ]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "要在输出里看出前后空格，可选哪个动词？",
+    "correct": 0,
+    "options": [
+      "%q",
+      "%s"
+    ],
+    "explanation": "%q 用带引号的形式显示字符串。它保留可见的边界并转义控制字符。"
+  },
+  "reference": "https://pkg.go.dev/fmt"
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "constexpr-void-pointer-recovery",
+  "title": "常量求值中，void* 何时能恢复成对象指针？",
+  "intro": "将一个 int 对象的地址传给通用入口，再在常量求值中恢复其类型。",
+  "steps": [
+    {
+      "title": "记录实际所指对象",
+      "body": "retries 是常量求值期间创建的 int。传给 add_three 时将 int* 转为 void*，该指针仍指向同一个 int 对象。",
+      "focus": [
+        "int retries = initial;",
+        "add_three(&retries)"
+      ]
+    },
+    {
+      "title": "在 C++26 还原相似的所指类型",
+      "body": "C++26 允许本例在常量求值中把 void* 恢复为 int*，因为实际所指对象和目标所指类型相似；本例类型完全相同。C++23 禁止在这条常量求值路径上执行该反向转换。",
+      "focus": [
+        "static_cast<int *>(display)"
+      ]
+    },
+    {
+      "title": "把错误类型与读取分开验证",
+      "body": "改成 static_cast<unsigned*>(display)，即使随后不解引用，反向转换本身也不能成为这里的常量求值。原例用 int* 得到 5。不要把一次可在运行期写出的强制转换当作常量求值也能执行。",
+      "focus": [
+        "constexpr int result = patch(2)",
+        "static_assert(patch(0)"
+      ]
+    }
+  ],
+  "trap": "相似类型是转换时对实际所指对象与目标所指类型的要求。后续不解引用并不能让不符合条件的转换通过。",
+  "experiment": "只把 main 中 patch(2) 改为 patch(3)。另可将 cast 改成 unsigned* 并删除加法，仅检查语法和常量求值诊断。",
+  "experimentGuide": {
+    "focus": "constexpr int result = patch(2)",
+    "prediction": "Main 改传 3，编译期计算结果是多少？",
+    "observation": "仍使用原有 int*，网页输出 6。"
+  },
+  "quiz": {
+    "question": "指针实际指向 int 时，C++26 常量求值能把该 void* 转成 unsigned* 吗？",
+    "options": [
+      "不能，所指类型不相似",
+      "能，只要不解引用",
+      "能，同宽整数类型都相似"
+    ],
+    "correct": 0,
+    "explanation": "这个限制在执行转换时即生效。"
+  },
+  "refs": [
+    {
+      "label": "C++26 工作草案 [expr.const.core]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.const.core#2.14"
+    },
+    {
+      "label": "C++23 工作草案 [expr.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n4950/expr.const"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "constexpr-placement-new"
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "fixed-span-extent",
+  "title": "固定与动态 span：数组长度什么时候能在编译期查错？",
+  "intro": "两个 span 的 size() 都是 3，它们的类型是否也都写死了长度？用同一个数组构造固定长度和动态长度的 span，再只改固定长度的形参。",
+  "steps": [
+    {
+      "title": "先比较两个视图覆盖的元素数",
+      "body": "fixed 与 dynamic 都借用 data。调用 size() 得到本次覆盖的元素数，两边都为 3。",
+      "focus": [
+        "int data[3]",
+        "fixed.size()",
+        "dynamic.size()"
+      ]
+    },
+    {
+      "title": "查长度是否写进类型",
+      "body": "std::span<int, 3> 在类型里指定 extent 为 3。std::span<int> 使用默认的 dynamic_extent，实际长度由构造时的来源决定。第二行输出 3 true。",
+      "focus": [
+        "std::span<int, 3> fixed",
+        "std::span<int> dynamic",
+        "std::dynamic_extent"
+      ]
+    },
+    {
+      "title": "只改模板实参观察约束",
+      "body": "这里的构造来源是长度已知的内建数组。若把 fixed 的长度形参改为 2，其数组构造条件无法满足，编译器会拒绝。指针和运行时长度走其他构造接口，仍有调用方要满足的前提。",
+      "focus": [
+        "std::span<int, 3> fixed{data}"
+      ]
+    }
+  ],
+  "trap": "固定长度能在本例中检查已知数组的长度，不能延长底层对象寿命。使用任一 span 前都要保证借用仍有效。",
+  "experiment": "只把 fixed 声明中的 3 改成 2，保持 data 的长度为 3，核对构造诊断。还原后重新运行，确认两个 size() 都是 3。",
+  "quiz": {
+    "question": "两种 span 的 size() 都是 3。哪个类型把 3 写进了类型参数？",
+    "options": [
+      "std::span<int, 3>",
+      "std::span<int>",
+      "两者都把实际长度作为类型的一部分"
+    ],
+    "correct": 0,
+    "explanation": "固定长度是类型中的模板实参。动态 span 的实际长度随构造来源变化。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · span 概览",
+      "url": "https://eel.is/c++draft/span.overview"
+    },
+    {
+      "label": "C++ 工作草案 · span 构造函数",
+      "url": "https://eel.is/c++draft/span.cons"
+    }
+  ],
+  "standard": 20,
+  "level": "core",
+  "prerequisites": [
+    "ch05-05",
+    "array-04"
+  ]
+}

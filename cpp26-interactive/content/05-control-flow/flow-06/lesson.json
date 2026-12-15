@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "flow-06",
+  "title": "switch 的 case 标签与初始化边界",
+  "intro": "case 的标签会替局部变量建立作用域吗？先运行有块的合法版本，再只改变入口或退出动作，分别观察初始化与贯穿。",
+  "steps": [
+    {
+      "title": "块负责局部对象的范围",
+      "body": "case 本身不是作用域。这里额外的花括号使 text 的初始化和使用限于一个块，后续标签不会绕过初始化跳进其作用域；这是语言控制转移的编译期规则。",
+      "focus": [
+        "case 1: {"
+      ]
+    },
+    {
+      "title": "按实际入口初始化对象",
+      "body": "command 为一时只进入第一块，初始化其中的 text 并输出 open。只改成二，会初始化第二块的另一个同名数组并输出 close，两个名字互不冲突。",
+      "focus": [
+        "const char text[]{\"open\"}"
+      ]
+    },
+    {
+      "title": "分开理解作用域与退出",
+      "body": "花括号限制对象作用域，break 结束 switch。删掉第一块的 break 后，离开第一块仍可继续进入第二块，因此输出 open、close；块本身不会替你退出。",
+      "focus": [
+        "break;"
+      ]
+    }
+  ],
+  "trap": "编译错误：在共享 switch 作用域定义 int value{1} 后设置另一个 case，会尝试绕过初始化进入 value 的作用域。标准禁止这种控制转移，因此编译失败。",
+  "experiment": "只把 command 改成2，输出 close。还原为1后只删 case 1 的 break，输出 open、close；编译器可能提示贯穿，最后还原退出语句。",
+  "quiz": {
+    "question": "某 case 需要初始化局部数组 text，后面还有其他 case，应该怎样组织？",
+    "options": [
+      "直接在多个标签共享的作用域初始化 text",
+      "给该 case 的主体加块，按需要 break",
+      "把 text 的声明放在 break 之后"
+    ],
+    "correct": 1,
+    "explanation": "块使局部对象的作用域不跨越后面的标签，break 则控制是否贯穿。只移动到 break 后既不能解决共享作用域的跳转规则，也会使初始化本身不可达。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/switch.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/scope.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "在 switch 共享作用域初始化变量，后续 case 绕过该初始化",
+      "reason": "case 选择是控制转移，不能进入要求初始化但尚未初始化的局部对象作用域。",
+      "prevention": "把每个需要局部对象的分支放进独立块，初始化后再执行本分支操作。"
+    }
+  ],
+  "followup": {
+    "question": "所有声明跨 case 都错误吗？",
+    "answer": "不能这样概括。规则允许某些空初始化的标量等情形，但容易产生未初始化读取。教学与常规实现优先给分支加块，避免把特殊许可误当使用未初始化值的许可。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch03-06",
+    "types-01"
+  ],
+  "quizRevision": 2
+}

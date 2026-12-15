@@ -1,0 +1,55 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "semaphore-permit-raii",
+  "title": "任务抛异常后，如何自动归还信号量许可？",
+  "intro": "同一资源允许三项任务进入。用作用域守卫管理一个许可，再让一次任务抛异常，通过受控检查核对三份许可仍可使用。",
+  "steps": [
+    {
+      "title": "资源最多接纳三项任务",
+      "body": "以 3 为初始许可。Permit 构造时消耗一份。每次成功构造对应一次析构，故同时持有者不会超过三个。",
+      "focus": [
+        "std::counting_semaphore<3> permits{3}",
+        "permits_.acquire()"
+      ]
+    },
+    {
+      "title": "异常展开仍会归还",
+      "body": "本例任务只换成抛出异常，Permit 仍会在栈展开时析构。caught 输出之前便已归还许可。",
+      "focus": [
+        "permits_.release()",
+        "throw std::runtime_error"
+      ]
+    },
+    {
+      "title": "确定性核对剩余容量",
+      "body": "在单线程中构造三个守卫，验证这三份许可都可取得。实际并发时标准未规定谁先取得下一许可。",
+      "focus": [
+        "Permit first",
+        "Permit third"
+      ]
+    }
+  ],
+  "trap": "初始许可数和所有路径中的获取、归还配对决定上限。模板值 3 是该信号量所支持上限的下界。",
+  "experiment": "把 run_one(true) 改成 run_one(false)。异常处理的 caught 消失，随后仍输出 three permits acquired。",
+  "quiz": {
+    "question": "为什么守卫禁止复制？",
+    "options": [
+      "每一次成功获取只对应一次归还",
+      "信号量本身没有析构函数",
+      "复制会把资源上限自动变成四"
+    ],
+    "correct": 0,
+    "explanation": "复制守卫会重复归还同一许可。守卫唯一管理这次 acquire 的结果。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/thread.sema.cnt"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "sync-07"
+  ]
+}

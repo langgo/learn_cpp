@@ -1,0 +1,89 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "memory-02",
+  "title": "shared_ptr 的三个并发层次",
+  "intro": "shared_ptr 的引用计数安全，是否就能随意改指针和对象字段？",
+  "steps": [
+    {
+      "title": "先确认实际执行的分支与结果",
+      "body": "若当前库支持原子 shared_ptr，先运行并核对总增量 2。second 可能加载初始对象，也可能加载替换对象；它拿到的拥有副本保持对象存活。先只看两次增量总和，再分别检查指针槽的原子访问与对象字段的锁。若只见 unavailable，尚未运行这些任务。",
+      "focus": [
+        "initial->value + replacement->value"
+      ]
+    },
+    {
+      "title": "用独立指针对象管理共享所有权",
+      "body": "first 持有 initial 的 shared_ptr 副本。这两个 shared_ptr 是独立的对象，共用一个控制块。不同线程可以各自对自己的副本执行 reset。它们仍指向同一个 State，修改其中的普通字段需要单独同步。",
+      "focus": [
+        "[copy = initial]"
+      ]
+    },
+    {
+      "title": "对共享指针槽执行原子读写",
+      "body": "second 原子加载 slot，主线程原子替换 slot。second 可能取得 initial 或 replacement，加载得到的副本在替换后仍有效。\n\n普通 shared_ptr 的相等比较只看存储地址。atomic<shared_ptr<T>>::compare_exchange_strong 的比较还要求共享所有权或都为空。两份别名即便指向同一个配置，若控制块不同，原子 CAS 仍失败，并用当前的新租约改写 expected。\n\nC++11 到 C++23 也可以对普通 shared_ptr 槽调用 <memory> 中适用的非成员原子操作，例如 std::atomic_load(&slot) 或 std::atomic_store(&slot, next)。同一个槽有并发访问时，须始终按同一原子协议访问，不能一边 atomic_load，另一边直接赋值或 reset。C++20 弃用这组重载，增加 std::atomic<std::shared_ptr<T>>；C++26 移除这组旧重载。两种原子接口都不保证无锁。",
+      "focus": [
+        "std::atomic<std::shared_ptr<State>> slot",
+        "slot.load()",
+        "slot.store(replacement)"
+      ]
+    },
+    {
+      "title": "对被指字段使用各自的锁",
+      "body": "两个任务更新各自取到对象的 value 时都持有该对象的 mutex。所有任务完成后，两个对象的增量总和为 2。",
+      "focus": [
+        "std::lock_guard lock(copy->mutex)",
+        "initial->value + replacement->value"
+      ]
+    }
+  ],
+  "trap": "控制块安全就并发改同一个 shared_ptr 变量，或对被指数据无锁更新。",
+  "experiment": "先只把 slot.store(replacement); 移到启动 second 之前，预测总和仍为 2，但两次更新的对象已经确定。再把总和输出改为分别输出 initial->value 与 replacement->value，核对 1 1。若只有 unavailable，不能据提示验证对象分配。",
+  "quiz": {
+    "question": "同一全局指针槽可被替换，被指对象也会被修改，正确分工是什么？",
+    "options": [
+      "只用 shared_ptr 即可保护全部操作",
+      "只用 atomic 指针即可让对象字段原子",
+      "指针槽用 atomic/锁，字段按独立协议同步"
+    ],
+    "correct": 2,
+    "explanation": "控制块只管理共享所有权，同一指针变量的修改和被指字段的修改分别需要同步。原子指针 load 的副本能保持对象寿命，但不使字段读写自动安全。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/memory/shared_ptr/atomic2.html"
+    },
+    {
+      "label": "C++ 标准草案 [util.smartptr.atomic.shared]",
+      "url": "https://eel.is/c++draft/util.smartptr.atomic.shared"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.atomic.shared]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.atomic.shared"
+    },
+    {"label": "C++23 工作草案 [depr.util.smartptr.shared.atomic]", "url": "https://timsong-cpp.github.io/cppwp/n4950/depr.util.smartptr.shared.atomic"}
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "支持 C++20 原子 shared_ptr 特化时输出增量总和 2。如果只显示 atomic shared_ptr unavailable: standard branch not executed，说明标准库功能分支未执行。",
+  "pitfalls": [
+    {
+      "mistake": "控制块安全就并发改同一个 shared_ptr 变量，或对被指数据无锁更新。",
+      "reason": "控制块只管理共享所有权，同一指针变量的修改和被指字段的修改分别需要同步。原子指针 load 的副本能保持对象寿命，但不使字段读写自动安全。",
+      "prevention": "先标出控制块、指针槽和字段三层；槽共享修改用原子特化或锁，字段采用对象内锁，任务捕获独立拥有副本。"
+    }
+  ],
+  "followup": {
+    "question": "use_count()==1 能证明无需锁写数据吗？",
+    "answer": "一般不能。计数查询不是排他访问协议，其他线程仍可能获得新所有权或持有裸借用，数据同步不能以计数快照代替。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "ch08-04",
+    "ch17-02",
+    "ch17-04"
+  ],
+  "fallbackOutputs": [
+    "atomic shared_ptr unavailable: standard branch not executed"
+  ]
+}

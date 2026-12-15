@@ -1,0 +1,120 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "stop-callback-late-registration",
+  "title": "stop_callback：停止已申请，注册时会发生什么？",
+  "intro": "先申请停止，再注册计数回调。需要等第二次 request_stop 才执行吗？用单线程输出分清构造、重复请求和注销三个时点。",
+  "steps": [
+    {
+      "title": "先申请停止，再登记响应函数",
+      "body": "source 拥有停止状态，get_token 提供同一状态的令牌。stop_callback 保存回调：这份状态收到停止请求时要调用的函数。传入闭包后会推导回调类型，构造本身不创建线程。第一次输出 0，此时回调尚未登记。\n\n复制 stop_source 会共享这个停止状态，重新默认构造则产生新状态。两个 stop_token 即使 stop_requested 都为 true，也只有在它们关联同一状态时才按该状态相等；都不关联状态时也相等。不能用是否停止代替状态身份。\n\n如果用移动构造建立后备 stop_source，停止状态会由目标接管，原来的源不再关联状态。通过原来的源执行 request_stop 返回 false，不会通知令牌。若需要两个入口都能发出请求，应复制源以共享状态。",
+      "focus": [
+        "std::stop_source source",
+        "static_cast<void>(source.request_stop())",
+        "std::stop_callback callback{source.get_token()"
+      ]
+    },
+    {
+      "title": "已停止状态在构造中同步执行回调",
+      "body": "注册时该状态已经申请停止，所以构造函数在构造线程同步调用回调一次，并在调用结束后返回。本例就是 main 线程，++calls 把计数改为 1。第二项输出立即为 1，不需要另一个请求，也不依赖线程调度。\n\n请求停止时，成功请求会同步执行登记的回调，但多个回调之间没有标准规定的次序。要求先刷盘再关闭时，将两条语句写进同一个回调，避免通过逆序登记或改变变量声明顺序来实现依赖。",
+      "focus": [
+        "std::stop_callback callback{source.get_token()",
+        "++calls",
+        "std::cout << calls << \" \""
+      ]
+    },
+    {
+      "title": "重复请求不重新产生停止事件",
+      "body": "同一状态已经停止，第二次 request_stop 返回 false，表示这次没有新设置状态。它不会再次执行已有回调，所以第三项 false 后计数仍为 1。停止状态不是可以反复发送的事件计数。\n\n若回调在停止请求前就成功注册，首次 request_stop() 会在发起请求的线程同步执行已注册回调。普通 mutex 不支持同一线程再次取得它。若回调也要加状态锁，应先离开发布者持锁的作用域，再调用 request_stop；回调仍在该调用中运行。",
+      "focus": [
+        "std::boolalpha << source.request_stop()"
+      ]
+    },
+    {
+      "title": "离开作用域时注销，不补调用",
+      "body": "析构执行注销协议。本例的迟注册回调已在构造时同步调用，没有加入待调用列表；析构结束其生命，不额外调用，最后一项仍为 1。尚未停止时登记的回调则在析构时撤销登记，此后申请也不会补调用。注册期间要保证引用捕获的 calls 有效。\n\n如果异线程已经在执行本回调，销毁 stop_callback 时会等本回调返回。当前线程正在执行这条回调时，注销不会等自己，也不会等待同一停止状态上的其他回调。应在回调所需互斥量之外销毁登记，以免持锁等待回调、回调又等待同一把锁。",
+      "focus": [
+        "std::stop_callback callback{source.get_token()",
+        "std::cout << calls << \"\\n\""
+      ]
+    },
+    {
+      "title": "回调的异常与共享修改另有要求",
+      "body": "回调可调用性并不普遍要求其调用运算符声明 noexcept，但回调执行中若抛出异常，规范要求调用 terminate。本例声明 noexcept 且只递增整数，避免抛出。单线程中普通 int 足够；跨线程请求或注册可能在不同线程执行回调，共享数据读写仍须使用锁、原子或其他同步。",
+      "focus": [
+        "[&calls]() noexcept",
+        "++calls"
+      ]
+    }
+  ],
+  "trap": "不要把注册当成只保存函数而绝不执行：停止已申请时，回调就在构造中同步执行。重复 request_stop 不重发事件，注销也不补调用；不要运行抛出异常或数据竞争变体。",
+  "experiment": "只把首次 static_cast<void>(source.request_stop()) 移到 callback 构造后、打印注册时 calls 的语句之后。不要复制成额外一次请求。注册时状态尚未停止，第二项变为 0；移后的首次请求同步调用回调，第二次仍 false，末项仍为 1，输出 0 0 false 1。",
+  "experimentGuide": {
+    "focus": "static_cast<void>(source.request_stop());",
+    "prediction": "把首次请求移到注册后的计数输出之后，哪项会从 1 变为 0？最终调用次数会增加吗？",
+    "observation": "0 0 false 1。注册时没有调用；首次请求时同步调用一次，重复请求与注销都不增加。"
+  },
+  "quiz": {
+    "question": "线程 A 已申请停止。线程 B 在同步确认该状态后构造一个新的 stop_callback。这个新回调会在哪个线程、哪个时点执行？",
+    "options": [
+      "在线程 B 的构造过程中同步执行一次",
+      "必须由线程 A 再次 request_stop 才执行",
+      "等回调对象析构时才补执行"
+    ],
+    "correct": 0,
+    "explanation": "迟注册到已停止状态时，注册操作在注册线程同步调用该回调。重复请求不会成为新事件，注销不是触发执行的动作。跨线程共享数据仍需独立同步。"
+  },
+  "followup": {
+    "question": "回调对象在未停止时已销毁，随后 source 才 request_stop，会重新执行已注销回调吗？",
+    "answer": "不会。注销撤销了这个登记。新建的回调若绑定已经停止的同一状态，会在它自己的构造中同步执行，这与补调用旧对象不同。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · stop_callback 构造与注销",
+      "url": "https://eel.is/c++draft/stopcallback.cons"
+    },
+    {
+      "label": "C++ 工作草案 · 停止操作、注册与回调异常",
+      "url": "https://eel.is/c++draft/stoptoken.concepts"
+    },
+    {
+      "label": "C++ 工作草案 · stop_source",
+      "url": "https://eel.is/c++draft/stopsource"
+    },
+    {
+      "label": "C++ 工作草案 [thread.stoptoken]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.stoptoken"
+    },
+    {
+      "label": "C++ 工作草案 [stopsource]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stopsource"
+    },
+    {
+      "label": "C++ 工作草案 [stoptoken]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stoptoken"
+    },
+    {
+      "label": "C++ 工作草案 [stopsource.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stopsource.cons"
+    },
+    {
+      "label": "C++ 工作草案 [stopsource.mem]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stopsource.mem"
+    },
+    {
+      "label": "C++ 工作草案 [stoptoken.concepts]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stoptoken.concepts"
+    },
+    {
+      "label": "C++ 工作草案 [intro.execution]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intro.execution"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "level": "advanced",
+  "prerequisites": [
+    "ch17-06",
+    "sync-01"
+  ],
+  "outputNote": "GCC 16.2 与本机 C++20 均实跑原例 0 1 false 1、移请求变体 0 0 false 1、未停止注销变体 0 true 0。可抛回调的构造资格仅作类型查询并编译，未执行。单线程观察同步调用次数，不依赖调度或危险行为。"
+}

@@ -1,0 +1,31 @@
+{
+  "title": "switch 的第一个匹配",
+  "intro": "switch 按从上到下的顺序检查 case。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn := 3",
+      "text": "第一个匹配的分支执行，后续条件不再检查。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn := 3\n",
+    "after": "\tn := 0\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "default\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "交换前两个 case 后，n 为 3 会执行哪一个条件？",
+    "correct": 1,
+    "options": [
+      "n > 0",
+      "n > 2"
+    ],
+    "explanation": "switch 按从上到下的顺序检查 case。第一个匹配的分支执行，后续条件不再检查。"
+  },
+  "reference": "https://go.dev/ref/spec#Statements"
+}

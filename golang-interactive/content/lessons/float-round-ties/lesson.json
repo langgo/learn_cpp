@@ -1,0 +1,31 @@
+{
+  "title": "舍入到最近整数时的中点",
+  "intro": "Round 和 RoundToEven 都返回最接近的整数值，结果类型仍是 float64。",
+  "prerequisites": [
+    "float-to-integer"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tround := math.Round",
+      "text": "恰好位于中点时，Round 选远离零的一侧，RoundToEven 选偶数。需要只丢掉小数部分时，转成 int 是向零截断。"
+    }
+  ],
+  "experiment": {
+    "before": "\tround := math.Round\n",
+    "after": "\tround := math.RoundToEven\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "2\n4\n-2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "哪个函数把 2.5 舍入为 2？",
+    "correct": 1,
+    "options": [
+      "math.Round",
+      "math.RoundToEven"
+    ],
+    "explanation": "Round 和 RoundToEven 都返回最接近的整数值，结果类型仍是 float64。恰好位于中点时，Round 选远离零的一侧，RoundToEven 选偶数。需要只丢掉小数部分时，转成 int 是向零截断。"
+  },
+  "reference": "https://pkg.go.dev/math#RoundToEven"
+}

@@ -1,0 +1,31 @@
+{
+  "title": "命名结果参数",
+  "intro": "返回值可以有名字。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "func value() (out int) { out = 2; return }",
+        "text": "结果变量在进入函数时取零值。命名结果只在该函数体内可见，函数外不可见；调用者只能接收返回值，不能按结果名访问。空 return 返回这些变量的当前值。"
+    }
+  ],
+  "experiment": {
+    "before": "func value() (out int) { out = 2; return }\n",
+    "after": "func value() (out int) { out = 3; return }\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "3\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "没有给 out 赋值时，空 return 返回多少？",
+    "correct": 0,
+    "options": [
+      "0",
+      "未定义"
+    ],
+    "explanation": "返回值可以有名字。结果变量在进入函数时取零值。空 return 返回这些变量的当前值。"
+  },
+  "reference": "https://go.dev/ref/spec#Function_declarations"
+}

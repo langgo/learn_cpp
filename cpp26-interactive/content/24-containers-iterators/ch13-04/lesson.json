@@ -1,0 +1,56 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch13-04",
+  "title": "unordered_map：查找不依赖排序",
+  "intro": "不需要按键排序，只想按键读分数和判断存在，能换成哈希容器吗？沿用上一课的整数键，核对查询结果，不依赖遍历顺序。",
+  "steps": [
+    {
+      "title": "继续用键和值表示记录",
+      "body": "和上一节一样，键 20 对应分数 36。unordered_map 也要求键唯一，用哈希和相等关系定位键。",
+      "focus": [
+        "std::unordered_map<int, int>"
+      ]
+    },
+    {
+      "title": "按键取值或检查是否存在",
+      "body": "at(20) 读出 36，contains(10) 返回 true。contains 从 C++20 开始提供。",
+      "focus": [
+        "scores.at(20)",
+        "scores.contains(10)"
+      ]
+    },
+    {
+      "title": "查询缺失键后再检查数量",
+      "body": "contains(30) 返回 false，size 仍为 2。这两次存在性查询都没有插入记录。输出只使用明确的键和数量。",
+      "focus": [
+        "scores.contains(30)",
+        "scores.size()"
+      ]
+    }
+  ],
+  "trap": "平均复杂度不等于最坏情况保证。重哈希会使迭代器失效，应核对具体操作的失效规则。",
+  "experiment": "只把 contains(30) 改成 contains(10)。第二行应从 false 2 变为 true 2，第一行不变；两次查询都不新增记录。",
+  "quiz": {
+    "question": "unordered_map 能保证按键排序遍历吗？",
+    "options": [
+      "能",
+      "不能"
+    ],
+    "correct": 1,
+    "explanation": "其遍历顺序不是有序映射的排序承诺。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · unordered_map：查找不依赖排序",
+      "url": "https://en.cppreference.com/w/cpp/container/unordered_map.html"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "ch13-03",
+    "ch13-02"
+  ]
+}

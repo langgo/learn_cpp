@@ -1,0 +1,31 @@
+{
+  "title": "浮点转整数",
+  "intro": "浮点变量转整数时丢弃小数部分。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn := -2.9",
+      "text": "负值也向零截断。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn := -2.9\n",
+    "after": "\tn := 2.9\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "int 转换一个值为 -1.1 的 float64 变量得到多少？",
+    "correct": 1,
+    "options": [
+      "-2",
+      "-1"
+    ],
+    "explanation": "浮点变量转整数时丢弃小数部分。负值也向零截断。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

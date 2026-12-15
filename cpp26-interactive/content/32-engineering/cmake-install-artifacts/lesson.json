@@ -1,0 +1,87 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "cmake-install-artifacts",
+  "title": "安装后的程序为什么仍缺配置？",
+  "intro": "沿目标生成、安装和启动三个步骤核对实际文件。网页示例演示校验配置的入口，配套工程执行完整的 CMake 命令。",
+  "steps": [
+    {
+      "title": "按逻辑名构建目标",
+      "body": "CMake 的 OUTPUT_NAME 可以把 quota 目标的生成文件命名为 quota-cli，仍用 cmake --build build --target quota 构建。安装 TARGETS 时使用逻辑目标名 quota，实际安装的是 quota-cli。\n\nCMake 的 add_executable(verify_tool EXCLUDE_FROM_ALL verify.cpp) 让校验工具跳过默认 all。它仍是可构建的目标，可用 cmake --build build --target verify_tool 单独生成。若其他默认目标依赖它，依赖仍可把它带进默认构建。",
+      "focus": [
+        "std::cout << quota"
+      ]
+    },
+    {
+      "title": "检查此次安装使用了哪一批产物",
+      "body": "安装规则的 DESTINATION 应用相对路径 bin，使 cmake --install build --prefix <dir> 在安装时确定最终目录。若配置时用 ${CMAKE_INSTALL_PREFIX}/bin 生成了绝对目的地，安装阶段改前缀仍使用这个写入的绝对路径。\n\n给 add_subdirectory(tool EXCLUDE_FROM_ALL) 设置目录排除后，若父级的默认目标依赖 tool 中的 quota，仍会构建该依赖。父目录执行安装时却忽略这棵子目录的安装规则。实际构建存在 tool/quota 与实际安装存在 bin/quota 要分别检查。\n\ncmake --install 读取已生成的安装规则并复制现有产物，不会先构建程序。干净构建目录若缺该目标文件，安装会报错。旧产物存在时可安装成功并运行旧程序。应先用 cmake --build 完成所需配置，再安装到新前缀核对实际可执行文件的输出。",
+      "focus": [
+        "int main()"
+      ]
+    },
+    {
+      "title": "验证程序读取配置后的行为",
+      "body": "网页用内嵌内容演示配置读取，修改 contents 可以核对成功与失败。真正的安装树和进程工作目录以配套工程的检查为准。",
+      "focus": [
+        "const char *contents = \"7\";",
+        "if (!(config >> quota))"
+      ]
+    },
+    {
+      "title": "让安装包的消费者找到库",
+      "body": "构建树可以用 add_library(Format::renderer ALIAS render_impl) 提供简称。安装导出的是底层目标，别名不能直接导出。install(EXPORT … NAMESPACE Format::) 为导入名加前缀。它的基名默认是 render_impl，可通过底层目标的 EXPORT_NAME 属性指定 renderer。消费端对安装包重新配置、构建并启动即可验证。\n\n使用 target_include_directories(quota PUBLIC \"$<BUILD_INTERFACE:源码路径>\" \"$<INSTALL_INTERFACE:include>\") 可分别声明构建树和安装树的公开头搜索路径。install(FILES ...) 只负责复制头文件。INSTALL_INTERFACE 的相对 include 按安装前缀解释，整体移动安装树后仍可查到头。\n\n如果安装导出的 Pulse::pulse 的公开链接接口引用 Threads::Threads，只有 Pulse 本身的导入文件还不够。包配置先 include(CMakeFindDependencyMacro)，接着 find_dependency(Threads)，再载入 PulseTargets.cmake，消费方生成阶段才已有对应依赖目标。\n\n用 target_sources(... FILE_SET HEADERS BASE_DIRS include ...) 声明公共头文件集合时，导出目标需要把相应 INTERFACE 或 PUBLIC 集合也纳入安装。用 install(TARGETS quota EXPORT QuotaTargets FILE_SET HEADERS DESTINATION include) 指定去向。配套工程以安装后的 Quota::quota 编译消费程序，确认 include/quota/config.hpp 能被使用。",
+      "focus": [
+        "std::cout << quota"
+      ]
+    }
+  ],
+  "trap": "先确认实际启动的文件和工作目录，再判断失败发生在安装选择、配置读取还是程序逻辑。",
+  "experiment": "清空 contents 中的字符，再运行。",
+  "experimentGuide": {
+    "focus": "const char *contents = \"7\";",
+    "prediction": "如果没有可读取的配置数值，进程会成功退出吗？",
+    "observation": "标准输出为空，标准错误为 invalid quota，退出码是 2。"
+  },
+  "quiz": {
+    "question": "同一个目标已经安装成功，能否由此确认运行使用了刚改的源码？",
+    "options": [
+      "不能。先构建对应目标，再安装到新位置并启动核对输出",
+      "能。安装命令总会重新编译源码"
+    ],
+    "correct": 0,
+    "explanation": "安装读取生成规则并复制当前存在的产物。"
+  },
+  "refs": [
+    {
+      "label": "CMake · add_executable",
+      "url": "https://cmake.org/cmake/help/latest/command/add_executable.html"
+    },
+    {
+      "label": "CMake · OUTPUT_NAME",
+      "url": "https://cmake.org/cmake/help/latest/prop_tgt/OUTPUT_NAME.html"
+    },
+    {
+      "label": "CMake · EXPORT_NAME",
+      "url": "https://cmake.org/cmake/help/latest/prop_tgt/EXPORT_NAME.html"
+    },
+    {
+      "label": "CMake · install",
+      "url": "https://cmake.org/cmake/help/latest/command/install.html"
+    },
+    {
+      "label": "CMake · 查找导入接口依赖",
+      "url": "https://cmake.org/cmake/help/latest/module/CMakeFindDependencyMacro.html"
+    },
+    {
+      "label": "CMake · 公共头文件集合",
+      "url": "https://cmake.org/cmake/help/latest/command/target_sources.html#file-sets"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "cmake-public-compile-features",
+    "tool-02"
+  ],
+  "outputNote": "网页展示读数和退出状态。库导出、组件和目录布局由配套工程验证。",
+  "relatedExample": "examples/cmake-public-features/README.md"
+}

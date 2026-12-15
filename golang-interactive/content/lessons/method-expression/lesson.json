@@ -1,0 +1,38 @@
+{
+  "title": "方法表达式显式传接收者",
+  "intro": "T.M 产生函数值，接收者成为第一个普通参数。",
+  "prerequisites": [
+    "functions",
+    "structs"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Printf(\"%T %d\\n\", f, f(A(2), 3))",
+      "text": "调用时显式传入接收者。 若 M 是 *T 的指针接收者方法，应写 (*T).M。T.M 不会自动取地址，因为 T 是类型名，不是可取地址的变量。"
+    },
+    {
+      "title": "从指针类型取得值接收者方法",
+      "anchor": "g := (*A).Add",
+      "text": "Add 的接收者声明为 A，也可以用 (*A).Add 获得方法表达式。得到的函数以 *A 为第一个参数；调用时隐式解引用该指针，把 A 值交给 Add。若传入 nil，会在隐式解引用时 panic。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Printf(\"%T %d\\n\", f, f(A(2), 3))\n",
+    "after": "\tfmt.Printf(\"%T %d\\n\", f, f(A(2), 4))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "func(main.A, int) int 6\nfunc(*main.A, int) int 5\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "A.Add 的参数表里包含 A 吗？",
+    "correct": 0,
+    "options": [
+      "包含",
+      "不包含"
+    ],
+    "explanation": "T.M 产生函数值，接收者成为第一个普通参数。调用时显式传入接收者。"
+  },
+  "reference": "https://go.dev/ref/spec#Method_declarations",
+  "sourceRevision": 2
+}

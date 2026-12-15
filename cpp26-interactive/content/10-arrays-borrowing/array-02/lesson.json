@@ -1,0 +1,94 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "array-02",
+  "title": "原生数组的长度，也属于对象类型吗？",
+  "intro": "std::array 用 size 取得数量。原生 int values[3] 没有这个成员，sizeof 此时看到整个数组还是首元素指针？并列结果先都为 3。",
+  "steps": [
+    {
+      "title": "旧写法仍是数组对象",
+      "body": "values 的类型是含三个 int 的数组，不是 int*。它自身持有三个连续元素。数组与标准容器可以完成同样任务，但原生数组接口较少。\n\n内建下标的一侧可以是指针或数组，另一侧是整数。例如 values[1] 与 1[values] 取得同一项。C++17 起，方括号前的表达式先求值，然后才求下标括号内的表达式。如果两边都调用会记日志的函数，对调写法也会对调日志顺序。通常写成 values[1] 便于阅读。",
+      "focus": [
+        "int values[3]"
+      ]
+    },
+    {
+      "title": "这个上下文不发生退化",
+      "body": "sizeof 取得整个数组的存储大小，除以单个元素大小得到数量。本例只对确实是数组对象的名字使用该方法，不能推广到指针形参。",
+      "focus": [
+        "sizeof(values)"
+      ]
+    },
+    {
+      "title": "现代接口直接表达数量",
+      "body": "标准 array 提供 size，拷贝与赋值也沿用容器接口。原生数组不能用普通数组整体赋值，阅读旧代码时要理解类型和转换，再决定迁移。\n\nstd::array<T,0> 的 begin() 等于 end()。其 data() 的返回值未指定，不能用指针是否为 nullptr 判断缓冲区有无元素。用 empty() 或 size() 判断，空时不要访问首项。\n\n不能直接执行 current.hourly = incoming.hourly 来给内建数组成员赋值。编译器生成的 class 复制赋值会逐元素处理内建数组子对象，所以 current = incoming 可以复制该数组和其他成员。希望用一次成员赋值只更新 hourly 时，可把字段设为 std::array<int, 3>。\n\nC++17 写 std::array{\"go\"} 时，按值推导指引使字面量衰变为 const char*，数组只含一个指针。C++20 的 std::to_array(\"go\") 按数组引用取得长度，复制成 std::array<char, 3>。元素去掉顶层 const，终止零也计入长度，因此可改写第一个字符。",
+      "focus": [
+        "modern.size()"
+      ]
+    }
+  ],
+  "trap": "把数组退化后的指针传入函数，再用 sizeof(pointer) 求元素数，会得到指针大小而不是数组长度。",
+  "experiment": "只把原生数组的长度 [3] 改为 [4]，保留三个初值。输出变为 4 3，std::array 不变；新加入的第四项按这里的初始化规则为 0。 还原长度后，在 values 声明后增加 int other[3]{4, 5, 6};，再试 values = other;。两边长度与元素类型相同，原生数组的整体赋值仍会得到编译诊断。",
+  "quiz": {
+    "question": "sizeof(values) 在这里得到什么？",
+    "options": [
+      "整个数组对象大小",
+      "首元素指针大小",
+      "总是3个字节"
+    ],
+    "correct": 0,
+    "explanation": "数组长度不等于字节数，每个int占用空间由实现决定。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/array.html"
+    },
+    {
+      "label": "C++ 工作草案 [array.zero]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/array.zero"
+    },
+    {
+      "label": "C++ 工作草案 [container.reqmts]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/container.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 [class.copy.assign]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.copy.assign"
+    },
+    {
+      "label": "C++ 工作草案 [array.overview]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/array.overview"
+    },
+    {
+      "label": "C++ 工作草案 [array.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/array.cons"
+    },
+    {
+      "label": "C++ 工作草案 [array.creation]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/array.creation"
+    },
+    {
+      "label": "C++ 工作草案 [expr.sub]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.sub"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把数组和指针当成相同类型",
+      "reason": "把数组退化后的指针传入函数，再用 sizeof(pointer) 求元素数，会得到指针大小而不是数组长度。",
+      "prevention": "优先用容器size或span长度；只有确为数组对象时才利用sizeof计算数量。"
+    }
+  ],
+  "followup": {
+    "question": "为什么原生数组的长度与标准array的长度都能确定，但接口不同？",
+    "answer": "原生数组是语言内置类型，标准array是封装固定元素的库类型。数组类型包含长度，却没有普通成员函数；很多表达式还会发生数组到指针转换。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "array-01",
+    "types-07"
+  ]
+}

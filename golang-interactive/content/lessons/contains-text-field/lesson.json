@@ -1,0 +1,32 @@
+{
+  "title": "查找子串或完整字段",
+  "intro": "strings.Contains 查找连续子串。",
+  "prerequisites": [
+    "strings-fields",
+    "slices"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ttext := \"dogfish\\tbird\"",
+      "text": "按空白用 Fields 拆出字符串切片后，slices.Contains 按相等关系查找完整元素。dogfish 包含 dog，但该字段与 dog 不相等。逗号不是 Fields 的分隔空白。"
+    }
+  ],
+  "experiment": {
+    "before": "\ttext := \"dogfish\\tbird\"\n",
+    "after": "\ttext := \"dog\\tbird\"\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "true\ntrue\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "要判断一段空白分隔的文本是否有完整字段 dog，用哪种写法？",
+    "correct": 0,
+    "options": [
+      "slices.Contains(strings.Fields(text), \"dog\")",
+      "strings.Contains(text, \"dog\")"
+    ],
+    "explanation": "strings.Contains 查找连续子串。按空白用 Fields 拆出字符串切片后，slices.Contains 按相等关系查找完整元素。dogfish 包含 dog，但该字段与 dog 不相等。逗号不是 Fields 的分隔空白。"
+  },
+  "reference": "https://pkg.go.dev/slices#Contains"
+}

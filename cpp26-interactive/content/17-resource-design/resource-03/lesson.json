@@ -1,0 +1,87 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "resource-03",
+  "title": "自定义删除器：把C资源接入RAII",
+  "intro": "FILE 不是用 new 得到的，unique_ptr 应怎样关闭它？先让删除器使用 fclose，再观察提前返回是否仍出现关闭结果。",
+  "steps": [
+    {
+      "title": "所有者知道正确释放函数",
+      "body": "FILE指针来自标准C接口，应使用fclose，不使用delete。删除器属于unique_ptr类型和状态的一部分，可以表达不同资源的清理规则。\n\n当删除器类型是函数指针时，unique_ptr 的默认构造不参与重载。即使准备稍后再获取资源，也要先传入空指针与正确的函数地址，例如 std::unique_ptr<std::FILE, decltype(&close_file)> owner{nullptr, &close_file}，随后用 reset 接管获取到的句柄。空资源析构时不调用删除器。\n\nPOSIX 的 fdopen 成功后，FILE 流负责关闭传入的描述符。若原描述符只是借来的，先 dup，再对副本调用 fdopen。fdopen 失败时由调用方关闭副本，成功后由 fclose 关闭副本。两个描述符仍共享打开文件描述（open file description），包括文件偏移。副本流若读取数据，随后从原描述符读取时可能已不在原位置。\n\nC++20 中，捕获列表是 [] 的 lambda 闭包可默认构造。带捕获的闭包没有默认构造函数。以这种闭包类型按值存作 unique_ptr 的删除器时，即使只要一个空槽，默认构造也需要默认构造删除器。带捕获的情况可用 Slot slot{nullptr, erase}，显式同时给出空指针和已经构造的删除器。",
+      "focus": [
+        "unique_ptr<std::FILE"
+      ]
+    },
+    {
+      "title": "交给API的是临时借用",
+      "body": "get提供给fputs和fgets使用，不把所有权移出包装。先确认打开成功，操作期间所有者一直存活，缓冲区长度明确传入读取接口。\n\nunique_ptr<int, Close&> 只保存对删除器的引用。若工厂把局部 Close 当删除器返回，工厂退出时该 Close 销毁，随后移动句柄也不会复制或延长这个对象。稍后的 reset 或析构会通过失效的引用调用。独占拥有每次构造的关闭策略时可改用 unique_ptr<int, Close>，将保存编号的删除器按值交给所有者。\n\n若用 unique_ptr 管理的是整数句柄，删除器可声明 using pointer = Fd;，使拥有者保存 Fd，省略时默认是 T*。Fd 必须符合可空指针要求，包括空值构造和比较。POSIX 描述符 0 有效，不能把默认初始化的整数 0 当空值。可让 Fd{} 和 Fd{nullptr} 都表示 -1，再由删除器接收非空 Fd 并关闭它。\n\nC++23 的 <memory> 提供 std::inout_ptr(owner)，把当前指针交给接受 T** 的接口。例如 replace 接口在失败时保留原地址，在成功时自行销毁旧对象并写入新地址。调用 replace(std::inout_ptr(owner)) 的语句结束时，适配器放弃旧所有权并接管槽中的非空地址。失败后仍由 owner 管理原对象，成功后改由它管理新对象。使用前先核对旧接口在每条路径上如何处理槽和旧资源。",
+      "focus": [
+        "file.get()"
+      ]
+    },
+    {
+      "title": "作用域结束调用删除器",
+      "body": "离开内层作用域会关闭文件并显示closed。tmpfile返回的临时文件按其接口处理，不需要在普通成功和早退路径各手写一份关闭逻辑。",
+      "focus": [
+        "close_file"
+      ]
+    }
+  ],
+  "trap": "资源必须与其获取API的释放方式匹配。get只是借用，不能再把同一FILE交给第二个关闭所有者。",
+  "experiment": "只在 !file 检查之后、fputs 的条件之前增加 return 0;。正常取得文件时不再输出 owned，但仍输出 closed；提前返回会销毁已建立的文件所有者。",
+  "quiz": {
+    "question": "这个FILE指针应怎样释放？",
+    "options": [
+      "由删除器调用fclose",
+      "delete file.get()",
+      "只把指针设null即可"
+    ],
+    "correct": 0,
+    "explanation": "获取/释放接口配对是RAII的前提。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/memory/unique_ptr.html"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.single.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.single.ctor"
+    },
+    {
+      "label": "POSIX · fdopen 与 dup",
+      "url": "https://pubs.opengroup.org/onlinepubs/9799919799/functions/fdopen.html"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.single]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.single"
+    },
+    {
+      "label": "C++ 工作草案 [expr.prim.lambda.closure]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.lambda.closure"
+    },
+    {
+      "label": "C++23 工作草案 [inout.ptr.t]",
+      "url": "https://timsong-cpp.github.io/cppwp/n4950/inout.ptr.t"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "参考输出以临时文件创建、读写和关闭成功为前提；失败分支显示open/io/read/close failed，有效句柄由删除器清理。",
+  "pitfalls": [
+    {
+      "mistake": "对C资源使用错误释放接口",
+      "reason": "资源必须与其获取API的释放方式匹配。get只是借用，不能再把同一FILE交给第二个关闭所有者。",
+      "prevention": "把正确释放函数作为删除器，只允许一个明确所有者管理同一资源。"
+    }
+  ],
+  "followup": {
+    "question": "file.get() 是否把关闭责任交给 fputs 或 fgets？",
+    "answer": "不会。get 只提供临时借用，关闭责任仍由 file 的删除器承担；同一个 FILE 不能再建立独立关闭所有者。如果打开失败且 file 保存空指针，析构时不会调用删除器，后续读取也须跳过。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch08-02",
+    "func-06",
+    "ch09-06"
+  ]
+}

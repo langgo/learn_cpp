@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "virtual-base-trait-and-cast",
+  "title": "is_virtual_base_of：普通基类和虚基类怎样区分？",
+  "intro": "比较两个继承关系，再把来自同一基类接口的指针安全转换回远程对象。",
+  "steps": [
+    {
+      "title": "分清一般和虚基关系",
+      "body": "is_base_of 对普通公开基类和虚基类都可能为 true。C++26 的 is_virtual_base_of 单独检查虚基地位，因此对 Local 是 false，对 Remote 是 true。",
+      "focus": [
+        "struct Remote : virtual Slot",
+        "std::is_base_of_v<Slot, Remote>",
+        "std::is_virtual_base_of_v<Slot, Local>"
+      ]
+    },
+    {
+      "title": "不要用静态向下转换绕过限制",
+      "body": "从 Slot* 向 Remote* 做 static_cast 时，Slot 是 Remote 的虚基类，该转换不合法。向上取得 Slot* 则可通过公开继承完成。",
+      "focus": [
+        "static_cast<Slot *>(&remote)",
+        "std::is_virtual_base_of_v<Slot, Remote>"
+      ]
+    },
+    {
+      "title": "运行时查看实际对象",
+      "body": "通过多态基类指针做 dynamic_cast<Remote*>，命中时取得派生指针，不匹配则为空。默认选择 Remote 的路径最后输出 true，改选 Local 后该项为 false。",
+      "focus": [
+        "dynamic_cast<Remote *>(slot)",
+        "choose_remote = true"
+      ]
+    }
+  ],
+  "trap": "is_base_of 回答类型关系，不能证明特定指针可做静态向下转换，也不判断当前动态对象。",
+  "experiment": "只把 choose_remote 改为 false，核对类型特征与动态匹配输出。",
+  "experimentGuide": {
+    "focus": "const bool choose_remote = true;",
+    "prediction": "改为 Local 对象后，哪一项随实际对象变化？",
+    "observation": "输出 true false true false。"
+  },
+  "quiz": {
+    "question": "为什么本例的 Slot* 不能通过 static_cast 转成 Remote*？",
+    "options": [
+      "Slot 是 Remote 的虚基类",
+      "Slot 只声明了虚析构",
+      "所有基类指针都不能向下转换"
+    ],
+    "correct": 0,
+    "explanation": "从虚基类向派生类的指针静态转换受限。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [meta.rel]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.rel"
+    },
+    {
+      "label": "C++ 工作草案 [expr.static.cast]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.static.cast"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "bitset-bounded-string-view",
+    "class-12",
+    "model-04"
+  ],
+  "outputNote": "支持类型特征时运行标准例，缺特性时只有检测结果。",
+  "fallbackOutputs": [
+    "is_virtual_base_of unavailable: standard branch not executed"
+  ]
+}

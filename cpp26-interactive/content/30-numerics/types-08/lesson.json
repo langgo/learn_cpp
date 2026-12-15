@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "types-08",
+  "title": "int32_t：需要恰好三十二位时，为什么先检测名称？",
+  "intro": "计算值与其表示范围要分开。本节要恰好三十二位时先检测 int32_t，再对照只要求至少三十二个数值位的 uint_least32_t；明确这两种需求，才能进入位工具和对象表示。",
+  "steps": [
+    {
+      "title": "先检测精确宽度接口是否存在",
+      "body": "<cstdint> 的 int32_t 表示恰好三十二位、无填充位的有符号整数；对应类型不适合某实现时，名称可以不存在。这里用该头提供的 INT32_MAX 宏选择分支，没有把检测失败伪装成成功运行。",
+      "focus": [
+        "#ifdef INT32_MAX"
+      ]
+    },
+    {
+      "title": "别名固定范围而非新类型",
+      "body": "int32_t 是符合条件的现有整数类型的别名，不一定是 int，也不另造新类型。三十二位有符号表示有三十一个数值位；输出检验这一属性，不假定它在所有实现上恰好占四个 C++ 字节。",
+      "focus": [
+        "std::int32_t exact"
+      ]
+    },
+    {
+      "title": "至少宽度适合容量约束",
+      "body": "uint_least32_t 选择至少三十二位的无符号整数，可能更宽，适合只要求最低范围的计算。uint_fast32_t 偏向实现认为快速的选择，也可能更宽；二者都不能替代协议中的精确位布局要求。",
+      "focus": [
+        "std::uint_least32_t"
+      ]
+    }
+  ],
+  "trap": "使用 int32_t 不会自动规定字节序、文件编码或结构体布局，固定数值宽度仍需要明确序列化。",
+  "experiment": "在支持 INT32_MAX 的实现上，只把 std::int32_t exact{42} 改为 std::int32_t exact{2147483648LL}，应出现列表初始化窄化诊断。未支持该名称的实现只保留检测分支。观察后还原，不用强制转换掩盖越界。",
+  "quiz": {
+    "question": "实现没有恰好 32 位无填充整数时，std::int32_t 如何处理？",
+    "options": [
+      "仍必须提供且自动填充",
+      "可以不提供",
+      "一定替换成 long double"
+    ],
+    "correct": 1,
+    "explanation": "精确宽度整数可选。改成至少需要 32 位范围的任务时，uint_least32_t 可以表达该需求；改成协议字段时则须检查实现条件并处理外部编码。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/types/integer.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "参考输出对应提供 int32_t 的实现；缺少该可选类型时前两行替换为 int32_t unavailable，最后一行仍确定为 true。",
+  "pitfalls": [
+    {
+      "mistake": "直接使用可选精确宽度名称",
+      "reason": "某些目标实现可能没有对应类型，代码会在名称解析时失败。",
+      "prevention": "检测对应限值宏，或依据需求选择至少宽度类型并提供明确兼容路径。"
+    }
+  ],
+  "followup": {
+    "question": "int32_t 与 int 同宽时，函数能靠这两个参数类型构成两个重载吗？",
+    "answer": "如果 int32_t 是 int 的别名，两个声明就是相同参数类型，不能构成不同重载。别名不创建新的类型。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "types-03",
+    "pp-07",
+    "deduce-03"
+  ]
+}

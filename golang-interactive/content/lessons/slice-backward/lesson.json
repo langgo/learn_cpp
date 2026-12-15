@@ -1,0 +1,32 @@
+{
+  "title": "反向遍历切片下标和值",
+  "intro": "slices.Backward 从末项到首项产出下标和值。",
+  "prerequisites": [
+    "slice-iterators",
+    "slice-alias"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfor i, value := range slices.Backward(values) {",
+      "text": "下标相对于传入的切片，换成子切片时重新从它自己的零下标计。它只改变遍历次序，不重排原切片。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfor i, value := range slices.Backward(values) {\n",
+    "after": "\tfor i, value := range slices.Backward(values[1:]) {\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1 c\n0 b\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "对 values[1:] 反向遍历，末次得到的下标是多少？",
+    "correct": 0,
+    "options": [
+      "0",
+      "1"
+    ],
+    "explanation": "slices.Backward 从末项到首项产出下标和值。下标相对于传入的切片，换成子切片时重新从它自己的零下标计。它只改变遍历次序，不重排原切片。"
+  },
+  "reference": "https://pkg.go.dev/slices#Backward"
+}

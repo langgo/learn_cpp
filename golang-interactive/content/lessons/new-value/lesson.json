@@ -1,0 +1,32 @@
+{
+  "title": "new 用表达式初始化",
+  "intro": "Go 1.26 起，new 可以接收表达式并初始化新变量。",
+  "prerequisites": [
+    "functions",
+    "structs"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tp := new(42)",
+      "text": "new(int) 则分配处于零值的 int。"
+    }
+  ],
+  "experiment": {
+    "before": "\tp := new(42)\n",
+    "after": "\tp := new(int)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "*int 0\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "new(\"x\") 的返回类型是什么？",
+    "correct": 0,
+    "options": [
+      "*string",
+      "string"
+    ],
+    "explanation": "Go 1.26 起，new 可以接收表达式并初始化新变量。new(int) 则分配处于零值的 int。"
+  },
+  "reference": "https://go.dev/ref/spec#Method_declarations"
+}

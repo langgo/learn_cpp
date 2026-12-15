@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch20-04",
+  "title": "成员拼接：用描述定位实际对象成员",
+  "intro": "成员描述保存的是声明，还是某个对象当前的字段值？",
+  "steps": [
+    {
+      "title": "用同一个描述访问两个对象的 x",
+      "body": "描述 member 表示成员 x。对 point 使用它会修改 point.x，第一行得到 7 3。对 other 使用它会读取 other.x，第二行得到 4。",
+      "focus": [
+        "other.[:member:]"
+      ]
+    },
+    {
+      "title": "反射的是成员声明",
+      "body": "member 由 ^^Point::x 得到。point 和 other 具有相同类型，但各自保存不同的 x 与 y。",
+      "focus": [
+        "^^Point::x",
+        "Point other{4, 5}"
+      ]
+    },
+    {
+      "title": "拼接访问具体对象",
+      "body": "point.[:member:] 定位 point 的 x，可以直接赋值。随后用普通成员访问核对 point 是 7 3。",
+      "focus": [
+        "point.[:member:]",
+        "std::cout << point.x"
+      ]
+    },
+    {
+      "title": "复用描述读取另一对象",
+      "body": "对 other 拼接同一个反射值，选中的仍是 x，读取的值来自 other，所以第二行输出 4。",
+      "focus": [
+        "other.[:member:]"
+      ]
+    }
+  ],
+  "trap": "反射成员描述与具体对象类型要匹配。拼接不是任意地址访问，也不会绕过生命周期要求。",
+  "experiment": "只把 ^^Point::x 改成 ^^Point::y，预测第一行由 7 3 变为 2 7，第二行由 4 变为 5。同一成员描述仍对两个不同的存活对象使用。",
+  "quiz": {
+    "question": "^^Point::x 保存的是 point.x 当前值吗？",
+    "options": [
+      "是",
+      "不是，它描述成员声明"
+    ],
+    "correct": 1,
+    "explanation": "成员元信息与某个对象的成员值不同。"
+  },
+  "refs": [
+    {
+      "label": "WG21 · P2996R13 成员拼接",
+      "url": "https://wg21.link/P2996R13"
+    },
+    {
+      "label": "GCC · 反射实现状态",
+      "url": "https://gcc.gnu.org/projects/cxx-status.html"
+    },
+    {
+      "label": "C++ 工作草案 · 拼接",
+      "url": "https://eel.is/c++draft/expr.prim.splice"
+    }
+  ],
+  "standard": 26,
+  "flags": "-freflection",
+  "outputNote": "需要支持 C++26 静态反射的编译器。网页默认验证使用 GCC 16.2 和 -freflection。",
+  "level": "frontier",
+  "prerequisites": [
+    "ch20-02",
+    "ch20-03"
+  ]
+}

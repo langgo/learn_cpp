@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "coroutine-allocation-failure-return",
+  "title": "协程分配帧失败时，调用方得到什么？",
+  "intro": "让选中的分配函数主动返回空，再观察调用方收到的是哪条返回路径。",
+  "steps": [
+    {
+      "title": "在无法分配时返回空",
+      "body": "本次工具链实际调用 promise_type 的 operator new。它在 fail_alloc 为 true 时返回 nullptr；提供分配失败返回钩子时，所用分配函数须不抛异常。\n\n实现有时可以省去动态帧分配及配对释放。即便没有调用 promise 的 operator new，协程主体和 promise 的构造析构仍可能发生。持有最终暂停的句柄时，帧还在，destroy 才结束 promise 的寿命。要记录活跃 promise 数，使用构造和析构计数，不能直接使用分配钩子次数。",
+      "focus": [
+        "static void *operator new",
+        "++alloc_calls"
+      ]
+    },
+    {
+      "title": "用失败钩子直接交付返回对象",
+      "body": "空指针使调用立即交付 get_return_object_on_allocation_failure 的结果。此时没有已构造的帧或 promise，不执行初始挂起，也不执行 scan 的函数体。",
+      "focus": [
+        "get_return_object_on_allocation_failure",
+        "Task{Handle{}}"
+      ]
+    },
+    {
+      "title": "先检查句柄再恢复",
+      "body": "原例输出 1 false 0：实际尝试了一次分配，句柄为空，函数体未运行。改为允许分配后，正常任务在当前工具链的结果是 1 true 1，恢复一次执行计数。",
+      "focus": [
+        "if (handle_ && !handle_.done())",
+        "++scan_calls"
+      ]
+    }
+  ],
+  "trap": "标准规则以实际选中的分配调用为前提。空句柄没有可以恢复或销毁的帧。",
+  "experiment": "把 fail_alloc 改成 false，核对是否取得帧以及恢复后的函数体计数。",
+  "experimentGuide": {
+    "focus": "bool fail_alloc = true;",
+    "prediction": "允许分配以后，一次 run_once 会进入函数体吗？",
+    "observation": "当前工具链输出 1 true 1。"
+  },
+  "quiz": {
+    "question": "分配失败返回的空 Task 能安全进入 resume 吗？",
+    "options": [
+      "不能，需要先检查句柄",
+      "能，resume 会为它分配帧",
+      "调用后一定执行 initial_suspend"
+    ],
+    "correct": 0,
+    "explanation": "空句柄没有对应的可恢复协程状态。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [dcl.fct.def.coroutine]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.def.coroutine"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "coro-owner"
+  ]
+}

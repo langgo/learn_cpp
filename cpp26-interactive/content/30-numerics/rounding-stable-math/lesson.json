@@ -1,0 +1,69 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "rounding-stable-math",
+  "title": "舍入与稳定计算：floor、trunc、round、hypot 各解决什么？",
+  "intro": "负数舍入方向容易混淆，直接平方大数又会提前上溢。先并排打印四种舍入，再比较朴素长度与 hypot。",
+  "steps": [
+    {
+      "title": "四种舍入方向分别命名",
+      "body": "floor 向负无穷、ceil 向正无穷、trunc 向零、round 在中点远离零。正负 1.5 的结果因此不同。",
+      "focus": [
+        "std::floor(value)",
+        "std::ceil(value)",
+        "std::trunc(value)",
+        "std::round(value)"
+      ]
+    },
+    {
+      "title": "浮点转整数前还要检查范围",
+      "body": "这些函数仍返回浮点值。显式转成整数会丢弃小数，NaN、无穷或超范围结果不能直接安全转换。",
+      "focus": [
+        "print_rounding(-1.7)"
+      ]
+    },
+    {
+      "title": "hypot 避免中间平方的不必要上溢",
+      "body": "large*large 已为无穷，朴素平方和开根得到 infinity；hypot 对相同输入返回有限长度。数学函数仍可能产生特殊值，应按任务检查。\n\nN5050 将双参数 hypot 标为 constexpr。支持它的 C++26 实现可对两个固定输入在编译期间计算长度。binary64 的两个 1e200 分量产生约 1.4142e200 的有限结果。直接在常量表达式平方各分量时，1e400 已超范围。本机 GCC 16.2 接受 hypot 版本，拒绝直接平方。\n\nstd::fma(a, b, c) 将乘加融合计算，按精确的 a*b+c 舍入一次。若先把乘积舍入为一个 double，再加 c，则可能提前丢掉残差。C++26 允许在满足常量求值条件时用 constexpr 保存 fma 的结果。例如在 binary64、最近舍入下，取 a=1+2^-28、b=1-2^-28 并减一，独立乘积先舍入为 1，得 0；融合结果为 -2^-56。",
+      "focus": [
+        "std::hypot(large, large)",
+        "std::isfinite(stable)"
+      ]
+    }
+  ],
+  "trap": "舍入函数不是饱和转换。pow(x,2) 也不替代整数溢出检查；数学函数的错误报告方式依实现和浮点环境。",
+  "experiment": "只把四个舍入输入改成 -1.2、-1.0、1.0、1.2。相应输出按方向变化，hypot 行保持 true true。",
+  "quiz": {
+    "question": "std::trunc(-1.7) 的结果是什么？",
+    "options": [
+      "-1",
+      "-2",
+      "2"
+    ],
+    "correct": 0,
+    "explanation": "trunc 朝零截断；floor 才向负无穷取整为 -2。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · rounding functions",
+      "url": "https://en.cppreference.com/w/cpp/numeric/math/round.html"
+    },
+    {
+      "label": "cppreference · hypot",
+      "url": "https://en.cppreference.com/w/cpp/numeric/math/hypot.html"
+    },
+    {
+      "label": "C++ 工作草案 [c.math]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/c.math"
+    },
+    {
+      "label": "C++ 工作草案 [expr.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.const"
+    }
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": [
+    "numeric-03",
+    "floating-precision"
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "memory-04",
+  "title": "release/acquire：发布普通数据的条件",
+  "intro": "消费者看到 ready 为真，怎样确定普通数据已经写完？",
+  "steps": [
+    {
+      "title": "沿普通写入、发布和读取追踪 42",
+      "body": "生产者写 payload 后发布 ready。消费者读到发布的 true 才读取 payload，因此输出 42。循环里的 yield 只提示调度，退出凭的是原子读取的值。",
+      "focus": [
+        "std::cout << payload"
+      ]
+    },
+    {
+      "title": "普通写入排在发布之前",
+      "body": "producer 先写 payload 再把 ready 置 true，release 让这些先行写入可经同步交付。payload 没有被多个线程同时写，发布之后生产者也不继续修改它；否则消费者读时仍可能与新的普通写入形成竞争。",
+      "focus": [
+        "payload = 42"
+      ]
+    },
+    {
+      "title": "必须读到实际发布",
+      "body": "消费者循环 acquire，只有读到 producer 的唯一 true 才退出。这个读取与 release 同步，让之前 payload 写入先发生于随后读取；读取到旧 false 不建立同一发布关系，不能提前使用普通数据。",
+      "focus": [
+        "ready.load(std::memory_order_acquire)"
+      ]
+    },
+    {
+      "title": "同步关系保障普通读取",
+      "body": "生产者先写 payload，再 release（线程内先序，sequenced-before）。读到对应发布值的 acquire 与该 release 同步（synchronizes-with）。消费者随后读取 payload（线程内先序）。顺着这三段关系，可推出普通写入先发生于普通读取（happens-before）。yield 只给调度机会。多轮交付还须保证消费者读完才能覆盖数据。",
+      "focus": [
+        "std::cout << payload"
+      ]
+    }
+  ],
+  "trap": "如果把标志的加载和存储都改为 relaxed，读取 true 也不会建立这里的同步。没有其他同步时，随后读取普通 payload 与生产者的写入构成数据竞争，行为未定义。用 relaxed 标志通知普通数据，或 release 后继续无同步改 payload。",
+  "experiment": "只把 payload = 42 改为 payload = 99，预测输出 99。保留唯一的 release 写入与读到它的 acquire，不把等待改成睡眠，也不降级为竞争访问。",
+  "quiz": {
+    "question": "消费者何时能依靠 ready 安全读 payload？",
+    "options": [
+      "只要调用过任何 acquire，即使读到 false",
+      "acquire 读到对应 release 发布的 true 后",
+      "yield 一次后无需同步"
+    ],
+    "correct": 1,
+    "explanation": "必须建立实际读到发布的同步关系。acquire 的名称本身不与任意 release 配对；sleep/yield 也不是内存同步。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/atomic/memory_order.html"
+    },
+    {
+      "label": "C++ 标准草案 [atomics.order]",
+      "url": "https://eel.is/c++draft/atomics.order"
+    }
+  ],
+  "standard": 11,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用 relaxed 标志通知普通数据，或 release 后继续无同步改 payload。",
+      "reason": "必须建立实际读到发布的同步关系。acquire 的名称本身不与任意 release 配对；sleep/yield 也不是内存同步。",
+      "prevention": "写数据后 release，消费者确认 acquire 读到发布状态再使用；重复通信另设计状态机，发布后禁止无协议继续写共享数据。"
+    }
+  ],
+  "followup": {
+    "question": "把 ready 改回 false 就能重复发送吗？",
+    "answer": "不自动安全。需要保证消费者完成读取后生产者才重写 payload，并让双方区分轮次；单一标志复用易丢变化或产生竞争。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "memory-05",
+    "sync-01"
+  ]
+}

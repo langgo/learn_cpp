@@ -1,0 +1,47 @@
+cmake_minimum_required(VERSION 3.20)
+project(ToolchainBasics VERSION 0.1.0 LANGUAGES CXX)
+
+include(CTest)
+
+add_library(hello_math STATIC src/math.cpp)
+target_include_directories(hello_math PUBLIC include)
+target_compile_features(hello_math PUBLIC cxx_std_23)
+set_target_properties(hello_math PROPERTIES CXX_EXTENSIONS OFF)
+
+add_executable(hello src/main.cpp)
+target_link_libraries(hello PRIVATE hello_math)
+set_target_properties(hello PROPERTIES CXX_EXTENSIONS OFF)
+
+set(example_targets hello_math hello)
+if(BUILD_TESTING)
+    add_executable(hello_test src/test_math.cpp)
+    target_link_libraries(hello_test PRIVATE hello_math)
+    set_target_properties(hello_test PROPERTIES CXX_EXTENSIONS OFF)
+    add_test(NAME hello.math COMMAND hello_test)
+    list(APPEND example_targets hello_test)
+endif()
+
+foreach(example_target IN LISTS example_targets)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+        target_compile_options(${example_target} PRIVATE -Wall -Wextra -Wpedantic)
+    elseif(MSVC)
+        target_compile_options(${example_target} PRIVATE /W4)
+    endif()
+endforeach()
+
+option(ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+if(ENABLE_SANITIZERS)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+        message(FATAL_ERROR "This sanitizer example requires a supported Clang/GCC toolchain")
+    endif()
+    foreach(example_target IN LISTS example_targets)
+        target_compile_options(${example_target} PRIVATE
+            -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined)
+        target_link_options(${example_target} PRIVATE -fsanitize=address,undefined)
+    endforeach()
+endif()
+
+install(TARGETS hello RUNTIME DESTINATION bin)
+set(CPACK_GENERATOR TGZ)
+set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
+include(CPack)

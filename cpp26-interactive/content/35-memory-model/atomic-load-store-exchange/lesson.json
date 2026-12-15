@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "atomic-load-store-exchange",
+  "title": "用 exchange 取走旧状态并写入新状态",
+  "intro": "怎样替换状态，同时拿到被替换的值？先用单线程认识三个操作，再看无锁查询能保证什么。",
+  "steps": [
+    {
+      "title": "读取与写入",
+      "body": "load() 读取当前状态。store(7) 只写入 7，没有旧值返回。前两项分别是 0 和 7。\n\n读取的隐式转换与赋值也调用原子操作。例如 std::atomic<bool> ready{false}; ready = true; bool value = ready;。赋值等同于 ready.store(true)，读取等同于 ready.load()，两处都使用默认的 seq_cst。需要指定其他内存序时直接写 load 或 store。\n\n纯读取可以用 relaxed、acquire 或 seq_cst。纯写入可以用 relaxed、release 或 seq_cst。acq_rel 适用于读改写，例如 exchange，因为它同时读取旧值和写入新值。旧版 consume 也只用于读侧，C++26 中已弃用。",
+      "focus": [
+        "state.load()",
+        "state.store(7)"
+      ]
+    },
+    {
+      "title": "一次操作拿到旧值",
+      "body": "exchange(9) 是原子读改写，写入 9，同时返回它替换的 7。由两个独立的 load 和 store 无法取得同样的并发保证。",
+      "focus": [
+        "state.exchange(9)"
+      ]
+    },
+    {
+      "title": "检查实现的无锁保证",
+      "body": "is_always_lock_free 是 C++17 的类型级常量。若它为真，当前对象的 is_lock_free() 也必须为真。反过来不成立。第三行只验证这个蕴含关系，输出与机器是否无锁无关。",
+      "focus": [
+        "is_always_lock_free",
+        "state.is_lock_free()"
+      ]
+    }
+  ],
+  "trap": "原子操作允许由实现借助锁完成。无锁属于进展保证，不能据此断定每个线程都能在有限步内完成。默认内存序是 seq_cst，后面才引入显式内存序。",
+  "experiment": "将 exchange(9) 的 9 改为 11。旧值仍为 7，随后 load() 得到 11。再单独打印 state.is_lock_free()，结果记录为当前实现的观察值。",
+  "quiz": {
+    "question": "需要原子地替换状态并拿到旧状态，应使用什么？",
+    "options": [
+      "exchange",
+      "先 load 再 store",
+      "只用 store"
+    ],
+    "correct": 0,
+    "explanation": "exchange 把读取旧值与写入新值合在一次原子读改写操作中。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · atomic 操作",
+      "url": "https://eel.is/c++draft/atomics.types.operations"
+    },
+    {
+      "label": "C++ 工作草案 · 无锁性质",
+      "url": "https://eel.is/c++draft/atomics.lockfree"
+    }
+  ],
+  "standard": 17,
+  "level": "core",
+  "prerequisites": [
+    "memory-01"
+  ]
+}

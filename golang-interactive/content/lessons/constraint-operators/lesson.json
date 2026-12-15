@@ -1,0 +1,33 @@
+{
+  "title": "按约束允许的运算",
+  "intro": "泛型函数体只能使用类型集合保证支持的运算。",
+  "prerequisites": [
+    "functions",
+    "slices",
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "func same[T comparable](a, b T) bool { return a == b }",
+      "text": "any 不保证两个 T 可以用 == 比较。"
+    }
+  ],
+  "experiment": {
+    "before": "func same[T comparable](a, b T) bool { return a == b }\n",
+    "after": "func same[T any](a, b T) bool { return a == b }\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "incomparable types"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "这里若需要 ==，选择 comparable 还是 any？",
+    "correct": 1,
+    "options": [
+      "any",
+      "comparable"
+    ],
+    "explanation": "泛型函数体只能使用类型集合保证支持的运算。any 不保证两个 T 可以用 == 比较。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_parameter_declarations"
+}

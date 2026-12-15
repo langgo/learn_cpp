@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "algorithm-05",
+  "title": "remove_if：已经去掉偶数，为什么 size 仍是四？",
+  "intro": "想把 1、2、3、4 中的偶数删掉，先调用 remove_if 却仍看到 size=4。它只把保留项搬到前面，还是已经销毁了尾部？沿着返回的逻辑末尾，再调用 erase，最后对照 C++20 的 erase_if。",
+  "steps": [
+    {
+      "title": "先看逻辑长度与容器数量的差别",
+      "body": "remove_if 把奇数按原相对次序移到前缀，返回 logical_end，vector 的 size 仍为 4。返回位置之后的元素处于有效但未指定状态，本例不打印其值；不能把某次尾部内容当成算法必须留下的重复值。",
+      "focus": [
+        "std::remove_if"
+      ]
+    },
+    {
+      "title": "删除尾部才改变数量",
+      "body": "erase 从逻辑末尾到原 end 删除实际元素，size 变为 2。结构变化之后旧 logical_end 和相关位置不能继续复用；示例之后只查询新的 size。erase-remove 分成两个步骤，各自解决元素压缩和对象删除。",
+      "focus": [
+        "values.erase(logical_end"
+      ]
+    },
+    {
+      "title": "用容器接口合并意图",
+      "body": "C++20 的 std::erase_if 为 vector 完成按条件删除，返回删除数量 2。它让调用者不必手动配对逻辑末尾和 erase，但不自动保留旧借用有效性。对关联容器应使用适配其结构的删除接口，不能改写只读键。",
+      "focus": [
+        "std::erase_if(direct"
+      ]
+    }
+  ],
+  "trap": "如果用相等比较删除 vector 中所有 2，C++20 的 std::erase(values, 2) 会实际删除元素，并返回删除数量。按自定义条件删除时使用 std::erase_if。调用 remove 后以为 size 已减少，或读取逻辑末尾后的值来证明删除行为。",
+  "experiment": "只把第一处 remove_if 谓词改为 value % 2 != 0，删除奇数。逻辑前缀变为 2 4，size 仍先是 4，再是 2；最后独立的 erase_if 示例保持原来的 2 2。",
+  "quiz": {
+    "question": "remove_if 后 size 没变，应该怎样完成 vector 删除？",
+    "options": [
+      "把返回迭代器赋给 end()",
+      "erase 返回位置到原 end 的范围",
+      "只调用 shrink_to_fit"
+    ],
+    "correct": 1,
+    "explanation": "remove_if 返回逻辑末尾，erase 删除实际对象并减少 size。shrink_to_fit 请求释放多余容量，不会替代删除逻辑。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/remove.html"
+    },
+    {
+      "label": "C++ 标准草案 [alg.remove]",
+      "url": "https://eel.is/c++draft/alg.remove"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "调用 remove 后以为 size 已减少，或读取逻辑末尾后的值来证明删除行为。",
+      "reason": "remove_if 返回逻辑末尾，erase 删除实际对象并减少 size。shrink_to_fit 请求释放多余容量，不会替代删除逻辑。",
+      "prevention": "C++20 优先用 std::erase_if 表达删除；使用旧形式时立即消费返回末尾，结构修改后重新获取位置。"
+    }
+  ],
+  "followup": {
+    "question": "remove 后的尾部是未定义行为吗？",
+    "answer": "不是。算法留下的是有效但未指定的值；正常读取有效对象本身不等于未定义行为，只是不能依赖具体值。越界或使用失效借用则另有规则。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch13-06",
+    "ch04-06"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "floating-remainder-turn",
+  "title": "浮点余数：怎样把方向差化成最短转角？",
+  "intro": "两个角度跨过零度。比较向零取商的 fmod 与按最近整数取商的 remainder。",
+  "steps": [
+    {
+      "title": "用有限角度和一圈的长度作为输入",
+      "body": "从 5 度到 355 度，直接相减得到 350。反方向相减为 -350。一整圈取 360 度。",
+      "focus": [
+        "turn(355.0 - 5.0)",
+        "turn(5.0 - 355.0)"
+      ]
+    },
+    {
+      "title": "按函数选择整圈的数量",
+      "body": "fmod 先将 x/y 向零截断为整数 n，返回 x 减去 n 圈。因此 +350 和 -350 都保留，可能绕过大半圈。",
+      "focus": [
+        "return std::fmod(delta, 360.0);"
+      ]
+    },
+    {
+      "title": "对最短转向采用最近整数商",
+      "body": "remainder 将 n 取为最接近实际商的整数，等距时选偶数。用它后第一项是 -10，第二项是 10，两者绝对值都不超过 180。恰半圈两种方向都同样短。",
+      "focus": [
+        "std::cout << turn(355.0 - 5.0)"
+      ]
+    }
+  ],
+  "trap": "这节只比较有限输入且除数为 360 的情形。若业务指定半圈必须同方向，则还要单独规定半圈边界处的符号。",
+  "experiment": "只把 fmod 改成 remainder，再运行。",
+  "experimentGuide": {
+    "focus": "return std::fmod(delta, 360.0);",
+    "prediction": "从 5 度到 355 度，选 +350 还是 -10？",
+    "observation": "输出 -10 和 10，商所选整圈数变了。"
+  },
+  "quiz": {
+    "question": "哪个函数适合把有限角度差转换为绝对值不超过半圈的转角？",
+    "options": [
+      "std::remainder",
+      "std::fmod"
+    ],
+    "correct": 0,
+    "explanation": "remainder 取最近的整数商，余量绝对值不超过除数的一半。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · fmod",
+      "url": "https://en.cppreference.com/w/cpp/numeric/math/fmod.html"
+    },
+    {
+      "label": "cppreference · remainder",
+      "url": "https://en.cppreference.com/w/cpp/numeric/math/remainder.html"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "ch03-01"
+  ],
+  "outputNote": "两行分别对应两次反向移动。例子中的有限整数角度可由 double 精确表示。"
+}

@@ -1,0 +1,31 @@
+{
+  "title": "由字面量决定数组长度",
+  "intro": "数组字面量可以写 [...]T。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ts := [...]int{1, 2}",
+      "text": "编译器根据初始化元素确定数组长度。 没有写索引的元素从上一个位置加一（第一个默认是 0）。[...] 的长度取初始化的最大索引加一，不一定等于元素表达式的数目。"
+    }
+  ],
+  "experiment": {
+    "before": "\ts := [...]int{1, 2}\n",
+    "after": "\ts := [...]int{1, 2, 3}\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[3]int\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "[...]int{1} 的类型是什么？",
+    "correct": 1,
+    "options": [
+      "[]int",
+      "[1]int"
+    ],
+    "explanation": "数组字面量可以写 [...]T。编译器根据初始化元素确定数组长度。"
+  },
+  "reference": "https://go.dev/ref/spec#Array_types"
+}

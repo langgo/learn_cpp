@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "overlap-direction",
+  "title": "输入与输出重叠：为什么要按算法规定选方向？",
+  "intro": "原地 transform 合法，向右移动同一段元素却要用 copy_backward。std::copy 要求目标起点不在源区间内，向右一格调用普通 copy 会违反前置条件。copy_backward 接收的是目标尾后位置。",
+  "steps": [
+    {
+      "title": "一元 transform 可以逐项原地写回",
+      "body": "输入和输出都从 transformed.begin() 开始。本次一元 transform 的契约允许这种原地替换，三项分别变为 2、4、6。",
+      "focus": [
+        "std::transform(transformed.begin()"
+      ]
+    },
+    {
+      "title": "向右移动时从范围末尾复制",
+      "body": "shifted 的前三项要右移一格，输入 [begin,begin+3) 与输出位置重叠。copy_backward 从后向前安排写入，得到 1、1、2、3。",
+      "focus": [
+        "std::copy_backward(shifted.begin()"
+      ]
+    },
+    {
+      "title": "不能从一个合法例子推广全部算法",
+      "body": "不同算法对输入输出重叠有各自要求。普通 copy 不支持这个向右重叠布局；不要运行违反前置条件的变体来观察偶然结果。",
+      "focus": [
+        "print(shifted)"
+      ]
+    }
+  ],
+  "trap": "对 copy，输出起点不能落在源区间 [first, last) 内。对 copy_backward，输出尾后位置不能落在 (first, last] 内。对非空区间，输入和输出完全相同也会违反各自的前置条件。",
+  "experiment": "把右移调用替换为 std::copy(shifted.begin() + 1, shifted.end(), shifted.begin());，改为将后三项向左移一格，第二行变为 2 3 0 0。此时输出起点在源区间之前，使用 copy 合法。",
+  "quiz": {
+    "question": "要把前三项向右移动一格，为什么使用 copy_backward？",
+    "options": [
+      "它按适合该重叠方向的顺序写入",
+      "它会自动扩大 vector",
+      "它会删除第一项"
+    ],
+    "correct": 0,
+    "explanation": "从末尾方向复制可避免尚未读取的源元素先被向右写入覆盖。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · copy_backward",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/copy_backward.html"
+    },
+    {
+      "label": "cppreference · transform",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/transform.html"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "algorithm-02",
+    "algorithm-03"
+  ]
+}
+

@@ -1,0 +1,12 @@
+{
+  "title": "区分 nil 指针和 nil 接口",
+  "intro": "校验函数说成功时返回 nil。原例看似返回了 nil 指针，先运行并确认调用方的比较结果。",
+  "prerequisites": ["interfaces", "errors"],
+  "steps": [
+    {"title": "识别接口中的动态类型", "anchor": "var problem *QuantityError", "text": "problem 的类型始终是 *QuantityError。即使当前没有指向对象，把它返回为 error 时，接口仍带有动态类型 *QuantityError。error 是要求 Error() string 方法的接口。"},
+    {"title": "对成功路径返回真正的 nil", "anchor": "return problem", "text": "一个接口只有在既没有动态类型又没有动态值时才等于 nil。成功时可直接 return nil，失败时才把构造出的错误值转成 error。原例用于观察比较行为。"}
+  ],
+  "experiment": {"before": "return problem", "after": "if problem == nil { return nil }; return problem", "prompt": "在返回前先检查指针。没有错误对象时直接返回 nil，预测两个比较值。", "output": "true\nfalse\n"},
+  "quiz": {"revision": 1, "question": "var p *QuantityError 之后 var e error = p，e == nil 为何是 false？", "options": ["零值指针能自动分配对象", "e 还是带有 *QuantityError 动态类型", "error 只能与字符串比较"], "correct": 1, "explanation": "p 是 nil 指针，但把它转进接口后动态类型仍然存在。"},
+  "reference": "https://go.dev/ref/spec#Interface_types"
+}

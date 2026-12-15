@@ -1,0 +1,64 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch07-03",
+  "title": "const 成员函数：承诺只读访问",
+  "intro": "Counter 明明提供了读取函数，为什么删除 value() 后的 const 就不能从只读对象读取？保留同一个对象，只改接口限定作比较。",
+  "steps": [
+    {
+      "focus": [
+        "const Counter"
+      ],
+      "title": "把对象声明为只读",
+      "body": "const Counter counter{7} 先完成构造，此后通过这个对象不能调用普通的修改型成员函数。问题是 value 的隐含当前对象参数是否接受 const Counter。\n\nconst 对象的普通非 mutable 成员也受只读限制。若 Monitor 含 int& live，const Monitor 的 live 表达式仍是所引用整数的左值，++monitor.live 可修改外部整数。要提供只读观察，应声明 const int& live；外部入口更新后，经该引用仍能观察新值。"
+    },
+    {
+      "focus": [
+        "value() const"
+      ],
+      "title": "在参数列表后限定当前对象",
+      "body": "int value() const 的尾部 const 允许只读当前对象，函数可以读取 count_，不能直接写入普通 count_。它不是给返回的 int 加 const，也不是编译器自动证明函数没有外部副作用。"
+    },
+    {
+      "focus": [
+        "counter.value"
+      ],
+      "title": "用编译证据检验承诺",
+      "body": "原例输出 7。只删去函数尾部 const 后，调用 counter.value() 会被拒绝，无法进入运行阶段；getter 通常应提供 const 版本，让 const 与非 const 对象都能读取。"
+    }
+  ],
+  "trap": "尾部 const 约束的是当前对象的访问权限。返回类型前的限定与这里的尾部 const 是两处不同的声明位置。",
+  "experiment": "只删除 int value() 后的 const，保留 const Counter counter{7};。检查应报告不兼容的当前对象限定。还原后运行，输出恢复为 7。另试把类里改为声明 int value() const;，在类结束后定义 int Counter::value() const { return count_; }。输出仍为 7。只删除类外定义的尾部 const，观察定义与声明不匹配的诊断。",
+  "quiz": {
+    "question": "保留 const Counter counter{7}，只删掉 value() 后面的 const，还能调用 counter.value() 吗？",
+    "options": [
+      "可以，因为函数体只读",
+      "编译失败，因为接口不再接受 const 对象",
+      "可以，编译器会给原对象去掉 const"
+    ],
+    "correct": 1,
+    "explanation": "编译器根据函数声明检查调用。删掉尾部 const 后，value() 成为普通非 const 成员函数，即使函数体只读取成员也不能通过 const 对象调用。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · const 成员函数：承诺只读访问",
+      "url": "https://en.cppreference.com/w/cpp/language/member_functions.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.ref]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.ref"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "value 后面的 const 与 const Counter 中的 const 有什么配合？",
+    "answer": "对象声明限制调用方的修改能力；成员函数尾部 const 说明该接口允许只读当前对象，二者在调用时由类型检查匹配。"
+  },
+  "quizRevision": 3,
+  "level": "core",
+  "prerequisites": [
+    "ch07-02",
+    "ch02-04"
+  ]
+}

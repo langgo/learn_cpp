@@ -1,0 +1,33 @@
+{
+  "title": "按上限分批遍历切片",
+  "intro": "slices.Chunk 按输入顺序产出相邻子切片。",
+  "prerequisites": [
+    "slice-full",
+    "iterator-collect",
+    "loop-continue"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t\tif len(part) < 1 {",
+      "text": "大小是每批上限，最后一批不足时仍会产出。只处理满批时用 len(part) 检查。每批的容量限制为该批的长度，元素仍与输入切片共享。"
+    }
+  ],
+  "experiment": {
+    "before": "\t\tif len(part) < 1 {\n",
+    "after": "\t\tif len(part) < size {\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[1 2]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "有三项，每批至多两项，迭代器产生几批？",
+    "correct": 0,
+    "options": [
+      "两批",
+      "一批"
+    ],
+    "explanation": "slices.Chunk 按输入顺序产出相邻子切片。大小是每批上限，最后一批不足时仍会产出。只处理满批时用 len(part) 检查。每批的容量限制为该批的长度，元素仍与输入切片共享。"
+  },
+  "reference": "https://pkg.go.dev/slices#Chunk"
+}

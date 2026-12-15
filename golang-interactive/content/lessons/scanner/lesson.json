@@ -1,0 +1,40 @@
+{
+  "title": "区分逐行扫描结束和读取错误",
+  "intro": "bufio.Scanner 按行读取文本。Scan 返回 false 后检查 Err。",
+  "prerequisites": [
+    "scan",
+    "strings",
+    "errors"
+  ],
+  "steps": [
+    {
+      "title": "在启动扫描前设定一行的限制",
+      "anchor": "scanner.Buffer(",
+      "text": "Scanner 默认按行切分。Buffer 可在开始扫描前指定缓冲区和单个 token 的上限。此处仅允许约 64 KiB 的 token，实际能容纳的文本还受分隔符影响。第二行长 128 KiB，超过本例给出的上限。"
+    },
+    {
+      "title": "循环后读取错误",
+      "anchor": "scanner.Err()",
+      "text": "Scan 返回 false 既可能是没有下一个 token，也可能是错误。循环结束后读 Err。输入自然结束时它返回 nil，超过长度限制等情况会返回错误。 Text 返回本次 token 的字符串。Bytes 返回的切片可能复用 Scanner 的缓冲，若要保留到下一次 Scan 之后，先复制。"
+    }
+  ],
+  "experiment": {
+    "before": "64*1024",
+    "after": "256*1024",
+    "prompt": "只放宽单行上限。预测第二行长度以及最终的错误标志。",
+    "output": "3\n131072\ntrue\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "Scan 返回 false 后，哪里能区分读取错误和文件结束？",
+    "options": [
+      "scanner.Err()",
+      "scanner.Text() 的长度",
+      "输入的文件名"
+    ],
+    "correct": 0,
+    "explanation": "Err 返回扫描时遇到的首个非 EOF 错误。"
+  },
+  "reference": "https://pkg.go.dev/bufio#Scanner",
+  "sourceRevision": 2
+}

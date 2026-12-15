@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.20)
+project(Hello LANGUAGES CXX)
+
+add_executable(hello hello.cpp)
+target_compile_features(hello PRIVATE cxx_std_23)
+set_target_properties(hello PROPERTIES CXX_EXTENSIONS OFF)
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(hello PRIVATE -Wall -Wextra -Wpedantic)
+elseif(MSVC)
+    target_compile_options(hello PRIVATE /W4)
+endif()

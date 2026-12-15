@@ -1,0 +1,33 @@
+{
+  "title": "接口键的动态类型与哈希",
+  "intro": "map[any] 的键比较动态类型和动态值。",
+  "prerequisites": [
+    "map-element-addressability",
+    "map-literal",
+    "interface-comparison"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(m[1], m[int64(1)], m[nil], ok, len(m))",
+      "text": "int(1)、int64(1) 及 nil 接口在本例是不同键。[]int 可以作为 any 值通过编译，但作键需要哈希，当动态值不可比较时会 panic。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(m[1], m[int64(1)], m[nil], ok, len(m))\n",
+    "after": "\tfmt.Println(m[1], m[int64(1)], m[[]int{1}], ok, len(m))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "runDiagnostic": "hash of unhashable type"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "相同数值的 int 与 int64 作 map[any] 的键，是同一个键吗？",
+    "correct": 0,
+    "options": [
+      "不是，动态类型不同",
+      "是"
+    ],
+    "explanation": "map[any] 的键比较动态类型和动态值。int(1)、int64(1) 及 nil 接口在本例是不同键。[]int 可以作为 any 值通过编译，但作键需要哈希，当动态值不可比较时会 panic。"
+  },
+  "reference": "https://go.dev/ref/spec#Map_types"
+}

@@ -1,0 +1,100 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-12",
+  "title": "标准 concepts 的语义边界：表达式成立不等于符合规律",
+  "intro": "概念查询为 true，是否就证明相等比较或调用结果符合全部规律？先用一个错误相等运算和一个计数闭包，把可检查的类型条件与运行行为并排显示。",
+  "steps": [
+    {
+      "title": "先分开值操作和相等接口",
+      "body": "Device 可以默认构造和复制，所以 semiregular 查询为 true；没有相等运算，regular 查询为 false。\n\nstd::destructible<T> 要求 std::is_nothrow_destructible_v<T> 为真。声明 ~Ticket() noexcept(false) 的类可有合法析构，仍不能传给这个概念约束的模板。只有确实能保证异常不逃出时才承诺 noexcept。",
+      "focus": [
+        "std::semiregular<Device>"
+      ]
+    },
+    {
+      "title": "用自身比较检查一条具体规律",
+      "body": "BrokenEquality 提供可检查的比较接口，regular 查询为 true，但 broken == broken 为 false，违反自反性。不要把它交给依赖完整 regular 语义的算法。",
+      "focus": [
+        "std::regular<BrokenEquality>"
+      ]
+    },
+    {
+      "title": "再用连续调用检查状态变化",
+      "body": "两个调用概念查询都为 true，next() 实际依次返回 1 和 2，并修改闭包状态。它满足可调用检查，却没有满足 regular_invocable 的完整语义。\n\nstd::invocable<F, Args...> 用转发后的 F 和 Args 检查 std::invoke 是否成立。若 Batch 只提供 operator() &，invocable<Batch&> 为真，invocable<Batch> 为假，后者检查右值调用。模板从临时 Batch 推导 F=Batch 时，即使函数体里的具名形参是左值，这条约束也会先排除该候选。",
+      "focus": [
+        "std::regular_invocable<decltype(next)&>"
+      ]
+    }
+  ],
+  "trap": "concept 求值 true 只能证明编译器检查的部分；复制、相等与相等保持等语义要求仍是接口承诺，违反后不能依赖标准库约定。",
+  "experiment": "只把计数闭包里的 return ++count 改成 return count。最后一行应从 1 2 变成 0 0，两条调用概念查询仍为 true；查询结果没有自动证明原先的状态变化符合语义要求。",
+  "quiz": {
+    "question": "regular_invocable 的 concept 求值为 true，但调用修改闭包状态并产生不同结果，应如何判断？",
+    "options": [
+      "编译器通过就证明全部语义满足",
+      "仍只可按 invocable 使用，不能宣称符合 regular_invocable 的语义",
+      "只要返回 int 就符合 regular_invocable"
+    ],
+    "correct": 1,
+    "explanation": "regular_invocable 与 invocable 的语法检查相同，但更强者要求相等保持且不修改目标与参数。状态计数闭包没有满足这些语义，不能拿一个可检查 true 当成完整契约证明。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/concepts/regular.html"
+    },
+    {
+      "label": "C++ 标准草案 [concepts.equality]",
+      "url": "https://eel.is/c++draft/concepts.equality"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/concepts/invocable.html"
+    },
+    {
+      "label": "C++ 标准草案 [concept.regularinvocable]",
+      "url": "https://eel.is/c++draft/concept.regularinvocable"
+    },
+    {
+      "label": "C++ 标准草案 [concept.equalitycomparable]",
+      "url": "https://eel.is/c++draft/concept.equalitycomparable"
+    },
+    {
+      "label": "C++ 工作草案 [concept.destructible]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/concept.destructible"
+    },
+    {
+      "label": "C++ 工作草案 [meta.unary.prop]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.unary.prop"
+    },
+    {
+      "label": "C++ 工作草案 [concept.invocable]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/concept.invocable"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把标准 concept 的 true 当成复制、相等和调用规律的自动证明",
+      "reason": "通用编译期检测通常只能检查表达式与类型，难以证明任意实现对所有输入遵循语义规律。",
+      "prevention": "同时阅读语义条款并验证实现不变量；对不满足的类型不要调用依赖更强语义的标准接口。"
+    }
+  ],
+  "followup": {
+    "question": "满足语法却违反标准库 concept 语义，只会导致一次普通运行错误吗？",
+    "answer": "不能这样保证。标准库规定区分 satisfies 与 models；若程序有效性或含义依赖不满足的语义要求，可能属于不要求诊断的非良构程序。必须遵守实际契约，而不是依赖编译器报错。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "template-09",
+    "ch09-01",
+    "ch09-05",
+    "deduce-10"
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "map-merge-conflicts",
+  "title": "map::merge：合并后，冲突的记录留在哪里？",
+  "intro": "已有清单保存键 1，新清单含键 1 和键 2。合并要保留已有记录，怎样确认新记录是否全部转入？先分别读取两份清单。",
+  "steps": [
+    {
+      "title": "只转移目标能接收的节点",
+      "body": "节点是容器保存单个元素的单位。C++17 的 map::merge 尝试把来源节点转移到目标，不复制每条记录。map 的键唯一；目标已有键 1，所以该键的来源节点不能转入，也不覆盖目标的 10。键 2 可以转移。两个容器的分配器必须相等；本例都用相同的默认分配器。\n\n即使两张表的比较器是同一类型，它们也可以采用各自的配置。merge 使用目标表的比较器。例如目标按末位分组并已有键 12，来源按完整编号保存键 2。2 和 12 在目标中等价，所以 2 留在来源。",
+      "focus": [
+        "saved.merge(incoming);"
+      ]
+    },
+    {
+      "title": "从来源检查未转移的记录",
+      "body": "合并后 saved 含 1:10、2:20，incoming 仍含 1:11。merge 不保证来源变空，也不返回逐项成功标志。这里的 size 为 1，配合 at(1) 读到 11，确认冲突记录仍在来源。\n\n指向因等价键冲突而留在来源的元素的迭代器仍有效，继续属于来源。例如合并前用 pos = incoming.find(1) 记下本例的冲突项，随后仍可通过 incoming.erase(pos) 删除它。",
+      "focus": [
+        "incoming.size()",
+        "incoming.at(1)"
+      ]
+    },
+    {
+      "title": "修改转入目标的映射值",
+      "body": "非 const map 的 at(2) 返回映射值 int 的引用，可把目标记录改成 22；键不存在时会抛出 out_of_range。原例四项输出为 10 22 1 11。键保持只读，修改映射值不改变键的排序关系。\n\n合并前保存的指针与引用仍指向原元素。两张表的迭代器类型相同时，成功转入的元素的旧迭代器也仍有效，随后作为目标表的迭代器使用。例如先取得 pos = incoming.find(2)，合并后可用 saved.erase(pos) 删除已转入的键 2。",
+      "focus": [
+        "saved.at(2) = 22;",
+        "saved.at(1)"
+      ]
+    }
+  ],
+  "trap": "merge 不把冲突节点移出来源，更不会覆盖目标旧值。已经转移的元素引用仍指向同一元素，但元素归属已是目标；不要把所有旧位置都继续作为来源位置使用。",
+  "experiment": "只把 saved 的初始键 1 改成 3。先预测哪些来源节点能转移，再运行。两条来源记录都能转入，输出变为 11 22 0；empty() 为真后不再读取 incoming.at(1)。原例已用条件保护这个读取。",
+  "experimentGuide": {
+    "focus": "std::map<int, int> saved{{1, 10}};",
+    "prediction": "目标没有来源的两个键时，incoming 是否会变空？",
+    "observation": "输出 11 22 0。条件分支跳过对空来源的 at，避免把不存在的键当成可读记录。"
+  },
+  "quiz": {
+    "question": "目标有键 4，来源有键 4 和键 5。merge 后来源还剩哪些键？",
+    "options": [
+      "没有，merge 总会清空来源",
+      "只剩键 4",
+      "只剩键 5"
+    ],
+    "correct": 1,
+    "explanation": "目标不能接收重复的键 4，它留在来源；键 5 转移到目标。"
+  },
+  "followup": {
+    "question": "需要以来源的同键值覆盖目标，能直接依赖 merge 吗？",
+    "answer": "不能。可以逐项使用已学的 insert_or_assign，并按任务另行决定是否删除来源记录。那是更新映射值，与转移可接收节点的 merge 不同。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 关联容器 merge",
+      "url": "https://eel.is/c++draft/associative.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 · map::at",
+      "url": "https://eel.is/c++draft/map.access"
+    },
+    {
+      "label": "C++ 工作草案 [associative.reqmts.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/associative.reqmts.general"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "默认分配器满足合并前提。目标与来源按各自的键排序读取。",
+  "level": "reference",
+  "prerequisites": [
+    "container-06"
+  ]
+}

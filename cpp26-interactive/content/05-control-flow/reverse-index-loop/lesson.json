@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "reverse-index-loop",
+  "title": "倒序遍历时，怎样让下标循环正常退出？",
+  "intro": "用相同循环打印一个非空容器和一个空容器。循环变量从元素个数开始，访问前再减一。",
+  "steps": [
+    {
+      "title": "从元素数开始",
+      "body": "i 从 size() 开始。空容器得到 0，直接跳过循环。",
+      "focus": [
+        "auto i = values.size()"
+      ]
+    },
+    {
+      "title": "先判断再减一",
+      "body": "i > 0 时才计算 i - 1。首轮读最后一项，末轮读下标 0。",
+      "focus": [
+        "values[i - 1]"
+      ]
+    },
+    {
+      "title": "退出时不再对零做递减",
+      "body": "循环体执行完最后一项之后，--i 得到 0，再检查循环条件便结束。只需遍历元素时，也可以用 rbegin() 和 rend()。",
+      "focus": [
+        "i > 0; --i",
+        "print_reverse({})"
+      ]
+    }
+  ],
+  "trap": "auto i = values.size() - 1 后以 i >= 0 判断，在常见的无符号整数运算下会回绕。空容器可能在第一次访问就越界，非空容器也可能在访问下标 0 后越界。",
+  "experiment": "把 {10, 20, 30} 改成 {10}。第一行只剩 reverse: 10，第二行仍为空范围。",
+  "quiz": {
+    "question": "为什么以 size() 开始并在 i > 0 时访问 i - 1？",
+    "options": [
+      "减一和访问都在已知安全的范围内",
+      "可以保证所有容器容量一致",
+      "让无符号类型临时变成有符号"
+    ],
+    "correct": 0,
+    "explanation": "零个元素不进入循环。最后一项读过后 i 变成 0，循环结束。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/basic.fundamental"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "ch03-04"
+  ]
+}

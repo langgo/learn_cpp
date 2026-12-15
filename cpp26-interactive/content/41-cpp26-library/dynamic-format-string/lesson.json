@@ -1,0 +1,134 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "dynamic-format-string",
+  "title": "dynamic_format：怎样使用运行中取得的格式字符串？",
+  "intro": "格式来自配置文件或用户输入时，不是编译期已知的字面量。C++26 当前接口怎样把 string 交给 format，并在实际调用时处理格式错误？",
+  "steps": [
+    {
+      "title": "先保存格式字符，再内联封装调用",
+      "body": "pattern 是拥有字符的 string，在 format 调用期间保持有效。dynamic_format 接受 string_view，返回借用这些字符的包装，不复制字符。{:04d} 表示十进制整数、宽度至少 4、不足处补零，7 因而生成 value=0007。format 返回拥有结果字符的 string，再由 cout 输出。",
+      "focus": [
+        "std::string pattern = \"value={:04d}\"",
+        "std::format(std::dynamic_format(pattern), 7)"
+      ]
+    },
+    {
+      "title": "区分格式检查方式与包装器的构造方式",
+      "body": "普通 format(pattern, 7) 的格式参数走 consteval 构造，要求在编译期完成格式检查；本例非 constexpr 的 pattern 不能直接使用。dynamic_format 改走接受动态包装的构造，不在封装时验证格式。返回类型在标准中仅用于说明，没有供用户依赖的类型名；它不可复制，也没有可用的移动构造。两个类型断言只查询资格。推荐直接把返回的纯右值内联传给 format，利用直接构造；不要先存入具名包装器再传入。\n\n这里的纯右值（prvalue）是调用直接产生的新值。C++17 起，同类型纯右值直接构造最终对象；内联写法直接初始化 format 接收的参数，不额外复制或移动包装。具名包装的左值或 std::move 产生的将亡值不属于这条保证。",
+      "focus": [
+        "using Dynamic = decltype",
+        "std::is_copy_constructible_v<Dynamic>",
+        "std::is_move_constructible_v<Dynamic>",
+        "std::format(std::dynamic_format(pattern), 7)"
+      ]
+    },
+    {
+      "title": "在实际格式化调用处处理错误",
+      "body": "第二次把格式改为 {:s}，却仍传入整数 7。dynamic_format 本身是 noexcept 封装，不会在这里报告格式不匹配；这段 main 中的 format 执行时抛出 format_error，处理器输出固定的类型名。格式中的参数编号也必须存在：{0}、{1} 分别选第一个、第二个参数，引用未提供的编号同样是格式错误。异常 what() 文本由实现决定，本例不依赖它。\n\nformat_to_n(out, n, fmt, args...) 最多写 n 个字符。out 成员给出实际写入的末尾，size 成员给出不截断时的完整长度。用五个位置格式化 id=0027 时实际写 id=00，out 前移五个位置，size 仍为七。它不写终止零，只有事先预留了额外的可写位置，才能在 out 处写入终止字符。",
+      "focus": [
+        "pattern = \"value={:s}\"",
+        "catch (const std::format_error &)",
+        "\"format_error\\n\""
+      ]
+    },
+    {
+      "title": "确认当前名字、特性宏和借用边界",
+      "body": "P3953R3 在 C++26 中把早期 runtime_format 改名为 dynamic_format，__cpp_lib_format 至少 202603L 时使用当前名字。dynamic 选择格式检查方式，并不强制所有代码只能在运行期求值。它保存 string_view，仍要求底层字符覆盖格式化调用；不要在调用前销毁、重新分配或使该视图失效。第一次调用完成后才给 pattern 赋新内容，因此本例没有继续使用旧视图。",
+      "focus": [
+        "__cpp_lib_format >= 202603L",
+        "std::string pattern",
+        "pattern = \"value={:s}\""
+      ]
+    }
+  ],
+  "trap": "编译错误：将本例普通 pattern 直接传给 format，或把 dynamic_format 返回的具名包装器当成可复制对象传入。未定义行为：在 format 使用之前已经让它借用的格式字符失效。动态封装不会把错误格式变成合法格式。",
+  "experiment": "只把初始格式中的 04d 改成 06d。先预测第一行与错误处理行，再运行。第一行变为 value=000007，第二行仍是 format_error；改变宽度不改变整数值，也不影响后续 {:s} 的类型不匹配。",
+  "experimentGuide": {
+    "focus": "std::string pattern = \"value={:04d}\";",
+    "prediction": "宽度 6 会怎样补零？后面的类型错误是否仍发生？",
+    "observation": "输出 value=000007 和 format_error；两行分别核对合法格式与运行中检查的失败路径。"
+  },
+  "quiz": {
+    "question": "配置文件给出 code={0}, label={1}，程序只传入一个整数参数。字符保持有效，内联调用 format(dynamic_format(pattern), 42) 时如何处理？",
+    "options": [
+      "动态封装可构造，format 实际执行时因缺少第二个参数抛 format_error，应在调用处处理",
+      "dynamic_format 自动把未提供的参数补成空字符串",
+      "所有非字面量格式必定编译失败，dynamic_format 也不能接受"
+    ],
+    "correct": 0,
+    "explanation": "动态封装绕开普通格式字符串的编译期检查，但实际格式化仍验证参数编号与格式规则。{1} 对应第二个参数，本次没有提供，因而失败；字符寿命有效只解决借用要求，不解决格式错误。"
+  },
+  "ruleTable": {
+    "caption": "当前 C++26 与早期名字",
+    "headers": [
+      "写法或条件",
+      "语义"
+    ],
+    "rows": [
+      [
+        "format(字面量, args...)",
+        "通常由 format_string 的 consteval 构造检查格式"
+      ],
+      [
+        "format(dynamic_format(pattern), args...)",
+        "封装借用字符；实际格式化时仍验证格式和参数"
+      ],
+      [
+        "dynamic_format 返回类型",
+        "标准的说明性包装类型，不可复制；推荐内联传入纯右值"
+      ],
+      [
+        "__cpp_lib_format >= 202603L",
+        "当前 C++26 dynamic_format 名字；早期 runtime_format 只作历史对照"
+      ],
+      [
+        "pattern 的字符存储",
+        "必须覆盖格式化调用，动态封装不接管存储或延长寿命"
+      ]
+    ]
+  },
+  "followup": {
+    "question": "要长久保存用户选择的格式，应该保存 dynamic_format 的返回对象吗？",
+    "answer": "保存拥有字符的 string 更合适。每次需要格式化时，保持该 string 有效并内联调用 dynamic_format；封装只保存字符视图，不拥有格式文本，也不保证文本合法。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · dynamic_format 与说明性返回类型",
+      "url": "https://eel.is/c++draft/format.syn"
+    },
+    {
+      "label": "C++ 工作草案 · basic_format_string 的两种构造",
+      "url": "https://eel.is/c++draft/format.fmt.string"
+    },
+    {
+      "label": "C++ 工作草案 · 格式化与 format_error",
+      "url": "https://eel.is/c++draft/format.functions"
+    },
+    {
+      "label": "P3953R3 · C++26 改名 dynamic_format",
+      "url": "https://wg21.link/P3953R3"
+    },
+    {
+      "label": "C++ 工作草案 · 特性测试宏",
+      "url": "https://eel.is/c++draft/version.syn"
+    },
+    {
+      "label": "C++ 工作草案 [format.functions]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/format.functions"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "level": "frontier",
+  "prerequisites": [
+    "ch12-04",
+    "array-10",
+    "ch15-05",
+    "deduce-07",
+    "model-10"
+  ],
+  "outputNote": "GCC 16.2 实测 __cpp_lib_format 为 202603L，已执行当前标准接口、合法格式、格式错误和单点实验。普通非 constexpr 格式直接传入、传入具名动态包装和复制包装均验证为编译错误。缺少支持时只执行提示分支，不使用旧 runtime_format 或自制接口替代。",
+  "fallbackOutputs": [
+    "dynamic_format unavailable: standard branch not executed"
+  ]
+}

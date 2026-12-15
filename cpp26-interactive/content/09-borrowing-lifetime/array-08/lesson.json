@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "array-08",
+  "title": "直接绑定临时字符串，为什么还能继续读？",
+  "intro": "只读引用可以借用具名字符串。如果直接绑定 std::string{\"hello\"}，临时对象通常的结束时刻会怎样改变？先观察块内读取长度 5。",
+  "steps": [
+    {
+      "title": "先创建有自己字符存储的临时值",
+      "body": "std::string{\"hello\"} 创建字符串临时对象，拥有五个字符的内容。通常临时对象在完整表达式末尾结束，但本例接着采用适用的直接引用绑定形式。",
+      "focus": [
+        "std::string{\"hello\"}"
+      ]
+    },
+    {
+      "title": "局部直接绑定延长临时对象寿命",
+      "body": "const std::string& text 直接绑定该临时字符串，使其保持到这条局部引用的生命周期结束。引用不因此获得 delete 接口；这里只使用语言规定的寿命延长。\n\n把声明改为 std::string&& text = std::string{\"hello\"};，局部非 const 右值引用直接绑定临时对象，也能延长它的寿命。接着在输出前调用 text.push_back('!')，会修改该字符串，长度变为 6。具名表达式 text 是左值，这不影响引用在初始化时绑定右值。",
+      "focus": [
+        "const std::string& text"
+      ]
+    },
+    {
+      "title": "在相同块里读取长度作证",
+      "body": "绑定语句结束后，text.size() 仍能安全读取并输出 5。实验换成 sample 后输出 6；若改为从函数参数返回引用，则不能把本例的延长规则直接传递过去。",
+      "focus": [
+        "text.size()"
+      ]
+    }
+  ],
+  "trap": "返回对引用参数的引用，并不会把调用时临时对象的生命继续延到接收引用的变量作用域。",
+  "experiment": "只把 \"hello\" 改为 \"sample\"，输出从 5 变为 6。保留局部直接绑定，不改成从函数返回引用，避免把寿命延长误当可传递规则。",
+  "quiz": {
+    "question": "函数返回一个参数引用能传递寿命延长吗？",
+    "options": [
+      "一般不能，必须单独按具体绑定规则判断",
+      "总能，与局部直接绑定一样",
+      "只要加const就永远存活"
+    ],
+    "correct": 0,
+    "explanation": "const限制修改，不是通用生命周期管理。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/reference_initialization.html"
+    },
+    {
+      "label": "C++ 工作草案 [class.temporary]",
+      "url": "https://eel.is/c++draft/class.temporary"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为const引用让任意临时对象一直存活",
+      "reason": "返回对引用参数的引用，并不会把调用时临时对象的生命继续延到接收引用的变量作用域。",
+      "prevention": "局部直接绑定按规则判断；函数返回借用必须依赖仍存活对象。"
+    }
+  ],
+  "followup": {
+    "question": "为什么按值返回字符串通常更安全？",
+    "answer": "调用方拥有返回结果，生命周期随结果对象管理。借用返回值要依赖其他仍存活对象，不能引用已经结束的局部或调用临时。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch04-03",
+    "scope-01"
+  ]
+}

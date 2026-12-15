@@ -1,0 +1,54 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "lazy-view-source",
+  "title": "惰性 view：建立管道时有没有保存结果？",
+  "intro": "scaled 创建后，把源中的 2 改成 7，第一次遍历为何得到 70？再改首项并重复遍历，观察 view 是结果快照还是读取规则。",
+  "steps": [
+    {
+      "title": "建立管道只保存范围与变换规则",
+      "body": "transform_view 借用左值 vector，并保存乘十的可调用对象。创建 scaled 时没有遍历全部元素，也没有生成另一份 vector。",
+      "focus": [
+        "auto scaled = values | std::views::transform"
+      ]
+    },
+    {
+      "title": "第一次遍历读取最新源值",
+      "body": "把 values[1] 改为 7 没有改变容器结构。遍历 scaled 时才读取 1、7、3 并计算，得到 10、70、30。",
+      "focus": [
+        "values[1] = 7",
+        "print(scaled)"
+      ]
+    },
+    {
+      "title": "重复遍历会重新读取并计算",
+      "body": "随后把首项改为 9，第二次遍历得到 90、70、30。view 不是缓存；复杂变换可能重复执行，需要快照时应显式物化。",
+      "focus": [
+        "values[0] = 9"
+      ]
+    }
+  ],
+  "trap": "本例只修改现有元素，没有重分配或改变范围。若底层修改使迭代器失效，view 也不会自动修复旧位置。变换函数还应避免依赖未规定的调用次数。",
+  "experiment": "只把变换改成 return value + 10。两行变为 11 17 13 和 19 17 13；两次遍历仍读取当时的源值。",
+  "quiz": {
+    "question": "scaled 建立时是否已经保存 10、20、30？",
+    "options": [
+      "没有，遍历时才读取源并计算",
+      "已经保存，源修改不会影响它",
+      "只保存了中间一项"
+    ],
+    "correct": 0,
+    "explanation": "惰性视图描述访问方式，需要遍历才产生相应元素值。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · transform_view",
+      "url": "https://en.cppreference.com/w/cpp/ranges/transform_view.html"
+    }
+  ],
+  "standard": 20,
+  "level": "core",
+  "prerequisites": [
+    "ch14-04"
+  ]
+}
+

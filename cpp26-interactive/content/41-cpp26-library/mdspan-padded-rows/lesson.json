@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "mdspan-padded-rows",
+  "title": "带填充的 mdspan：三列记录为什么跨四个元素？",
+  "intro": "每行有三个业务元素，但行起点相隔四个元素。选择右侧带填充的布局，核对索引、步长以及最小存储量。",
+  "steps": [
+    {
+      "title": "让最后一维保持连续",
+      "body": "两行三列中，列的步长仍为 1。layout_right_padded<4> 使行步长取至少为 3 的四的最小倍数，结果为 4。",
+      "focus": [
+        "using Layout = std::layout_right_padded<4>;"
+      ]
+    },
+    {
+      "title": "按行起点索引同一个底层缓冲",
+      "body": "view[1,0] 计算的偏移是 4，读到 4。换成普通 layout_right 时行步长为 3，索引读到该布局认为的第 3 项 90。视图操作不移动原有数据。",
+      "focus": [
+        "view[1, 0]",
+        "view.mapping().stride(0)"
+      ]
+    },
+    {
+      "title": "只按有坐标的位置判断范围",
+      "body": "最大有效坐标 [1,2] 的偏移为 6，所以 required_span_size 为 7，无需包含最后一行之后的填充。行间跳过偏移 3，二维带填充映射的 is_exhaustive 为假。只看 mapping 而不访问元素，把范围缩到一行三列，required_span_size 缩到 3。N5050 对该布局的二维 is_exhaustive 仍比较列数与行步长，3 与 4 不等，结果仍为假。GCC 16.2 得到相同结果。",
+      "focus": [
+        "view.mapping().required_span_size()",
+        "view.mapping().is_exhaustive()"
+      ]
+    }
+  ],
+  "trap": "填充参数按元素描述储存映射，不自动建立硬件所需的地址对齐。底层存储必须在所有访问期间有效。",
+  "experiment": "只把布局改成 std::layout_right，再运行。",
+  "experimentGuide": {
+    "focus": "using Layout = std::layout_right_padded<4>;",
+    "prediction": "按三项跨行后会读到哪一项，最小存储量是多少？",
+    "observation": "输出 90 3 6 1。普通布局将原来的填充项视为有效元素。"
+  },
+  "quiz": {
+    "question": "这组带填充的布局至少要准备多少个 int？",
+    "options": [
+      "7 个",
+      "8 个才满足映射"
+    ],
+    "correct": 0,
+    "explanation": "最小大小按最大实际偏移加一计算，不计最后一行后的尾部填充。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [mdspan.layout.rightpad]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mdspan.layout.rightpad"
+    },
+    {
+      "label": "C++ 工作草案 [mdspan.layout.rightpad.obs]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mdspan.layout.rightpad.obs"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "ch16-06"
+  ],
+  "outputNote": "GCC 16.2 实跑两个布局。输出按元素计数，和具体地址与硬件无关。"
+}

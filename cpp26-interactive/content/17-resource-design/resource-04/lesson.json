@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "resource-04",
+  "title": "共享所有权的环：用弱观察打断",
+  "intro": "两个节点相互关联后，外部所有者消失为什么还能释放？用编号析构和 expired 观察弱反向边，再只改边的所有权看环如何保活。",
+  "steps": [
+    {
+      "focus": [
+        "first->next = second"
+      ],
+      "title": "建立正向拥有和弱反向边",
+      "body": "first 的 next 强拥有第二节点，second 的 previous 只弱观察第一节点。watch 也只是观察；原例退出外部所有者块后依次出现 destroyed 1、destroyed 2，再 expired true。"
+    },
+    {
+      "focus": [
+        "std::weak_ptr<Node> previous"
+      ],
+      "title": "只换反向所有权观察环",
+      "body": "把 previous 一处类型换成 shared_ptr 后，两节点互相强拥有，外部块结束仍不析构，先得到 expired false。这一输出足以证明环仍在保活，不需要让实验遗留泄漏。"
+    },
+    {
+      "focus": [
+        "if (auto remaining = watch.lock())"
+      ],
+      "title": "观察后再安全断开环",
+      "body": "实验分支 lock 取得临时强所有者，再清空第二节点反向边。退出分支后临时所有者也释放，最终出现两条编号析构和 done。原弱边已经清理，lock 失败而跳过此分支。"
+    }
+  ],
+  "trap": "共享所有权应该来自明确的生命周期需求，而不是为了让任何指针都能复制。循环引用需要设计边的所有权。",
+  "experiment": "只把 Node::previous 的 std::weak_ptr<Node> 改成 std::shared_ptr<Node>。先输出 expired false，随后安全清理分支断开环，才输出 destroyed 1、destroyed 2 和 done。原弱边则先销毁，再 expired true。",
+  "quiz": {
+    "question": "为什么previous用弱指针？",
+    "options": [
+      "不增加强引用，避免反向拥有环",
+      "弱指针自动删除next",
+      "所有指针都变成线程锁"
+    ],
+    "correct": 0,
+    "explanation": "弱观察与强所有权解决不同问题。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/memory/weak_ptr.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "互相使用shared_ptr却忽略引用环",
+      "reason": "共享所有权应该来自明确的生命周期需求，而不是为了让任何指针都能复制。循环引用需要设计边的所有权。",
+      "prevention": "反向仅观察的关系用weak_ptr，使用时检查lock结果。"
+    }
+  ],
+  "followup": {
+    "question": "实验中的清理分支为什么保留 watch.lock() 的结果？",
+    "answer": "它临时保活第一个节点，才能安全访问并断开第二个节点的反向强边。退出该分支后临时所有者也释放，实验不会遗留强引用环。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch08-04",
+    "ch08-05"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "protected-object-access",
+  "title": "protected：派生类能通过哪些对象访问？",
+  "intro": "派生类能使用 protected 成员，是否就能通过任意 Base& 访问？先通过 Derived& 修改另一个派生对象，再只改形参类型，观察访问检查。",
+  "steps": [
+    {
+      "title": "保护成员仍属于基类子对象",
+      "body": "两个 Derived 各有一个 Base 子对象，value 都从 7 开始。protected 允许符合条件的派生类成员访问，外部 main 不能直接读取。",
+      "focus": [
+        "int value{7};",
+        "struct Derived : Base"
+      ]
+    },
+    {
+      "title": "经派生类型访问另一个对象",
+      "body": "set_other 中 other 的静态类型为 Derived&，满足这里的保护成员访问规则。写入的是 second，first 保持 7，输出 7 9。",
+      "focus": [
+        "void set_other(Derived &other)",
+        "other.value = 9;"
+      ]
+    },
+    {
+      "title": "改成基类引用后检查为什么拒绝",
+      "body": "对这类非静态 protected 成员，Derived 的成员函数经对象表达式访问时，该对象表达式的类型需为 Derived 或其派生类。改成 Base& 后不满足条件，即使调用方仍传入 second 也不行。",
+      "focus": [
+        "first.set_other(second);"
+      ]
+    }
+  ],
+  "trap": "protected 不是“所有派生代码都能读取任意基类对象”。本例的访问规则依据声明与表达式类型，不根据运行时实际类型扩大权限。",
+  "experiment": "只把 set_other(Derived &other) 改成 set_other(Base &other)。检查会在 other.value 处报告 protected 访问失败。还原后，把 main 中的 second.read() 改成 second.value，也会因外部访问被拒绝。",
+  "quiz": {
+    "question": "把形参改成 Base& 后，仍传入 Derived 类型的 second，会怎样？",
+    "options": [
+      "正常，因为实际对象是 Derived",
+      "编译失败，other 的静态类型不满足这里的访问条件",
+      "运行时才检查权限"
+    ],
+    "correct": 1,
+    "explanation": "访问控制是编译期规则，调用者传入的动态对象不会改变 other 表达式的静态类型。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/class.protected"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "class-08"
+  ],
+  "followup": {
+    "question": "若 value 是 Base 的 private 成员呢？",
+    "answer": "普通 Derived 成员连直接使用 value 都不允许。基类的 private 成员仍存在于基类子对象中，应经基类提供的接口访问。"
+  }
+}

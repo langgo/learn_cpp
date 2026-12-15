@@ -1,0 +1,78 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "scope-07",
+  "title": "缩短命名空间名字，会复制里面的变量吗？",
+  "intro": "已经会用限定名选择函数。m、using 声明和 using 指令都能让写法变短，但是否仍访问 measurement::units？三次读取先都得到 10。",
+  "steps": [
+    {
+      "title": "先用别名读取原变量",
+      "body": "namespace m = measurement 给原命名空间另一个名字，m::units 输出 10。它不复制变量；实验经 m 写入 12 后，后面的其他路径也能读到 12。",
+      "focus": [
+        "namespace m = measurement"
+      ]
+    },
+    {
+      "title": "只引入一个所需名字",
+      "body": "using measurement::units 让这个块直接写 units，因此第二次也输出 10。这里只选定 units，不把整个命名空间的其他名字都引入；块结束后再按相应查找规则访问。",
+      "focus": [
+        "using measurement::units"
+      ]
+    },
+    {
+      "title": "再对照 using 指令的范围",
+      "body": "using namespace measurement 让未限定查找考虑该命名空间，最后能写 label 和 units，输出 length: 10。指令仍不复制成员；限制在小块中，避免扩大其他代码的同名候选。\n\n在命名空间中写 using wire::code; 时，引入的是该声明处找到的重载。之后 wire 再添加 code(int)，先前的声明不会自动加入它。若原来只有 code(long)，传 int 仍调用 long 版。using namespace wire; 则参与使用处的未限定查找，调用在新增声明之后时可考虑 int 版。",
+      "focus": [
+        "using namespace measurement"
+      ]
+    }
+  ],
+  "trap": "using namespace 不会给某个名字创建别名；新增同名成员可能让原本能编译的未限定调用产生歧义。",
+  "experiment": "只在 namespace m = measurement; 后添加 m::units = 12;。三行都改为 12、12、length: 12，说明这些写法访问同一变量。 另一次还原后，在 main 前增加 namespace alternate { int units = 20; }。只在已有 using namespace measurement 的块中再加 using namespace alternate;，观察 units 的二义性诊断。把该块输出里的 units 写成 measurement::units 后，明确选中原来的变量。",
+  "quiz": {
+    "question": "只想在一个函数里省略 measurement::units 的前缀，哪种写法最精确？",
+    "options": [
+      "using namespace measurement;",
+      "using measurement::units;",
+      "namespace units = measurement;"
+    ],
+    "correct": 1,
+    "explanation": "using 声明只引入需要的 units。命名空间别名保留限定访问，using 指令扩大查找候选；三者任务不同，应根据想缩短路径还是引入名字来选。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/namespace.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/namespace_alias.html"
+    },
+    {
+      "label": "C++ 工作草案 [namespace.udecl]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/namespace.udecl"
+    },
+    {
+      "label": "C++ 工作草案 [namespace.udir]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/namespace.udir"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "在公共头文件顶层添加 using namespace，导致使用方名字歧义",
+      "reason": "指令改变包含者后续未限定名字查找的候选集合。",
+      "prevention": "头文件使用限定名，必要的 using 声明限制在类或函数的适用范围内。"
+    }
+  ],
+  "followup": {
+    "question": "namespace m = measurement; 之后，m::units 和 measurement::units 的地址相同吗？",
+    "answer": "相同，它们指向同一个实体。命名空间别名只提供另一种限定路径，不复制变量，也不改变原成员的链接和存储期。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch18-01",
+    "types-01"
+  ]
+}

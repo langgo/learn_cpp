@@ -1,0 +1,139 @@
+{
+  "purpose": "用户提供的易错点必须融入对应知识点的规则、代码或理解题，不设专门易错章节",
+  "items": [
+    {
+      "key": "pointer_contract",
+      "topic": "裸指针不表达长度、所有权与有效期",
+      "lessonIds": [
+        "array-03",
+        "array-07",
+        "array-12",
+        "pp-12"
+      ]
+    },
+    {
+      "key": "returned_borrow",
+      "topic": "返回引用、指针或string_view可能悬空；优先返回拥有数据的对象",
+      "lessonIds": [
+        "array-08",
+        "array-10",
+        "array-11",
+        "func-07",
+        "deduce-03",
+        "coro-02"
+      ]
+    },
+    {
+      "key": "subscript_bounds",
+      "topic": "operator[]的有效范围与C++26硬化不等同于at异常检查",
+      "lessonIds": [
+        "ch13-02",
+        "ch21-06",
+        "container-01"
+      ]
+    },
+    {
+      "key": "invalidation",
+      "topic": "容器仍活着不代表重分配前的引用仍有效",
+      "lessonIds": [
+        "array-12",
+        "ch13-01",
+        "ch13-06",
+        "container-02"
+      ]
+    },
+    {
+      "key": "capacity_size",
+      "topic": "reserve不是创建元素，vector括号与花括号构造也不同",
+      "lessonIds": [
+        "ch13-01",
+        "model-11",
+        "container-01"
+      ]
+    },
+    {
+      "key": "allocation_pair",
+      "topic": "new/delete和new[]/delete[]正确匹配，优先RAII",
+      "lessonIds": [
+        "resource-01",
+        "resource-02",
+        "resource-03",
+        "resource-11"
+      ]
+    },
+    {
+      "key": "initialization",
+      "topic": "声明成功不等于初始化，{}不保证用户类型的所有成员为零",
+      "lessonIds": [
+        "ch02-02",
+        "model-12",
+        "resource-02",
+        "ch19-06"
+      ]
+    },
+    {
+      "key": "numeric_bounds",
+      "topic": "转换、乘法和分配之前检查范围",
+      "lessonIds": [
+        "expr-06",
+        "expr-07",
+        "expr-10",
+        "func-08",
+        "types-04",
+        "types-08",
+        "resource-13"
+      ]
+    },
+    {
+      "key": "shared_data",
+      "topic": "shared_ptr管理生命，不保护数据并发访问；const与volatile不是同步机制",
+      "lessonIds": [
+        "resource-04",
+        "resource-05",
+        "ch08-04",
+        "memory-01",
+        "memory-02"
+      ]
+    },
+    {
+      "key": "async_capture",
+      "topic": "引用/this捕获不会自动延长对象生命",
+      "lessonIds": [
+        "ch04-06",
+        "ch17-01",
+        "sync-01",
+        "sync-02",
+        "coro-02"
+      ]
+    },
+    {
+      "key": "assert_side_effect",
+      "topic": "NDEBUG可移除assert表达式，必要动作必须在断言外",
+      "lessonIds": [
+        "ch15-06",
+        "tool-03"
+      ]
+    },
+    {
+      "key": "exception_boundaries",
+      "topic": "异常逃出noexcept或线程入口会终止；在任务边界处理",
+      "lessonIds": [
+        "ch09-06",
+        "resource-10",
+        "sync-03",
+        "sync-04"
+      ]
+    },
+    {
+      "key": "partial_safety",
+      "topic": "现代接口改善风险但不全面静态证明生命周期、边界和并发安全",
+      "lessonIds": [
+        "ch01-02",
+        "array-12",
+        "resource-05",
+        "ch21-01",
+        "tool-03"
+      ]
+    }
+  ]
+}

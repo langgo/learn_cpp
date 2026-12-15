@@ -1,0 +1,32 @@
+{
+  "title": "nil 指针的解引用",
+  "intro": "指针的零值为 nil。",
+  "prerequisites": [
+    "functions",
+    "structs"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tp = &n",
+      "text": "没有指向有效变量时，执行 *p 会触发 panic。带有确定指针类型的 p 可以写 p == nil。两个无类型 nil 没有可由上下文确定的比较类型，不能直接比较 nil == nil。 nil 指针可以作为指针接收者传进方法，方法可先判断 nil 再决定是否解引用；若通过 nil 指针调用值接收者方法，会在进入该方法前为了取得值接收者而解引用，因而 panic。"
+    }
+  ],
+  "experiment": {
+    "before": "\tp = &n\n",
+    "after": "\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "runDiagnostic": "invalid memory address"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "var p *int 后比较 p == nil 会 panic 吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "指针的零值为 nil。没有指向有效变量时，执行 *p 会触发 panic。"
+  },
+  "reference": "https://go.dev/ref/spec#Method_declarations"
+}

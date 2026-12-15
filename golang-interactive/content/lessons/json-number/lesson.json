@@ -1,0 +1,33 @@
+{
+  "title": "把 JSON 数字解码到 any",
+  "intro": "JSON 数字解码进 any 时默认保存为 float64。",
+  "prerequisites": [
+    "json",
+    "json-strict",
+    "type-switch"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\td.UseNumber()",
+      "text": "2^53 以上不是每个整数都可精确表示。UseNumber 改用保留数字文本的 json.Number；决定转换成整数或浮点数时，再检查转换错误。"
+    }
+  ],
+  "experiment": {
+    "before": "\td.UseNumber()\n",
+    "after": "\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "float64 9007199254740992\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "开启 UseNumber 会让直接解码到 *int 的结果返回 json.Number 吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "JSON 数字解码进 any 时默认保存为 float64。2^53 以上不是每个整数都可精确表示。UseNumber 改用保留数字文本的 json.Number；决定转换成整数或浮点数时，再检查转换错误。"
+  },
+  "reference": "https://pkg.go.dev/encoding/json#Decoder.UseNumber"
+}

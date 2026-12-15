@@ -1,0 +1,77 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "expr-05",
+  "title": "相邻字符串在翻译阶段拼接",
+  "intro": "把字符串片段分成三行，会自动带上换行吗？先观察合并后的文本与数组大小，再只删一个空格片段验证拼接规则。",
+  "steps": [
+    {
+      "title": "先按内容拼接，不按排版拼接",
+      "body": "三个相邻的普通字面量在翻译阶段合为 \"C++ course\"。源码片段间的空白不进入内容，中间这个空格来自明确写出的 \" \"；这是语言规则，不是运行时调用字符串加法。\n\n用花括号初始化原生数组时，逗号分隔各个初始化项。省略数组界限时，长度由初始化项的数量决定。例：const char* names[]{\"schema\" \"quota\", \"storage\"} 只有两项。补上缺失的逗号后，前两个字面量各成为一个元素，数组共有三项。\n\nC++23 中，一组相邻字面量若只有一种非空编码前缀，整组采用该前缀。例如 const auto& status = u8\"OK\" \"-A\"; 绑定到包含四个 ASCII 码元和一个终止零的 const char8_t[5]。sizeof(char8_t) 为 1，所以 sizeof status 为 5。两个不同的非空前缀会构成编译错误，例如 u8\"OK\" L\"-A\"。",
+      "focus": [
+        "const char text"
+      ]
+    },
+    {
+      "title": "在长度行核对终止零",
+      "body": "第二行显示 10 11，依次为内容长度与数组总大小。合并后只自动补一个终止零；这里已知完整数组有该元素，才能用 sizeof(text) - 1 取得内容长度。",
+      "focus": [
+        "sizeof(text)"
+      ]
+    },
+    {
+      "title": "把真实分隔写进内容",
+      "body": "separate 的 \"first\\n\" 显式产生换行，后续输出才分成两行。仅分行写源码不会得到这个效果；若操作的是变量而非字面量，相邻片段的语言规则也不能直接使用。",
+      "focus": [
+        "const char separate"
+      ]
+    }
+  ],
+  "trap": "把源码换成两行不会插入空格或换行；分隔内容必须写在字面量里面。",
+  "experiment": "只删掉 text 中的 \" \" 片段，前两行变为 C++course 与 9 10，separate 的输出保持不变。还原后可只将空格片段换成 \"\\n\"，观察换行。",
+  "quiz": {
+    "question": "\"ab\" \"cd\" 的数组共有几个 char 元素？",
+    "options": [
+      "4",
+      "5，含一个终止零",
+      "6，保留两个终止零"
+    ],
+    "correct": 1,
+    "explanation": "拼接得到 \"abcd\"，末尾只有一个终止零。若改成两个独立数组，它们各自有终止零；若改成两个字符串变量，不能再依赖字面量相邻规则。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/string_literal.html"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.init.aggr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init.aggr"
+    },
+    {
+      "label": "C++23 工作草案 [lex.string]",
+      "url": "https://timsong-cpp.github.io/cppwp/n4950/lex.string"
+    },
+    {
+      "label": "C++ 工作草案 [expr.sizeof]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.sizeof"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "以为代码排版会自动插入文本空白",
+      "reason": "翻译阶段忽略片段之间的源码空白，只拼接片段内容。",
+      "prevention": "把所需空格和换行显式放入字面量，再核对输出长度。"
+    }
+  ],
+  "followup": {
+    "question": "能用相邻字面量避免十六进制转义吞入后续数字吗？",
+    "answer": "可以。例如 \"\\x41\" \"B\" 分开解析每个片段中的转义，然后再拼接，B 不会成为前一片段十六进制转义的一部分。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "expr-03"
+  ]
+}

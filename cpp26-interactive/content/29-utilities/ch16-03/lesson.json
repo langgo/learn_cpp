@@ -1,0 +1,57 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch16-03",
+  "title": "随机数：同一种子与取值范围，分别由谁负责？",
+  "intro": "本章最后区分另一组职责：引擎保存伪随机状态，分布把它映射到所需区间。两个同种子引擎的首次输出相同，再抽六次整数只核对 1 到 6 的保证，不把某个标准库数列当固定答案。",
+  "steps": [
+    {
+      "title": "先对照两个同种子引擎",
+      "body": "两个 mt19937 用相同的种子 42 构造。各直接调用一次，比较原始引擎输出，结果为 true。",
+      "focus": [
+        "std::mt19937 engine",
+        "engine() == replay()"
+      ]
+    },
+    {
+      "title": "让分布限定所需范围",
+      "body": "uniform_int_distribution<int>{1, 6} 表示在闭区间内取整数。分布调用时使用传入的引擎。",
+      "focus": [
+        "distribution{1, 6}",
+        "distribution(engine)"
+      ]
+    },
+    {
+      "title": "只检查样本满足范围保证",
+      "body": "连续取六个样本，将每个样本的区间检查合在一起，输出第二个 true。具体映射和输出数列可以因标准库而不同。",
+      "focus": [
+        "in_range = in_range",
+        "std::cout << in_range"
+      ]
+    }
+  ],
+  "trap": "标准分布的具体序列可能因标准库实现不同而变化。固定种子不保证跨实现输出每个值都相同。",
+  "experiment": "只把 engine 的种子 42 改为 43，replay 仍是 42。第一行变为 false，第二行仍是 true。种子改变原始序列，分布仍限制每个样本落在闭区间。",
+  "quiz": {
+    "question": "分布的职责是什么？",
+    "options": [
+      "把引擎输出映射到所需范围",
+      "提供密码学安全保证"
+    ],
+    "correct": 0,
+    "explanation": "引擎与分布分工不同，安全性还需专用工具。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 随机引擎与分布：两个不同职责",
+      "url": "https://en.cppreference.com/w/cpp/numeric/random.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "ch03-04",
+    "ch03-03"
+  ]
+}

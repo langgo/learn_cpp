@@ -60,9 +60,9 @@ ctest --test-dir build --output-on-failure
 Release 使用独立构建目录：
 
 ```bash
-cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
-cmake --build build-release --parallel 4
-ctest --test-dir build-release --output-on-failure
+cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release --parallel 4
+ctest --test-dir build/release --output-on-failure
 ```
 
 Visual Studio、Xcode 等多配置生成器需选择配置：

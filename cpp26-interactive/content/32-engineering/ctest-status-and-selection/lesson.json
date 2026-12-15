@@ -1,0 +1,79 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ctest-status-and-selection",
+  "title": "CTest 判定通过：退出码、输出匹配与空筛选",
+  "intro": "同一个工具拒绝非法输入时返回 7。观察 CTest 的默认判定，再验证预期失败、输出检查和按名字筛选。",
+  "steps": [
+    {
+      "title": "区分工具状态与测试状态",
+      "body": "默认 CTest 把正常退出 0 判为通过，非零判为失败。WILL_FAIL 可反转普通退出码的判断：预期拒绝用例返回 7 则通过，意外通过返回 0 反而失败。进程崩溃或超时仍属于失败。",
+      "focus": [
+        "return reject ? 7 : 0;"
+      ]
+    },
+    {
+      "title": "观察输出匹配条件",
+      "body": "PASS_REGULAR_EXPRESSION 匹配标准输出与标准错误。普通运行时用相应属性核对必需文本，退出码会被忽略。即使返回 0，所要求的文本缺失仍会失败。测试若同时要求退出码和文本，可由测试程序或一个显式检查脚本共同处理。",
+      "focus": [
+        "std::puts(reject"
+      ]
+    },
+    {
+      "title": "确保本次确实运行了用例",
+      "body": "ctest -R 按名称筛选。筛选后没有测试时，显式传 --no-tests=error 可保证返回非零。运行结果先核对实际测试名和数量，再读每项失败原因。配套工程用一次真实构建完成这些对照。",
+      "focus": [
+        "argc > 1",
+        "std::strcmp(argv[1]"
+      ]
+    }
+  ],
+  "trap": "原始进程状态、CTest 结果和被选中的测试数量各有独立含义。核对退出状态时同时保存实际命令和输出。",
+  "experiment": "只把 force_reject 改成 true。",
+  "experimentGuide": {
+    "focus": "const bool force_reject = false;",
+    "prediction": "本程序会打印什么，退出状态是多少？",
+    "observation": "打印 invalid input，退出状态为 7。"
+  },
+  "quiz": {
+    "question": "运行 ctest -R 的筛选若没有选出任何测试，怎样让本次校验失败？",
+    "options": [
+      "加 --no-tests=error",
+      "只增加 --output-on-failure"
+    ],
+    "correct": 0,
+    "explanation": "先确保确实有测试被选中，再检查它们的状态。"
+  },
+  "refs": [
+    {
+      "label": "CTest 命令",
+      "url": "https://cmake.org/cmake/help/latest/manual/ctest.1.html"
+    },
+    {
+      "label": "CMake · WILL_FAIL",
+      "url": "https://cmake.org/cmake/help/latest/prop_test/WILL_FAIL.html"
+    },
+    {
+      "label": "CMake · PASS_REGULAR_EXPRESSION",
+      "url": "https://cmake.org/cmake/help/latest/prop_test/PASS_REGULAR_EXPRESSION.html"
+    },
+    {
+      "label": "CMake · enable_testing",
+      "url": "https://cmake.org/cmake/help/latest/command/enable_testing.html"
+    },
+    {
+      "label": "CMake · DEPENDS",
+      "url": "https://cmake.org/cmake/help/latest/prop_test/DEPENDS.html"
+    },
+    {
+      "label": "CMake · FIXTURES_REQUIRED",
+      "url": "https://cmake.org/cmake/help/latest/prop_test/FIXTURES_REQUIRED.html"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "ctest-command-and-output"
+  ],
+  "outputNote": "网页核对一次子进程的原始状态。CTest 的状态和筛选行为由配套命令实际验证。",
+  "relatedExample": "examples/cmake-test-binary/README.md"
+}

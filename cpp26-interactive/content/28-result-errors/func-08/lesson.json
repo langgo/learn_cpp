@@ -1,0 +1,79 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "func-08",
+  "title": "整数除法：不能计算时，怎样返回“没有结果”？",
+  "intro": "上一节会检查 optional 状态，现在让函数实际产生这种结果。7 除以 2 可以返回 3，除以 0 或无法表示的商应怎样返回？先在运算前拒绝危险输入，让调用方统一处理 nullopt。",
+  "steps": [
+    {
+      "title": "先把不能计算的输入挡在除法前",
+      "body": "先排除 divisor 为 0。除以 -1 相当于变号，若 dividend 小于 -max()，变号结果超出 int 上限。这两个检查在除法之前完成。",
+      "focus": [
+        "divisor == 0",
+        "dividend < -std::numeric_limits<int>::max()"
+      ]
+    },
+    {
+      "title": "用 optional 返回结果",
+      "body": "可计算时，7 除以 2 得到 3，方向为向零截断。0 也可作为成功值。失败时用 nullopt 表示空结果。",
+      "focus": [
+        "return dividend / divisor",
+        "return std::nullopt"
+      ]
+    },
+    {
+      "title": "按状态访问返回值",
+      "body": "成功时读取商。两种失败在 optional 中都是空，调用方只知道计算没有结果。下一节用同样的除法区分失败原因。",
+      "focus": [
+        "if (good)",
+        ".has_value()"
+      ]
+    }
+  ],
+  "trap": "assert 不能替代面向任意输入的运行时校验，因为某些构建会移除断言；对空 optional 解引用也不属于有效使用。",
+  "experiment": "只把 good 的调用 quotient(7, 2) 改为 quotient(0, 2)。成功行变为 quotient: 0，两项拒绝检查仍是 false。商为零是成功结果，不是空状态。",
+  "quiz": {
+    "question": "整数除法函数只检查 divisor != 0，还缺少哪种通用边界？",
+    "options": [
+      "最小有符号值除以 -1 的溢出",
+      "所有负数除法都非法",
+      "所有不能整除的输入都非法"
+    ],
+    "correct": 0,
+    "explanation": "最小有符号值的正对应值超出同类型可表示范围，除以 -1 会产生该问题。负数和不能整除的输入通常有效，并按向零截断规则求值；错误处理必须保护真正的边界。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/operator_arithmetic.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/optional.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/types/numeric_limits.html"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "以本机与网页编译器的 int 范围为准，最小值除以 -1 超出 int 上限。",
+  "pitfalls": [
+    {
+      "mistake": "仅排除零除数，仍直接执行最小 int 除以 -1",
+      "reason": "数学商超出 int 的可表示范围，会触发有符号除法的未定义行为。",
+      "prevention": "执行前同时检查零除数和最小值/-1，使用明确失败结果并在调用方处理。"
+    }
+  ],
+  "followup": {
+    "question": "返回 optional<int> 后，函数是否不再需要说明前置条件？",
+    "answer": "仍需要。这里实现把危险输入转成空结果，公开接口说明失败条件，内部除法也依赖检查建立前提。返回类型表达失败通道，不能自动说明哪些输入失败、失败是否修改状态及结果的单位。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch15-01",
+    "ch03-03",
+    "expr-12",
+    "types-07"
+  ]
+}

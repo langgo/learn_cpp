@@ -1,0 +1,32 @@
+{
+  "title": "右移如何补高位",
+  "intro": "有符号整数右移时高位补符号位。",
+  "prerequisites": [
+    "shift-width",
+    "numbers"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvar n int8 = -3",
+      "text": "无符号整数右移时高位补 0。负奇数右移一位的结果向下取整，与整数除法向零截断不同。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvar n int8 = -3\n",
+    "after": "\tvar n int8 = -5\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "-2 -3 125\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "-3 右移一位等于 -3/2 吗？",
+    "correct": 1,
+    "options": [
+      "相等",
+      "不等，分别是 -2 与 -1"
+    ],
+    "explanation": "有符号整数右移时高位补符号位。无符号整数右移时高位补 0。负奇数右移一位的结果向下取整，与整数除法向零截断不同。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

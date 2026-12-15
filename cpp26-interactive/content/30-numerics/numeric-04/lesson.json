@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "numeric-04",
+  "title": "complex：两个分量相乘，为什么结果不是 3 和 -2？",
+  "intro": "前几节处理实数，现在把实部与虚部作为一个复数值。(1+2i)×(3−i) 的实部和虚部为何都是 5？先按公式计算，再通过 real 与 imag 核对，不把它当逐分量乘法。",
+  "steps": [
+    {
+      "title": "先把实部与虚部组成两个值",
+      "body": "first表示实部1、虚部2，second表示3和负1。它们是库值对象，资源与操作语义不等同于任意两个double组成的自定义结构。",
+      "focus": [
+        "complex<double>"
+      ]
+    },
+    {
+      "title": "按复数乘法规则计算",
+      "body": "乘法得到实部1乘3减2乘负1，即5；虚部1乘负1加2乘3，也为5。不能把它误当逐分量相乘。",
+      "focus": [
+        "first * second"
+      ]
+    },
+    {
+      "title": "通过接口读取组成部分",
+      "body": "real与imag表达操作目的。具体类型可能有专门表示规则，但不能把某个库类型规则推广成任意类都能通过指针转换读取内部表示。",
+      "focus": [
+        "product.real()"
+      ]
+    }
+  ],
+  "trap": "运算符重载应按类型的明确语义阅读。相同符号不代表任意容器逐项计算，也不代表任意类布局相容。",
+  "experiment": "只把 second 的虚部 -1 改为 1。输出变为 1 7，因为 (1+2i)(3+i)=1+7i：实部是 1×3−2×1，虚部是 1×1+2×3。读取结果仍通过 real() 与 imag()。",
+  "quiz": {
+    "question": "复数乘法等于两项分别相乘吗？",
+    "options": [
+      "不等于，遵守复数乘法",
+      "等于所有类型的逐元素乘法",
+      "由对象大小决定"
+    ],
+    "correct": 0,
+    "explanation": "类型定义了运算含义，不能仅根据存储外观推断。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/numeric/complex.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把复数值当成任意两元素数组解释",
+      "reason": "运算符重载应按类型的明确语义阅读。相同符号不代表任意容器逐项计算，也不代表任意类布局相容。",
+      "prevention": "使用该类型的运算和访问接口，表示规则按具体类型核对。"
+    }
+  ],
+  "followup": {
+    "question": "能把某个std::complex的表示保证推广到自己的类吗？",
+    "answer": "不能。库对特定类型的保证不成为所有类的通用布局规则；自定义类应通过自己的成员与接口访问。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "types-06",
+    "ch04-05"
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch19-02",
+  "title": "结构化绑定包：把余下元素收进包",
+  "intro": "先取一个元素，再把余下元素收进包，只有一项时怎么办？",
+  "steps": [
+    {
+      "title": "先数固定元素后还剩几项",
+      "body": "三项元组保留首项 1 后剩两项，输出 1 2。单项元组保留首项 1 后没有余项，输出 1 0。空余包同样可以使用。\n\nC++26 允许在单个结构化绑定名后放属性，如 auto [port, old_port [[maybe_unused]]] = config;。这里仅标注 old_port。把 [[maybe_unused]] 写在 auto 前则应用到整条结构化绑定声明。不能把该属性写在括号内的绑定名之前。",
+      "focus": [
+        "describe(std::tuple{1})"
+      ]
+    },
+    {
+      "title": "在模板中编写绑定包",
+      "body": "describe 接收只读元组引用。展开时，first 绑定首项，rest 引入由余项组成的包。",
+      "focus": [
+        "template <class Tuple>",
+        "const auto &[first, ...rest]"
+      ]
+    },
+    {
+      "title": "用 sizeof... 查看包长度",
+      "body": "三项元组的首项是 1。其余的 2 和 3 进入 rest，所以第一行输出 1 2。",
+      "focus": [
+        "sizeof...(rest)",
+        "describe(std::tuple{1, 2, 3})"
+      ]
+    },
+    {
+      "title": "验证零项的余包",
+      "body": "一项元组足够绑定 first，rest 可以为空，所以第二行输出 1 0。空元组无法提供 first。",
+      "focus": [
+        "describe(std::tuple{1})"
+      ]
+    }
+  ],
+  "trap": "非包绑定的数量不能超过可分解元素数量。这里的 rest 是编译期包，不是可以运行时 push_back 的容器。",
+  "experiment": "只增加 describe(std::tuple{1, 2});，预测新增一行 1 1。再只把该元组改成 std::tuple{}，观察无法提供 first 的编译诊断；零项余包与缺少首项是两种情况。",
+  "quiz": {
+    "question": "rest 是可以运行时扩容的 vector 吗？",
+    "options": [
+      "是",
+      "不是，它是绑定包"
+    ],
+    "correct": 1,
+    "explanation": "绑定包的组成由编译期分解决定。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 结构化绑定包：把余下元素收进包",
+      "url": "https://en.cppreference.com/w/cpp/language/structured_binding.html"
+    },
+    {
+      "label": "C++ 工作草案 · 结构化绑定",
+      "url": "https://eel.is/c++draft/dcl.struct.bind"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.pre]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.pre"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.struct.bind]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.struct.bind"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.attr.unused]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.attr.unused"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "",
+  "level": "frontier",
+  "prerequisites": [
+    "ch19-01",
+    "ch06-03"
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "flow-07",
+  "title": "条件运算符：只求值一个候选表达式",
+  "intro": "条件表达式能选中原对象供你修改，同时跳过另一分支的操作吗？先观察 first 被改成 7、calls 仍为 0，再把两个结果与同一个布尔条件对应起来。",
+  "steps": [
+    {
+      "title": "同类型左值可以保留左值",
+      "body": "first 和 second 都是 int 左值，条件表达式可以保留左值。当前条件为真，chosen 引用 first，写入 7 后第一行输出 7 9。",
+      "focus": [
+        "use_first ? first : second"
+      ]
+    },
+    {
+      "title": "运行时只求值选中分支",
+      "body": "另一个条件表达式只执行被选中的 11，未执行 ++calls，因此第二行是 value: 11 calls: 0。未选分支仍需满足语法与类型规则。\n\n选择结果作为赋值目标时，保留整个条件式的括号。(online ? primary : standby) += 3 给选中的 int 左值加 3。写成 online ? primary : standby += 3 时，赋值式属于第三操作数。online 为真该操作数就不求值，主仓和备仓都不变。\n\n若 active 是 int，has_slot ? &active : nullptr 的结果类型是 int*。条件为假时，它给出类型为 int* 的空指针值，仍可选择接收 int* 的重载。直接传 nullptr 则以 std::nullptr_t 参与重载决议。",
+      "focus": [
+        "use_first ? 11 : ++calls"
+      ]
+    },
+    {
+      "title": "返回值和引用接收不同",
+      "body": "chosen 用 int& 接收，才能修改原对象；换成 int 就会复制。候选类型变了还需重新判断整个条件表达式的类型和值类别。\n\n同为 int 对象左值而只有一侧带 const 时，条件表达式可统一为 const int 左值。用 auto& 接收得到 const int&，两种条件取值下都不能通过它赋值。要更新原来的可写候选，可以另写 if，直接给可写对象赋值。\n\n若两个分支类型不同且一侧是类，条件运算符可能尝试从每个分支向另一方向转换。例如 Port 有隐式的 Port(int) 和 operator int()，条件两端为 Port 和 int 时两个方向都可行，表达式不合式。外围函数返回 int 不会指定这个运算的分支类型。可在分支处使用 static_cast<int>(saved)，先让两边得到同一类型。\n\n对 int 左值 draft 和 published，条件表达式可作为可写引用。把后一支改成 +published 后，一元加产生 int 纯右值，即使这一支未执行也影响整个条件式的值类别。auto&& target 直接绑定得到的临时值并延长它的寿命；写 target 不写回 draft。\n\n两支都是 void 表达式时，整个条件式也是 void。若普通一支为 void，另一支为整数 0，则编译失败。只需按开关写日志时直接用 if。保留表达式时可用 static_cast<void>(0) 表达无操作。throw 表达式有单独的类型规则。\n\n若一个分支是 throw 表达式，另一个分支为普通对象表达式，整个条件表达式沿用后者的类型和值类别。online ? total : throw Error{} 中，可写的 total 左值仍可用 auto& 接住。普通返回 void 的调用没有这项规则。若两支分别是有公开无歧义继承关系的 Retry{} 与 Failure{}，条件式把派生类值转换为 Failure 值。throw (retry ? Retry{} : Failure{}) 只创建 Failure 异常，按分支分别写 throw 则保留各自的抛出类型。",
+      "focus": [
+        "int& chosen"
+      ]
+    }
+  ],
+  "trap": "当两个分支都是 int 左值时，可以按本例写入所选对象。把初始化式改成 use_first ? first : 0 后，条件表达式变成 int 纯右值，int& 不能绑定。",
+  "experiment": "只把 use_first 的初值 true 改为 false。第一行应为 4 7，第二行为 value: 1 calls: 1。还原后，单独把 chosen 初始化式中的 second 改为 0。该条件表达式变成纯右值，int& 绑定会被编译器拒绝。",
+  "quiz": {
+    "question": "int& selected = flag ? left : right; 两个候选都是 int 左值，给 selected 赋值会怎样？",
+    "options": [
+      "修改被选中的原对象",
+      "一定修改两个对象",
+      "只修改一份临时副本"
+    ],
+    "correct": 0,
+    "explanation": "相同类型左值候选使结果保留左值，引用绑定被选中的对象。改为 int selected 会复制值；改候选类型时还要重新判断条件表达式的结果类型和值类别。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/operator_other.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.cond]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.cond"
+    },
+    {
+      "label": "C++ 工作草案 [expr.assign]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.assign"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.return]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.return"
+    },
+    {
+      "label": "C++ 工作草案 [expr.unary.op]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.unary.op"
+    },
+    {
+      "label": "C++ 工作草案 [class.temporary]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.temporary"
+    },
+    {
+      "label": "C++ 工作草案 [expr.throw]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.throw"
+    },
+    {
+      "label": "C++ 工作草案 [conv.ptr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.ptr"
+    },
+    {
+      "label": "C++ 工作草案 [lex.nullptr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/lex.nullptr"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为 ?: 总保持候选对象的引用，混合数值类型后仍绑定 int&",
+      "reason": "条件表达式要统一类型和值类别，转换可能使结果成为临时值。",
+      "prevention": "检查两候选的类型和值类别，确需引用时让类型一致并确保生命周期。"
+    }
+  ],
+  "followup": {
+    "question": "未选分支中写不存在的函数，能否靠条件恒真避免编译错误？",
+    "answer": "通常不能。普通条件运算符的两个候选都要合法，运行时不求值不等于编译时丢弃。模板中的 if constexpr 是另一种机制，且也有自己的检查规则。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "deduce-01",
+    "deduce-02",
+    "ch03-02",
+    "expr-08"
+  ]
+}

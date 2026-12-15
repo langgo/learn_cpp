@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "array-09",
+  "title": "练习：通过具名右值引用访问同一对象",
+  "intro": "具名右值引用能再绑定一个普通左值引用吗？沿用前面的值类别规则，只通过 alias 写入一个整数，再从 value 读取并检查表达式类别。",
+  "steps": [
+    {
+      "title": "绑定可接受的右值",
+      "body": "value 的声明是 int&&，绑定初始化得到的整数。该临时整数因这里的局部引用绑定而活到作用域结束。",
+      "focus": [
+        "int&& value"
+      ]
+    },
+    {
+      "title": "使用名字时作为左值",
+      "body": "使用名字 value 的表达式仍是左值，所以 int& alias 能绑定同一个整数。alias = 9 修改内容，不改变引用绑定。",
+      "focus": [
+        "int& alias = value"
+      ]
+    },
+    {
+      "title": "按表达式规则查询类型",
+      "body": "decltype((value)) 按表达式类别得到 int&，类型查询为 true。最后输出 9 true，把整数变化和表达式类别分别核对。",
+      "focus": [
+        "decltype((value))"
+      ]
+    }
+  ],
+  "trap": "不能看到变量声明里有&&，就认定传给另一函数时一定选择右值重载。",
+  "experiment": "只把 alias = 9 改成 alias = 11。输出应为 11 true：整数内容变了，两个名字的引用关系没有变。",
+  "quiz": {
+    "question": "执行 alias = 9 后，通过 value 读到什么？",
+    "options": [
+      "9，两个名字访问同一个整数",
+      "4，alias 是新整数",
+      "9，但 alias 改了 value 保存的绑定"
+    ],
+    "correct": 0,
+    "explanation": "alias 通过左值表达式 value 绑定已有整数。赋值改的是整数内容，绑定关系保持。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/value_category.html"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把声明类型和表达式值类别当成同一概念",
+      "reason": "不能看到变量声明里有&&，就认定传给另一函数时一定选择右值重载。",
+      "prevention": "分别判断声明类型和表达式类别，需要转移时选择正确move/forward接口。"
+    }
+  ],
+  "followup": {
+    "question": "std::move(value) 会对这个int实际执行移动构造吗？",
+    "answer": "转换本身不会。它产生允许选择右值操作的表达式；随后具体初始化或调用才可能执行移动等动作。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "deduce-03",
+    "types-02"
+  ],
+  "quizRevision": 2
+}

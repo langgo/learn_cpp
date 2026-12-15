@@ -1,0 +1,5 @@
+cc_toolchain_config(kind='clang', ar='/usr/bin/ar')
+
+cc_config(
+    cxxflags=['-std=c++23', '-Wall', '-Wextra', '-Wpedantic'],
+)

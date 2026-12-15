@@ -1,0 +1,19 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "empty-function",
+  "title": "std::function：拥有闭包，不等于始终可调用",
+  "intro": "默认构造的 function 没有目标。先检查 bool，再故意使用抛异常观察接口；赋入值捕获闭包后才成为可调用对象。",
+  "steps": [
+    {"title": "空 function 的状态可查询", "body": "默认构造 task 不含调用目标，显式 bool 为 false。应先检查状态，而不是用调用试探。", "focus": ["std::function<int()> task", "static_cast<bool>(task)"]},
+    {"title": "调用空包装器抛 bad_function_call", "body": "task() 在空状态抛出 bad_function_call，处理器输出类型名。这个异常不修复或填入默认目标。", "focus": ["task()", "std::bad_function_call"]},
+    {"title": "赋入闭包后包装器拥有闭包值", "body": "值捕获闭包保存 7，function 拥有并可复制这个闭包，状态为 true，调用返回 7。若闭包捕获引用，function 仍不拥有外部对象。", "focus": ["task = [value = 7]", "task()"]}
+  ],
+  "trap": "std::function 需要可复制目标，类型擦除可能有间接调用和分配成本。拥有闭包不等于拥有闭包引用捕获的对象。",
+  "experiment": "只把值捕获改成对 main 局部 int value{9} 的引用捕获，并在 value 存活时调用，末行变为 true 9。不要让 task 逃出 value 生命周期。",
+  "quiz": {"question": "调用空 std::function 会怎样？", "options": ["抛出 bad_function_call", "返回默认 int 0", "自动生成空 lambda"], "correct": 0, "explanation": "空状态可查询，调用前置条件不满足时使用抛异常接口报告。"},
+  "refs": [{"label": "cppreference · function", "url": "https://en.cppreference.com/w/cpp/utility/functional/function.html"}],
+  "standard": 14,
+  "level": "core",
+  "prerequisites": ["deduce-12"]
+}
+

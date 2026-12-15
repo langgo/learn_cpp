@@ -1,0 +1,80 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "structured-binding-bit-fields",
+  "title": "结构化绑定得到位域时，const 引用会跟着改吗？",
+  "intro": "先截取位域当前值，再通过绑定修改原字段，核对两条访问路径。",
+  "steps": [
+    {
+      "title": "拆解后仍访问原位域",
+      "body": "auto& 让拆解绑定原 Status，而不是新建副本。channel 仍表示原结构体的位域成员，可以直接给它赋值。\n\n若改用 auto [channel, ready] = state，绑定指向隐含副本中的位域，修改 channel 不再写回原始 state。本例去掉引用后实际输出 2 2 1。",
+      "focus": [
+        "auto &[channel, ready]",
+        "channel = 5;"
+      ]
+    },
+    {
+      "title": "只读引用绑定的是临时整数",
+      "body": "cached 初始化时从位域读取 2，并绑定保存该值的临时 unsigned。后来 channel 改成 5，cached 仍为 2。该临时量活到本作用域结束。",
+      "focus": [
+        "const unsigned &cached",
+        "std::cout << state.channel"
+      ]
+    },
+    {
+      "title": "可赋值不等于可绑定普通引用",
+      "body": "不能用 unsigned& 绑定 channel，也不能把它传给接收 unsigned& 的接口。若需复用这类接口，可先准备普通整数，处理后把允许范围内的值赋回 channel。\n\n指定位域的表达式不能用作 sizeof 的操作数。声明中的位宽也不会为它创建一个可独立复制的字节对象。将位域数值放到独立的 unsigned char 等对象后，才可检查该对象的大小；协议需要八位字节时还要核对 CHAR_BIT。\n\n同名重载同时接受 unsigned& 和 const unsigned& 时，对 unsigned 位域仍可能先选 unsigned&。比较候选的转换序列时不处理位域禁止绑定非 const 左值引用的限制，选定后才检查实际绑定，所以编译失败，不会重新选择 const 重载。可把位域复制到普通 unsigned、调用写入接口，再把范围允许的值赋回字段。\n\n位域声明里的类型决定是否带符号，宽度限制可表示的值。三位 signed int 位域的最大正值是 3，写入 4 或 7 后读到什么值由实现定义。三位 unsigned int 能表示 0 至 7。把位域用于协议之前也要分别处理字段含义和实际字节布局。",
+      "focus": [
+        "unsigned channel : 3",
+        "unsigned ready : 1"
+      ]
+    }
+  ],
+  "trap": "结构化绑定不会把位域变成普通可取址的独立对象。这里选择的值都能由各位域表示。",
+  "experiment": "只把 channel = 5 改成 channel = 6，核对 cached 是否跟着变化。",
+  "experimentGuide": {
+    "focus": "channel = 5;",
+    "prediction": "原字段改变后，先前保存的 const 引用读到哪一个数？",
+    "observation": "输出 6 2 1。"
+  },
+  "quiz": {
+    "question": "为什么不能把 channel 直接交给 unsigned& 形参？",
+    "options": [
+      "绑定名仍指位域",
+      "因为它没有任何值",
+      "因为 auto& 一定产生 const"
+    ],
+    "correct": 0,
+    "explanation": "非 const 引用不能绑定到该位域。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [dcl.bind]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.bind"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.init.ref]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init.ref"
+    },
+    {
+      "label": "C++ 工作草案 [expr.sizeof]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.sizeof"
+    },
+    {
+      "label": "C++ 工作草案 [class.bit]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.bit"
+    },
+    {
+      "label": "C++ 工作草案 [over.ics.ref]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.ics.ref"
+    },
+    {
+      "label": "C++ 工作草案 [expr.assign]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.assign"
+    }
+  ],
+  "standard": 17,
+  "level": "advanced",
+  "prerequisites": [
+    "ch06-03"
+  ]
+}

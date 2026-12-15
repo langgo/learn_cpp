@@ -1,0 +1,59 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "random-state",
+  "title": "随机引擎状态：复制以后会得到独立随机流吗？",
+  "intro": "引擎前进两步后复制，两个对象的后续三项为何完全相同？再从同一种子重建，核对第一项。",
+  "steps": [
+    {
+      "title": "固定种子建立可重复起点",
+      "body": "engine{42} 的第一项保存为 first。固定种子用于测试与复现，不提供密码学不可预测性。",
+      "focus": [
+        "std::mt19937 engine{42}",
+        "const auto first = engine()"
+      ]
+    },
+    {
+      "title": "复制引擎会复制完整当前状态",
+      "body": "engine 再前进一步后复制给 copied。两者随后三次原始输出相同，same_tail 为 true；复制不是创建独立随机流。",
+      "focus": [
+        "auto copied = engine",
+        "engine() == copied()"
+      ]
+    },
+    {
+      "title": "同种子重建同一初始状态",
+      "body": "replay{42} 的第一项与 first 相同。分布的跨标准库具体序列不一定相同，本例只直接比较相同标准引擎的状态关系。\n\nengine.seed(42) 只重置引擎。如果还在复用 normal_distribution 等分布，也应调用 draw.reset()，或重新创建分布。reset 后的抽样不依赖这次重置前各引擎产生的值。在所测 libc++，只重置引擎后首抽仍可使用上次留下的值，引擎没有推进；两者都重置后复现首抽。缓存方式和具体小数由实现决定。",
+      "focus": [
+        "std::mt19937 replay{42}",
+        "first == replay()"
+      ]
+    }
+  ],
+  "trap": "固定种子和 mt19937 不适合密码、令牌或密钥。分布可能有自身缓存；精确重放复杂流程时要考虑引擎与分布两部分状态。",
+  "experiment": "在输出前增加 engine.seed(42);，再追加输出 engine() == first。新增一行应为 true：重新播入同一种子恢复相同初始状态。不要反向宣称不同种子的第一项标准保证不同。",
+  "quiz": {
+    "question": "复制 mt19937 会产生独立随机流吗？",
+    "options": [
+      "不会，会克隆当前状态和后续序列",
+      "会，复制会自动重新播种",
+      "只在 release 模式会"
+    ],
+    "correct": 0,
+    "explanation": "复制引擎复制其状态，后续调用从同一状态演进。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · random number engines",
+      "url": "https://en.cppreference.com/w/cpp/numeric/random.html"
+    },
+    {
+      "label": "C++ 工作草案 [rand.req.dist]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/rand.req.dist"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "ch16-03"
+  ]
+}

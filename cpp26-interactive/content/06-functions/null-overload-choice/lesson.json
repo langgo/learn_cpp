@@ -1,0 +1,56 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "null-overload-choice",
+  "title": "重载中传 0 和 nullptr，分别选谁？",
+  "intro": "用同一组重载分别传入整数零和空指针。",
+  "steps": [
+    {
+      "title": "整数零精确匹配",
+      "body": "0 的类型是 int。它也可作为空指针常量转换为指针，但精确匹配优于该转换。",
+      "focus": [
+        "select(0)"
+      ]
+    },
+    {
+      "title": "显式空指针走指针版本",
+      "body": "nullptr 的类型是 std::nullptr_t。它可隐式转换为 const char*，在本例中不能隐式转换到 int。\n\n<cstddef> 提供的 NULL 是展开形式由实现决定的空指针常量宏。C++98 的空指针常量规则允许求值为零的整型常量表达式。C++11 经缺陷修正后的规则要求值为零的整数字面量，或 std::nullptr_t 的纯右值。若 NULL 展开为 0，重载会按整数 0 处理；其它展开可能选到指针重载或产生歧义。需要指针的空值时用 nullptr，避免依赖这个宏的具体形式。",
+      "focus": [
+        "select(nullptr)"
+      ]
+    },
+    {
+      "title": "检查传入的指针",
+      "body": "指针版本先比较地址是否为空。实参改成字符串字面量时，数组转换成指针，该指针非空。",
+      "focus": [
+        "text == nullptr"
+      ]
+    }
+  ],
+  "trap": "表达空指针时使用 nullptr。它可以匹配指针形参，也可能在多个指针重载之间产生歧义。",
+  "experiment": "把 nullptr 换成字符串字面量 \"ok\"。第二行变成 text。",
+  "quiz": {
+    "question": "传入 0 时先选哪个重载？",
+    "options": [
+      "int",
+      "const char*",
+      "调用有歧义"
+    ],
+    "correct": 0,
+    "explanation": "0 是 int，精确匹配优于空指针转换。"
+  },
+  "refs": [
+    {
+      "label": "C++ [support.types.nullptr]",
+      "url": "https://eel.is/c++draft/support.types.nullptr"
+    },
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/conv.ptr"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "func-03"
+  ]
+}

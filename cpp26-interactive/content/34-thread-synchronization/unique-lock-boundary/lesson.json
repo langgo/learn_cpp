@@ -1,0 +1,20 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "unique-lock-boundary",
+  "title": "unique_lock：为什么锁内取任务，锁外做计算？",
+  "intro": "共享 vector 只在锁内检查和删除，得到独立 job 后提前解锁，再执行纯计算。join 后只验证队列大小和最终结果。",
+  "steps": [
+    {"title": "unique_lock 记录互斥锁所有权", "body": "worker 构造 unique_lock 后独占 mutex，才能访问 jobs。与 lock_guard 相比，它支持显式 unlock 和条件变量等待。\n\n若已有名为 gate 的 mutex，在内层块单独写 std::unique_lock<std::mutex>(gate);，声明歧义规则会将它解析为一个默认构造的局部变量 gate，遮住外层互斥量。这个守卫没有持锁。改为 std::unique_lock<std::mutex>{gate}; 会构造临时守卫，分号处就释放互斥量。让具名守卫 std::unique_lock<std::mutex> lock{gate}; 的作用域包含临界区。", "focus": ["std::unique_lock lock{mutex}"]},
+    {"title": "锁内完成共享状态的不变量更新", "body": "读取 back 与 pop_back 在同一临界区完成，job 成为线程局部副本。真实多工作线程还须在锁内检查空队列或等待谓词。", "focus": ["job = jobs.back()", "jobs.pop_back()"]},
+    {"title": "锁外执行不需要共享状态的工作", "body": "unlock 后计算 job*2，减少持锁时间；join 建立完成边界后 main 读取 jobs.size=0 和 result=6。不能把必须原子维护的不变量拆到锁外。", "focus": ["lock.unlock()", "worker.join()"]}
+  ],
+  "trap": "解锁后不能继续访问由该锁保护的共享状态。defer_lock 后要记得 lock，adopt_lock 只可接管已持有锁；简单临界区优先 lock_guard。",
+  "experiment": "只把初始 job 3 改成 5。输出变为 0 10；锁范围和 join 边界不变。",
+  "quiz": {"question": "为什么 job*2 放在 unlock 之后？", "options": ["它只用线程局部副本，不需占用共享锁", "unlock 会让计算更精确", "mutex 禁止整数乘法"], "correct": 0, "explanation": "临界区只覆盖共享状态检查与修改，独立工作移到锁外。"},
+  "refs": [{"label": "cppreference · unique_lock", "url": "https://en.cppreference.com/w/cpp/thread/unique_lock.html"}, {"label": "C++ 工作草案 [stmt.ambig]", "url": "https://eel.is/c++draft/stmt.ambig"}],
+  "standard": 17,
+  "flags": "-pthread",
+  "level": "core",
+  "prerequisites": ["ch17-02", "sync-05"]
+}
+

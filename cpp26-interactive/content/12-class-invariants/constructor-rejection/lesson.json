@@ -1,0 +1,55 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "constructor-rejection",
+  "title": "构造失败：调用者什么时候拿不到对象？",
+  "intro": "前一节温度类会把低值调整到下限。如果接口选择拒绝无效输入，调用者还能继续读取新对象吗？先创建一个有效对象，再尝试一个无效的对象，看哪条输出会跳过。",
+  "steps": [
+    {
+      "title": "先成功建立一个对象",
+      "body": "first 的输入为 -273，达到下限，构造正常结束。调用者能读到 first: -273。",
+      "focus": [
+        "Temperature first{-273};",
+        "std::cout << \"first: \""
+      ]
+    },
+    {
+      "title": "用异常报告不能完成构造",
+      "body": "低于下限时 throw 发出异常。本例 second 的构造没有成功完成。随后的 value() 调用被跳过。",
+      "focus": [
+        "throw std::invalid_argument",
+        "Temperature second{-300};"
+      ]
+    },
+    {
+      "title": "在调用方看见另一条路径",
+      "body": "这里的 catch 匹配 std::invalid_argument，因此输出 rejected。异常如何沿函数调用传播在下一章继续讲。",
+      "focus": [
+        "catch (const std::invalid_argument &)",
+        "std::cout << \"rejected"
+      ]
+    }
+  ],
+  "trap": "限幅是允许完成构造的接口策略。拒绝无效输入时，本例用异常结束构造，调用者通过错误路径继续。",
+  "experiment": "只把 second 的实参从 -300 改为 -272。输出从 first: -273 和 rejected 变成 first: -273 和 second: -272。",
+  "quiz": {
+    "question": "原例为什么没有输出 second？",
+    "options": [
+      "构造通过异常结束，接下来的输出语句被跳过",
+      "流自动过滤了负整数",
+      "value() 返回了空字符串"
+    ],
+    "correct": 0,
+    "explanation": "控制转入 catch，try 块中的后续读取没有执行。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/except.ctor"
+    }
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": [
+    "ch07-02"
+  ]
+}

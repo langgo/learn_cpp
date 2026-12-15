@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "cmake-compile-check-cache",
+  "title": "CMake 配置时的编译探针，为什么改了选项仍用旧结果？",
+  "intro": "配套工程先用缺少宏的编译探针，再给探针增加宏。对比沿用旧缓存与显式清除缓存的程序结果。",
+  "steps": [
+    {
+      "title": "让配置命令单独试编译",
+      "body": "check_cxx_source_compiles 用特定源码尝试构建探针，把结果记在 HAS_QUOTA。探针设置可包含 CMAKE_REQUIRED_DEFINITIONS。它的成功表示这段测试源码能构建，不代表所有应用目标自动继承选项。\n\n默认探针链接一个可执行程序。把 CMAKE_TRY_COMPILE_TARGET_TYPE 改成 STATIC_LIBRARY，只需编译并生成归档，外部函数的定义可以缺失。要确认声明背后的实现能用，应使用可执行程序探针，并用 CMAKE_REQUIRED_LIBRARIES 指定所需库。应用目标仍须自行链接该库。配套工程对照三种结果后启动程序，输出 27。",
+      "focus": [
+        "#ifdef QUOTA_ENABLED"
+      ]
+    },
+    {
+      "title": "把结果用于编译应用",
+      "body": "CMake 根据 HAS_QUOTA 决定是否给 probe 添加 QUOTA_ENABLED。新增探针所需的宏后若保持原缓存，旧的失败结果仍使程序输出 disabled。",
+      "focus": [
+        "std::cout << \"disabled"
+      ]
+    },
+    {
+      "title": "在依赖变化后重做探测",
+      "body": "删除当前检查对应的缓存项后再配置，CMake 会重做检查。配套工程的第三次构建输出 enabled。网页只展示应用使用宏的两个分支。\n\n消费另一个 SDK 时，find_library 已成功确定的路径会缓存在结果变量。只改 SDK_ROOT 仍可能继续链接旧库。用 cmake -UQUOTA_LIBRARY 清理对应项后重新配置，再构建和启动以确认路径更新。",
+      "focus": [
+        "std::cout << \"enabled"
+      ]
+    }
+  ],
+  "trap": "用构建日志确认探针是否重新执行。应用使用同名能力时还应核对其实际编译行。",
+  "experiment": "在程序最前面增加 #define QUOTA_ENABLED 1，再运行。",
+  "experimentGuide": {
+    "focus": "#ifdef QUOTA_ENABLED",
+    "prediction": "当前应用分支切换后会输出什么？",
+    "observation": "输出 enabled。该改动仅模拟应用已经取得宏。"
+  },
+  "quiz": {
+    "question": "若修改了 CMAKE_REQUIRED_DEFINITIONS，但上次结果还在缓存，怎样令该项试编译重新执行？",
+    "options": [
+      "清除该项结果的缓存后重新配置",
+      "只启动已经编好的程序"
+    ],
+    "correct": 0,
+    "explanation": "探测在配置阶段发生，旧缓存可能隐藏配置条件的变化。"
+  },
+  "refs": [
+    {
+      "label": "CMake · CheckCXXSourceCompiles",
+      "url": "https://cmake.org/cmake/help/latest/module/CheckCXXSourceCompiles.html"
+    },
+    {
+      "label": "CMake · CMAKE_TRY_COMPILE_TARGET_TYPE",
+      "url": "https://cmake.org/cmake/help/latest/variable/CMAKE_TRY_COMPILE_TARGET_TYPE.html"
+    },
+    {
+      "label": "CMake · find_library",
+      "url": "https://cmake.org/cmake/help/latest/command/find_library.html"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "cmake-generated-header-dependency"
+  ],
+  "outputNote": "网页直接执行应用宏的默认分支。探针、缓存和运行结果由配套 CMake 工程核对。",
+  "relatedExample": "examples/cmake-generated-header/README.md"
+}

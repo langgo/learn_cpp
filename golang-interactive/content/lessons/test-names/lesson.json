@@ -1,0 +1,33 @@
+{
+  "title": "测试函数的签名",
+  "intro": "go test 自动发现满足命名和签名规则的测试函数。",
+  "prerequisites": [
+    "functions",
+    "errors"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "func TestAdd",
+      "text": "测试需要放在 _test.go 中，名称以 Test 开头，签名为 func(t *testing.T)，没有返回值。 go test 测当前包，go test ./... 还会覆盖子包。若 TestParse 内用 t.Run 命名子测试为 empty，可运行 go test -v -run '^TestParse$/^empty$'，按斜线分段匹配测试和子测试名称。"
+    }
+  ],
+  "experiment": {
+    "before": "func TestAdd(t *testing.T) {",
+    "after": "func TestAdd(t *testing.T) int {",
+    "prompt": "为测试添加 int 返回类型，观察 go test 对签名的检查。",
+    "diagnostic": "wrong signature"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "func Add(t *testing.T) 会被识别成测试函数吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会，没有 Test 前缀"
+    ],
+    "explanation": "go test 发现形如 TestXxx 的测试函数。这个名称没有 Test 前缀，所以不会执行。"
+  },
+  "reference": "https://pkg.go.dev/testing",
+  "mode": "test"
+}

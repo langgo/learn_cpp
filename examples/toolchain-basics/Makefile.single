@@ -1,0 +1,15 @@
+CXX := clang++
+CXXFLAGS := -std=c++23 -Wall -Wextra -Wpedantic -g -O0
+
+.PHONY: all run clean
+all: build/make-single/hello
+
+build/make-single/hello: hello.cpp
+	mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+run: build/make-single/hello
+	./build/make-single/hello
+
+clean:
+	$(RM) build/make-single/hello

@@ -1,0 +1,74 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "array-10",
+  "title": "c_str 借用：字符串修改后重新取得地址",
+  "intro": "拿到 c_str() 的地址后继续追加文本，还能保留原来的借用吗？先输出 old，再修改字符串并重新取得当前地址，避免依赖这次是否发生重新分配。",
+  "steps": [
+    {
+      "title": "得到只读字符借用",
+      "body": "c_str() 借用 string 管理的只读字符，第一行输出 old。调用方不能 delete 这个地址，也不能通过它改字符。",
+      "focus": [
+        "text.c_str()"
+      ]
+    },
+    {
+      "title": "修改可能使旧地址失效",
+      "body": "追加 extended 后，旧字符地址可能失效。\n\n小字符串优化（small string optimization，SSO）允许实现把较短的字符序列直接保存在 string 对象内，省去为字符另分配存储。是否采用以及多长才算短，由标准库实现决定。标准没有提供可移植的查询接口。c_str() 的地址和 capacity() 的值只能用来观察当前实现的行为，标准未赋予它们判定 SSO 的含义。",
+      "focus": [
+        "text +="
+      ]
+    },
+    {
+      "title": "重新获取后再使用",
+      "body": "重新取得当前地址后读出 oldextended。字符串活到读取结束，程序没有使用修改前可能失效的地址。\n\n加上 <cstdio> 后，可用 std::printf(\"%s\\n\", text.c_str()) 打印这份文本。普通 %s 要求指向可访问零终止字符序列的指针，std::string 对象不能直接作为这个可变参数传入。字符串中的内嵌零也会令 %s 提前停止。例如 std::string bytes{\"A\\0B\", 3} 的 size() 是 3，经 %s 打印 bytes.c_str() 只显示 A。",
+      "focus": [
+        "pointer = text.c_str()"
+      ]
+    }
+  ],
+  "trap": "不能让c_str返回值逃出所属string的生命周期。对临时string取c_str再保存，完整表达式结束后会悬空。",
+  "experiment": "只把追加文本 \"extended\" 改为 \"!\"，保留重新取得地址的语句。两行应为 old 和 old!；不尝试读取可能失效的旧地址。",
+  "quiz": {
+    "question": "c_str返回的地址由谁释放？",
+    "options": [
+      "所属string负责，调用者不delete",
+      "每个调用方都要delete[]",
+      "C接口会自动接管"
+    ],
+    "correct": 0,
+    "explanation": "借用指针和动态所有者的释放义务不同。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/string/basic_string/c_str.html"
+    },
+    {
+      "label": "C++ 标准草案 [basic.string.general]",
+      "url": "https://eel.is/c++draft/basic.string.general"
+    },
+    {
+      "label": "C++ 标准草案 [string.capacity]",
+      "url": "https://eel.is/c++draft/string.capacity"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把c_str地址当长期拥有的字符数组",
+      "reason": "不能让c_str返回值逃出所属string的生命周期。对临时string取c_str再保存，完整表达式结束后会悬空。",
+      "prevention": "保存拥有型string，修改后重新获取c_str借用。"
+    }
+  ],
+  "followup": {
+    "question": "短字符串优化让某次追加地址不变，就能依赖旧指针吗？",
+    "answer": "不能。实现观察不替代失效规则。使用旧借用前必须保证没有导致失效的操作，或直接重新取地址。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "io-02",
+    "ch05-02"
+  ]
+}

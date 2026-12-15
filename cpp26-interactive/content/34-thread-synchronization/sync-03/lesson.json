@@ -1,0 +1,80 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "sync-03",
+  "title": "线程异常：exception_ptr 交付给等待者",
+  "intro": "工作线程抛异常，join 会自动替主线程重新抛出吗？",
+  "steps": [
+    {
+      "title": "在等待端观察成功与失败",
+      "body": "第一次运行正常，输出 thread ok。第二次由线程入口捕获并保存异常，主线程等待完成后重抛，输出 thread failure。",
+      "focus": [
+        "run_task(false)"
+      ]
+    },
+    {
+      "title": "在工作线程入口捕获",
+      "body": "run_task(true) 会在工作线程抛 runtime_error。catch (...) 捕获并记录当前异常，避免异常逃出线程入口。",
+      "focus": [
+        "catch (...)",
+        "std::current_exception()"
+      ]
+    },
+    {
+      "title": "在完成边界之后检查槽位",
+      "body": "failure 由 worker 写，调用方只在 join 后检查。正常任务留下空的异常指针，输出 thread ok。",
+      "focus": [
+        "worker.join()",
+        "if (!failure)"
+      ]
+    },
+    {
+      "title": "在等待者一侧重抛",
+      "body": "有异常时，rethrow_exception 在调用方重新抛出，catch 打印 thread failure。异步 future 的 get 已在上一章演示；这里显式展示普通线程的交付通道。",
+      "focus": [
+        "std::rethrow_exception(failure)",
+        "run_task(true)"
+      ]
+    }
+  ],
+  "trap": "认为 jthread 或 join 会自动把普通线程异常传给调用者。",
+  "experiment": "只交换 main 中的两条 run_task 调用，预测输出变为 thread failure、thread ok。每条调用仍在线程入口捕获，并在 join 后检查异常槽；不是让两个工作线程竞争打印。",
+  "quiz": {
+    "question": "thread 任务出错需由创建者处理，正确方式是什么？",
+    "options": [
+      "入口捕获保存 exception_ptr，join 后检查并重抛",
+      "直接抛出，join 会自动重抛",
+      "detach 后异常被自动忽略"
+    ],
+    "correct": 0,
+    "explanation": "普通线程入口没有 future 的异常通道，逃出的异常导致 terminate。异常槽位也需同步，本例用 join 后读取建立安全边界。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/error/current_exception.html"
+    },
+    {
+      "label": "C++ 标准草案 [thread.thread.constr]",
+      "url": "https://eel.is/c++draft/thread.thread.constr"
+    }
+  ],
+  "standard": 11,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为 jthread 或 join 会自动把普通线程异常传给调用者。",
+      "reason": "普通线程入口没有 future 的异常通道，逃出的异常导致 terminate。异常槽位也需同步，本例用 join 后读取建立安全边界。",
+      "prevention": "在线程入口统一捕获，把结果或 exception_ptr 交付到同步后的等待者；async 使用 get 处理结果与异常。"
+    }
+  ],
+  "followup": {
+    "question": "future.wait 是否会重抛任务异常？",
+    "answer": "wait 等待共享状态就绪，不负责像 get 那样取得值并重抛已保存异常；等待结束还应调用 get 处理任务结果。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "sync-01",
+    "ch15-05"
+  ]
+}

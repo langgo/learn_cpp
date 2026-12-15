@@ -1,0 +1,31 @@
+{
+  "title": "编译期长度",
+  "intro": "字符串常量的 len 是常量。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tconst n = len(\"go\")",
+      "text": "切片的 len 通常在运行时取得。 数组或数组指针的 len 和 cap 也可能是常量。表达式不含接收或非常量函数调用时，不求值该表达式；例如 len(*p) 只用数组类型的长度。"
+    }
+  ],
+  "experiment": {
+    "before": "\tconst n = len(\"go\")\n",
+    "after": "\tconst n = len([]byte{'g', 'o'})\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "is not constant"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "const n = len(\"abc\") 能编译吗？",
+    "correct": 0,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "字符串常量的 len 是常量。切片的 len 通常在运行时取得。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

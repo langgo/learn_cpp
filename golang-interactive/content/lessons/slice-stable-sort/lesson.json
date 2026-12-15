@@ -1,0 +1,32 @@
+{
+  "title": "稳定排序中相等项的顺序",
+  "intro": "比较函数返回 0 表示排序键相等。",
+  "prerequisites": [
+    "functions",
+    "slices"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tslices.SortStableFunc(s, func(x, y string) int { return cmp.Compare(len(x), len(y)) })",
+      "text": "稳定排序保持这类元素的原相对顺序。按长度比较时，同长度的字符串保留原顺序。 slices.SortFunc 和 SortStableFunc 都用比较结果的符号定顺序。cmp(a, b) 小于 0 时 a 排在 b 前，大于 0 时 b 在前；0 表示等价。要倒序可交换 cmp.Compare 的两个实参。 slices.IsSorted 检查非降序，允许相邻元素相等。比如 [1 1 2] 有序，[1 2 1] 无序。"
+    }
+  ],
+  "experiment": {
+    "before": "\tslices.SortStableFunc(s, func(x, y string) int { return cmp.Compare(len(x), len(y)) })\n",
+    "after": "\tslices.SortStableFunc(s, func(x, y string) int { return cmp.Compare(len(y), len(x)) })\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[bb aa a b]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "输入 [bb a aa] 按长度稳定升序时，bb 和 aa 谁在前？",
+    "correct": 1,
+    "options": [
+      "aa",
+      "bb"
+    ],
+    "explanation": "比较函数返回 0 表示排序键相等。稳定排序保持这类元素的原相对顺序。按长度比较时，同长度的字符串保留原顺序。"
+  },
+  "reference": "https://pkg.go.dev/slices#SortStableFunc"
+}

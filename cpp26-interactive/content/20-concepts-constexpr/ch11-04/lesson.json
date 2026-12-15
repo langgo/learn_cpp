@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch11-04",
+  "title": "constexpr 函数：允许常量求值",
+  "intro": "同一个平方函数能既初始化编译期常量，也处理输入的 7 吗？先看静态断言保证 36，再看通过范围检查的运行期输入得到 49。",
+  "steps": [
+    {
+      "focus": [
+        "constexpr int square"
+      ],
+      "title": "函数具备常量求值条件",
+      "body": "函数体是简单乘法，满足本例的 constexpr 要求。它仍是可普通调用的函数。"
+    },
+    {
+      "focus": [
+        "constexpr int fixed"
+      ],
+      "title": "这个调用必须常量求值",
+      "body": "constexpr 对象初始化要求常量表达式。square(6) 得到 36，并接受 static_assert 检查。\n\nconstexpr 函数通常可当作运行时函数取地址。改为 consteval 后，普通 main 中不能把它的地址存进函数指针回调。在立即语境也不能让该地址逃逸成普通常量表达式结果。需要运行期配置时，先用 constexpr int limit = retry_limit(); 保存立即调用得到的常量值。"
+    },
+    {
+      "focus": [
+        "square(value)"
+      ],
+      "title": "输入来自运行期",
+      "body": "cin 读取的 value 不是编译期常量。先检查 -100 到 100 的练习范围，再运行期调用 square；constexpr 允许这种调用，但不会替你处理溢出。"
+    }
+  ],
+  "trap": "constexpr 不会自动让所有路径或任意输入成为常量表达式。普通函数形参不能用来初始化函数体内的 constexpr 局部变量。例如在 int example(int input) 中写 constexpr int fixed = square(input); 会编译失败，即使调用者总写 example(4)。若要在这条声明处使用常量，可以直接写 square(4)，或把要参与常量求值的值设计成模板实参。",
+  "experiment": "只把标准输入 7 改成 8，源码保持不变。输出应从 49 变成 64，编译期的 fixed 仍为 36；再单独输入 101，应走 input out of range。",
+  "quiz": {
+    "question": "constexpr 函数能接受运行期输入吗？",
+    "options": [
+      "能",
+      "不能"
+    ],
+    "correct": 0,
+    "explanation": "它允许但不强制每次调用都常量求值。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · constexpr 函数：允许常量求值",
+      "url": "https://en.cppreference.com/w/cpp/language/constexpr.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.const.imm]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.const.imm"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.constexpr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.constexpr"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch11-06"
+  ],
+  "followup": {
+    "question": "把 constexpr 函数的结果交给普通 int 时，还必须在编译时求值吗？",
+    "answer": "普通变量的初始化不要求常量表达式。本例中固定结果的 constexpr 初始化与从标准输入读值的调用，可以对照两种语境。"
+  }
+}

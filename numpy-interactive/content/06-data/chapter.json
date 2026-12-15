@@ -1,0 +1,1753 @@
+{
+  "title": "数据整理与统计接口",
+  "summary": "用排序、筛选、去重和分组整理数组，再使用分位数、直方图、协方差与相关矩阵接口读取统计结果。",
+  "lessons": [
+    {
+      "id": "argsort-stable",
+      "title": "用同一组索引重排姓名和分数",
+      "question": "姓名和分数存在两个数组里。怎样按分数升序排两列，让同分的人保留原来的先后顺序？",
+      "steps": [
+        {
+          "title": "拿到排序后的索引",
+          "explanation": "argsort 返回原数组中的位置，按这些位置取值就得到升序。这里返回 [3, 1, 0, 2]，因为最低分 60 在索引 3，接着是索引 1 上的 70。",
+          "focus": "order = np.argsort(scores, stable=True)"
+        },
+        {
+          "title": "用同一组索引取两列",
+          "explanation": "scores[order] 得到排好的分数。names[order] 用相同的顺序取姓名，每个姓名就依旧对应本人的分数。",
+          "focus": "print(names[order].tolist())"
+        },
+        {
+          "title": "检查两个 80 分的先后",
+          "explanation": "稳定排序保证相同值的相对顺序。NumPy 2.0 加入了 stable=True 这个参数。A 和 C 都是 80 分，输入里 A 在 C 前，结果里仍是 A 在 C 前。",
+          "focus": "print(scores[order].tolist())"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 B 的分数从 70 改成 80。先预测三个同分的人按什么顺序出现，再运行。",
+        "from": "scores = np.array([80, 70, 80, 60])",
+        "to": "scores = np.array([80, 80, 80, 60])"
+      },
+      "quiz": {
+        "question": "如果姓名依次是 C、A、B，分数依次是 9、7、9，稳定升序排序后的姓名是什么？",
+        "choices": [
+          "A、B、C",
+          "A、C、B",
+          "C、A、B"
+        ],
+        "answer": 1,
+        "explanation": "7 分的 A 排在最前。C 和 B 同是 9 分，排序保留输入里的 C、B 顺序。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 · argsort",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.argsort.html"
+        }
+      ],
+      "prerequisites": [
+        "fancy-index"
+      ]
+    },
+    {
+      "id": "trapezoid-order",
+      "title": "沿给定采样顺序做梯形积分",
+      "question": "采样时刻乱序时，直接传给 trapezoid 会自行排序吗？",
+      "steps": [
+        {
+          "title": "按输入顺序使用坐标",
+          "explanation": "trapezoid 在相邻采样点间用梯形面积求和。它按传入的 x 顺序访问，不自动排序。这里两段宽是 2 和 -1。",
+          "focus": "np.trapezoid(flow, x=t)"
+        },
+        {
+          "title": "重排时同时保留每对采样",
+          "explanation": "如果任务要求按时间从早到晚，先用 argsort 找顺序，再用同一索引重排 t 和 flow。原序得到 2，时间升序得到 3。",
+          "focus": "order = np.argsort(t)"
+        }
+      ],
+      "experiment": {
+        "from": "np.trapezoid(flow, x=t)",
+        "to": "np.trapezoid(flow[order], x=t[order])",
+        "prompt": "使用排序后的时间和对应读数，核对积分变化。"
+      },
+      "quiz": {
+        "question": "重复看见一段 x 从 3 降到 1，计算中的这段宽是多少？",
+        "choices": [
+          "-2",
+          "2",
+          "0"
+        ],
+        "answer": 0,
+        "explanation": "宽度是后一个 x 减前一个 x。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.trapezoid.html"
+        }
+      ],
+      "prerequisites": [
+        "argsort-stable"
+      ]
+    },
+    {
+      "id": "lexsort-keys",
+      "title": "按站点分组并稳定排列组内分数",
+      "question": "既要先按站点、再按分数，两个排序键按什么顺序传？",
+      "steps": [
+        {
+          "title": "最后一个键优先比较",
+          "explanation": "lexsort 返回索引，元组里的最后一个键是主键，本例先按 site。组内对负分数升序排列等价于对原分数降序排列。同站同分的记录按稳定排序保持原先顺序。",
+          "focus": "np.lexsort((-score.astype(np.int16), site))"
+        },
+        {
+          "title": "检查变换后的键和值",
+          "explanation": "先转成有符号整数再取负。若直接对 uint8 取负，非零分数会按 256 回绕，零分键仍为零，可能错误排在前面。排序后比较相邻站名，找出每组第一条记录。",
+          "focus": "ordered_sites[1:] != ordered_sites[:-1]"
+        }
+      ],
+      "experiment": {
+        "from": "-score.astype(np.int16)",
+        "to": "-score",
+        "prompt": "让负号直接作用于 uint8，观察哪个站的入选记录变化。"
+      },
+      "quiz": {
+        "question": "np.lexsort((distance, category)) 的主键是什么？",
+        "choices": [
+          "category",
+          "distance"
+        ],
+        "answer": 0,
+        "explanation": "最后一个键是主键。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.lexsort.html"
+        }
+      ],
+      "prerequisites": [
+        "argsort-stable",
+        "integer-overflow"
+      ]
+    },
+    {
+      "id": "sort-copy-inplace",
+      "title": "排序时保留原数组还是就地修改",
+      "question": "还要保留原始录入的分数顺序。怎样得到排过序的一份结果？",
+      "steps": [
+        {
+          "title": "用函数得到排序后的新数组",
+          "explanation": "np.sort(scores) 返回排好的副本。输入仍是 [80, 70, 90]。",
+          "focus": "ordered = np.sort(scores)"
+        },
+        {
+          "title": "用方法直接修改原数组",
+          "explanation": "scores.sort() 原地排序并返回 None。需要在原数组上保存排序结果时，可以调用它后直接读 scores。",
+          "focus": "print(scores.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "ordered = np.sort(scores)",
+        "to": "scores.sort()\nordered = scores",
+        "prompt": "用原地排序替换当前排序，预测两行是否相同。"
+      },
+      "quiz": {
+        "question": "写 result = scores.sort()，result 是什么？",
+        "choices": [
+          "None",
+          "一个独立的已排序数组"
+        ],
+        "answer": 0,
+        "explanation": "ndarray.sort 在数组上写入结果，不返回新数组。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.sort.html"
+        }
+      ],
+      "prerequisites": [
+        "argsort-stable"
+      ]
+    },
+    {
+      "id": "where",
+      "title": "用 where 查找位置和选择值",
+      "question": "怎样找出及格者的下标，并为每个人保留一个结果位置，让未及格者记为 0？",
+      "steps": [
+        {
+          "title": "生成及格条件",
+          "explanation": "比较会为每个分数生成一个布尔值。这组分数只有中间的 70 达到 60 分，passed 的三个元素依次是 False、True、False。",
+          "focus": "passed = scores >= 60"
+        },
+        {
+          "title": "只传条件，查找位置",
+          "explanation": "只传条件时，where 返回一个元组，每个轴对应其中一个下标数组。这里是一维，positions[0] 里只有索引 1。二维时先按行扫描，同一行从左到右，结果的两个数组分别记录行和列。",
+          "focus": "positions = np.where(passed)"
+        },
+        {
+          "title": "传入两个来源，逐位置选值",
+          "explanation": "where(条件, 真值来源, 假值来源) 在每个位置选一个值。这里 True 的位置取 scores 对应值，False 的位置取标量 0。标量按广播规则适用于每个位置，结果仍有三个元素。 Python 在调用 where 前会计算真值与假值表达式。若要跳过危险除法，使用前面 ufunc-where 课节的带掩码除法。 两个值分支需要统一的输出 dtype，即使有一边这次没有被选中。int16 数组配 Python 整数 -1 可保留 int16。int16 配 np.nan 则提升为 float64，因为整数类型无法保存 NaN。",
+          "focus": "credit = np.where(passed, scores, 0)"
+        }
+      ],
+      "experiment": {
+        "prompt": "把及格线改成 50。先预测哪些下标会被找到、三个得分位置各留下什么，再运行。",
+        "from": "passed = scores >= 60",
+        "to": "passed = scores >= 50"
+      },
+      "quiz": {
+        "question": "二维条件 [[False, True], [True, False]] 只作为一个参数传给 where。返回的两个数组分别是什么？",
+        "choices": [
+          "[0, 1] 和 [0, 1]",
+          "[1, 0] 和 [1, 0]",
+          "[0, 1] 和 [1, 0]"
+        ],
+        "answer": 2,
+        "explanation": "第一个数组给行下标，第二个数组给列下标。把同一位置的下标配对，就得到 (0, 1) 和 (1, 0)。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 · where",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.where.html"
+        },
+        {
+          "label": "NumPy 2.4 · nonzero 的坐标顺序",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.nonzero.html"
+        }
+      ],
+      "prerequisites": [
+        "mask-select",
+        "two-axis-index",
+        "broadcast-columns"
+      ]
+    },
+    {
+      "id": "extract-flat-mask",
+      "title": "条件和数据按各自的 C 顺序展开",
+      "question": "转置读数之后，为什么没转置的掩码也能执行，却选错了值？",
+      "steps": [
+        {
+          "title": "识别展开后的位置",
+          "explanation": "extract 分别将条件和数据按 C 索引顺序展平，最后一个轴上的索引先变化。数据为转置结果时，不会按原数组的存储顺序读。",
+          "focus": "np.extract(valid.T, by_channel)"
+        },
+        {
+          "title": "让标记和读数使用同一轴顺序",
+          "explanation": "输出是一维。形状不同但元素数相同的条件也能被展开使用，所以需要确保每个扁平位置的标记对应同一条读数。这里必须同时转置条件。",
+          "focus": "print(selected.shape, selected.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "np.extract(valid.T, by_channel)",
+        "to": "np.extract(valid, by_channel)",
+        "prompt": "取消条件的转置，核对选中的读数变化。"
+      },
+      "quiz": {
+        "question": "extract 会用输入掩码形状恢复原表的两条轴吗？",
+        "choices": [
+          "它返回一维结果",
+          "总是保留两轴",
+          "只保留第一个轴"
+        ],
+        "answer": 0,
+        "explanation": "条件和数据都按一维顺序访问。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.extract.html"
+        }
+      ],
+      "prerequisites": [
+        "where",
+        "transpose",
+        "flatten-ravel"
+      ]
+    },
+    {
+      "id": "choose-broadcast",
+      "title": "按整数选择器从多个方案逐项选值",
+      "question": "只选区域方案时，时段方案的形状还会影响结果吗？",
+      "steps": [
+        {
+          "title": "先统一所有输入的形状",
+          "explanation": "choose 会把整数选择器和所有候选数组一起广播。区域为 (2, 1)，时段为 (3,)，共同形状是 (2, 3)。",
+          "focus": "np.choose(0, (by_region, by_period))"
+        },
+        {
+          "title": "按位置选一个方案",
+          "explanation": "选择器 0 取第一个方案的对应位置。尽管这里没选第二个方案，它的轴仍计入广播。",
+          "focus": "print(plan.shape, plan.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "np.choose(0,",
+        "to": "np.choose(1,",
+        "prompt": "改选时段方案，预测输出形状和值。"
+      },
+      "quiz": {
+        "question": "若两个候选无法共同广播，只选择其中一个能避免错误吗？",
+        "choices": [
+          "不能，所有候选都需要广播",
+          "能，只有被选中的候选参与",
+          "能，只要选择器是标量"
+        ],
+        "answer": 0,
+        "explanation": "索引发生在确定共同形状之后。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.choose.html"
+        }
+      ],
+      "prerequisites": [
+        "where",
+        "broadcast-grid"
+      ]
+    },
+    {
+      "id": "where-eager",
+      "title": "where 选择结果前会先算好参数",
+      "question": "条件全为True时，假值来源的函数还会运行吗？用打印直接观察调用过程。",
+      "steps": [
+        {
+          "title": "函数调用前先求出各个实参",
+          "explanation": "Python从左到右求值。即使mask全True，true source和false source都先被调用并打印，之后才调用np.where。",
+          "focus": "source(\"false source\", 0)"
+        },
+        {
+          "title": "选择哪些结果，不等于跳过参数计算",
+          "explanation": "np.where在每个位置选择已计算的真值或假值。若某个来源包含除零，它仍会提前执行。要跳过某些位置的除法，使用ufunc-where课里的np.divide(...,where=mask,out=...)。",
+          "focus": "print(result.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "[True, True]",
+        "to": "[False, False]",
+        "prompt": "把条件全改False。预测两次调用是否仍发生，以及最后的数组。"
+      },
+      "quiz": {
+        "question": "np.where(mask, a / b, 0) 能保证mask=False的位置不计算a/b吗？",
+        "choices": [
+          "不能，a/b先被求值",
+          "能，where会先逐项判断mask"
+        ],
+        "answer": 0,
+        "explanation": "where自身不是延迟求值的控制流。原生与WASM浮点诊断可能不同，但求值顺序相同。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.where.html"
+        }
+      ],
+      "prerequisites": [
+        "where",
+        "ufunc-where"
+      ]
+    },
+    {
+      "id": "select-priority",
+      "title": "按优先级给多种条件赋状态码",
+      "question": "一条读数同时满足两种条件，哪条规则生效？",
+      "steps": [
+        {
+          "title": "把排除规则放在同一条链的最前面",
+          "explanation": "120 同时满足无效、告警与关注。条件位置决定优先级，失效条件应先检查。",
+          "focus": "conditions ="
+        },
+        {
+          "title": "检查选中第一个条件",
+          "explanation": "np.select 对每个位置依次看布尔条件。第一个为 True 的条件使用对应状态码，全部为 False 的位置使用 default。条件和状态码列表的顺序要一一对应。",
+          "focus": "np.select(conditions, codes, default=0)"
+        }
+      ],
+      "experiment": {
+        "from": "np.select(conditions, codes, default=0)",
+        "to": "np.select([conditions[0], conditions[2], conditions[1]], [-1, 1, 2], default=0)",
+        "prompt": "把关注放到告警前面，预测刚好达到80和100的读数将如何分类。"
+      },
+      "quiz": {
+        "question": "两个条件同时为True时，np.select使用哪个值？",
+        "choices": [
+          "第一个True对应值",
+          "最后一个True对应值"
+        ],
+        "answer": 0,
+        "explanation": "越靠前越早匹配。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.select.html"
+        }
+      ],
+      "prerequisites": [
+        "mask-combine",
+        "where-eager",
+        "nan-finite-mask"
+      ]
+    },
+    {
+      "id": "place-putmask",
+      "title": "按筛选命中次序或扁平位置循环补值",
+      "question": "相同掩码和两种补值接口，为什么会填出不同的结果？",
+      "steps": [
+        {
+          "title": "place只给命中项逐次分配值",
+          "explanation": "按C顺序扫描掩码，place每遇到True才消费一个替换值。补值序列不足会从开头循环，这里三个缺测点依次得到100、200、100。操作原地完成并返回None。",
+          "focus": "np.place(by_match, missing, [100, 200])"
+        },
+        {
+          "title": "putmask先按全部扁平位置对齐",
+          "explanation": "putmask按原目标数组的扁平下标解释并重复values，只在True位置写。True在下标1、2、5，所以得到200、100、200。它也返回None。",
+          "focus": "np.putmask(by_address, missing, [100, 200])"
+        }
+      ],
+      "experiment": {
+        "from": "np.putmask(by_address, missing, [100, 200])",
+        "to": "np.putmask(by_address, missing, [100, 200, 300])",
+        "prompt": "只改变按位置对齐的值序列，先算缺测元素各读到哪项。"
+      },
+      "quiz": {
+        "question": "替换值只在命中掩码时消耗一次，应选择哪个函数？",
+        "choices": [
+          "place",
+          "putmask"
+        ],
+        "answer": 0,
+        "explanation": "putmask按全部扁平位置先对齐。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.place.html"
+        }
+      ],
+      "prerequisites": [
+        "mask-axes",
+        "view-copy"
+      ]
+    },
+    {
+      "id": "nonzero-coordinates",
+      "title": "用 nonzero 返回每个轴的坐标",
+      "question": "二维表中哪些位置达到8？怎样把行列坐标重新用于取值？",
+      "steps": [
+        {
+          "title": "每条轴返回一个下标数组",
+          "explanation": "nonzero(condition) 返回元组，长度等于条件数组维数。这里只含两条轴，所以解包为行坐标和列坐标；条件True的位置按C索引顺序扫描。",
+          "focus": "rows, columns = np.nonzero(table >= 8)"
+        },
+        {
+          "title": "同位置的行列下标配成坐标",
+          "explanation": "坐标依次为(0,0)、(0,2)、(1,1)，配对索引取回9、8、10。只传条件的np.where与这里得到同样的坐标形式。",
+          "focus": "table[rows, columns]"
+        }
+      ],
+      "experiment": {
+        "from": "table >= 8",
+        "to": "table > 8",
+        "prompt": "把阈值比较改为严格大于，预测哪个坐标消失。"
+      },
+      "quiz": {
+        "question": "nonzero得到两组下标后，怎样取对应值？",
+        "choices": [
+          "table[rows, columns]",
+          "table[np.ix_(rows, columns)]"
+        ],
+        "answer": 0,
+        "explanation": "它们是已配好的坐标，不能再取所有行列组合。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.nonzero.html"
+        }
+      ],
+      "prerequisites": [
+        "where",
+        "index-pairs"
+      ]
+    },
+    {
+      "id": "flatnonzero-runs",
+      "title": "用相邻变化标出连续区段",
+      "question": "同一个值连续出现多次时，怎样找出每一段的起点和长度？",
+      "steps": [
+        {
+          "title": "找出相邻两项变化的位置",
+          "explanation": "本例使用一维非空的小整数数组。diff 的第 i 项比较原数组第 i 和 i+1 项。flatnonzero 将输入按默认索引顺序展平后返回非零项的下标，这里的非零项就是 True。变化对应下一段从 i+1 开始。",
+          "focus": "changes = np.diff(labels) != 0"
+        },
+        {
+          "title": "补首尾边界再求差",
+          "explanation": "把 0 补为第一个起点，用这些位置从原数组读取各段的值。将总元素数补为最后一段的结束边界，相邻边界的差就是各段的长度。空输入时应先单独返回空结果。",
+          "focus": "lengths = np.diff"
+        }
+      ],
+      "experiment": {
+        "from": "[5, 5, 2, 2, 2, 7]",
+        "to": "[5, 5, 5, 2, 2, 2]",
+        "prompt": "减少一个区段，预测起点和长度如何变化。"
+      },
+      "quiz": {
+        "question": "changes[2] 为 True 时，新区段的下标是多少？",
+        "choices": [
+          "3",
+          "2"
+        ],
+        "answer": 0,
+        "explanation": "changes[2] 表示原第 2、3 项之间发生变化。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.flatnonzero.html"
+        }
+      ],
+      "prerequisites": [
+        "nonzero-coordinates",
+        "diff-axis",
+        "concatenate"
+      ]
+    },
+    {
+      "id": "max-coordinates",
+      "title": "找出所有并列最大值的坐标",
+      "question": "最高分出现在三个位置。为什么argmax只给一个索引，怎样保留所有二维坐标？",
+      "steps": [
+        {
+          "title": "先取最大值再形成位置条件",
+          "explanation": "max返回最大值9；scores==best为每个位置标记是否并列最大值。argwhere将True位置的坐标按行组织，每行一个坐标。",
+          "focus": "positions = np.argwhere(scores == best)"
+        },
+        {
+          "title": "区分全局位置与坐标表",
+          "explanation": "argmax未指定axis时按C顺序展平，再返回首个最大值索引，这里为1。argwhere返回(3,2)坐标表[(0,1),(1,0),(1,2)]。nonzero则按轴返回两个一维下标数组。",
+          "focus": "print(int(best), int(np.argmax(scores)))"
+        },
+        {
+          "title": "用正确索引形式取值",
+          "explanation": "argwhere的每行是坐标，不能直接写scores[positions]当配对索引。二维时可用scores[positions[:,0],positions[:,1]]取对应值；已学nonzero则可直接用两个下标数组。",
+          "focus": "print(positions.shape, positions.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "[9, 6, 9]",
+        "to": "[9, 6, 10]",
+        "prompt": "只让一个并列项变成10，预测最大值、全局索引和坐标表。"
+      },
+      "quiz": {
+        "question": "二维条件中有4个True，argwhere返回什么形状？",
+        "choices": [
+          "(4,2)",
+          "(2,4)"
+        ],
+        "answer": 0,
+        "explanation": "每个匹配位置一行，两列分别为行列坐标。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.argwhere.html"
+        }
+      ],
+      "prerequisites": [
+        "argmax-axis",
+        "nonzero-coordinates",
+        "two-axis-index"
+      ]
+    },
+    {
+      "id": "count-nonzero",
+      "title": "沿轴统计满足条件的位置",
+      "question": "每列哪些读数不是NaN，怎样直接统计数量，而不是把它们取出来？",
+      "steps": [
+        {
+          "title": "把要统计的条件变成布尔数组",
+          "explanation": "isnan标记缺失，~反转后标记非NaN。这里True可理解为1，False为0；这只排除NaN，没有排除无穷。",
+          "focus": "valid = ~np.isnan(values)"
+        },
+        {
+          "title": "沿指定轴数非零位置",
+          "explanation": "count_nonzero统计每项真假，axis=0合并行并留下每列数量[2,0,1]。省略axis时统计全部位置；在布尔数组上与同轴sum的计数一致。",
+          "focus": "np.count_nonzero(valid, axis=0)"
+        }
+      ],
+      "experiment": {
+        "from": "axis=0",
+        "to": "axis=1",
+        "prompt": "换成逐行统计，先预测结果长度和每行数量。"
+      },
+      "quiz": {
+        "question": "计数前希望同时排除NaN和inf，应当用哪种条件？",
+        "choices": [
+          "np.isfinite(values)",
+          "~np.isnan(values)"
+        ],
+        "answer": 0,
+        "explanation": "isfinite只标记有限值。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.count_nonzero.html"
+        }
+      ],
+      "prerequisites": [
+        "nan-finite-mask",
+        "sum-axis",
+        "mask-combine"
+      ]
+    },
+    {
+      "id": "ufunc-outer",
+      "title": "用 outer 比较两组元素的所有配对",
+      "question": "每条记录是否命中目标？每个目标又命中了几条？",
+      "steps": [
+        {
+          "title": "每个记录和每个目标配对",
+          "explanation": "equal.outer 对两输入的每一种元素组合比较。结果轴依次来自第一个和第二个输入。本例的 (3, 2) 中，行表示记录，列表示目标。对一维输入，也可用 records[:, None] == targets 构造同样的表。",
+          "focus": "np.equal.outer(records, targets)"
+        },
+        {
+          "title": "沿不同轴回答不同问题",
+          "explanation": "logical_or.reduce 对一组布尔值做或归约，与 any 等价。沿列轴问每条记录是否命中任一目标。沿行轴统计 True，得到每个目标的命中次数。重复的记录分别计数。",
+          "focus": "np.logical_or.reduce(matches, axis=1)"
+        }
+      ],
+      "experiment": {
+        "from": "[3, 7]",
+        "to": "[3, 5]",
+        "prompt": "换掉第二个目标，预测它新增几条命中记录。"
+      },
+      "quiz": {
+        "question": "equal.outer 比较长度分别为 4 和 2 的向量，结果有多少项？",
+        "choices": [
+          "8",
+          "4"
+        ],
+        "answer": 0,
+        "explanation": "比较每一对元素，结果形状为 (4, 2)。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ufunc.outer.html"
+        }
+      ],
+      "prerequisites": [
+        "broadcast-grid",
+        "any-all-axis",
+        "count-nonzero"
+      ]
+    },
+    {
+      "id": "unique",
+      "title": "统计每种标签并恢复原顺序",
+      "question": "一组标签会重复出现。怎样列出每种标签和出现次数，同时记住每条记录对应哪种标签？",
+      "steps": [
+        {
+          "title": "取得排好序的唯一值和次数",
+          "explanation": "unique 先返回去重并排序后的 keys。return_counts=True 让函数额外返回每个唯一值出现的次数。keys 是 A、B、C，counts 对应就是 1、2、1。",
+          "focus": "keys, inverse, counts = np.unique(labels, return_inverse=True, return_counts=True)"
+        },
+        {
+          "title": "读出每个原始值的下标",
+          "explanation": "return_inverse=True 返回用于恢复原数据的下标数组。原来的第一个标签是 B，它在 keys 里的下标是 1，所以 inverse 从 1 开始。",
+          "focus": "print(inverse.tolist())"
+        },
+        {
+          "title": "用下标恢复原始标签",
+          "explanation": "按 inverse 的顺序访问 keys，得到 B、A、B、C。重复出现的 B 两次都用同一个下标 1。",
+          "focus": "print(keys[inverse].tolist())"
+        }
+      ],
+      "experiment": {
+        "prompt": "把最后一个标签 C 改成 A。先写出新的一组唯一值、次数和恢复下标，再运行核对。",
+        "from": "labels = np.array([\"B\", \"A\", \"B\", \"C\"])",
+        "to": "labels = np.array([\"B\", \"A\", \"B\", \"A\"])"
+      },
+      "quiz": {
+        "question": "如果 keys 是 ['red', 'yellow']，inverse 是 [1, 1, 0]，原标签的顺序是什么？",
+        "choices": [
+          "yellow、yellow、red",
+          "red、red、yellow",
+          "red、yellow、yellow"
+        ],
+        "answer": 0,
+        "explanation": "按 inverse 依次取 keys[1]、keys[1] 和 keys[0]，就能恢复每条记录的标签。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 · unique",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.unique.html"
+        }
+      ],
+      "prerequisites": [
+        "fancy-index"
+      ]
+    },
+    {
+      "id": "unique-nan-counts",
+      "title": "分清缺失值的去重与计数",
+      "question": "一个数组里有两个 NaN，怎样把它们计在同一组？",
+      "steps": [
+        {
+          "title": "显式合并 NaN",
+          "explanation": "unique 的 equal_nan=True 将多个 NaN 视作同一个唯一值，这里是 1、2、NaN 共三组。",
+          "focus": "np.unique(values, equal_nan=True, return_counts=True)"
+        },
+        {
+          "title": "对照另一种计数接口",
+          "explanation": "unique_counts 直接提供键和值的计数，使用 equal_nan=False 的语义，没有对应开关。这里两个 NaN 分别占一组，每个出现一次。",
+          "focus": "counts[np.isnan(keys)]"
+        }
+      ],
+      "experiment": {
+        "from": "np.unique(values, equal_nan=True, return_counts=True)",
+        "to": "np.unique_counts(values)",
+        "prompt": "换成 unique_counts，比较组数和缺失组的计数。"
+      },
+      "quiz": {
+        "question": "要求两份 NaN 记录合计为 2，应使用哪个选项？",
+        "choices": [
+          "unique 的 equal_nan=True",
+          "unique_counts 默认行为",
+          "unique 的 equal_nan=False"
+        ],
+        "answer": 0,
+        "explanation": "equal_nan=True 合并 NaN。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.unique_counts.html"
+        }
+      ],
+      "prerequisites": [
+        "unique",
+        "nan-finite-mask"
+      ]
+    },
+    {
+      "id": "set-union-diff",
+      "title": "区分集合运算和逐位置过滤",
+      "question": "去掉屏蔽编号时，怎样决定是否保留其他编号的原顺序和重复事件？",
+      "steps": [
+        {
+          "title": "把编号作为集合元素",
+          "explanation": "setdiff1d 默认返回只出现在第一侧的唯一值，并按升序排列。union1d 将两侧展平合并，再返回排序后的唯一值。混合整数和 Unicode 时，合并后的公共 dtype 会让编号按字符串排序。",
+          "focus": "np.setdiff1d(events, blocked)"
+        },
+        {
+          "title": "用位置掩码保留重复事件",
+          "explanation": "isin 按原数组位置判断是否属于名单。设置 invert=True 得到不在名单内的位置。第二个参数宜传列表或数组，Python set 要先转列表，否则整体被当作对象。",
+          "focus": "print(result.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "np.setdiff1d(events, blocked)",
+        "to": "events[np.isin(events, blocked, invert=True)]",
+        "prompt": "换成逐位置排除，看重复次数和事件顺序能否保留。"
+      },
+      "quiz": {
+        "question": "只想保留原顺序和重复项，应该用哪种？",
+        "choices": [
+          "逐位置生成掩码",
+          "setdiff1d 默认输出",
+          "union1d"
+        ],
+        "answer": 0,
+        "explanation": "集合运算折叠同值，逐位置掩码保留每次出现。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.setdiff1d.html"
+        }
+      ],
+      "prerequisites": [
+        "unique-nan-counts"
+      ]
+    },
+    {
+      "id": "intersect-first-indices",
+      "title": "找共同值并定位两侧首次记录",
+      "question": "两组编号各有重复项，怎样找出共同编号并带回各自原表的行号？",
+      "steps": [
+        {
+          "title": "让结果携带原下标",
+          "explanation": "intersect1d 返回升序且去重的共同值。return_indices=True 还返回两个下标数组，分别指向每个共同值在两侧输入首次出现的位置。",
+          "focus": "np.intersect1d(left, right, return_indices=True)"
+        },
+        {
+          "title": "按共同值顺序回读",
+          "explanation": "共同值是 2、8，两侧原始行号也按这个顺序排列。用这两组下标可读取两侧的关联字段。",
+          "focus": "print(left[i].tolist(), right[j].tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "[8, 4, 8, 2]",
+        "to": "[4, 2, 8, 8]",
+        "prompt": "改变左表顺序，预测共同值和首次下标各会怎样变化。"
+      },
+      "quiz": {
+        "question": "左侧 [5, 7, 5]、右侧 [5, 5]。共同值 5 的两个下标分别是什么？",
+        "choices": [
+          "0 和 0",
+          "2 和 1",
+          "0 和 1"
+        ],
+        "answer": 0,
+        "explanation": "两侧都返回各自的首次出现位置。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.intersect1d.html"
+        }
+      ],
+      "prerequisites": [
+        "unique"
+      ]
+    },
+    {
+      "id": "unique-rows",
+      "title": "按完整记录去重并恢复首次出现顺序",
+      "question": "编号相同但数量不同是两条记录。怎样按整行去重，再保留输入中的首次顺序？",
+      "steps": [
+        {
+          "title": "axis=0 按每条完整行判重",
+          "explanation": "两列都相同才是重复行。默认输出按行内容的字典序排序，先比第一列，相同再比第二列，得到[1,8]、[2,7]、[2,9]。 指定 axis 的 unique 模式不支持 object 数组，即使其中装的是整数也会抛 TypeError。此处希望比较记录位置，应先选定能表示各字段的普通 dtype。",
+          "focus": "np.unique(records, axis=0, return_index=True)"
+        },
+        {
+          "title": "return_index 记录每种行的首次位置",
+          "explanation": "first与排序后的唯一行对应，为[1,3,0]。把这些原位置排序，再从records取值，恢复[2,9]、[1,8]、[2,7]的首次顺序。",
+          "focus": "records[np.sort(first)]"
+        }
+      ],
+      "experiment": {
+        "from": "records = np.array([[2, 9], [1, 8], [2, 9], [2, 7]])",
+        "to": "records = np.array([[2, 9], [1, 8], [2, 9], [1, 8]])",
+        "prompt": "将最后一行变成已有记录，预测唯一行与首次顺序。"
+      },
+      "quiz": {
+        "question": "编号相同、数量不同的两行在axis=0下会被合并吗？",
+        "choices": [
+          "不会，要整行相同",
+          "会，只比较编号"
+        ],
+        "answer": 0,
+        "explanation": "axis=0按完整行判断，而非默认某一业务字段。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.unique.html"
+        }
+      ],
+      "prerequisites": [
+        "unique",
+        "fancy-index",
+        "sort-copy-inplace"
+      ]
+    },
+    {
+      "id": "searchsorted",
+      "title": "查找有序数组的插入位置",
+      "question": "对于已经升序排好的阈值，哪些位置可以插入新的值，同时保持数组有序？遇到重复值时插在哪一边？",
+      "steps": [
+        {
+          "title": "给出升序阈值",
+          "explanation": "使用这种写法时，输入 thresholds 须已按升序排列。重复的 20 连在一起，分别占据下标 1 和 2。",
+          "focus": "thresholds = np.array([10, 20, 20, 40])"
+        },
+        {
+          "title": "选择相等值的左侧",
+          "explanation": "searchsorted 返回各查询值的插入下标，原数组保持原样。side='left' 取最左的合法位置，所以 20 得到 1。side='right' 取最右的合法位置，跳过两个相等的 20。",
+          "focus": "positions = np.searchsorted(thresholds, queries, side=\"left\")"
+        },
+        {
+          "title": "检查首尾的插入位置",
+          "explanation": "5 排在所有阈值之前，位置是 0。50 排在所有阈值之后，位置是 4，也就是数组长度。这个位置可以表示插到末尾。",
+          "focus": "print(positions.tolist())"
+        }
+      ],
+      "experiment": {
+        "prompt": "换成 side='right'。先判断四个位置中哪个会变、会变成几，再运行。",
+        "from": "side=\"left\"",
+        "to": "side=\"right\""
+      },
+      "quiz": {
+        "question": "对升序数组 [2, 4, 4, 4, 8] 查找 4，side='left' 和 side='right' 分别返回几？",
+        "choices": [
+          "1 和 3",
+          "1 和 4",
+          "2 和 4"
+        ],
+        "answer": 1,
+        "explanation": "插到第一个 4 前面用下标 1。插到最后一个 4 后面用下标 4，也就是原来 8 的位置。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 · searchsorted",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.searchsorted.html"
+        }
+      ],
+      "prerequisites": [
+        "index-first"
+      ]
+    },
+    {
+      "id": "digitize-descending",
+      "title": "按递减阈值分箱时判断端点归属",
+      "question": "阈值递减，恰好等于阈值的样本应该落在前一档还是后一档？",
+      "steps": [
+        {
+          "title": "让阈值保持单调",
+          "explanation": "digitize 支持递减的 bins。对这组边界，结果 0 到 3 分别表示边界前、两个内部区间和边界后。",
+          "focus": "bins = np.array([30, 20, 10])"
+        },
+        {
+          "title": "用 right 决定等于阈值时的结果",
+          "explanation": "递减 bins 且 right=True 时，内部编号 i 满足 bins[i-1] >= x > bins[i]。因此 30、20、10 依次进入 1、2、3。",
+          "focus": "np.digitize(values, bins, right=True)"
+        }
+      ],
+      "experiment": {
+        "from": "right=True",
+        "to": "right=False",
+        "prompt": "反转 right，观察等于三个阈值的下标。"
+      },
+      "quiz": {
+        "question": "递减 bins=[30,20,10] 且 right=True 时，x=10 是第几档？",
+        "choices": [
+          "3",
+          "2",
+          "0"
+        ],
+        "answer": 0,
+        "explanation": "x 等于最后阈值时归入最后边界外的第 3 档。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.digitize.html"
+        }
+      ],
+      "prerequisites": [
+        "searchsorted"
+      ]
+    },
+    {
+      "id": "searchsorted-sorter",
+      "title": "从插入位置换回未排序表的记录下标",
+      "question": "时间列未排列，怎么根据时间边界取到正确的原记录？",
+      "steps": [
+        {
+          "title": "给查询函数提供原表的排序下标",
+          "explanation": "sorter 是能使 time 成为升序的原位置排列。传入后 searchsorted 计算 time[sorter] 里的插入位置。side='left' 找第一个相等值之前的位置，可划出左闭右开的时间段。",
+          "focus": "sorter=sorter, side=side"
+        },
+        {
+          "title": "按排序位置切出原下标",
+          "explanation": "不能直接用 positions 切 labels。先切 sorter，再用切出的原下标去取标签。两个边界相等时切片为空。单值查询还需检查插入位置没有到末尾，并核对候选值确实相等。",
+          "focus": "labels[sorter[lo:hi]]"
+        }
+      ],
+      "experiment": {
+        "from": "side = \"left\"",
+        "to": "side = \"right\"",
+        "prompt": "让相等值进入边界的另一侧，观察哪段取到了时间 20 的记录。"
+      },
+      "quiz": {
+        "question": "sorter 模式返回的下标属于哪张表？",
+        "choices": [
+          "逻辑上的升序表",
+          "未排序的原表"
+        ],
+        "answer": 0,
+        "explanation": "sorter 可以把排序后的位置换为原下标。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.searchsorted.html"
+        }
+      ],
+      "prerequisites": [
+        "searchsorted",
+        "argsort-stable"
+      ]
+    },
+    {
+      "id": "quantile-linear",
+      "title": "分位数可以位于两个观测值之间",
+      "question": "四个数0、10、20、100的25%和75%分位数，为什么不是已有观测值？",
+      "steps": [
+        {
+          "title": "把分位比例映射到排序位置",
+          "explanation": "quantile的q在[0,1]，linear是默认方法。n个排好序的值，用位置(n-1)*q；本例位置.75与2.25。",
+          "focus": "fractions = np.array([0.25, 0.75])"
+        },
+        {
+          "title": "在相邻位置之间线性插值",
+          "explanation": "位置.75在0与10之间，得到7.5；位置2.25在20与100之间，得到40。中位数q=.5为15。不同method可给出不同结果。",
+          "focus": "np.quantile(values, fractions, method=\"linear\")"
+        }
+      ],
+      "experiment": {
+        "from": "fractions = np.array([0.25, 0.75])",
+        "to": "fractions = np.array([0.0, 1.0])",
+        "prompt": "改成两端分位数，预测结果是否变为最小值、最大值。"
+      },
+      "quiz": {
+        "question": "[1,3,5,7]按linear求q=.5，得到什么？",
+        "choices": [
+          "4",
+          "3或5中的一个"
+        ],
+        "answer": 0,
+        "explanation": "位置1.5，在3和5之间取中点。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.quantile.html"
+        }
+      ],
+      "prerequisites": [
+        "array-dtype",
+        "sort-copy-inplace"
+      ]
+    },
+    {
+      "id": "quantile-axes",
+      "title": "读懂多个分位数产生的新轴",
+      "question": "每行各自算上下阈值，怎样让阈值跟原来的行对齐？",
+      "steps": [
+        {
+          "title": "先找分位数所在的轴",
+          "explanation": "给出两个 q，quantile 会在结果开头放一个长度为 2 的分位数轴。axis=1 沿列归约，keepdims=True 保留长度为 1 的列轴，所以结果为 (2, 3, 1)。",
+          "focus": "np.quantile(data, [.25,.75], axis=1, method=\"linear\", keepdims=True)"
+        },
+        {
+          "title": "再比较每行自己的上下限",
+          "explanation": "limits[0] 和 limits[1] 各为 (3, 1)，分别按行广播。若省略 keepdims，它们为 (3,)，这个方阵依然可以比较，但阈值会对齐到列轴。",
+          "focus": "inside ="
+        }
+      ],
+      "experiment": {
+        "from": "keepdims=True",
+        "to": "keepdims=False",
+        "prompt": "去掉保轴参数，比较阈值形状和第三行的判定。"
+      },
+      "quiz": {
+        "question": "有三行数据，并查询两个分位数，哪个轴区分上下分位数？",
+        "choices": [
+          "输出的第 0 轴",
+          "原来的列轴"
+        ],
+        "answer": 0,
+        "explanation": "多个 q 对应输出最前面的一条轴。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.quantile.html"
+        }
+      ],
+      "prerequisites": [
+        "quantile-linear",
+        "keepdims",
+        "broadcast-rows"
+      ]
+    },
+    {
+      "id": "quantile-observed",
+      "title": "用观测值选择满足覆盖率的阈值",
+      "question": "报表阈值必须来自实测样本，默认插值合适吗？",
+      "steps": [
+        {
+          "title": "在连续插值与实测阈值间选择",
+          "explanation": "linear 可能在观测之间插值。无权重样本使用 inverted_cdf 时，返回第一个让排序后的累计比例达到目标的实测值。80% 的门槛需要覆盖第四项，所以阈值为 100。",
+          "focus": "np.quantile(delay, target, method=\"inverted_cdf\")"
+        },
+        {
+          "title": "按实际业务的不等式检查覆盖率",
+          "explanation": "阈值为20时，<=会数到两个并列的20，<只会数到10。验证覆盖比例时，要让比较符号与业务约定一致。",
+          "focus": "delay <= observed"
+        }
+      ],
+      "experiment": {
+        "from": "target = 0.8",
+        "to": "target = 0.75",
+        "prompt": "把目标改成四分之三，比较并列值计入与否。"
+      },
+      "quiz": {
+        "question": "无权重的inverted_cdf给出的是哪种阈值？",
+        "choices": [
+          "实测排序值",
+          "任意两个实测值之间的插值"
+        ],
+        "answer": 0,
+        "explanation": "它取达到累计比例的观测位置。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.quantile.html"
+        }
+      ],
+      "prerequisites": [
+        "quantile-axes",
+        "count-nonzero"
+      ]
+    },
+    {
+      "id": "percentile-higher",
+      "title": "按百分数选择插值或较高的实际位置",
+      "question": "多个百分位是新的一条轴，选higher时如何算值？",
+      "steps": [
+        {
+          "title": "用0到100的数表示百分位",
+          "explanation": "percentile的输入25对应quantile的0.25。沿axis=1时对每行归约，多个百分位形成输出第0轴。本例结果是三个百分位乘两个批次，shape=(3,2)。",
+          "focus": "np.percentile(data, levels, axis=1)"
+        },
+        {
+          "title": "按较高的有序下标取值",
+          "explanation": "线性方法会在相邻值间按位置插值。higher把该零基位置向上取整数，并返回该位置的实际排序值。第一批的25百分位位置.75，higher选择位置1，得到4。",
+          "focus": "method=\"higher\""
+        }
+      ],
+      "experiment": {
+        "from": "method=\"higher\"",
+        "to": "method=\"lower\"",
+        "prompt": "改取较低一侧，观察两个批次的三个百分位。"
+      },
+      "quiz": {
+        "question": "对四项取25百分位，higher会用零基位置几？",
+        "choices": [
+          "1",
+          "0"
+        ],
+        "answer": 0,
+        "explanation": "位置.75向上取整为1。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.percentile.html"
+        }
+      ],
+      "prerequisites": [
+        "quantile-axes",
+        "quantile-observed"
+      ]
+    },
+    {
+      "id": "clip-filter",
+      "title": "范围截断与删除越界记录不同",
+      "question": "把越界值改成边界值，与直接删掉记录，均值会相同吗？",
+      "steps": [
+        {
+          "title": "clip 在结果中改变越界数值",
+          "explanation": "小于下界取下界，大于上界取上界，其余保留。默认返回新结果，原values不改；形状仍有5项，均值7。",
+          "focus": "np.clip(values, lower, upper)"
+        },
+        {
+          "title": "筛选删除记录并改变分母",
+          "explanation": "filtered只留下4个区间内观测，均值2.5。两种处理表达不同数据选择，不能只因输出都在范围内就视为等价。",
+          "focus": "print(filtered.tolist(), float(filtered.mean()))"
+        }
+      ],
+      "experiment": {
+        "from": "upper = 25",
+        "to": "upper = 50",
+        "prompt": "只放宽上界，预测截断均值与筛选均值。"
+      },
+      "quiz": {
+        "question": "clip是否自动减少越界元素的数量？",
+        "choices": [
+          "不会，形状保持",
+          "会，超出范围的记录消失"
+        ],
+        "answer": 0,
+        "explanation": "clip改值，布尔筛选选记录。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.clip.html"
+        }
+      ],
+      "prerequisites": [
+        "mask-combine",
+        "mean-dtype"
+      ]
+    },
+    {
+      "id": "clip-bounds",
+      "title": "裁剪之前检查广播后每组上下界",
+      "question": "每行一个下界、每列一个上界，怎么找出冲突单元格？",
+      "steps": [
+        {
+          "title": "让广播后的边界逐位置比较",
+          "explanation": "下界扩成每行自己的两个值，上界扩成每列自己的两个值。lower > upper 得到每格是否合法。并列相等只有一个可保留值，仍是有效区间。",
+          "focus": "np.argwhere(lower > upper)"
+        },
+        {
+          "title": "不要用裁剪成功来判断区间合法",
+          "explanation": "clip 的结果等价于先应用下界，再应用上界。若某个位置下界高于上界，该位置的输出是上界，本例第 1 行、第 0 列输出 6。需要拒绝无效区间时，应在调用前检查。",
+          "focus": "np.clip(readings, lower, upper)"
+        }
+      ],
+      "experiment": {
+        "from": "np.array([[3], [7]])",
+        "to": "np.array([[3], [5]])",
+        "prompt": "把第二行下界降到5，观察冲突与实际输出。"
+      },
+      "quiz": {
+        "question": "clip调用未报错，能据此断定每个下界都小于等于对应上界吗？",
+        "choices": [
+          "不能，需比较广播后的边界",
+          "能，clip会验证所有上下界"
+        ],
+        "answer": 0,
+        "explanation": "越界不会阻止函数返回两次裁剪的结果。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.clip.html"
+        }
+      ],
+      "prerequisites": [
+        "clip-filter",
+        "broadcast-grid",
+        "max-coordinates"
+      ]
+    },
+    {
+      "id": "histogram-counts",
+      "title": "直方图的末箱包含右端点",
+      "question": "给定边界0、2、4，数据-1到5分别计入哪个箱？为什么总数不是7？",
+      "steps": [
+        {
+          "title": "边界定义相邻的区间",
+          "explanation": "三条边界生成两个箱。除末箱外是左闭右开，首箱[0,2)计入0、1；末箱[2,4]还包含右端4，所以计入2、3、4。",
+          "focus": "np.histogram(values, bins=boundaries)"
+        },
+        {
+          "title": "范围外的值不计入任何箱",
+          "explanation": "-1与5被忽略，总计5而输入有7项。histogram默认返回计数与箱边界，边界应严格递增。",
+          "focus": "print(int(counts.sum()), values.size)"
+        }
+      ],
+      "experiment": {
+        "from": "boundaries = np.array([0, 2, 4])",
+        "to": "boundaries = np.array([-2, 2, 6])",
+        "prompt": "扩大覆盖范围，预测每箱计数和总计。"
+      },
+      "quiz": {
+        "question": "[0,1,2]的两箱中，1属于哪个箱？",
+        "choices": [
+          "第二箱",
+          "第一箱"
+        ],
+        "answer": 0,
+        "explanation": "首箱[0,1)排除1，末箱[1,2]包含1。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.histogram.html"
+        }
+      ],
+      "prerequisites": [
+        "sum-axis",
+        "shape"
+      ]
+    },
+    {
+      "id": "histogram-density",
+      "title": "密度按箱宽计算面积而非直接相加",
+      "question": "两个箱的宽度不同，density=True为什么得到的数不相加为1？",
+      "steps": [
+        {
+          "title": "每个箱的概率除以箱宽",
+          "explanation": "4个观测，两箱计数都是2，各占概率.5。宽度1、2，密度分别为.5和.25。density不是每箱概率，而是概率除以宽度。",
+          "focus": "density=True"
+        },
+        {
+          "title": "用面积检查归一化",
+          "explanation": "密度直接相加是.75；乘箱宽后求和为.5*1+.25*2=1。只在所有箱宽都为1时，密度和才直接等于1。",
+          "focus": "np.sum(density * widths)"
+        }
+      ],
+      "experiment": {
+        "from": "boundaries = np.array([0.0, 1.0, 3.0])",
+        "to": "boundaries = np.array([0.0, 2.0, 3.0])",
+        "prompt": "改变箱宽和分组，预测计数、密度与面积。"
+      },
+      "quiz": {
+        "question": "某箱概率.2、宽度2，对应密度是多少？",
+        "choices": [
+          ".1",
+          ".4"
+        ],
+        "answer": 0,
+        "explanation": "密度乘宽度得到概率。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.histogram.html"
+        }
+      ],
+      "prerequisites": [
+        "histogram-counts",
+        "diff-axis"
+      ]
+    },
+    {
+      "id": "take-along-axis",
+      "title": "按每行各自的列下标取值",
+      "question": "每行的最高分可能在不同的列。拿到每行各自的列下标后，怎样把对应分数取回来？",
+      "steps": [
+        {
+          "title": "分别给每行的列排序",
+          "explanation": "二维数组里，axis=1 沿列方向移动，所以 argsort 在每一行内分别排序。order 的每个元素都是那一行中的列下标。",
+          "focus": "order = np.argsort(scores, axis=1, stable=True)"
+        },
+        {
+          "title": "保留每行最后一个下标",
+          "explanation": "排序从小到大，最后一项指向最高分。[:, -1:] 对所有行取最后一列的切片，留下形状 (2, 1)。两行各给一个列下标，分别是 2 和 1。",
+          "focus": "columns = order[:, -1:]"
+        },
+        {
+          "title": "在各行沿列轴取分数",
+          "explanation": "take_along_axis 在 axis 指定的轴上按下标取值。这里 columns 的第一行挑第一行的分数，第二行挑第二行的分数，得到 90 和 95。columns 和 scores 都是二维，每行取几项由 columns 的列数决定。",
+          "focus": "best = np.take_along_axis(scores, columns, axis=1)"
+        }
+      ],
+      "experiment": {
+        "prompt": "让切片保留每行最后两个下标。先预测结果的形状和每行两个分数的先后顺序，再运行。",
+        "from": "columns = order[:, -1:]",
+        "to": "columns = order[:, -2:]"
+      },
+      "quiz": {
+        "question": "scores 是 [[10, 20, 30], [40, 50, 60]]，columns 是 [[1, 0], [2, 2]]，沿 axis=1 取值的结果是什么？",
+        "choices": [
+          "[[10, 20], [60, 60]]",
+          "[[20, 10], [30, 30]]",
+          "[[20, 10], [60, 60]]"
+        ],
+        "answer": 2,
+        "explanation": "第一行依次取第 1、0 列。第二行把第 2 列取两次。下标的顺序和重复次数都反映在结果里。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 · take_along_axis",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.take_along_axis.html"
+        }
+      ],
+      "prerequisites": [
+        "shape",
+        "slicing",
+        "two-axis-index",
+        "argsort-stable"
+      ]
+    },
+    {
+      "id": "take-along-broadcast",
+      "title": "为每行下标广播一份共用表",
+      "question": "两行各给一个列下标，数据却只有一行，能否一次读取两项？",
+      "steps": [
+        {
+          "title": "先让数组和下标维数一致",
+          "explanation": "values 形状为 (1, 3)，indices 形状为 (2, 1)，两者都是二维。take_along_axis 要求两者的 ndim 一致。",
+          "focus": "indices = np.array([[1], [0]])"
+        },
+        {
+          "title": "非读取轴上允许广播",
+          "explanation": "沿 axis=1 取列时，另一条轴按广播规则对齐，因此那一行数据被两行下标共用。索引数组在读取轴上的长度决定每行取几项，这里结果为 (2, 1)。",
+          "focus": "np.take_along_axis(values, indices, axis=1)"
+        }
+      ],
+      "experiment": {
+        "from": "[[1], [0]]",
+        "to": "[1, 0]",
+        "prompt": "去掉索引数组的列轴，观察维数不一致的报错。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "若 values 是 (1, 4)，indices 是 (3, 2)，axis=1，结果形状是什么？",
+        "choices": [
+          "(3, 2)",
+          "(1, 2)",
+          "(3, 4)"
+        ],
+        "answer": 0,
+        "explanation": "行轴广播到 3，索引在列轴上给出 2 个位置。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.take_along_axis.html"
+        }
+      ],
+      "prerequisites": [
+        "take-along-axis",
+        "broadcast-rows"
+      ]
+    },
+    {
+      "id": "put-along-axis",
+      "title": "沿指定轴把值写到各行下标",
+      "question": "两行都要改一个位置，每行的列下标不同时怎样一次写入？",
+      "steps": [
+        {
+          "title": "保留索引数组的列轴",
+          "explanation": "put_along_axis 要求下标数组和目标数组的维数相同，指定轴以外的维度遵守广播规则。这里两个下标分别选择第一行第 3 列和第二行第 1 列。",
+          "focus": "positions = np.array([[2], [0]])"
+        },
+        {
+          "title": "把替换值广播到写入位置",
+          "explanation": "values 不必和目标有相同维数。这里 [9] 广播到索引形状 (2, 1)，两处都写 9。该函数原地更新 table。",
+          "focus": "np.put_along_axis(table, positions, [9], axis=1)"
+        }
+      ],
+      "experiment": {
+        "from": "[[2], [0]]",
+        "to": "[2, 0]",
+        "prompt": "去掉下标的列轴，预测这次写入能否执行。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "目标是 (2, 3)，列下标为 (2, 1)，values 能用标量 5 吗？",
+        "choices": [
+          "能，标量可广播到两个位置",
+          "不能，values 必须二维",
+          "能，且会写满 6 个位置"
+        ],
+        "answer": 0,
+        "explanation": "下标决定写入位置，标量值广播到这些位置。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.put_along_axis.html"
+        }
+      ],
+      "prerequisites": [
+        "take-along-broadcast"
+      ]
+    },
+    {
+      "id": "argpartition-topk",
+      "title": "用 argpartition 取出每行的前 k 个候选",
+      "question": "只需要最高两项和位置，怎样先选候选，再做小范围排序？",
+      "steps": [
+        {
+          "title": "用分区确定最高值在哪一侧",
+          "explanation": "argpartition 返回下标，把 kth 对应的元素放到其排序位置。这里 k 至少为 1、最多等于列数。-k 从末尾确定边界，最后 k 个位置包含 k 个最大值。分区内部不保证按大小排序，遇到边界并列时也不承诺优先选原下标较小的项。",
+          "focus": "np.argpartition(scores, -k, axis=1)"
+        },
+        {
+          "title": "只给候选项排序并同步列号",
+          "explanation": "take_along_axis 用每一行自己的下标取到候选分数。对候选分数降序排序后，同步用 order 重排分数和列号。",
+          "focus": "ranked_columns = np.take_along_axis"
+        }
+      ],
+      "experiment": {
+        "from": "k = 2",
+        "to": "k = 3",
+        "prompt": "把候选数改成三项，预测排序后新增的分数和列号。"
+      },
+      "quiz": {
+        "question": "argpartition 返回的最后 k 项能直接当作降序结果吗？",
+        "choices": [
+          "还需要给候选项排序",
+          "可以直接返回"
+        ],
+        "answer": 0,
+        "explanation": "分区只保证候选处于边界的相应一侧。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.argpartition.html"
+        }
+      ],
+      "prerequisites": [
+        "take-along-axis",
+        "argsort-stable"
+      ]
+    },
+    {
+      "id": "partition-inplace",
+      "title": "就地分区与分区副本",
+      "question": "找到最大的三项后，应该读返回值还是读原数组？",
+      "steps": [
+        {
+          "title": "把分界值放在其排序位置",
+          "explanation": "kth=2 时，第三小的值 35 到下标 2。更大的值在右侧，分区内部顺序不作保证。最后打印前用 sort 统一展示后半段。",
+          "focus": "int(partitioned[2])"
+        },
+        {
+          "title": "选择修改目标",
+          "explanation": "函数 np.partition 返回分区副本，原数组保持。数组方法 ndarray.partition 直接修改原数组，返回 None。",
+          "focus": "np.partition(times, kth=2)"
+        }
+      ],
+      "experiment": {
+        "from": "np.partition(times, kth=2)",
+        "to": "times.partition(kth=2)",
+        "prompt": "改为对象方法，核对返回值。"
+      },
+      "quiz": {
+        "question": "使用 times.partition 后从哪里读分区结果？",
+        "choices": [
+          "读 times",
+          "读返回的新数组",
+          "重新构造输入"
+        ],
+        "answer": 0,
+        "explanation": "对象方法直接改动 times。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.partition.html"
+        }
+      ],
+      "prerequisites": [
+        "argpartition-topk"
+      ]
+    },
+    {
+      "id": "add-at",
+      "title": "按重复下标累加每一笔",
+      "question": "记录的分组编号是 0、0、2。怎样把两笔同属 0 组的金额都计入第 0 个总额？",
+      "steps": [
+        {
+          "title": "让编号指向累计槽位",
+          "explanation": "group_ids 和 amounts 一一对应。两笔 5 都归到第 0 个位置，9 归到第 2 个位置。每个组的累计值从 0 开始。",
+          "focus": "group_ids = np.array([0, 0, 2])"
+        },
+        {
+          "title": "每次遇到编号都加一次",
+          "explanation": "np.add 是逐元素相加的通用函数。它的 at 方法直接修改目标数组，每遇到一次下标就更新一次。第 0 项加了两次 5，得到 10。",
+          "focus": "np.add.at(totals, group_ids, amounts)"
+        },
+        {
+          "title": "观察高级索引加完再写回",
+          "explanation": "这里的 += 先用整数数组取出临时结果 [0, 0, 0]，相加得到 [5, 5, 9]，再按下标写回。两个 5 都是写到第 0 项的结果，所以第 0 项最终是 5。",
+          "focus": "indexed[group_ids] += amounts"
+        }
+      ],
+      "experiment": {
+        "prompt": "让第二笔金额归入 1 组，三个分组编号都各出现一次。先预测两种写法的两个输出，再运行。",
+        "from": "group_ids = np.array([0, 0, 2])",
+        "to": "group_ids = np.array([0, 1, 2])"
+      },
+      "quiz": {
+        "question": "第 1 组已有 10。用 np.add.at 把金额 [2, 3, 4] 按下标 [1, 1, 1] 加进去后，第 1 组有多少？",
+        "choices": [
+          "19",
+          "14",
+          "10"
+        ],
+        "answer": 0,
+        "explanation": "相同的下标出现三次，第 1 组连续加上 2、3、4，得到 19。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 · ufunc.at",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ufunc.at.html"
+        }
+      ],
+      "prerequisites": [
+        "fancy-index",
+        "view-copy"
+      ]
+    },
+    {
+      "id": "bitwise-or-at",
+      "title": "按重复下标逐次合并整数位",
+      "question": "同一位置收到两组新标志，怎样保留这两次更新？",
+      "steps": [
+        {
+          "title": "逐次合并整数位",
+          "explanation": "bitwise_or 对应整数按位或。任一输入在某位是 1，合并后该位就是 1。例中第 0 项从 8 变成 9，再变成 11。",
+          "focus": "updates = np.array([1, 4, 2], dtype=np.uint8)"
+        },
+        {
+          "title": "让每个重复索引都执行一次",
+          "explanation": "at 是 ufunc 的方法。它直接对每个索引位置应用运算，不走高级索引批量取值后写回的缓冲路径。空下标与空更新没有任何位置可写。",
+          "focus": "np.bitwise_or.at(flags, indices, updates)"
+        }
+      ],
+      "experiment": {
+        "from": "np.bitwise_or.at(flags, indices, updates)",
+        "to": "flags[indices] |= updates",
+        "prompt": "改成高级索引写回，观察首项是否保留每次更新。"
+      },
+      "quiz": {
+        "question": "flags 初值为 8，同一位置依次按位或 1、1、2，最终值是什么？",
+        "choices": [
+          "11",
+          "12",
+          "10"
+        ],
+        "answer": 0,
+        "explanation": "合并的位是 8、1、2；重复设置同一位仍得到同一个位。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ufunc.at.html"
+        }
+      ],
+      "prerequisites": [
+        "add-at",
+        "bitwise-reduction"
+      ]
+    },
+    {
+      "id": "bincount-groups",
+      "title": "按非负整数分组做计数或求和",
+      "question": "每个组号都是非负整数。怎样一次得到每组出现次数和金额？",
+      "steps": [
+        {
+          "title": "让组号成为结果下标",
+          "explanation": "bincount 对每个非负整数组号计数。minlength=4 至少保留组 0 到 3，缺少的组得到零。",
+          "focus": "count = np.bincount(group, minlength=4)"
+        },
+        {
+          "title": "按同一位置提供权重",
+          "explanation": "传 weights 后，每次出现累加对应权重。组 0 得 5+9，组 2 得 7+1。结果使用浮点数表示加权合计。",
+          "focus": "np.bincount(group, weights=amounts, minlength=4)"
+        }
+      ],
+      "experiment": {
+        "from": "amounts = np.array([5, 7, 9, 1])",
+        "to": "amounts = np.array([5, 7, 1, 1])",
+        "prompt": "只修改第三笔金额。预测哪个组的计数或金额会变化。"
+      },
+      "quiz": {
+        "question": "若组号包含 -1，能直接交给 bincount 吗？",
+        "choices": [
+          "不能，组号须是非负整数",
+          "可以，最后一项累计到负索引组"
+        ],
+        "answer": 0,
+        "explanation": "bincount 用输入整数作结果索引，不接受负组号。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.bincount.html"
+        }
+      ],
+      "prerequisites": [
+        "add-at"
+      ]
+    },
+    {
+      "id": "covariance-columns",
+      "title": "cov的变量轴与返回矩阵",
+      "question": "三行观测、两列指标，np.cov怎样选择变量轴，结果有多大？",
+      "steps": [
+        {
+          "title": "协方差把两个离均差相乘",
+          "explanation": "协方差根据两个变量各自离均差的乘积计算，描述它们的共同变化。np.cov返回每对变量对应的矩阵；对角线是各变量方差。本例矩阵为[[1,2],[2,4]]。",
+          "focus": "np.cov(observations, rowvar=False, ddof=1)"
+        },
+        {
+          "title": "rowvar=False 表示每列一个变量",
+          "explanation": "三行是观测，两个变量得到2×2矩阵。对角线为方差1、4，交叉项都为2。默认rowvar=True把每行当变量，输出含义会改变。",
+          "focus": "print(covariance.shape)"
+        },
+        {
+          "title": "复用已经学过的ddof参数",
+          "explanation": "本例没有权重，N是每个变量的观测数。ddof=1用N-1归一化，ddof=0用N；参数改变计算结果，不改变变量轴与返回形状。",
+          "focus": "ddof=1"
+        }
+      ],
+      "experiment": {
+        "from": "rowvar=False",
+        "to": "rowvar=True",
+        "prompt": "让每行变成变量，预测结果形状与每个变量有几项观测。"
+      },
+      "quiz": {
+        "question": "协方差矩阵的对角线是什么？",
+        "choices": [
+          "各变量自己的方差",
+          "各变量均值"
+        ],
+        "answer": 0,
+        "explanation": "同一个变量的两个离均差相乘就是平方差。",
+        "revision": 2
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.cov.html"
+        }
+      ],
+      "prerequisites": [
+        "variance",
+        "two-axis-index"
+      ]
+    },
+    {
+      "id": "correlation-coefficient",
+      "title": "corrcoef返回相关矩阵",
+      "question": "两列指标按相同比例变化，怎样读取相关矩阵，并避免把行当成变量？",
+      "steps": [
+        {
+          "title": "明确每列是一个变量",
+          "explanation": "corrcoef(...,rowvar=False)按列计算。本例两列各有三条观测，返回2×2相关矩阵。默认rowvar=True按行识别变量。",
+          "focus": "np.corrcoef(observations, rowvar=False)"
+        },
+        {
+          "title": "读取矩阵而非展开统计推导",
+          "explanation": "相关系数是协方差按两变量标准差缩放后的值。本例对角线和交叉项都为1，表示完全正线性相关。实数相关系数位于[-1,1]；接近0不保证所有意义上的独立，零方差变量可能产生NaN。",
+          "focus": "print(correlation.round(6).tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "rowvar=False",
+        "to": "rowvar=True",
+        "prompt": "只把变量轴改成行，预测返回矩阵形状；每行现在只有两项观测。"
+      },
+      "quiz": {
+        "question": "8行3列观测，corrcoef(data,rowvar=False)返回什么形状？",
+        "choices": [
+          "(3,3)",
+          "(8,8)"
+        ],
+        "answer": 0,
+        "explanation": "每列一个变量，三变量两两对应3×3矩阵。",
+        "revision": 2
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.corrcoef.html"
+        }
+      ],
+      "prerequisites": [
+        "covariance-columns",
+        "two-axis-index"
+      ]
+    }
+  ]
+}

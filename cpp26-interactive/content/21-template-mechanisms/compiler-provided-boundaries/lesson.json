@@ -1,0 +1,108 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "compiler-provided-boundaries",
+  "title": "六个之外：语言提供什么，又不会自动补什么？",
+  "intro": "学过特殊成员、类模板实参推导和 requires 后，可以检查一个常见误解。哪些操作来自类的特殊成员，哪些来自独立的语言规则或库接口？先看 lambda、Box 和成员初值，再用 requires 查看一个普通类有哪些操作。",
+  "steps": [
+    {
+      "title": "语言会为特定语法建立相应机制",
+      "body": "lambda 表达式产生未命名闭包类型及可调用成员；Box(T) 为 CTAD 提供隐式推导候选；Counter 的默认成员初值在相应构造路径中使用。三者输出 5、7、3，但都不属于六个特殊成员函数。",
+      "focus": [
+        "auto add_two",
+        "Box box{7}",
+        "Counter counter"
+      ]
+    },
+    {
+      "title": "默认比较是一般结论中的明确例外",
+      "body": "Plain 没有自动得到普通 operator==。Compared 明确把 operator<=> 写成 = default；若类中没有用户声明的 operator==，C++20 会为这条默认三路比较隐式声明匹配的默认相等比较，所以 first == second 为 true。不能把这条规则概括成所有类自动有 ==。",
+      "focus": [
+        "operator<=>(const Compared &) const = default",
+        "first == second"
+      ]
+    },
+    {
+      "title": "可用库入口不等于编译器生成类成员",
+      "body": "Plain 的三个查询均为 false：没有一般的自动相等、std::hash<Plain> 或 std::to_string(Plain)。std::swap(left,right) 可用，是标准库通用模板借助移动操作完成；new Plain 使用可用的分配函数和构造过程，不表示类内自动生成了 operator new/delete。\n\nC++20 的 == 和 != 重载决议可考虑合成的反向候选。若最终选中从 operator== 产生的重写候选，返回类型必须是可以带 cv 限定的 bool；!= 对该相等结果取反。int operator==(Reading,int) 的普通顺向 == 调用仍可使用，但反向 != 选中它作为重写候选时不合式。",
+      "focus": [
+        "EqualityComparableHere<Plain>",
+        "std::swap(left, right)",
+        "new Plain{7}"
+      ]
+    }
+  ],
+  "trap": "不要把“源码中没写，但语法能用”统称为编译器生成成员函数。标准保证语言行为；vtable/vptr 的数量和位置只是常见实现方式，普通库模板和全局运行库函数也不是类的隐式成员。",
+  "experiment": "只给 Plain 增加 bool operator==(const Plain&) const = default;。plain extras 的第一项变为 true，hash 与 to_string 仍为 false。还原后，删除 Compared 的 <=>，comparison 行会因找不到 == 而编译失败。",
+  "quiz": {
+    "question": "std::swap(left, right) 可用，能否说明编译器给 Plain 生成了成员 swap？",
+    "options": [
+      "不能，这是标准库通用入口，可借助类型已有操作完成",
+      "能，所有类都有隐藏成员 swap",
+      "能，但只有 debug 模式生成"
+    ],
+    "correct": 0,
+    "explanation": "调用可用性要追踪实际候选来源。通用库函数不是类的隐式成员函数。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · default comparisons",
+      "url": "https://en.cppreference.com/w/cpp/language/default_comparisons.html"
+    },
+    {
+      "label": "cppreference · lambda expression",
+      "url": "https://en.cppreference.com/w/cpp/language/lambda.html"
+    },
+    {
+      "label": "cppreference · class template argument deduction",
+      "url": "https://en.cppreference.com/w/cpp/language/class_template_argument_deduction.html"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.oper]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.oper"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "special-member-stages",
+    "ch09-05",
+    "deduce-08"
+  ],
+  "ruleTable": {
+    "caption": "编译器参与不等于都是特殊成员函数",
+    "headers": [
+      "内容",
+      "准确分类与边界"
+    ],
+    "rows": [
+      [
+        "虚调用与 RTTI",
+        "标准保证 virtual、typeid、dynamic_cast 的行为；不保证固定 vtable/vptr 布局"
+      ],
+      [
+        "lambda 的 operator()",
+        "闭包类型具有相应调用成员；不属于六个特殊成员"
+      ],
+      [
+        "类模板实参推导候选",
+        "构造函数等可形成隐式推导候选，用户也可写推导指南；只负责选类型"
+      ],
+      [
+        "默认成员初始化器",
+        "它是成员声明中的初值，在构造未显式覆盖时使用；不是函数"
+      ],
+      [
+        "默认 operator<=>",
+        "明确 = default 后可按规则隐式声明 operator==；不是任意类自动得到比较"
+      ],
+      [
+        "new/delete、swap、hash、to_string",
+        "没有为任意用户类生成同名成员或定制；可用时须追踪全局函数、库模板或显式定制"
+      ]
+    ]
+  },
+  "followup": {
+    "question": "C++20 的 a != b 是否意味着类中生成了 operator!=？",
+    "answer": "不一定。重载决议可以把相等候选作为重写候选来完成 !=，这与在类中隐式声明一个普通 operator!= 不是同一件事。"
+  }
+}

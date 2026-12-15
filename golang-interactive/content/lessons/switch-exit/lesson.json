@@ -1,0 +1,31 @@
+{
+  "title": "case 结束后退出 switch",
+  "intro": "Go 的 case 执行完以后默认退出 switch。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tswitch 1 {",
+      "text": "通常无需在每个分支写 break。"
+    }
+  ],
+  "experiment": {
+    "before": "\tswitch 1 {\n",
+    "after": "\tswitch 2 {\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "two\ndone\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "case 1 执行完会自动执行 case 2 吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "Go 的 case 执行完以后默认退出 switch。通常无需在每个分支写 break。"
+  },
+  "reference": "https://go.dev/ref/spec#Statements"
+}

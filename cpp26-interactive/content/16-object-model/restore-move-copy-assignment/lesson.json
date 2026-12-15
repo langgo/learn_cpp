@@ -1,0 +1,93 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "restore-move-copy-assignment",
+  "title": "补回 move 后，为什么还要声明 copy assignment？",
+  "intro": "Widget 已经声明析构和复制构造，隐式移动不会出现。显式补回两个移动操作就够了吗？让四次操作都保留，再看第三个 = default 保护的是哪一行。",
+  "steps": [
+    {
+      "title": "原有声明会抑制两个隐式移动",
+      "body": "~Widget() = default 仍是用户声明的析构，手写复制构造也属于用户声明的特殊成员。任意一项都足以阻止移动构造和移动赋值被隐式声明；std::move 本身不会补出它们。",
+      "focus": [
+        "~Widget() = default",
+        "Widget(const Widget &other)"
+      ]
+    },
+    {
+      "title": "显式默认化两个移动操作",
+      "body": "Widget(Widget&&) 和移动赋值明确写 = default 后成为候选。于是 moved 的初始化逐成员移动，最后一次赋值也逐成员移动；两者都不打印 copy ctor。",
+      "focus": [
+        "Widget(Widget &&) = default",
+        "operator=(Widget &&) = default"
+      ]
+    },
+    {
+      "title": "显式移动会反过来删除隐式复制",
+      "body": "用户声明移动构造或移动赋值后，未由用户声明的复制操作会被定义为删除。本类已有手写复制构造，但还须显式默认化复制赋值，才能让 copied = moved 继续成立。运行只在创建 copied 时打印一次 copy ctor。",
+      "focus": [
+        "operator=(const Widget &) = default",
+        "copied = moved"
+      ]
+    }
+  ],
+  "trap": "只补 Widget(Widget&&) 和 operator=(Widget&&) 会让原本隐式可用的复制赋值被定义为删除。若要求原有复制构造、复制赋值、移动构造和移动赋值四条调用都保留，这个例子的严格最小补充是两个移动声明加一个复制赋值声明。",
+  "experiment": "只删除 Widget &operator=(const Widget &) = default;，保持 copied = moved;。编译应选中被定义为删除的复制赋值并失败；不要删除 copied = moved 来掩盖接口变化。恢复后运行仍输出一行 copy ctor 和 result a。",
+  "quiz": {
+    "question": "已经显式默认化两个移动操作后，为什么还要显式默认化复制赋值？",
+    "options": [
+      "用户声明移动会使未显式声明的复制赋值被定义为删除",
+      "复制赋值内部必须调用复制构造",
+      "std::string 没有复制赋值"
+    ],
+    "correct": 0,
+    "explanation": "复制构造和复制赋值是独立操作；这里补复制赋值是为了抵消用户声明移动带来的删除规则。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · copy/move constructors",
+      "url": "https://eel.is/c++draft/class.copy.ctor"
+    },
+    {
+      "label": "C++ 工作草案 · copy/move assignment",
+      "url": "https://eel.is/c++draft/class.copy.assign"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "model-08",
+    "model-05"
+  ],
+  "followup": {
+    "question": "复制赋值会自动先调用 Widget 的复制构造吗？",
+    "answer": "不会。隐式或默认化复制赋值对已经存在的对象逐成员赋值；复制构造负责建立新对象。copy-and-swap 是可手写的实现策略，不是默认赋值规则。"
+  },
+  "ruleTable": {
+    "caption": "= default 的位置与两个术语",
+    "headers": [
+      "写法",
+      "user-declared",
+      "user-provided",
+      "对隐式移动生成"
+    ],
+    "rows": [
+      [
+        "在首次声明处写 = default",
+        "是",
+        "否",
+        "仍属于用户声明，会触发相应抑制规则"
+      ],
+      [
+        "类内先声明，类外再写 = default",
+        "是",
+        "是",
+        "同样属于用户声明，还会影响平凡性等性质"
+      ],
+      [
+        "完全不声明该特殊成员",
+        "否",
+        "否",
+        "是否隐式声明由其他特殊成员和基类、成员条件共同决定"
+      ]
+    ]
+  }
+}

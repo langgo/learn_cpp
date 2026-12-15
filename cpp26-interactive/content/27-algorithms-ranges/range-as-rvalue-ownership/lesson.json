@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "range-as-rvalue-ownership",
+  "title": "as_rvalue：怎样逐项移出独占资源？",
+  "intro": "队列中有两份独占资源。让每次迭代接管一份，观察循环后还剩多少有效指针。",
+  "steps": [
+    {
+      "title": "先区分范围对象与元素",
+      "body": "queue 的两个槽位分别拥有 7 和 9。std::move(queue) 只改变范围表达式的值类别。普通 vector 迭代器解引用仍是左值，按值初始化 unique_ptr 就会因不能复制而报错。",
+      "focus": [
+        "std::vector<std::unique_ptr<int>> queue;"
+      ]
+    },
+    {
+      "title": "向循环提供元素的右值",
+      "body": "C++23 的 views::as_rvalue 让这个范围按右值访问元素。按值声明 item 时，每次移动一个 unique_ptr。打印 7 9 后，槽位仍有两个，但指针都为空。item 在各自的迭代结束时释放所管资源。",
+      "focus": [
+        "for (auto item : queue | std::views::as_rvalue)",
+        "std::cout << queue.size()"
+      ]
+    },
+    {
+      "title": "引用绑定只借用原槽位",
+      "body": "只把 item 改为 auto&&。这时循环变量绑定原槽位，没有移动构造新 unique_ptr。仍可打印 7 9，最后两项为 1 1。视图提供的是元素访问方式，实际移交由按值初始化完成。",
+      "focus": [
+        "for (auto item : queue | std::views::as_rvalue)"
+      ]
+    }
+  ],
+  "trap": "需在循环结束后继续用源槽位时，先记录是否真的从槽位移动。不要解引用已经移空的 unique_ptr。",
+  "experiment": "只把 auto item 改为 auto&& item，比较源槽的状态。",
+  "experimentGuide": {
+    "focus": "for (auto item : queue | std::views::as_rvalue)",
+    "prediction": "绑定引用后，队列仍拥有几份资源？",
+    "observation": "保留两份。最后一行是 2 1 1。"
+  },
+  "quiz": {
+    "question": "原例把冒号后的整个表达式改为 std::move(queue) 会怎样？",
+    "options": [
+      "仍能逐项移动",
+      "仍从迭代器取得左值，按值声明会尝试复制 unique_ptr"
+    ],
+    "correct": 1,
+    "explanation": "std::move 作用于范围表达式。逐项的值类别来自迭代器访问。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [range.as.rvalue]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.as.rvalue"
+    }
+  ],
+  "standard": 23,
+  "level": "advanced",
+  "prerequisites": [
+    "view-reference-value",
+    "ch08-03"
+  ]
+}

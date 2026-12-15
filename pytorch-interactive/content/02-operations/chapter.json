@@ -1,0 +1,3102 @@
+{
+  "title": "让张量参与运算",
+  "summary": "从逐元素计算走到广播、沿轴归约和矩阵乘法，再学习怎样改变形状和合并张量。",
+  "lessons": [
+    {
+      "id": "tensor-elements",
+      "title": "对整组值做逐元素计算",
+      "question": "三次读数都要加 10，再与对应的校准系数相乘。如何一次完成？",
+      "prerequisites": [
+        "tensor-shape",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "给每个元素加同一个值",
+          "focus": "raw + 10",
+          "explanation": "加法把标量 10 作用到每个位置。该写法返回新的张量，原读数保留。"
+        },
+        {
+          "title": "逐位置取两个张量的值",
+          "focus": "shifted * scale",
+          "explanation": "两个形状相同的张量逐位置相乘，先得到 12×1，再得到 14×2 和 16×3。乘号 * 用于逐元素运算。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把加上的值换成 0，先预测哪一行输出改变。",
+        "from": "raw + 10",
+        "to": "raw + 0",
+        "output": "[2, 8, 18]\n[2, 4, 6]\n"
+      },
+      "quiz": {
+        "question": "torch.tensor([2, 4]) * torch.tensor([3, 5]) 的形状和值是什么？",
+        "choices": [
+          "(2,) 与 [6, 20]",
+          "() 与 26"
+        ],
+        "answer": 0,
+        "explanation": "* 保留两个位置的乘积。点积才会把这些乘积求和。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.mul",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.mul.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-signed-byte-fields",
+      "title": "从有符号字节读出两个四位字段",
+      "question": "协议字段只可能是 0 到 15，为什么右移后的高四位显示成负数？",
+      "prerequisites": [
+        "tensor-dtype",
+        "tensor-elements"
+      ],
+      "steps": [
+        {
+          "title": "辨认算术右移补入的符号位",
+          "focus": "shifted = words >> 4",
+          "explanation": "PyTorch 的有符号整数右移是算术右移。高位补原来的符号位，int8 的 −128 右移四位读成 −8；−1 仍是 −1。"
+        },
+        {
+          "title": "只保留协议定义的四个位置",
+          "focus": "high = (shifted & 15) if mask_high else shifted",
+          "explanation": "15 的二进制低四位为 1111。与它按位与会清掉更高位，不改变这四个位置。例中的高字段是 8 和 15。低字段直接在原字节上与 15。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 mask_high，观察高字段如何出现两个不合法的负值。",
+        "from": "mask_high = True",
+        "to": "mask_high = False",
+        "output": "直接右移 [[1, -8], [-1, 7]]\n高四位 [[1, -8], [-1, 7]]\n低四位 [[15, 0], [15, 0]]\n"
+      },
+      "quiz": {
+        "question": "协议把 0xFF 存到 int8，直接右移后为 −1，正确的高字段是多少？",
+        "choices": [
+          "15",
+          "−1",
+          "0"
+        ],
+        "answer": 0,
+        "explanation": "经过位掩码后只留下四个 1，它们按无符号字段计为 15。"
+      },
+      "references": [
+        {
+          "label": "torch.bitwise_right_shift",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.bitwise_right_shift.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-promote",
+      "title": "混合类型时先判断结果 dtype",
+      "question": "整数读数加上浮点偏移后仍能保留小数吗？",
+      "prerequisites": [
+        "tensor-elements",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "区分输入 dtype 与结果 dtype",
+          "focus": "counts + offset",
+          "explanation": "当不同元素类型参与加法时，PyTorch 按提升规则选择公共 dtype。这两个有轴的张量分别是 int32 和 float32，浮点类别优先，所以结果为 float32。原来的 counts 仍为 int32。"
+        },
+        {
+          "title": "再检查另一种加数",
+          "focus": "print(adjusted.dtype)",
+          "explanation": "两个有轴的张量如果同为 int32，这个加法的结果也是 int32。Python 标量或零维张量的提升有单独优先规则，例如 float32 张量加 Python 浮点常量仍为 float32。可用 torch.result_type 查询这类加法的提升结果。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把浮点偏移改成 int32 整数张量。先预测输出 dtype 和值。",
+        "from": "torch.tensor([0.5, 1.5], dtype=torch.float32)",
+        "to": "torch.tensor([1, 2], dtype=torch.int32)",
+        "output": "torch.int32\n[2, 4]\n"
+      },
+      "quiz": {
+        "question": "float32 张量加 float64 的一维张量，两个形状相同，结果 dtype 是什么？",
+        "choices": [
+          "torch.float32",
+          "torch.float64"
+        ],
+        "answer": 1,
+        "explanation": "同类别且同为有轴张量时，此处选择浮点精度更宽的类型。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Type promotion",
+          "url": "https://docs.pytorch.org/docs/2.15/tensor_attributes.html#type-promotion-doc"
+        }
+      ]
+    },
+    {
+      "id": "tensor-scalar-promotion",
+      "title": "先辨认零维倍率，再判断乘积精度",
+      "question": "倍率是 float32，为什么用它放大 float16 读数仍会得到无穷？",
+      "prerequisites": [
+        "tensor-promote",
+        "tensor-elements"
+      ],
+      "steps": [
+        {
+          "title": "先区分数值相同的两类倍率",
+          "focus": "result = left * scale",
+          "explanation": "同为浮点类别时，零维 float32 倍率不要求有维 float16 读数升到 float32。直接相乘的结果仍为 float16，80000 超过该类型的有限范围。例子在计算之前显式把读数转成 float32，保留倍率为零维。"
+        },
+        {
+          "title": "再看有维倍率的共同类型",
+          "focus": "wider = readings * scale.reshape(1)",
+          "explanation": "reshape(1) 仍只有一个元素，却是有维张量。同为有维浮点时，共同类型可提升到 float32，读数放大为 [80000,4]。不要用值大小或元素数判断 dtype 提升。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只删掉 readings.float() 的 .float()，观察相同的零维倍率怎样影响答案。",
+        "from": "left = readings.float()",
+        "to": "left = readings",
+        "output": "输入形状 (2,) ()\n结果 torch.float16 [inf, 4.0]\n一维倍率的对照 torch.float32 [80000.0, 4.0]\n"
+      },
+      "quiz": {
+        "question": "保持倍率为零维，又要避免 float16 乘法溢出，在哪里转换？",
+        "choices": [
+          "乘之前转读数",
+          "乘完得到 inf 再转",
+          "只把倍率设置成 float32"
+        ],
+        "answer": 0,
+        "explanation": "无穷值出现后，转换结果的类型无法恢复原先应有的数值。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Type promotion",
+          "url": "https://docs.pytorch.org/docs/2.15/tensor_attributes.html#type-promotion-doc"
+        }
+      ]
+    },
+    {
+      "id": "tensor-broadcast",
+      "title": "从最后一个轴对齐广播",
+      "question": "两天的读数都需要同一套按列偏移量。能直接把三项偏移加给两行吗？",
+      "prerequisites": [
+        "tensor-elements"
+      ],
+      "steps": [
+        {
+          "title": "把 (3,) 对齐到 (2, 3) 的右边",
+          "focus": "offset = torch.tensor([10, 20, 30])",
+          "explanation": "广播（broadcasting）是逐元素计算时对齐不同形状的规则。把 (3,) 的最后一个轴对到 (2, 3) 的最后一个轴。从右向左比，轴长必须相等、其中一个为 1，或一方缺少该轴。缺轴按长度 1 处理，只是对齐时的看法，不会改 offset 的形状。"
+        },
+        {
+          "title": "沿长度为 1 的轴逻辑重复",
+          "focus": "adjusted = readings + offset",
+          "explanation": "offset 在对齐时按 (1, 3) 看，同一行偏移作用在两行。每个结果轴采用相等的长度，或采用另一方的非 1 长度，所以结果是 (2, 3)。实验中的 (2,) 贴在右侧，按 (1, 2) 与 (2, 3) 比，末轴 2 和 3 冲突，所以报错位置是 dimension 1。如果本意是每行用一个偏移，就把偏移写成 (2, 1)，让末轴的 1 扩到 3。 普通加法可产生有两个样本行的新结果。add_ 等原地算术允许右侧广播，但结果形状须和目标一样。若把一行偏移作为 add_ 的目标，让它接收两行增量，本机会拒绝。需要保留目标的一行时，先沿增量的样本轴求和再原地加。"
+        }
+      ],
+      "experiment": {
+        "prompt": "用长度 2 的偏移替换三项偏移。先判断哪个轴对不上，再观察错误。",
+        "from": "[10, 20, 30]",
+        "to": "[10, 20]",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "形状 (2, 1) 与 (3,) 相加，结果形状是什么？",
+        "choices": [
+          "(2, 3)",
+          "广播失败"
+        ],
+        "answer": 0,
+        "explanation": "从右边对齐后，长度 1 可扩到 3，左边缺少的轴可扩到 2。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Broadcasting semantics",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/broadcasting.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-tile-align-ranks",
+      "title": "让 tile 的重复次数对准原轴",
+      "question": "只有一个重复次数时，二维张量会增加行还是列？",
+      "prerequisites": [
+        "tensor-broadcast"
+      ],
+      "steps": [
+        {
+          "title": "原输入的轴数较少",
+          "focus": "print(\"一维变成三行\", torch.tile(torch.tensor([1, 2]), (3, 1)).tolist())",
+          "explanation": "输入 (2,) 先按 (1,2) 处理，(3,1) 沿首轴重复三次，末轴保持。"
+        },
+        {
+          "title": "重复次数的轴数较少",
+          "focus": "repeats = (2,)",
+          "explanation": "二维输入配单项 (2,) 时，重复次数左边补 1，得到 (1,2)。所以每一行内重复两组，行数仍是 2。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只改为 (2,1)，预测实际增加的轴和行的顺序。",
+        "from": "repeats = (2,)",
+        "to": "repeats = (2, 1)",
+        "output": "一维变成三行 [[1, 2], [1, 2], [1, 2]]\n二维表的重复 [[1, 2], [3, 4], [1, 2], [3, 4]]\n"
+      },
+      "quiz": {
+        "question": "要沿样本轴复制整个二维表，该写哪种重复次数？",
+        "choices": [
+          "(2, 1)",
+          "(2,)"
+        ],
+        "answer": 0,
+        "explanation": "前一个次数对应行，末尾的 1 保留列。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.tile.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-masked-scatter-source-order",
+      "title": "按坐标替换和按掩码依次放值",
+      "question": "同样形状的候选表和掩码，为什么整表传给 masked_scatter 会写错三个位置？",
+      "prerequisites": [
+        "tensor-mask",
+        "tensor-broadcast"
+      ],
+      "steps": [
+        {
+          "title": "让条件、原表和候选表对齐",
+          "focus": "result = torch.where(keep, proposal, base) if use_coordinates else base.masked_scatter(keep, proposal)",
+          "explanation": "where 在相同坐标上选择候选或原值。三个要更新的位置从 proposal 读 20、40、50。"
+        },
+        {
+          "title": "核对同形源表在散写时的读取顺序",
+          "focus": "print(result.tolist())",
+          "explanation": "masked_scatter 沿掩码的逻辑行序找到 True，再从源按其自己的逻辑行序依次消费。这里把 10、20、30 放进三个真位置。源值至少要有三个，源表不会为此进行广播。两路返回形状相同，写入值仍不同。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_coordinates。两路返回形状相同，核对实际写入的三个值。",
+        "from": "use_coordinates = True",
+        "to": "use_coordinates = False",
+        "output": "[[1, 10, 3, 20], [30, 6, 7, 8]]\n"
+      },
+      "quiz": {
+        "question": "若仍想用 masked_scatter，怎样事先得到按真位置排列的三个源值？",
+        "choices": [
+          "从 proposal 用 keep 布尔索引压紧读取",
+          "把整张 proposal 直接交给它"
+        ],
+        "answer": 0,
+        "explanation": "先用同一掩码提取值，源序列顺序就能对齐实际要写的位置。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.masked_scatter",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.masked_scatter.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-unsqueeze",
+      "title": "添一个轴，把偏移改为按行",
+      "question": "第一天全部加 10，第二天全部加 20。怎样表达每行一个值？",
+      "prerequisites": [
+        "tensor-broadcast",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "在轴 1 添加长度为 1 的轴",
+          "focus": "day_offset.unsqueeze(1)",
+          "explanation": "unsqueeze(dim) 插入一个长度为 1 的轴，原元素顺序不变。这里把 (2,) 变成 (2, 1)。day_offset[:, None] 也能在同一位置插入轴。"
+        },
+        {
+          "title": "让同一天的偏移覆盖三次测量",
+          "focus": "readings + column",
+          "explanation": "(2, 3) 和 (2, 1) 的轴 0 都是 2。长度 1 的列轴扩展到 3，于是第一行依次为 11、12、13。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把新增轴的位置改为 0，先预测 column 的形状，判断能否相加。",
+        "from": "unsqueeze(1)",
+        "to": "unsqueeze(0)",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "形状 (4,) 想做成 (1, 4)，unsqueeze 应传哪个轴？",
+        "choices": [
+          "0",
+          "1"
+        ],
+        "answer": 0,
+        "explanation": "在首轴前插入一个长度为 1 的轴，原来的长度 4 移到轴 1。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.unsqueeze",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.unsqueeze.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-masked-select-broadcast",
+      "title": "用布尔掩码选值前先确认它属于哪一轴",
+      "question": "记录数和特征数相同，一维布尔掩码会留下哪一列或哪一行？",
+      "prerequisites": [
+        "tensor-mask",
+        "tensor-broadcast",
+        "tensor-masked-scatter-source-order",
+        "tensor-unsqueeze"
+      ],
+      "steps": [
+        {
+          "title": "广播时从最右一轴对齐",
+          "focus": "mask = keep",
+          "explanation": "一维 keep 对齐 readings 的最后一个轴。它在两行中都选择第 0 列。把 keep 写成 (2,1) 后广播到同一形状，每行的条件会应用到该行全部特征。 unsqueeze(1) 在位置 1 插入长度为 1 的轴，把 keep 从 (2,) 变为 (2,1)。布尔索引的掩码长度须等于当前筛选轴的长度，例如增加第三行后，长度为 2 的 keep 仍能用来筛列，却不能交给 readings[keep]。"
+        },
+        {
+          "title": "分清扁平列表和保留的轴",
+          "focus": "print(\"保留特征列\", readings[:, keep].tolist())",
+          "explanation": "masked_select 按广播后的掩码取值，返回一维张量。readings[keep] 把掩码用在第一轴，选出一条完整记录。readings[:, keep] 把它用在第二轴，保留每条记录的一个特征。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 masked_select 的掩码改成 (2,1)，预测扁平结果和两个索引例会怎样变化。",
+        "from": "mask = keep",
+        "to": "mask = keep.unsqueeze(1)",
+        "output": "掩码选值 [11, 12]\n保留记录轴 [[11, 12]]\n保留特征列 [[11], [21]]\n"
+      },
+      "quiz": {
+        "question": "要保留所有记录，但只取指定特征列，应使用哪一种？",
+        "choices": [
+          "readings[:, keep]",
+          "readings[keep]",
+          "masked_select 原样交付"
+        ],
+        "answer": 0,
+        "explanation": "逗号前的冒号保留记录轴，keep 筛选特征轴。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · masked_select",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.masked_select.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-movedim-together",
+      "title": "一次移动多个轴时按原轴号定位",
+      "question": "接口的形状没变，怎样确认样本和时刻真的交换了位置？",
+      "prerequisites": [
+        "tensor-unsqueeze",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "按一次调用的输入编号",
+          "focus": "result = source.movedim((0, 2), (2, 0))",
+          "explanation": "source 元组中的位置都指这一次输入的轴，destination 的对应位置表示移动后的轴号。没有列到的轴保持原相对次序。本题同一次把原时刻移到末轴、原样本移到首轴。"
+        },
+        {
+          "title": "用一个已知元素验证",
+          "focus": "result = source.movedim(0, 2).movedim(2, 0)",
+          "explanation": "拆成两次后，第二次的轴 2 已经是第一次搬到末尾的时刻轴，把它移回首轴就恢复了原布局。两端长度相同，形状均为 (2,3,2)，要核对结果中的 5 和 10。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 move_together，比较同一业务坐标的值。",
+        "from": "move_together = True",
+        "to": "move_together = False",
+        "output": "形状 (2, 3, 2)\n原时刻 0、特征 2、样本 1 5\n新样本 1、特征 2、时刻 0 10\n"
+      },
+      "quiz": {
+        "question": "两个轴长度恰好相同，怎样核对换轴正确？",
+        "choices": [
+          "按新轴顺序查已知元素",
+          "只看形状",
+          "只看元素数量"
+        ],
+        "answer": 0,
+        "explanation": "轴名的变化体现在索引解释上。"
+      },
+      "references": [
+        {
+          "label": "torch.movedim",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.movedim.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-meshgrid-indexing",
+      "title": "从横纵坐标生成按行列访问的网格",
+      "question": "横坐标和纵坐标有相同数量的项。怎样按 table[行,列] 对应到纵坐标和横坐标？",
+      "prerequisites": [
+        "tensor-unsqueeze",
+        "tensor-broadcast",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "先声明两根轴的顺序",
+          "focus": "xx, yy = torch.meshgrid(x, y, indexing=\"xy\")",
+          "explanation": "xy 使第二个输入 y 在第 0 轴变化，第一个输入 x 在第 1 轴变化。两个网格都按 (纵坐标数, 横坐标数) 排列。ij 则按输入顺序，让 x 沿第 0 轴变化。"
+        },
+        {
+          "title": "用非对角位置核对实际含义",
+          "focus": "reference = 10 * y[:, None] + x[None, :]",
+          "explanation": "把 y 变成一列，把 x 排成一行。广播把各行的 y 和各列的 x 配起来。两轴长度相同，即使选反形状也一样。grid[0,1] 按 xy 应取 10×2+3=23。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 indexing 换成 ij，预测索引 (0,1) 会返回哪个坐标组合。",
+        "from": "indexing=\"xy\"",
+        "to": "indexing=\"ij\"",
+        "output": "网格 [[21, 61], [23, 63]]\n索引 0,1 61\n与广播一致 False\n"
+      },
+      "quiz": {
+        "question": "按 meshgrid(x,y) 的参数顺序，哪种二维索引明确让 x 随列号变化？",
+        "choices": [
+          "xy",
+          "ij",
+          "两种都沿列变化"
+        ],
+        "answer": 0,
+        "explanation": "xy 的第 0 轴来自 y，第 1 轴来自 x。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.meshgrid",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.meshgrid.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-division-types",
+      "title": "区分真除法和整数商",
+      "question": "用整数读数算占比时，小数会保留下来吗？带负数时整数商怎么取整？",
+      "prerequisites": [
+        "tensor-dtype",
+        "tensor-broadcast",
+        "tensor-promote"
+      ],
+      "steps": [
+        {
+          "title": "直接计算比值并观察 dtype",
+          "focus": "ratio = values / 2",
+          "explanation": "/ 是真除法。这里两边都由整数参与，但 PyTorch 将运算提升到默认浮点 dtype，因此能保留 [-1.5, 1.5]。同一规则适用于默认 rounding_mode=None 的 torch.div。"
+        },
+        {
+          "title": "需要整数商时指定取整规则",
+          "focus": "torch.div(values, 2, rounding_mode=\"trunc\")",
+          "explanation": "trunc 向零截断，本例得到 -1 和 1。floor 向负无穷取整，得到 -2 和 1；张量的 // 使用 floor。 取倒数也要注意 dtype。PyTorch 2.15.0 CPU 中，对整数底数用 torch.pow(base, -1) 会拒绝负的 Python 整数指数。若指数是同形 int64 张量，同样的 −1 会走整数路径，底数 [2,−4,8,−1] 得 [0,0,0,−1]。需要保留分数时先转浮点底数再取倒数。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 trunc 改为 floor，先预测负数一项如何改变。",
+        "from": "rounding_mode=\"trunc\"",
+        "to": "rounding_mode=\"floor\"",
+        "output": "[-1.5, 1.5] torch.float32\n[-2, 1]\n"
+      },
+      "quiz": {
+        "question": "两个整型张量做 / 时，结果一定是整数张量吗？",
+        "choices": [
+          "是，整数输入只得到整数",
+          "否，整数会提升到默认浮点"
+        ],
+        "answer": 1,
+        "explanation": "真除法要表达非整数商，PyTorch 使用默认浮点 dtype。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.div",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.div.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-reduce",
+      "title": "沿指定轴归约",
+      "question": "希望分别求每天三次测量的总值，怎样把某一个轴合并掉？",
+      "prerequisites": [
+        "tensor-shape",
+        "tensor-elements"
+      ],
+      "steps": [
+        {
+          "title": "指定要合并的轴",
+          "focus": "readings.sum(dim=1)",
+          "explanation": "归约（reduction）把指定轴上的多项压成一个结果。dim=1 在每一行内合并列，得到两个每天的总值 [6, 15]。默认移除被归约的轴。dim=-1 表示最后一个轴。"
+        },
+        {
+          "title": "省略轴时合并全部值",
+          "focus": "readings.sum().item()",
+          "explanation": "不传 dim 时，sum 将整个张量求和，得到零维张量 21，再用 item 读出数字。mean 也按轴归约，它要求浮点或复数输入，整型可先转换或传 dtype。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 dim=1 改成 dim=0，预测输出还剩多少项和值。",
+        "from": "readings.sum(dim=1)",
+        "to": "readings.sum(dim=0)",
+        "output": "[5, 7, 9] (3,)\n21\n"
+      },
+      "quiz": {
+        "question": "形状 (4, 2, 3) 沿 dim=1 求和后形状是什么？",
+        "choices": [
+          "(4, 3)",
+          "(2,)"
+        ],
+        "answer": 0,
+        "explanation": "轴 1 被移除，另两个轴的顺序不变。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.sum",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.sum.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-isin-row-candidates",
+      "title": "用张量比较核对每行自己的允许名单",
+      "question": "同一个编号只被第二行允许，为什么 isin 会让第一行也通过？",
+      "prerequisites": [
+        "tensor-broadcast",
+        "tensor-reduce",
+        "tensor-unsqueeze"
+      ],
+      "steps": [
+        {
+          "title": "沿各自的行创建待查项和候选项",
+          "focus": "comparisons = reads[:, :, None] == allowed[:, None, :]",
+          "explanation": "从 (行,待查项,1) 与 (行,1,候选项) 广播出三维比较。第一轴不扩成两两组合，只有同一行的值发生比较。对候选轴用 any；重复的待查项仍各占自己的位置。"
+        },
+        {
+          "title": "为整张表共享名单时才直接用 isin",
+          "focus": "passes = torch.isin(reads, allowed)",
+          "explanation": "isin 在 test_elements 的全部元素中查找，不用它的形状建立每行子集合。本例同一个 4 在第二行允许，直接 isin 会让第一行的 4 也通过。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 per_row，先预测第一行的 4 和两行汇总。",
+        "from": "per_row = True",
+        "to": "per_row = False",
+        "output": "通过位置 [[True, True, True], [True, True, True]]\n每行通过数 [3, 3]\n"
+      },
+      "quiz": {
+        "question": "要同时保留两个在同一行出现的 3，应在哪个轴执行 any？",
+        "choices": [
+          "待查项轴",
+          "候选名单轴"
+        ],
+        "answer": 1,
+        "explanation": "归约名单只回答每个查找项有无匹配，保留每个待查位置。"
+      },
+      "references": [
+        {
+          "label": "torch.isin",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.isin.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-matrix-vector-norms",
+      "title": "区分矩阵的谱范数与所有元素的幅度",
+      "question": "对一组读数图沿高、宽归约，各只留下一个分数。为什么两个二范数写法仍可能筛出不同告警？",
+      "prerequisites": [
+        "tensor-reduce",
+        "tensor-elements"
+      ],
+      "steps": [
+        {
+          "title": "声明区分的是像素还是矩阵",
+          "focus": "torch.linalg.vector_norm(images, ord=2, dim=(-2, -1))",
+          "explanation": "vector_norm 在指定的高、宽两根轴上把所有像素作为向量元素。二范数就是平方和的平方根。第一张图得到 sqrt(3²+4²)=5，第二张得到 8，批次轴仍保留。 对浮点输入求梯度时，vector_norm 的二范数在原点采用零梯度。手写先平方求和再 sqrt，在零点反向可能得到 NaN。使用向量范数或先避开 sqrt(0) 的分支均可保护这条路径。"
+        },
+        {
+          "title": "对照矩阵解释的结果",
+          "focus": "torch.linalg.norm(images, ord=2, dim=(-2, -1))",
+          "explanation": "linalg.norm 接收两根轴时计算矩阵范数。矩阵 ord=2 是最大奇异值。这里图是对角矩阵，奇异值为各对角值的绝对值，所以第一张只得 4。两种输出同为 (2,)，却采用两种评分规则。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只启用 use_spectral。先预测哪一张图会改变告警结果。",
+        "from": "use_spectral = False",
+        "to": "use_spectral = True",
+        "output": "幅度 [4.0, 8.0]\n告警 [False, True]\n"
+      },
+      "quiz": {
+        "question": "规格定义为每幅图全部像素平方和再开根号。应该使用哪个入口？",
+        "choices": [
+          "vector_norm 沿图的两轴",
+          "linalg.norm 按矩阵 ord=2",
+          "按行求最大值"
+        ],
+        "answer": 0,
+        "explanation": "vector_norm 在所指定的轴上按元素计算向量长度。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.linalg.norm",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.linalg.norm.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-rfft-energy",
+      "title": "按原波形长度补齐单边频谱能量",
+      "question": "长度 4 和长度 5 的波形都返回三个频点，为什么最右项不能总按同一种方式计数？",
+      "prerequisites": [
+        "tensor-matrix-vector-norms",
+        "tensor-index",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "先说明单边频谱保留哪些项",
+          "focus": "spectrum = torch.fft.rfft(waveform)",
+          "explanation": "rfft 为实数波形保留非负频率。默认归一化下，频点能量是幅值平方除以原长度；完整频谱的能量和等于时域平方和。每对正、负频点能量相同，单边累计时须把未保留的一份加回。"
+        },
+        {
+          "title": "用原信号长度决定是否含 Nyquist 点",
+          "focus": "energy[1:stop] *= 2",
+          "explanation": "零频总是单独存在。偶数原长的最后一点是 Nyquist 点，本身无另一份，不加倍。奇数长度没有这个点，最后一点仍成对。本例能量 [5,10,10]，和为 25。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 waveform 换成 [3.,1.,0.,0.]，看相同频点数为何使用不同调整范围。",
+        "from": "[5., 0., 0., 0., 0.]",
+        "to": "[3., 1., 0., 0.]",
+        "output": "原长、单边频点数 4 3\n各频点能量 [4.0, 5.0, 1.0]\n能量校验 10.0 10.0\n"
+      },
+      "quiz": {
+        "question": "如何判断单边谱末点是否需要乘 2？",
+        "choices": [
+          "检查原波形长度的奇偶性",
+          "只看频点数是否为 3",
+          "只看末点是否非零"
+        ],
+        "answer": 0,
+        "explanation": "只有偶数长度包含独立的 Nyquist 点。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.fft.rfft",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.fft.rfft.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-centered-cosine",
+      "title": "去掉各自的基线再比较一行变化",
+      "question": "两条读数都为正数，却朝相反方向变化。怎样让相似度反映变化方向？",
+      "prerequisites": [
+        "tensor-reduce",
+        "tensor-mask",
+        "tensor-broadcast"
+      ],
+      "steps": [
+        {
+          "title": "先看原读数的余弦",
+          "focus": "raw = F.cosine_similarity(a, b, dim=1)",
+          "explanation": "余弦用一行内的逐项乘积和除以两个向量的长度，torch.nn.functional 提供这个运算。cosine_similarity 沿 dim=1 计算并移除该轴，不会替你减均值。两行原读数都为正时，即使一个上升一个下降，乘积和仍为正。"
+        },
+        {
+          "title": "分别去均值，并先标记恒定行",
+          "focus": "centered[valid] = F.cosine_similarity(left[valid], right[valid], dim=1)",
+          "explanation": "每行减自己的平均基线后，正负表示相对该基线的变化。第二组成为两个方向相反的向量，余弦约为 −1。第三行去均值后全零，没有可比较的方向。按本例约定给它分数 0、有效位 False；有效的分数也可能正好为 0。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把第二条探头的 [8.,6.,4.] 改为 [4.,6.,8.]，预测去基线的第二项和有效位。",
+        "from": "[8., 6., 4.]",
+        "to": "[4., 6., 8.]",
+        "output": "原读数 [0.9926, 0.9926, 0.9258]\n去基线 [1.0, 1.0, 0.0]\n有效位 [True, True, False]\n"
+      },
+      "quiz": {
+        "question": "去均值后两个有效向量的内积是零。这条有效位一定为 False 吗？",
+        "choices": [
+          "不用，方向不同且仍可能合法",
+          "一定，分数为 0 就表示恒定",
+          "一定，两个向量必须同向才有效"
+        ],
+        "answer": 0,
+        "explanation": "有效条件检查的是每个向量自己的长度。两个非零向量的内积仍可为零。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · cosine_similarity",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.cosine_similarity.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-abs-error",
+      "title": "保留每条样本的绝对误差",
+      "question": "两个预测有偏高也有偏低，怎样分别取出偏差大小，再算平均值？",
+      "prerequisites": [
+        "tensor-elements",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "按样本位置算有符号偏差",
+          "focus": "delta = prediction - target",
+          "explanation": "预测和目标的形状都是 (2,)，两个位置各自相减得到 [1, -3]。若一个为 (2, 1)，另一个为 (2,)，广播会产生 (2, 2)，应先把两边的样本轴和形状对齐。"
+        },
+        {
+          "title": "逐个取绝对值后再归约",
+          "focus": "error = delta.abs()",
+          "explanation": "abs 对每个元素取绝对值，输出形状不变，因此这里得到 [1, 3]。之后求均值为 2。这与先把正负偏差合起来再取绝对值的定义不同。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只将第二个目标从 13 换为 10。先预测两项偏差大小和平均值。",
+        "from": "[3., 13.]",
+        "to": "[3., 10.]",
+        "output": "[1.0, 0.0]\n0.5\n"
+      },
+      "quiz": {
+        "question": "偏差为 [2, -2]，先取绝对值后求均值得到几？",
+        "choices": [
+          "0",
+          "2"
+        ],
+        "answer": 1,
+        "explanation": "abs 保留每个位置，先得到 [2, 2]，再沿整张量求平均。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.abs",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.abs.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-keepdim",
+      "title": "归约后保留轴再做广播",
+      "question": "想把每行读数减掉本行平均值。平均值算完应该是怎样的形状？",
+      "prerequisites": [
+        "tensor-reduce",
+        "tensor-unsqueeze",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "把归约后的列轴保留为长度 1",
+          "focus": "readings.mean(dim=1, keepdim=True)",
+          "explanation": "mean(dim=1) 会先合并列轴。keepdim=True 保留这个位置的轴，长度改为 1，行均值的形状就是 (2, 1)。"
+        },
+        {
+          "title": "把每个均值广播到所在行",
+          "focus": "readings - row_mean",
+          "explanation": "广播将 (2, 1) 对齐到 (2, 3)，让每行减自己的均值。两行都得到 [-1.0, 0.0, 1.0]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 keepdim。先预测 row_mean 形状，以及后面的减法是否成立。",
+        "from": "keepdim=True",
+        "to": "keepdim=False",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "对同一表按 dim=0 求均值并保留轴，得到什么形状？",
+        "choices": [
+          "(2, 1)",
+          "(1, 3)"
+        ],
+        "answer": 1,
+        "explanation": "轴 0 保持存在，长度从 2 变成 1，轴 1 仍有三个元素位置。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.mean",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.mean.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-irfft-original-length",
+      "title": "还原单边频谱时带上原时间长度",
+      "question": "都是三个频点，怎么区分它原有四格还是五格？",
+      "prerequisites": [
+        "tensor-rfft-energy",
+        "tensor-keepdim"
+      ],
+      "steps": [
+        {
+          "title": "认识单边谱的第一个频点",
+          "focus": "saved[:, 0] = 0",
+          "explanation": "默认归一化下，零频系数是每行样本之和。对同一长度的信号从频谱去掉它，逆变换就是扣掉每行均值。修改副本保住原频谱。"
+        },
+        {
+          "title": "根据原长决定逆变换的输出维度",
+          "focus": "restored = torch.fft.irfft",
+          "explanation": "rfft 保留 floor(n/2)+1 个频点。n=4 和 5 都是 3。irfft 省略 n 时按偶数长度恢复，三项得到 4。保存原 n 并显式传入，才能保住奇数原长。 直流点的虚部不参与运算。偶数 n 的末个半谱点也是自共轭点，忽略其虚部，所以该虚部的梯度为零。使用同样三个频点，并读取第二个输出元素时，n=5 的末频点虚部可收到非零梯度。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 keep_length，核对频点数和时间轴哪项改变。",
+        "from": "keep_length = True",
+        "to": "keep_length = False",
+        "output": "频点数、时域长度 3 4\n去均值 [-1.875, -1.09548, 0.625, 2.34548]\n原 DC 项 (15+0j)\n"
+      },
+      "quiz": {
+        "question": "三个频点能唯一推出原时间长度吗？",
+        "choices": [
+          "不能，4 和 5 都可能",
+          "能，因为必为 4",
+          "能，因为必为 5"
+        ],
+        "answer": 0,
+        "explanation": "单边谱的宽度不区分相邻的奇偶长度。"
+      },
+      "references": [
+        {
+          "label": "torch.fft.irfft",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.fft.irfft.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-mean-empty-axes",
+      "title": "把未选任何轴的语义写成显式分支",
+      "question": "报表选项为空表示保留每个原值，为什么传给 mean 后却只有一个值？",
+      "prerequisites": [
+        "tensor-keepdim",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "选定轴时保留单例维度",
+          "focus": "return data.mean(dim=axes, keepdim=True)",
+          "explanation": "选择 (1,) 时每行各有一个均值，keepdim=True 让参考表保留列轴并可广播到原形状。本例行均值为 2 和 7。"
+        },
+        {
+          "title": "将空选项处理成直接读取原值",
+          "focus": "if safe_empty and not axes:",
+          "explanation": "在 PyTorch 2.15.0 中，mean(dim=()) 会对全部轴归约。打开 keepdim 后形状是 (1,1)，唯一结果是 4.5。本课的业务空选项表示不执行归约，应显式按原形状返回数据，每项偏差为 0。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 safe_empty，观察空轴元组的参考形状和偏差。",
+        "from": "safe_empty = True",
+        "to": "safe_empty = False",
+        "output": "选轴、形状 (1,) (2, 1)\n参考值 [[2.0], [7.0]]\n差 [[-1.0, 1.0], [-2.0, 2.0]]\n选轴、形状 () (1, 1)\n参考值 [[4.5]]\n差 [[-3.5, -1.5], [0.5, 4.5]]\n"
+      },
+      "quiz": {
+        "question": "合同要求空轴保留每一个原值，应该怎样写？",
+        "choices": [
+          "空元组时直接返回原张量",
+          "传 mean(dim=()) 并设置 keepdim=True",
+          "传 mean(dim=0)"
+        ],
+        "answer": 0,
+        "explanation": "直接传空元组会归约所有轴。"
+      },
+      "references": [
+        {
+          "label": "torch.mean",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.mean.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-cat",
+      "title": "沿已有轴拼接",
+      "question": "两批记录各用三列，如何拼成一张更高的表？",
+      "prerequisites": [
+        "tensor-shape",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "选择现有的行轴",
+          "focus": "torch.cat((morning, evening), dim=0)",
+          "explanation": "cat 沿已有轴连接张量，其他轴长度要匹配。两个 (1, 3) 沿轴 0 拼成 (2, 3)，列的含义不变。 有个兼容例外，一维空张量 (0,) 可与更高维张量拼接，本来缺了特征轴也可能通过。二维空张量仍须满足非拼接轴长度。若入口要求每片都为 (B,3)，先逐片检查轴数和列数，接受 (0,3) 并拒绝 (0,) 或 (0,2)。"
+        },
+        {
+          "title": "核对顺序与结果",
+          "focus": "print(combined.tolist())",
+          "explanation": "传给 cat 的序列决定拼接顺序。这里 [1, 2, 3] 在前，交换两项会把晚上的记录排在前面。"
+        }
+      ],
+      "experiment": {
+        "prompt": "改为沿 dim=1 拼接，先预测会变成几行几列。",
+        "from": "dim=0",
+        "to": "dim=1",
+        "output": "(1, 6)\n[[1, 2, 3, 4, 5, 6]]\n"
+      },
+      "quiz": {
+        "question": "形状 (2, 3) 和 (4, 3) 应沿哪个轴拼接？",
+        "choices": [
+          "dim=0",
+          "dim=1"
+        ],
+        "answer": 0,
+        "explanation": "沿行轴拼接时不变的列轴都长 3，结果是 (6, 3)。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.cat",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.cat.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-stack",
+      "title": "沿新轴叠放样本",
+      "question": "有两个形状相同的样本，怎样新增一个轴专门编号样本？",
+      "prerequisites": [
+        "tensor-cat",
+        "tensor-unsqueeze"
+      ],
+      "steps": [
+        {
+          "title": "为样本编号新建轴",
+          "focus": "torch.stack((one, two), dim=0)",
+          "explanation": "stack 要求所有输入形状相同。它新增一个轴，长度为输入数。原形状 (3,) 前面放入长度 2 的轴，就成了 (2, 3)。 输入序列至少要有一个张量，torch.stack([]) 会报错。"
+        },
+        {
+          "title": "按新轴读回一条样本",
+          "focus": "print(batch.tolist())",
+          "explanation": "batch[0] 可读回第一条三元素向量。若使用 cat，两条向量会沿原轴连成一条 6 元素向量，样本轴就不存在。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把新轴改到位置 1，先预测这时每个样本怎样取回。",
+        "from": "dim=0",
+        "to": "dim=1",
+        "output": "(3, 2)\n[[1, 4], [2, 5], [3, 6]]\n"
+      },
+      "quiz": {
+        "question": "三个 (2, 4) 张量按 dim=1 stack，得到什么？",
+        "choices": [
+          "(2, 3, 4)",
+          "(2, 12)"
+        ],
+        "answer": 0,
+        "explanation": "新轴从位置 1 插入，原来的两个轴仍保留。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.stack",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.stack.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-pad-pairs",
+      "title": "用一组参数在两根轴上补边",
+      "question": "把一张读数表的每行右侧留一列，同时在整张表的顶部留一行，两个位置怎样写进同一个参数？",
+      "prerequisites": [
+        "tensor-broadcast",
+        "tensor-stack"
+      ],
+      "steps": [
+        {
+          "title": "从最后一根轴读第一对",
+          "focus": "padding = (0, 1, 1, 0)",
+          "explanation": "输入的三根轴是批、时刻、特征。第一对 (0,1) 写末轴，表示特征轴前侧补 0 列、后侧补 1 列。第二对 (1,0) 写倒数第二轴，表示时间轴前侧补 1 行、后侧补 0 行。批轴没有对应的参数对，大小保持为 1。"
+        },
+        {
+          "title": "在新增的位置填同一个值",
+          "focus": "expanded = F.pad(values, padding, value=-1)",
+          "explanation": "默认 mode=\"constant\"，value=-1 同时填入新增行、列和它们的交点。原表连同内部顺序整体移到 result[:,1:,:2]，所以输出形状为 (1,3,3)。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把第二对改成 (0,2)，先预测输出的行数和原读数的位置。",
+        "from": "padding = (0, 1, 1, 0)",
+        "to": "padding = (0, 1, 0, 2)",
+        "output": "原形状 (1, 2, 2)\n补边后 (1, 4, 3) [[[1, 2, -1], [3, 4, -1], [-1, -1, -1], [-1, -1, -1]]]\n"
+      },
+      "quiz": {
+        "question": "对 [批,时刻,特征] 使用 (1,0,0,2)，哪些位置会增加？",
+        "choices": [
+          "特征前侧和时刻后侧",
+          "批次前侧和时刻后侧",
+          "时刻前侧和特征后侧"
+        ],
+        "answer": 0,
+        "explanation": "F.pad 从末轴向前解释参数，以前侧、后侧为一对。"
+      },
+      "references": [
+        {
+          "label": "torch.nn.functional.pad",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.pad.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-pad-crop-empty",
+      "title": "裁掉全部有效帧后填入常量",
+      "question": "原帧刚好被裁空，右边还能补入占位帧吗？",
+      "prerequisites": [
+        "tensor-pad-pairs"
+      ],
+      "steps": [
+        {
+          "title": "先裁左边",
+          "focus": "left = -3",
+          "explanation": "负的左填充值从原输入左侧裁去相应数量。左裁 3 刚好取走时序轴的全部元素。"
+        },
+        {
+          "title": "再向右填常量",
+          "focus": "pad = nn.ConstantPad1d((left, 2), -9)",
+          "explanation": "正的右填充可在裁空后继续插入两帧。两个通道都得到 [-9,-9]。多裁一帧超出原输入边界，即便加上两帧后的净长度仍为正也会报错。 右填也设为 0 时，末轴保持长度 0，批次和通道轴仍在。"
+        }
+      ],
+      "experiment": {
+        "prompt": "左侧多裁一帧，观察是少一帧还是报错。",
+        "from": "left = -3",
+        "to": "left = -4",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "原轴长 3，左裁多少可留下空的合法中间结果？",
+        "choices": [
+          "3",
+          "4"
+        ],
+        "answer": 0,
+        "explanation": "负填充先按原输入检查裁剪范围。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.ConstantPad1d.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-one-hot-width",
+      "title": "用固定类别数编码包含空批的标签",
+      "question": "固定四类的任务中有些批次没看到最高编号，怎样让各批计数仍能按相同列对齐？",
+      "prerequisites": [
+        "tensor-reduce",
+        "tensor-stack",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "为所有批次固定最后一轴",
+          "focus": "encoded = F.one_hot(labels, num_classes=4)",
+          "explanation": "one_hot 给每个整数标签追加一个类别轴，标签所在列为 1，其余为 0。省略 num_classes 时按这一批最大标签加 1 推断，因此不同批输出的末轴可能不一样。空输入无法推断；显式给四类时返回形状 (0,4)。 one_hot 返回 torch.int64（LongTensor）。源为类别编号，返回各格是整数 0 或 1。若最终需要布尔表，转换时两张表各有自己的存储，原表每格 8 字节，布尔表每格 1 字节。"
+        },
+        {
+          "title": "空批也能交出四类计数",
+          "focus": "counts.append(encoded.sum(dim=0))",
+          "explanation": "沿样本轴相加保留四个类别的位置。空轴相加在每列得到 0，因此三个长度都是 4 的计数向量可以叠成表格。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只移除 num_classes，先预测第一批和第二批会有几列，以及程序在哪一批遇到错误。",
+        "from": "F.one_hot(labels, num_classes=4)",
+        "to": "F.one_hot(labels)",
+        "error": "RuntimeError",
+        "errorMessage": "Can not infer total number of classes from empty tensor"
+      },
+      "quiz": {
+        "question": "完整标签表有四类，这批只看到了标签 1。应该让编码有几列？",
+        "choices": [
+          "固定四列",
+          "按本批标签推断两列",
+          "按本批唯一标签个数取一列"
+        ],
+        "answer": 0,
+        "explanation": "后续要逐类合计，每批都要使用相同的全局类别秩序与长度。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · one_hot",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.one_hot.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-matmul",
+      "title": "从逐元素乘法走到矩阵乘法",
+      "question": "每行是一个人的两项读数，想分别乘两个权重再相加，如何同时算两个人？",
+      "prerequisites": [
+        "tensor-elements",
+        "tensor-reduce",
+        "tensor-unsqueeze"
+      ],
+      "steps": [
+        {
+          "title": "核对要相乘的两个内轴",
+          "focus": "samples @ weight",
+          "explanation": "@ 用于矩阵乘法。左边是 (2, 2)，右边是 (2, 1)，连接处的两个 2 相等。每个输出是左边一行与右边一列对应相乘，再把乘积相加。 这里的普通 CPU 稠密矩阵乘法要求操作数 dtype 相同。整数计数和浮点权重相乘前，可用 samples.to(weight.dtype) 显式统一。"
+        },
+        {
+          "title": "读出每行一个分数",
+          "focus": "print(score.tolist())",
+          "explanation": "保留左边的行轴和右边的列轴，所以输出为 (2, 1)。第一行是 1×2+2×10，结果 22。若右侧直接传一维向量，matmul 会按列计算并在结果里去掉这个临时列轴。"
+        }
+      ],
+      "experiment": {
+        "prompt": "给权重矩阵多加一列，先预测输出的列数和第一行两个值。",
+        "from": "[[2], [10]]",
+        "to": "[[2, 1], [10, 3]]",
+        "output": "(2, 2)\n[[22, 7], [46, 15]]\n"
+      },
+      "quiz": {
+        "question": "形状 (5, 2) @ (2, 3) 得到哪个形状？",
+        "choices": [
+          "(5, 3)",
+          "(2, 2)"
+        ],
+        "answer": 0,
+        "explanation": "内轴配对并求和，输出保留左边 5 行和右边 3 列。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.matmul",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.matmul.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-batch-diagonal-embed",
+      "title": "用每行系数构造一张对角矩阵",
+      "question": "输入增益表的两根轴是样本和特征，怎样为每条样本构造一张校准矩阵？",
+      "prerequisites": [
+        "tensor-matmul",
+        "tensor-unsqueeze"
+      ],
+      "steps": [
+        {
+          "title": "将一根特征轴扩成两根矩阵轴",
+          "focus": "matrices = torch.diag_embed(gain) if build_batch else torch.diag(gain)",
+          "explanation": "diag_embed 用每行的两个系数填一张 2×2 矩阵的主对角线，其他位置为零。结果形状 (2,2,2) 的第一维仍是批轴。torch.diag 对二维输入会读一张矩阵的主对角线，得到 [2,4]，那里已混用了样本和特征轴。"
+        },
+        {
+          "title": "用列向量逐一作用",
+          "focus": "calibrated = (matrices @ readings[..., None]).squeeze(-1)",
+          "explanation": "末轴插入 1 以后，每条输入为 2×1 的列向量。先按样本配对做乘法，再只去掉列轴，得到 [[2,−2],[9,16]]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 build_batch，观察二维增益表直接交给 diag 时输出形状和值。",
+        "from": "build_batch = True",
+        "to": "build_batch = False",
+        "output": "系数 (2,) [2, 4]\n"
+      },
+      "quiz": {
+        "question": "输入 (B,C) 的每行都是一张矩阵的主对角，输出应是什么形状？",
+        "choices": [
+          "(B,C,C)",
+          "(C,)",
+          "(B,C)"
+        ],
+        "answer": 0,
+        "explanation": "每个样本都有独立的一张特征变换矩阵。"
+      },
+      "references": [
+        {
+          "label": "torch.diag_embed",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.diag_embed.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-batched-matmul",
+      "title": "在最后两轴执行矩阵乘法",
+      "question": "两批样本各有自己的矩阵。怎样用同一组投影权重计算两批？",
+      "prerequisites": [
+        "tensor-matmul",
+        "tensor-broadcast",
+        "tensor-stack"
+      ],
+      "steps": [
+        {
+          "title": "分清批轴和矩阵轴",
+          "focus": "samples @ weight",
+          "explanation": "两边至少二维时，matmul 用最后两个轴当矩阵，前面的轴当批轴并按广播规则对齐。samples 是 (2, 2, 2)，weight 是 (2, 1)，两个批次共用 weight。"
+        },
+        {
+          "title": "只去掉确定为 1 的列轴",
+          "focus": "score.squeeze(-1)",
+          "explanation": "结果形状 (2, 2, 1)。squeeze(-1) 只在最后一轴长为 1 时移除它，输出 (2, 2)。这个操作保留首轴，即使输入只有一批。 不带参数的 squeeze 会移除全部长度为 1 的轴，单样本时可能连批轴一起移除。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将第二批去掉，先预测 score 的三项轴长度。",
+        "from": "[[[1, 2], [3, 4]], [[2, 0], [5, 1]]]",
+        "to": "[[[1, 2], [3, 4]]]",
+        "output": "(1, 2, 1)\n[[5, 11]]\n"
+      },
+      "quiz": {
+        "question": "(3, 4, 2) @ (1, 2, 5) 的形状是什么？",
+        "choices": [
+          "(3, 4, 5)",
+          "(1, 4, 5)"
+        ],
+        "answer": 0,
+        "explanation": "矩阵内轴长 2，批轴 3 和 1 广播成 3。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.matmul",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.matmul.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-einsum-ellipsis-reduce",
+      "title": "用 einsum 保留或归约变长的前导轴",
+      "question": "同一条规则要处理单站和多站数据，怎样只保留最后的特征轴？",
+      "prerequisites": [
+        "tensor-broadcast",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "在表达式里标记最后的特征轴",
+          "focus": "equation = \"...f,...->f\"",
+          "explanation": "逗号分开两份输入，箭头后给出结果的轴。f 标记特征轴，... 吸收剩下的轴。单站输入的省略号只有时刻，多站输入则有站点和时刻。权重的单个轴从右对到时刻，对所有站点广播。"
+        },
+        {
+          "title": "用显式输出选择是否归约省略轴",
+          "focus": "result = torch.einsum(equation, batch, time_weight)",
+          "explanation": "PyTorch 允许箭头后只写 f。这里各位置先乘权重，再沿全部省略轴求和。单站得到 [7,70]，两站汇总 [23,230]。若写 ...f，保留站点、时刻和特征的加权值。 例如用 \"bii,i->b\" 逐台汇总加权对角。同一输入内重复 i 会取对角，要求这两轴等长，(2,3,1) 会被拒。不同输入间的同名 i 可以广播，长度为 1 的权重可作用到三个通道。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把输出从 f 改为 ...f。先预测两路结果轴。",
+        "from": "equation = \"...f,...->f\"",
+        "to": "equation = \"...f,...->...f\"",
+        "output": "(3, 2) [[1.0, 10.0], [0.0, 0.0], [6.0, 60.0]]\n(2, 3, 2) [[[1.0, 10.0], [0.0, 0.0], [6.0, 60.0]], [[4.0, 40.0], [0.0, 0.0], [12.0, 120.0]]]\n"
+      },
+      "quiz": {
+        "question": "输入为 (2,3,2)，权重长为 3。权重沿哪个轴对齐？",
+        "choices": [
+          "站点轴",
+          "时刻轴"
+        ],
+        "answer": 1,
+        "explanation": "time_weight 的省略轴对齐 readings 省略部分的最右侧。f 已单独标记，不参与这次对齐。"
+      },
+      "references": [
+        {
+          "label": "torch.einsum",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.einsum.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-tensordot-explicit-axes",
+      "title": "按业务轴成对指定 tensordot 的求和方向",
+      "question": "shape 都是 (2,2)，怎样发现张量点积配错了两对轴？",
+      "prerequisites": [
+        "tensor-einsum-ellipsis-reduce",
+        "tensor-batched-matmul"
+      ],
+      "steps": [
+        {
+          "title": "让读数轴和系数轴成对匹配",
+          "focus": "axes = ([1, 2], [2, 0])",
+          "explanation": "读数按 (站点,探头,频段)，系数按 (频段,方案,探头)。第一个列表给读数轴，第二个列表给系数轴。同一序号成对归约。探头 1 对 2，频段 2 对 0。未归约轴按左后右排列，保留站点和方案。"
+        },
+        {
+          "title": "用知道各轴含义的写法作为对照",
+          "focus": "score = torch.tensordot(readings, factors, dims=axes)",
+          "explanation": "写 dims=2 会配左末两轴和右首两轴，相当于 ([1,2],[0,1])。这次各轴恰好都为 2，所以能运行却改了配对。einsum 的 p 和 f 按实际探头和频段对齐，给出独立参考。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 axes 改为整数 2。先预测形状是否改变，再比较具体分数。",
+        "from": "axes = ([1, 2], [2, 0])",
+        "to": "axes = 2",
+        "output": "站点和方案 (2, 2) [[44, 64], [100, 152]]\n逐轴核对 False\n"
+      },
+      "quiz": {
+        "question": "轴长全部相等，能否只用输出 shape 验收这次收缩？",
+        "choices": [
+          "能",
+          "还需用能区分业务轴的数值"
+        ],
+        "answer": 1,
+        "explanation": "不同轴配对能生成相同形状的不同结果。"
+      },
+      "references": [
+        {
+          "label": "torch.tensordot",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.tensordot.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-batched-matrix-exp",
+      "title": "把矩阵指数应用到整批方阵",
+      "question": "状态更新需要矩阵指数，为什么 A.exp() 无法代替它？",
+      "prerequisites": [
+        "tensor-batched-matmul"
+      ],
+      "steps": [
+        {
+          "title": "从矩阵级数得到可手算参考",
+          "focus": "reference = torch.eye(2) + systems",
+          "explanation": "矩阵指数的每项使用矩阵乘法。两张方阵各自平方为零，所以 I+A+A²/2!+… 在本例简化为 I+A。torch.eye(2) 给两张方阵共用单位矩阵。"
+        },
+        {
+          "title": "一个设备仍对应一张转移矩阵",
+          "focus": "transitions = torch.linalg.matrix_exp(systems)",
+          "explanation": "最后两轴必须组成方阵。前导轴是设备批，matrix_exp 独立计算每张方阵。A.exp() 会逐元素计算，原来为零的元素会变成 1，即使输出形状一样，状态更新含义也变了。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 matrix_exp 改为逐元素 exp。先预测原来的零位置和参考检查。",
+        "from": "transitions = torch.linalg.matrix_exp(systems)",
+        "to": "transitions = systems.exp()",
+        "output": "平方全零 True\n转移矩阵 [[[1.0, 7.389056205749512], [1.0, 1.0]], [[1.0, 1.0], [0.3678794503211975, 1.0]]]\n下一步状态 [[32.55622482299805, 7.0], [7.0, 5.103638648986816]]\n通过参考检查 False\n"
+      },
+      "quiz": {
+        "question": "两种指数得到的张量形状相同，能用形状验收设备的状态更新吗？",
+        "choices": [
+          "能",
+          "需要比较矩阵级数或实际状态"
+        ],
+        "answer": 1,
+        "explanation": "矩阵指数以整张方阵为计算单位。形状一致时仍可能得到不同的线性变换。"
+      },
+      "references": [
+        {
+          "label": "torch.linalg.matrix_exp",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.linalg.matrix_exp.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-matrix-power-by-sample",
+      "title": "只为负步数的矩阵检查可逆性",
+      "question": "一批变换各走不同的步数，为什么不能在原批上统一求逆？",
+      "prerequisites": [
+        "tensor-batched-matrix-exp",
+        "tensor-batched-matmul"
+      ],
+      "steps": [
+        {
+          "title": "把步数交给各自的方阵",
+          "focus": "for matrix, n in zip(matrices, steps)])",
+          "explanation": "matrix_power 的第二项是作用于一次调用的单个整数。各矩阵步数不同，可逐张计算，或把同一步数的矩阵一起提交，再按原位置放回。"
+        },
+        {
+          "title": "按步数区分对输入的要求",
+          "focus": "output = torch.linalg.matrix_power(matrices, -1)",
+          "explanation": "负步数要用逆矩阵。零步数返回单位矩阵，正步数按矩阵相乘。此处第二张不可逆，却只需零次；全批求逆会在这一张失败。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 invert_all，检查哪张矩阵给统一的负步数造成障碍。",
+        "from": "invert_all = False",
+        "to": "invert_all = True",
+        "output": "统一求逆被拒绝 _LinAlgError\n"
+      },
+      "quiz": {
+        "question": "不可逆的方阵可以取零次幂吗？",
+        "choices": [
+          "可得到单位矩阵",
+          "需要先有逆矩阵"
+        ],
+        "answer": 0,
+        "explanation": "负次数才需要逆矩阵。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · linalg.matrix_power",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.linalg.matrix_power.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-svd-reduced",
+      "title": "在矩形矩阵的 SVD 中选取重建所需的轴",
+      "question": "同一批 3×2 的矩阵，两种 SVD 都给两个奇异值。为什么完整 U 却有三列？",
+      "prerequisites": [
+        "tensor-matrix-vector-norms",
+        "tensor-batched-matmul",
+        "tensor-broadcast"
+      ],
+      "steps": [
+        {
+          "title": "从矩阵的行数和列数确定分量个数",
+          "focus": "u, s, vh = torch.linalg.svd",
+          "explanation": "奇异值分解返回 U、奇异值 S、右因子的转置 Vh。矩形 m×n 矩阵有 k=min(m,n) 个奇异值。完整模式补足 U 的 m 列和 Vh 的 n 行。缩减模式只保留重建需要的 k 列和 k 行，前面的批轴始终保留。"
+        },
+        {
+          "title": "在对应列乘奇异值，再做批矩阵乘",
+          "focus": "restored = (u",
+          "explanation": "在 S 的中间加一个单例轴，让每台设备的第 j 个奇异值缩放本设备的 U 第 j 列。完整 U 的 3 列与 S 的 2 值无法直接对齐，先取前 k 列。需要时同样取 Vh 的前 k 行，再按每一批相乘。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 use_full，核对 U 的形状和重建结果。",
+        "from": "use_full = False",
+        "to": "use_full = True",
+        "output": "U、S、Vh (2, 3, 3) (2, 2) (2, 2, 2)\n奇异值 [[4.0, 1.0], [5.0, 2.0]]\n重建一致 True\n"
+      },
+      "quiz": {
+        "question": "这两种模式在 3×2 示例中为何都能重建原矩阵？",
+        "choices": [
+          "重建只需要前 k 个分量",
+          "完整模式将 S 补成三个值",
+          "两个批复用了同一组奇异值"
+        ],
+        "answer": 0,
+        "explanation": "完整模式多出的列在缩减分解中不参与重建。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.linalg.svd",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.linalg.svd.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-lstsq-mixed-rank",
+      "title": "逐站验收最小二乘解的秩和残差",
+      "question": "有一站残差为零，却还不能确定所有系数，怎样选出可发布的站？",
+      "prerequisites": [
+        "tensor-svd-reduced",
+        "tensor-matmul",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "让每站约束作用于自己的系数向量",
+          "focus": "result = torch.linalg.lstsq(systems, observed.unsqueeze(-1), driver=\"gelsd\")",
+          "explanation": "最小二乘最小化 Ax 与观测的误差。秩不足时可能有多个同样好的解。CPU 的 gelsd 处理秩亏并返回最小范数解及秩。第二站的第二个系数无约束，取 0 仍使残差为零。 systems 的形状为 (3,3,2)，依次表示站、观测、系数。把观测从 (3,3) 扩成 (3,3,1) 表示每站一个右端项，得到的解形状是 (3,2,1)。"
+        },
+        {
+          "title": "对每站显式算残差平方和",
+          "focus": "sse = (prediction - observed).square().sum(dim=1)",
+          "explanation": "这个驱动在过定系统且所有矩阵满列秩时提供 residuals。混合批内有秩亏矩阵，本例字段为空。直接用 A @ w 与观测相减，仍能为每站算出 16、0、25。题给门禁还要检查秩。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 include_rank_deficient。核对第二站的秩、残差字段形状和放行结果。",
+        "from": "include_rank_deficient = True",
+        "to": "include_rank_deficient = False",
+        "output": "解 [[2.0, 3.0], [2.0, 2.0], [2.0, 3.0]]\n秩与残差字段形状 [2, 2, 2] (3, 1)\n实际残差与放行 [16.0, 0.0, 25.0] [True, True, False]\n"
+      },
+      "quiz": {
+        "question": "某站残差为 0、秩为 1，但有 2 个待定系数。依题给规则能发布吗？",
+        "choices": [
+          "不能，需要两个系数都能确定",
+          "能，因为残差已经为零"
+        ],
+        "answer": 0,
+        "explanation": "残差评价当前解的拟合程度。满列秩决定此处的解是否唯一。"
+      },
+      "references": [
+        {
+          "label": "torch.linalg.lstsq",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.linalg.lstsq.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-batched-solve-ex",
+      "title": "把批量求解的失败限制在单条记录",
+      "question": "三个标定方程一起求解，其中一台仪器没有唯一解，怎样保留其它两台的结果？",
+      "prerequisites": [
+        "tensor-batched-matmul",
+        "tensor-mask",
+        "tensor-svd-reduced"
+      ],
+      "steps": [
+        {
+          "title": "逐项读取求解状态",
+          "focus": "solved, info = torch.linalg.solve_ex",
+          "explanation": "线性方程 A×f=y 的解需要方阵 A 可逆。中间两行成比例，即使 y 与其相容也不能得到唯一 f。solve_ex 可同时返回解和每个矩阵的状态。这里 0 表示成功，正数表示分解遇到零主元。"
+        },
+        {
+          "title": "只对有解的项发布并回代",
+          "focus": "published = solved.masked_fill",
+          "explanation": "将不可用结果标为 NaN，三台仪器保持原顺序。批轴上的布尔条件只允许成功方程进入验证。回代检查 A×f 是否还原对应的 y。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 strict，查看有奇异矩阵时是否返回批量状态。",
+        "from": "strict = False",
+        "to": "strict = True",
+        "error": "_LinAlgError",
+        "errorMessage": "singular"
+      },
+      "quiz": {
+        "question": "哪一项可以确认中间仪器的解不应使用？",
+        "choices": [
+          "该矩阵的非零 info",
+          "输出仍是三行",
+          "y 有两个分量"
+        ],
+        "answer": 0,
+        "explanation": "状态按批返回，允许独立判断每台。"
+      },
+      "references": [
+        {
+          "label": "torch.linalg.solve_ex",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.linalg.solve_ex.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-solve-shared-columns",
+      "title": "为共享的多列右端补批轴",
+      "question": "两台设备共用两列探测结果，为什么直接 solve 只交付一条向量给每台？",
+      "prerequisites": [
+        "tensor-batched-solve-ex",
+        "tensor-matmul",
+        "tensor-unsqueeze"
+      ],
+      "steps": [
+        {
+          "title": "显式表达观测的列轴与批轴",
+          "focus": "rhs = observations.unsqueeze(0) if keep_rhs_columns else observations",
+          "explanation": "左矩阵是 (2,2,2)，右端矩阵是 (2,2)。在 PyTorch 2.15.0 的这个入口，(2,2) 恰好与系数去掉末轴的形状一致，因此被当成每台一个向量。(1,2) 不满足该匹配，按矩阵右端检查时行轴太短。加入单例批轴得到 (1,2,2)，才给两台设备共享两列观测。"
+        },
+        {
+          "title": "用实际回代检查接口",
+          "focus": "solution = torch.linalg.solve(systems, rhs)",
+          "explanation": "带批轴时得到两台各一个 2×2 解，回代第一台得到完整右端 [[4,6],[9,12]]。直接传二维参数时每台只得到一个向量，回代第一台只到 [4,6]，不能交付成两个探测列。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 keep_rhs_columns，比较解的形状和回代。",
+        "from": "keep_rhs_columns = True",
+        "to": "keep_rhs_columns = False",
+        "output": "解的形状和值 (2, 2) [[2.0, 2.0], [3.0, 6.0]]\n回代第一台 [4.0, 6.0]\n"
+      },
+      "quiz": {
+        "question": "两台设备各需要恢复同样的两列右端，应传什么形状？",
+        "choices": [
+          "(1,2,2)",
+          "(2,2)"
+        ],
+        "answer": 0,
+        "explanation": "单例批轴使右端矩阵在两台设备间广播，末两轴分别是方程和探测列。"
+      },
+      "references": [
+        {
+          "label": "torch.linalg.solve",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.linalg.solve.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-cholesky-status",
+      "title": "逐块核对协方差矩阵的分解状态",
+      "question": "某站的协方差块无法用于求解，如何保留同一批其他站的结果？",
+      "prerequisites": [
+        "tensor-batched-solve-ex",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "用逐块状态检查对称正定条件",
+          "focus": "factor, info = torch.linalg.cholesky_ex(matrices, check_errors=False)",
+          "explanation": "对实数输入，Cholesky 要求矩阵对称正定。中间块对角为正，特征值却有 −1。check_errors=False 时 info 为每块保留状态，0 表示成功，正数指出失败的首个前导主子式阶数。本例是 [0,2,0]。"
+        },
+        {
+          "title": "只将有效因子交给后续求解",
+          "focus": "answers[valid] = torch.cholesky_solve(rhs[valid], factor[valid])",
+          "explanation": "按有效掩码选出状态为零的因子和右端，再把解放回对应位置。失败块的值不读取，输出以 NaN 保持原来的站点顺序。默认 torch.linalg.cholesky 遇到失败块会直接抛异常。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 check_errors，观察含失败块时是否还能打印其他站的解。",
+        "from": "check_errors=False",
+        "to": "check_errors=True",
+        "error": "_LinAlgError"
+      },
+      "quiz": {
+        "question": "info=[0,2,0] 时哪些块可以进入后续 cholesky_solve？",
+        "choices": [
+          "第 0、2 块",
+          "所有块",
+          "只有第 1 块"
+        ],
+        "answer": 0,
+        "explanation": "仅 info 为零的因子用于求解。"
+      },
+      "references": [
+        {
+          "label": "torch.linalg.cholesky_ex",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.linalg.cholesky_ex.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-gather",
+      "title": "为每行指定不同的列",
+      "question": "每人的表格有三列分数。已选好每人应查看哪一列，怎样分别取出？",
+      "prerequisites": [
+        "tensor-index",
+        "tensor-unsqueeze"
+      ],
+      "steps": [
+        {
+          "title": "把每行的列号放进同一形状",
+          "focus": "chosen = torch.tensor([[2], [0]], dtype=torch.int64)",
+          "explanation": "gather 在指定轴按每个位置的索引取值。输入与索引的轴数必须相同，未指定的轴按索引位置对应原张量。gather 不会为索引广播。 本课示例使用 torch.int64，便于和其他索引操作共用工作索引。当前 CPU PyTorch 2.15.0 的 gather 也接受 int32；后面的索引类型对照会实际验证各入口。 同一位置被重复读取时，反传累加到输入的同一格。gather(..., sparse_grad=True) 可以让输入梯度保存为稀疏 COO，先 coalesce 以合并重复坐标，再读最终梯度。"
+        },
+        {
+          "title": "沿列轴取出各行对应的值",
+          "focus": "scores.gather(1, chosen)",
+          "explanation": "values[row, col] 读取 scores[row, chosen[row, col]]，结果形状等于索引形状，因此是 (2, 1)。按指定轴选择的索引必须在该轴长度内。 例如长度为 3 时合法 gather 下标是 0 到 2。负数 −1 在普通整数下标里可读末项，直接交给 gather 则会越界。若 −1 表示缺席，先暂时换成合法下标，取值后再按缺席掩码填回约定的值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "给每行都写入两个要取的列号。先预测形状，以及行内会按什么顺序返回。",
+        "from": "[[2], [0]]",
+        "to": "[[1, 0], [2, 1]]",
+        "output": "(2, 2)\n[[20, 10], [60, 50]]\n"
+      },
+      "quiz": {
+        "question": "第二行索引改为 3 后，可以用广播补出第 4 列吗？",
+        "choices": [
+          "可以",
+          "不可以，坐标越界"
+        ],
+        "answer": 1,
+        "explanation": "gather 只读取实际存在的位置。三列的合法列索引为 0、1、2。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.gather",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.gather.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-index-select",
+      "title": "为整张表指定统一的列顺序",
+      "question": "两条不同的读数都要按同一份列间顺序取值，怎样把这个顺序保存为整数索引？",
+      "prerequisites": [
+        "tensor-index",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "给出轴和一维索引",
+          "focus": "table.index_select(1, columns)",
+          "explanation": "index_select 用同一个一维索引张量选择指定轴上的位置，索引 dtype 可以为 int32 或 int64。dim=1 表示按给定的顺序取列，其他轴保持。方括号索引可以用 −1 表示末列。index_select 要求列号落在 0 到列数减一之间。需要接收负编号时，先检查编号在 −列数到列数减一之间，再给负编号加上列数。"
+        },
+        {
+          "title": "对照不变的轴与被选中的轴",
+          "focus": "print(tuple(selected.shape))",
+          "explanation": "本例两行仍是两行，但选列轴长度变成索引的长度 2，内容按列号 2、0 排列。输出张量的数据独立于输入，改 selected 不会写回 table。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 columns 的 dtype 换成 float32，先预测是否接受这些索引。",
+        "from": "dtype=torch.int64",
+        "to": "dtype=torch.float32",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "index_select 若收到索引 [0,0]，选中的位置有几个？",
+        "choices": [
+          "两个，重复位置也保留",
+          "一个，会去重"
+        ],
+        "answer": 0,
+        "explanation": "索引张量的每个位置都对应一个输出位置，索引重复就重复取出。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.index_select",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.index_select.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-empty-index-dtype",
+      "title": "让空索引也使用整数类型",
+      "question": "候选列表有行号时能取行，列表为空后为什么会报索引错误？",
+      "prerequisites": [
+        "tensor-index-select",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "区分数据内容和索引的角色",
+          "focus": "indices = torch.tensor(ids, dtype=torch.int64, device=table.device)",
+          "explanation": "省略 dtype 时，[2,0] 中的整数会给出 int64。空列表没有可推断的元素，torch.tensor([]) 使用当前默认浮点类型。索引的含义由入口约定，创建时显式给 int64。"
+        },
+        {
+          "title": "让空结果保留每条记录的列数",
+          "focus": "matches = table[indices]",
+          "explanation": "整数索引按顺序选择第 0 轴。零个行号表示零行，两个特征列仍在，得到 (0,2)。浮点索引即使零项也会报 IndexError。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只去掉索引的 dtype 参数，观察空列表构造出的类型和索引诊断。",
+        "from": "dtype=torch.int64, device=table.device",
+        "to": "device=table.device",
+        "error": "IndexError"
+      },
+      "quiz": {
+        "question": "哪个输入类型最直接表达零个行号？",
+        "choices": [
+          "长度为 0 的 int64 张量",
+          "长度为 0 的 float32 张量",
+          "填了 0 的 int64 标量"
+        ],
+        "answer": 0,
+        "explanation": "空索引依旧是整数行号向量。"
+      },
+      "references": [
+        {
+          "label": "torch.tensor",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.tensor.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-index-dtype-variants",
+      "title": "为三种按下标取值的入口选择索引类型",
+      "question": "三种函数都从表中读列，为什么换掉其中一个后 int32 索引不再有效？",
+      "prerequisites": [
+        "tensor-gather",
+        "tensor-index-select"
+      ],
+      "steps": [
+        {
+          "title": "先区分同一列单与逐行列单",
+          "focus": "scores.index_select(1, working[0])",
+          "explanation": "index_select 的一维列单对所有行都相同。gather 用每行自己的列号。此 CPU PyTorch 2.15.0 示例中，两者使用 int32 与 int64 都能正常读取。"
+        },
+        {
+          "title": "在调用前按目标签名转换",
+          "focus": "index_for_take = working.long() if long_for_take else working",
+          "explanation": "take_along_dim 在本例需要 int64，转宽后它与逐行 gather 的结果一致。归档用的 int16 保持不变，共四项、每项两字节。使用 int64 工作索引可以同时交给这三个入口。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 long_for_take，比较前两项读取结果和最后一项诊断。",
+        "from": "long_for_take = True",
+        "to": "long_for_take = False",
+        "error": "RuntimeError",
+        "errorMessage": "dtype of indices should be Long"
+      },
+      "quiz": {
+        "question": "保留 int16 原表时，怎样让三种读取入口都有合适的索引？",
+        "choices": [
+          "先建 int64 工作索引",
+          "直接让三者都读 int16",
+          "只把 scores 转为 int64"
+        ],
+        "answer": 0,
+        "explanation": "工作索引类型决定取值入口是否接受它。"
+      },
+      "references": [
+        {
+          "label": "torch.take_along_dim",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.take_along_dim.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-take-along-broadcast",
+      "title": "为每个时刻取得整行特征",
+      "question": "索引只给出时刻，为什么 gather 的最后一轴只剩一个特征？",
+      "prerequisites": [
+        "tensor-index-dtype-variants",
+        "tensor-broadcast"
+      ],
+      "steps": [
+        {
+          "title": "先分开被索引的时刻轴与特征轴",
+          "focus": "times = torch.tensor",
+          "explanation": "下标表按每个样本给时刻，第 2 轴是为特征追加的单例轴。gather 不沿它广播，输出跟随索引 (2,2,1)。"
+        },
+        {
+          "title": "用可广播的读取入口或显式扩展",
+          "focus": "selection = values.take_along_dim",
+          "explanation": "take_along_dim 在没有选择位置的轴对齐可广播形状，特征轴从 1 对到 3，取得每个时刻完整特征。用 gather 时先把索引扩成 (2,2,3) 也可以。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_take，观察形状和数值。",
+        "from": "use_take = True",
+        "to": "use_take = False",
+        "output": "取回形状 (2, 2, 1)\n取回读数 [[[9], [3]], [[12], [18]]]\n扩展 gather 的输出形状 (2, 2, 3)\n"
+      },
+      "quiz": {
+        "question": "要保留全部特征，能直接把 (2,2,1) 交给 gather 吗？",
+        "choices": [
+          "不能，先扩展末轴",
+          "能，它自动广播",
+          "能，但必须用 int32"
+        ],
+        "answer": 0,
+        "explanation": "gather 的输出形状就是索引形状。"
+      },
+      "references": [
+        {
+          "label": "torch.take_along_dim",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.take_along_dim.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-unique-inverse",
+      "title": "只算不同的行，再用逆索引恢复顺序",
+      "question": "同一行特征重复出现，怎样把分数计算一次又交还到原来的每个位置？",
+      "prerequisites": [
+        "tensor-index-select",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "决定去重单位",
+          "focus": "distinct, inverse = torch.unique(features, dim=0, return_inverse=True)",
+          "explanation": "dim=0 将一整行看作一项。unique 返回实际保留的行与 inverse。inverse 每项指出原来这一行在 distinct 中的位置；当前例中两条 [2,1] 指向同一行。"
+        },
+        {
+          "title": "用逆索引把结果发回原位置",
+          "focus": "print(\"取回原输入\", distinct[inverse].tolist())",
+          "explanation": "distinct[inverse] 恢复原行和原顺序。可以先让模型对 distinct 逐行打分，再用同一 inverse 读取分数。省略 dim 时按单个元素去重，inverse 与原张量同形，表达哪个元素而非哪一行。"
+        }
+      ],
+      "experiment": {
+        "prompt": "删除 dim=0 后，先预测 unique 和 inverse 的形状，再用输出核对重建单位。",
+        "from": ", dim=0",
+        "to": "",
+        "output": "不同的行 [1, 2, 3]\n逆索引 [[1, 0], [0, 1], [1, 0], [2, 2]]\n取回原输入 [[2, 1], [1, 2], [2, 1], [3, 3]]\n"
+      },
+      "quiz": {
+        "question": "想让逆索引的每一项对应原输入的整行，要选哪个设置？",
+        "choices": [
+          "dim=0",
+          "省略 dim",
+          "dim=1"
+        ],
+        "answer": 0,
+        "explanation": "沿轴 0 逐项取出的是整行。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.unique",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.unique.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-paired-index",
+      "title": "把行号和列号配成坐标",
+      "question": "同一张分数表中，每个人只看自己的目标列。怎样避免给所有人读相同的列？",
+      "prerequisites": [
+        "tensor-index",
+        "tensor-gather",
+        "tensor-factories"
+      ],
+      "steps": [
+        {
+          "title": "先写行号与列号两个索引张量",
+          "focus": "scores[rows, columns]",
+          "explanation": "多组整数张量索引先彼此广播，再按对应位置取坐标。这里两组形状都是 (2,)，逐项组成 (0, 2) 和 (1, 0)，得到形状 (2,) 的 [30, 40]。 若把三行两列的坐标表 coords 当成唯一索引，scores[coords] 会把六个整数全当行号，输出形状为 (3,2,原列数)。把坐标表的两列拆作 scores[coords[:,0], coords[:,1]] 才会为每条坐标读取一个值。"
+        },
+        {
+          "title": "对照把行号换成整轴切片",
+          "focus": "scores[:, columns]",
+          "explanation": "冒号选中所有行，同一个列号列表作用在每行，所以保留两行并各取两列，得到 (2, 2)。想让每行读不同列也可用 scores.gather(1, columns[:, None])，结果的列轴长为 1。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只交换列号数组中的顺序。先预测配对取值以及第二个结果。",
+        "from": "columns = torch.tensor([2, 0])",
+        "to": "columns = torch.tensor([0, 2])",
+        "output": "[10, 60]\n[[10, 30], [40, 60]]\n"
+      },
+      "quiz": {
+        "question": "每行只需自己的一个列号，应使用下面哪种索引？",
+        "choices": [
+          "scores[rows, columns]",
+          "scores[:, columns]"
+        ],
+        "answer": 0,
+        "explanation": "两个整数索引张量在同一索引表达式中逐项配对。冒号会保留所有行。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor views",
+          "url": "https://docs.pytorch.org/docs/2.15/tensor_view.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-scatter-add",
+      "title": "将重复索引的增量累加到同一位置",
+      "question": "几笔变化可能都算在同一账户上，如何按账户编号把它们加起来？",
+      "prerequisites": [
+        "tensor-index",
+        "tensor-factories",
+        "tensor-gather"
+      ],
+      "steps": [
+        {
+          "title": "把账户号与增量一一配对",
+          "focus": "accounts = torch.tensor([0, 2, 0])",
+          "explanation": "对这个一维例子，accounts 每项指出一个目的位置。增量 deltas 对应为 2、3 和 5。两笔发往账户 0，应累计后为 7。 scatter_add 的 src 如果比 index 长，前向可只从 index 覆盖的位置取贡献。PyTorch 2.15 的 backward 只支持 src.shape 与 index.shape 相同。index=[0,0] 与 src=[2,3,100] 可前向得到 [5,0]，但反传失败；先传 src[:2]，可让原 src 梯度为 [1,1,0]。"
+        },
+        {
+          "title": "执行有累加规则的索引写入",
+          "focus": "balances.scatter_add_(0, accounts, deltas)",
+          "explanation": "scatter_add_ 沿指定轴把源元素加到各自的目的位置，重复目的位置的项都会计入。下划线表示原地更新 balances，deltas 保持原值。普通索引覆盖表达的是写值，并不承诺重复位置累加。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把最后一笔改发到账户 1。先预测三个账户各有多少。",
+        "from": "accounts = torch.tensor([0, 2, 0])",
+        "to": "accounts = torch.tensor([0, 2, 1])",
+        "output": "[2, 5, 3]\n[2, 3, 5]\n"
+      },
+      "quiz": {
+        "question": "如果第一项和第三项都发往账户 2，账户 2 最后收到哪三笔？",
+        "choices": [
+          "2、3、5 都计入",
+          "只计最后发的 5"
+        ],
+        "answer": 0,
+        "explanation": "本例三个位置都指向同一个账户，scatter_add_ 对每一项做加法。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.scatter_add_",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.scatter_add_.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-stable-sort",
+      "title": "保持同分项的原顺序",
+      "question": "要列每行分数最高的两项，同分时按原类别编号从小到大排，怎样避免未保证的并列顺序？",
+      "prerequisites": [
+        "tensor-index",
+        "tensor-gather"
+      ],
+      "steps": [
+        {
+          "title": "沿每行按降序得到位置",
+          "focus": "torch.argsort(scores, dim=1, descending=True, stable=True)",
+          "explanation": "argsort 返回排序后的索引。stable=True 要求同分项维持原来输入顺序，原列按类别编号递增，所以并列时低编号在前。 索引的 dtype 是 torch.int64。"
+        },
+        {
+          "title": "用前两名索引读回原分数",
+          "focus": "scores.gather(1, top_ids)",
+          "explanation": "本例选出 [1,2] 和 [0,1]。topk(..., sorted=True) 会排序其选中的数值，PyTorch 不保证并列项的索引稳定；明确需要并列规则时用稳定排序。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 descending 改为 False，先预测第二行第一名和第二名。",
+        "from": "descending=True",
+        "to": "descending=False",
+        "output": "[[3, 0], [2, 0]]\n[[0, 4], [2, 7]]\n"
+      },
+      "quiz": {
+        "question": "若数据本身按类别编号的降序排列，stable=True 会在并列时保留哪个方向？",
+        "choices": [
+          "原先降序",
+          "自动改成编号升序"
+        ],
+        "answer": 0,
+        "explanation": "稳定只保留原有相对顺序，和类别编号的大小无关。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.argsort",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.argsort.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-diff",
+      "title": "沿时间轴求相邻读数的差",
+      "question": "手里有累计计数，怎样得到相邻两次读取之间增加了多少？",
+      "prerequisites": [
+        "tensor-index",
+        "tensor-reduce",
+        "tensor-cat"
+      ],
+      "steps": [
+        {
+          "title": "把每个后项减去相邻前项",
+          "focus": "torch.diff(total, dim=1)",
+          "explanation": "diff 沿指定轴做相邻差分。每项是后一个位置减前一个位置。默认 dim=-1 是末轴。这里指定列轴，各行独立算差得到 [5,4] 与 [2,1]。 若要把首时刻的前一项设为同序列末项，可用 torch.roll(x, 1, dims=时刻轴)。省略 dims 时会先按逻辑顺序展平整张表，再循环移动并恢复原形状，可能把相邻通道或其他样本移进来。只含一个时刻的序列沿该轴回绕仍是原值。"
+        },
+        {
+          "title": "核对差分后少了一个位置",
+          "focus": "print(tuple(deltas.shape))",
+          "explanation": "最早的读数没有前项，所以默认沿长度 3 的轴只得到长度 2。若已知每行起点之前的值，可用 prepend 给同轴补一列基准，再做同样的差分。 布尔 Tensor 的 diff 给出相邻位置是否不同，开启与关闭都得到 True。需要开关方向时先沿记录轴转成有符号整数，再让 diff 对每路各自的前一值进行差分。 二阶差分可以用 diff(n=2, dim=时刻轴, prepend=前两拍)。prepend 先连接原始读数，框架再做两次差分。分段时补两拍原值，才能保留第一拍前后的一阶变化。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 dim=1 改成 dim=0，先预测是每行内部相减还是下一行减上一行。",
+        "from": "dim=1",
+        "to": "dim=0",
+        "output": "(1, 3)\n[[-2, -5, -8]]\n"
+      },
+      "quiz": {
+        "question": "想保留原来的三列，第一列差分相对 0，应该在差分前补在哪里？",
+        "choices": [
+          "在第一列之前",
+          "在最后一列之后"
+        ],
+        "answer": 0,
+        "explanation": "prepend 在被差分轴的开头放入基准，第一项才有前项 0。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.diff",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.diff.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-bucketize",
+      "title": "按阈值给每个值确定桶号",
+      "question": "读数恰好达到某个阈值时应算已经进入下一档，怎样独立处理每条读数？",
+      "prerequisites": [
+        "tensor-index",
+        "tensor-broadcast"
+      ],
+      "steps": [
+        {
+          "title": "从严格递增的阈值定义相邻档位",
+          "focus": "thresholds = torch.tensor([10, 20, 50])",
+          "explanation": "bucketize 的阈值是一维严格递增张量。每个输入值分配一个从 0 开始的桶号。这里 9 没达到任何阈值，桶号 0；51 达到三个阈值，桶号 3。"
+        },
+        {
+          "title": "规定恰好等于阈值属于哪一侧",
+          "focus": "torch.bucketize(readings, thresholds, right=True)",
+          "explanation": "right=True 统计小于或等于输入值的阈值个数，10 因此进桶 1。right=False 时只统计严格小于输入值的阈值，10 进桶 0。输出保留输入形状，默认索引类型 int64。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 right 改为 False，先预测 10、20、50 的桶号。",
+        "from": "right=True",
+        "to": "right=False",
+        "output": "[[0, 0, 1], [1, 2, 3]]\n(2, 3) torch.int64\n"
+      },
+      "quiz": {
+        "question": "价格等于阈值就应升档，应该用哪个参数？",
+        "choices": [
+          "right=True",
+          "right=False"
+        ],
+        "answer": 0,
+        "explanation": "right=True 会将等于当前输入的阈值也计入桶号。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.bucketize",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.bucketize.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-prefix-sum",
+      "title": "保留每个时间点的累计量",
+      "question": "一行流水如何一次预处理，再按不同边界求区间合计或找首个触线位置？",
+      "prerequisites": [
+        "tensor-gather",
+        "tensor-cat",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "累加后仍保留时间轴",
+          "focus": "balance = 5 + flow.cumsum(dim=1)",
+          "explanation": "cumsum(dim=1) 累加每行从第 0 列到当前列的流量，返回与输入同形的张量。sum(dim=1) 只留下每行合计。"
+        },
+        {
+          "title": "找到第一个触线的时间点",
+          "focus": "torch.where(balance < 0, position, end).amin(dim=1)",
+          "explanation": "真位置保留列号，其他位置统一用不会与列号冲突的 end。逐行取最小值就是首个真位置。全假行得到 end，在对外返回时改成 -1。用列号小于首次触线作掩码，后续余额回升也不会恢复有效。"
+        },
+        {
+          "title": "用两次查表得到任意半开区间和",
+          "focus": "prefix[:, 3] - prefix[:, 1]",
+          "explanation": "在累计量开头补 0，prefix[:, j] 表示前 j 项。区间 [lo, hi) 的和等于 prefix[:, hi] 减 prefix[:, lo]。每行有多个不同边界时，用 gather(dim=1) 对齐各行查表。hi 可等于流量长度，空区间两端相减为 0。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把初始余额由 5 改为 8。先预测最早触线的位置。",
+        "from": "balance = 5 +",
+        "to": "balance = 8 +",
+        "output": "[-1, -1, -1]\n[[True, True, True], [True, True, True], [True, True, True]]\n[7, -1, 6]\n"
+      },
+      "quiz": {
+        "question": "如何查询首个元素都不触线且后面回升的序列？",
+        "choices": [
+          "只检查最终余额",
+          "取所有触线列号的最小值"
+        ],
+        "answer": 1,
+        "explanation": "末尾余额不能代表整个过程。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.cumsum",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.cumsum.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-logcumsumexp-prefix",
+      "title": "保留每个前缀的稳定对数和",
+      "question": "三个极大的对数权重，怎样检查每一拍的累计量是否仍为有限数？",
+      "prerequisites": [
+        "tensor-prefix-sum",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "留在对数域计算每个累计量",
+          "focus": "prefix = torch.logcumsumexp(log_weights, dim=1)",
+          "explanation": "第 j 个位置表示 log(exp(x[0])+…+exp(x[j]))。这里 dim=1 是时间轴，每行独立计算，形状保持 (2,3)。第一项仍是原对数，等权的第二、三项分别增加 log(2) 和 log(3)。"
+        },
+        {
+          "title": "观察先还原到线性域的代价",
+          "focus": "prefix = log_weights.exp().cumsum(dim=1).log()",
+          "explanation": "第一行的指数在当前 dtype 下溢出成 Inf，第二行则下溢为 0，再取 log 得 −Inf。logcumsumexp 用稳定形式返回每个前缀结果。若只要整行最终值，可用 logsumexp。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 stable。先预测两行的有限性和形状。",
+        "from": "stable = True",
+        "to": "stable = False",
+        "output": "对数前缀 [[inf, inf, inf], [-inf, -inf, -inf]]\n有限位置 [[False, False, False], [False, False, False]]\n"
+      },
+      "quiz": {
+        "question": "要找预算首次越线的位置，应交给比较步骤哪一份数据？",
+        "choices": [
+          "逐拍的对数前缀",
+          "只保留最终对数和"
+        ],
+        "answer": 0,
+        "explanation": "只读取最后一个时刻会丢掉首次达到门槛的时点。"
+      },
+      "references": [
+        {
+          "label": "torch.logcumsumexp",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.logcumsumexp.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-nan-reduction",
+      "title": "先处理缺测值再归约",
+      "question": "布尔掩码能标出缺测位置，用乘法过滤后求和安全吗？",
+      "prerequisites": [
+        "tensor-mask",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "单独计算有效读数位置",
+          "focus": "valid = ~torch.isnan(values)",
+          "explanation": "isnan 逐元素检查 NaN，取反后得到有读数的位置。原数值与布尔掩码相乘仍会执行计算，NaN * 0 还是 NaN。"
+        },
+        {
+          "title": "先选择填充值，再汇总",
+          "focus": "safe = torch.where(valid, values, 0.0)",
+          "explanation": "where 将缺测项替换成零。随后沿行求和得到有效读数总和。对 valid 求和得到每行真值个数。全缺测行在本例按总和与次数均为零处理。 对布尔验收表，sum 把 True 和 False 分别按 1 和 0 累加，默认返回 int64。举例 [True,False,True,True] 得 3。直接对这张布尔表调用 mean 会被拒绝。先转成 float32 再求平均得到 0.75。 对布尔表显式写 sum(dim=1,dtype=torch.bool)，结果只保留每行是否出现 True。把布尔结果再转回 int64 时最多是 1，无法恢复某行两张或三张票的实际数量。"
+        }
+      ],
+      "experiment": {
+        "prompt": "改为用布尔掩码相乘，观察总和。",
+        "from": "torch.where(valid, values, 0.0)",
+        "to": "values * valid",
+        "output": "[nan, nan]\n[2, 0]\n"
+      },
+      "quiz": {
+        "question": "第一行有 2 条有效读数和 1 个 NaN，仅乘上掩码后总和仍是 2 吗？",
+        "choices": [
+          "是",
+          "不是，NaN 会传到总和"
+        ],
+        "answer": 1,
+        "explanation": "先以 where 选出数值或填充值。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.isnan",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.isnan.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-scatter-group-max",
+      "title": "设定分组最大值的初始参与规则",
+      "question": "所有组从零开始时，怎样让有记录的负值组仍得到负的最大值？",
+      "prerequisites": [
+        "tensor-scatter-add",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "按组号归约到目标位置",
+          "focus": "empty_default.scatter_reduce",
+          "explanation": "scatter_reduce 的 index 给源数据指定目标位置，reduce='amax' 表示按同一位置取最大。没有源项写入的位置保留调用前的值。"
+        },
+        {
+          "title": "决定是否让目标位置的已有值参加",
+          "focus": "include_self=False",
+          "explanation": "False 使写入过的组只比较源记录，所以组 0 和 2 分别得到 −3、−5，空组仍是 0。True 还会把原来的 0 放进写入组的比较，导致每组都是 0。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 include_self 改为 True，预测负数所在组。",
+        "from": "include_self=False",
+        "to": "include_self=True",
+        "output": "[0.0, 0.0, 0.0, 0.0, 0.0]\n"
+      },
+      "quiz": {
+        "question": "有记录的负数组为什么会被初始 0 掩盖？",
+        "choices": [
+          "归约把已有 0 当作候选",
+          "源张量的分组索引变了"
+        ],
+        "answer": 0,
+        "explanation": "include_self=True 会把目标原值一起归约。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.scatter_reduce",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.scatter_reduce.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-median-even",
+      "title": "按报表定义计算偶数样本中位数",
+      "question": "偶数个测量值中间有两个数，PyTorch 的 median 与报表取平均的定义一致吗？",
+      "prerequisites": [
+        "tensor-stable-sort",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "观察偶数时 median 的选择",
+          "focus": "lower_middle = readings.median(dim=1).values",
+          "explanation": "torch.median 按指定维度返回一个中位值和一个位置。若该轴有偶数项，返回两个中央值中较小的一个。示例每行四项，返回 2 和 20。"
+        },
+        {
+          "title": "让报表显式执行自己的约定",
+          "focus": "report = ordered[:, 1:3].float().mean(dim=1)",
+          "explanation": "报表取中央两项的平均。先按行排序，再选这两列。对整数张量做这个均值前，先转浮点。归约结果仍是一行一个值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "报表只用两个中央值中的较大值，预测差异。",
+        "from": "ordered[:, 1:3].float().mean(dim=1)",
+        "to": "ordered[:, 2].float()",
+        "output": "[2, 20]\n[4.0, 30.0]\n"
+      },
+      "quiz": {
+        "question": "轴长度为偶数时，torch.median 返回的是哪一个？",
+        "choices": [
+          "较小的中央值",
+          "两个中央值的平均"
+        ],
+        "answer": 0,
+        "explanation": "按需显式实现报表指定的选取方式。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.median",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.median.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-quantile-rank",
+      "title": "对照分位插值位置与最近秩",
+      "question": "两种取法都选实际观测值，为什么四项输入的 P75 会选中不同读数？",
+      "prerequisites": [
+        "tensor-median-even",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "把一基最近秩转成张量下标",
+          "focus": "ix = math.ceil(q * ordered.numel()) - 1",
+          "explanation": "最近秩约定对 0<q≤1 取一基位置 ceil(q×n)。张量下标从零开始，所以要减一。四项取 P75 读到第三项 12。"
+        },
+        {
+          "title": "从另一个分位位置读取上侧项",
+          "focus": "torch.quantile(values, q, interpolation=\"higher\")",
+          "explanation": "quantile 先算零基位置 (n−1)×q。higher 取该位置上侧的样本。P75 的位置 2.25 向上到 3，读到第四项 15。只有某些长度或 q 会恰好一致。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 q 改成 1.0，核对两种定义是否会选到同一点。",
+        "from": "q = 0.75",
+        "to": "q = 1.0",
+        "output": "最近秩 15.0\nhigher 15.0\n"
+      },
+      "quiz": {
+        "question": "四项数据的 P75，哪一项使用 ceil(q×n)？",
+        "choices": [
+          "最近秩",
+          "higher 插值",
+          "两者都用"
+        ],
+        "answer": 0,
+        "explanation": "higher 基于 n−1 的零基位置。"
+      },
+      "references": [
+        {
+          "label": "torch.quantile",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.quantile.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-frexp-binary-band",
+      "title": "从二进制指数判断读数的档位",
+      "question": "略小于 8 的读数，应该与 8 放在同一个量程吗？",
+      "prerequisites": [
+        "tensor-quantile-rank"
+      ],
+      "steps": [
+        {
+          "title": "从实际可表示值取指数",
+          "focus": "_, exponent = torch.frexp(x.abs())",
+          "explanation": "对非零读数，frexp 拆成介于 [0.5,1) 的绝对尾数和二进制指数。因此 2^k 到 2^(k+1) 前一格的档位是 frexp 指数减一。下邻点与 8 分属两个档。"
+        },
+        {
+          "title": "用非零掩码分开约定",
+          "focus": "band = torch.where(valid, power, -999)",
+          "explanation": "零沿题给约定交付 -999。最小正 float32 次正规数为 2^-149，本例档位为 -149。先做 float32 log2 再取 floor 时，8 的下邻值被舍入到 3，档位会错。"
+        }
+      ],
+      "experiment": {
+        "prompt": "启用 log2 路径，比对略小于 8 的分档。",
+        "from": "use_log = False",
+        "to": "use_log = True",
+        "output": "valid [True, True, True, False, True]\nband [3, 3, 3, -999, -149]\nlog2_floor_on_valid [3.0, 3.0, 3.0, -149.0]\n"
+      },
+      "quiz": {
+        "question": "为什么浮点 log2 路径的地板函数可能仍取到 3？",
+        "choices": [
+          "log2 的结果已舍入",
+          "原读数一定等于 8"
+        ],
+        "answer": 0,
+        "explanation": "舍入发生在 floor 之前。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.frexp.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-cartesian-single-factor",
+      "title": "让一项条件也能交付二维组合表",
+      "question": "组合表约定每行一组，空条件列表中的一项候选为空时怎样维持列数？",
+      "prerequisites": [
+        "tensor-quantile-rank"
+      ],
+      "steps": [
+        {
+          "title": "先描述候选条件",
+          "focus": "choices = (a,)",
+          "explanation": "每个张量列出某一项条件的候选。只有一项时，cartesian_prod 直接返回一维候选值。两项则返回二维，各列对应一个输入。"
+        },
+        {
+          "title": "按条件数补出列轴",
+          "focus": "table = raw.reshape(-1, len(choices))",
+          "explanation": "一项时用 reshape(-1,1) 交付列形状。若唯一候选是空的一维张量，得到 (0,1)，仍有一列。两项时每行含一对值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "改为两项条件，预测组合数量和列数。",
+        "from": "choices = (a,)",
+        "to": "choices = (a, b)",
+        "output": "原形状 (4, 2)\n组合表 (4, 2) [[4, 10], [4, 20], [8, 10], [8, 20]]\n"
+      },
+      "quiz": {
+        "question": "唯一的候选张量为空时，交付表应是哪个形状？",
+        "choices": [
+          "(0,1)",
+          "(0,)"
+        ],
+        "answer": 0,
+        "explanation": "没有组合仍保留一项条件对应的列。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.cartesian_prod.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-nan-middle",
+      "title": "按有效样本数算缺测行的中位数",
+      "question": "两行宽度相同，有效数分别是三和二，怎样按报表定义返回中位数？",
+      "prerequisites": [
+        "tensor-median-even",
+        "tensor-quantile-rank",
+        "tensor-nan-reduction"
+      ],
+      "steps": [
+        {
+          "title": "先数每行的有效读数",
+          "focus": "counts = (~rows.isnan()).sum(dim=1)",
+          "explanation": "每行只把 NaN 当作缺测，剩下三、二、零个值。无穷值不是 NaN，业务若也规定它缺测，应先明示这条规则并替换。"
+        },
+        {
+          "title": "按报表要求决定有没有插值",
+          "focus": "value = torch.nanquantile(rows, 0.5, dim=1, interpolation=\"linear\")",
+          "explanation": "两个入口都从非 NaN 值找中间位置。nanquantile 在线性插值模式下会平均偶数行的两个中间值。nanmedian 取较小一个。全缺时两路都返回 NaN，归约后形状都是 (3,)。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 average_middle，核对只变了哪行。",
+        "from": "average_middle = True",
+        "to": "average_middle = False",
+        "output": "有效数 [3, 2, 0]\n中位数 [5.0, 2.0, nan]\n"
+      },
+      "quiz": {
+        "question": "一行只有 2 和 6 两个有效数，业务要求中央两项取平均，应选哪个？",
+        "choices": [
+          "nanmedian",
+          "q=.5 的线性 nanquantile"
+        ],
+        "answer": 1,
+        "explanation": "后者对两个有效值的中间位置插值，返回 4。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.nanquantile",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nanquantile.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-quantile-cpu-dtype",
+      "title": "按归档精度读取，按分位数可用的类型计算",
+      "question": "半精度归档可以正常读数，为什么直接计算列分位数会报错？",
+      "prerequisites": [
+        "tensor-quantile-rank",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "先选定接口接受的工作精度",
+          "focus": "work = archive.float() if convert else archive",
+          "explanation": "PyTorch 2.15.0 的 quantile 在这个 CPU 入口要求 float32 或 float64。先用 float() 把读到的归档值转换成 float32，源仍为 float16。扩大类型可以保住归档已有的值。"
+        },
+        {
+          "title": "沿样本轴插值得到每列的分位数",
+          "focus": "quartiles = torch.quantile(work, .25, dim=0, interpolation=\"linear\")",
+          "explanation": "样本轴有两项，P25 在两项之间经过四分之一。第一列为 1+0.25×2^-10，第二列为 2.5。关闭转换时，错误来自传入的 half 类型。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 convert，观察直接将 half 归档送入 CPU quantile 的诊断。",
+        "from": "convert = True",
+        "to": "convert = False",
+        "error": "RuntimeError",
+        "errorMessage": "float or double dtype"
+      },
+      "quiz": {
+        "question": "归档格式固定为 float16，怎样得到 float32 分位数？",
+        "choices": [
+          "先把输入转换为 float32 再归约",
+          "先对 half 归约再改返回类型",
+          "用整数行号代替读数"
+        ],
+        "answer": 0,
+        "explanation": "入口先检查输入张量的 dtype。"
+      },
+      "references": [
+        {
+          "label": "torch.quantile",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.quantile.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-quantile-axes",
+      "title": "找出向量分位数新添的轴",
+      "question": "每个探头要同时提供 25% 和 75% 分位。两个探头和两个分位长度相同，怎样区别这两根轴？",
+      "prerequisites": [
+        "tensor-quantile-cpu-dtype",
+        "tensor-movedim-together",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "分位向量在首轴",
+          "focus": "result = torch.quantile(readings, q, dim=1, keepdim=True)",
+          "explanation": "分位数默认沿排序后的位置 q×(n−1) 做线性插值。每个探头有 3 个读数，25% 和 75% 对应位置 0.5 和 1.5。一维 q 把分位档放在返回值的第一轴，keepdim=True 另让时刻轴保持长度 1。原形状 (2,2,1) 依次对应分位、探头、时刻。单项向量 q 也保留首轴，传标量 q 才省掉这一轴。"
+        },
+        {
+          "title": "移动分位轴到每条探头记录的末尾",
+          "focus": "report = result[..., 0].movedim(0, -1)",
+          "explanation": "这里 result[..., 0] 等于 result[:, :, 0]，取出唯一的时刻项后剩下分位、探头两根轴。movedim 把分位轴移到末尾，输出 [[2,6],[14,18]]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "去掉 movedim。形状仍是 (2,2)，对照每行现在代表什么。",
+        "from": "result[..., 0].movedim(0, -1)",
+        "to": "result[..., 0]",
+        "output": "原形状 (2, 2, 1)\n每个探头的两个分位 [[2.0, 14.0], [6.0, 18.0]]\n"
+      },
+      "quiz": {
+        "question": "省略 keepdim 时，向量 q 的首轴会消失吗？",
+        "choices": [
+          "不会，只省去被归约的时刻轴",
+          "会，首轴和时刻轴都会消失"
+        ],
+        "answer": 0,
+        "explanation": "q 的档位轴与原时刻轴的保留分别由 q 的形状和 keepdim 决定。"
+      },
+      "references": [
+        {
+          "label": "torch.quantile",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.quantile.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-variance-axis",
+      "title": "先选读数轴，再定方差分母",
+      "question": "三次读数放在一张单列张量里，怎样计算三次读数的方差？",
+      "prerequisites": [
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "沿读数轴归约",
+          "focus": "sample = readings.var(dim=0)",
+          "explanation": "dim=0 沿三行读数归约，每列一组。方差先计算组内均值并累加离差平方。torch.var 默认 correction=1，用组内项数减 1 作分母；本组的方差为 (4+0+4)/(3−1)=4。默认移除读数轴，输出形状是 (1,)。"
+        },
+        {
+          "title": "对照一行只含一个数的组",
+          "focus": "rows = readings.var(dim=1, correction=0)",
+          "explanation": "dim=1 选择行内的特征轴，得到三个单项组。correction=0 时，每项到本组均值的离差为零，得到三个零。改用 correction=1 时，分母为零，PyTorch 返回 NaN 并给出自由度警告。示例把捕获的警告整理成一行显示。校正项只影响分母，分组由 dim 决定。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只将行内方差的 correction 改成 1。先预测会出现几个 NaN 和输出形状，再运行。",
+        "from": "rows = readings.var(dim=1, correction=0)",
+        "to": "rows = readings.var(dim=1, correction=1)",
+        "output": "torch.Size([1]) [4.0]\ntorch.Size([3]) [nan, nan, nan]\n自由度警告 True\n"
+      },
+      "quiz": {
+        "question": "要算三次读数按实际项数为分母的方差，应选哪一项？",
+        "choices": [
+          "dim=1, correction=0",
+          "dim=0, correction=0",
+          "dim=1, correction=1"
+        ],
+        "answer": 1,
+        "explanation": "读数沿第 0 轴排列。dim=0 仍把三次读数放在同一组；correction=0 使分母为 3。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.var",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.var.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-fill-nonfinite",
+      "title": "替换非有限值前保留有效位置",
+      "question": "数据含 NaN 和正负无穷，如何都填成零并保留哪些位置本来有效？",
+      "prerequisites": [
+        "tensor-nan-reduction",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "从原始值识别有效位置",
+          "focus": "valid = torch.isfinite(x)",
+          "explanation": "isfinite 在 NaN、正无穷、负无穷的位置返回 False。先生成掩码再替换，才能区分真实的零与清洗出的零。"
+        },
+        {
+          "title": "给三种非有限数指定填充值",
+          "focus": "filled = torch.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0)",
+          "explanation": "nan_to_num 默认用零替换 NaN，正负无穷则用当前 dtype 最大和最小的有限值。若任务约定三种都改成零，要显式给三个参数。"
+        }
+      ],
+      "experiment": {
+        "prompt": "去掉 posinf 和 neginf 两个参数。先预测清洗结果哪些位置会改变。",
+        "from": "filled = torch.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0)",
+        "to": "filled = torch.nan_to_num(x, nan=0.0)",
+        "output": "[True, False, False, False]\n默认端点 True True\n清洗 [1.0, 0.0, 3.4028234663852886e+38, -3.4028234663852886e+38]\n"
+      },
+      "quiz": {
+        "question": "nan_to_num 只指定 nan=0 时，正无穷默认变成什么？",
+        "choices": [
+          "零",
+          "dtype 的最大有限值",
+          "仍为正无穷"
+        ],
+        "answer": 1,
+        "explanation": "NaN 和正负无穷由不同的参数控制。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.nan_to_num",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nan_to_num.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-fmax-missing-values",
+      "title": "合并两份读数时保留仅有的一项",
+      "question": "两次采样只有一次收到读数，逐元素取较大值会保留这项吗？",
+      "prerequisites": [
+        "tensor-fill-nonfinite",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "把只有一个有效数的情况单独处理",
+          "focus": "merged = torch.fmax(first, second)",
+          "explanation": "fmax 按位置取较大值。有一侧是 NaN 而另一侧有值时，取有值一侧。两侧都是 NaN 时仍是 NaN。第一行因此保留 [3,5,−4]。"
+        },
+        {
+          "title": "用有效项计数核对两条规则",
+          "focus": "print(\"逐行有效数\", merged.isfinite().sum(dim=1).tolist())",
+          "explanation": "第二行的 0 和 −2 都是有效值，所以当前计数为 [3,2]。maximum 的规则不同，任一侧是 NaN 就把 NaN 传给该位置，实验中的计数因此改为 [1,1]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 fmax 换成 maximum，找出变成 NaN 的三个有效位置。",
+        "from": "torch.fmax(first, second)",
+        "to": "torch.maximum(first, second)",
+        "output": "合并表 [[3.0, nan, nan], [nan, -2.0, nan]]\n逐行有效数 [1, 1]\n"
+      },
+      "quiz": {
+        "question": "合并两个位置，一个是 −4，另一侧为 NaN。按当前保留真实读数的目标应该得到？",
+        "choices": [
+          "−4",
+          "0",
+          "NaN"
+        ],
+        "answer": 0,
+        "explanation": "fmax 在只有一侧有值时采用这侧的值。"
+      },
+      "references": [
+        {
+          "label": "torch.fmax",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.fmax.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-log1p-small-probability",
+      "title": "保留接近 1 的概率差",
+      "question": "float32 中 1 减一个小概率仍等于 1，怎样算出没有命中的对数概率？",
+      "prerequisites": [
+        "tensor-fill-nonfinite",
+        "tensor-elements"
+      ],
+      "steps": [
+        {
+          "title": "在接近 1 时直接计算 log(1+x)",
+          "focus": "per_trial = torch.log1p",
+          "explanation": "在 float32 中先求 1−10^-8 会舍入成 1。log1p 接收增量本身，避免先把它加进 1 时丢弃有效位，第三批累计结果约为 −1。"
+        },
+        {
+          "title": "单独保留空试验的返回值",
+          "focus": "result = torch.where",
+          "explanation": "试验次数为 0 的结果按业务定义为 0。正次数且命中概率为 1 时，不命中的对数概率为负无穷。这里只做报表，不对包含边界的未选择分支求梯度。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 stable，观察第三批何时变成 0。",
+        "from": "stable = True",
+        "to": "stable = False",
+        "output": "逐批对数概率 [0.0, -1.386294, 0.0, -inf]\n直接计算的小概率补数 1.0\n"
+      },
+      "quiz": {
+        "question": "当 p 很小，哪一个写法避免先对 1−p 舍入？",
+        "choices": [
+          "torch.log1p(−p)",
+          "(1−p).log()",
+          "(1+p).log()"
+        ],
+        "answer": 0,
+        "explanation": "把小增量直接交给 log1p。"
+      },
+      "references": [
+        {
+          "label": "torch.log1p",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.log1p.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-slogdet-range",
+      "title": "分开记录行列式的方向和量级",
+      "question": "两个矩阵的 det 都是 0，怎样确认哪个输入真的退化？",
+      "prerequisites": [
+        "tensor-batched-solve-ex",
+        "tensor-fill-nonfinite"
+      ],
+      "steps": [
+        {
+          "title": "不要先构造范围外的乘积",
+          "focus": "sign, log_size = torch.linalg.slogdet(matrix)",
+          "explanation": "slogdet 逐矩阵返回符号和绝对值的自然对数。正或负的非零符号区分可逆项的方向。真正退化的矩阵得到 0 与 −Inf。"
+        },
+        {
+          "title": "仅在最后转换量级的单位",
+          "focus": "print(\"二进制量级\"",
+          "explanation": "除以 ln(2) 就把自然对数改为二进制指数。本例实测第一台 −2^150 的 det 上溢，第二台 2^-150 的 det 下溢为 0。分开表示仍得到 −1、1 两个方向以及 ±150 的量级。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 stable，比较三台的方向、量级和退化标志。",
+        "from": "stable = True",
+        "to": "stable = False",
+        "output": "方向 [-1.0, 0.0, 0.0]\n二进制量级 [inf, -inf, -inf]\n判为退化 [False, True, True]\n"
+      },
+      "quiz": {
+        "question": "直接用 float32 的 det 得到 0，能否确定矩阵退化？",
+        "choices": [
+          "不能，还可能因下溢得到 0",
+          "能，只要矩阵是方阵",
+          "能，因为量级没有参与相乘"
+        ],
+        "answer": 0,
+        "explanation": "保留符号及对数大小可检查本课的退化项。"
+      },
+      "references": [
+        {
+          "label": "torch.linalg.slogdet",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.linalg.slogdet.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-forward-fill",
+      "title": "用前缀最大索引沿用最近的读数",
+      "question": "时间序列中途缺了一项，怎样补上以前的读数并保留每次补值的来源？",
+      "prerequisites": [
+        "tensor-prefix-sum",
+        "tensor-nan-reduction",
+        "tensor-gather"
+      ],
+      "steps": [
+        {
+          "title": "给没有读数的时点作标记",
+          "focus": "marks = torch.where(available, position, -1)",
+          "explanation": "用 −1 表示该时点缺测，有效位置存下自己的索引。比较的是 NaN 状态，真实读数 0 仍有效。"
+        },
+        {
+          "title": "向后传播最近有效的索引",
+          "focus": "source = marks.cummax(dim=0).values",
+          "explanation": "cummax 返回沿轴每个前缀的最大值和对应位置，这里只用 values。有效位置索引逐步增加，所以前缀最大值就是最近一次读数的索引。尚无读数时一直为 −1。 若值本身用于求运行峰值，当前 PyTorch 2.15 CPU 的 cummax 下标遇到同分会更新到较后位置。要求峰值最早时刻时，标出首项和严格大于前一前缀最大值的位置，只传播这些刷新点的索引。"
+        },
+        {
+          "title": "只用合法索引读取实际数值",
+          "focus": "chosen = x.gather(0, source.clamp_min(0))",
+          "explanation": "将 −1 暂时限制到 0，给 gather 一个合法索引。随后根据 source 把无来源项恢复成 NaN。全缺测时所有位置都无来源，空输入的索引和输出也为空。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把第一次出现的数 0 改成 NaN。预测哪些位置的来源仍为 −1。",
+        "from": "0.0, float(\"nan\"), 7.0",
+        "to": "float(\"nan\"), float(\"nan\"), 7.0",
+        "output": "来源 [-1, -1, -1, 3, 3]\n读数 [nan, nan, nan, 7.0, 7.0]\n"
+      },
+      "quiz": {
+        "question": "为什么给有效位置记录递增的索引？",
+        "choices": [
+          "前缀最大索引正好指向最近的有效值",
+          "cummax 会返回读数最高的位置",
+          "缺测处可以直接按 -1 访问"
+        ],
+        "answer": 0,
+        "explanation": "求最大的是有效读数的位置序号，序号越大说明出现得越晚。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.cummax",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.cummax.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-histogram-density",
+      "title": "按桶宽计算直方图密度",
+      "question": "两个区间内的样本数相同，为什么宽度不同的柱子不能画成一样高？",
+      "prerequisites": [
+        "tensor-diff",
+        "tensor-bucketize",
+        "tensor-division-types"
+      ],
+      "steps": [
+        {
+          "title": "确定边界样本分到哪个桶",
+          "focus": "counts, edges = torch.histogram(readings, bins=bounds)",
+          "explanation": "指定的边界 依次划分直方图桶。普通桶左闭右开，最后一个桶包含最右边界。所以 1 和 3 都落入第二桶，两桶各得到 2 项。"
+        },
+        {
+          "title": "把每桶占比转成每单位宽度的高度",
+          "focus": "height = mass / widths",
+          "explanation": "归一化计数表示每桶占比。柱面积等于高度乘宽度，所以这里要再除以 1 和 2，得到 .5 与 .25，总面积为 1。非空有效数据也可用 torch.histogram 的 density=True 得到密度。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把最后一个值改成 0.75。预测每桶计数和密度。",
+        "from": "[0.0, 0.5, 1.0, 3.0]",
+        "to": "[0.0, 0.5, 1.0, 0.75]",
+        "output": "计数 [3.0, 1.0]\n桶宽 [1.0, 2.0]\n占比与密度 [0.75, 0.25] [0.75, 0.125]\n总面积 1.0\n"
+      },
+      "quiz": {
+        "question": "两个宽度为 1 和 2 的桶各占一半，第二桶的密度是多少？",
+        "choices": [
+          "0.5",
+          "0.25",
+          "1"
+        ],
+        "answer": 1,
+        "explanation": "占比 .5 除以桶宽 2，柱面积仍为 .5。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.histogram",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.histogram.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-histogramdd-area",
+      "title": "按二维网格的实际面积算概率密度",
+      "question": "格子宽高不同，怎样让地图的密度积分仍为 1？",
+      "prerequisites": [
+        "tensor-histogram-density",
+        "tensor-reduce",
+        "tensor-broadcast"
+      ],
+      "steps": [
+        {
+          "title": "同时按两个坐标轴和权重落桶",
+          "focus": "counts = torch.histogramdd(coordinates[rows], bins=edges, weight=weights[rows]).hist",
+          "explanation": "最后一轴的两个值分别表示 X、Y。一个坐标超边界，整条记录不进入网格。轴内使用左闭右开的桶，最后一格包括最右边界。得到的二维表每个位置累加其记录的权重。"
+        },
+        {
+          "title": "同时除以总权重和当前格面积",
+          "focus": "density = counts / counts.sum() / area",
+          "explanation": "分母只含范围内权重，此例是 10。每格乘面积再累计，积分为 1。若所有记录都越界，原始计数仍可交付零，归一化需要正的有效权重，本例交付 None。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 only_outside，比较格内权重与概率密度能否定义。",
+        "from": "only_outside = False",
+        "to": "only_outside = True",
+        "output": "各格权重 [[0.0, 0.0], [0.0, 0.0]]\n概率密度 None\n"
+      },
+      "quiz": {
+        "question": "同样的网格权重落在更大的格子，概率密度怎样变化？",
+        "choices": [
+          "更低",
+          "相同"
+        ],
+        "answer": 0,
+        "explanation": "相同的概率质量铺在更大面积，单位面积密度下降。"
+      },
+      "references": [
+        {
+          "label": "torch.histogramdd",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.histogramdd.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-histogram-fixed-edges",
+      "title": "固定直方图的桶边界后再合并批次",
+      "question": "两批结果都只有两列计数，什么时候同一列才能直接相加？",
+      "prerequisites": [
+        "tensor-histogram-density",
+        "tensor-mask",
+        "tensor-reduce"
+      ],
+      "steps": [
+        {
+          "title": "明确看每一批真正使用的边界",
+          "focus": "counts, actual = torch.histogram(readings[valid], bins=edges if use_shared_edges else 2)",
+          "explanation": "直接传整数 bins=2 而未指定 range 时，接口从传入值的最小、最大值推断范围。两批即使都产生两列，列对应的区间仍可能不同。用同一个 edges 传给每批，10 进入第二桶，最后边界 20 也计入第二桶。"
+        },
+        {
+          "title": "同时观察边界外样本和合计",
+          "focus": "print(\"桶\", counts.int().tolist(), \"另计\", int((~valid).sum()))",
+          "explanation": "分桶计数只覆盖落入定义域的读数。本例将越界或非有限值另计，使每批桶计数之和加另计项等于批大小。两个批次使用相同区间后，才可以将相同列直接相加。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关掉 use_shared_edges，比较每批边界，再判断列合计能否发布。",
+        "from": "use_shared_edges = True",
+        "to": "use_shared_edges = False",
+        "output": "边界 [1.0, 5.5, 10.0]\n桶 [2, 2] 另计 0\n边界 [11.0, 15.5, 20.0]\n桶 [1, 2] 另计 1\n列合计 [3, 4]\n"
+      },
+      "quiz": {
+        "question": "要让重新分批不改变总报告，先固定哪项？",
+        "choices": [
+          "各批共用的边界",
+          "仅相同的桶数",
+          "各批自己的最小值"
+        ],
+        "answer": 0,
+        "explanation": "共用计数列必须代表同一个取值区间。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.histogram",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.histogram.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-clamp-rows",
+      "title": "先对齐每行上下限，再执行限幅",
+      "question": "每条请求有自己的上下限。为什么直接传入两项边界会成功，但用了另一条请求的上限？",
+      "prerequisites": [
+        "tensor-broadcast",
+        "tensor-unsqueeze",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "先确认边界沿哪根轴应用",
+          "focus": "print(\"按列广播\", torch.clamp(x, min=lower, max=upper).tolist())",
+          "explanation": "形状 (2,) 的界限对齐读数的最末轴。此处两列用了两组不同界限，两行都得到 [0,20]。形状正确也可能按错业务轴。"
+        },
+        {
+          "title": "为按行使用的边界添一个末轴",
+          "focus": "rows = torch.clamp(x, min=lower[:, None], max=upper[:, None])",
+          "explanation": "界限形状 (2,1) 沿两行区分请求，再各自广播到两列。如果某位置的下限大于上限，clamp 直接使用上限作为结果。"
+        },
+        {
+          "title": "对整个批次校验界限",
+          "focus": "if (lower > upper).any().item():",
+          "explanation": "示例先显示 PyTorch 的结果，最后展示校验诊断。实际接口要在对外返回限幅结果之前检查整批条件，避免把倒序区间悄悄处理成合法读数。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把第二条请求的下限改为 22。先预测按行限幅的第二行，再运行看校验结果。",
+        "from": "lower = torch.tensor([0, 10])",
+        "to": "lower = torch.tensor([0, 22])",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "两条请求各有一组界限，应将它们整理成哪种形状？",
+        "choices": [
+          "(2, 1)",
+          "(1, 2)",
+          "只保留一个标量"
+        ],
+        "answer": 0,
+        "explanation": "第一维对应请求，末轴长度为 1 以覆盖该请求的全部读数。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.clamp",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.clamp.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-heaviside-ties",
+      "title": "逐列设置阶跃函数在零处的值",
+      "question": "高于基准记 1，低于基准记 0，恰好达标时怎样为各列保留不同权重？",
+      "prerequisites": [
+        "tensor-broadcast",
+        "tensor-mask",
+        "tensor-clamp-rows"
+      ],
+      "steps": [
+        {
+          "title": "区分低于、等于和高于门槛",
+          "focus": "result = torch.heaviside(gaps, ties)",
+          "explanation": "heaviside 是阶跃函数。第一项小于 0 时给 0，大于 0 时给 1，恰为 0 的位置采用第二个张量。"
+        },
+        {
+          "title": "沿样本轴复用三个并列规则",
+          "focus": "ties = torch.tensor([0.25, 0.5, 0.75])",
+          "explanation": "ties 的长度 3 对齐最后一轴，每行按列选择同一组零点值。两行的负、正位置保持 0 和 1。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 ties 的第二项改成 0.25，预测哪个格子变化。",
+        "from": "ties = torch.tensor([0.25, 0.5, 0.75])",
+        "to": "ties = torch.tensor([0.25, 0.25, 0.75])",
+        "output": "恰好达标 [[False, True, False], [True, False, True]]\n分配权重 [[0.0, 0.25, 1.0], [0.25, 1.0, 0.75]]\n"
+      },
+      "quiz": {
+        "question": "列规则改动会改变同列里已经超过门槛的样本吗？",
+        "choices": [
+          "会",
+          "该处仍返回 1"
+        ],
+        "answer": 1,
+        "explanation": "第二个参数只被用于第一项等于 0 的位置。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.heaviside",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.heaviside.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-searchsorted-interpolation",
+      "title": "用插入位置找到两个相邻标定点",
+      "question": "查询值可能正好命中最大锚点。如何找到一对可访问的端点计算标定值？",
+      "prerequisites": [
+        "tensor-bucketize",
+        "tensor-gather",
+        "tensor-division-types"
+      ],
+      "steps": [
+        {
+          "title": "查询值先限制在有效区间",
+          "focus": "limited = queries.clamp(anchors[0], anchors[-1])",
+          "explanation": "这里的业务约定是区间外沿用端点结果。先将查询值限制在最小、最大锚点之间，之后计算相邻点插值。 有序边界也可通过 sorter 指定。边界保持原位置，sorter 是按行排序得到的原列号；searchsorted 返回有序行的插入位置。用 sorter 把合法位置映回原列，不要直接索引未排序表。可用稳定排序与 side='left' 交付同值时最早的一项。"
+        },
+        {
+          "title": "将插入位置转成可读取的右锚点",
+          "focus": "insertion = torch.searchsorted(anchors, limited, right=True)",
+          "explanation": "对严格递增的一维锚点，searchsorted 返回插入位置。right=True 让相同值被排在原有相等元素之后，因此最大锚点可能返回 n。本例把右锚点限制在 1 到 n−1，再减 1 得到左锚点。相邻锚点差 >0。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 right 改成 False。预测恰好等于锚点的查询值会怎样改变原始插入位置，最终插值如何。",
+        "from": "right=True",
+        "to": "right=False",
+        "output": "原始插入位置 [0, 0, 1, 2, 2, 2]\n右锚点索引 [1, 1, 1, 2, 2, 2]\n插值 [0.0, 0.0, 10.0, 14.0, 16.0, 16.0]\n"
+      },
+      "quiz": {
+        "question": "查询等于最大锚点，right=True 返回 n，该位置能直接索引吗？",
+        "choices": [
+          "能，n 是有效的最后一个索引",
+          "不能，要限制到 n−1",
+          "不能，只能舍弃最后一个查询"
+        ],
+        "answer": 1,
+        "explanation": "插入位置可位于序列末尾之后，最后一个可访问的索引是 n−1。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.searchsorted",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.searchsorted.html"
+        }
+      ]
+    }
+  ]
+}

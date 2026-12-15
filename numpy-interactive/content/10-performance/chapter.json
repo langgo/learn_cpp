@@ -1,0 +1,752 @@
+{
+  "title": "数组布局与性能",
+  "summary": "从步长、内存分配和 Python 回调次数解释数组运算的成本。",
+  "lessons": [
+    {
+      "id": "array-strides",
+      "title": "用 strides 和 flags 读出内存布局",
+      "question": "转置只交换行和列，底层元素是否也重新排了一遍？",
+      "steps": [
+        {
+          "title": "从步长读出地址变化",
+          "explanation": "strides 记录每个轴的下标增加 1 时，内存位置要移动的字节数。原数组每个 int32 元素占 4 字节。沿列轴前进一步移动 4 字节，沿行轴前进一步移动 16 字节。 负步长切片使某条轴的字节步长为负，表示该轴下标增大时向较低内存位置移动。例如列反向会将列轴步长取负，形状和dtype不决定方向。",
+          "focus": "print(\"原数组步长\", values.strides)"
+        },
+        {
+          "title": "在转置视图中重新解释同一片内存",
+          "explanation": "二维转置交换行轴和列轴，对应的两个步长也交换。shares_memory 核对结果和原数组是否共享内存。",
+          "focus": "view = values.T"
+        },
+        {
+          "title": "查两个连续性标志",
+          "explanation": "对本例的二维数组，C 连续表示按行依次紧密排放，F 连续表示按列依次紧密排放。转置视图是 F 连续。跨列取样的视图可能同时失去两种连续性。 长度为 1 的轴不要求相邻元素具有某个步长，因为沿该轴没有第二个元素。例如一段连续数据 reshape(1, 6) 后同时满足 C 和 F 连续，转置成 (6, 1) 后依然如此。",
+          "focus": "view.flags.c_contiguous, view.flags.f_contiguous"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测改成每隔一列取值后，沿新视图的列轴前进一步要跨几个字节。再运行检查步长和连续性。",
+        "from": "view = values.T",
+        "to": "view = values[:, ::2]"
+      },
+      "quiz": {
+        "question": "一个形状为 (4, 5) 的 C 连续数组使用 int16。沿第 0 轴前进一步要跳过多少字节？",
+        "choices": [
+          "2",
+          "8",
+          "10"
+        ],
+        "answer": 2,
+        "explanation": "沿第 0 轴前进一步进入下一行。一行有 5 个元素，每个 int16 占 2 字节。"
+      },
+      "references": [
+        {
+          "label": "ndarray.strides",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ndarray.strides.html"
+        },
+        {
+          "label": "ndarray.flags",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ndarray.flags.html"
+        }
+      ],
+      "prerequisites": [
+        "array-dtype",
+        "transpose"
+      ]
+    },
+    {
+      "id": "view-dtype",
+      "title": "用 dtype 视图按字节读同一段数据",
+      "question": "一个两字节整数存在什么样的字节里，可以直接按字节查看吗？",
+      "steps": [
+        {
+          "title": "用更窄的元素解释原字节",
+          "explanation": "view(dtype) 改变解释方式，保留原始字节。两个大端整数依次为字节 01、02、03、04。以 uint8 每字节读成一个元素，末轴由 2 变成 4。改变元素宽度时要求末轴连续且相应的字节数可整除。",
+          "focus": "octets = words.view(np.uint8)"
+        },
+        {
+          "title": "沿字节视图写回",
+          "explanation": "第二个字节改成 09，原数组第一项就变成 0x0109，也就是 265。astype(dtype) 用于转换数值，view(dtype) 用于重新解释存储。",
+          "focus": "octets[1] = 9"
+        }
+      ],
+      "experiment": {
+        "from": "dtype=\">u2\"",
+        "to": "dtype=\"<u2\"",
+        "prompt": "只改成小端。先预测按字节读出的顺序，以及本次写回改的是第一个整数的哪部分。"
+      },
+      "quiz": {
+        "question": "只想把已有整数值扩大为 int64，应该用哪个接口？",
+        "choices": [
+          "astype(np.int64)",
+          "view(np.int64)"
+        ],
+        "answer": 0,
+        "explanation": "保留数值并转换存储格式用 astype。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ndarray.view.html"
+        }
+      ],
+      "prerequisites": [
+        "array-strides",
+        "array-dtype",
+        "astype-range"
+      ]
+    },
+    {
+      "id": "memory-overlap",
+      "title": "区分共享同一来源与字节实际重叠",
+      "question": "两段切片都来自同一个数组，修改一段会影响另一段吗？",
+      "steps": [
+        {
+          "title": "检查切片占用的实际位置",
+          "explanation": "even 访问偶数下标，other 访问奇数下标。两者的实际字节没有交集，因此 shares_memory 返回 False，写入 even 的元素不会改变 other。",
+          "focus": "print(np.shares_memory(even, other))"
+        },
+        {
+          "title": "解释为何保守检查返回 True",
+          "explanation": "may_share_memory 默认只对照两段数据的地址范围。交错切片的范围有交集，它会返回 True。True 的意思是可能重叠，要确认可用 shares_memory；复杂步长上的精确检查可能更慢。",
+          "focus": "print(np.may_share_memory(even, other))"
+        }
+      ],
+      "experiment": {
+        "from": "source[1::2]",
+        "to": "source[2::2]",
+        "prompt": "改为从第 2 项开始隔一个取一个。现在两次检查各是什么，99 会不会出现在 other 中？"
+      },
+      "quiz": {
+        "question": "两个视图都引用同一个输入，shares_memory 一定返回 True 吗？",
+        "choices": [
+          "不一定，两个视图可能访问不相交的字节",
+          "一定，来源相同就有实际重叠"
+        ],
+        "answer": 0,
+        "explanation": "实质是检测被两个视图访问的字节集合是否相交。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.may_share_memory.html"
+        }
+      ],
+      "prerequisites": [
+        "view-copy",
+        "array-strides"
+      ]
+    },
+    {
+      "id": "view-writeable",
+      "title": "将原数组设为只读后，再比较新旧视图",
+      "question": "已经借出的切片会随原数组改为只读吗？",
+      "steps": [
+        {
+          "title": "在不同时间创建视图",
+          "explanation": "previous 创建时 data 可写。后来把 data.flags.writeable 设为 False，data 的新视图 later 会继承只读状态。这个赋值不会修改 previous 已有的标志。",
+          "focus": "data.flags.writeable = False"
+        },
+        {
+          "title": "通过哪个对象写入",
+          "explanation": "previous 仍可写入共享的数据。data 会读到变化；若改用 later 写同一个位置，则会抛出 ValueError。只读标志约束当前对象的写入。",
+          "focus": "previous[0] = 9"
+        }
+      ],
+      "experiment": {
+        "from": "previous[0] = 9",
+        "to": "later[0] = 9",
+        "prompt": "改从后来创建的视图写入，观察异常。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "原数组设为只读后，先前创建且可写的视图还能否改共享数据？",
+        "choices": [
+          "可以，它保留自己的写权限",
+          "不可以，原数组会把所有旧视图一并锁住"
+        ],
+        "answer": 0,
+        "explanation": "原数组变为只读时，已经存在的可写视图仍可写入共享区域。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ndarray.flags.html"
+        }
+      ],
+      "prerequisites": [
+        "view-copy",
+        "memory-overlap"
+      ]
+    },
+    {
+      "id": "sliding-window-view",
+      "title": "查看重叠的窗口如何读取同一位置",
+      "question": "一个时刻同时出现于两个相邻窗口，修改原数组时会读到什么？",
+      "steps": [
+        {
+          "title": "阅读窗口起点轴和新增的末轴",
+          "explanation": "对长度为 3 的时刻轴取大小为 2 的窗口，时刻轴缩短到 2，通道轴保留，窗口内位置作为长度 2 的末轴。两个窗口分别含时刻 [0,1] 与 [1,2]。",
+          "focus": "sliding_window_view(samples, 2, axis=0)"
+        },
+        {
+          "title": "把共享视图与独立快照分开",
+          "explanation": "默认窗口视图只读，但它仍从样本数组取值。时刻 1 的更新会同时出现在两个窗口中。先调用 copy 才会保存更新前的数据并允许独立修改。",
+          "focus": "snapshot = windows.copy()"
+        }
+      ],
+      "experiment": {
+        "from": "snapshot = windows.copy()",
+        "to": "snapshot = windows",
+        "prompt": "省略复制，判断旧窗口是否仍然保留原时刻的值。"
+      },
+      "quiz": {
+        "question": "滑动窗口是只读视图，修改原样本值后它读到什么？",
+        "choices": [
+          "同一存储中的新值",
+          "视图创建时保存的旧值"
+        ],
+        "answer": 0,
+        "explanation": "只读约束对这个视图写值，但仍能读取共享数据。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.lib.stride_tricks.sliding_window_view.html"
+        }
+      ],
+      "prerequisites": [
+        "view-writeable",
+        "memory-overlap"
+      ]
+    },
+    {
+      "id": "contiguous-copy",
+      "title": "需要 C 连续时判断是否会复制",
+      "question": "下游处理要求按行连续存储。把不满足 C 连续要求的转置结果变成 C 连续数组时，原数据是否还能共享？",
+      "steps": [
+        {
+          "title": "从步长判断需要的布局",
+          "explanation": "table.T 在这个例子中是列连续的视图。想把同样的逻辑值按行紧密排列，需要不同的存储布局。",
+          "focus": "view = table.T"
+        },
+        {
+          "title": "用 ascontiguousarray 取得 C 连续结果",
+          "explanation": "本例需要复制。输入已有相同 dtype 的 C 连续布局时，函数可复用原数据。形状与每个逻辑位置的值保持。",
+          "focus": "np.ascontiguousarray(view)"
+        }
+      ],
+      "experiment": {
+        "from": "view = table.T",
+        "to": "view = table",
+        "prompt": "把输入换回按行连续的 table。预测内存判定和最后打印的二维值。"
+      },
+      "quiz": {
+        "question": "对已是 C 连续的正确 dtype 数组，怎样避免无条件复制？",
+        "choices": [
+          "np.ascontiguousarray(a)",
+          "a.copy()"
+        ],
+        "answer": 0,
+        "explanation": "ascontiguousarray 只在需要转换布局或 dtype 时才建立新的存储。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ascontiguousarray.html"
+        }
+      ],
+      "prerequisites": [
+        "array-strides",
+        "asarray-reuse"
+      ]
+    },
+    {
+      "id": "layout-orders",
+      "title": "按行或按列遍历后摊平",
+      "question": "同一个二维表，为什么 ravel 的 order 参数会改变一维数组的值顺序？",
+      "steps": [
+        {
+          "title": "用 C 索引顺序依次取行",
+          "explanation": "对于二维数组，C 顺序使最后一个轴的下标先变化，从第一行到第二行依次读得 1 到 6。",
+          "focus": "table.ravel(order=\"C\")"
+        },
+        {
+          "title": "用 F 索引顺序依次取列",
+          "explanation": "F 顺序让第一个轴的下标先变化，逐列读出 [1, 4, 2, 5, 3, 6]。这个参数指定遍历顺序。布局能否复用由具体步长决定。 ravel(order='K') 尽量按输入在内存中的次序访问数据。对于本节这类无负步长的 C 连续数组，以及其 F 连续转置，K 都按同一存储顺序摊平。转置后默认 C 顺序的展开常需复制；在此布局下 K 可以返回共享视图。",
+          "focus": "print(flattened.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "order=\"C\"",
+        "to": "order=\"F\"",
+        "prompt": "把遍历方式改为 F，先依次写出首列和次列的值。"
+      },
+      "quiz": {
+        "question": "对于同一个数组，ravel(order=\"F\") 会改写原值吗？",
+        "choices": [
+          "不会，改变的是返回的一维结果取值顺序",
+          "会，原数组也永久改成逐列索引"
+        ],
+        "answer": 0,
+        "explanation": "这里只取得一维结果，原数组的形状和索引规则保持。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ravel.html"
+        }
+      ],
+      "prerequisites": [
+        "flatten-ravel",
+        "array-strides"
+      ]
+    },
+    {
+      "id": "flat-write",
+      "title": "用 flat 按逻辑位置改写转置视图",
+      "question": "转置后用一个扁平下标写入，原数组会改哪里？",
+      "steps": [
+        {
+          "title": "在视图自己的行列中定位",
+          "explanation": "flat 提供一维迭代和索引接口。访问按 C 索引顺序进行，末轴先变化，即使转置视图在内存中采用不同布局。位置 1 对应 view[0, 1]。",
+          "focus": "view.flat[1] = -1"
+        },
+        {
+          "title": "检查共享存储",
+          "explanation": "给 flat 中的位置赋值直接修改该数组。转置交换两条轴并共享数据，所以原表的 table[1, 0] 也会变为 -1。",
+          "focus": "print(table.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "view.flat[1]",
+        "to": "view.flat[2]",
+        "prompt": "改写扁平位置 2，先判断它对应原表的哪一项。"
+      },
+      "quiz": {
+        "question": "若转置视图形状为 (4, 2)，flat[5] 对应视图哪一项？",
+        "choices": [
+          "view[2, 1]",
+          "view[1, 2]",
+          "view[0, 1]"
+        ],
+        "answer": 0,
+        "explanation": "每两个位置走完视图的一行，5 除以 2 得行 2、列 1。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ndarray.flat.html"
+        }
+      ],
+      "prerequisites": [
+        "layout-orders",
+        "transpose"
+      ]
+    },
+    {
+      "id": "put-flat",
+      "title": "用 put 一次写几个扁平位置",
+      "question": "取出隔列视图后，能否一次写两个位置并改变原数组？",
+      "steps": [
+        {
+          "title": "以目标视图为准计算下标",
+          "explanation": "np.put 的下标对应目标自己的 flat 位置。view 的形状是 (2, 2)，所以位置 1、2 分别写入 view[0, 1] 和 view[1, 0]。",
+          "focus": "result = np.put(view, [1, 2], [90, 80])"
+        },
+        {
+          "title": "检查写入结果",
+          "explanation": "视图跨列取值，仍与原表共享数据。np.put 原地写入并返回 None，原表未选中的中间列保持原样。",
+          "focus": "print(result)"
+        }
+      ],
+      "experiment": {
+        "from": "[1, 2], [90, 80]",
+        "to": "[0, 3], [90, 80]",
+        "prompt": "改写首尾位置，检查原表更新了哪两个元素。"
+      },
+      "quiz": {
+        "question": "用 np.put 给切片视图改值，接下来应从哪里读取结果？",
+        "choices": [
+          "从视图或原数组读取",
+          "从 np.put 的返回数组读取",
+          "只有连续数组才能看到更新"
+        ],
+        "answer": 0,
+        "explanation": "np.put 改写目标存储，返回 None。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.put.html"
+        }
+      ],
+      "prerequisites": [
+        "flat-write"
+      ]
+    },
+    {
+      "id": "ravel-multi-index-modes",
+      "title": "把多轴坐标映成扁平下标",
+      "question": "行号需要截断，列号需要环绕，可以一次指定吗？",
+      "steps": [
+        {
+          "title": "逐轴解释越界位置",
+          "explanation": "ravel_multi_index可在mode元组里给每条轴指定策略。clip把行截到有效范围，负行号也截到0。wrap让列对列数取模。默认raise遇越界抛ValueError。",
+          "focus": "mode=(\"clip\", \"wrap\")"
+        },
+        {
+          "title": "按同一轴序使用扁平位置",
+          "explanation": "处理后坐标是(0,2)、(1,0)、(1,1)。按C规则先变列号，所以扁平索引为[2,3,4]。取值数组也按C展平。",
+          "focus": "rack.ravel(order=\"C\")[indices]"
+        }
+      ],
+      "experiment": {
+        "from": "mode=(\"clip\", \"wrap\"), order=\"C\"",
+        "to": "order=\"C\"",
+        "prompt": "使用默认模式，观察输入坐标超界时的诊断。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "clip会把-1当作最后一项吗？",
+        "choices": [
+          "不会，将它压为0",
+          "会，与普通负索引相同"
+        ],
+        "answer": 0,
+        "explanation": "clip限制数值范围。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ravel_multi_index.html"
+        }
+      ],
+      "prerequisites": [
+        "layout-orders",
+        "take-modes"
+      ]
+    },
+    {
+      "id": "reshape-orders",
+      "title": "reshape 按同一种索引顺序读取和填入",
+      "question": "同一个2行3列表，按C或F顺序改成3行2列，为什么F结果也不是转置？",
+      "steps": [
+        {
+          "title": "order 同时控制读出与填入",
+          "explanation": "C顺序最右轴先变化；F顺序最左轴先变化。reshape(order=\"F\")先按列读为[1,4,2,5,3,6]，再按列填入(3,2)。",
+          "focus": "table.reshape(3, 2, order=\"F\")"
+        },
+        {
+          "title": "逐位置核对三种结果",
+          "explanation": "F三行是[1,5]、[4,3]、[2,6]；转置则为[1,4]、[2,5]、[3,6]。order指定索引读写顺序，不直接承诺物理连续布局或共享关系。",
+          "focus": "print(table.T.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "order=\"F\"",
+        "to": "order=\"C\"",
+        "prompt": "只改第二种reshape的顺序，预测前两行打印是否相同。"
+      },
+      "quiz": {
+        "question": "reshape的order只指定读取顺序、填入总用C吗？",
+        "choices": [
+          "不是，读取和填入都按order",
+          "是，F只改变读取"
+        ],
+        "answer": 0,
+        "explanation": "同一种索引顺序用于两个阶段。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.reshape.html"
+        }
+      ],
+      "prerequisites": [
+        "reshape",
+        "layout-orders",
+        "transpose"
+      ]
+    },
+    {
+      "id": "broadcast-memory",
+      "title": "区分广播视图和运算结果的内存",
+      "question": "给多行数据加同一个列偏移，广播和相加各需要为哪些数据留出内存？",
+      "steps": [
+        {
+          "title": "查看广播视图的零步长",
+          "explanation": "broadcast_to 把长度为 3 的 offsets 扩成 4×3 的只读视图。第 0 轴步长是 0，意味着各行使用同一组偏移。视图与 offsets 共享内存。",
+          "focus": "expanded = np.broadcast_to(offsets, data.shape)"
+        },
+        {
+          "title": "按逻辑元素数读 nbytes",
+          "explanation": "expanded.nbytes 是逻辑元素数乘以每个元素的字节数。这里是 12×4 字节。通过 shares_memory 和步长可以判断这 12 个逻辑元素复用了原有的 3 个元素。",
+          "focus": "print(\"偏移视图的逻辑字节数\", expanded.nbytes)"
+        },
+        {
+          "title": "单独计算相加结果的大小",
+          "explanation": "data + expanded 返回一个新的 4×3 int32 数组，元素区占 48 字节。估算大数组时，除了输入，还要计算实际产生的输出大小。",
+          "focus": "result = data + expanded"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测对广播视图调用 copy 后，逻辑字节数、是否可写和内存共享分别有何变化。再运行核对。",
+        "from": "expanded = np.broadcast_to(offsets, data.shape)",
+        "to": "expanded = np.broadcast_to(offsets, data.shape).copy()"
+      },
+      "quiz": {
+        "question": "一个 1000×2000 的 float64 数组与标量 1.0 相加。新结果的元素区有多大？",
+        "choices": [
+          "8 字节",
+          "2,000,000 字节",
+          "16,000,000 字节"
+        ],
+        "answer": 2,
+        "explanation": "相加结果有 2,000,000 个 float64 元素，每个 8 字节。标量广播可以复用标量值，输出仍有这么多元素。"
+      },
+      "references": [
+        {
+          "label": "numpy.broadcast_to",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.broadcast_to.html"
+        },
+        {
+          "label": "ndarray.nbytes",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ndarray.nbytes.html"
+        }
+      ],
+      "prerequisites": [
+        "array-strides",
+        "broadcast-columns"
+      ]
+    },
+    {
+      "id": "tile-owned",
+      "title": "重复默认配置并分配独立存储",
+      "question": "多台设备共用初始参数后，如何让每台都能单独更新？",
+      "steps": [
+        {
+          "title": "按轴重复原数组",
+          "explanation": "tile 将一维 base 先视为 (1, 2)，按 (3, 1) 在行轴重复三遍。得到的新数组有各自可写的元素位置。",
+          "focus": "np.tile(base, (3, 1))"
+        },
+        {
+          "title": "检查修改是否隔离",
+          "explanation": "tile 形成新数据。改变 base 不会影响 work 的初始值，work 的赋值也不会反映到 base。broadcast_to 用同一份数据形成只读视图，适合读取共用值。",
+          "focus": "print(base.tolist(), np.shares_memory(base, work))"
+        }
+      ],
+      "experiment": {
+        "from": "np.tile(base, (3, 1))",
+        "to": "np.broadcast_to(base, (3, 2))",
+        "prompt": "换成同形的广播视图，观察写入。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "用 tile 生成三份配置，再修改源里的第一项，副本跟着改变吗？",
+        "choices": [
+          "三份都保持原值",
+          "只改变第一份",
+          "三份一起改变"
+        ],
+        "answer": 0,
+        "explanation": "tile 的结果和输入使用不同存储。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.tile.html"
+        }
+      ],
+      "prerequisites": [
+        "broadcast-memory",
+        "view-copy"
+      ]
+    },
+    {
+      "id": "ufunc-out",
+      "title": "用 out 复用结果数组",
+      "question": "先缩放一批值，再加偏移，怎样让两步的结果都写进同一块缓冲区？",
+      "steps": [
+        {
+          "title": "准备结果缓冲区",
+          "explanation": "empty_like 创建一个与 data 同形同类型的数组。元素暂时未初始化，后续的乘法会把输出完整写进去。",
+          "focus": "buffer = np.empty_like(data)"
+        },
+        {
+          "title": "把乘法输出写到缓冲区",
+          "explanation": "multiply 是逐元素运算的通用函数（ufunc）。out 指定结果写入的位置，返回值 scaled 引用该数组。输出数组需要可写，形状匹配本次结果，类型也要允许相应转换。",
+          "focus": "scaled = np.multiply(data, 3, out=buffer)"
+        },
+        {
+          "title": "在同一个数组上加偏移",
+          "explanation": "本例可将 add 的结果写回 scaled。is 检查加法的返回值是否仍是最初分配的 buffer。out 指定的是输出位置，内部是否需要临时缓冲还取决于类型转换、布局和内存重叠情况。",
+          "focus": "shifted = np.add(scaled, offsets, out=scaled)"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测只移除乘法的 out 参数后，最终数值和返回数组是否仍是 buffer。再运行核对。",
+        "from": "scaled = np.multiply(data, 3, out=buffer)",
+        "to": "scaled = np.multiply(data, 3)"
+      },
+      "quiz": {
+        "question": "output 是一块形状和类型都合适的可写数组。哪条语句可以把 a + b 写进原来的 output？",
+        "choices": [
+          "output = a + b",
+          "np.add(a, b, out=output)",
+          "np.add(output, a, out=b)"
+        ],
+        "answer": 1,
+        "explanation": "out 接收结果的目标数组。赋值 output = a + b 会把变量名绑定到这次加法新建的数组。"
+      },
+      "references": [
+        {
+          "label": "NumPy ufunc 的 out 参数",
+          "url": "https://numpy.org/doc/2.4/reference/ufuncs.html#optional-keyword-arguments"
+        },
+        {
+          "label": "numpy.empty_like",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.empty_like.html"
+        }
+      ],
+      "prerequisites": [
+        "broadcast-memory",
+        "ufunc-where"
+      ]
+    },
+    {
+      "id": "copyto-where",
+      "title": "用 copyto 按布尔条件写入目标缓冲",
+      "question": "只写入掩码选中的整数值时，浮点源数组能直接写入整型目标吗？",
+      "steps": [
+        {
+          "title": "先标出要写的位置",
+          "explanation": "valid 只接受非负且没有小数部分的值。若真实输入还能包含非有限值或超范围值，应先做有效性和范围判断，再只转换可写的项。",
+          "focus": "valid ="
+        },
+        {
+          "title": "转换后按掩码写入",
+          "explanation": "copyto 的 where 只决定写哪些位置。默认 casting='same_kind' 按源和目标的 dtype 检查转换，因此直接传 readings 会报 TypeError，哪怕只有 2.0 被选中。这里显式转换后，仅将 2 写入 buffer。",
+          "focus": "np.copyto"
+        }
+      ],
+      "experiment": {
+        "from": "np.copyto(buffer, converted, where=valid)",
+        "to": "np.copyto(buffer, readings, where=valid)",
+        "prompt": "改成直接传入浮点数组，检查掩码能否绕过转换限制。",
+        "error": "TypeError"
+      },
+      "quiz": {
+        "question": "只把 float64 源中的 3.0 写给整数缓冲，where 会使默认转换放行吗？",
+        "choices": [
+          "不会，检查仍按数组 dtype 执行",
+          "会，3.0 能用整数表示"
+        ],
+        "answer": 0,
+        "explanation": "where 管写入位置，casting 管类型。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.copyto.html"
+        }
+      ],
+      "prerequisites": [
+        "ufunc-out",
+        "floor-truncate",
+        "mask-combine"
+      ]
+    },
+    {
+      "id": "ufunc-overlap",
+      "title": "重叠输入输出仍按等价逐项结果计算",
+      "question": "相邻两段视图相加并写回其中一段，后一项会使用前一项刚写入的数吗？",
+      "steps": [
+        {
+          "title": "对应输入按调用时的值相加",
+          "explanation": "两个输入是[1,2,3]与[2,3,4]，等价结果为[3,5,7]。ufunc对输入输出内存重叠，保证结果与没有重叠时的等价运算一致，必要时采用临时缓冲。",
+          "focus": "np.add(values[:-1], values[1:], out=values[1:])"
+        },
+        {
+          "title": "写回不表示累加读取新结果",
+          "explanation": "out写入后三项，最终[1,3,5,7]。从左到右执行Python循环values[i]+=values[i-1]才会读到此前更新的值，得到[1,3,6,10]。",
+          "focus": "print(values.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "np.add(values[:-1], values[1:], out=values[1:])",
+        "to": "for index in range(1, values.size):\n    values[index] += values[index - 1]",
+        "prompt": "改成从左到右的循环，预测后两项会怎样。"
+      },
+      "quiz": {
+        "question": "重叠ufunc相加是否一定像Python循环一样使用刚更新的值？",
+        "choices": [
+          "不是，结果保证等价于无重叠的计算",
+          "是，共享存储就只能读新值"
+        ],
+        "answer": 0,
+        "explanation": "存储共享与ufunc的计算语义是不同问题。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/ufuncs.html"
+        }
+      ],
+      "prerequisites": [
+        "ufunc-out",
+        "view-copy",
+        "slicing"
+      ]
+    },
+    {
+      "id": "python-vectorize",
+      "title": "数一数 np.vectorize 的 Python 回调",
+      "question": "把一个 Python 函数交给 np.vectorize 后，计算绝对值时还会调用它多少次？",
+      "steps": [
+        {
+          "title": "在 Python 函数里计数",
+          "explanation": "每次执行 distance 都把计数加一，再返回单个值的绝对值。",
+          "focus": "calls += 1"
+        },
+        {
+          "title": "将标量函数应用到整个数组",
+          "explanation": "np.vectorize 包装标量函数，使它接受数组。otypes 在这里明确输出为 int32。包装后的操作仍会逐元素调用 distance，四个输入值对应四次回调。",
+          "focus": "operation = np.vectorize(distance, otypes=[np.int32])"
+        },
+        {
+          "title": "用回调次数对照内建运算",
+          "explanation": "内建 ufunc np.abs 可直接对数值数组计算绝对值。它的数组循环在 NumPy 内执行，distance 的计数保持为 0。运行时间还取决于数据大小、类型和布局等条件。",
+          "focus": "print(\"Python 回调次数\", calls)"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测改用 np.abs 后，数组结果和 Python 回调次数各会怎样。再运行验证。",
+        "from": "operation = np.vectorize(distance, otypes=[np.int32])",
+        "to": "operation = np.abs"
+      },
+      "quiz": {
+        "question": "要对含 1000 个元素的数值数组 a 计算每个值的两倍，哪种写法把逐元素计算交给了 NumPy 的内建循环？",
+        "choices": [
+          "np.vectorize(lambda x: x * 2, otypes=[a.dtype])(a)",
+          "[x * 2 for x in a.tolist()]",
+          "np.multiply(a, 2)"
+        ],
+        "answer": 2,
+        "explanation": "np.multiply 是内建 ufunc，直接在 NumPy 内处理数值数组。np.vectorize 会按元素调用传给它的 Python 函数，列表推导式在 Python 中执行循环。"
+      },
+      "references": [
+        {
+          "label": "numpy.vectorize",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.vectorize.html"
+        },
+        {
+          "label": "numpy.absolute",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.absolute.html"
+        }
+      ],
+      "prerequisites": [
+        "ufunc-out"
+      ]
+    }
+  ]
+}

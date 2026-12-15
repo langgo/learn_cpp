@@ -1,0 +1,52 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ordinary-template-overload",
+  "title": "普通重载与函数模板同时匹配时，谁优先？",
+  "intro": "由两个调用对照转换序列的优劣和转换相同后的选择。",
+  "steps": [
+    {
+      "title": "模板可以有更好的匹配",
+      "body": "log_label(1) 推导出 T=int，模板精确匹配。普通 long 版本需要转换，因此选择模板。",
+      "focus": [
+        "log_label(1)"
+      ]
+    },
+    {
+      "title": "同等匹配时优先普通函数",
+      "body": "log_label(1L) 的两种匹配同样好，此时普通函数优先。",
+      "focus": [
+        "log_label(1L)"
+      ]
+    },
+    {
+      "title": "显式使用模板",
+      "body": "写出空的模板实参列表，仍由实参推导 T，但这次调用专门使用函数模板。",
+      "focus": [
+        "log_label<>(1L)"
+      ]
+    }
+  ],
+  "trap": "普通函数优先属于转换同等后的判据。较差的转换不会因此反超。",
+  "experiment": "把普通重载的参数改为 int。输出依次成为 ordinary、template、template。",
+  "quiz": {
+    "question": "为何 log_label(1) 选择模板？",
+    "options": [
+      "模板精确匹配，普通重载需要转换",
+      "函数模板总是优先",
+      "取决于 long 的字节数"
+    ],
+    "correct": 0,
+    "explanation": "重载决议先比较实参的转换序列。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/over.match.best.general"
+    }
+  ],
+  "standard": 98,
+  "level": "reference",
+  "prerequisites": [
+    "template-05"
+  ]
+}

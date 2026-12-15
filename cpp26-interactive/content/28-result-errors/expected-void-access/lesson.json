@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "expected-void-access",
+  "title": "expected<void,E>：成功没有值，错误仍要原因",
+  "intro": "名称校验成功时没有整数或字符串要返回，是否只能用 bool？让成功分支只保存状态，失败分支保留 NameError。",
+  "steps": [
+    {
+      "title": "成功分支不制造无意义载荷",
+      "body": "validate_name 的成功类型为 void。非空名称返回 {}，表示成功但没有额外值；调用方只检查状态。\n\nexpected<void, E> 的 transform 在成功时无参调用回调。例如 transform([] { return 200; }) 生成 expected<int, E>，失败时沿用错误并跳过回调。把回调声明成必须接收一个 int，就无法用于这个无值成功状态。\n\nexpected<void, E> 的 and_then 成功时也无参调用回调，但回调必须返回 error_type 为 E 的 expected 特化。返回裸 int 可用于 transform，不能交给 and_then。失败时跳过回调并传播原错误。",
+      "focus": [
+        "std::expected<void, NameError>",
+        "return {}"
+      ]
+    },
+    {
+      "title": "失败分支仍保存稳定错误类别",
+      "body": "空名称返回 unexpected(NameError::empty)。good 为 true，bad 为 false；错误枚举可用于控制逻辑。",
+      "focus": [
+        "std::unexpected(NameError::empty)",
+        "bad.has_value()"
+      ]
+    },
+    {
+      "title": "value 仍是抛异常观察接口",
+      "body": "错误状态调用 value() 会抛 bad_expected_access<NameError>。处理器通过 error.error() 取得原枚举并输出 true。\n\n以 std::expected<int, Error> 为例，无值时 value 抛 bad_expected_access<Error>。左值调用用 as_const(error()) 构造异常，非 const 右值调用用 std::move(error())。例如 Error 移动后 detail 变为 -1，左值异常保留原错误的 7，右值异常接到 7 且源 detail 变成 -1；源 expected 的 has_value 仍为 false。\n\n若源 expected 自身为 const，即使 std::move(result)，错误实参仍是 const 右值。对于只提供普通复制与非 const 移动构造的 Error，这时用复制来建立异常，源 detail 不会变为 -1。",
+      "focus": [
+        "bad.value()",
+        "std::bad_expected_access<NameError>"
+      ]
+    }
+  ],
+  "trap": "只在成功状态使用 value/operator*，只在失败状态使用 error。expected<void,E> 仍要明确错误类别和恢复策略。",
+  "experiment": "只把 bad 的输入空串改成 \"ok\"。states 变为 true true，bad.value() 不抛异常，caught 行消失。",
+  "quiz": {
+    "question": "为什么这里不返回 expected<bool,NameError>？",
+    "options": [
+      "成功没有额外布尔载荷，void 已表达成功状态",
+      "expected 不支持 bool",
+      "void 会自动吞掉错误"
+    ],
+    "correct": 0,
+    "explanation": "结果对象本身已有成功/失败状态，成功无业务值时不必再造 bool。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · expected<void,E>",
+      "url": "https://en.cppreference.com/w/cpp/utility/expected.html"
+    },
+    {
+      "label": "C++ 工作草案 [expected.object.obs]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expected.object.obs"
+    },
+    {
+      "label": "C++ 工作草案 [expected.void.monadic]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expected.void.monadic"
+    }
+  ],
+  "standard": 23,
+  "level": "core",
+  "prerequisites": [
+    "ch15-02"
+  ]
+}

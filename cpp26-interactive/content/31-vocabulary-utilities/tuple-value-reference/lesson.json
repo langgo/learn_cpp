@@ -1,0 +1,68 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "tuple-value-reference",
+  "title": "make_tuple 与 tie：保存值还是保存引用？",
+  "intro": "两个 tuple 都从 source 创建，一个改动独立副本，一个写回 source。再用结构化绑定区分按值和引用。",
+  "steps": [
+    {
+      "title": "make_tuple 默认保存值",
+      "body": "owned 含独立 int。把其第零项改为 7 不影响 source；后面的按值结构化绑定又复制出 owned_value。",
+      "focus": [
+        "std::make_tuple(source)",
+        "std::get<0>(owned) = 7"
+      ]
+    },
+    {
+      "title": "tie 明确保存左值引用",
+      "body": "borrowed 的元素类型是 int&。写入 9 会修改 source，复制引用元组也不会复制底层整数。 make_tuple 通常保存衰减后的值类型；std::reference_wrapper<T> 是例外，会被解包成 T&。因此 make_tuple(std::ref(source)) 得到 tuple<int&>，通过 get<0> 赋值也修改source。这种解包由make_tuple的接口规定，不是所有容器或所有按值复制都会自动发生。",
+      "focus": [
+        "std::tie(source)",
+        "std::get<0>(borrowed) = 9"
+      ]
+    },
+    {
+      "title": "结构化绑定的 & 决定隐藏对象关系",
+      "body": "owned_value 是值 7；auto& 分解 borrowed 后继续引用其中的引用元素，写 11 最终让 source 与 borrowed 都读到 11。\n\ntuple 的 get<T> 要求元素列表中 T 恰好出现一次，重复类型可用 get<I> 按位置读取。make_index_sequence<N> 生成 0 到 N-1 的编译期索引，N=0 时是空包。用 std::index_sequence<I...> 接收后，可展开 std::get<I>(source)... 构造前 N 项值快照。在入口要求 N <= sizeof...(Fields)，避免展开越界下标。",
+      "focus": [
+        "auto [owned_value]",
+        "auto &[borrowed_value]"
+      ]
+    }
+  ],
+  "trap": "tie 和 tuple<int&> 不延长被引用对象寿命。不要返回引用局部变量的 tuple；长期业务接口也不应让调用方长期记忆位置含义。",
+  "experiment": "只把 auto& [borrowed_value] 改成 auto [borrowed_value]。由于隐藏副本仍是 tuple<int&>，referenced type 仍可写回 source，输出保持 7 11 11；这说明不能只凭绑定声明表面猜元素所有权。",
+  "quiz": {
+    "question": "复制 std::tie(source) 的结果会复制 source 吗？",
+    "options": [
+      "不会，仍保存对 source 的引用",
+      "会，变成独立 int",
+      "会把 source 清零"
+    ],
+    "correct": 0,
+    "explanation": "tie 创建引用元组，复制元组复制的是引用关系。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · tie",
+      "url": "https://en.cppreference.com/w/cpp/utility/tuple/tie.html"
+    },
+    {
+      "label": "C++ 工作草案 [tuple.elem]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/tuple.elem"
+    },
+    {
+      "label": "C++ 工作草案 [intseq.make]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intseq.make"
+    },
+    {
+      "label": "C++ 工作草案 [temp.constr.decl]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.constr.decl"
+    }
+  ],
+  "standard": 17,
+  "level": "core",
+  "prerequisites": [
+    "ch16-04",
+    "deduce-13"
+  ]
+}

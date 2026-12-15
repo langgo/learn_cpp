@@ -1,0 +1,61 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "calendar-month-end",
+  "title": "月末规则：二月最后一天为何不是固定日期？",
+  "intro": "“二月最后一天”不应写死成 28 日。让 year_month_day_last 根据年份计算，再把闰日转成连续天数加一天。",
+  "steps": [
+    {
+      "title": "用 last 表达月末规则",
+      "body": "2023 与 2024 的 February/last 分别转换成 28 日和 29 日。类型表达规则，不用固定天数模拟下个月。",
+      "focus": [
+        "year_month_day_last common",
+        "year_month_day_last leap"
+      ]
+    },
+    {
+      "title": "有效日期可转成连续天数",
+      "body": "2024-02-29 是有效日期，转换为 sys_days 后加 days{1}，得到 2024-03-01。\n\n若接口需要星期的整数，先确认编码。weekday::c_encoding() 从周日 0 到周六 6。iso_encoding() 把周日记作 7，周一至周六仍为 1 至 6。对于 weekday 值 Sunday，传给采用 ISO 周序的接口时应输出 7。",
+      "focus": [
+        "sys_days{year{2024} / February / day{29}}"
+      ]
+    },
+    {
+      "title": "日历算术后仍要检查有效性",
+      "body": "year_month_day 可表示无效组合；前一节的 ok() 仍是业务入口。月份不是固定秒数，第五个星期几也未必存在。\n\n有效年月上加 months 会更新年月并保留日号。2024-01-31 加一月得到 2024-02-31，ok() 为 false。在年月有效但日号无效的这个例子中，转 sys_days 按目标月首日加 day-1 天，得到 2024-03-02。若合同要求取目标月末，先检查 ok，失败时用 nominal.year()/nominal.month()/last，本例为 2 月 29 日。",
+      "focus": [
+        "year_month_day next"
+      ]
+    }
+  ],
+  "trap": "不要用 30 天代表一个月，也不要把构造成功当作日期有效。时区、夏令时和本地化显示是另一层语义。",
+  "experiment": "只把 leap 的年份 2024 改成 2020，第一行仍是 28 29；下一行固定闰日实验仍是 2024-03-01。",
+  "quiz": {
+    "question": "怎样表达某年二月的最后一天？",
+    "options": [
+      "year/February/last",
+      "固定 February/28",
+      "加 30 天"
+    ],
+    "correct": 0,
+    "explanation": "month_day_last 结合年份按日历规则确定月末。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · year_month_day_last",
+      "url": "https://en.cppreference.com/w/cpp/chrono/year_month_day_last.html"
+    },
+    {
+      "label": "C++ 工作草案 [time.cal.ymd.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/time.cal.ymd.members"
+    },
+    {
+      "label": "C++ 工作草案 [time.cal.wd.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/time.cal.wd.members"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "utility-04"
+  ]
+}

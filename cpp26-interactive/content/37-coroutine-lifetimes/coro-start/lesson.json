@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "coro-start",
+  "title": "能先拿到任务，稍后才执行函数体吗？",
+  "intro": "上一节调用 run() 就会打印 body。如果需要调用者先打印 created，再决定何时执行 body，该改哪个暂停点？",
+  "steps": [
+    {
+      "focus": [
+        "std::suspend_always initial_suspend()",
+        "Task task = run();",
+        "std::cout << \"created"
+      ],
+      "title": "在原有的末尾暂停之外，改动起点",
+      "body": "沿用上一节能持有帧的 Task。把 initial_suspend 的返回类型从 std::suspend_never 改为 std::suspend_always。run() 创建帧、准备返回对象，然后在用户函数体的第一行之前停下。main 已得到 Task，可以先打印 created。"
+    },
+    {
+      "focus": [
+        "if (!task.handle.done())",
+        "task.handle.resume();"
+      ],
+      "title": "用句柄恢复这一次调用",
+      "body": "resume() 是标准库句柄的成员。在此例中，它让这次调用在当前线程从初始暂停点继续，所以才看到 body。条件 !task.handle.done() 是因为到过最终暂停点的句柄不能恢复。"
+    },
+    {
+      "focus": [
+        "co_return;",
+        "std::cout << \"back in main",
+        "task.handle.destroy();"
+      ],
+      "title": "恢复结束，再由调用者清理",
+      "body": "run() 执行 co_return;，到达最后的暂停点。控制回到这次 resume() 的调用者，随后打印 back in main。像上一节一样，main 通过 destroy() 销毁帧。"
+    }
+  ],
+  "trap": "初始暂停发生在用户函数体之前。恢复后从原来的暂停点继续，调用 run() 则会创建另一次独立的协程。",
+  "experiment": "① 只把 initial_suspend 的返回类型换回 std::suspend_never，观察 body 和 created 的顺序交换。② 还原后删掉从 if (!task.handle.done()) 到 task.handle.resume(); 的两行，保留 destroy()。此时 body 不出现，但仍能看到 destroy frame。",
+  "quiz": {
+    "question": "原例打印 created 时，run 的函数体执行到哪里？",
+    "options": [
+      "还没进入函数体，帧停在 initial_suspend",
+      "已经执行 co_return;，帧停在 final_suspend",
+      "已销毁，下一次 resume 会重新创建帧"
+    ],
+    "correct": 0,
+    "explanation": "起点选择 suspend_always，调用者会在第一次执行用户函数体之前拿到 Task。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 协程函数",
+      "url": "https://eel.is/c++draft/dcl.fct.def.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 · coroutine_handle",
+      "url": "https://eel.is/c++draft/coroutine.handle"
+    },
+    {
+      "label": "C++ 工作草案 · suspend_always 和 suspend_never",
+      "url": "https://eel.is/c++draft/coroutine.trivial.awaitables"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "coro-final"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "title": "限制输入为一个完整 JSON 值",
+  "intro": "Decode 一次读取一个 JSON 值。用第二次解码检查是否到达输入末尾。",
+  "prerequisites": [
+    "json"
+  ],
+  "steps": [
+    {
+      "title": "配置未知字段和顶层 null 的规则",
+      "anchor": "DisallowUnknownFields",
+      "text": "禁止未知字段后，多写键会报错。解码目标是 *Sample 变量的地址，输入对象时解码器可分配 Sample；输入 null 时指针会保持 nil，本例单独检查并拒绝顶层 null。缺失字段和值的范围仍需另行检查。"
+    },
+    {
+      "title": "第二次解码应当遇到 EOF",
+      "anchor": "decoder.Decode(&extra)",
+      "text": "Decode 一次只读一个值。第二次遇到 io.EOF（输入结束）才说明余下只有空白，第二次成功表示还有一个值，其他错误表示剩余文本非法。"
+    }
+  ],
+  "experiment": {
+    "before": "{\"n\":2}",
+    "after": "{\"n\":2} {}",
+    "prompt": "只在首个对象后追加一个空对象，预测第二次解码会得到什么。",
+    "target": "input",
+    "output": "只允许一个 JSON 值\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "在唯一对象后只加一个换行，第二次 Decode 会怎样？",
+    "options": [
+      "读出空对象",
+      "返回 io.EOF",
+      "返回未知字段错误"
+    ],
+    "correct": 1,
+    "explanation": "JSON 值之间的空白可被跳过，跳过换行后输入结束。"
+  },
+  "reference": "https://pkg.go.dev/encoding/json#Decoder.DisallowUnknownFields",
+  "sourceRevision": 2
+}

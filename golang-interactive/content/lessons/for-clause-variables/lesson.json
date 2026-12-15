@@ -1,0 +1,36 @@
+{
+  "title": "三段式 for 的迭代变量",
+  "intro": "Go 1.22 起，三段式 for 用短声明时每轮都有自己的变量。",
+  "prerequisites": [
+    "loop-variable"
+  ],
+  "steps": [
+    {
+      "title": "记录每一轮的变量",
+      "anchor": "refs = append(refs, &i)",
+      "text": "&i 取得 i 的地址，*refs[0] 读取该地址当前对应的值。保存的是地址，不是当时的整数。"
+    },
+    {
+      "title": "核对代码",
+      "anchor": "\tfor i := 0; i < 4; i++ {",
+      "text": "后续轮次先用上一轮结束时的值初始化新变量，然后执行后置语句。循环体里修改 i 会改当轮变量。写成赋值则每轮共享已有 i。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfor i := 0; i < 4; i++ {\n",
+    "after": "\tfor i = 0; i < 4; i++ {\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "4 4 4\n4\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "循环用 i=0 初始化后，保存两次 &i 会得到两个不同变量的地址吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "Go 1.22 起，三段式 for 用短声明时每轮都有自己的变量。后续轮次先用上一轮结束时的值初始化新变量，然后执行后置语句。循环体里修改 i 会改当轮变量。写成赋值则每轮共享已有 i。"
+  },
+  "reference": "https://go.dev/ref/spec#For_statements"
+}

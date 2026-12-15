@@ -1,0 +1,31 @@
+{
+  "title": "每轮循环的变量",
+  "intro": "Go 1.22 起，使用 := 声明的 range 变量每轮独立。",
+  "prerequisites": [
+    "branches"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfor _, n := range []int{1, 2} {",
+      "text": "闭包能观察到各轮的变量。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfor _, n := range []int{1, 2} {\n",
+    "after": "\tfor _, n := range []int{1, 3} {\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1 3\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "循环变量改成范围外声明并用 = 接收时，还会每轮新建变量吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "Go 1.22 起，使用 := 声明的 range 变量每轮独立。闭包能观察到各轮的变量。"
+  },
+  "reference": "https://go.dev/ref/spec#For_statements"
+}

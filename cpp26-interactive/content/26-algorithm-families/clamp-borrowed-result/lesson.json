@@ -1,0 +1,19 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "clamp-borrowed-result",
+  "title": "clamp 的结果借用读数还是界限？",
+  "intro": "把采样值限制到 0 至 100。用整数保存显示值，再用具名对象核对返回引用实际绑定哪一个实参。",
+  "steps": [
+    {"title": "只需要数值就按值保存", "body": "clamp 返回 const T&，绑定输入或两个界限之一。-5 小于下界，所以本例取得下界 0。在本条语句完成前将其复制到 shown，之后可以单独读取 shown。", "focus": ["int shown = std::clamp(reading, 0, 100)"]},
+    {"title": "核对界限相等时的对象身份", "body": "第二条调用的三个实参都持续存活，可以安全比较 &chosen 和 &reading。读数小于下界或大于上界时分别绑定界限，否则绑定读数本身。与任一界限相等仍属于最后一种情况。\n\nC++20 的 std::ranges::clamp(request, lower, upper, {}, &Limit::count) 用 count 比较三条 Limit 记录，仍返回被选记录的 const Limit&。request.count 等于任一界限时，返回引用绑定 request。以后给 request.count 赋新值，之前保存的引用读到的就是新值，其他字段仍来自 request。只有严格低于下界或严格高于上界才选对应界限。", "focus": ["const int &chosen", "&chosen == &reading"]},
+    {"title": "检查上下界和借用寿命", "body": "上界不得按比较关系小于下界，配置输入需先验证。用 const int& 保存 clamp(reading, 0, 100) 时，如果选中某个字面量实参，实参临时对象在初始化语句结束时销毁。通过函数返回的引用不能再次延长它的寿命。", "focus": ["const int lower", "const int upper", "std::clamp(reading, 0, 100)"]}
+  ],
+  "trap": "对上界小于下界的输入，应在调用前拒绝。悬垂引用和违反上下界前置条件的变体均不执行。",
+  "experiment": "只将 reading 从 -5 改成 0。先预测显示值和地址比较，再运行。",
+  "experimentGuide": {"focus": "int reading = -5;", "prediction": "读数等于下界时，显示值相同，chosen 绑定的对象会改变吗？", "observation": "输出 0 true。这次引用绑定 reading。"},
+  "quiz": {"question": "读数为 150，直接把 clamp(reading, 0, 100) 的结果按 const int& 保存，下一条语句能读取吗？", "options": ["不能，该次调用所选的上界临时对象已销毁", "可以，reading 仍存活", "可以，常量引用会延长所有实参寿命"], "correct": 0, "explanation": "返回引用绑定的是选中的临时上界，在包含调用的那条语句结束时销毁。"},
+  "refs": [{"label": "C++ 工作草案 [alg.clamp]", "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.clamp"}, {"label": "C++ 工作草案 · clamp", "url": "https://eel.is/c++draft/alg.clamp"}, {"label": "C++ 工作草案 · 临时对象", "url": "https://eel.is/c++draft/class.temporary"}],
+  "standard": 17,
+  "level": "reference",
+  "prerequisites": ["temporary-borrow-passage"]
+}

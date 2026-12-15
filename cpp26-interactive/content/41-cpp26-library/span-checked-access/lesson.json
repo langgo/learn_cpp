@@ -1,0 +1,57 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "span-checked-access",
+  "title": "span::at：在借用范围之外读取时抛出异常",
+  "intro": "span 借用现有数组，C++26 的 at 会先检查下标。先访问范围内的元素，再传入刚好等于 size() 的下标。",
+  "steps": [
+    {
+      "title": "建立仍有效的借用",
+      "body": "源数组在整个示例中存活。span 跟踪元素数量，访问不复制数组。",
+      "focus": [
+        "std::span values{data}"
+      ]
+    },
+    {
+      "title": "读取有效元素",
+      "body": "下标 0 在范围内，at 返回第一个元素的引用，显示 7。",
+      "focus": [
+        "values.at(0)"
+      ]
+    },
+    {
+      "title": "处理越界异常",
+      "body": "下标等于 size() 时访问已到范围外，at 抛出 std::out_of_range，catch 输出 bounds。",
+      "focus": [
+        "values.at(values.size())",
+        "catch (const std::out_of_range &"
+      ]
+    }
+  ],
+  "trap": "at 检查下标。底层数组若已销毁，借用仍会悬垂。用 [] 做同样的越界实验会违反前置条件。",
+  "experiment": "把第二次调用的 values.size() 改为 values.size() - 1。第二行输出 9，catch 不执行。",
+  "quiz": {
+    "question": "span 的底层数组已销毁时，调用 at(0) 能继续安全读取吗？",
+    "options": [
+      "不能，at 只检查范围内的下标",
+      "能，at 会延长底层数组的寿命",
+      "能，at 会悄悄复制原数组"
+    ],
+    "correct": 0,
+    "explanation": "at 提供下标检查，调用前仍须保证被借用的底层对象存活。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · span 元素访问",
+      "url": "https://eel.is/c++draft/span.elem"
+    }
+  ],
+  "standard": 26,
+  "level": "frontier",
+  "prerequisites": [
+    "array-12",
+    "ch13-06"
+  ],
+  "fallbackOutputs": [
+    "span::at unavailable: standard branch not executed"
+  ]
+}

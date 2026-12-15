@@ -1,0 +1,72 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "split-empty-fields",
+  "title": "views::split：相邻和末尾分隔符会留下空字段吗？",
+  "intro": "用逗号切分一行，打印每个字段的长度。把有空字段和完全无字段的输入对照。",
+  "steps": [
+    {
+      "title": "遍历切分得到的子范围",
+      "body": "split 返回原字符范围的子范围。ok 与 hold 长度分别为 2 和 4。子范围仍借用原数据，若要保留字段内容须保证底层字符存活，或复制出拥有型字符串。\n\n若分隔符由多个字符组成，可用 std::views::split(text, std::string_view{\"::\"})。直接传字符串字面量 \"::\" 给这条双参数调用时，数组末尾的空字符也属于模式，普通文本中的两个冒号因此不匹配。\n\n以 string_view 切分时，每个字段仍借用原字符，字段内可按底层能力访问。但遍历字段的外层 split_view 仅支持向前走，因此不能直接接 views::reverse。要倒序访问字段，可先把各段收集为 vector<string_view> 再反向遍历。使用视图期间仍须保有原文本。",
+      "focus": [
+        "std::views::split",
+        "field.size()"
+      ]
+    },
+    {
+      "title": "保留相邻与末尾的空字段",
+      "body": "ok,,hold, 的两个相邻逗号之间有一个空字段。末尾逗号之后也有一个，得到 2 0 4 0。单独一个逗号左右都为空，得到 0 0。无需再手工补尾字段。\n\nlazy_split 处理单遍底层输入时，分隔模式类型要能静态给出不大于 1 的大小。istream_view<char> 可以按单个冒号切分；连续两个冒号之间仍有空字段。需要匹配完整的双字符 :: 时，可先读出一条有前向遍历能力的文本，再用双字符模式切分。只有运行时得知模式很短并不能满足单遍版本的类型要求。",
+      "focus": [
+        "show_sizes(\"ok,,hold,\")",
+        "show_sizes(\",\")"
+      ]
+    },
+    {
+      "title": "识别完全空的输入",
+      "body": "空字符串的 split 视图没有任何子范围。循环一次也不执行，输出 none。它和遍历到一个长度为零的子范围是两种不同状态。",
+      "focus": [
+        "show_sizes(\"\")",
+        "if (first)"
+      ]
+    }
+  ],
+  "trap": "字段内容为空和字段不存在需要分别判断。使用按现行 C++20 缺陷修正实现的 views::split。",
+  "experiment": "只删第一个输入字符串末尾的逗号，预测其字段数量和最后一项长度。",
+  "experimentGuide": {
+    "focus": "show_sizes(\"ok,,hold,\")",
+    "prediction": "删掉末尾逗号后，第一行还有最后的零吗？",
+    "observation": "第一行变成 2 0 4，另外两行不变。"
+  },
+  "quiz": {
+    "question": "输入只有一个逗号时，会产生几个字段？",
+    "options": [
+      "两个空字段",
+      "一个空字段",
+      "没有字段"
+    ],
+    "correct": 0,
+    "explanation": "分隔符的左右各有一个空字段。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [range.split.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.split.iterator"
+    },
+    {
+      "label": "C++ 工作草案 [range.istream.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.istream.iterator"
+    },
+    {
+      "label": "C++ 工作草案 [range.lazy.split.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.lazy.split.view"
+    },
+    {
+      "label": "C++ 工作草案 [range.reverse.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.reverse.view"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "filter-cache-capture"
+  ]
+}

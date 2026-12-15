@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "crtp-static-dispatch",
+  "title": "CRTP：基类模板怎样调用派生类成员？",
+  "intro": "两个类都通过 apply 执行缩放。它们从同一个基类模板获得 apply，却各自提供 scale，输入 4 分别得到 8 和 12。",
+  "steps": [
+    {
+      "title": "把派生类型作为模板实参",
+      "body": "DoubleScale 继承 Base<DoubleScale>，TripleScale 继承 Base<TripleScale>。派生类把自己的类型交给基类模板，这种写法叫奇异递归模板模式（CRTP）。两个 Base 特化是不同的类型。",
+      "focus": [
+        "class DoubleScale : public Base<DoubleScale>",
+        "class TripleScale : public Base<TripleScale>"
+      ]
+    },
+    {
+      "title": "在实例化时确定 scale",
+      "body": "调用 twice.apply(4) 时，Base<DoubleScale>::apply 将基类子对象引用转换为 const DoubleScale&，随后调用 DoubleScale::scale。thrice 的 apply 使用另一个特化，调用 TripleScale::scale。两个 scale 都是非虚成员，调用目标由表达式的静态类型在编译时确定。\n\n通过共同基类引用进行虚调用时，最终覆盖函数取决于对象的动态类型。这里每个派生类使用各自的 Base 特化，调用 scale 无需运行期虚分派。能否内联由编译器决定。",
+      "focus": [
+        "static_cast<const Derived &>(*this).scale(value)",
+        "twice.apply(4)",
+        "thrice.apply(4)"
+      ]
+    },
+    {
+      "title": "确认转换所引用的对象",
+      "body": "static_cast 不检查动态类型。执行 apply 时，当前 Base 子对象必须属于对应 Derived 对象。本例先构造完整的 DoubleScale 和 TripleScale，再调用 apply。私有构造、复制构造和析构配合 friend Derived，阻止外部单独构造或切片复制 Base 对象。",
+      "focus": [
+        "Base() = default;",
+        "Base(const Base &) = default;",
+        "friend Derived;"
+      ]
+    }
+  ],
+  "trap": "把孤立的 Base<Derived> 对象转换成 Derived& 会导致未定义行为。本例只通过已经构造完成的派生对象调用 apply。",
+  "experiment": "只把 TripleScale 的成员 scale 改名为 multiply。保留 thrice.apply(4)，编译应在 Base<TripleScale>::apply 实例化时报告找不到 scale。还原名称后运行，输出 8 12。",
+  "experimentGuide": {
+    "focus": "int scale(int input) const",
+    "prediction": "哪一个 apply 实例依赖 TripleScale::scale？",
+    "observation": "改名后 Base<TripleScale>::apply 实例化失败，Base<DoubleScale>::apply 仍有对应成员。"
+  },
+  "quiz": {
+    "question": "twice.apply(4) 调用哪个 scale？",
+    "options": [
+      "DoubleScale::scale，Base<DoubleScale> 已确定转换目标类型",
+      "运行时根据 scale 的返回值决定",
+      "按最后一个派生类选择 TripleScale::scale"
+    ],
+    "correct": 0,
+    "explanation": "Base<DoubleScale>::apply 中的转换得到 const DoubleScale&，非虚调用按该静态类型绑定。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · CRTP",
+      "url": "https://en.cppreference.com/w/cpp/language/crtp.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.static.cast]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.static.cast"
+    },
+    {
+      "label": "C++ 工作草案 [class.virtual]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.virtual"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "template-01",
+    "ch07-05"
+  ]
+}

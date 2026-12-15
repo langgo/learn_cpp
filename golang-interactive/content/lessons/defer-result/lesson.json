@@ -1,0 +1,37 @@
+{
+  "title": "defer 修改命名结果",
+  "intro": "显式 return 先设置命名结果变量，再运行 defer。",
+  "prerequisites": [
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tdefer func() { n += 1 }()",
+      "text": "闭包可以在这段时间改结果变量。"
+    },
+    {
+      "title": "普通局部变量的对照",
+      "anchor": "func local() int {",
+      "text": "未命名返回值在执行 defer 前先由 return 表达式求出。延迟函数修改 local 的局部 n 时，已经求出的返回值保持 2。"
+    }
+  ],
+  "experiment": {
+    "before": "\tdefer func() { n += 1 }()\n",
+    "after": "\tdefer func() { n += 2 }()\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "4 2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "这个 defer 在 return 赋值之前执行吗？",
+    "correct": 0,
+    "options": [
+      "在 return 赋值后",
+      "在 return 赋值前"
+    ],
+    "explanation": "显式 return 先设置命名结果变量，再运行 defer。闭包可以在这段时间改结果变量。"
+  },
+  "reference": "https://go.dev/ref/spec#Handling_panics",
+  "sourceRevision": 2
+}

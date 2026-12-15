@@ -1,0 +1,75 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "resource-06",
+  "title": "get、release 与 reset：借用、交付和替换",
+  "intro": "release 与 reset 都可能让旧指针不再管理原对象，它们会在同一时刻释放资源吗？给资源编号并打印析构，区分每一步。",
+  "steps": [
+    {
+      "title": "get 只借出地址",
+      "body": "borrowed 读取 7，owner 仍负责清理。borrowed 不是第二个所有者，不能自行 delete。",
+      "focus": [
+        "owner.get()"
+      ]
+    },
+    {
+      "title": "release 放弃管理但不销毁",
+      "body": "owner.release() 返回原地址并把 owner 置空，next 立即接管。输出 true 7，此前还没有 release 7，资源一直存活。",
+      "focus": [
+        "std::unique_ptr<Resource> next{owner.release()}"
+      ]
+    },
+    {
+      "title": "reset 释放旧对象并接管新对象",
+      "body": "new Resource{9} 成功后进入 reset，原资源 7 被释放，所以先输出 release 7，再从 next 读出 9。main 结束时 next 释放资源 9。\n\nC 接口的 realloc 只适合 malloc 等函数得到的分配。用正大小调整容量时，成功会使旧分配失效并保留新旧大小共同覆盖的字节，失败返回空地址并保留旧分配。用 std::free 作删除器时，先用 release 取出旧地址，再调用 realloc。成功时让空着的所有者接管返回地址，失败时接回旧地址。若直接把 realloc(get(), size) 的结果交给仍持有旧块的 reset，成功时会尝试释放已经失效的旧分配，失败时则释放本来可以保留的旧块。",
+      "focus": [
+        "next.reset(new Resource{9});"
+      ]
+    }
+  ],
+  "trap": "reset 后 borrowed 原来借用的编号 7 已失效，不再读取它。release 本身不释放，返回的裸地址必须有明确接管者；也不能用 reset(get()) 重复接管自身。",
+  "experiment": "只把 std::unique_ptr<Resource> next{owner.release()}; 改成 std::unique_ptr<Resource> next{std::move(owner)};。输出保持不变，C++ 所有者间通常优先直接移动。另做独立实验，把最后两句 reset 和读 id 改为 next.reset(); std::cout << !next << \"\\n\";，观察释放编号 7 后 next 为空。",
+  "quiz": {
+    "question": "原例的 release 7 出现在哪一步？",
+    "options": [
+      "owner.get() 借出地址时",
+      "owner.release() 返回地址时",
+      "next.reset(new Resource{9}) 替换所管对象时"
+    ],
+    "correct": 2,
+    "explanation": "release 只放弃管理，next 接管后对象仍存活；reset 替换资源时才销毁原对象。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/memory/unique_ptr/release.html"
+    },
+    {
+      "label": "C++ 工作草案 [c.malloc]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/c.malloc"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.single.modifiers]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.single.modifiers"
+    }
+  ],
+  "standard": 14,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为release会帮忙销毁对象",
+      "reason": "release不等于释放资源，也不是解决泄漏的清理接口。裸地址必须有明确接管者。",
+      "prevention": "普通所有者转移用move；release只交给明确能接管的接口。"
+    }
+  ],
+  "followup": {
+    "question": "构造编号 9 的 new 表达式若抛出异常，编号 7 会先被 reset 释放吗？",
+    "answer": "不会。实参要先求值成功才进入 reset；若 new 表达式失败，next 仍管理原资源，之后由所在作用域的清理路径处理。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch08-03",
+    "resource-01"
+  ],
+  "quizRevision": 2
+}

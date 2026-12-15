@@ -1,0 +1,31 @@
+{
+  "title": "带标签的 break",
+  "intro": "break 后加标签，可退出标签所标记的外层语句。",
+  "prerequisites": [
+    "branches"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t\t\t\tbreak outer",
+      "text": "break 后加标签，可退出标签所标记的外层语句。带标签 break 的目标必须是包围当前位置的 for、switch 或 select；标签只标记普通代码块时，不能用 break 退出它。"
+    }
+  ],
+  "experiment": {
+    "before": "\t\t\t\tbreak outer\n",
+    "after": "\t\t\t\tbreak\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0 0\n1 0\n1 1\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "不写标签时，break 会退出两层循环吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "break 后加标签，可退出标签所标记的外层 for、switch 或 select。普通代码块不能作为 break 的标签目标。"
+  },
+  "reference": "https://go.dev/ref/spec#Break_statements"
+}

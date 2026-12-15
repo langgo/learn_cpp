@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="markdown-sha256" content="b2532d4863cf2e0ea9b1cc638133f55b9b06a0c762f73db224a57639b6720e07">
+<title>C 实现与 C++ 调用：语言链接</title>
+<style>
+body{max-width:900px;margin:40px auto;padding:0 24px;font:16px/1.8 system-ui;color:#243138;background:#fbfaf7}
+pre{overflow:auto;background:#eee;padding:18px;border-radius:6px;font-size:13px}p{margin:16px 0}a{color:#924d34}code{font-family:monospace}footer{font-size:12px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<nav><a href="../../index.html">返回课程</a> · <a href="README.md" download>下载 Markdown 原文</a></nav>
+<main>
+<h1>C 实现与 C++ 调用：语言链接</h1>
+<p><code>adjust.c</code> 按 C17 编译，<code>main.cpp</code> 按 C++23 编译。 两端通过同一个公共头声明 <code>adjust</code>，最后用 C++ 链接器链接，调用 <code>adjust(3)</code> 输出 4。</p>
+<h2>公共头同时给 C 和 C++ 使用</h2>
+<p><a href="adjust.h">adjust.h</a> 用 <code>__cplusplus</code> 包住 <code>extern &quot;C&quot;</code>。 C++ 编译器看到 C 语言链接说明，C 编译器只看到普通 C 函数声明。 保护宏防止同一翻译单元重复包含。</p>
+<pre><code class="language-c">#ifndef CPP_INTERACTIVE_C_LANGUAGE_LINKAGE_ADJUST_H
+#define CPP_INTERACTIVE_C_LANGUAGE_LINKAGE_ADJUST_H
+
+// C++ 需要语言链接说明；C 编译器只看到普通 C 函数声明。
+#ifdef __cplusplus
+extern &quot;C&quot; {
+#endif
+
+int adjust(int value);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif</code></pre>
+<p><code>extern &quot;C&quot;</code> 指定语言链接，不把 C++ 源文件改成 C。 这种说明只能出现在命名空间作用域；说明中的花括号不建立新的命名空间。 没有其他 C 语言链接声明时，普通 <code>extern int adjust(int)</code> 在 C++ 中仍采用 C++ 语言链接。 若已有可见 C 语言链接声明，后续没有新语言链接说明的定义会继承它。</p>
+<h2>分开编译实现与调用</h2>
+<p><a href="adjust.c">adjust.c</a> 直接包含公共头。</p>
+<pre><code class="language-c">#include &quot;adjust.h&quot;
+
+int adjust(int value) {
+    // 本文件按 C17 编译，本例调用参数为 3。
+    return value + 1;
+}</code></pre>
+<p><a href="main.cpp">main.cpp</a> 同样包含公共头，使用与实现一致的声明。</p>
+<pre><code class="language-cpp">#include &quot;adjust.h&quot;
+#include &lt;iostream&gt;
+
+int main() {
+    // 声明采用 C 语言链接，连接到单独按 C17 编译的实现。
+    std::cout &lt;&lt; adjust(3) &lt;&lt; &#x27;\n&#x27;;
+    return 0;
+}</code></pre>
+<p>在互动教程目录执行。</p>
+<pre><code class="language-bash">mkdir -p .agents/c-language-linkage/build
+clang -std=c17 -Wall -Wextra -pedantic \
+    -c examples/c-language-linkage/adjust.c \
+    -o .agents/c-language-linkage/build/adjust.o
+clang++ -std=c++23 -Wall -Wextra -pedantic \
+    -c examples/c-language-linkage/main.cpp \
+    -o .agents/c-language-linkage/build/main.o
+clang++ .agents/c-language-linkage/build/adjust.o \
+    .agents/c-language-linkage/build/main.o \
+    -o .agents/c-language-linkage/build/example
+.agents/c-language-linkage/build/example</code></pre>
+<pre><code class="language-text">4</code></pre>
+<p>真实工程的两端分别使用 C17 和 C++23。 网页的单文件原例最低支持 C++98，其中声明和定义都由 C++ 编译器处理；网页输出不能代替本工程的两语言构建。</p>
+<h2>普通 extern 的失败对照</h2>
+<pre><code class="language-cpp">// 链接错误：本次工具链下，普通 C++ extern 声明未匹配按 C 编译的实现。
+extern int adjust(int value);</code></pre>
+<p>把公共头中的语言链接包装改成这个普通声明，两份源文件仍可各自编译。 本机 LLVM 20.1.8 的链接阶段报告找不到调用方引用的 <code>adjust(int)</code>。 恢复受 <code>__cplusplus</code> 保护的 <code>extern &quot;C&quot;</code> 声明后，重新编译 C 实现和 C++ 调用者，再重新链接，输出恢复为 4。</p>
+<p>改变公共头后要重编两端及重新链接，不能只替换一份旧目标文件。 具体符号编码由实现决定，不能把本次链接器诊断中的名字格式当成通用语言规则。 这次实测的是所选兼容工具链下的 <code>int</code> 接口，不保证任意平台、工具链或 ABI 之间的兼容。</p>
+<h2>声明与定义的语言链接必须一致</h2>
+<p>在网页原例中，只给定义行添加 <code>extern &quot;C++&quot;</code>，它会与前面可见的 <code>extern &quot;C&quot;</code> 声明冲突，编译失败。 在函数体里临时写 <code>extern &quot;C&quot;</code> 声明也不合法，应放在命名空间作用域的公共头或声明处。</p>
+<p>依据：<a href="https://eel.is/c++draft/dcl.link">C++ 标准草案 · 语言链接</a>，<a href="https://eel.is/c++draft/cpp.predefined">C++ 标准草案 · 预定义宏</a>。</p>
+</main>
+<footer>README SHA-256：<code>b2532d4863cf2e0ea9b1cc638133f55b9b06a0c762f73db224a57639b6720e07</code></footer>
+<script type="application/json" id="readme-source">{"sha256": "b2532d4863cf2e0ea9b1cc638133f55b9b06a0c762f73db224a57639b6720e07", "markdown": "# C 实现与 C++ 调用：语言链接\n\n`adjust.c` 按 C17 编译，`main.cpp` 按 C++23 编译。\n两端通过同一个公共头声明 `adjust`，最后用 C++ 链接器链接，调用 `adjust(3)` 输出 4。\n\n## 公共头同时给 C 和 C++ 使用\n\n[adjust.h](adjust.h) 用 `__cplusplus` 包住 `extern \"C\"`。\nC++ 编译器看到 C 语言链接说明，C 编译器只看到普通 C 函数声明。\n保护宏防止同一翻译单元重复包含。\n\n```c\n#ifndef CPP_INTERACTIVE_C_LANGUAGE_LINKAGE_ADJUST_H\n#define CPP_INTERACTIVE_C_LANGUAGE_LINKAGE_ADJUST_H\n\n// C++ 需要语言链接说明；C 编译器只看到普通 C 函数声明。\n#ifdef __cplusplus\nextern \"C\" {\n#endif\n\nint adjust(int value);\n\n#ifdef __cplusplus\n}\n#endif\n\n#endif\n```\n\n`extern \"C\"` 指定语言链接，不把 C++ 源文件改成 C。\n这种说明只能出现在命名空间作用域；说明中的花括号不建立新的命名空间。\n没有其他 C 语言链接声明时，普通 `extern int adjust(int)` 在 C++ 中仍采用 C++ 语言链接。\n若已有可见 C 语言链接声明，后续没有新语言链接说明的定义会继承它。\n\n## 分开编译实现与调用\n\n[adjust.c](adjust.c) 直接包含公共头。\n\n```c\n#include \"adjust.h\"\n\nint adjust(int value) {\n    // 本文件按 C17 编译，本例调用参数为 3。\n    return value + 1;\n}\n```\n\n[main.cpp](main.cpp) 同样包含公共头，使用与实现一致的声明。\n\n```cpp\n#include \"adjust.h\"\n#include <iostream>\n\nint main() {\n    // 声明采用 C 语言链接，连接到单独按 C17 编译的实现。\n    std::cout << adjust(3) << '\\n';\n    return 0;\n}\n```\n\n在互动教程目录执行。\n\n```bash\nmkdir -p .agents/c-language-linkage/build\nclang -std=c17 -Wall -Wextra -pedantic \\\n    -c examples/c-language-linkage/adjust.c \\\n    -o .agents/c-language-linkage/build/adjust.o\nclang++ -std=c++23 -Wall -Wextra -pedantic \\\n    -c examples/c-language-linkage/main.cpp \\\n    -o .agents/c-language-linkage/build/main.o\nclang++ .agents/c-language-linkage/build/adjust.o \\\n    .agents/c-language-linkage/build/main.o \\\n    -o .agents/c-language-linkage/build/example\n.agents/c-language-linkage/build/example\n```\n\n```text\n4\n```\n\n真实工程的两端分别使用 C17 和 C++23。\n网页的单文件原例最低支持 C++98，其中声明和定义都由 C++ 编译器处理；网页输出不能代替本工程的两语言构建。\n\n## 普通 extern 的失败对照\n\n```cpp\n// 链接错误：本次工具链下，普通 C++ extern 声明未匹配按 C 编译的实现。\nextern int adjust(int value);\n```\n\n把公共头中的语言链接包装改成这个普通声明，两份源文件仍可各自编译。\n本机 LLVM 20.1.8 的链接阶段报告找不到调用方引用的 `adjust(int)`。\n恢复受 `__cplusplus` 保护的 `extern \"C\"` 声明后，重新编译 C 实现和 C++ 调用者，再重新链接，输出恢复为 4。\n\n改变公共头后要重编两端及重新链接，不能只替换一份旧目标文件。\n具体符号编码由实现决定，不能把本次链接器诊断中的名字格式当成通用语言规则。\n这次实测的是所选兼容工具链下的 `int` 接口，不保证任意平台、工具链或 ABI 之间的兼容。\n\n## 声明与定义的语言链接必须一致\n\n在网页原例中，只给定义行添加 `extern \"C++\"`，它会与前面可见的 `extern \"C\"` 声明冲突，编译失败。\n在函数体里临时写 `extern \"C\"` 声明也不合法，应放在命名空间作用域的公共头或声明处。\n\n依据：[C++ 标准草案 · 语言链接](https://eel.is/c++draft/dcl.link)，[C++ 标准草案 · 预定义宏](https://eel.is/c++draft/cpp.predefined)。\n"}</script>
+</body>
+</html>

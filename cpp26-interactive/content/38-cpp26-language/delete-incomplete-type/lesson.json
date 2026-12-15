@@ -1,0 +1,24 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "delete-incomplete-type",
+  "title": "C++26 delete：完整类型必须在删除点可见",
+  "intro": "前置声明可以先声明 Buffer* 接口，为什么删除对象的函数定义还要等待完整类？把类型检查位置与实际运行分开观察。",
+  "steps": [
+    {"title": "先用前置声明声明指针接口", "body": "class Buffer; 引入类名，但还没有大小、成员或析构信息。clear 的指针参数声明可以放在这里，不创建或删除 Buffer 对象；函数声明与执行 delete 的函数定义有不同要求。", "focus": ["class Buffer;", "void clear(Buffer *buffer);"]},
+    {"title": "让删除点看到完整类定义", "body": "完整 Buffer 定义包含非平凡析构函数。clear 的 delete 放在定义之后，能按正确类型调用析构并释放对象。main 用 new Buffer 创建对象，原例输出 clean。", "focus": ["class Buffer {", "~Buffer()", "delete buffer", "clear(new Buffer)"]},
+    {"title": "C++26 把不完整类删除改为需诊断的程序", "body": "P3144R2 规定删除点的不完整类类型是 ill-formed，即违反语言的静态要求，需要诊断。把 clear 定义提前到完整类之前后，后来出现的类定义不会追溯修复删除点；调用处传 nullptr 也不改变这个函数定义处的类型信息。", "focus": ["void clear(Buffer *buffer) {", "delete buffer"]},
+    {"title": "只观察错误变体的编译诊断", "body": "诊断可以是编译错误，也可能是警告后按扩展继续接受；不能用退出码 0 判定 C++26 标准允许它。实验只点语法检查，不编译运行错误变体。标准要求与具体编译器的严重度分开记录。", "focus": ["void clear(Buffer *buffer) {", "delete buffer"]},
+    {"title": "旧标准按被实际删除对象的条件判断", "body": "C++23 中，实际删除本例具有非平凡析构的 Buffer 对象时，删除点类型不完整会导致未定义行为；该路径不执行。空指针没有要删除的 Buffer 对象，不能把这个对象删除条件笼统套到它上面。C++26 的函数定义检查仍需满足完整类型规则。资源管理使用 RAII 时，也要安排正确的销毁点。", "focus": ["~Buffer()", "delete buffer", "clear(new Buffer)"]}
+  ],
+  "trap": "C++26 的不完整类删除需要诊断，警告后接受不代表标准合法。C++23 的本例非平凡对象删除路径属于未定义行为；不要运行它，也不要把空指针路径无条件称作同一种未定义行为。",
+  "experiment": "只把 clear 的整个函数定义移到前置声明与指针函数声明之后、完整 Buffer 类定义之前。保持其余代码不变，只点语法检查，观察删除不完整类型的诊断。不要点击编译运行；不论警告或错误，都按 C++26 的 ill-formed 规则解释。",
+  "experimentGuide": {"focus": "void clear(Buffer *buffer) {", "prediction": "定义移到完整类型之前，后来的类定义或调用实参能修复这个 delete 点吗？", "observation": "应观察到不完整类型删除的诊断；即使编译器以警告扩展接受且退出 0，也不能运行并据此声称标准合法。"},
+  "quiz": {"question": "调用方的头文件只提供 class Packet;，却内联定义 cleanup(Packet* p){ delete p; }。完整 Packet 仅在另一个实现文件中；某编译器警告后退出 0。C++26 下应如何组织这个接口？", "options": ["头文件保留指针函数声明，把删除定义放到完整类型可见的实现文件；警告后接受不能证明标准合法", "保留内联定义，只要所有调用传 nullptr 即可修复", "另一个实现文件的完整定义会追溯补全调用方的删除点"], "correct": 0, "explanation": "调用方的删除定义处没有完整类型。应让执行 delete 的函数定义看到完整 Packet，头文件的指针声明可保持不完整。另一实现文件或特定调用参数不修复原位置；编译器诊断等级不改变 C++26 标准规则。"},
+  "followup": {"question": "头文件想隐藏 Buffer 的完整定义，如何保留 clear 接口？", "answer": "头文件只前置声明 Buffer 并声明 clear(Buffer*)，在能看见完整类的实现文件中定义 clear；用拥有型 RAII 封装时也按其删除器要求安排完整类型可见的销毁点。"},
+  "refs": [{"label": "P3144R2 · 删除不完整类型", "url": "https://wg21.link/P3144R2"}, {"label": "C++ 工作草案 · delete 表达式", "url": "https://eel.is/c++draft/expr.delete"}, {"label": "C++23 工作草案 N4950 · delete 条件", "url": "https://timsong-cpp.github.io/cppwp/n4950/expr.delete"}],
+  "standard": 26,
+  "flags": "",
+  "level": "frontier",
+  "prerequisites": ["incomplete-type-boundary", "tool-02", "ch08-01"],
+  "outputNote": "GCC 16.2 完整类型原例实际输出 clean。提前定义与 nullptr 变体在 GCC 16.2 C++26、Clang 20.1.0 C++26 均以错误拒绝；GCC 16.2 C++23 给警告并退出 0。所有错误位置变体仅语法检查，未运行，不把接受或退出码当标准合法证明。"
+}

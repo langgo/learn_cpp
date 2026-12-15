@@ -1,0 +1,47 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "explicit-destruction-scope",
+  "title": "显式析构能取消作用域退出时的自动清理吗？",
+  "intro": "希望先结束一个对象，再执行 continue。用内层作用域完成这件事，然后分清显式析构结束对象寿命与自动局部对象的作用域清理。",
+  "steps": [
+    {
+      "title": "先定义一个可观察的非平凡析构函数",
+      "body": "Session 的用户定义析构函数会打印 close，因此它是非平凡析构函数。session 是自动存储期的局部对象，离开所属作用域时由语言规则安排析构。close 是本例的析构日志。",
+      "focus": ["~Session()", "std::cout << \"close\\n\";", "Session session;"]
+    },
+    {
+      "title": "用内层块把清理放在后续语句之前",
+      "body": "session 只属于内层花括号。正常走出这层块时先调用析构函数，输出 close；随后才执行外层的输出，得到 continue。原例没有手动调用析构，也没有留下一个已经结束寿命、却仍等着作用域清理的局部对象。",
+      "focus": ["Session session;", "std::cout << \"continue\\n\";"]
+    },
+    {
+      "title": "显式结束寿命不会取消之后的隐式析构",
+      "body": "若另一个写法在对象所属作用域中执行 session.~Session()，析构调用开始时会结束这个类对象的寿命。但这次调用不会取消稍后退出作用域时对该自动对象安排的隐式析构。若没有在同一存储中重新建立所需的对象，退出时再次析构已结束寿命的非平凡对象是未定义行为。普通提前清理采用本例的内层块即可。",
+      "focus": ["~Session()", "Session session;", "return 0;"]
+    }
+  ],
+  "trap": "未定义行为：对非平凡自动局部对象显式调用析构函数后，没有重建对象，却随后退出它的作用域并再次隐式析构。即使析构体只有打印、编译器接受代码，也不能根据运行结果认定合法。危险变体只检查编译与语言规则，不执行。本节不引入手动存储重建作为普通清理写法。",
+  "experiment": "只把 std::cout << \"continue\\n\"; 移到内层块里，放在 Session session; 后。先预测输出顺序。语句执行时对象仍活着，所以改为 continue、close；还原到块外后仍为 close、continue。",
+  "experimentGuide": {
+    "focus": "std::cout << \"continue\\n\";",
+    "prediction": "把后续语句移到对象作用域内部，它会在自动析构之前还是之后执行？",
+    "observation": "比较 close continue 与 continue close。改变的是作用域边界相对语句的位置，没有手动结束对象寿命。"
+  },
+  "quiz": {
+    "question": "一个函数建立具有非平凡析构函数的自动局部 Guard，显式执行 guard.~Guard() 后立即 return，期间没有重建对象。return 会取消对 guard 的隐式清理，使程序安全吗？",
+    "options": [
+      "不会；return 仍退出作用域，后续隐式析构已结束寿命的对象是未定义行为",
+      "会；只有正常走到右花括号才会析构",
+      "会；显式调用析构后，编译器必须删除局部对象的清理安排"
+    ],
+    "correct": 0,
+    "explanation": "这里的 Guard 具有非平凡析构函数。自动清理也适用于 return 的退出路径，显式析构不会取消它；应通过合适的作用域安排一次清理。"
+  },
+  "refs": [
+    {"label": "C++ 标准草案 · 对象寿命与结束后的隐式析构", "url": "https://eel.is/c++draft/basic.life"},
+    {"label": "C++ 标准草案 · 析构的隐式调用与显式调用", "url": "https://eel.is/c++draft/class.dtor"}
+  ],
+  "standard": 98,
+  "level": "core",
+  "prerequisites": ["ch05-04", "ch08-01"]
+}

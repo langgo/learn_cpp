@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "stable-sort-nan",
+  "title": "把失败的 NaN 读数排到末尾且保留先后",
+  "intro": "有限值代表有效读数，NaN 代表失败。有效值按分数升序，同分项和失败项分别保持到达顺序。",
+  "steps": [
+    {
+      "title": "先区分有效值与失败值",
+      "body": "本例使用 IEC 60559 的 double 语义。对任意有限数 x，NaN < x 和 x < NaN 都是 false。如果直接用小于，NaN 会在排序意义上等价于 1 和 3，而 1 与 3 并不等价。严格弱序所需的等价传递性被破坏。先检查 isnan。",
+      "focus": [
+        "std::numeric_limits<double>::is_iec559",
+        "std::isnan(left.score)",
+        "std::isnan(right.score)"
+      ]
+    },
+    {
+      "title": "在组内用正确的比较规则",
+      "body": "不同组时有效读数优先。同组若都失败，使它们彼此等价；都有效才比较 score。stable_sort 保留同分读数和失败读数各自的到达顺序，得到 3 5 2 1 4。",
+      "focus": [
+        "if (left_invalid != right_invalid)",
+        "return !left_invalid && left.score < right.score"
+      ]
+    },
+    {
+      "title": "先查首项能否作为有效读数",
+      "body": "先检查非空，再判断排序后首项是不是失败。若首项为 NaN，全部都是失败项，跳过 first 输出。函数接口需要表示这种状态时，可返回空 optional。",
+      "focus": [
+        "!samples.empty() && !std::isnan(samples.front().score)",
+        "samples.front().id"
+      ]
+    }
+  ],
+  "trap": "稳定排序仍要求比较器建立严格弱序。稳定性不能补救 NaN 与有限数混排时错误的比较关系。",
+  "experiment": "只把编号 3 的分数从 1.0 改成 invalid。重新预测有效组、失败组和首项。",
+  "experimentGuide": {
+    "focus": "{3, 1.0}",
+    "prediction": "编号 3 改为失败后，它会放在失败组的哪个位置？",
+    "observation": "输出 ids 5 2 1 3 4，再输出 first 5。编号 3 保留在 1 和 4 之间。"
+  },
+  "quiz": {
+    "question": "两条失败记录彼此比较时，两种方向为什么都返回 false？",
+    "options": [
+      "将它们保持为同一等价组，靠稳定性保留先后",
+      "避免出现任何等价元素",
+      "让其中一项移到有效组"
+    ],
+    "correct": 0,
+    "explanation": "它们的比较等价，稳定排序可维持到达顺序。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 排序比较要求",
+      "url": "https://eel.is/c++draft/alg.sorting"
+    },
+    {
+      "label": "C++ 工作草案 · stable_sort",
+      "url": "https://eel.is/c++draft/stable.sort"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "types-12",
+    "algorithm-08"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "通过通道同步读取",
+  "intro": "关闭通道先行发生于因关闭而返回的接收。",
+  "prerequisites": [
+    "channels",
+    "channel-close"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tgo func() { n = 3; close(out) }()",
+      "text": "接收结束后可观察到关闭前的写入。 发送同样先行发生于对应接收完成。接收可以据此观察发送之前的写入。 无缓冲通道上还保证接收先行发生于对应发送完成。发送者可据此观察接收者在接收前已写入的值。带缓冲通道的发送可以提前完成，若要确认对方操作完成，应另等显式回执。"
+    }
+  ],
+  "experiment": {
+    "before": "\tgo func() { n = 3; close(out) }()\n",
+    "after": "\tgo func() { n = 4; close(out) }()\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "4\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "去掉接收，直接在 main 读 n，会有同步保证吗？",
+    "correct": 1,
+    "options": [
+      "有",
+      "没有"
+    ],
+    "explanation": "关闭通道先行发生于因关闭而返回的接收。接收结束后可观察到关闭前的写入。"
+  },
+  "reference": "https://go.dev/ref/mem#chan"
+}

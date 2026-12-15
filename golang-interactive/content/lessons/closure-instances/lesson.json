@@ -1,0 +1,32 @@
+{
+  "title": "闭包实例与共享的捕获变量",
+  "intro": "每次调用 counter 都产生一个独立的 n，返回的闭包能在 counter 返回后继续访问 n。",
+  "prerequisites": [
+    "closure-capture",
+    "function-value"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\talias := first",
+      "text": "把同一个函数值赋给两个变量时，两者仍访问同一个 n。"
+    }
+  ],
+  "experiment": {
+    "before": "\talias := first\n",
+    "after": "\talias := counter()\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1 1 1\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "alias := first 后，alias() 会增加 first 所访问的 n 吗？",
+    "correct": 0,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "每次调用 counter 都产生一个独立的 n，返回的闭包能在 counter 返回后继续访问 n。把同一个函数值赋给两个变量时，两者仍访问同一个 n。"
+  },
+  "reference": "https://go.dev/ref/spec#Function_literals"
+}

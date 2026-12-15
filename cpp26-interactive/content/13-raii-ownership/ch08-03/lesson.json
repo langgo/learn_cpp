@@ -1,0 +1,59 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch08-03",
+  "title": "转移 unique_ptr 的所有权",
+  "intro": "不能复制 unique_ptr 时，怎样把同一个整数交给另一个所有者？创建 second 后检查 first 的空状态，并读取新所有者的值。",
+  "steps": [
+    {
+      "focus": [
+        "auto first"
+      ],
+      "title": "转移前只有一个所有者",
+      "body": "make_unique<int>(7) 让 first 独占动态整数。这里要转移的是清理责任和访问能力，不是再创建一个同值整数或增加共享所有者。"
+    },
+    {
+      "focus": [
+        "std::move(first)"
+      ],
+      "title": "由新对象构造接管资源",
+      "body": "std::move(first) 形成允许移动的表达式，second 的初始化才执行 unique_ptr 的移动构造。它接管原整数；仅仅写出 move 表达式，并不会单独完成转移。"
+    },
+    {
+      "focus": [
+        "!first"
+      ],
+      "title": "核对两个结果",
+      "body": "输出 true 7：!first 说明这个 unique_ptr 在移动后为空，*second 仍读到原整数。这个空状态是 unique_ptr 的具体保证，不代表所有被移动的类型都必定变空。"
+    }
+  ],
+  "trap": "原 unique_ptr 变空后不能解引用。普通 string 等类型的移动后状态不能直接套用这里的空值保证。",
+  "experiment": "只在移动后、输出前增加 first = std::make_unique<int>(9);。输出应从 true 7 变为 false 7；first 重新管理新整数，second 仍管原整数。",
+  "quiz": {
+    "question": "原例已经用 first 移动构造了 second。随后执行 first = std::make_unique<int>(9);，两者各管理什么？",
+    "options": [
+      "first 管理新整数 9，second 仍管理原来的 7",
+      "first 和 second 共享整数 9",
+      "first 一直为空，赋值不会生效"
+    ],
+    "correct": 0,
+    "explanation": "second 已经接管原对象。给移动后的 first 赋一个新的 unique_ptr，会让 first 管理另一个对象。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 转移 unique_ptr 的所有权",
+      "url": "https://en.cppreference.com/w/cpp/memory/unique_ptr/unique_ptr.html"
+    }
+  ],
+  "standard": 14,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "把 std::move(first) 换成 first 会怎样？",
+    "answer": "初始化会尝试复制 unique_ptr，而其拷贝构造已删除，所以编译失败。"
+  },
+  "quizRevision": 3,
+  "level": "core",
+  "prerequisites": [
+    "ch08-02"
+  ]
+}

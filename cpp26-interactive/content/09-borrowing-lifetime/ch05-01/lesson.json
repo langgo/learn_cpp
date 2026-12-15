@@ -1,0 +1,55 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch05-01",
+  "title": "通过引用赋值，会修改原来的整数吗？",
+  "intro": "前面把函数的参数副本和宏记号分开了。现在 int& alias 绑定 count：给 alias 赋值后，为什么直接读取 count 就能看到 8？",
+  "steps": [
+    {
+      "title": "先建立原对象",
+      "body": "count 是一个 int 对象，初值为 3。引用需要先绑定对象，本例下一行声明 alias，没有再创建一份独立的 int 副本。",
+      "focus": [
+        "int count"
+      ]
+    },
+    {
+      "title": "让另一个名字绑定它",
+      "body": "int& alias = count 把 alias 绑定到 count。读取或写入 alias 时访问的是 count；& 在这个声明位置表示引用类型，不是取地址表达式。",
+      "focus": [
+        "int& alias"
+      ]
+    },
+    {
+      "title": "通过输出确认写入目标",
+      "body": "alias = 8 修改 count，直接输出 count 得到 8。实验只把赋值改为 9，输出也为 9；引用的绑定在初始化时确定，之后赋值不会改绑。",
+      "focus": [
+        "alias = 8"
+      ]
+    }
+  ],
+  "trap": "引用通常必须在声明时初始化。alias = other 是给所引用对象赋值，不是重新绑定。",
+  "experiment": "只把 alias = 8 改为 alias = 9。最后输出从 8 变为 9；没有第二份整数需要同步，写入发生在 count 上。 另一次把 alias = 8; 替换成 int other = 9;、alias = other; 和 other = 10; 三条语句，再打印 alias。count 和 alias 都还是 9，另一对象的后续变化不会改变绑定。",
+  "quiz": {
+    "question": "在 alias = 8 后增加 int other{9}; alias = other; other = 12;，最后输出 count 是多少？",
+    "options": [
+      "9，赋值写入 count，引用没有改绑",
+      "12，alias 已改为绑定 other",
+      "3，引用赋值只改变引用副本"
+    ],
+    "correct": 0,
+    "explanation": "alias 初始化时绑定 count，alias = other 只把当时的 9 写入 count。后来修改 other 不影响 count，引用不会因赋值重新绑定。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 引用：给已有对象另一个名字",
+      "url": "https://en.cppreference.com/w/cpp/language/reference.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch02-01"
+  ],
+  "quizRevision": 2
+}

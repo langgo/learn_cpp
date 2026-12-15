@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch10-03",
+  "title": "值模板参数：从数组类型推导长度",
+  "intro": "普通数组引用能保留长度，但长度不同就得重写形参吗？把固定长度换成值模板参数 N，让两次调用从 int[3] 和 int[4] 各自推导长度。",
+  "steps": [
+    {
+      "title": "把固定长度换成值模板参数",
+      "body": "template <std::size_t N> 声明一个 std::size_t 类型的值模板参数。形参中的 (&)[N] 是数组引用，保留实参的元素数量。",
+      "focus": [
+        "template <std::size_t N>",
+        "const int (&)[N]"
+      ]
+    },
+    {
+      "title": "从两种数组类型推导 N",
+      "body": "first 的类型包含长度 3，second 的类型包含长度 4。两次调用分别由实参的数组类型推导出 N。",
+      "focus": [
+        "int first[3]",
+        "int second[4]"
+      ]
+    },
+    {
+      "title": "函数返回编译时确定的长度",
+      "body": "count_of 的函数体只需要 N，因此省略了形参名字。主程序输出 3 4。传入指针时就没有那个数组类型可供推导。",
+      "focus": [
+        "return N",
+        "count_of(first)"
+      ]
+    }
+  ],
+  "trap": "读入的普通整数不能作为这里的模板实参。N 需要在编译时确定；运行时长度可以通过普通函数参数传递。",
+  "experiment": "只把 second 的声明从 int second[4] 改成 int second[5]，保留四个初值。输出应从 3 4 变为 3 5；第五项的初始化不影响长度推导。",
+  "quiz": {
+    "question": "保持原例，在 count_of(second) 中 N 怎样得到？",
+    "options": [
+      "从 second 的数组类型推导为 4",
+      "由程序在运行时数到第一个零",
+      "从返回类型 std::size_t 推导为 8"
+    ],
+    "correct": 0,
+    "explanation": "数组引用保留整个数组的类型。second 的类型是 int[4]，因此 N 在编译时确定为 4。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/template_parameters.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "advanced",
+  "prerequisites": [
+    "ch10-01",
+    "array-04"
+  ],
+  "quizRevision": 2,
+  "followup": {
+    "question": "为什么不把形参写成 const int*？",
+    "answer": "指针类型不带原数组的长度。这里用数组引用把整个数组类型保留下来，才能从形参模式里的 N 推导长度。"
+  }
+}

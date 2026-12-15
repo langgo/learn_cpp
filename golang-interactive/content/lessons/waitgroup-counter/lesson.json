@@ -1,0 +1,31 @@
+{
+  "title": "WaitGroup 的 Add 和 Done 计数",
+  "intro": "Add(n) 把计数增加 n，Done 等于 Add(-1)。",
+  "prerequisites": [
+    "waitgroup-go"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\twork.Add(2)",
+        "text": "Wait 在计数归零时返回。把 Add 改成 1 后，第二次 Done 使计数变为负数，立即 panic。前一次 Wait 已返回且计数为 0 后，可以为下一批任务再次 Add、Done 和 Wait；不能在前一次 Wait 尚未安全结束时随意复用。"
+    }
+  ],
+  "experiment": {
+    "before": "\twork.Add(2)\n",
+    "after": "\twork.Add(1)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "runDiagnostic": "negative WaitGroup counter"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "计数归零后再调 Done 会怎样？",
+    "correct": 1,
+    "options": [
+      "Wait 会卡住",
+      "立即 panic"
+    ],
+    "explanation": "Add(n) 把计数增加 n，Done 等于 Add(-1)。Wait 在计数归零时返回。把 Add 改成 1 后，第二次 Done 使计数变为负数，立即 panic。"
+  },
+  "reference": "https://pkg.go.dev/sync#WaitGroup.Add"
+}

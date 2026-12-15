@@ -1,0 +1,31 @@
+{
+  "title": "无符号整数溢出",
+  "intro": "无符号整数运算按位宽取模。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn := uint8(255)",
+      "text": "uint8 的 255 加一会回到 0。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn := uint8(255)\n",
+    "after": "\tn := uint8(254)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "255\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "uint8 变量 0 执行 -- 后是多少？",
+    "correct": 0,
+    "options": [
+      "255",
+      "0"
+    ],
+    "explanation": "无符号整数运算按位宽取模。uint8 的 255 加一会回到 0。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

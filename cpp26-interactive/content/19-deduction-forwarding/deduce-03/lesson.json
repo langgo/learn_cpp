@@ -1,0 +1,74 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "deduce-03",
+  "title": "decltype 与 decltype(auto)：括号决定引用保留",
+  "intro": "函数已经返回 int&，包装函数或接收变量还能把引用丢掉吗？沿着 borrow、copied、preserved 和 main 的接收方式逐层看，解释最后的 3 5 8。",
+  "steps": [
+    {
+      "title": "名字加括号进入表达式规则",
+      "body": "decltype(value) 对未加括号的名字取声明类型 int，independent 保留副本 3。decltype((value)) 按左值表达式得到 int&，alias = 5 修改原整数。\n\n未加括号的普通变量名或成员访问取声明类型。其他表达式按值类别推导。左值得 T&，将亡值得 T&&，纯右值得 T。这里 decltype((value)) 为 int&，包含 <utility> 后 decltype(std::move(value)) 为 int&&，decltype(value + 1) 为 int。decltype 只检查表达式，不执行加法或函数调用。",
+      "focus": [
+        "decltype((value)) alias"
+      ]
+    },
+    {
+      "title": "按值返回与保留返回分开",
+      "body": "copied 的普通 auto 返回 int，所以 copy 得到 5。preserved 的 decltype(auto) 保留 int&，调用方也保留引用，kept = 8 才能继续修改 value。",
+      "focus": [
+        "auto copied(int& value)"
+      ]
+    },
+    {
+      "title": "返回引用依赖调用方的对象",
+      "body": "原整数由 main 持有，活到引用使用结束，输出 3 5 8。类型断言检查 kept 是 int&；若返回函数内局部对象的引用，这个类型本身不能保证安全。",
+      "focus": [
+        "decltype(auto) preserved"
+      ]
+    }
+  ],
+  "trap": "decltype(auto) return (local) 很容易泄漏局部引用；保留类型不会自动保留对象寿命。",
+  "experiment": "只把 main 中 decltype(auto) kept 改成 auto kept。原来的引用类型断言应失败，提示接收端已复制；只为观察输出，再单独删除该断言，运行应得到 3 5 5。 还原后，在 main 内另加 int count{0}; decltype(++count) alias_count = count; std::cout << alias_count << \"\\n\";。新增输出为 0：decltype 中的 ++count 不求值。 Clang 可能提示带副作用的表达式未求值，这正是本实验要观察的行为；该警告不改变新增输出 0。",
+  "quiz": {
+    "question": "包装一个返回引用的函数，并让调用方继续修改原对象，需要哪组写法？",
+    "options": [
+      "函数返回 auto，调用处 auto",
+      "函数和调用处都用 decltype(auto)，并保证原对象存活",
+      "只给副本加 const 即可"
+    ],
+    "correct": 1,
+    "explanation": "函数端和调用端任意一层按值推导都会丢失引用。本例两端保留 int&，但类型保留与寿命保证是两件事，必须由原对象的存活区间提供安全条件。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/decltype.html"
+    },
+    {
+      "label": "C++ 标准草案 [dcl.type.decltype]",
+      "url": "https://eel.is/c++draft/dcl.type.decltype"
+    },
+    {
+      "label": "C++23 P2266R3：Simpler implicit move",
+      "url": "https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2022/p2266r3.html"
+    }
+  ],
+  "standard": 14,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "从函数返回带括号的局部名字并使用 decltype(auto)",
+      "reason": "普通 decltype((local)) 按左值得到 T&；但 C++23 起，返回语境中满足隐式移动条件的局部值或值参数按 xvalue 处理，可推导 T&&。两种引用都不延长局部对象寿命。",
+      "prevention": "拥有结果按值返回；借用结果明确接受外部存活对象，并说明引用有效期。"
+    }
+  ],
+  "followup": {
+    "question": "return value; 与 return (value); 用 decltype(auto) 一定相同吗？",
+    "answer": "本例 int& 参数的两种形式都得到 int&。若 value 声明为局部 int 或 int 值参数，return value 按声明类型得到 int；C++23 起 return (value) 在符合隐式移动条件时按 xvalue 得到 int&&，仍会悬空。普通 decltype((value)) 在返回语境之外依然得到 int&；旧标准的括号返回也可能得到 int&。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "deduce-02",
+    "ch04-04"
+  ]
+}

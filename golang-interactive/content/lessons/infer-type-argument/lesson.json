@@ -1,0 +1,33 @@
+{
+  "title": "从值实参推断类型",
+  "intro": "编译器可从值实参推断类型实参。",
+  "prerequisites": [
+    "functions",
+    "slices",
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Printf(\"%T\\n\", id(2))",
+      "text": "调用 id(2) 时，无类型整数最终使用默认 int。 约束也能传播类型信息。func Last[S ~[]E, E any](s S) E 的实参若为定义的 []int 类型，编译器可以从 S 的底层切片类型推导 E 为 int。 若泛型形参是 interface{ Value() T }，编译器还可以匹配实参的方法签名。实参定义 Value() int 时推断 T 为 int。把该方法结果改成定义类型 Count 时，推断 T 为 Count。 同一个 T 从定型实参确定后，其他无类型常量须能用 T 表示。例如 show(int(1), 2.0) 可用 int，show(int(1), 2.5) 则失败。仅有无类型数值常量时，先合并常量种类，再用该种类的默认类型。show(1, 2.5) 推断为 float64。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Printf(\"%T\\n\", id(2))\n",
+    "after": "\tfmt.Printf(\"%T\\n\", id(\"x\"))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "string\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "id(true) 推断 T 为什么？",
+    "correct": 1,
+    "options": [
+      "any",
+      "bool"
+    ],
+    "explanation": "编译器可从值实参推断类型实参。调用 id(2) 时，无类型整数最终使用默认 int。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_parameter_declarations"
+}

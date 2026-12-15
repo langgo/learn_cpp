@@ -1,0 +1,72 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "scope-08",
+  "title": "前置声明与不完整类型",
+  "intro": "在 Record 还没有完整定义时，为什么能先声明 Record*，却不能先创建 Record 对象？先把指针接口与真正需要成员布局的代码分开。",
+  "steps": [
+    {
+      "title": "只告诉编译器类型存在",
+      "body": "class Record; 是前置声明，没有列出成员和对象大小。print_record 的声明只接受 const Record&，不需要创建 Record 参数对象，因此可以先放在这个位置。",
+      "focus": [
+        "class Record;"
+      ]
+    },
+    {
+      "title": "先创建指针而不创建所指对象",
+      "body": "early_pointer 是已初始化为空的指针对象，它自身可以在 Record 尚不完整时存在。这个声明没有分配 Record，也没有让访问其成员变得可用；两种对象要分别看待。",
+      "focus": [
+        "Record* early_pointer"
+      ]
+    },
+    {
+      "title": "完整定义后才使用字段",
+      "body": "Record 的完整定义给出 value，随后函数体访问成员，main 创建 Record{42}，输出 record: 42 与 empty: true。对象定义和成员访问的地点都能看到完整类型，因而可编译。",
+      "focus": [
+        "class Record {"
+      ]
+    }
+  ],
+  "trap": "不要把指针可声明推导为对象可创建；在不完整类型处取 sizeof、访问成员或执行需要完整析构语义的操作都有额外限制。",
+  "experiment": "只把 Record record{42}; 移到 class Record; 后、完整定义之前，检查会因不完整类型失败。还原后运行，两行输出恢复。",
+  "quiz": {
+    "question": "只有 class Record; 可见时，哪项可以定义？",
+    "options": [
+      "Record object;",
+      "Record* pointer = nullptr;",
+      "int bytes = sizeof(Record);"
+    ],
+    "correct": 1,
+    "explanation": "定义指针对象不需要知道被指向类的布局。定义 Record 实例和对 Record 取 sizeof 需要完整类定义；这也是指针或引用接口可以减少头文件相互依赖的基础。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/type.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/class.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "仅有前置声明时定义类对象或读取其成员",
+      "reason": "编译器尚不知道类的大小、布局与成员声明。",
+      "prevention": "把需要完整类型的函数体移到类定义之后，或在使用处包含提供定义的头文件。"
+    }
+  ],
+  "followup": {
+    "question": "前置声明以后就能用 sizeof(Record) 吗？",
+    "answer": "不能，需要完整布局。sizeof(Record*) 只查询指针类型大小，不查询 Record 的大小，二者表达不同问题。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch07-01",
+    "ch05-01",
+    "ch05-03",
+    "ch18-02"
+  ]
+}

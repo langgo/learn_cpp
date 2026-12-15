@@ -1,0 +1,78 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "shared-null-alias",
+  "title": "shared_ptr 的访问地址为空，为什么还保活对象？",
+  "intro": "两个 shared_ptr 共享同一个 Record。一个访问字段，另一个只保留强所有权。依次释放它们，观察弱指针什么时候过期、锁定后访问哪个地址。",
+  "steps": [
+    {
+      "title": "空访问地址也能共享控制块",
+      "body": "keep_alive 通过别名构造保存 nullptr，同时共享 owner 的控制块。原 owner 和字段别名 member 释放后，keep_alive 仍持有一份强所有权。operator bool 检查 get() 是否为空，use_count() 则统计共享该控制块的强所有者，所以第一行是 false 1 false。\n\nshared_ptr<int>{nullptr, cleanup} 也可以建立单独的共享控制块。构造后 get() 为空，use_count() 为 1。复制得到两份强所有者，最后一份退出时调用 cleanup(nullptr)。该删除器应能处理空指针。与空指针的 unique_ptr 不调用其删除器的规则不同。",
+      "focus": [
+        "std::shared_ptr<int> keep_alive{owner, nullptr}",
+        "keep_alive.use_count()"
+      ]
+    },
+    {
+      "title": "弱指针恢复原来的成员地址",
+      "body": "observer 从 member 建立，记录同一个控制块和成员别名的访问地址。它不增加强所有权。只要还有强所有者，lock() 就能恢复这一成员地址，并增添一份强所有权。第二行的 true 表示地址匹配，随后输出 42 和 2。\n\n还可把这两个条件反过来检查。以空所有者和非空地址构造 shared_ptr，get() 非空，use_count() 为零。从它构造的 weak_ptr 已过期，lock() 返回空指针。以活着的所有者和空地址构造别名，再通过 weak_ptr 锁定时，结果仍加入共享所有权，但它的 get() 依然为空。访问前正好要检查存储的地址。",
+      "focus": [
+        "std::weak_ptr<int> observer = member",
+        "auto locked = observer.lock()",
+        "locked.get() == address"
+      ]
+    },
+    {
+      "title": "最后一份强所有权决定析构时机",
+      "body": "keep_alive.reset() 之后 locked 仍保活完整 Record。locked.reset() 释放最后一份强所有权，先打印 destroy record，随后 observer.expired() 输出 true。",
+      "focus": [
+        "keep_alive.reset()",
+        "locked.reset()",
+        "observer.expired()"
+      ]
+    }
+  ],
+  "trap": "owner 仍活着时，访问指针也可能为空。记清 get() 查询访问地址，use_count() 查询所有权，expired() 查询是否还有强所有者。只有存储地址有效时才能解引用。",
+  "experiment": "只把结尾两个 reset 的顺序互换。Record 改为在 keep_alive.reset() 时析构，最终输出仍相同。可在两个 reset 之间打印 observer.expired()，观察这时仍是 false。",
+  "quiz": {
+    "question": "本例 keep_alive 转为 bool 是 false，为什么 observer 仍能 lock 并读取 42？",
+    "options": [
+      "keep_alive 共享原控制块，observer 恢复的是字段别名地址",
+      "keep_alive 自己存着字段地址",
+      "weak_ptr 本身增加了强引用数"
+    ],
+    "correct": 0,
+    "explanation": "bool 检查 keep_alive 保存的空地址。弱指针从 member 建立，lock 成功后返回相同地址的强所有者。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · shared_ptr 别名构造",
+      "url": "https://eel.is/c++draft/util.smartptr.shared.const"
+    },
+    {
+      "label": "C++ 工作草案 · shared_ptr 查询",
+      "url": "https://eel.is/c++draft/util.smartptr.shared.obs"
+    },
+    {
+      "label": "C++ 工作草案 · weak_ptr 查询",
+      "url": "https://eel.is/c++draft/util.smartptr.weak.obs"
+    },
+    {
+      "label": "C++ 工作草案 · weak_ptr 构造",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.weak.const"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.shared.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.shared.const"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.shared.dest]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.shared.dest"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "resource-05",
+    "ch08-05"
+  ]
+}

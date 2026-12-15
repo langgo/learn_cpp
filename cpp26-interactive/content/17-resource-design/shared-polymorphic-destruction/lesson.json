@@ -1,0 +1,108 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "shared-polymorphic-destruction",
+  "title": "Base 析构非虚，shared_ptr<Base> 为什么仍销毁 Derived？",
+  "intro": "访问接口是 Base，受管理对象却由 make_shared<Derived> 建立。沿控制块追踪最后一次销毁，再比较直接传入 Derived* 与先转换成 Base* 的区别。",
+  "steps": [
+    {
+      "title": "建立管理完整 Derived 的控制块",
+      "body": "make_shared<Derived> 创建完整 Derived 及其共享所有权。Derived 公开继承 Base，因而可改用 Base 指针接口访问。Base 的析构函数本例没有 virtual。",
+      "focus": [
+        "std::make_shared<Derived>()",
+        "struct Derived : Base",
+        "~Base()"
+      ]
+    },
+    {
+      "title": "转换 shared_ptr 时保留原销毁策略",
+      "body": "转换为 shared_ptr<Base> 仍共享既有控制块，没有把 Derived 复制成一个 Base。初始化结束后只剩 owner 一份强所有权，use_count 输出 1；owner 销毁后控制块销毁完整 Derived，先打印 Derived，再执行基类析构打印 Base。因此本条构造路径不需要通过非虚 Base 析构完成多态删除。\n\n从非空 unique_ptr<T, D> 直接构造 shared_ptr<T> 时，独占来源的存储指针及清理方式一并移交，原 unique_ptr 变空。本例所说的自定义 D 若按值可移动，新的共享组保存它，最后一份强所有权消失时用它销毁原对象。不要先 get 裸地址再建立独立的共享组。\n\n传给 void preview(const std::shared_ptr<const Config>&) 的实参若是 shared_ptr<Config> 左值，会先转换构造一份 shared_ptr<const Config>，与原有所有者共享控制块。引用绑定这个临时对象，调用中计数多一份，包含调用的完整表达式结束后减回去。若调用者本来就是 shared_ptr<const Config>，形参直接绑定已有句柄，不增加计数。\n\n例如有一个 std::unique_ptr<Lease, Close> source，可以写 std::shared_ptr<Lease> shared{std::move(source)}。非空来源的关闭器可用 std::get_deleter<Close>(shared) 查询。C++17 起，空来源产生默认构造状态，use_count() 为 0，查询删除器也得到空指针。直接写 shared_ptr<T>{nullptr, d} 则建立共享状态，最后释放时会调用 d(nullptr)。从非空 unique_ptr<T, D&> 移交时，控制块以 std::ref 保存删除器对象的引用。外部删除器必须活过最后一次释放，在移交后改写该对象的关闭状态也会影响最终调用。",
+      "focus": [
+        "std::shared_ptr<Base> owner",
+        "std::cout << owner.use_count()",
+        "~Derived()"
+      ]
+    },
+    {
+      "title": "新建控制块时检查实参指针类型",
+      "body": "shared_ptr<Base>(new Derived) 的构造实参类型是 Derived*，指针构造模板据此保留相应的删除方式，也能正确销毁 Derived。若先执行 Base* raw = new Derived，再用默认 shared_ptr<Base>(raw)，构造点只看到 Base*，默认删除通过非虚 Base 执行；本例的这种路径是未定义行为。分配语句曾写 Derived，不会自动把丢失的静态类型信息找回来。",
+      "focus": [
+        "std::shared_ptr<Base> owner = std::make_shared<Derived>();",
+        "~Base()"
+      ]
+    },
+    {
+      "title": "与独占指针的默认删除规则分别判断",
+      "body": "unique_ptr<Base> 的默认删除器是 default_delete<Base>。它经 Base* 删除实际 Derived 时，仍需要正确的虚析构等适用删除协议，不能套用本例共享控制块保留销毁策略的结论。先看所有者如何建立，再看实际删除路径。\n\n若通过可动态分派的 Base* 执行普通 delete，实际对象为 Derived，但 Base 析构非虚，则行为未定义。Clang 可用 -Wdelete-non-virtual-dtor 报告这类表达式。面向基类指针的销毁接口应提供可访问的虚析构函数；shared_ptr 的既有控制块仍按本节展示的策略销毁。",
+      "focus": [
+        "std::shared_ptr<Base> owner",
+        "~Base()"
+      ]
+    }
+  ],
+  "trap": "未定义行为：本例先把 new Derived 转为 Base*，再从该 Base* 建立默认 shared_ptr<Base>，最后释放它。未定义行为：用默认 unique_ptr<Base> 经本例非虚 Base 删除实际 Derived。两个危险变体仅检查编译，不执行。shared_ptr 的元素类型不单独决定受管理对象的销毁方式。",
+  "experiment": "只把初始化表达式 std::make_shared<Derived>() 改成 std::shared_ptr<Base>{new Derived}。先预测析构顺序。实参仍是 Derived*，这条合法直接构造也输出 1、Derived、Base。不要先把表达式存成 Base*。",
+  "experimentGuide": {
+    "focus": "std::shared_ptr<Base> owner = std::make_shared<Derived>();",
+    "prediction": "直接构造的模板从 new Derived 得到什么指针类型？最后会只销毁 Base 还是完整 Derived？",
+    "observation": "核对两条合法路径的输出相同，并分开原控制块转换与按 Derived* 新建控制块两种机制。"
+  },
+  "quiz": {
+    "question": "工厂得到 Derived*，却把它交给参数为 Base* 的 helper；helper 内用默认 shared_ptr<Base>(raw) 新建所有权。Base 析构非虚时，能沿用工厂知道 Derived 类型的结论吗？",
+    "options": [
+      "不能，helper 的构造点看到 Base*；应先建立正确的共享所有权再转换接口",
+      "能，运行时会自动恢复最初 new 的类型",
+      "能，所有 shared_ptr<Base> 都无条件销毁派生对象"
+    ],
+    "correct": 0,
+    "explanation": "指针类型在 helper 参数绑定时已经转换成 Base*。从它新建的默认控制块不能套用 Derived* 构造或既有控制块转换的销毁保证。"
+  },
+  "refs": [
+    {
+      "label": "C++ 标准草案 · shared_ptr 指针与转换构造",
+      "url": "https://eel.is/c++draft/util.smartptr.shared.const"
+    },
+    {
+      "label": "C++ 标准草案 · make_shared",
+      "url": "https://eel.is/c++draft/util.smartptr.shared.create"
+    },
+    {
+      "label": "C++ 标准草案 · 删除表达式的类型要求",
+      "url": "https://eel.is/c++draft/expr.delete"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.shared.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.shared.const"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.init.ref]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init.ref"
+    },
+    {
+      "label": "C++ 工作草案 [class.temporary]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.temporary"
+    },
+    {
+      "label": "Clang · 非虚析构诊断",
+      "url": "https://clang.llvm.org/docs/DiagnosticsReference.html#wdelete-non-virtual-dtor"
+    },
+    {
+      "label": "C++ 工作草案 [expr.delete]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.delete"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.shared.dest]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.shared.dest"
+    },
+    {
+      "label": "LWG 2415 · 空独占指针的共享构造",
+      "url": "https://cplusplus.github.io/LWG/issue2415"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "resource-05",
+    "ch07-05",
+    "unique-scalar-array-conversion"
+  ]
+}

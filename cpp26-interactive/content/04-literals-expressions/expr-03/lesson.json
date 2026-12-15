@@ -1,0 +1,72 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "expr-03",
+  "title": "转义字符与字符串中的内嵌零",
+  "intro": "字符串遇到内嵌零，后面的 B 就消失了吗？先直接观察数组大小和指定元素，再只把一个转义改为制表符，核对哪些值改变。",
+  "steps": [
+    {
+      "title": "先把源码转义对应到元素",
+      "body": "\"A\\0B\" 初始化 A、内嵌零、B 和终止零四个元素。\\0 在源码里有两个符号，在数组里只产生一个 char；第一条 sizeof 输出为四。",
+      "focus": [
+        "const char data"
+      ]
+    },
+    {
+      "title": "在检查行读出实际内容",
+      "body": "三项 true 依次说明下标一为零、下标二仍为 B、下标三为末尾零。这里按数组元素读取，不是把零当作结束标记的字符串接口，因此能明确看到后半段仍存在。",
+      "focus": [
+        "data[1]",
+        "data[2]",
+        "data[3]"
+      ]
+    },
+    {
+      "title": "再观察转义自身的输出",
+      "body": "末行用 \\\" 写双引号，用 \\\\ 写一个反斜杠。它们是语言的字面量解析规则，不是 cout 在运行时替你翻译字符串；cout 输出的是已经生成的内容。\n\nC++23 的 \\x{...} 可用右花括号限定十六进制转义长度。比如 \"\\x0A9\" 把 9 也读进转义，得到一个值为 0xA9 的单元。用 \"\\x{0A}9\" 或 \"\\x0A\" \"9\" 都可以得到两个单元。\n\n单引号中有多个字符，例如 'OK'，属于受条件支持的多字符字面量。在支持的实现中类型是 int，具体值由实现定义。用 \"OK\" 或 \"OK\"sv 比较两个字符组成的整个字段。",
+      "focus": [
+        "\"quote:"
+      ]
+    }
+  ],
+  "trap": "\\0 表示值为零的字符，字符字面量 '0' 表示可显示的数字字符。",
+  "experiment": "只把 data 的 \"A\\0B\" 改成 \"A\\tB\"，大小仍为 4，三项比较应为 false true true，最后一行不变。",
+  "quiz": {
+    "question": "用 \"A\\0B\" 初始化数组 data 后，data[2] 和 data[3] 分别是什么？",
+    "options": [
+      "\\0 和 B",
+      "B 和 \\0",
+      "这两个元素都不存在"
+    ],
+    "correct": 1,
+    "explanation": "下标从 0 开始。内嵌零在 data[1]，B 在 data[2]，末尾自动补的零在 data[3]。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/escape.html"
+    },
+    {
+      "label": "C++ 工作草案 [lex.ccon]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/lex.ccon"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 \\0 当成反斜杠和数字 0 两个元素",
+      "reason": "编译器先解析字符串中的转义序列，再形成字符数组。",
+      "prevention": "将 \\0 计作一个元素，然后单独计入末尾的终止零。"
+    }
+  ],
+  "followup": {
+    "question": "\"\\x41B\" 里，B 会被当成单独一个字符吗？",
+    "answer": "不会。B 是十六进制数字，因此会被读入同一个十六进制转义。若只想表示字母 A 和 B，直接写 \"AB\"。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "types-01"
+  ],
+  "quizRevision": 2
+}

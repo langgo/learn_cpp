@@ -1,0 +1,69 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "span-prefix-extent",
+  "title": "first<2> 与 first(2)：前缀长度怎样进入类型？",
+  "intro": "两个前缀都覆盖前两个元素，类型里的 extent 是否也相同？从动态 span 取两种前缀，再尝试显式转成固定长度。",
+  "steps": [
+    {
+      "title": "用模板实参得到固定前缀",
+      "body": "C++20 的 first<Count>() 返回 span<element_type, Count>。whole 是动态 span，first<2>() 仍返回固定 extent 为 2 的 span。调用须满足 Count <= size()；固定源还要求 Count 不超过其 extent。本例四元素源取两个元素，前提满足。\n\nC++20 的 std::as_bytes(span) 返回 const std::byte 的视图。若原 span 的静态长度为 N，结果的静态长度为 N * sizeof(T)。对每个元素占四字节的视图，先取 first<2>() 再转字节会得到八字节。若先转字节再取 first<2>()，结果只有两个字节。\n\n需要写对象表示时，可对元素类型可写的 span 使用 as_writable_bytes。这里决定权限的是元素类型。const span<unsigned char> 仍借用可写元素，可得到 span<byte>。span<const unsigned char> 则不满足要求。实测通过字节视图将原数组首项从 4 改成 7。",
+      "focus": [
+        "whole.first<2>()",
+        "fixed_prefix.extent"
+      ]
+    },
+    {
+      "title": "运行时数量保持动态 extent",
+      "body": "first(count) 返回 span<element_type, dynamic_extent>，即使这次 count 恰好是 2，类型也不固定为 2。第一行两个实际 size 都为 2，第二行分别是固定 extent 2 和动态 extent 判断 true。静态成员 extent 可通过这里的对象访问；它描述类型，不随本次 size 改变。count 同样须不超过源 size。",
+      "focus": [
+        "whole.first(count)",
+        "runtime_prefix.extent == std::dynamic_extent"
+      ]
+    },
+    {
+      "title": "动态转固定须显式且长度恰好匹配",
+      "body": "从动态 span 转成 span<int, 2> 的转换构造函数是 explicit，不能用复制初始化隐式转换。exact{runtime_prefix} 是显式直接初始化，但仍要求 runtime_prefix.size() 恰好等于 2；大于 2 也不合格。先检查长度再构造，源大小不符时只输出 size mismatch，避免执行违反前提的转换。",
+      "focus": [
+        "runtime_prefix.size() == 2",
+        "exact{runtime_prefix}"
+      ]
+    }
+  ],
+  "trap": "first(count) 不会把运行时的 count 写进返回类型。explicit 不代表自动截取或校验错误；固定目标必须满足实际长度恰好匹配，底层所有者仍须存活。",
+  "experiment": "只把 count 从 2 改为 3。先预测两种前缀的 size、extent，以及是否执行固定转换，再运行。",
+  "experimentGuide": {
+    "focus": "const std::size_t count = 2;",
+    "prediction": "模板实参仍为 2。运行时前缀变为三个元素后，类型是否变成固定 3，能否直接构造固定 2？",
+    "observation": "输出 prefix sizes 2 3、extents 2 true、size mismatch。代码检查实际长度后跳过不合法的固定转换。"
+  },
+  "quiz": {
+    "question": "动态 span 覆盖五项，要交给只接受固定 span<int, 3> 的函数。哪种操作满足前提？",
+    "options": [
+      "直接把五项动态 span 显式构造成固定 3，因为至少有三项",
+      "先合法取 first<3>()，或取 first(3) 后显式构造成固定 3",
+      "用 first(3) 就已经得到固定 extent 3，任何隐式转换都成立"
+    ],
+    "correct": 1,
+    "explanation": "first<3>() 本身返回固定 3；first(3) 返回动态类型，但实际 size 为 3，可显式转换。直接用 size 为 5 的动态 span 构造固定 3 违反恰好匹配的前提。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [span.sub]：两种 first 返回类型",
+      "url": "https://eel.is/c++draft/span.sub"
+    },
+    {
+      "label": "C++ 工作草案 [span.cons]：转换的 explicit 条件和 size 前提",
+      "url": "https://eel.is/c++draft/span.cons"
+    },
+    {
+      "label": "C++ 工作草案 [span.objectrep]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/span.objectrep"
+    }
+  ],
+  "standard": 20,
+  "compiler": "g162",
+  "level": "reference",
+  "prerequisites": [
+    "fixed-span-extent"
+  ]
+}

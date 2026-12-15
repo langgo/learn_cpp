@@ -1,0 +1,79 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "algorithm-result-boundary",
+  "title": "算法返回位置：何时才能解引用？",
+  "intro": "find 和 min_element 都返回迭代器，它们是否一定指向元素？分别查询缺失值与空范围，只在排除 end 后读取。",
+  "steps": [
+    {
+      "title": "find 缺失时返回终点",
+      "body": "9 不在 values 中，find 返回 values.end()，第一行是 missing true。end 是未找到的边界结果，不能解引用。",
+      "focus": [
+        "std::find(values.begin(), values.end(), 9)",
+        "missing == values.end()"
+      ]
+    },
+    {
+      "title": "空范围没有最小元素",
+      "body": "min_element 接受空范围并返回 first；这里 begin 等于 end，所以 minimum 等于 empty.end()。程序只比较位置，不读取不存在的最小值。\n\nranges::min(range, comp, projection) 返回一个独立的元素值，其范围重载要求元素能复制到结果，即使投影只读取整数键也一样。含 unique_ptr 的记录无法这样复制。要读取优先级最小记录，用 ranges::min_element(range, comp, projection) 返回位置，再先检查是否到尾。",
+      "focus": [
+        "std::min_element(empty.begin(), empty.end())"
+      ]
+    },
+    {
+      "title": "找到以后仍先检查结果",
+      "body": "第二次 find 找到 2；先确认 found != end，再解引用输出 found 2。返回位置还依赖原容器继续存活且后续修改没有使它失效。\n\nranges::mismatch 可以用不同的投影读取两路元素，然后比较两个键。任一路先到末尾或第一次不等时，返回两路各自的当前位置。只有两路都到尾才全部相同。仅左端到尾表示右边还有项。两个位置都未到尾时，才能读取两个不同的键。\n\nranges::next_permutation 会原地排列输入。它按给定比较器所定义的字典序找下一项。若已到最后一项，返回的 found 为 false，但输入仍被改成第一种排列。默认比较下的 3、2、1 会变成 1、2、3。改用 ranges::greater 后，这组输入在另一种字典序的开头。\n\n比较两组编号时，互相查找是否存在无法验证重复次数。ranges::is_permutation 对两路进行各自投影，再按比较谓词判断是否为同一多重集合。对于整数相等关系，两路长度及每个编号的出现次数均须相同；它不会重新排列输入。\n\n经典三参 swap_ranges(first1,last1,first2) 会交换第一段的每个元素，要求第二段足够长。std::ranges::swap_ranges(r1,r2) 交换到任一范围结束，用 in1、in2 返回两路停止的位置。第一段较长时，它自己的返回迭代器指向首个未交换元素。",
+      "focus": [
+        "if (found != values.end())",
+        "*found"
+      ]
+    }
+  ],
+  "trap": "不同算法的返回值含义不同。迭代器不保证找到元素，也不会延长容器寿命；结构修改后还要重新核对失效规则。",
+  "experiment": "只把第一次查找目标 9 改成 3。第一行变为 missing false，但名字 missing 不影响结果含义；若要读取它，仍应先判断不等于 end。其他两行不变。",
+  "quiz": {
+    "question": "对空 vector 调用 min_element 后可以直接解引用结果吗？",
+    "options": [
+      "不能，结果等于 end",
+      "能，结果会指向默认构造元素",
+      "能，算法会自动插入最小值"
+    ],
+    "correct": 0,
+    "explanation": "空范围没有元素，返回位置只可用于边界判断。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · find",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/find.html"
+    },
+    {
+      "label": "cppreference · min_element",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/min_element.html"
+    },
+    {
+      "label": "C++ 工作草案 [alg.min.max]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.min.max"
+    },
+    {
+      "label": "C++ 工作草案 [mismatch]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mismatch"
+    },
+    {
+      "label": "C++ 工作草案 [alg.permutation.generators]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.permutation.generators"
+    },
+    {
+      "label": "C++ 工作草案 [alg.is.permutation]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.is.permutation"
+    },
+    {
+      "label": "C++ 工作草案 [alg.swap]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.swap"
+    }
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": [
+    "algorithm-04",
+    "ch13-05"
+  ]
+}

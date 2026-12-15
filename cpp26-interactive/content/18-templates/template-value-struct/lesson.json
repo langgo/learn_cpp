@@ -1,0 +1,74 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-value-struct",
+  "title": "类类型值参数：一次传入一个 Point",
+  "intro": "倍率只有一个值。若想同时指定横向和纵向的偏移，可以把一个坐标对象写进尖括号吗？先用只有两个公开整数成员的 Point 试一次。",
+  "steps": [
+    {
+      "title": "先看 Point 为什么能用在这里",
+      "body": "C++20 允许满足结构类型要求的类作为值模板形参类型。Point 是字面类，两个非静态成员都是公开的 int，都没有 mutable 修饰。",
+      "focus": [
+        "struct Point",
+        "int x;",
+        "int y;"
+      ]
+    },
+    {
+      "title": "把对象的值交给模板",
+      "body": "template <Point P> 声明类类型值形参。Point{2, 3} 在编译时构造出所需的值，函数体通过 P.x、P.y 读取成员。\n\n若模板参数是 const char*，实参按指针值判等，不能直接引用字符串字面量对象。相同文字的两个独立命名数组也有不同起始地址，得到不同的特化。C++20 可用含公开、非 mutable 字符数组的结构类，将每个字符复制进去。相同长度和各位置相同字符形成等价实参，因此选择相同的特化。\n\nC++26 的 <type_traits> 提供 std::is_structural_v<T>，可直接查询 T 是否是结构类型。例如用 if constexpr 按这个值分流，公开且非 mutable 的 int 字段可用于结构化键。给类增加 mutable int hits 后，即使初始化为 0，查询仍为 false，且这个类型的值不能用作 template<auto Key> 的实参。",
+      "focus": [
+        "template <Point P>",
+        "P.x",
+        "P.y"
+      ]
+    },
+    {
+      "title": "只改变第二个成员",
+      "body": "两次调用的横坐标都是 2，纵坐标分别是 3 和 7。输出把组成同一个模板实参的两个成员值显示出来。",
+      "focus": [
+        "show<Point{2, 3}>();",
+        "show<Point{2, 7}>();"
+      ]
+    }
+  ],
+  "trap": "结构类还要求基类和非静态数据成员公开，非静态数据成员不能是 mutable，它们的类型本身也须符合规则。含私有字段的常见类不能直接套用本例。",
+  "experiment": "只把 int x; 改为 mutable int x;。Point 仍能聚合初始化，但编译器会拒绝把它用作这里的类类型模板形参。还原后再核对两行坐标。",
+  "quiz": {
+    "question": "Point 的 x 改为 mutable 后，哪一处会失效？",
+    "options": [
+      "Point 作为值模板形参类型",
+      "所有 Point 对象的构造",
+      "所有 Point 成员的读取"
+    ],
+    "correct": 0,
+    "explanation": "对普通 Point 对象而言，可变成员合法。它会破坏类类型值形参的结构类型要求。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 模板形参",
+      "url": "https://eel.is/c++draft/temp.param"
+    },
+    {
+      "label": "C++ 工作草案 · 常量模板实参",
+      "url": "https://eel.is/c++draft/temp.arg.nontype"
+    },
+    {
+      "label": "C++ 工作草案 [temp.arg.nontype]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.arg.nontype"
+    },
+    {
+      "label": "C++ 工作草案 [meta.unary.prop]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.unary.prop"
+    },
+    {
+      "label": "C++ 工作草案 [temp.param]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.param"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "template-value-fixed",
+    "ch06-01"
+  ]
+}

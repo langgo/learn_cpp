@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "projected-lower-bound",
+  "title": "用 lower_bound 按记录的字段找边界",
+  "intro": "员工记录已按编号升序排列。从对象中投影出编号，查找一个不存在的值。",
+  "steps": [
+    {
+      "title": "准备按同一字段分区的序列",
+      "body": "employees 按 id 升序，因此对本例的查询值，满足 id 小于查询值的员工都在前。",
+      "focus": [
+        "employees{{10}"
+      ]
+    },
+    {
+      "title": "投影后查找边界",
+      "body": "&Employee::id 让算法比较整数编号。首个不小于 20 的是 30。",
+      "focus": [
+        "std::ranges::lower_bound"
+      ]
+    },
+    {
+      "title": "返回位置与是否命中是两件事",
+      "body": "先排除 end()，再用 it->id 比较目标值。本例有边界位置但没有命中。",
+      "focus": [
+        "it == employees.end()",
+        "it->id == target"
+      ]
+    }
+  ],
+  "trap": "使用投影时也要保证当前比较关系的分区前提。返回迭代器指向源中的记录，使用期受容器变更约束。",
+  "experiment": "把查询值 20 改为 30，输出变成 30 true。改为 60 后返回 end()，输出 end。",
+  "quiz": {
+    "question": "为什么查找 20 时会返回编号 30 的位置？",
+    "options": [
+      "它是首个编号不小于 20 的位置",
+      "lower_bound 会修改编号",
+      "它只是任意较大的位置"
+    ],
+    "correct": 0,
+    "explanation": "投影决定比较输入，返回的迭代器仍指向完整对象。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/lower.bound"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "ch14-02"
+  ]
+}

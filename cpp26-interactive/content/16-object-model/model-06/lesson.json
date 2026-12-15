@@ -1,0 +1,103 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "model-06",
+  "title": "Rule of Zero 练习：组合成员的拷贝和移动",
+  "intro": "Notebook 同时有文本和整数数组，默认复制与移动如何组合它们？先修改副本中的一项，再移动副本，比较原对象与目标。",
+  "steps": [
+    {
+      "title": "所有权由成员正确管理",
+      "body": "Notebook 的 string 成员拥有字符，array 成员直接保存两个整数。Notebook 的默认析构会分别调用成员的析构，类本身无需手写资源清理。",
+      "focus": [
+        "std::string title",
+        "std::array<int, 2> scores"
+      ]
+    },
+    {
+      "title": "逐成员复制形成独立值",
+      "body": "拷贝 Notebook 会拷贝 title 和 scores。把副本第一项改为 9 后，original 仍是 3。移动副本到 moved 时，目标标题取得原文本，整数数组的元素值也传入目标。\n\n默认化移动构造按成员初始化。int 成员会复制当前值，源 int 不变。引用成员仍绑定同一个对象。若 int 保存必须唯一释放的资源编号，默认移动会让两个对象都以为自己持有它。自定义移动可用 std::exchange(other.id, -1) 取得旧编号并让来源进入约定的空状态。",
+      "focus": [
+        "Notebook copy = original"
+      ]
+    },
+    {
+      "title": "移动后按成员契约重建状态",
+      "body": "程序给移动后的字符串重新赋值，再输出确定的文本。scores 是定长整数数组，仍可通过下标为首项赋值；这个例子只读取重新赋值后的来源。",
+      "focus": [
+        "copy.title = \"reset\"",
+        "copy.scores[0] = 7"
+      ]
+    }
+  ],
+  "trap": "Rule of Zero 不表示所有业务不变量都自动正确。若同时保存缓存、长度或外部借用，逐成员移动可能需要额外设计。",
+  "experiment": "只把 copy.scores[0] = 9 改成 copy.scores[0] = 8。首行从 3 9 C++ 变为 3 8 C++，末行仍 reset 7，原对象第一项保持 3。",
+  "quiz": {
+    "question": "Notebook 只含 string 与定长整数数组，默认拷贝怎样处理这两个成员？",
+    "options": [
+      "分别拷贝字符串与数组元素",
+      "只拷贝字符串地址，两个对象共享字符",
+      "移动整数数组并清空原数组"
+    ],
+    "correct": 0,
+    "explanation": "隐式生成的拷贝按照各成员类型的拷贝语义操作。新 Notebook 拥有自己的字符和整数。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/rule_of_three.html"
+    },
+    {
+      "label": "C++ 标准草案 [class.copy]",
+      "url": "https://eel.is/c++draft/class.copy"
+    },
+    {
+      "label": "C++ 工作草案 [class.copy.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.copy.ctor"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "资源已交给标准成员，却又手动释放其内部地址",
+      "reason": "内部存储归成员管理，重复释放会破坏其生命周期和所有权。",
+      "prevention": "优先使用拥有型成员；检查跨成员不变量，对移动后未知状态先重建再使用。"
+    }
+  ],
+  "followup": {
+    "question": "array<int,2> 的移动一定像 string 一样把来源变空吗？",
+    "answer": "不可能，定长数组数量仍为 2，整数元素的移动按其值操作。本例只对来源显式重新赋值后读取，不混用不同成员的移动约定。"
+  },
+  "ruleTable": {
+    "caption": "三/五/零法则是设计准则，不是自动生成规则",
+    "headers": [
+      "说法",
+      "何时考虑",
+      "准确含义"
+    ],
+    "rows": [
+      [
+        "Rule of Three",
+        "类型直接管理资源，需要自定义析构、复制构造或复制赋值之一",
+        "通常应一起审查另外两项，保证复制和清理语义一致；不是声明一个就自动生成其余两个"
+      ],
+      [
+        "Rule of Five",
+        "C++11 后还要支持或明确禁止移动",
+        "在三项基础上再审查移动构造与移动赋值；直接资源类型常需五项成套设计"
+      ],
+      [
+        "Rule of Zero",
+        "资源已由 string、vector、智能指针等成员正确管理",
+        "优先不手写这五项，让成员语义组合；仍需检查业务不变量和借用关系"
+      ]
+    ]
+  },
+  "level": "reference",
+  "prerequisites": [
+    "model-05",
+    "ch09-03",
+    "array-01"
+  ],
+  "quizRevision": 2
+}

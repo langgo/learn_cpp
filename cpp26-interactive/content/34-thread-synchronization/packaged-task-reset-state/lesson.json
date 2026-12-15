@@ -1,0 +1,22 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "packaged-task-reset-state",
+  "title": "packaged_task::reset：换结果状态，还是重置闭包？",
+  "intro": "一个保存 mutable 计数闭包的任务先调用一次，再 reset 并调用一次。旧 future 和新 future 分别读到什么？",
+  "steps": [
+    {"title": "先执行任务，让第一个结果就绪", "body": "初始化捕获 count=0 在创建闭包时执行。mutable 允许修改闭包内部的 count。get_future 取得第一份共享状态的结果端，task() 才调用闭包，将 count 从 0 改成 1，并把结果 1 存入该状态。", "focus": ["[count = 0]() mutable", "auto first = task.get_future()", "task();"]},
+    {"title": "reset 创建新状态并移入已有目标", "body": "reset 的效果相当于把已保存的可调用目标移动到新 packaged_task，再替换当前包装器。它创建新的共享状态，闭包已有的 count=1 随目标保留；不会重新执行初始化捕获，也不会调用闭包。此时第二份结果尚未就绪。", "focus": ["task.reset()", "auto second = task.get_future()"]},
+    {"title": "再次显式调用，取得新结果", "body": "第二次 task() 在保留的 count=1 上递增，得到 2，写入新共享状态。一个状态只交付一次结果；reset 后通过新的 get_future 取得下一份结果端。", "focus": ["auto second = task.get_future()", "task();"]},
+    {"title": "旧已就绪结果不随 reset 清空", "body": "first 仍关联第一次调用已经就绪的状态，第二次调用不会把其中的 1 改成 2。最后分别读取得到 1 2。本例旧状态在 reset 前已就绪；不能把 reset 当成重新执行、重新初始化闭包或清空已交付结果。", "focus": ["first.get()", "second.get()"]}
+  ],
+  "trap": "reset 换的是结果协议使用的共享状态，不是重新构造一个 count=0 的原始闭包。不要在新任务尚未调用时先 get 等待，再指望同一线程的后续语句执行任务。",
+  "experiment": "只把初始化捕获 count=0 改为 count=4。先预测 reset 后是否又从 4 开始，再运行。旧结果为 5，新结果为 6，输出 5 6；reset 没有再次初始化 count。",
+  "experimentGuide": {"focus": "std::packaged_task<int()> task{[count = 0]() mutable {", "prediction": "reset 后的新结果是 5 还是 6？旧结果是否会被改写？", "observation": "5 6：已有闭包状态保留，旧已就绪结果保持原值。"},
+  "quiz": {"question": "闭包每次调用把自身余额减少 3。第一次任务结果已就绪，reset 后取新 future 并再次调用。reset 本身会再扣 3，或改写旧结果吗？", "options": ["都不会；新调用沿用已有余额，结果交付到新状态，旧已就绪结果不变", "reset 会调用任务，所以余额多扣一次", "reset 会恢复初始余额并把旧 future 清空"], "correct": 0, "explanation": "reset 创建新共享状态并移动已保存的闭包目标，不执行目标、不重新初始化捕获。新的显式调用才改变余额，旧就绪状态由原 future 保持。"},
+  "refs": [{"label": "C++ 工作草案 · packaged_task::reset", "url": "https://eel.is/c++draft/futures.task.members"}, {"label": "C++ 工作草案 · packaged_task", "url": "https://eel.is/c++draft/futures.task"}],
+  "standard": 14,
+  "flags": "",
+  "level": "advanced",
+  "prerequisites": ["packaged-task-execution", "deduce-10"],
+  "outputNote": "GCC 16.2 与本机 C++14 均实跑原例和单点实验，分别为 1 2、5 6。示例在单线程显式调用任务，只核对旧、新两个已就绪状态及闭包计数。"
+}

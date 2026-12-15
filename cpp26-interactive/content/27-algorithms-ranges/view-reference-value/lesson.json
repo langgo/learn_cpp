@@ -1,0 +1,64 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "view-reference-value",
+  "title": "view 元素：返回引用还是新值，由谁决定？",
+  "intro": "两个 transform_view 都基于同一 vector；一个能写回首项，另一个只算出两倍值。区别来自 view 名字，还是变换函数的返回类型？",
+  "steps": [
+    {
+      "title": "返回 int& 时保留底层元素身份",
+      "body": "第一个 lambda 接收并返回 int&，解引用 references.begin() 得到原首元素的引用。写入 9 直接修改 values[0]。",
+      "focus": [
+        "[](int &value) -> int &",
+        "*references.begin() = 9"
+      ]
+    },
+    {
+      "title": "返回 int 时产生计算值",
+      "body": "第二个 lambda 按值返回 value*2。读取首项得到 18，把它复制给普通 int first 后改为 0，不会反向修改 vector 或缓存 view 结果。",
+      "focus": [
+        "[](int value) { return value * 2; }",
+        "int first = *copies.begin()"
+      ]
+    },
+    {
+      "title": "同为 view 不能推断统一引用语义",
+      "body": "最终 values[0] 为 9，再访问 copies 重新计算得 18，独立 first 为 0。要判断是否可写，必须检查具体 range_reference_t 等类型和操作要求。\n\nviews::keys 与 views::values 分别访问 pair 的第一、第二项。std::map<Key, T> 中元素是 pair<const Key, T>；从可写 map 取得 values 的元素仍是 T&，可用循环原地改值。keys 的元素是 const Key&，直接修改会被编译器拒绝。对 const map，values 也只提供 const T&。",
+      "focus": [
+        "values[0]",
+        "*copies.begin()"
+      ]
+    }
+  ],
+  "trap": "auto、auto&、auto&& 不能替代对 view 元素类型的分析。返回临时值的变换没有可写底层引用；返回引用又需要保证目标对象寿命。",
+  "experiment": "只把第一个 lambda 改为 [](int value) { return value; }。对 *references.begin() 赋值会因结果不是可写左值而编译失败。",
+  "quiz": {
+    "question": "为什么修改 first 不会把 values[0] 改回 0？",
+    "options": [
+      "first 是从按值变换结果复制出的独立 int",
+      "vector 禁止写入零",
+      "view 在第一次遍历后冻结"
+    ],
+    "correct": 0,
+    "explanation": "变换函数的返回类型决定读取结果是引用还是新值。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · transform_view",
+      "url": "https://en.cppreference.com/w/cpp/ranges/transform_view.html"
+    },
+    {
+      "label": "C++ 工作草案 [range.elements]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.elements"
+    },
+    {
+      "label": "C++ 工作草案 [map.overview]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/map.overview"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "lazy-view-source",
+    "deduce-03"
+  ]
+}

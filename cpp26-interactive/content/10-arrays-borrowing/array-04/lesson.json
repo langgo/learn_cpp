@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "array-04",
+  "title": "怎样让函数在编译时检查数组长度？",
+  "intro": "数组形参丢掉长度，数组引用则绑定整个对象。const int (&values)[3] 怎样保留 3，并让 sizeof 仍得到完整数组大小？",
+  "steps": [
+    {
+      "title": "读出完整的形参类型",
+      "body": "const int (&values)[3] 是对三个 int 元素组成的数组的只读引用。括号把 &values 作为整体，长度 3 属于被绑定的数组类型。",
+      "focus": [
+        "const int (&values)[3]"
+      ]
+    },
+    {
+      "title": "从整个数组取得长度",
+      "body": "sizeof(values) 是整个数组所占字节数，sizeof(values[0]) 是一个元素所占字节数。相除得到元素数 3。",
+      "focus": [
+        "sizeof(values) / sizeof(values[0])"
+      ]
+    },
+    {
+      "title": "在调用处检查长度",
+      "body": "count_of(values) 直接绑定长度为 3 的数组。改变调用方的长度时，编译器会检查它能否绑定这个引用。",
+      "focus": [
+        "count_of(values)"
+      ]
+    }
+  ],
+  "trap": "把调用方数组改成五项后，现有形参只接受三项数组。需要接收多种长度时，可以使用 span。",
+  "experiment": "只把 main 中数组长度 [3] 改为 [4]，保留三个初值。调用 count_of 时发生引用绑定编译错误；恢复长度 3 后输出 3。",
+  "quiz": {
+    "question": "把 main 中的数组长度改为 5，保持 count_of 的形参不动，会怎样？",
+    "options": [
+      "编译失败，因为这里的引用要求三项数组",
+      "正常执行并输出 5",
+      "正常执行并只使用前三项"
+    ],
+    "correct": 0,
+    "explanation": "当引用直接绑定数组时，数组的元素数仍属于类型。本例形参要求三项，五项数组无法绑定这个形参。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/reference.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "以为引用形参会自动截取数组的前几项",
+      "reason": "形参要求绑定整个三项数组，编译器会检查长度。",
+      "prevention": "数组引用用于固定类型，运行期长度可以交给 span。"
+    }
+  ],
+  "followup": {
+    "question": "数组引用和 span 各适合什么长度要求？",
+    "answer": "本例的三项要求由数组引用形参在编译时检查。需要让同一个函数接收多种长度的连续范围时，可以使用动态长度的 span，并按 size() 在运行时检查范围。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "array-03",
+    "ch05-01"
+  ],
+  "quizRevision": 2
+}

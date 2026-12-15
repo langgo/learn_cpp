@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-06",
+  "title": "typename 与 template：告诉解析器依赖名字的用途",
+  "intro": "模板定义时还不知道 T，怎样告诉解析器 value_type 是类型、read<int> 是模板调用？先用 Source 跑出 7，再只去掉一个语法标记查看诊断。",
+  "steps": [
+    {
+      "title": "先说明依赖名字是类型",
+      "body": "T::value_type 依赖待选的 T。本声明用 typename 标明它是类型，从而声明局部 value；关键词不负责定义这个成员。",
+      "focus": [
+        "typename T::value_type"
+      ]
+    },
+    {
+      "title": "再说明依赖成员是模板",
+      "body": "source 的类型依赖 T，template 标明 read<int> 按成员模板解析，让 < 不按普通比较运算理解。",
+      "focus": [
+        "source.template read<int>()"
+      ]
+    },
+    {
+      "title": "选定类型后验证真实接口",
+      "body": "传入 Source 后，value_type 是 int，read<int>() 返回 7。实例化仍要检查成员存在、访问和调用是否合法。",
+      "focus": [
+        "std::cout << fetch(source)"
+      ]
+    }
+  ],
+  "trap": "两个关键字只消除依赖语法歧义，不负责生成缺失成员；typename 也不是普通变量前的万能类型声明。",
+  "experiment": "只删除 source.template read<int>() 中的 template。依赖成员名后的 < 应无法按原意解析；恢复后输出 7。这与具体类型缺少 read 是不同问题。",
+  "quiz": {
+    "question": "给缺少 read 的类型加上 source.template read<int>() 写法，能补出该成员吗？",
+    "options": [
+      "能，template 会自动实例化一个 read",
+      "能，typename 会生成所有依赖成员",
+      "不能，关键字只告诉解析器怎样理解名字"
+    ],
+    "correct": 2,
+    "explanation": "关键字描述名字的语法角色。模板实例化仍检查真实类型是否提供对应成员、访问是否合法、调用参数是否匹配；缺接口仍需约束或报错。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/dependent_name.html"
+    },
+    {
+      "label": "C++ 标准草案 [temp.res]",
+      "url": "https://eel.is/c++draft/temp.res"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把依赖名标记当成运行时接口探测或自动生成机制",
+      "reason": "标记只指导模板定义阶段的解析，不建立任何新的成员定义。",
+      "prevention": "先使用正确标记消除语法歧义，再用 requires 检查支持的实例接口。"
+    }
+  ],
+  "followup": {
+    "question": "为什么不等到 T 已知后再解析全部模板？",
+    "answer": "模板定义本身需要建立合法语法结构并检查非依赖内容。依赖标记让早期解析可行，再把与具体 T 相关的语义检查留到实例化。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "template-01",
+    "ch10-02",
+    "pp-10"
+  ]
+}

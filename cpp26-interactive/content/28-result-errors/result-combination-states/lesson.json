@@ -1,0 +1,19 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "result-combination-states",
+  "title": "组合结果：操作失败与成功但未找到是同一状态吗？",
+  "intro": "查询服务可能不可用；服务正常时又可能没有记录。expected<optional<int>,E> 怎样明确表达三种状态，而不是都压成 nullopt？",
+  "steps": [
+    {"title": "expected 外层表示操作能否完成", "body": "ready 为 false 时返回 LookupError::unavailable，输出 operation error。此时不能读取成功侧 optional。", "focus": ["std::expected<std::optional<int>, LookupError>", "std::unexpected(LookupError::unavailable)"]},
+    {"title": "optional 内层表示成功后是否找到值", "body": "服务可用但 found 为 false 时，expected 成功而 optional 为空；这与操作失败不同，输出 success not found。", "focus": ["return std::optional<int>{}", "else if (!*result)"]},
+    {"title": "两层都有值时才能读取整数", "body": "最后一次查询同时满足操作成功和找到记录，**result 得到 7。嵌套层次应来自真实业务状态。", "focus": ["return std::optional<int>{7}", "**result"]}
+  ],
+  "trap": "expected<optional<T>,E> 与 optional<expected<T,E>> 不是可交换写法。后者还多出“连操作都尚未发生”的状态。",
+  "experiment": "只把成功值 7 改成 0。最后一行变为 success value 0，不会误判为 not found。",
+  "quiz": {"question": "success not found 属于 expected 的哪一侧？", "options": ["成功侧，内层 optional 为空", "错误侧", "variant 的第三种候选"], "correct": 0, "explanation": "操作已经成功完成，只是查询结果正常地不存在。"},
+  "refs": [{"label": "cppreference · expected", "url": "https://en.cppreference.com/w/cpp/utility/expected.html"}],
+  "standard": 23,
+  "level": "reference",
+  "prerequisites": ["ch15-01", "ch15-02"]
+}
+

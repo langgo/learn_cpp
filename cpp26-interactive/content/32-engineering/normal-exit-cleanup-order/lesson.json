@@ -1,0 +1,81 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "normal-exit-cleanup-order",
+  "title": "从 main 返回与直接 exit，清理顺序有何不同？",
+  "intro": "两种路径使用同一退出状态，观察局部对象、登记回调和静态对象的清理。",
+  "steps": [
+    {
+      "title": "从 main 返回先离开自动作用域",
+      "body": "默认 direct 为 false。return 先离开 main 的作用域并析构 local，所以第一行是 local，然后才进入正常终止。",
+      "focus": [
+        "Marker local{\"local\"}",
+        "return EXIT_SUCCESS;"
+      ]
+    },
+    {
+      "title": "核对回调与静态对象的登记顺序",
+      "body": "静态对象 saved 完成初始化后，才登记 atexit 回调。正常终止时该回调先于 saved 的析构执行，后两行是 flush、saved。\n\n也可在同一个局部静态对象初始化之前登记 early，在初始化之后登记 late。单线程中正常退出时，先调用晚于初始化的 late，再析构静态对象，最后调用早于初始化的 early。比较的是登记和动态初始化实际发生的先后。\n\nconstinit 约束初始化，不取消正常退出时的析构。若 SessionLog 有自定义析构，即使 constinit SessionLog saved{7} 能静态初始化，Clang 用 -Wexit-time-destructors 仍可指出该声明需要退出期析构。加 -Werror=exit-time-destructors 后，这份源文件在生成目标文件前就被拒绝。",
+      "focus": [
+        "static Marker saved",
+        "std::atexit"
+      ]
+    },
+    {
+      "title": "直接 exit 跳过自动对象析构",
+      "body": "将 direct 改为 true。直接调用 exit 不先离开 main 的局部作用域，所以不打印 local。仍执行登记回调和静态析构，输出 flush、saved。\n\nC++11 的 quick_exit 使用另一组由 at_quick_exit 登记的回调。该路径不执行普通 atexit 回调，也不执行自动或静态对象析构。若回调要把诊断写到缓冲输出，示例应显式刷新。",
+      "focus": [
+        "const bool direct = false;",
+        "std::exit(EXIT_SUCCESS)"
+      ]
+    }
+  ],
+  "trap": "相同的退出码不代表相同的局部清理。需要执行作用域守卫时，让控制流离开该作用域。",
+  "experiment": "只把 direct 改成 true，核对输出少了哪一行，退出码是否改变。",
+  "experimentGuide": {
+    "focus": "const bool direct = false;",
+    "prediction": "哪一项自动对象清理不再出现？",
+    "observation": "输出 flush、saved，仍正常退出。"
+  },
+  "quiz": {
+    "question": "本例已先初始化 saved 再登记 flush，正常终止时两者顺序如何？",
+    "options": [
+      "先 flush，再析构 saved",
+      "先析构 saved，再 flush",
+      "顺序由当前线程调度决定"
+    ],
+    "correct": 0,
+    "explanation": "静态对象初始化完成之后的登记会先执行回调。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [basic.start.main]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.start.main"
+    },
+    {
+      "label": "C++ 工作草案 [basic.start.term]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.start.term"
+    },
+    {
+      "label": "C++ 工作草案 [support.start.term]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/support.start.term"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.dcl]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.dcl"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.constinit]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.constinit"
+    },
+    {
+      "label": "Clang · 退出期析构诊断",
+      "url": "https://clang.llvm.org/docs/DiagnosticsReference.html#wexit-time-destructors"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "nonlocal-initialization-exception",
+    "ch08-06"
+  ]
+}

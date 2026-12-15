@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "join-with-empty-groups",
+  "title": "join_with 拼接分组：空组旁边还有分隔符吗？",
+  "intro": "把三组文字拼成一行。中间一组没字符，却仍占外层范围中的一个位置。",
+  "steps": [
+    {
+      "title": "用外层范围记录三个分组",
+      "body": "第一个组是 edge，第二组为空，第三组是 bulk。空组没有可访问字符，但保留了组的位置。",
+      "focus": [
+        "const std::array groups"
+      ]
+    },
+    {
+      "title": "只在相邻两组之间插入分隔内容",
+      "body": "views::join_with 在相邻子范围之间放入分隔符。空组两侧各有一个边界，因此输出 edge||bulk。",
+      "focus": [
+        "std::views::join_with"
+      ]
+    },
+    {
+      "title": "删去整组才删去一个边界",
+      "body": "若把空组从外层范围删除，只剩一个边界，结果变为 edge|bulk。若构造结果视图后继续使用，原分组中的文本仍要存活。",
+      "focus": [
+        "std::cout << letter"
+      ]
+    }
+  ],
+  "trap": "只有一个子范围时没有组间边界。需要跳过空组时，先按分组进行筛选。",
+  "experiment": "只从初始化列表删除中间的空字符串视图。",
+  "experimentGuide": {
+    "focus": "const std::array groups{\"edge\"sv, \"\"sv, \"bulk\"sv};",
+    "prediction": "结果中有几个分隔符？",
+    "observation": "输出 edge|bulk。"
+  },
+  "quiz": {
+    "question": "若首组为空，第二组是 q，会输出什么？",
+    "options": [
+      "|q",
+      "q"
+    ],
+    "correct": 0,
+    "explanation": "空组虽不写字符，仍和下一组构成一个分隔边界。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [range.join.with.overview]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.join.with.overview"
+    }
+  ],
+  "standard": 23,
+  "level": "advanced",
+  "prerequisites": [
+    "split-empty-fields"
+  ],
+  "outputNote": "GCC 16.2 的 C++23 与默认网页标准均执行了实际视图。 LLVM 20.1.8 的 C++23 只运行 join_with 功能检测。",
+  "fallbackOutputs": [
+    "join_with unavailable: standard branch not executed"
+  ]
+}

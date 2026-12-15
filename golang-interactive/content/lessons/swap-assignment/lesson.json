@@ -1,0 +1,31 @@
+{
+  "title": "多重赋值交换",
+  "intro": "多重赋值先计算右侧的值，再分别写入左侧。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ta, b = b, a",
+      "text": "交换时两个右值都来自旧状态。"
+    }
+  ],
+  "experiment": {
+    "before": "\ta, b = b, a\n",
+    "after": "\ta, b = a, b\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1 2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "x,y = y,x 需要临时变量吗？",
+    "correct": 1,
+    "options": [
+      "需要",
+      "不需要"
+    ],
+    "explanation": "多重赋值先计算右侧的值，再分别写入左侧。交换时两个右值都来自旧状态。"
+  },
+  "reference": "https://go.dev/ref/spec#Declarations_and_scope"
+}

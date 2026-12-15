@@ -1,0 +1,74 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "name-independent-bindings",
+  "title": "重复的 _ 绑定：忽略名字，仍要区分引用和副本",
+  "intro": "两条记录都只需要第二项。C++26 可以在同一块中重复用 _ 命名不准备读取的绑定。先看第二项怎样保存，再检查这项新规则的边界。",
+  "steps": [
+    {
+      "title": "用名字无关声明忽略一项",
+      "body": "C++26 允许这里名为 _ 的结构化绑定与同作用域已有同名声明共存。这种声明称为名字无关声明（name-independent declaration）。它没有省略第一项的初始化，只是该名字不用于标识要访问的项。本例在重复声明后不查找 _。不是任意名字都能这样重声明，也不能把这条规则套到全局同名变量。 <utility> 的 pair 是两项记录，成员名是 first 和 second。本例的 std::pair first{10, 3} 使用 C++17 类模板实参推导，两个 int 确定类型为 pair<int, int>。\n\n这条规则也适用于同一块中的 int _ = 3; int _ = 5;。两条声明都初始化自己的对象。只有一个可见的 _ 时仍可按名字使用。名字无关声明还包括符合条件的结构化绑定、契约结果绑定、初始化捕获引入的变量，以及不属于匿名联合体的非静态数据成员。形参和普通静态变量不属于自动变量这一项。",
+      "focus": [
+        "auto& [_, amount] = first;",
+        "auto [_, saved] = second;"
+      ]
+    },
+    {
+      "title": "引用绑定修改原记录",
+      "body": "auto& 的隐藏对象引用 first，amount 因而引用 first.second。amount += saved 将原来的 3 增加 4，first.second 变为 7。_ 的名字规则不会改变引用关系。",
+      "focus": [
+        "auto& [_, amount] = first;",
+        "amount += saved;"
+      ]
+    },
+    {
+      "title": "值绑定保存记录副本",
+      "body": "auto 先复制 second 到隐藏对象，saved 对应副本中的第二项。后来把 second.second 改为 9，saved 仍是 4；原例输出 7 4。C++17 已有结构化绑定，允许此处重复 _ 是 C++26 的变化。严格 C++23 模式应诊断重声明；实现以扩展接受不能证明旧标准允许。",
+      "focus": [
+        "auto [_, saved] = second;",
+        "second.second = 9;",
+        "std::cout << first.second"
+      ]
+    }
+  ],
+  "trap": "同一作用域已有多个名字无关声明后，对 _ 的查找不能唯一标识其中一个。本例不使用 _；需要读取第一项时用不同的有含义名字。重复名字不会把 auto 的副本变成引用。",
+  "experiment": "只把第二条结构化绑定的 auto 改成 auto&。先预测 saved 在修改 second.second 后的值，再运行。输出变为 7 9；amount += saved 执行时 saved 仍为 4，所以第一项仍为 7。",
+  "experimentGuide": {
+    "focus": "auto [_, saved] = second;",
+    "prediction": "改成引用后，后续对 second.second 的赋值会不会被 saved 观察到？",
+    "observation": "输出 7 9。两次读取 saved 的时点不同：加到 amount 时为 4，最后输出时为 9。"
+  },
+  "quiz": {
+    "question": "把两条绑定都写成 auto，在后来修改 second.second 后，first.second 是否仍由 amount += saved 改成 7？",
+    "options": [
+      "会，重复 _ 总会保留引用",
+      "不会，amount 也对应副本，first.second 仍为 3"
+    ],
+    "correct": 1,
+    "explanation": "名字无关规则只允许这里的重声明；auto 对完整记录的复制仍遵循普通结构化绑定规则。"
+  },
+  "followup": {
+    "question": "要在 C++23 使用同样的引用与复制关系，应怎样写？",
+    "answer": "给两个不用的第一项不同名字，例如 unused_first 与 unused_second，或把各次绑定放在不同的块中。不要读取未使用项来改变本题任务。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 名字无关声明",
+      "url": "https://eel.is/c++draft/basic.scope.scope"
+    },
+    {
+      "label": "C++ 工作草案 · 结构化绑定",
+      "url": "https://eel.is/c++draft/dcl.struct.bind"
+    },
+    {
+      "label": "C++ 工作草案 [basic.scope.scope]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.scope.scope"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "第一项未用于输出，不依赖对重复 _ 的名字查找。",
+  "level": "reference",
+  "prerequisites": [
+    "deduce-13"
+  ]
+}

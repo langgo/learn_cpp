@@ -1,0 +1,32 @@
+{
+  "title": "浮点映射键按相等规则匹配",
+  "intro": "map 的键匹配取决于键类型的 ==。",
+  "prerequisites": [
+    "map-clear",
+    "nan-comparison"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tk := math.NaN()",
+      "text": "浮点 NaN 连自己也不相等，两次插入会产生两个条目，查询得到元素零值和 false，delete 找不到匹配项。clear 直接清除所有条目。"
+    }
+  ],
+  "experiment": {
+    "before": "\tk := math.NaN()\n",
+    "after": "\tk := math.Abs(-1)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "true 2 true 1\n0\n0\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "存入 NaN 键后，用刚才的同一个变量查询能找到吗？",
+    "correct": 0,
+    "options": [
+      "不能，NaN 与自身不等",
+      "能，同一变量总能匹配"
+    ],
+    "explanation": "map 的键匹配取决于键类型的 ==。浮点 NaN 连自己也不相等，两次插入会产生两个条目，查询得到元素零值和 false，delete 找不到匹配项。clear 直接清除所有条目。"
+  },
+  "reference": "https://go.dev/ref/spec#Map_types"
+}

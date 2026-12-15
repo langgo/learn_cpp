@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "shuffle-sample",
+  "title": "洗牌与抽样：哪些结果可以跨实现验证？",
+  "intro": "固定种子也不适合把具体排列写成跨标准库答案。只检查洗牌仍是原元素的排列，以及抽样数量和来源。",
+  "steps": [
+    {
+      "title": "shuffle 改变顺序，不改变元素集合",
+      "body": "shuffled 排序后与 original 相等，所以 permutation 为 true。本例不输出和固定某次洗牌顺序。",
+      "focus": [
+        "std::shuffle",
+        "sorted == original"
+      ]
+    },
+    {
+      "title": "sample 只请求指定数量",
+      "body": "std::sample 从五项中抽取三项并写入 back_inserter，sample.size 为 3。\n\n对单遍输入（例如 istream_iterator），std::sample 要求随机访问的输出迭代器。先用 vector<int> picks(n) 建立 n 个元素，再传 picks.begin()；reserve(n) 本身不会创建可写元素。算法返回实际写入样本的尾后位置。若读到的不足 n，用 erase 从该位置删除未写入的尾段。",
+      "focus": [
+        "std::sample",
+        "sample.size()"
+      ]
+    },
+    {
+      "title": "验证来源关系而非统计外观",
+      "body": "all_of 检查每个样本来自原集合，结果为 true。三项频数不能证明分布质量，也不能据此用于安全令牌。",
+      "focus": [
+        "all_from_source"
+      ]
+    }
+  ],
+  "trap": "具体 shuffle/sample 结果可能依赖标准库算法实现。少量样本无法证明均匀性；普通标准引擎也不是密码学安全随机源。",
+  "experiment": "只把抽样数量 3 改成 2。末行变为 sample 2 true；permutation 行不变。",
+  "quiz": {
+    "question": "洗牌结果最适合验证什么？",
+    "options": [
+      "仍包含原序列的全部元素",
+      "具体排列跨平台完全相同",
+      "肉眼看起来足够随机"
+    ],
+    "correct": 0,
+    "explanation": "标准保证重排语义，不固定每个实现的具体排列结果。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · shuffle",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/random_shuffle.html"
+    },
+    {
+      "label": "cppreference · sample",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/sample.html"
+    },
+    {
+      "label": "C++ 工作草案 [alg.random.sample]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.random.sample"
+    }
+  ],
+  "standard": 17,
+  "level": "reference",
+  "prerequisites": [
+    "ch16-03",
+    "algorithm-subrange"
+  ]
+}

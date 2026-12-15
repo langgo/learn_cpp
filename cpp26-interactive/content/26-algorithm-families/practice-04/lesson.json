@@ -1,0 +1,120 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "practice-04",
+  "title": "阶段练习：怎样把排序、去重与查找连起来？",
+  "intro": "前几节分别处理了顺序、相邻重复和插入边界。本题用默认的六项输入得到 1、2、3、4，再查询 3。完成起始程序时，哪一步建立下一步的前提，哪里需要单独判断“没有找到”？",
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "algorithm-06",
+    "algorithm-07",
+    "container-01",
+    "ch01-05"
+  ],
+  "steps": [
+    {
+      "title": "先排序，建立后续操作的共同前提",
+      "body": "输入和查询均验证后，sort按整数升序重排。后续unique和lower_bound采用相容关系。排序会改变原先顺序，此题允许重排；若需求是保留首次出现顺序，就不能直接把这个组合当作对应方案。",
+      "focus": [
+        "std::sort(values.begin()"
+      ]
+    },
+    {
+      "title": "逻辑压缩与实际删除配合",
+      "body": "unique只合并相邻重复并返回逻辑末尾；排序使相同整数相邻，再erase删除尾部才减少size。尾部不再属于逻辑结果，不读取它来推测值。删除后使用新的容器位置，避免保存旧借用。",
+      "focus": [
+        "values.erase(logical_end"
+      ]
+    },
+    {
+      "title": "下界不是存在性证明",
+      "body": "lower_bound返回首个不小于查询值的位置，也可能是end；先排除end再判断等值。空序列返回下标0且未找到，这个下标是插入边界而非有效元素，不能据它直接访问values[0]。",
+      "focus": [
+        "position != values.end()"
+      ]
+    }
+  ],
+  "trap": "未排序就二分，或看到lower_bound非end便认定目标存在。",
+  "experiment": "只把默认标准输入最后一行的查询 3 改成 5，前面数量和元素不动。唯一序列仍是 1 2 3 4，第二行应为 index=4 found=false；继续使用已有验收用例检查空范围和非法输入。",
+  "quiz": {
+    "question": "排序后序列1,3,5查询4，lower_bound指向5，结果应怎样解释？",
+    "options": [
+      "找到了4，因为位置不是end",
+      "没找到4，下标2是合法插入边界",
+      "算法失败，必须解引用end确认"
+    ],
+    "correct": 1,
+    "explanation": "lower_bound是边界查询，非end还需判断等值；无目标时也可返回可插入位置。算法前提必须由排序或相应分区关系满足。"
+  },
+  "quizRevision": 1,
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/unique.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/lower_bound.html"
+    }
+  ],
+  "pitfalls": [
+    {
+      "mistake": "未排序就二分，或看到lower_bound非end便认定目标存在。",
+      "reason": "lower_bound是边界查询，非end还需判断等值；无目标时也可返回可插入位置。算法前提必须由排序或相应分区关系满足。",
+      "prevention": "用同一关系建立排序，立即消费unique逻辑末尾完成erase；查找结果先排除end，再验证等值。"
+    }
+  ],
+  "followup": {
+    "question": "查询大于所有元素时下标是多少？",
+    "answer": "返回end，边界下标等于size。它可用于插入定位，但不对应可读取的元素。"
+  },
+  "challenge": {
+    "objective": "读取n项整数和一个查询值，先验证数量0..8及所有值-100..100，再排序去重并查询。输出唯一序列、lower_bound下标和是否找到，空序列也是合法输入。",
+    "requirements": [
+      "格式为n、n项整数、查询值，验证数量和值域并拒绝额外数据",
+      "先sort再unique/erase，输出实际唯一元素",
+      "lower_bound后检查end与等值，输出边界下标和找到状态",
+      "空序列合法，不解引用end"
+    ],
+    "hints": [
+      "unique返回逻辑末尾，必须紧接erase",
+      "std::distance可计算end的边界下标，但不能解引用end",
+      "使用短路&&先检查位置，再取值"
+    ],
+    "starterFile": "starter.cpp",
+    "cases": [
+      {
+        "label": "排序去重并找到",
+        "input": "cases/01.stdin",
+        "output": "cases/01.stdout"
+      },
+      {
+        "label": "空范围",
+        "input": "cases/02.stdin",
+        "output": "cases/02.stdout"
+      },
+      {
+        "label": "下界不是匹配",
+        "input": "cases/03.stdin",
+        "output": "cases/03.stdout"
+      },
+      {
+        "label": "非法元素",
+        "input": "cases/04.stdin",
+        "output": "cases/04.stdout"
+      },
+      {
+        "label": "拒绝尾随额外非空白数据",
+        "input": "cases/05.stdin",
+        "output": "cases/05.stdout"
+      },
+      {
+        "label": "非空范围查询大于最大值，返回end",
+        "input": "cases/06.stdin",
+        "output": "cases/06.stdout"
+      }
+    ]
+  }
+}

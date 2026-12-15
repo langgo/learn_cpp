@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "fgetc-byte-and-eof",
+  "title": "fgetc：怎样区分字节 255 和输入结束？",
+  "intro": "写一个字节并读两次，检查数据和结束标志在同一个返回类型中怎样区分。",
+  "steps": [
+    {
+      "title": "写入字节后回到开头",
+      "body": "tmpfile 打开临时文件。写入十进制 255 后把位置移到开头，并检查这两项操作。",
+      "focus": [
+        "std::fputc(255, file)"
+      ]
+    },
+    {
+      "title": "先用 int 保存读取状态",
+      "body": "fgetc 的成功结果是 unsigned char 的值转成 int。读到文件尾或遇到错误时返回 EOF。这个输入中第一次读到 255，第二次到达文件尾。",
+      "focus": [
+        "const int byte = std::fgetc(file);",
+        "const int next = std::fgetc(file);"
+      ]
+    },
+    {
+      "title": "确认有效字节再缩窄",
+      "body": "判断 byte 是否等于 EOF，再转换为 unsigned char。ferror 用于发现读取错误。原例输出 255 1，第二项表示第二次结果为 EOF。",
+      "focus": [
+        "byte == EOF",
+        "std::printf"
+      ]
+    }
+  ],
+  "trap": "在 8 位 char、EOF 为 -1 的实现上，先转 signed char 会让有效的 255 也变成 -1。先转 unsigned char 则会丢掉 EOF 的负值。",
+  "experiment": "只把写入的 255 改为 0，比较两个输出项。",
+  "experimentGuide": {
+    "focus": "std::fputc(255, file)",
+    "prediction": "0 是有效数据，两次读取的结果会怎样？",
+    "observation": "输出 0 1。第一个是有效字节，第二个才是结束。"
+  },
+  "quiz": {
+    "question": "为什么先把 fgetc 的返回值存进 int？",
+    "options": [
+      "先保留数据和 EOF 的区别",
+      "每次读取多于一个字节"
+    ],
+    "correct": 0,
+    "explanation": "调用返回 int，是为了保存正常字节值或 EOF。"
+  },
+  "refs": [
+    {
+      "label": "C11 工作草案 §7.21.7.1",
+      "url": "https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf"
+    }
+  ],
+  "standard": 98,
+  "level": "reference",
+  "prerequisites": [
+    "file-open-modes"
+  ]
+}

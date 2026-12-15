@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-overload-ambiguity",
+  "title": "两个模板各有一个固定参数，为什么仍会歧义？",
+  "intro": "一个模板固定第二项为 int，另一个固定第一项为 int。两项都传 int 时，能凭声明顺序选中一个吗？先调用各有明确优劣的两种形式。",
+  "steps": [
+    {
+      "title": "第一种调用由匹配质量分出优劣",
+      "body": "choose(1.5, 1) 让 choose(T,int) 推导 T=double，两项都精确匹配；另一个模板的首项需要 double 到 int 的转换，因此选择前者。",
+      "focus": [
+        "choose(1.5, 1)"
+      ]
+    },
+    {
+      "title": "交换两项，另一个候选更合适",
+      "body": "choose(1, 1.5) 由 choose(int,T) 推导 T=double，两项精确匹配，所以输出 right flexible。不是后声明的函数有额外优先权。",
+      "focus": [
+        "choose(1, 1.5)"
+      ]
+    },
+    {
+      "title": "都传 int 时不能排出唯一最佳候选",
+      "body": "choose(1,1) 让两个模板都精确匹配。两个模板模式各固定一个不同位置，彼此不能成为唯一更具体的模板，因此产生歧义。\n\n同一内建数组可绑定到 template<class T, std::size_t N> void f(T (&)[N])，也可匹配 template<class T> void f(T*)。数组到指针转换属于精确匹配等级；比较转换序列是否为真子序列时排除这种左值变换。再按模板偏序比较，指针与数组模式不能定出更特化的一方，这个调用会报歧义。只提供数组入口可保留长度；需要单独支持裸指针时，可用另一个函数名或明确传指针与长度。",
+      "focus": [
+        "template <class T> const char *choose"
+      ]
+    }
+  ],
+  "trap": "不能用“更像”“更早声明”代替重载和模板偏序规则。约束也只有满足其规范化及涵盖关系时才能帮助排序。",
+  "experiment": "只把第二个调用 choose(1, 1.5) 改成 choose(1, 1)，检查 ambiguous 诊断。再只交换两个模板定义的位置，歧义仍然存在。",
+  "quiz": {
+    "question": "choose(1,1) 歧义时，把一个模板移到前面能解决吗？",
+    "options": [
+      "能，总是选先声明的",
+      "不能，声明顺序不为这两个候选建立优劣",
+      "能，后声明覆盖前面的模板"
+    ],
+    "correct": 1,
+    "explanation": "两个独立模板都可行，需要匹配及偏序规则选出唯一最佳候选；它们不按声明先后来覆盖。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/temp.func.order"
+    },
+    {
+      "label": "C++ 工作草案 [over.ics.scs]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.ics.scs"
+    },
+    {
+      "label": "C++ 工作草案 [over.ics.rank]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.ics.rank"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.partial]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.partial"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "template-03",
+    "ch04-04"
+  ]
+}

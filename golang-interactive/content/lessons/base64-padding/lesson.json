@@ -1,0 +1,32 @@
+{
+  "title": "Base64 的填充约定",
+  "intro": "StdEncoding 和 RawStdEncoding 使用同一个字母表，前者补需要的 =，后者省略。",
+  "prerequisites": [
+    "hex-decode-result",
+    "text-to-bytes"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tencoded := base64.RawStdEncoding.EncodeToString(data)",
+      "text": "本例的编码末尾需要一个填充符，两种解码器因此各只接受同约定的输入。编解码时按数据约定选择同一种 Encoding。"
+    }
+  ],
+  "experiment": {
+    "before": "\tencoded := base64.RawStdEncoding.EncodeToString(data)\n",
+    "after": "\tencoded := base64.StdEncoding.EncodeToString(data)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "Z28=\ntrue false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "对 \"go\" 使用 RawStdEncoding，输出末尾有 = 吗？",
+    "correct": 1,
+    "options": [
+      "有",
+      "没有"
+    ],
+    "explanation": "StdEncoding 和 RawStdEncoding 使用同一个字母表，前者补需要的 =，后者省略。本例的编码末尾需要一个填充符，两种解码器因此各只接受同约定的输入。编解码时按数据约定选择同一种 Encoding。"
+  },
+  "reference": "https://pkg.go.dev/encoding/base64#RawStdEncoding"
+}

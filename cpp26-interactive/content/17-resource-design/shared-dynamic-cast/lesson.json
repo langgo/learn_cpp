@@ -1,0 +1,19 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "shared-dynamic-cast",
+  "title": "dynamic_pointer_cast：失败后来源还有共享所有权吗？",
+  "intro": "从同一公开接口取得两种内容，用 C++20 的右值共享指针转型观察成功和失败的来源状态。",
+  "steps": [
+    {"title": "用基类指针管理完整内容", "body": "load 返回 shared_ptr<Content>，实际建立的对象是 Text 或 Image。Content 有虚析构，满足本例向下 dynamic_cast 所需的多态基类条件。两个完整对象都由原来的共享组管理。", "focus": ["virtual ~Content()", "auto current = load(true);"]},
+    {"title": "成功才转移这一份所有权", "body": "std::move(current) 使调用选用 C++20 增加的右值重载。Text 转型成功，selected 的类型为 shared_ptr<Text>，继承同一共享组里的所有权，current 变空。默认输出 true false，再读取原对象的 count。", "focus": ["std::dynamic_pointer_cast<Text>(std::move(current))", "bool(selected)", "selected->count"]},
+    {"title": "失败保留原共享指针", "body": "实际对象为 Image 时，结果是空的 shared_ptr<Text>，右值来源 current 仍管理原对象。传入左值则选用早先的重载，成功时共享原所有权而不清空来源。判断 source 是否还可用，要看调用的重载和结果。", "focus": ["return std::make_shared<Image>();", "bool(current)"]}
+  ],
+  "trap": "不要使用 cast 后得到的裸地址重新构造另一个独立 shared_ptr。新控制块不会共享原所有权，可能导致重复销毁。检查结果非空再读取。",
+  "experiment": "只把 load 的实参 true 改为 false。预测两个句柄是否为空，再运行，得到 false true，没有 count 行。",
+  "experimentGuide": {"focus": "auto current = load(true);", "prediction": "std::move 仍在，转型失败会清空 current 吗？", "observation": "输出 false true。空的是结果，原 Image 仍由 current 管理。"},
+  "quiz": {"question": "默认 Text 例只去掉 std::move，让 current 按左值传入。第一行会怎样？", "options": ["true true", "false true", "true false"], "correct": 0, "explanation": "左值重载成功时复制一份同组所有权，两个指针都有效。"},
+  "refs": [{"label": "C++ 工作草案 · shared_ptr 转型", "url": "https://eel.is/c++draft/util.smartptr.shared.cast"}],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": ["shared-polymorphic-destruction", "ch09-02"]
+}

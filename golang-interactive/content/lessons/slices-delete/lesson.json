@@ -1,0 +1,32 @@
+{
+  "title": "删除元素后的切片长度",
+  "intro": "slices.Delete 移动保留元素，并返回缩短的切片，原切片值的长度保持不变。",
+  "prerequisites": [
+    "slice-clear",
+    "range-copy-value"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tb := slices.Delete(a, 1, 3)",
+      "text": "Go 1.22 起清零旧范围留下的尾部。继续使用删除结果时应接住返回值。"
+    }
+  ],
+  "experiment": {
+    "before": "\tb := slices.Delete(a, 1, 3)\n",
+    "after": "\tb := slices.Delete(a, 1, 2)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[1 3 4 0] [1 3 4]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "a = slices.Delete(a,1,3) 后，四元素切片的新长度是多少？",
+    "correct": 1,
+    "options": [
+      "4",
+      "2"
+    ],
+    "explanation": "slices.Delete 移动保留元素，并返回缩短的切片，原切片值的长度保持不变。Go 1.22 起清零旧范围留下的尾部。继续使用删除结果时应接住返回值。"
+  },
+  "reference": "https://pkg.go.dev/slices#Delete"
+}

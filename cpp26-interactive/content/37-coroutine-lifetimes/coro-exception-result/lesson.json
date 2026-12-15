@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "coro-exception-result",
+  "title": "协程体抛出的异常，调用者怎样收到？",
+  "intro": "正常路径仍返回 42。给上一节的 Task 增加一条失败路径，通过运行日志确定异常何时保存、何时由调用者收到。",
+  "steps": [
+    {
+      "title": "正常路径仍经 return_value 存值",
+      "body": "compute(false) 正常执行 co_return，result() 读取先前保存在 promise 里的值，所以输出 value 42。",
+      "focus": [
+        "Task good = compute(false)",
+        "co_return 6 * 7"
+      ]
+    },
+    {
+      "title": "在 unhandled_exception 中存下异常",
+      "body": "compute(true) 在用户函数体抛出异常，编译器安排调用 promise 的 unhandled_exception。这个实现保存 exception_ptr，正常经过最终暂停，控制权回到 main。\n\n准确分界是初始等待的 await_resume 开始。帧或 promise 建立、get_return_object、initial_suspend 等在此之前的异常传播给调用者。之后包括协程体中的未捕获异常，由 promise.unhandled_exception() 处理。自定义返回对象若持有句柄，应另行核对初始化失败的所有权；课内对照使用不持有句柄的返回对象。\n\n若直接在 promise.unhandled_exception() 中执行 throw;，异常传到调用 resume 的地方，协程被视为在最终暂停点挂起，不执行 final_suspend() 的表达式。栈展开仍清理已经构造的局部对象。拥有者最后仍负责 destroy；不能再次 resume。这个路径与先存 exception_ptr、再从 result() 重抛不同。",
+      "focus": [
+        "error = std::current_exception()",
+        "bad.resume()"
+      ]
+    },
+    {
+      "title": "调用 result 时重新抛出",
+      "body": "result() 确认已到最终暂停点，再查 promise.error。异常由 rethrow_exception 重新抛出，main 的 catch 此时才运行。",
+      "focus": [
+        "std::rethrow_exception(promise.error)",
+        "catch (const std::runtime_error &error)"
+      ]
+    }
+  ],
+  "trap": "保存、终止和传播是不同的 Task 策略。此例只讲已进入协程体后的异常。帧分配、参数初始化等进入协程体前的失败另有传播规则。",
+  "experiment": "只将 compute(true) 改为 compute(false)，保持其余语句不动。该次恢复不保存异常，读取结果也不进入 catch，最后只剩 value 42 和 back in main。",
+  "quiz": {
+    "question": "谁决定这次异常是在 result() 时重新抛出？",
+    "options": [
+      "示例的 promise 和 Task 实现",
+      "所有 C++ 协程都固定这样处理异常",
+      "final_suspend 自动抛回保存的异常"
+    ],
+    "correct": 0,
+    "explanation": "unhandled_exception 是语言提供的入口。保存异常以及 result() 时重新抛出是本类型的约定。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 协程体异常入口",
+      "url": "https://eel.is/c++draft/dcl.fct.def.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 · 异常传递",
+      "url": "https://eel.is/c++draft/propagation"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.fct.def.coroutine]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.def.coroutine"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "coro-value"
+  ]
+}

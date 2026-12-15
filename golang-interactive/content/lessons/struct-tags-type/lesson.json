@@ -1,0 +1,31 @@
+{
+  "title": "字段标签参与类型同一性",
+  "intro": "结构体类型要求对应字段的名称、类型和标签相同。",
+  "prerequisites": [
+    "arrays"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tb := struct {",
+      "text": "不同的标签会得到不同的结构体类型。"
+    }
+  ],
+  "experiment": {
+    "before": "\tb := struct {\n\t\tN int `x`\n",
+    "after": "\tb := struct {\n\t\tN int `y`\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "mismatched types"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "字段标签会改变字段保存的整数值吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "结构体类型要求对应字段的名称、类型和标签相同。不同的标签会得到不同的结构体类型。"
+  },
+  "reference": "https://go.dev/ref/spec#Struct_types"
+}

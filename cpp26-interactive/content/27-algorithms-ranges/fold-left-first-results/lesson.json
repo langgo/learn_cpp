@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "fold-left-first-results",
+  "title": "fold_left_first：首项、单项与空范围怎么处理？",
+  "intro": "按顺序连续除以之后的整数。先观察三项、单项和空输入，再修改首项验证累计规则。",
+  "steps": [
+    {
+      "title": "用首项建立累计值",
+      "body": "fold_left_first 无需显式初值，以首项构造本次累计类型。这里回调返回 double，最终返回 optional<double>。 optional 表示可能没有结果。可以先判断它是否有值，再用 *result 读取。",
+      "focus": [
+        "std::ranges::fold_left_first",
+        "double current"
+      ]
+    },
+    {
+      "title": "只从第二项开始调用回调",
+      "body": "输入 3、2、2，累计为 3/2/2 = 0.75，回调只执行两次。只有一项时直接构造累计值 3，回调零次。",
+      "focus": [
+        "++calls;",
+        "probe(std::span(values).first(1));"
+      ]
+    },
+    {
+      "title": "没有首项时返回空值",
+      "body": "空范围返回空 optional<double>，回调未执行。打印 empty 和 0 来核对这两项可观察结果。",
+      "focus": [
+        "probe({});",
+        "if (result)"
+      ]
+    }
+  ],
+  "trap": "此处只使用非零后续除数。若业务允许零，应额外处理算术前置条件。",
+  "experiment": "只把首项 3 改成 8。",
+  "experimentGuide": {
+    "focus": "const int values[]{3, 2, 2};",
+    "prediction": "三项和单项的调用次数会变吗？",
+    "observation": "依次输出 2 2、8 0、empty 0。"
+  },
+  "quiz": {
+    "question": "空输入能得到 double 的零吗？",
+    "options": [
+      "得到空 optional",
+      "返回 0.0"
+    ],
+    "correct": 0,
+    "explanation": "没有首项可作初始值。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [alg.fold]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.fold"
+    }
+  ],
+  "standard": 23,
+  "level": "advanced",
+  "prerequisites": [
+    "cpp23-windows-fold"
+  ],
+  "outputNote": "GCC 16.2 实际执行折叠。本机标准库缺接口时只执行支持检测。",
+  "fallbackOutputs": [
+    "range fold unavailable: standard branch not executed"
+  ]
+}

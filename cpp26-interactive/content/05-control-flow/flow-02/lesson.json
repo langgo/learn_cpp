@@ -1,0 +1,74 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "flow-02",
+  "title": "do-while：循环体至少执行一次",
+  "intro": "retry 为假，为什么仍尝试一次？先观察一次执行，再只把真假初值换成 true，核对 do-while 的判断位置与次数上限。",
+  "steps": [
+    {
+      "title": "先执行一次主体",
+      "body": "语言 do-while 先执行主体，此时不检查 retry。++attempts 把零改为一，立即输出 attempt: 1；初次操作仍需自身合法，循环结构不会替它建立业务前提。",
+      "focus": [
+        "do {"
+      ]
+    },
+    {
+      "title": "在尾部检查是否继续",
+      "body": "retry 为 false，内建 && 短路使条件为假，因此不再进入下一轮。只换为 true 后，每轮还会检查 attempts<3，最多打印一、二、三三次。\n\ndo-while 主体里的 continue 跳过本轮余下内容，随后仍求值尾部条件。若第一次检查都要受次数上限约束，把同一个条件放到普通 while 的开头。循环体在筛选前更新计数，避免 continue 跳过推进。",
+      "focus": [
+        "retry && attempts < 3"
+      ]
+    },
+    {
+      "title": "到循环外观察最终次数",
+      "body": "尾部括号后的分号是 do-while 的语法。当前最终输出 done: 1，与主体已经执行一次对应；while 的先判断结构在初始条件为假时则可执行零次。",
+      "focus": [
+        "} while (retry && attempts < 3);"
+      ]
+    }
+  ],
+  "trap": "do-while 的至少一次保证只指正常进入该语句时的主体执行，不保证整个主体完成；break、return 和异常仍能提前离开。",
+  "experiment": "只把 retry{false} 改成 retry{true}，输出 attempt: 1、2、3，最后 done: 3。还原后重新运行，观察回到一次。",
+  "quiz": {
+    "question": "即使不需要重试，也必须先发送一次受控的本地请求，哪种循环直接表达这个要求？",
+    "options": [
+      "while，先检查 retry",
+      "do-while，执行后检查 retry",
+      "任意循环都自动至少执行一次"
+    ],
+    "correct": 1,
+    "explanation": "do-while 把第一次主体执行置于条件检查之前。仍需要确保操作本身可以安全执行，并用明确的停止条件限制后续重试；网络请求的副作用不由循环结构保证安全。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/do.html"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.cont]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.cont"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.do]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.do"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把必须在条件满足时才能执行的操作放进 do-while",
+      "reason": "第一次执行发生在条件检查之前，初始条件为假也会运行。",
+      "prevention": "先明确第一次执行的前提，前置条件不满足时使用 while 或先做检查。"
+    }
+  ],
+  "followup": {
+    "question": "把 do-while 的尾部分号删掉，程序还能编译吗？",
+    "answer": "会编译失败。尾部分号属于 do-while 语句语法。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "flow-01",
+    "expr-08"
+  ]
+}

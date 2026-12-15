@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "expr-02",
+  "title": "U、LL、F 后缀决定字面量类型",
+  "intro": "只把 8LL 改成 8ULL，值仍是八，类型会变吗？保留所有类型检查，用一个后缀变化观察值与类型的区别。",
+  "steps": [
+    {
+      "title": "整数后缀先影响类型",
+      "body": "八可以由 unsigned int 表示，因此 8U 选它；8LL 是 long long。auto 由语言从字面量推导类型，不等到输出时再判断；U 对更大的字面量还可能选择更宽候选。",
+      "focus": [
+        "auto count = 8U"
+      ]
+    },
+    {
+      "title": "浮点后缀同样作用在字面量",
+      "body": "0.5F 为 float，无后缀 0.5 为 double。声明已有明确类型，后面赋给别的类型只是转换；这里没有浮点运算，所以不把显示出的小数当成类型判断。",
+      "focus": [
+        "auto ratio = 0.5F"
+      ]
+    },
+    {
+      "title": "在库查询结果中观察变化",
+      "body": "decltype 是语言查询，取出变量类型；is_same_v 是标准库比较。原例四项均为 true，只把 8LL 换成 8ULL，第二项会变为 false，显示检查对象已换类型。",
+      "focus": [
+        "std::is_same_v"
+      ]
+    }
+  ],
+  "trap": "U 不保证所有字面量都是 unsigned int；过大的值可能选择更宽候选类型。LL 也不是保证任意数字都可表示。",
+  "experiment": "只把 8LL 改成 8ULL，不改检查条件，输出应为 true false true true。还原后只把 0.5F 改成 0.5，第三项应变为 false。",
+  "quiz": {
+    "question": "auto x = 8U; 在本例中是什么类型？",
+    "options": [
+      "int",
+      "unsigned int",
+      "所有平台固定为 uint32_t"
+    ],
+    "correct": 1,
+    "explanation": "八可以由 unsigned int 表示，因此选择第一个候选类型。如果把值换成超出 unsigned int 范围的合法 U 字面量，候选可能变为更宽的无符号类型；U 本身不固定宽度。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/integer_literal.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/floating_literal.html"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "以为赋给 long long 就能修正右侧 int 溢出",
+      "reason": "赋值转换发生在右侧表达式求值之后，溢出可能已经发生。",
+      "prevention": "让参与计算的操作数具有足够范围，并在计算前检查边界。"
+    }
+  ],
+  "followup": {
+    "question": "-8U 是一个带负号的无符号字面量吗？",
+    "answer": "负号是单独的一元运算符，8U 才是字面量。运算按 unsigned int 模规则产生一个大的无符号值，不能把结果当成有符号负八。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch02-03",
+    "types-02"
+  ]
+}

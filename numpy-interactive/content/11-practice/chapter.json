@@ -1,0 +1,199 @@
+{
+  "title": "阶段练习",
+  "summary": "从筛选到校准再到读数质检。先运行参考程序，随后从起始代码实现同一任务，用不同输入验收。",
+  "lessons": [
+    {
+      "id": "practice-threshold",
+      "title": "练习一 · 筛出达标读数",
+      "question": "首行是空格分隔的整数读数，允许为空。第二行是阈值。输出达到或超过阈值的读数列表，再输出入选数量。",
+      "steps": [
+        {
+          "title": "读入整数数组",
+          "explanation": "显式指定整数类型。输入行为空时列表推导返回 []，数组仍使用同一类型。",
+          "focus": "dtype=np.int64"
+        },
+        {
+          "title": "筛选并核对边界",
+          "explanation": ">= 会保留恰好等于阈值的项。size 数实际选中的项数。",
+          "focus": "kept = values[values >= threshold]"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 >= 改成 >。预测默认输入中等于阈值的那一项是否保留。",
+        "from": "values >= threshold",
+        "to": "values > threshold"
+      },
+      "quiz": {
+        "question": "全都低于阈值时，输出什么？",
+        "choices": [
+          "[] 和 0",
+          "直接退出，没有输出"
+        ],
+        "answer": 0,
+        "explanation": "空的筛选结果仍是数组，转为列表得到 []，size 为 0。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.indexing.html#boolean-array-indexing"
+        }
+      ],
+      "prerequisites": [
+        "mask-select"
+      ],
+      "challenge": {
+        "goal": "首行是空格分隔的整数读数，允许为空。第二行是阈值。输出达到或超过阈值的读数列表，再输出入选数量。",
+        "hint": "先构造整数数组。让每个值和 threshold 比较，使用布尔结果选择元素。",
+        "cases": [
+          {
+            "name": "包含等于阈值的一项",
+            "input": "12 15 13 9\n13\n",
+            "output": "[15, 13]\n2\n"
+          },
+          {
+            "name": "无读数",
+            "input": "\n4\n",
+            "output": "[]\n0\n"
+          },
+          {
+            "name": "有负数且保留原顺序",
+            "input": "-4 -1 -3 -2\n-2\n",
+            "output": "[-1, -2]\n2\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "practice-calibration",
+      "title": "练习二 · 按列校准两天的数据",
+      "question": "输入两行非空整数读数和一行列偏移，三行用空格分隔。长度相同则输出校准后的二维列表；长度不匹配时输出“形状不匹配”。",
+      "steps": [
+        {
+          "title": "先检查数据能否组成矩阵",
+          "explanation": "两行需要相同列数，偏移也必须刚好对应每列。空行按练习约定报错。",
+          "focus": "len(first) == len(second) == len(offsets)"
+        },
+        {
+          "title": "让每一列使用自己的偏移",
+          "explanation": "matrix 是 (2, n)，偏移是 (n,)。从最右轴对齐，两行对相同列都使用同一偏移。",
+          "focus": "corrected = matrix + np.array(offsets)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 + 改成 -，分别预测使用默认输入时两行的第一个值。",
+        "from": "matrix + np.array(offsets)",
+        "to": "matrix - np.array(offsets)"
+      },
+      "quiz": {
+        "question": "第一行有 3 项，第二行有 2 项，偏移有 3 项，该怎么办？",
+        "choices": [
+          "让 NumPy 自动补 0",
+          "先输出形状不匹配"
+        ],
+        "answer": 1,
+        "explanation": "两行长度不同，任务没有给出缺失读数的填充值。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/user/basics.broadcasting.html"
+        }
+      ],
+      "prerequisites": [
+        "practice-threshold",
+        "broadcast-columns",
+        "broadcast-mismatch"
+      ],
+      "challenge": {
+        "goal": "输入两行非空整数读数和一行列偏移，三行用空格分隔。长度相同则输出校准后的二维列表；长度不匹配时输出“形状不匹配”。",
+        "hint": "先核对三个列表的长度。成功后构造二维数组与一维偏移，让广播沿行重复使用列偏移。",
+        "cases": [
+          {
+            "name": "三列分别校准",
+            "input": "1 2 3\n4 5 6\n10 20 30\n",
+            "output": "[[11, 22, 33], [14, 25, 36]]\n"
+          },
+          {
+            "name": "列数不一致",
+            "input": "1 2 3\n4 5\n10 20 30\n",
+            "output": "形状不匹配\n"
+          },
+          {
+            "name": "一列和负偏移",
+            "input": "5\n7\n-2\n",
+            "output": "[[3], [5]]\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "practice-quality",
+      "title": "练习三 · 统计每列的有效读数",
+      "question": "输入两行浮点读数，保证列数相同且至少一列，可能出现 nan、inf 或 -inf。输出各列有限值的个数，以及各列有限值的平均数。平均数保留两位小数，整列无有限值时输出 -。",
+      "steps": [
+        {
+          "title": "给有限值打标记",
+          "explanation": "isfinite 同时排除 nan、inf 和 -inf。沿行轴归约得到每列各自的个数。",
+          "focus": "valid = np.isfinite(readings)"
+        },
+        {
+          "title": "累计有限读数",
+          "explanation": "np.where 逐项选择。无效位置取 0.0，只改变累计时所用的数组。",
+          "focus": "totals = np.where(valid, readings, 0.0).sum(axis=0)"
+        },
+        {
+          "title": "用各列自己的分母",
+          "explanation": "zip 将对应的总和和个数配对。count 为 0 直接使用 -，计算路径跳过除零。",
+          "focus": "f\"{total / count:.2f}\" if count else \"-\""
+        }
+      ],
+      "experiment": {
+        "prompt": "把 isfinite 换成只排除 nan 的条件，先预测默认输入的第 3 列会出现什么。",
+        "from": "np.isfinite(readings)",
+        "to": "~np.isnan(readings)"
+      },
+      "quiz": {
+        "question": "为何不能把无效读数置零后用每列固定两个值求平均？",
+        "choices": [
+          "不能，分母应为实际有限值个数",
+          "可以，置零自动从分母删除一个位置"
+        ],
+        "answer": 0,
+        "explanation": "填零只让这项对总和没有贡献，均值仍需要使用实际有效值个数。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.isfinite.html"
+        }
+      ],
+      "prerequisites": [
+        "practice-calibration",
+        "sum-axis",
+        "nan-finite-mask",
+        "where"
+      ],
+      "challenge": {
+        "goal": "输入两行浮点读数，保证列数相同且至少一列，可能出现 nan、inf 或 -inf。输出各列有限值的个数，以及各列有限值的平均数。平均数保留两位小数，整列无有限值时输出 -。",
+        "hint": "先用 isfinite 建掩码。沿轴 0 统计个数和总和，个数为零时写 -。每个平均数只由有限读数参与。",
+        "cases": [
+          {
+            "name": "三列含缺失值",
+            "input": "1 nan inf\n3 10 nan\n",
+            "output": "[2, 1, 0]\n2.00 10.00 -\n"
+          },
+          {
+            "name": "两列都有效",
+            "input": "2 4\n4 8\n",
+            "output": "[2, 2]\n3.00 6.00\n"
+          },
+          {
+            "name": "单列均无有效值",
+            "input": "nan\n-inf\n",
+            "output": "[0]\n-\n"
+          }
+        ]
+      }
+    }
+  ]
+}

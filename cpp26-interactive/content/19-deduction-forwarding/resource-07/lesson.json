@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "resource-07",
+  "title": "练习：const 来源经过 std::move 后选择拷贝",
+  "intro": "上一课的 const 匹配规则能在更小的类型里验证吗？从只读 source 创建 target，先观察 copy 7，确认名称叫 move 不等于调用移动构造。",
+  "steps": [
+    {
+      "title": "原对象确实只读",
+      "body": "source 是 const Trace，普通移动构造若要修改它，就需要可修改来源。先保留这条只读声明，作为重载选择的前提。",
+      "focus": [
+        "const Trace source"
+      ]
+    },
+    {
+      "title": "转换仍保留const",
+      "body": "转换保留 const，Trace&& 不能接收它，const Trace& 复制构造可以，所以第一行输出 copy。",
+      "focus": [
+        "std::move(source)"
+      ]
+    },
+    {
+      "title": "观察具体构造而非猜测名称",
+      "body": "target 复制得到整数 7，第二行输出 7。本类型的移动构造只记录标记；去掉 const 后看到 move，也不能推断源整数必然清零。",
+      "focus": [
+        "target.value"
+      ]
+    }
+  ],
+  "trap": "看到move就假定一定调用移动构造，是常见误判。不要为需要转移的拥有者无条件添加const。",
+  "experiment": "只去掉 source 声明中的 const。输出应从 copy 和 7 变成 move 和 7；本类型的移动构造只打印标记，没有把源整数清零。",
+  "quiz": {
+    "question": "为何本例输出copy？",
+    "options": [
+      "const右值不能绑定这个Trace&&移动接口",
+      "std::move总是复制",
+      "编译器忽略了函数重载"
+    ],
+    "correct": 0,
+    "explanation": "移动不是函数名承诺，需满足具体候选的参数绑定规则。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/move.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把std::move的出现当成资源已转移",
+      "reason": "看到move就假定一定调用移动构造，是常见误判。不要为需要转移的拥有者无条件添加const。",
+      "prevention": "按const与重载签名判断是否移动，不对需要转移的拥有者随意加const。"
+    }
+  ],
+  "followup": {
+    "question": "一个没有移动构造但能拷贝的类型，能从右值初始化吗？",
+    "answer": "在候选绑定允许时可以走拷贝。是否移动要看实际重载，不能只看实参是右值。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "deduce-07"
+  ]
+}

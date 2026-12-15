@@ -1,0 +1,69 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "utility-01",
+  "title": "any：同一来源保存成值与引用包装，读回为什么不同？",
+  "intro": "上一节的引用包装可以按值保存，本节把整数副本和引用包装分别放进 any。source 从 7 改到 9 后，两者为何读出 7 和 9？按实际保存类型查询，再观察替换为字符串后的状态。",
+  "steps": [
+    {
+      "title": "先从同一整数建立两种拥有值",
+      "body": "value 保存整数副本。borrowed 保存 std::ref(source) 返回的 reference_wrapper<int>，其中保留对原整数的引用。",
+      "focus": [
+        "std::any value{source}",
+        "std::any borrowed{std::ref(source)}"
+      ]
+    },
+    {
+      "title": "按各自保存的类型查询",
+      "body": "source 改成 9 后，按 int 查询仍得到副本 7，按 reference_wrapper<int> 查询并调用 get() 得到 9。指针形式在类型不匹配时返回空指针。",
+      "focus": [
+        "std::any_cast<int>(&value)",
+        "std::any_cast<std::reference_wrapper<int>>(&borrowed)"
+      ]
+    },
+    {
+      "title": "替换后按新状态访问",
+      "body": "value 改为保存 string，按原来的 int 查询返回 nullptr。替换前取得的原整数指针也已失效。",
+      "focus": [
+        "value = std::string",
+        "== nullptr"
+      ]
+    }
+  ],
+  "trap": "any_cast 按所含类型查询。访问对象以前确认类型匹配、对象还在包装中，并了解其中是否继续借用外部对象。",
+  "experiment": "只把 source = 9 改为 source = 11。输出变为 7、11、true。第一个 any 拥有整数副本，第二个拥有的包装仍借用来源；替换后的类型检查照旧失败。",
+  "quiz": {
+    "question": "any_cast<double>会把保存的int自动转double吗？",
+    "options": [
+      "不会，需要实际类型匹配",
+      "会，和static_cast一样",
+      "会，只要数值范围允许"
+    ],
+    "correct": 0,
+    "explanation": "any_cast恢复所含类型，不进行通用数值转换。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/any.html"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把any的类型恢复当任意数值转换",
+      "reason": "any与variant不是同一个选择。错误的any_cast不能当成自动数值转换，也不能保留被替换值的借用。",
+      "prevention": "先按所含真实类型查询，长期保留结果应取得拥有值。"
+    }
+  ],
+  "followup": {
+    "question": "固定可能只有int和string两种结果时，variant为何可能更合适？",
+    "answer": "候选类型在编译期可见，访问器能要求覆盖所有情况。any更开放，但调用方需要额外约定如何恢复真实类型。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch15-04",
+    "utility-02"
+  ]
+}

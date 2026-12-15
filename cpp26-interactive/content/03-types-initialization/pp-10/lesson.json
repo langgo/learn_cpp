@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "pp-10",
+  "title": "using 与 typedef：给类型另一个名字",
+  "intro": "using 换了类型名字，会造出一种新类型吗？先用两个别名声明变量，再只改变其中一个别名的目标，用库查询观察身份变化。",
+  "steps": [
+    {
+      "title": "先给已有类型起名字",
+      "body": "using Count = int 是语言的类型别名声明。Count 仍代表 int，所以 first 保存七；它不执行文本替换，也没有创建一种与 int 无关的新整数类型。",
+      "focus": [
+        "using Count = int"
+      ]
+    },
+    {
+      "title": "保持目标，换旧式声明",
+      "body": "typedef int OldCount 使用旧式别名语法，second 同样是 int，保存九。前两项输出只说明变量值；即使变量值不同，也不能据此断定类型不同。",
+      "focus": [
+        "typedef int OldCount"
+      ]
+    },
+    {
+      "title": "在类型查询行观察区别",
+      "body": "std::is_same_v 是 <type_traits> 的标准库查询。两个别名都指向 int，所以第三项为 true；只让 Count 指向 double，两个类型的身份才变为不同。",
+      "focus": [
+        "std::is_same_v"
+      ]
+    }
+  ],
+  "trap": "给 int 建立两个别名后，两个名字仍代表同一个类型。分别用两个别名声明变量时，两者都遵循 int 的取值范围和操作规则。",
+  "experiment": "只把 using Count = int 改成 using Count = double，不改 OldCount，输出应为 7 9 false。还原后，比较恢复 true。",
+  "quiz": {
+    "question": "typedef 的作用是什么？",
+    "options": [
+      "为已有类型提供另一个名字",
+      "预处理阶段替换所有同名文本",
+      "生成一个与原类型无关的新类型"
+    ],
+    "correct": 0,
+    "explanation": "别名复用原类型身份，现代 using 语法更适合复杂类型与别名模板。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/typedef.html"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "以为两个不同的别名一定代表两个类型",
+      "reason": "别名沿用原有类型，名字不同可以指向同一个 int。",
+      "prevention": "顺着别名找到原类型，再核对两个原类型是否相同。"
+    }
+  ],
+  "followup": {
+    "question": "在内层块重新声明 using Count = double;，外层 Count 会变成 double 吗？",
+    "answer": "外层仍代表 int。内层声明只在它自己的块内遮蔽外层名字。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "ch02-01",
+    "types-02"
+  ]
+}

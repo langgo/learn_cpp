@@ -1,0 +1,31 @@
+{
+  "title": "goto 的跳转限制",
+  "intro": "goto 不能让跳转后的执行进入新变量的作用域，同时跳过声明。",
+  "prerequisites": [
+    "branches"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tx := 2",
+      "text": "把初始化移到跳转之前即可。 goto 也不能从块外跳到这个块内的标签，即使途中没有跳过变量声明。把跳转放进标签所在的块内，就只需核对跳转是否越过声明。"
+    }
+  ],
+  "experiment": {
+    "before": "\tx := 2\n\tgoto label\n",
+    "after": "\tgoto label\n\tx := 2\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "jumps over declaration"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "能跳过变量声明，再在标签后读取该变量吗？",
+    "correct": 0,
+    "options": [
+      "不能",
+      "能"
+    ],
+    "explanation": "goto 不能让跳转后的执行进入新变量的作用域，同时跳过声明。把初始化移到跳转之前即可。"
+  },
+  "reference": "https://go.dev/ref/spec#For_statements"
+}

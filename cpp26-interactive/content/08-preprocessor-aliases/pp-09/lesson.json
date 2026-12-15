@@ -1,0 +1,68 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "pp-09",
+  "title": "同一头文件展开两次，怎样只留一份定义？",
+  "intro": "上一节看到宏状态影响后续文本。用这个状态作为保护标记，第二次遇到相同内容会发生什么？右侧两个块展示展开结果，配套例子实际包含头文件两次。",
+  "steps": [
+    {
+      "title": "第一次展开会定义保护宏",
+      "body": "第一次遇到 #ifndef COURSE_LIMIT_HPP，宏还没有定义。先定义保护宏，再保留里面的常量定义。",
+      "focus": [
+        "#define COURSE_LIMIT_HPP"
+      ]
+    },
+    {
+      "title": "第二次展开遇到已经定义的宏",
+      "body": "到第二个保护块时，宏已经存在，因此里面的常量定义被略过。右侧重复写两个保护块，可以照着同一头文件被展开两次来读。",
+      "focus": [
+        "#ifndef COURSE_LIMIT_HPP"
+      ]
+    },
+    {
+      "title": "编译器只处理保留下来的定义",
+      "body": "预处理结束后，只剩下一处 course_limit 定义，main 输出 6。配套例子采用独立头文件，从同一个源文件实际包含两次。",
+      "focus": [
+        "std::cout << course_limit"
+      ]
+    }
+  ],
+  "trap": "保护宏的状态属于当前翻译单元。跨文件定义仍要遵守上一章讲过的一处定义规则。",
+  "experiment": "只把第二个保护块中的 course_limit 初值 6 改为 99。输出仍为 6，因为第二块被跳过；要验证真实包含行为，再单独运行配套头文件例子。",
+  "quiz": {
+    "question": "保留第一段保护，去掉第二段保护指令，但留下其中的 course_limit 定义，会发生什么？",
+    "options": [
+      "同一个翻译单元保留两个定义，编译器报告重定义",
+      "第二个定义覆盖第一个定义",
+      "运行时才选择其中一个定义"
+    ],
+    "correct": 0,
+    "explanation": "保护宏只会控制受它包围的内容。第二个定义失去保护后也进入编译器，于是同一翻译单元定义了两次 course_limit。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/preprocessor/conditional.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "给同一个头文件的两次展开使用不同保护宏",
+      "reason": "第二次检查的名字仍未定义，会再次保留内容。",
+      "prevention": "每个头文件使用自己的保护宏，检查和定义使用同一个名字。"
+    }
+  ],
+  "followup": {
+    "question": "#pragma once 与标准保护宏有什么关系？",
+    "answer": "pragma once 是很多实现支持的头文件扩展，通常也防重复包含。标准保护宏更可移植。它们都不代替跨翻译单元 ODR，也不能让配置不同的 inline 定义变成同一个定义。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "pp-01",
+    "pp-07"
+  ],
+  "quizRevision": 2,
+  "relatedExample": "examples/include-guard/README.md"
+}

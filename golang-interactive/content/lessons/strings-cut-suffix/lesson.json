@@ -1,0 +1,32 @@
+{
+  "title": "删除完整后缀与按字符裁剪",
+  "intro": "CutSuffix 检查完整后缀。",
+  "prerequisites": [
+    "strings-cut",
+    "strings"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tsuffix := \"ab\"",
+      "text": "命中时去掉该段并返回 true，未命中时原样返回并给 false。TrimRight 把第二个参数中的字符视为集合，从右往左持续删除属于该集合的 Unicode 码点，遇到集合外的字符才停止。 只需去掉完整后缀而不需要是否命中的标志时，也可用 TrimSuffix。TrimSpace 仅删除首尾 Unicode 空白，内部空白保留。"
+    }
+  ],
+  "experiment": {
+    "before": "\tsuffix := \"ab\"\n",
+    "after": "\tsuffix := \"ba\"\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "\"xa\" true\n\"x\"\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "要删掉末尾完整的一次 ba 并知道是否删过，该用什么？",
+    "correct": 1,
+    "options": [
+      "strings.TrimRight(s, \"ba\")",
+      "strings.CutSuffix(s, \"ba\")"
+    ],
+    "explanation": "CutSuffix 检查完整后缀。命中时去掉该段并返回 true，未命中时原样返回并给 false。TrimRight 把第二个参数中的字符视为集合，从右往左持续删除属于该集合的 Unicode 码点，遇到集合外的字符才停止。"
+  },
+  "reference": "https://pkg.go.dev/strings#CutSuffix"
+}

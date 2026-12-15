@@ -1,0 +1,68 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "span-count-type-deduction",
+  "title": "从起点和计数推导 span：同样是 2，为何类型不同？",
+  "intro": "用运行期计数和类型携带的计数借用同一数组的前两项。对照 span 的 extent 与实际读数。",
+  "steps": [
+    {
+      "title": "从同一连续存储借用两项",
+      "body": "values 保存 6、7、8。std::span 从数组起点和计数构造，只借用前两项。size() 得 2，back() 读取 7。",
+      "focus": [
+        "int values[]{6, 7, 8};",
+        "first.size()"
+      ]
+    },
+    {
+      "title": "普通计数推导动态长度",
+      "body": "unsigned count 的值是 2，但这个类型不携带该值。起点和普通计数的推导指引给出 dynamic_extent。第一项为 true。",
+      "focus": [
+        "unsigned count = 2;",
+        "std::span{values + 0, count}"
+      ]
+    },
+    {
+      "title": "从计数类型推导固定长度",
+      "body": "C++26 的这项推导指引接受 integral-constant-like 计数类型。std::integral_constant<unsigned, 2> 的类型带有值 2，推导出 span<int,2>。原地址及观察范围不变。",
+      "focus": [
+        "std::dynamic_extent",
+        "first.back()"
+      ]
+    }
+  ],
+  "trap": "构造视图仍要求给定范围有效。固定长度不会自动检查起点后还有多少有效元素。",
+  "experiment": "只将 count 声明改为 std::integral_constant<unsigned, 2> count{};，再运行。",
+  "experimentGuide": {
+    "focus": "unsigned count = 2;",
+    "prediction": "换计数类型后，实际两项是否改变？",
+    "observation": "输出 false 2 7。只改变类型的 extent。"
+  },
+  "quiz": {
+    "question": "把普通计数变量改为 const unsigned count = 2，还会推导固定长度吗？",
+    "options": [
+      "不会，普通 unsigned 类型不携带该值作为常量成员",
+      "会，任何不可修改的计数都推导固定长度"
+    ],
+    "correct": 0,
+    "explanation": "这里按参数类型是否满足 integral-constant-like 判定。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [span.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/span.cons"
+    },
+    {
+      "label": "C++ 工作草案 [span.syn]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/span.syn"
+    },
+    {
+      "label": "C++ 工作草案 [iterator.concept.winc]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/iterator.concept.winc"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "span-prefix-extent"
+  ],
+  "outputNote": "GCC 16.2 在 C++26 模式实跑两类推导。基线使用普通计数，实验改用 C++26 的定长推导。"
+}

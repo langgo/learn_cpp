@@ -1,0 +1,75 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "func-06",
+  "title": "把函数地址当参数，怎样安全调用？",
+  "intro": "指针也可以指向函数。用 Transform 写清一个 int 输入和一个 int 输出，再将不同函数传给 print_result：正常返回 0 怎样与空回调区分？",
+  "steps": [
+    {
+      "title": "用别名写清函数签名",
+      "body": "Transform 是指向函数的指针类型。被指向的函数接收一个 int，返回一个 int。identity 和 zero 都符合这个签名。",
+      "focus": [
+        "using Transform"
+      ]
+    },
+    {
+      "title": "先检查是否有可调用的函数",
+      "body": "callback == nullptr 时输出 no callback，然后 return 离开，下面的调用不会执行。",
+      "focus": [
+        "if (callback == nullptr)"
+      ]
+    },
+    {
+      "title": "同一入口调用不同函数",
+      "body": "callback(value) 调用传入的函数。传 identity 得到 5，传 zero 得到 0。0 是函数正常返回的整数；没有传有效函数地址时才走空指针分支。\n\n直接调用重载函数时，可用实际实参选择匹配的签名。对 template<class F> int probe(F f) 则必须先推导 F；把两个签名不同、没有唯一类型的重载集直接作为实参无法完成推导。可用 static_cast<Transform>(overloaded) 指明目标函数指针类型，或用 lambda 在内部带实参调用该名字。\n\n目标指针类型还能给函数模板提供推导线索。例如 template<class T> T recover(T); 后，int (*handler)(int) = recover; 会从目标签名选出 recover<int>。auto handler = recover; 没有目标签名供这一步使用，应写 auto handler = recover<int>;。",
+      "focus": [
+        "callback(value)"
+      ]
+    }
+  ],
+  "trap": "函数指针没有自动的空值保护；不能用强制类型转换把不匹配的函数签名冒充回调。",
+  "experiment": "只把第一条 print_result(5, identity) 改为 print_result(7, identity)。第一行变为 identity: 7，第二行仍为 zero: 0，最后仍为 no callback；回调只接收本次传入的整数。",
+  "quiz": {
+    "question": "print_result 收到合法的 zero 函数或收到 nullptr，两种输出分别是什么？",
+    "options": [
+      "0 和 no callback",
+      "两种情况都是 0",
+      "两种情况都是 no callback"
+    ],
+    "correct": 0,
+    "explanation": "zero 的地址有效，调用可以正常返回 0。nullptr 表示没有可调用的函数，先走检查分支。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/pointer.html"
+    },
+    {
+      "label": "cppreference · 默认实参与函数指针",
+      "url": "https://en.cppreference.com/w/cpp/language/default_arguments.html"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.funcaddr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.funcaddr"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "未检查可为空的函数指针就调用，或强转不兼容签名",
+      "reason": "空指针没有函数可调用，签名不兼容也不能通过转换建立正确调用约定。",
+      "prevention": "使用明确的函数指针别名，在调用前检查空值，并让编译器验证签名。"
+    }
+  ],
+  "followup": {
+    "question": "如果原函数声明了默认实参，能否用 Transform 指针省略这个 int 实参？",
+    "answer": "不能。默认实参来自调用点看到的函数声明，函数指针的类型仍要求提供一个 int。若已声明 void update(int count = 1)，可以写 auto run = [] { update(); };。run 接受零个参数，lambda 内部直接调用 update，编译器从声明补入 1。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch05-03",
+    "pp-10"
+  ],
+  "quizRevision": 2
+}

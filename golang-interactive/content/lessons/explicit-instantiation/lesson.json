@@ -1,0 +1,33 @@
+{
+  "title": "泛型函数的显式实例化",
+  "intro": "方括号提供类型实参，圆括号提供值实参。",
+  "prerequisites": [
+    "functions",
+    "slices",
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Printf(\"%T\\n\", id[int](2))",
+      "text": "实例化之后按相应参数类型调用。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Printf(\"%T\\n\", id[int](2))\n",
+    "after": "\tfmt.Printf(\"%T\\n\", id[int64](2))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "int64\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "id[int](2) 中 int 是值实参吗？",
+    "correct": 0,
+    "options": [
+      "不是，它是类型实参",
+      "是"
+    ],
+    "explanation": "方括号提供类型实参，圆括号提供值实参。实例化之后按相应参数类型调用。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_parameter_declarations"
+}

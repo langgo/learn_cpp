@@ -1,0 +1,54 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch12-02",
+  "title": "getline：读取完整一行",
+  "intro": "姓名里带空格，怎样一次读完整行？先用 Ada Lovelace 跑出方括号，再用空行检查 getline 的成功状态与“没有输入”是否相同。",
+  "steps": [
+    {
+      "focus": [
+        "std::string line"
+      ],
+      "title": "准备可增长的接收对象",
+      "body": "line 负责保存读取的文本。它初始为空，不需要预先猜测本例行长。"
+    },
+    {
+      "focus": [
+        "std::getline"
+      ],
+      "title": "读取到换行边界",
+      "body": "getline 保留行内空格，并消耗换行符，但不把该换行符放进 line。开头就遇到换行符时，成功读到空行；如果最后一行有文本但没有结尾换行，也能读到该行。"
+    },
+    {
+      "focus": [
+        "\"[\" << line"
+      ],
+      "title": "检查流状态后使用文本",
+      "body": "有一行可读时，条件成立，输出方括号和读到的文本。输入已经结束且这次没读到字符或分隔符时，条件不成立。可以从 [] 和完全没有输出区分空行与无输入。"
+    }
+  ],
+  "trap": "先用 >> 再用 getline 时，残留换行可能让第一行看起来为空。要明确处理分隔符，不要盲目多读一行。",
+  "experiment": "只把标准输入改成一个换行符。应输出 []，说明空行也能成功读取；另一次把输入清空，应完全没有输出。两次都只改输入。",
+  "quiz": {
+    "question": "getline 会把换行符存进 line 吗？",
+    "options": [
+      "会",
+      "不会"
+    ],
+    "correct": 1,
+    "explanation": "它消耗分隔符，但不把分隔符追加到字符串。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · getline：读取完整一行",
+      "url": "https://en.cppreference.com/w/cpp/string/basic_string/getline.html"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch12-01",
+    "ch01-05"
+  ]
+}

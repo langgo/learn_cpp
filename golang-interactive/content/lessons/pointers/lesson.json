@@ -1,0 +1,39 @@
+{
+  "title": "取地址与指针参数",
+  "intro": "指针保存地址。把地址传给函数，可以修改指向的变量。",
+  "prerequisites": [
+    "structs",
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "从变量取得地址",
+      "anchor": "setN(&sample",
+      "text": "&sample 得到 sample 的地址，类型是 *Sample。和其他参数一样，地址值本身被复制给函数。两处地址仍指向同一对象。 每次函数调用产生自己的局部变量。函数可以返回局部变量的地址，只要该变量仍能通过指针访问，函数返回后它就仍然有效。若两次返回的是同一个包级变量的地址，则读到的是同一个变量。 普通指针比较目标变量的身份。两个不同的 int 变量即使当前值相同，其地址也不同。用地址作 map 键时，修改所指 int 的值不会改变键。 常量不是可取地址的变量，不能写 &text 来取 const text 的地址。若要取得可用地址，先把该值赋给一个变量。"
+    },
+    {
+      "title": "通过指针选择字段",
+      "anchor": "sample.N = n",
+      "text": "字段选择允许把 sample.N 写成简写，效果与 (*sample).N 相同。nil 指针没有指向对象，访问其字段会发生运行时 panic。"
+    }
+  ],
+  "experiment": {
+    "before": "setN(&sample, 4)",
+    "after": "setN(sample, 4)",
+    "prompt": "移除取地址符号。先判断调用的参数类型，再编译。",
+    "diagnostic": "cannot use sample"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "函数接收 *Sample 参数后把形参赋值为 nil，会把调用方变量本身变成 nil 吗？",
+    "options": [
+      "会",
+      "不会，只改了形参保存的地址值",
+      "程序必须崩溃"
+    ],
+    "correct": 1,
+    "explanation": "形参接收的是地址值的副本。给形参赋值，与通过它改对象字段是两件事。"
+  },
+  "reference": "https://go.dev/ref/spec#Address_operators",
+  "sourceRevision": 2
+}

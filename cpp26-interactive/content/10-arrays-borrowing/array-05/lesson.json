@@ -1,0 +1,86 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "array-05",
+  "title": "二维数组退化后，指针指向一个整数还是一行？",
+  "intro": "一维指针加一移动一项。grid 的一项却是含三个 int 的整行：int (*row)[3] 怎样选择第二行、第三列，而不是把 grid 当成 int**？",
+  "steps": [
+    {
+      "title": "先读出数组的数组类型",
+      "body": "grid 的外层有两项，每项是含三个 int 的数组，即一整行。{} 使所有整数先为 0；它不是两份行指针，也不是 int** 所期望的指针层次。",
+      "focus": [
+        "int grid[2][3]{}"
+      ]
+    },
+    {
+      "title": "行指针按整行移动",
+      "body": "grid 退化后指向第一行，所以 row 的类型为 int (*)[3]。row[1] 选择第二行，再用 [2] 选择第三列；列数 3 保留在类型里，决定行指针步长。\n\nint* slots[3] 中 [] 先与 slots 结合，即有三个 int* 元素的数组。int (*row)[3] 中括号先把 *row 合成一组，row 指向含三个 int 的整个数组。slots + 1 指向下一个指针元素，row + 1 指向下一行。\n\n二维内建数组用 raw[1][0] 先选择行，再选择列。C++20 中 raw[1,0] 的顶层逗号仍按已弃用的逗号表达式解释，只取第 0 行。C++23 中内建下标不接受这两个实参。类的重载 operator[] 从 C++23 起可声明多个形参，因此 mdspan 或自己定义的二维表可以写 table[1,0]。",
+      "focus": [
+        "int (*row)[3] = grid"
+      ]
+    },
+    {
+      "title": "用值和类型两项结果作证",
+      "body": "写 row[1][2] 后，grid[1][2] 读到 7，类型查询为 true。实验只改写第一行，第二行仍为初始化的 0，所以输出 0 true，指针类型不会随写入目标改变。",
+      "focus": [
+        "row[1][2] = 7"
+      ]
+    }
+  ],
+  "trap": "未定义行为：把 grid 转为 int** 后，按 int* 类型读取实际的 int 元素存储。转换不会创建指针对象；原二维数组的元素是整行数组，不是行指针。",
+  "experiment": "只把写入 row[1][2] = 7 改为 row[0][2] = 7。输出从 7 true 变为 0 true，第二行没有被修改，退化后的指针类型仍指向一行。 另一次保留原例写入的 7，在它后面增加 int* row_start[2]{grid[0], grid[1]};，并输出 row_start[1][2]。这个数组有两个指针元素，第二个指针访问第二行中的 7。对照现有 row，它是指向整行的一个指针。",
+  "quiz": {
+    "question": "二维数组退化后的第一层指针是什么？",
+    "options": [
+      "int(*)[3]",
+      "int**",
+      "int*且完全丢失列数"
+    ],
+    "correct": 0,
+    "explanation": "首元素是一行数组，指针必须指向行类型。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/array.html"
+    },
+    {
+      "label": "cppreference · reinterpret_cast 与类型可访问性",
+      "url": "https://en.cppreference.com/w/cpp/language/reinterpret_cast.html"
+    },
+    {
+      "label": "C++ 工作草案 · 类型可访问性",
+      "url": "https://eel.is/c++draft/basic.lval"
+    },
+    {
+      "label": "C++ 工作草案 [expr.sub]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.sub"
+    },
+    {
+      "label": "C++ 工作草案 [over.sub]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.sub"
+    },
+    {
+      "label": "C++20 工作草案 · 内建下标与逗号",
+      "url": "https://timsong-cpp.github.io/cppwp/n4861/expr.sub"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把二维连续数组当成指针数组",
+      "reason": "int[2][3] 保存连续的 int 元素，int** 则要求所指存储中有 int* 对象。reinterpret_cast 不改变对象类型；通过不匹配的 int* 类型读取这些整数存储违反类型可访问性规则，属于未定义行为。",
+      "prevention": "按完整行类型声明指针；多维连续数据可用array嵌套或mdspan。"
+    }
+  ],
+  "followup": {
+    "question": "列数改变后，为什么原来的行指针不能直接继续使用？",
+    "answer": "列数参与所指数组类型与指针步长。不同列数就是不同的行类型，不能通过reinterpret_cast消除真实布局差异。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "array-06",
+    "array-03"
+  ]
+}

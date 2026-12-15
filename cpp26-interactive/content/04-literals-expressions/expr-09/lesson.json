@@ -1,0 +1,89 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "expr-09",
+  "title": "优先级决定分组，括号表达意图",
+  "intro": "相同的 2、3、4，为什么得到十四和二十？只看语法分组，再只移动一个括号组，观察结果，而不把分组当成求值顺序。",
+  "steps": [
+    {
+      "title": "先按默认优先级分组",
+      "body": "乘法优先级高于加法，所以第一式是 2 + (3 * 4)，得到十四。这里的操作数是没有副作用的整数，不需要猜测某个函数会先被调用。\n\n相等比较 == 的优先级高于赋值 =。if ((status = code == 0)) 会先求布尔值，再转为 int 赋给 status，所以原始 code 会被 1 或 0 覆盖。若要保留退出码，先写 status = code，再在 if 中判断 status == 0。\n\n内建逻辑运算的优先级由高到低是 !、&&、||。例如 true || false && !true 分组为 true || (false && (!true))，得到 true。这里外层 || 的左边已为真，整个右边都不求值。",
+      "focus": [
+        "2 + 3 * 4"
+      ]
+    },
+    {
+      "title": "再用括号指定另一分组",
+      "body": "第二式让加法的五成为乘法操作数，得到二十。括号是语言语法，改变参与后续计算的子表达式；它不是给输出流设置优先级。\n\n两个同级的加法运算符默认向左结合，a + b + c 分组为 (a + b) + c。对重载的 operator+ 也是这套分组。加括号写 a + (b + c) 后，第一项操作的实参改为 b 和 c；这会影响实参类型不同的重载是否可用。",
+      "focus": [
+        "(2 + 3) * 4"
+      ]
+    },
+    {
+      "title": "在同一输出行比较两个值",
+      "body": "输出 14 20 对应两个已算好的整数。把第二式换成 2 + (3 * 4) 后两项同为十四；对 f() + g() 加外层括号则不保证两个函数谁先执行，分组和顺序要分开判断。",
+      "focus": [
+        "std::cout"
+      ]
+    }
+  ],
+  "trap": "括号能改变分组，但不能自动为普通加法中的两个函数调用规定先后执行顺序。",
+  "experiment": "只把第二式 (2 + 3) * 4 改成 2 + (3 * 4)，输出应为 14 14。还原后再比较，不同时改动操作数。",
+  "quiz": {
+    "question": "表达式 (f() + g()) 中，外层括号保证什么？",
+    "options": [
+      "保证 f 先于 g 执行",
+      "表示该加法作为一个整体分组",
+      "保证两个函数并行执行"
+    ],
+    "correct": 1,
+    "explanation": "括号控制语法结构，普通加法不保证两个调用谁先求值。若改成两个独立语句，前后执行关系才明确；内建 &&、||、逗号等另有顺序规则。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/operator_precedence.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/eval_order.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.eq]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.eq"
+    },
+    {
+      "label": "C++ 工作草案 [expr.assign]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.assign"
+    },
+    {
+      "label": "C++ 工作草案 [conv.prom]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.prom"
+    },
+    {
+      "label": "C++ 工作草案 [expr.add]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.add"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.oper]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.oper"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把优先级或结合方向当成执行顺序",
+      "reason": "语法分组与副作用之间的先后关系是不同规则。",
+      "prevention": "用括号说明分组，用独立语句或具备顺序保证的操作说明求值顺序。"
+    }
+  ],
+  "followup": {
+    "question": "a < b < c 是否表达数学上的连锁比较？",
+    "answer": "不是。它先计算 a < b 得到 bool，再拿该结果与 c 比较。区间条件应写成 (a < b) && (b < c)，同时留意 b 是否带副作用。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "ch02-01"
+  ]
+}

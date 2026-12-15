@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "out-ptr-commit-candidate",
+  "title": "out_ptr 何时清空原所有者，怎样保留失败前的会话？",
+  "intro": "C 接口使用指针输出槽。先保留旧会话，成功后再提交候选资源。",
+  "steps": [
+    {
+      "title": "区分适配器构造和 C 调用结果",
+      "body": "C++23 out_ptr 为指针输出提供适配器。对 unique_ptr 构造它时会立即重置被适配对象，内部输出槽起初为空。若直接传 active，即使 C 接口失败，旧会话也已释放。",
+      "focus": [
+        "std::out_ptr(candidate)",
+        "auto active ="
+      ]
+    },
+    {
+      "title": "在独立拥有者中接管输出",
+      "body": "候选 unique_ptr 初始为空。适配器在完整表达式结束时接管非空输出，不读取 C 调用的返回码。失败时若接口未写输出，candidate 仍为空。若写出了由调用方接管的有效指针，candidate 会持有它。两种失败路径都保留 active。",
+      "focus": [
+        "*output = new Session",
+        "int result = open_session"
+      ]
+    },
+    {
+      "title": "成功后才把候选移动给活动入口",
+      "body": "默认失败输出 1 1 0，原编号 1 仍存活。允许新建后，移动赋值释放旧会话，活动编号变成 2，打印 0 2 1。\n\n关闭次数统计到打印这一刻。若失败分支也交出有效的新会话，candidate 仍拥有它。候选在作用域结束时关闭。若要在打印前看到这次关闭，可先对 candidate 调用 reset()。",
+      "focus": [
+        "if (result == 0)",
+        "active = std::move(candidate)"
+      ]
+    }
+  ],
+  "trap": "适配器的重置发生在 C 调用拿到返回值之前。保留失败前资源时，不把原所有者直接用作输出槽。",
+  "experiment": "把 available 改成 true，分别比较返回码、活动编号和已关闭次数。",
+  "experimentGuide": {
+    "focus": "const bool available = false;",
+    "prediction": "成功时旧会话在调用前还是提交时释放？",
+    "observation": "输出 0 2 1，旧会话在赋值时释放。"
+  },
+  "quiz": {
+    "question": "希望打开失败后仍保留旧会话，应把 out_ptr 用在哪？",
+    "options": [
+      "独立的候选所有者上",
+      "已经拥有旧资源的 active 上",
+      "在调用结束后才把它构造出来"
+    ],
+    "correct": 0,
+    "explanation": "先接管候选，再根据状态提交。"
+  },
+  "refs": [
+    {
+      "label": "C++23 工作草案 [out.ptr.t]",
+      "url": "https://timsong-cpp.github.io/cppwp/n4950/out.ptr.t"
+    }
+  ],
+  "standard": 23,
+  "level": "advanced",
+  "prerequisites": [
+    "ownership-parameters",
+    "resource-09"
+  ],
+  "outputNote": "支持 <memory> 中 out_ptr 时实际运行；仅显示 unavailable 时没有执行该分支。",
+  "fallbackOutputs": [
+    "out_ptr unavailable: standard branch not executed"
+  ]
+}

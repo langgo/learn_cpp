@@ -1,0 +1,54 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "decltype-member-access",
+  "title": "decltype 的成员名特例：const 对象的成员为何能推导出 int？",
+  "intro": "box 是 const 对象，decltype(box.value) 就一定是 const int& 吗？给成员访问加一层括号，分别验证声明类型与表达式类型规则。",
+  "steps": [
+    {
+      "title": "先看成员在类中怎样声明",
+      "body": "Box::value 声明为 int。decltype 的未加括号成员访问特例直接得到这个声明类型，所以 copy 是可修改的独立 int。",
+      "focus": [
+        "decltype(box.value) copy"
+      ]
+    },
+    {
+      "title": "括号使表达式按值类别推导",
+      "body": "(box.value) 是通过 const Box 访问得到的 const int 左值。通用 decltype 规则对左值得到 T&，因此 view 是 const int&。",
+      "focus": [
+        "decltype((box.value)) view"
+      ]
+    },
+    {
+      "title": "用赋值和查询核对差别",
+      "body": "copy 改为 9，不影响 box.value；view 仍读到 7，引用类型查询为 true。这与 decltype(name) 和 decltype((name)) 的区分一致。",
+      "focus": [
+        "copy = 9;",
+        "std::is_same<decltype(view), const int &>"
+      ]
+    }
+  ],
+  "trap": "不要把 decltype 的未加括号成员访问特例推广到所有表达式。操作数不求值，但名字和表达式仍须通过语义检查。",
+  "experiment": "只把 decltype((box.value)) view 改成 decltype(box.value) view。输出仍为 9 7，类型查询变成 false。另做独立实验，在原例输出前增加 view = 1;，检查会拒绝通过 const 引用赋值。",
+  "quiz": {
+    "question": "原例的 copy 为什么可以赋值？",
+    "options": [
+      "decltype 去掉了 box 的 const",
+      "decltype(box.value) 采用成员声明类型 int，并创建独立值",
+      "const 对象可以经任意成员访问修改"
+    ],
+    "correct": 1,
+    "explanation": "copy 是新整数，修改它没有修改 const Box 中的成员。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/dcl.type.decltype"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "deduce-03",
+    "class-04"
+  ]
+}

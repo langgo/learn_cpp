@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "flow-03",
+  "title": "break：只退出最内层目标",
+  "intro": "内层 break 执行后，为什么下一行还会继续？先按输出定位 row 与 column，再只延后内层停止点，观察最近目标规则。",
+  "steps": [
+    {
+      "title": "先在内层确定停止时机",
+      "body": "每行 column 从零开始，零时输出。推进到一后条件命中，执行 break，且判断位于输出之前，所以不会打印这一行的一列位置。",
+      "focus": [
+        "column == 1"
+      ]
+    },
+    {
+      "title": "沿语言规则找到最近目标",
+      "body": "最近包围它的是 column 循环，break 只结束这个循环。row 的外层循环继续步进，因此原例仍输出 0:0 和 1:0；它不等于 return 结束函数。",
+      "focus": [
+        "break;"
+      ]
+    },
+    {
+      "title": "用循环外输出确认继续执行",
+      "body": "两行处理后外层条件失败，再输出 done。把停止点改成列二，会让每行多打印列一，但外层仍只处理两行；不用通过同时调整两个循环来证明作用范围。",
+      "focus": [
+        "std::cout << \"done"
+      ]
+    }
+  ],
+  "trap": "嵌套循环内的 break 不会自动向外传播；提前结束整个搜索应使用返回值或明确的外层停止状态。",
+  "experiment": "只把 column == 1 改成 column == 2，输出应为 0:0、0:1、1:0、1:1、done。还原后每行恢复一次输出。",
+  "quiz": {
+    "question": "在两层循环的内层发现结果后执行 break，下一步最可能是什么？",
+    "options": [
+      "结束整个程序",
+      "退出内层，继续外层后续执行",
+      "跳过内层本轮而继续内层下一轮"
+    ],
+    "correct": 1,
+    "explanation": "break 结束最近的循环或 switch。continue 才是跳过本轮剩余部分；若搜索需要立即返回结果，把嵌套搜索放到函数中并 return 更直接。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/break.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "在嵌套搜索内使用单个 break，误以为所有循环都已停止",
+      "reason": "break 仅作用于最内层包围它的循环或 switch。",
+      "prevention": "将整体搜索封装为返回结果的函数，或为外层设置明确停止条件。"
+    }
+  ],
+  "followup": {
+    "question": "如果循环体里还有一个 switch，case 中的 break 退出哪里？",
+    "answer": "退出最近的那个 switch，控制转到 switch 后面。外层循环继续按照自己的条件和步进执行。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch03-04",
+    "ch03-06"
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "constexpr-callable-binding",
+  "title": "编译期绑定函数指针：空值何时会被拒绝？",
+  "intro": "将固定的加法函数和状态判定函数放进模板实参，观察绑定参数与取反结果。",
+  "steps": [
+    {
+      "title": "固定调用目标和前置参数",
+      "body": "C++26 的 bind_front<&add>(7) 用模板实参选定函数，再保存前置实参 7。调用 plus_seven(3) 时，实际计算 add(7,3)，得到 10。",
+      "focus": [
+        "std::bind_front<&add>(7)",
+        "plus_seven(3)"
+      ]
+    },
+    {
+      "title": "用 not_fn 取反结果",
+      "body": "not_fn<&accepts>() 调用原函数后对它的结果取反。200 合格，所以 rejected 得 0。503 不合格，所以 rejected 得 1。",
+      "focus": [
+        "std::not_fn<&accepts>()",
+        "rejected(200)"
+      ]
+    },
+    {
+      "title": "模板实参中的指针必须非空",
+      "body": "这些重载要求指针或成员指针模板实参非空。即使之后不调用，用 nullptr 作为该指针实参也会在编译时被拒绝。若业务可能未配置目标，先单独保留可空指针，再按它是否为空选择执行或回退。",
+      "focus": [
+        "std::bind_front<&add>(7)",
+        "std::not_fn<&accepts>()"
+      ]
+    }
+  ],
+  "trap": "模板指针非空的检查发生在构造包装器时。普通参数版本能保存空指针，但不能通过它调用。",
+  "experiment": "只把前置参数 7 改成 8，检查加法结果和两个状态判断。",
+  "experimentGuide": {
+    "focus": "constexpr auto plus_seven = std::bind_front<&add>(7);",
+    "prediction": "两个状态判断会因为加法的修改一起改变吗？",
+    "observation": "输出 11 0 1，两个取反结果不变。"
+  },
+  "quiz": {
+    "question": "给 not_fn 的模板实参传空函数指针，随后完全不调用它，会怎样？",
+    "options": [
+      "构造表达式仍会因非空要求被拒绝",
+      "只在调用结果时才检查"
+    ],
+    "correct": 0,
+    "explanation": "这是指定模板实参的强制要求。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [func.bind.partial]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/func.bind.partial"
+    },
+    {
+      "label": "C++ 工作草案 [func.not.fn]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/func.not.fn"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "func-06",
+    "template-02"
+  ],
+  "outputNote": "GCC 16.2 实际调用两个 C++26 重载。"
+}

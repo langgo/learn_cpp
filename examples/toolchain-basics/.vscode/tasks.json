@@ -1,0 +1,33 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "hello: configure",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--preset", "debug"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "hello: build",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--build", "--preset", "debug", "--parallel", "4"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "dependsOn": "hello: configure",
+      "problemMatcher": ["$gcc"],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "hello: test",
+      "type": "process",
+      "command": "ctest",
+      "args": ["--preset", "debug", "--output-on-failure"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "dependsOn": "hello: build",
+      "problemMatcher": [],
+      "group": "test"
+    }
+  ]
+}

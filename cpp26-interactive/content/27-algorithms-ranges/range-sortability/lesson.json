@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "range-sortability",
+  "title": "能遍历不等于能排序：sort 还要求什么？",
+  "intro": "vector、filter_view、transform_view 都能 range-for，为什么只有一个能直接 ranges::sort？用 requires 查询完整调用，而不把错误调用混进可运行程序。",
+  "steps": [
+    {
+      "title": "把实际算法调用写成可检查要求",
+      "body": "SortableRange 查询 std::ranges::sort(range) 是否可形成。它不仅问是不是 range，还会检查算法的迭代器和元素操作约束。",
+      "focus": [
+        "concept SortableRange",
+        "std::ranges::sort(range)"
+      ]
+    },
+    {
+      "title": "vector 提供随机访问和可写元素",
+      "body": "普通 vector<int> 满足 sort 所需的随机访问、排列和写回能力，因此第一项为 true。concept 只能检查可表达的要求，比较器的严格弱序仍是语义契约。",
+      "focus": [
+        "SortableRange<decltype(values)>"
+      ]
+    },
+    {
+      "title": "两个 view 因不同原因不满足",
+      "body": "filter_view 不保留随机访问能力；按值 transform_view 解引用产生计算值，不能作为可写、可交换的原元素。两项都能读取，却都不是这个 sort 的合法参数。\n\nfilter_view 即使基于有 size 的 vector，也不能从原大小直接得到过滤后的大小，本例不满足 sized_range。若允许遍历，std::ranges::distance(available) 可推进过滤迭代器并统计命中。对单遍源应另外考虑计数是否会消耗数据。",
+      "focus": [
+        "SortableRange<decltype(filtered)>",
+        "SortableRange<decltype(transformed)>"
+      ]
+    }
+  ],
+  "trap": "不要用“基于 vector”推断所有 view 继承 vector 的迭代能力；也不要把 concept 通过当成比较器语义已被证明。",
+  "experiment": "把 filtered 的定义替换为 auto whole = std::views::all(values)，并将查询改成 SortableRange<decltype(whole)>。第二项变为 true，因为 ref_view 保留了底层 vector 的相应能力。",
+  "quiz": {
+    "question": "filter_view 不能直接 sort 的主要原因是什么？",
+    "options": [
+      "筛选范围不提供 sort 所需的随机访问能力",
+      "filter 会自动复制所有元素",
+      "ranges 算法不接受任何 view"
+    ],
+    "correct": 0,
+    "explanation": "算法按实际 range/iterator 能力约束，而不是只看底层容器名称。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · ranges::sort",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/ranges/sort.html"
+    },
+    {
+      "label": "C++ 工作草案 [range.filter.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.filter.view"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "ch14-01",
+    "ch14-04",
+    "template-09"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "coro-owner",
+  "title": "把销毁交给 Task：谁负责释放帧？",
+  "intro": "上一节每条离开 main 的路径都要记得 destroy()。如果任务被提前放弃，怎样让帧仍在离开作用域时释放？",
+  "steps": [
+    {
+      "focus": [
+        "~Task()",
+        "handle_.destroy();",
+        "std::cout << \"after scope"
+      ],
+      "title": "把 destroy() 移进析构函数",
+      "body": "Task 是我们写的所有者类型。main 不再直接接触句柄，只把 Task 放在作用域内。离开花括号时，~Task() 调用句柄的 destroy()，所以 destroy frame 先于 after scope 出现。这是 RAII，用对象寿命管理资源。"
+    },
+    {
+      "focus": [
+        "Task(const Task &) = delete;",
+        "Task &operator=(const Task &) = delete;",
+        "explicit Task(",
+        "Task task = run()"
+      ],
+      "title": "让一个帧只有一个所有者",
+      "body": "句柄和接收句柄的构造函数放在 private 区域。初始化列表里的 handle_(handle) 保存传进来的句柄。嵌套的 promise_type 可以调用这个构造函数。= delete 禁止复制 Task，避免两个 Task 析构时销毁同一帧。这个小例也没有提供移动操作。\n\n原例的 Task task = run(); 是用 run() 产生的同类型新值初始化 task。从 C++17 起，这种值直接构造在最终对象的位置，不调用拷贝或移动构造。get_return_object() 中的 return Task{...} 也直接构造结果。实验里的 Task copy = task; 则从已经存在、有名字的对象初始化另一个对象，需要拷贝构造，因此会被拒绝。"
+    },
+    {
+      "focus": [
+        "task.resume();",
+        "if (!handle_.done())",
+        "handle_.resume();"
+      ],
+      "title": "用一个公开操作恢复",
+      "body": "task.resume() 先调用我们写的 Task::resume()，它检查 done()，再调用库句柄的 resume()。帧停在初始暂停点或最终暂停点时，都可在离开作用域时销毁。"
+    }
+  ],
+  "trap": "final_suspend 保持 suspend_always。Task 持有这个有效句柄直到析构，才能在退出路径中统一调用 destroy()。",
+  "experiment": "① 注释 main 的 task.resume();，观察 body 消失但帧仍销毁。② 还原，再紧接着加一次 task.resume();，观察 body 依旧只出现一次。③ 在 Task task = run(); 后临时加入 Task copy = task;，确认复制被编译器拒绝。",
+  "quiz": {
+    "question": "main 不调用 task.resume() 就离开作用域，会怎样？",
+    "options": [
+      "~Task() 会先跑完 run() 再销毁",
+      "帧在初始暂停点被销毁，不会打印 body",
+      "帧永远保留，因为 destroy() 只能用于最终暂停点"
+    ],
+    "correct": 1,
+    "explanation": "Task 的析构函数调用 destroy()。销毁暂停中的帧无需先恢复用户函数体。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 协程函数",
+      "url": "https://eel.is/c++draft/dcl.fct.def.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 · coroutine_handle",
+      "url": "https://eel.is/c++draft/coroutine.handle"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "coro-start",
+    "ch07-02",
+    "ch09-04",
+    "ch04-04"
+  ]
+}

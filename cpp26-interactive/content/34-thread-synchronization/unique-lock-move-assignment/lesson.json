@@ -1,0 +1,21 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "unique-lock-move-assignment",
+  "title": "unique_lock 移动赋值：先释放哪把锁，再接管谁？",
+  "intro": "两个守卫分别持有不同互斥量。给已经持锁的目标赋一个来源守卫，会同时改变两份关联和锁状态。先沿输出检查来源，再观察解锁后的目标。",
+  "steps": [
+    {"title": "先释放目标原来持有的锁", "body": "second 原来持有 right。移动赋值先释放这份旧锁，再接管 first 与 left 的关联和持锁状态。移动构造没有这份已有目标，需要与移动赋值分开看。此处只有当前线程，没有把已持锁的同一互斥量再次 lock。", "focus": ["std::unique_lock<std::mutex> second(right);", "second = std::move(first);"]},
+    {"title": "分别检查来源与目标状态", "body": "赋值后 first 不持锁，mutex() 返回 nullptr；second 关联 left 并持锁。四项输出是 false true true true。来源的析构不会释放已经交给目标的 left。std::move 仅允许移动，状态转移由 unique_lock 的赋值接口完成。", "focus": ["first.owns_lock()", "first.mutex() == nullptr", "second.mutex() == &left"]},
+    {"title": "解锁保留关联", "body": "second.unlock() 释放 left 并把 owns_lock 置为 false，但不会把 mutex() 变为 nullptr。因此第二行是 false true。release 会解除关联而不解锁，含义相反。调用 unlock 前先检查 owns_lock；接管未持锁的来源也可以成功，但不能因此调用 unlock。", "focus": ["if (second.owns_lock())", "second.unlock();", "std::cout << second.owns_lock()"]}
+  ],
+  "trap": "移动后的来源没有关联和持锁状态，不能用它替目标解锁。不持锁的 unique_lock 调用 unlock 会按接口报告 system_error；不要用底层 mutex 的错误解锁来模拟这个状态。",
+  "experiment": "只把 first(left) 改成 first(left, std::defer_lock)。来源关联 left 但尚未取得锁。先预测赋值后目标的关联和拥有标志，再运行。第二行仍是 false true，第一行变为 false true true false；原来的条件保护跳过 unlock。目标原有的 right 仍由赋值释放。",
+  "experimentGuide": {"focus": "std::unique_lock<std::mutex> first(left);", "prediction": "接管关联但未持锁的来源后，second 是否可以解锁 left？", "observation": "第一行 false true true false，第二行 false true；owns 为 false 时不执行 unlock。"},
+  "quiz": {"question": "a 关联未持锁的互斥量，b 原来持有另一互斥量。b=std::move(a) 后，b.owns_lock() 是什么？", "options": ["true，移动会自动加锁", "false，转移的是来源现有状态"], "correct": 1, "explanation": "目标旧锁释放，随后接管来源关联和未持锁状态，不额外调用 lock。"},
+  "refs": [{"label": "C++ 工作草案 · unique_lock 移动赋值", "url": "https://eel.is/c++draft/thread.lock.unique.cons"}, {"label": "C++ 工作草案 · unique_lock 解锁", "url": "https://eel.is/c++draft/thread.lock.unique.locking"}],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "互斥量均在所有守卫之前创建；正常结束时没有仍被持有的锁。",
+  "level": "reference",
+  "prerequisites": ["unique-lock-release-state", "ch09-02"]
+}

@@ -1,0 +1,100 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-04",
+  "title": "别名模板：简化类型名字，不创建新的类型",
+  "intro": "给数组起别名会产生新类型吗？如果想让指针参数对应独占所有者，该把特化写在哪里？用两个类型断言和 2 7 检查最终类型。",
+  "steps": [
+    {
+      "title": "先核对别名就是原类型",
+      "body": "Rows<int> 等同 std::array<int,2>。第一个断言检查类型身份，values.size() 因而得到 2。\n\nC++20 起，合格的类模板别名可以用构造实参推导。若 template<class T> using Four = Box<T, 4>;，别名的推导从主模板指引里保留固定实参 4。例如 Box 的构造形参是 const T (&)[N]，Four 只能接收四项数组。直接写 Box 则可以从实际数组推导 N。",
+      "focus": [
+        "using Rows = std::array<T, 2>"
+      ]
+    },
+    {
+      "title": "把特化放在辅助类",
+      "body": "Storage 主模板把 type 定为 T，指针偏特化把它定为 unique_ptr<T>。类模板支持这种特化；别名模板自身不能这样特化。\n\n类模板偏特化不能从非类型实参表达式反向求参数。Layout<2 * Half, 1> 若没有别的位置提供 Half，编译器不能从调用中的 128 推回 64。C++20 可改为 Layout<Width, 1>，让 Width 直接参与推导，再加 requires (Width % 2 == 0) 筛出偶数。",
+      "focus": [
+        "struct Storage<T*>"
+      ]
+    },
+    {
+      "title": "从所选定义取出结果类型",
+      "body": "Stored<int*> 取出 unique_ptr<int>，第二个断言验证类型。动态整数由这个实际类型管理，解引用输出 7。\n\n把模板作为参数时，模板形参的种类仍须匹配。若工厂接收 template<class...> class Container，Fixed<T,N=4> 的 N 仍是非类型参数，不能交给只接受类型参数的包。可先定义 template<class T> using Four = Fixed<T>;，用默认容量固定 N，只暴露工厂需要的类型参数。\n\nAuditEntry<T> 若只是 Entry<T, Audit> 的别名，实参的类型不会记住别名模板名。用模板模板形参 Alias 并写 Alias<T> 匹配时，不能仅凭 Entry<int, Audit> 还原出 AuditEntry。若只想推导 T，可直接用 const AuditEntry<T>& 作为形参；展开后的 Entry<T, Audit> 形状提供推导信息。",
+      "focus": [
+        "using Stored = typename Storage<T>::type"
+      ]
+    }
+  ],
+  "trap": "别名只是同一类型的新名字，不能凭别名隔离单位或创建重载身份；别名模板也不支持自身特化。",
+  "experiment": "只在 main 之前添加两份定义 void use(Rows<int>) {} 和 void use(std::array<int,2>) {}。编译应报告重复定义，说明别名没有建立新的重载类型身份。",
+  "quiz": {
+    "question": "想对指针参数改变别名结果，但别名模板不能偏特化，应该怎样组织？",
+    "options": [
+      "给 using 声明直接写 template<> 偏特化",
+      "改用 typedef，它就支持模板偏特化",
+      "偏特化辅助类模板，再由别名取出 type"
+    ],
+    "correct": 2,
+    "explanation": "辅助类模板可合法偏特化，别名只负责读取所选的结果类型。typedef 不能直接定义别名模板，给 using 直接特化也不支持。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/type_alias.html"
+    },
+    {
+      "label": "C++ 标准草案 [temp.alias]",
+      "url": "https://eel.is/c++draft/temp.alias"
+    },
+    {
+      "label": "C++ 工作草案 [temp.arg.template]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.arg.template"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.type]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.type"
+    },
+    {
+      "label": "C++ 工作草案 [temp.spec.partial.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.spec.partial.general"
+    },
+    {
+      "label": "C++ 工作草案 [temp.spec.partial.match]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.spec.partial.match"
+    },
+    {
+      "label": "C++ 工作草案 [temp.alias]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.alias"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.class.deduct]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.class.deduct"
+    }
+  ],
+  "standard": 14,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用不同别名代表米和秒，再指望编译器禁止混用",
+      "reason": "两个别名若都指向同一个底层类型，类型检查无法区分这些业务含义。",
+      "prevention": "需要强身份时定义独立的包装类型，别名仅用于命名和参数化复用。"
+    }
+  ],
+  "followup": {
+    "question": "Rows<int> 可以交给接收 std::array<int, 2> 的函数吗？",
+    "answer": "可以。两个名字表示同一个类型，函数调用按该形参原本的传递规则进行。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "template-03",
+    "template-06",
+    "ch06-06",
+    "ch08-02"
+  ]
+}

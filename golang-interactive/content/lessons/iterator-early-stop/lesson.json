@@ -1,0 +1,32 @@
+{
+  "title": "循环提前结束时 yield 返回 false",
+  "intro": "循环 break 后，之前等待的 yield 返回 false。",
+  "prerequisites": [
+    "range-integer",
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t\tif n == 1 {",
+      "text": "迭代函数应停止产生新值。"
+    }
+  ],
+  "experiment": {
+    "before": "\t\tif n == 1 {\n",
+    "after": "\t\tif n == 0 {\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0\nstop\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "yield 返回 false 后可继续调用它吗？",
+    "correct": 1,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "循环 break 后，之前等待的 yield 返回 false。迭代函数应停止产生新值。"
+  },
+  "reference": "https://go.dev/ref/spec#For_range"
+}

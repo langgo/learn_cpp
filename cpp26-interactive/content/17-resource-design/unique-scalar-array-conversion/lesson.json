@@ -1,0 +1,112 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "unique-scalar-array-conversion",
+  "title": "unique_ptr 转换：标量可转移，数组为何不协变？",
+  "intro": "已学过经基类接口拥有派生对象。相同的继承关系能把 unique_ptr<Derived[]> 转成 unique_ptr<Base[]> 吗？先用类型查询区分，再运行安全的标量转移。",
+  "steps": [
+    {
+      "title": "查询两种特化的构造资格",
+      "body": "is_constructible 检查能否从给定类型构造目标，不创建或删除对象。标量转换通过，数组转换不通过。Base 有虚析构仍不会改变第二项结果。",
+      "focus": [
+        "std::is_constructible<std::unique_ptr<Base>",
+        "std::is_constructible<std::unique_ptr<Base[]>"
+      ]
+    },
+    {
+      "title": "转移一个完整派生对象的所有权",
+      "body": "公开继承让 Derived* 可转为 Base*，默认删除器也满足标量转换条件。move 之后 derived 为空，owner 仍拥有同一个 Derived，虚调用返回 7；没有把对象复制成 Base。\n\n跨类型移动构造还检查删除器。目标按值保存删除器时，源删除器应能隐式转换到目标删除器类型。例如 Derived* 能转为 Base*，但 void (*)(Derived*) 不能转为 void (*)(Base*)。可从一开始就给源句柄保存 void (*)(Base*) 删除器，并用 Base 的虚接口和虚析构完成清理。",
+      "focus": [
+        "std::make_unique<Derived>(7)",
+        "std::unique_ptr<Base> owner",
+        "owner->get()"
+      ]
+    },
+    {
+      "title": "经虚析构完成正确标量删除",
+      "body": "owner 结束时按 Base 接口删除对象，先执行 Derived 析构，再执行 Base 析构。这解决标量多态删除，不为数组提供派生到基类的协变。",
+      "focus": [
+        "virtual ~Base()",
+        "~Derived() override"
+      ]
+    },
+    {
+      "title": "对数组使用数组转换规则",
+      "body": "数组特化要求对应的 U(*)[] 能转为 T(*)[]；Derived[] 不可协变为 Base[]。元素布局、步长和数组删除不能套用单个 Derived* 到 Base* 的转换。需要多态对象集合时，可以让 vector<unique_ptr<Base>> 分别拥有每个完整对象，不把派生数组强转为基类数组。\n\nC++14 的 make_unique<Slot[]>(3) 接收运行期元素数，返回 unique_ptr<Slot[]>。退出时默认数组删除器调用 delete[]，依地址递减顺序析构元素。传入已知界限的 make_unique<Slot[3]>() 会选到被删除的重载。需要自动存储的固定长度容器时可用 std::array<Slot, 3>。\n\n同型元素增加 const 是合法的数组限定转换。默认指针和删除器的 unique_ptr<Reading[]> 可以移动构造 unique_ptr<const Reading[]>。目标接管同一个数组，源变空，之后只能通过目标读元素。与派生数组转基类数组不同，此处元素的基础类型和数组步长都没有改变。",
+      "focus": [
+        "std::unique_ptr<Base[]>",
+        "std::unique_ptr<Derived[]>>::value"
+      ]
+    }
+  ],
+  "trap": "编译错误：直接把 unique_ptr<Derived[]> 移入 unique_ptr<Base[]>。不要用强制转换绕过规则；经错误元素类型删除派生数组不是虚析构能够修复的标量删除路径。危险删除不执行。",
+  "experiment": "只把 make_unique<Derived>(7) 的参数改成 9。首行 value 变为 9，源仍为空，析构顺序不变；两项类型查询也不变。",
+  "experimentGuide": {
+    "focus": "auto derived = std::make_unique<Derived>(7);",
+    "prediction": "改变构造数据会改变标量或数组的转换资格吗？",
+    "observation": "source empty true value 9，随后仍先 Derived destroyed，再 Base destroyed。"
+  },
+  "quiz": {
+    "question": "Animal 有虚析构，Dog 公开继承它。要保存多个不同派生对象，unique_ptr<Dog[]> 能否直接变为 unique_ptr<Animal[]>？",
+    "options": [
+      "不能；可让 vector<unique_ptr<Animal>> 逐个拥有完整对象",
+      "能，虚析构会自动调整每个数组元素的步长",
+      "只要 std::move 就能绕过数组构造条件"
+    ],
+    "correct": 0,
+    "explanation": "数组特化不提供这种协变。虚析构解决正确的标量多态删除，不使数组转换成立；移动仍需满足目标构造条件。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · unique_ptr 标量转换构造",
+      "url": "https://eel.is/c++draft/unique.ptr.single.ctor"
+    },
+    {
+      "label": "C++ 工作草案 · unique_ptr 数组转换构造",
+      "url": "https://eel.is/c++draft/unique.ptr.runtime.ctor"
+    },
+    {
+      "label": "C++ 工作草案 · default_delete 数组特化",
+      "url": "https://eel.is/c++draft/unique.ptr.dltr.dflt1"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.create]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.create"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.dltr.dflt1]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.dltr.dflt1"
+    },
+    {
+      "label": "C++ 工作草案 [expr.delete]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.delete"
+    },
+    {
+      "label": "C++ 工作草案 [conv.qual]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.qual"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.runtime.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.runtime.ctor"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.single.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.single.ctor"
+    },
+    {
+      "label": "C++ 工作草案 [conv.ptr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.ptr"
+    },
+    {
+      "label": "C++ 工作草案 [conv.fctptr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.fctptr"
+    }
+  ],
+  "standard": 14,
+  "flags": "",
+  "level": "advanced",
+  "prerequisites": [
+    "resource-02",
+    "class-09"
+  ],
+  "outputNote": "GCC 16.2 与本机 C++14 已实跑标量原例和单点变体，析构顺序一致。GCC 16.2 的数组转换仅编译被拒绝，vector<unique_ptr<Base>> 替代路径合法运行；不运行危险删除。"
+}

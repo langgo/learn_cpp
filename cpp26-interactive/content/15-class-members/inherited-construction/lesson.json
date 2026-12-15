@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "inherited-construction",
+  "title": "继承构造：基类构造可用，派生成员怎么初始化？",
+  "intro": "派生类只是增加一个有默认值的成员，是否要重复编写基类的每个构造入口？使用 using Base::Base，观察它初始化了哪些部分。",
+  "steps": [
+    {
+      "title": "让基类构造方式参与派生类初始化",
+      "body": "using Base::Base 自 C++11 起用于继承构造函数。Derived{7} 可以使用基类接收 int 的构造方式，无需手写转发这个参数的派生构造。",
+      "focus": [
+        "using Base::Base;",
+        "Derived value{7};"
+      ]
+    },
+    {
+      "title": "基类部分接收实参",
+      "body": "7 交给 Base(int)，基类 id 初始化为 7，构造体输出 base 7。它没有接收用于初始化 extra 的第二个实参。",
+      "focus": [
+        "explicit Base(int number)"
+      ]
+    },
+    {
+      "title": "其余派生成员仍需要初始化规则",
+      "body": "extra 使用自身的默认成员初始化器 9，所以第二行是 7 9。若去掉这个初值，当前 int 成员没有在这条路径上初始化，不能随后读取它。\n\nusing Base::Base 提供构造入口。派生类仍有自己的析构函数，清理派生对象时再调用基类子对象的析构函数。\n\n派生类自己的赋值运算符会隐藏基类的同名赋值。using Base::operator= 可以引入参数类型不同的基类候选，不会抑制派生类隐式声明复制或移动赋值。若用引入的基类赋值接收一个 Base 值或引用，只有基类部分执行该运算符。",
+      "focus": [
+        "int extra{9};"
+      ]
+    }
+  ],
+  "trap": "继承构造不会自动给派生类建立额外的不变量。它也不凭空提供可用的无参基类构造；显式转换限制仍需遵守。",
+  "experiment": "只把 extra{9} 改成 extra{4}，得到 base 7 和 7 4。还原后另把 Derived value{7}; 改成 Derived value{};，检查会因 Base 没有可用的无参构造而失败。",
+  "quiz": {
+    "question": "原例的 extra 为什么是 9？",
+    "options": [
+      "由 Base(int) 把 7 换成 9",
+      "使用派生类中的默认成员初值",
+      "using 会把所有整数初始化为 9"
+    ],
+    "correct": 1,
+    "explanation": "继承的构造入口初始化基类，其余成员按对应规则初始化；这里 extra 有明确的默认成员初值。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/namespace.udecl"
+    },
+    {
+      "label": "C++ 工作草案 [class.copy.assign]",
+      "url": "https://eel.is/c++draft/class.copy.assign"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "class-02",
+    "class-08",
+    "class-01"
+  ],
+  "followup": {
+    "question": "委托构造与继承构造有什么区别？",
+    "answer": "委托构造在同一个类内调用另一个构造入口；继承构造使基类的构造方式可用于创建派生对象，派生类新增成员仍需要自己的初始化规则。"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "pp-value-branches",
+  "title": "按宏的值选代码：#if、#elif 与 #error",
+  "intro": "宏已经定义了，能否再按它的值选择一段源码？先跑默认级别 1，再只修改配置数值，观察输出和预处理失败两种结果。",
+  "steps": [
+    {
+      "title": "只有没定义时才补默认值",
+      "body": "#ifndef 检查 LESSON_LEVEL 是否尚未定义。本页直接使用默认路径，所以 LESSON_LEVEL 展开为 1。",
+      "focus": [
+        "#ifndef LESSON_LEVEL",
+        "#define LESSON_LEVEL 1"
+      ]
+    },
+    {
+      "title": "依次比较宏值，保留匹配的分支",
+      "body": "#if 检查是否为 0，#elif 检查是否为 1。默认时只留下 mode 为 normal 的那条定义，main 再打印这个值。改成 0 时，编译的是 quiet 的定义。",
+      "focus": [
+        "#if LESSON_LEVEL == 0",
+        "#elif LESSON_LEVEL == 1",
+        "\"normal\""
+      ]
+    },
+    {
+      "title": "不支持的值在预处理时直接失败",
+      "body": "若值改为 2，前面的条件都不成立。预处理执行 #error 并报告诊断，main 尚未运行。",
+      "focus": [
+        "#error Invalid LESSON_LEVEL",
+        "std::cout << mode"
+      ]
+    }
+  ],
+  "trap": "对定义为 0 的宏，#ifdef 仍成立。需要区分设置值时，用 #if 或 #elif 检查数值。",
+  "experiment": "只把 #define LESSON_LEVEL 1 中的 1 改成 0，核对输出 quiet。再只把 0 改成 2，检查 Invalid LESSON_LEVEL 的预处理诊断。若本机使用命令行编译，也可以保留源文件并加 -DLESSON_LEVEL=0。",
+  "quiz": {
+    "question": "LESSON_LEVEL 为 0 时，本例会留下哪段定义？",
+    "options": [
+      "quiet，因为第一条数值条件成立",
+      "normal，因为宏已经定义",
+      "两段都留下"
+    ],
+    "correct": 0,
+    "explanation": "0 会匹配 #if 的数值表达式。条件编译只保留被选中的分支。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 条件包含",
+      "url": "https://eel.is/c++draft/cpp.cond"
+    },
+    {
+      "label": "C++ 工作草案 · #error",
+      "url": "https://eel.is/c++draft/cpp.error"
+    }
+  ],
+  "standard": 98,
+  "level": "core",
+  "prerequisites": [
+    "pp-07"
+  ]
+}

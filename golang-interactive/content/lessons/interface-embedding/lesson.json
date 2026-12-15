@@ -1,0 +1,31 @@
+{
+  "title": "嵌入接口有同名方法",
+  "intro": "嵌入两个接口时，方法集合并到外层接口。",
+  "prerequisites": [
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "type B interface{ Text() string }",
+      "text": "同名方法的签名必须相同；相同的方法只形成一个要求。签名不一致时，外层接口声明非法。"
+    }
+  ],
+  "experiment": {
+    "before": "type B interface{ Text() string }\n",
+    "after": "type B interface{ Text() int }\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "duplicate method Text"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "两个嵌入接口都含 M(int) 时，可以组合吗？",
+    "correct": 1,
+    "options": [
+      "不可以，只要同名就冲突",
+      "可以，签名一致"
+    ],
+    "explanation": "嵌入两个接口时，方法集合并到外层接口。同名方法的签名必须相同；相同的方法只形成一个要求。签名不一致时，外层接口声明非法。"
+  },
+  "reference": "https://go.dev/ref/spec#Interface_types"
+}

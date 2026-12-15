@@ -1,0 +1,102 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "container-04",
+  "title": "list：在节点前插入，原位置为什么没有移走？",
+  "intro": "在节点 3 前插入 2，原来保存的位置会变成指向 2 吗？用 saved 的值和完整遍历区分“节点身份”与“它在序列中的位置”。",
+  "steps": [
+    {
+      "title": "先保存节点 3 的位置",
+      "body": "saved 由 begin 前进一步得到，指向原节点 3。list 提供双向迭代器，不支持直接 +n 随机跳转。\n\n只需把 std::forward_list 本身反转时，调用它的成员 reverse()。例如链表中已有 1、2、3，反转后从头读取 3、2、1。std::ranges::reverse 需要双向迭代能力，不能直接接收只提供前向迭代器的链表。",
+      "focus": [
+        "auto saved = std::next(values.begin());"
+      ]
+    },
+    {
+      "title": "插入保留未删除节点的借用",
+      "body": "insert 在 saved 之前放入 2，saved 仍指向原节点 3，size 增为 3。位置已知时，插入一个元素是常数时间，批量插入的成本随新增元素数线性增长。若要先遍历找到位置，需另计沿链逐步查找的成本。",
+      "focus": [
+        "values.insert(saved, 2);"
+      ]
+    },
+    {
+      "title": "遍历顺序来自插入位置",
+      "body": "按链中顺序输出 1、2、3。把插入值改为 5 时，遍历结果是 1、5、3。",
+      "focus": [
+        "for (int value : values)"
+      ]
+    },
+    {
+      "title": "按位置擦除一项，按值删除所有匹配项",
+      "body": "追加两个 1 后，erase(values.begin()) 只擦除首节点，返回后一项的位置。此时后一项是 2，链长为 4。单项 erase 的参数必须指向一个元素，擦除尾项时返回 end()。已知位置时擦除一项是常数时间，擦除 [first,last) 的成本随被删元素数线性增长。\n\nremove(1) 遍历整条链，用相等比较删掉剩余的两个 1。只有被删节点的引用和迭代器失效，saved 仍读到 3，链长为 2。C++20 起 remove 返回删除数量，此前返回 void。本例仍可按 C++11 编译。\n\nlist::unique() 删除每个连续等价组中第一项之后的节点。对 1、1、2、1 调用后留下 1、2、1，被删节点的借用失效，留下的节点仍可用。C++20 起返回删除的个数，本例为 1，旧版本返回 void。forward_list::unique() 使用同样的分组规则。",
+      "focus": [
+        "values.erase(values.begin())",
+        "values.remove(1)"
+      ]
+    },
+    {
+      "title": "用 push_front 添加新的首项",
+      "body": "values.push_front(0) 在头部插入一个元素，复杂度为常数。已有元素的引用与迭代器保持有效。本例新的首项是 0，通过保存的迭代器 saved 和引用 kept 仍读到 3，最后一行是 front and kept: 0 3 3。",
+      "focus": [
+        "int &kept = *saved",
+        "values.push_front(0)",
+        "values.front()"
+      ]
+    }
+  ],
+  "trap": "list 插入保持已有元素的迭代器与引用有效，删除只使被删元素的借用失效。节点分配和间接访问仍有成本，不能仅凭插入复杂度认定实际任务中一定更快。",
+  "experiment": "只把 values.insert(saved, 2) 的值 2 改成 5。首行仍为 3 3，遍历成为 values: 1 5 3。erase 后读到的下一项变为 5，remove 后 saved 仍读到 3，链长仍为 2。push_front 后仍输出 front and kept: 0 3 3。",
+  "quiz": {
+    "question": "在 saved 指向的 3 前插入新节点后，saved 指向哪里？",
+    "options": [
+      "原节点 3",
+      "刚插入的新节点",
+      "失效，不能使用"
+    ],
+    "correct": 0,
+    "explanation": "list 的这次插入不使原节点的迭代器失效，saved 仍指向原来的 3。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · list::insert",
+      "url": "https://en.cppreference.com/w/cpp/container/list/insert.html"
+    },
+    {
+      "label": "C++ 标准草案 [list.modifiers]",
+      "url": "https://eel.is/c++draft/list.modifiers"
+    },
+    {
+      "label": "C++ 标准草案 [list.ops]",
+      "url": "https://eel.is/c++draft/list.ops"
+    },
+    {
+      "label": "C++ 工作草案 [list.ops]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/list.ops"
+    },
+    {
+      "label": "C++ 工作草案 [forward.list.ops]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/forward.list.ops"
+    },
+    {
+      "label": "C++ 工作草案 [forwardlist.ops]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/forwardlist.ops"
+    },
+    {
+      "label": "C++ 工作草案 [alg.reverse]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.reverse"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "list 能直接用 std::sort 吗？",
+    "answer": "不能。std::sort 要求随机访问迭代器，list 只支持双向遍历；可用 list::sort，它适配节点结构，保留元素借用，也保证等价元素的相对顺序。std::ranges::sort 同样要求随机访问迭代器，不能直接用于 list。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch13-06",
+    "container-03",
+    "iterator-navigation"
+  ],
+  "quizRevision": 2
+}

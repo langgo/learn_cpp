@@ -1,0 +1,32 @@
+{
+  "title": "三下标切片",
+  "intro": "三下标形式 s[low:high:max] 得到长度 high-low、容量 max-low。",
+  "prerequisites": [
+    "arrays",
+    "loops"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tt := s[1:2:3]",
+      "text": "它仍指向同一个底层数组。 slices.Clip(s) 等价于 s[:len(s):len(s)]，让容量等于长度。它返回的新切片仍与 s 共享底层数组，修改已有元素会相互可见。"
+    }
+  ],
+  "experiment": {
+    "before": "\tt := s[1:2:3]\n",
+    "after": "\tt := s[1:2:2]\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1 1\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "s[0:2:2] 再追加一项会用原数组吗？",
+    "correct": 0,
+    "options": [
+      "容量不足，需要新数组",
+      "一定复用"
+    ],
+    "explanation": "三下标形式 s[low:high:max] 得到长度 high-low、容量 max-low。它仍指向同一个底层数组。"
+  },
+  "reference": "https://go.dev/ref/spec#Slice_types"
+}

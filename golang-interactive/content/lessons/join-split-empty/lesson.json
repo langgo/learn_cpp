@@ -1,0 +1,31 @@
+{
+  "title": "Join 和 Split 的空项边界",
+  "intro": "Join 把分隔符加在相邻元素之间。",
+  "prerequisites": [
+    "strings-fields"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tshow([]string{\"\"})",
+      "text": "零个元素和仅一个空字符串都会拼出空文本。用非空分隔符 Split 时，找不到分隔符会得到只含原串的一项。因而重新切分无法区分这两种输入。"
+    }
+  ],
+  "experiment": {
+    "before": "\tshow([]string{\"\"})\n",
+    "after": "\tshow([]string{\"go\", \"\"})\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "\"\" 1 [\"\"]\n\"go,\" 2 [\"go\" \"\"]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "只看到空文本，能从逗号切分的结果判断原来有没有空项吗？",
+    "correct": 1,
+    "options": [
+      "能，空文本一定由空切片产生",
+      "不能，两种切片都拼成空文本"
+    ],
+    "explanation": "Join 把分隔符加在相邻元素之间。零个元素和仅一个空字符串都会拼出空文本。用非空分隔符 Split 时，找不到分隔符会得到只含原串的一项。因而重新切分无法区分这两种输入。"
+  },
+  "reference": "https://pkg.go.dev/strings#Join"
+}

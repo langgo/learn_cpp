@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch19-05",
+  "title": "删除原因：让接口错误说明更清楚",
+  "intro": "一个不允许的重载，怎样在编译错误中说明原因？",
+  "steps": [
+    {
+      "title": "先验证有效原例，再观察边界",
+      "body": "先运行合法调用 show(3)，输出 3。double 重载没有运行；它虽然被删除，仍参与选择。接下来只改一个实参的类型，让编译器选中禁止的版本，观察诊断而非等待运行时异常。",
+      "focus": [
+        "show(3)"
+      ]
+    },
+    {
+      "title": "先看正常重载",
+      "body": "show(3) 精确匹配 int 重载，运行后输出 3。",
+      "focus": [
+        "void show(int",
+        "show(3)"
+      ]
+    },
+    {
+      "title": "让 double 重载在选中后被拒绝",
+      "body": "写作 = delete(\"use an integer value\")。这个重载仍参与选择。show(3.5) 会选中它，然后由编译器拒绝调用。",
+      "focus": [
+        "= delete(\""
+      ]
+    },
+    {
+      "title": "区分禁止规则与诊断文本",
+      "body": "早期标准的 = delete 也禁止调用。C++26 允许带上解释，诊断展示方式由编译器决定。",
+      "focus": [
+        "void show(double)"
+      ]
+    }
+  ],
+  "trap": "此处明确删除的是 double 重载。对其他实参类型，仍按通常的重载和转换规则判断。",
+  "experiment": "只把 show(3) 改成 show(3.5)，观察选中删除重载的编译诊断。随后仅将该重载的删除定义改成 = delete;，比较禁止规则不变，而原因文字不再由源码提供。",
+  "quiz": {
+    "question": "删除原因会在运行时执行吗？",
+    "options": [
+      "会",
+      "不会，只属于被删除定义"
+    ],
+    "correct": 1,
+    "explanation": "使用已删除函数在编译阶段被拒绝。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 删除原因：让接口错误说明更清楚",
+      "url": "https://en.cppreference.com/w/cpp/language/function.html"
+    },
+    {
+      "label": "C++ 工作草案 · 删除定义",
+      "url": "https://eel.is/c++draft/dcl.fct.def.delete"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "",
+  "level": "frontier",
+  "prerequisites": [
+    "ch04-05"
+  ]
+}

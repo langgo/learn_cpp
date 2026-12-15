@@ -1,0 +1,31 @@
+{
+  "title": "range 遍历数组值",
+  "intro": "range 取得数组表达式的值。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfor i, v := range a {",
+      "text": "直接使用数组值时，会使用这份数组副本。用数组指针时可看到原元素的修改。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfor i, v := range a {\n",
+    "after": "\tfor i, v := range &a {\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1\n9\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "range &a 会复制整个数组吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "range 取得数组表达式的值。直接使用数组值时，会使用这份数组副本。用数组指针时可看到原元素的修改。"
+  },
+  "reference": "https://go.dev/ref/spec#Array_types"
+}

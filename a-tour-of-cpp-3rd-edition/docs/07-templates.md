@@ -18,20 +18,19 @@ ISBN：9780136816485。
 
 书第 87 页起；PDF 第 100 页起。
 
-`vector` 表示一组元素，不必绑定到 `double`。
-模板（template）把类型、值等信息作为参数。
-给出实参后，通用的模板定义就能形成具体的类或函数。
+`vector` 可以保存一组整数，也可以保存一组字符串，不必固定为 `double`。
+把元素类型等信息写成参数，就是模板（template）；给出 `int`、`string` 等实参后，编译器会得到对应的具体类或函数。
 
 同一存储接口可保存整数、字符串或用户类型。
-这些实例保留各自的元素类型，不必转换到共同基类。
+整数仍按整数保存，字符串仍按字符串保存，不必先转成同一个基类。
 本节补充 Storage 的访问结果使用底层容器的 `const_reference`。
 
-本章介绍语言机制；第 8 章讨论泛型编程技术。
-第 10—18 章展示这些机制在标准库中的应用。
+本章介绍模板怎样写、怎样推导类型；第 8 章介绍如何把同一个算法用于不同类型。
+第 10—18 章介绍标准库怎样使用这些写法。
 
 普通元素的 `const_reference` 是只读引用。
 `std::vector<bool>` 的 const 访问返回 bool 值，不是 `const bool&`。
-按容器的关联类型返回结果，可避免引用临时 bool。
+返回容器自己规定的 `const_reference`：普通元素用只读引用，`bool` 用值，就不会误把临时 `bool` 当作长期有效的引用。
 
 完整补充示例：[源文件](../examples/07_templates/07_01_type_parameterized_storage.cpp)。
 完整模块补充：C++23；不含模块导入时的最低标准为 C++11。
@@ -40,23 +39,31 @@ ISBN：9780136816485。
 // 对应《A Tour of C++》第三版 §7.1，书第 87 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；主题：引言。
 #include <cassert>
+
 import std;
 
-// 类型参数把存储接口与元素类型分开。
+// T 决定保存哪种元素；换一个 T，就能复用这套存储代码。
 template<typename T>
 struct Storage {
     std::vector<T> values;
+
+    // 返回类型使用 vector 自己的 const_reference：一般元素返回只读引用，bool 返回值。没有首元素时，at 会抛异常。
     typename std::vector<T>::const_reference first() const { return values.at(0); }
 };
 
 int main()
 {
     Storage<int> numbers{{4, 8}};
+
+    // Storage<int> 与 Storage<string> 是不同类型，分别实例化相同的类模板定义。
     Storage<std::string> words{{"templates", "types"}};
     Storage<bool> bits{{true, false}};
+
     // vector<bool> 的 const_reference 是 bool，读取结果按值保存。
     const bool bit = bits.first();
+
     assert(numbers.first() == 4 && words.first() == "templates" && bit);
+
     std::cout << numbers.first() << ' ' << words.first() << '\n';
     std::cout << std::boolalpha << "bit=" << bit << '\n';
 }
@@ -73,20 +80,20 @@ bit=true
 
 书第 88 页起；PDF 第 101 页起。
 
-类模板把固定元素类型换成类型参数 `T`。
+类模板把原来固定的元素类型改成参数 `T`；写 `Vector<char>` 保存字符，写 `Vector<string>` 保存字符串。
 类型参数声明中，`class` 与 `typename` 等价。
 在类外定义成员时，仍需写出模板前缀，并用 `Vector<T>` 指明所属类。
 
 原例用 `T*` 保存数组，并以 `new[]`、`delete[]` 管理资源。
 原书非成员 `begin(x)` 返回 `&x[0]`，`end(x)` 返回 `&x[0]+x.size()`。
 由于这个 Vector 的下标会检查，大小为零时两者都会抛异常；并不是有效的空范围。
-完整例以 `data()` 直接返回 new[] 所得位置，空数组的首尾相同；另补 const 重载。
+完整例让 `data()` 直接返回 `new[]` 得到的地址；长度为 0 时，首尾位置相同，不调用越界的下标。另补 `const` 重载供只读访问。
 构造函数拒绝负大小；下标操作检查索引。
 拷贝、移动操作在原例中尚未补全。
 
 完整例保留 `T*`、`new T[s]` 和 `delete[]`，拒绝负大小和越界。
-原书省略拷贝与移动，本例将它们禁用，避免默认浅拷贝重复释放。
-`new T[s]` 默认初始化标量；本例先给标量赋值，再读取。
+原书没有补齐拷贝和移动。本例删除复制操作，并且不自动生成移动操作，避免两个对象保存同一地址后重复删除数组。
+`new T[s]` 对标量执行默认初始化，不会自动清零；本例先写入值，再读取。
 
 | 原文实例 | 保存内容 |
 |---|---|
@@ -97,22 +104,22 @@ bit=true
 嵌套模板结束符可连续写成 `>>`，自 C++11 起有效。
 
 普通元素的 const 下标返回只读引用；非 const 下标返回可写引用。
-接口使用容器的 `reference`、`const_reference`，不固定为 `T&`。
-引用的有效期受所属容器和迭代器失效规则约束。
+包装标准容器时，使用它提供的 `reference`、`const_reference`，不要把所有结果都写死为 `T&`。
+返回引用后，原元素必须还在；容器销毁或相关操作让引用失效后，就不能再用。
 
-`std::vector<bool>` 是特化，非 const 下标返回可写代理对象。
+`std::vector<bool>` 有专门的实现；非 `const` 下标返回代理对象，写这个代理就能修改对应位，并不返回普通 `bool&`。
 它的 const 下标返回 bool 值，不是 `const bool&`。
 若强制返回 `const bool&`，会引用已经销毁的临时值。
 
 范围 for 需要适当的 `begin()`、`end()`。
 原例的 `&x[0]` 对空容器仍会访问索引零。
-本例转发标准迭代器，支持空范围与 const 范围。
+本例通过 `data()` 取得数组指针，再给出首尾位置，支持空范围和只读范围；它的裸 `bool` 数组返回真正的 `bool` 引用。
 
 列表、映射、散列表也可按元素或键值类型参数化。
-模板结合实参形成具体实例，也称特化。
-使用模板本身不要求额外的运行期类型分派。
+给模板指定实参后，得到具体实例，也称特化。
+类型在编译时已经确定，不必仅仅为了使用模板就在运行时判断元素是哪种类型。
 
-编译器在实例化时生成需要的代码，详见 §8.5。
+编译器把模板用于具体实参时，会生成所需代码；这个过程叫实例化，详见 §8.5。
 原书比较手写代码与模板代码的生成质量。
 相同机器指令与最佳性能并非语言标准保证。
 
@@ -123,35 +130,49 @@ bit=true
 // 对应《A Tour of C++》第三版 §7.2，书第 88 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；主题：参数化类型。
 #include <cassert>
+
 import std;
 
+// Vector 销毁数组元素并释放数组存储；这里禁止复制，也不会自动生成移动操作。
+// 如果元素是裸指针，不会自动删除它所指的对象。
 template<typename T>
 class Vector {
 public:
+    // size 是元素个数，不能为负，否则抛 length_error；int 等标量元素创建后还没有初值，必须先赋值再读取。
     explicit Vector(int size);
+
+    // delete[] 对应数组 new，并逐个析构 string 或 list 等类类型元素。
     ~Vector() { delete[] elem_; }
-    // 原书省略拷贝、移动操作；本例禁用它们，避免默认浅拷贝重复释放。
+
+    // 原书省略拷贝、移动操作；删除复制并抑制隐式移动，避免浅拷贝重复释放。
     Vector(const Vector&) = delete;
     Vector& operator=(const Vector&) = delete;
+
+    // 两个下标重载都在 index 不属于 [0,size_) 时抛 out_of_range。
     T& operator[](int index)
     {
         if (index < 0 || size_ <= index) throw std::out_of_range{"Vector::operator[]"};
         return elem_[index];
     }
+
     const T& operator[](int index) const;
     int size() const { return size_; }
+    // data 只返回数组地址，不让调用者负责删除；Vector 销毁后，这个地址不能再用。
     T* data() { return elem_; }
     const T* data() const { return elem_; }
+
 private:
     T* elem_;
     int size_;
 };
 
+// 在类外定义成员时仍需模板参数列表，并用 Vector<T> 指明所属实例。
 template<typename T>
 Vector<T>::Vector(int size)
 {
     if (size < 0) throw std::length_error{"Vector constructor: negative size"};
-    // 保留原书默认初始化；读取标量前必须先赋值。
+
+    // 保留原书不带 {} 的 new T[size]：类类型默认构造，标量不清零。
     elem_ = new T[size];
     size_ = size;
 }
@@ -163,12 +184,16 @@ const T& Vector<T>::operator[](int index) const
     return elem_[index];
 }
 
+// 范围 for 能根据 Vector 类型找到这些自由函数，这叫参数相关查找（ADL）；不一定要有成员 begin/end。
 template<typename T>
 T* begin(Vector<T>& values) { return values.data(); }
+
 template<typename T>
 T* end(Vector<T>& values) { return values.data() + values.size(); }
+
 template<typename T>
 const T* begin(const Vector<T>& values) { return values.data(); }
+
 template<typename T>
 const T* end(const Vector<T>& values) { return values.data() + values.size(); }
 
@@ -182,28 +207,42 @@ int main()
     words[1] = "vector";
     lists[0].push_back(7);
     const auto& read_only = words;
+
     // 展示赋过值的两项；所有 17 项均可按范围 for 遍历。
     std::cout << read_only[0] << '\n' << read_only[1] << '\n';
+
     int visited = 0;
     for (const auto& word : read_only) { static_cast<void>(word); ++visited; }
+
     assert(visited == 17 && chars.size() == 200 && lists.size() == 45);
+
+    // 零长度 new[] 仍可形成合法数组指针；空范围只比较首尾，不解引用元素。
     Vector<int> empty(0);
+
     assert(begin(empty) == end(empty));
+
     bool negative_rejected = false;
     try { Vector<int> bad(-1); }
     catch (const std::length_error&) { negative_rejected = true; }
     bool bounds_rejected = false;
     try { static_cast<void>(words[words.size()]); }
     catch (const std::out_of_range&) { bounds_rejected = true; }
+
     assert(negative_rejected && bounds_rejected && chars[0] == 'C');
+
     std::cout << "nested=" << lists[0].front() << " empty=" << empty.size() << '\n';
     std::cout << "negative/bounds rejected\n";
+
+    // 此模板直接分配 bool 数组，因此它与标准 vector<bool> 的专门存储实现不同。
     Vector<bool> bits(1);
     bits[0] = true;
     const auto& read_only_bits = bits;
+
     // 裸 bool 数组返回真正的 bool 引用，没有标准 vector<bool> 的代理。
     const bool bit = read_only_bits[0];
+
     assert(bit);
+
     std::cout << std::boolalpha << "bit=" << bit << '\n';
 }
 ```
@@ -236,22 +275,22 @@ class Vector; // 参数化 Vector 的其余成员见 §7.2。
 
 容器的元素必须满足它实际提供的操作要求。
 `template<Element T>` 表示：类型 `T` 必须满足 `Element`。
-这种编译期谓词称为概念（concept）。
+这种在编译时判断类型是否满足要求的规则，叫概念（concept）。
 
 原书以 `copyable` 近似表示可拷贝的元素要求。
 如果还要按大小构造容器，就必须另行检查元素的默认初始化。
-本例组合这两项要求，避免通过接口检查后仍无法构造。
+本例同时检查能否复制和能否默认初始化，避免类型通过检查后，却不能按数量创建元素。
 
 `int` 可拷贝；`std::thread` 只能移动，因此不满足要求。
-标准容器按具体成员操作规定元素要求，未统一要求可拷贝。
+标准容器根据调用的成员函数规定元素要求，并不是所有容器的所有操作都要求元素能复制。
 本例的约束只代表这个教学容器。
 
 C++20 引入语言层面的 concepts。
 此前通常把要求写在文档中，违反要求的错误则要等到实例化时才发现。
 未约束模板仍进行类型检查，只是错误可能出现较晚。
 
-约束在使用点筛选实参，通常能让错误出现在更接近调用处的位置。
-概念检查发生在编译期，不引入运行期检查。
+编译器在使用模板时先检查约束，不符合就拒绝这次使用，错误通常更靠近调用处。
+检查在编译时完成，不会每次运行再检查一次。
 
 完整补充示例：[源文件](../examples/07_templates/07_02_01_copyable_element_constraints_cpp20.cpp)。
 完整模块补充：C++23；不含模块导入时的最低标准为 C++20。
@@ -260,14 +299,16 @@ C++20 引入语言层面的 concepts。
 // 对应《A Tour of C++》第三版 §7.2.1，书第 89 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：受约束的模板实参。
 #include <cassert>
+
 import std;
 
-// 按大小构造容器并支持拷贝，需要满足这两组操作要求。
+// 容器要能创建指定数量的默认元素，也要能复制，所以把这两个要求写在 Element 中。
 template<typename T>
 concept Element = std::copyable<T> && std::default_initializable<T>;
 
 template<Element T>
 struct CopyVector {
+    // values(size) 会创建 size 个默认元素，因此 T 必须支持默认初始化。
     explicit CopyVector(std::size_t size) : values(size) {}
     std::vector<T> values;
 };
@@ -275,12 +316,17 @@ struct CopyVector {
 int main()
 {
     static_assert(Element<int>);
+
+    // thread 不能复制，所以不满足 Element；这与当前有没有线程在运行无关。
     static_assert(!Element<std::thread>);
+
     CopyVector<int> first(2);
     first.values[0] = 9;
     auto second = first;
     second.values[0] = 3;
+
     assert(first.values[0] == 9 && second.values[0] == 3);
+
     std::cout << "copy independent: " << first.values[0] << ' ' << second.values[0] << '\n';
     std::cout << "thread rejected by Element\n";
 }
@@ -317,7 +363,7 @@ void use() { outs<arr>(); }
 
 
 模板还可接受值，即非类型模板参数（NTTP）。
-`Buffer<T, N>` 把元素类型与固定大小一起写进类型。
+`Buffer<T, N>` 同时写明元素类型和数量；例如 `Buffer<int,10>` 就有十个整数元素。
 大小由常量表达式指定，内嵌数组无需动态分配。
 
 全局对象具有静态存储期；普通局部对象具有自动存储期。
@@ -326,10 +372,10 @@ void use() { outs<arr>(); }
 
 字符串字面量不能直接作为 `const char*` 的模板实参。
 原书通过具名字符数组传递地址，绕过这个限制。
-数组所指内容仍可变化；模板固定的是它的地址。
+模板记住的是数组地址；之后修改数组字符，函数输出的内容也会变，并不是把字符内容固定下来。
 
-C++20 允许结构化类类型作为非类型模板参数。
-补充示例用公开的字符数组保存字符串，按值传递字符内容。
+C++20 允许符合结构化类型要求的类对象作为非类型模板参数。
+补充示例的 `FixedString` 用公开字符数组保存文本，模板这次保存的是字符值，不只是地址。
 这没有取消字符串字面量作为指针实参的限制。
 
 固定缓冲区和具名数组写法最低为 C++11。
@@ -342,30 +388,39 @@ C++20 允许结构化类类型作为非类型模板参数。
 // 对应《A Tour of C++》第三版 §7.2.2，书第 90 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：值模板实参。
 #include <cassert>
+
 import std;
 
 template<typename T, std::size_t N>
 struct Buffer {
+    // 花括号使元素值初始化；int 元素为零，N 为零时也能形成合法空 array。
     std::array<T, N> elements{};
+
     constexpr std::size_t size() const { return N; }
 };
 
 Buffer<char, 1024> global_buffer;
+
+// message 是具名数组，一直存在到程序结束；可以把它的地址传给模板，不能直接传字符串字面量给这个指针参数。
 char message[] = "Weird workaround!";
 
+// Text 必须指向有效且以空字符结尾的字符序列；输出字符内容。
 template<const char* Text>
 void write_address_text() { std::cout << Text << '\n'; }
 
-// C++20：公开、非 mutable 的字符数组使这个类型满足结构化类型要求。
+// C++20 允许这种类对象作为模板实参；这里的字符数组是 public 且不是 mutable，满足结构化类型的要求。
 template<std::size_t N>
 struct FixedString {
     char data[N]{};
+
+    // 数组引用保留长度 N；复制全部 N 个字符，包括传入数组已有的结尾空字符。
     constexpr FixedString(const char (&text)[N])
     {
         for (std::size_t i = 0; i < N; ++i) data[i] = text[i];
     }
 };
 
+// 从 Text.data 输出字符，直到遇到结尾空字符；调用前必须保证数组中有这个结束标记。
 template<FixedString Text>
 void write_value_text() { std::cout << Text.data << '\n'; }
 
@@ -373,8 +428,11 @@ int main()
 {
     Buffer<int, 10> local_buffer;
     Buffer<int, 0> empty_buffer;
+
     assert(local_buffer.elements[0] == 0 && empty_buffer.size() == 0);
+
     std::cout << "sizes=" << global_buffer.size() << ',' << local_buffer.size() << '\n';
+
     write_address_text<message>();
     write_value_text<"value string">();
 }
@@ -397,7 +455,7 @@ value string
 ```cpp
 pair<int,double> p = {1, 5.2};
 pair p2 = {1, 5.2};
-// 以下使用本节带 initializer_list 和迭代器构造函数的 Vector。
+// 这里使用本节的 Vector，它同时提供列表构造和迭代器范围构造。
 Vector v1{1, 2, 3};
 Vector v2 = v1;
 auto p3 = new Vector{1, 2, 3};
@@ -412,12 +470,12 @@ Vector<string> vs4{"Hello"s, "World"};
 
 
 类模板实参推导（CTAD）自 C++17 起可用。
-构造函数、拷贝初始化等能提供推导信息时，就可以省略模板实参。
+构造实参或复制源对象能告诉编译器类型时，就可以省略模板实参，不必每次都手写 `<...>`。
 例如 `std::pair{1, 5.2}` 推导为 `pair<int, double>`。
 
-初始化列表可推导元素类型，复制对象可推导源对象类型。
-动态分配表达式也可以推导；所有权仍应用智能指针管理。
-只有大小参数的构造函数不能据此推导元素类型。
+传入 `{1,2,3}` 可以确定元素是 `int`；从已有对象复制，可以沿用源对象的类型。
+`new Vector{1,2,3}` 也能推导类型；得到的对象仍需要有人负责删除，通常交给智能指针。
+只传大小 `1`，编译器只知道要一个元素，不知道元素是什么类型，因此需要写 `Vector<int>(1)`。
 
 | 写法 | 结果或要求 |
 |---|---|
@@ -429,11 +487,11 @@ Vector<string> vs4{"Hello"s, "World"};
 | `Vector<int>(1)` | 大小构造需要显式元素类型 |
 
 字符串字面量本身是 `const char[N]`，包含终止零。
-但这里按值推导初始化列表元素时，会退化为指针。
+但这里从实参推导初始化列表的元素类型时，数组会退化成指向首字符的指针，所以得到 `const char*`。
 书第 92 页的 `Vector<const char[6]>` 注释有误。
 
 通过一对迭代器构造时，`T` 不一定出现在可推导的位置。
-推导指引（deduction guide）可由迭代器的值类型确定 `T`。
+推导指引（deduction guide）补充这条规则：先取迭代器的元素值类型，再用它作为 `T`。
 本例用 `iterator_traits`，也支持原始指针迭代器。
 原书的指引本身为 `template<typename Iter> Vector(Iter,Iter) -> Vector<typename Iter::value_type>;`。
 它依赖迭代器成员类型，不能直接用于没有该成员的原始指针。
@@ -443,8 +501,7 @@ Vector<string> vs4{"Hello"s, "World"};
 `Vector v3(9,17)` 没有可推导的元素类型；不是有效的尺寸构造调用。
 
 圆括号调用范围构造；花括号优先考虑初始化列表构造。
-因此 `{first, last}` 可得到“两个迭代器元素”的容器。
-它并不一定表示迭代器指定的范围。
+因此 `{first,last}` 可能把两个迭代器本身存进容器，而不是复制它们之间的元素；同样写了首尾，构造的含义却不同。
 
 原书的两个整数例未提供可用的元素类型推导依据。
 设计模板时应尽量减少对复杂推导指引的依赖。
@@ -457,23 +514,28 @@ Vector<string> vs4{"Hello"s, "World"};
 // 对应《A Tour of C++》第三版 §7.2.3，书第 91 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；主题：模板实参推导。
 #include <cassert>
+
 import std;
 
 template<typename T>
 class Vector {
 public:
+    // size 只告诉编译器要几个元素，没有告诉它元素是什么类型，所以要明确写 Vector<int>。
     explicit Vector(std::size_t size) : values_(size) {}
     Vector(std::initializer_list<T> values) : values_(values) {}
+    // 从 first 读取到 last 之前；这段区间必须有效，读出的元素必须能创建 T 对象。
     template<typename Iter>
     Vector(Iter first, Iter last) : values_(first, last) {}
+
     std::size_t size() const { return values_.size(); }
     auto begin() { return values_.begin(); }
     auto end() { return values_.end(); }
+
 private:
     std::vector<T> values_;
 };
 
-// 迭代器构造参数不能直接推导出 T，由推导指引补充信息。
+// 构造参数只给出迭代器，无法直接确定 T；这个推导指引从迭代器的 value_type 取出元素类型。
 template<typename Iter>
 Vector(Iter, Iter) -> Vector<typename std::iterator_traits<Iter>::value_type>;
 
@@ -481,21 +543,32 @@ int main()
 {
     using namespace std::string_literals;
     std::pair pair{1, 5.2};
+
     static_assert(std::is_same_v<decltype(pair), std::pair<int, double>>);
+
     Vector values{1, 2, 3, 4, 5};
     Vector copied = values;
     auto owned = std::unique_ptr<Vector<int>>{new Vector{1, 2, 3}};
     Vector<int> sized(1);
+
+    // 字面量在这里推导为 const char* 元素；带 s 后缀的表达式才是拥有字符的 string。
     Vector literal_words{"Hello", "World"};
     Vector words{"Hello"s, "World"s};
     Vector<std::string> mixed{"Hello"s, "World"};
+
     static_assert(std::is_same_v<decltype(literal_words), Vector<const char*>>);
     static_assert(std::is_same_v<decltype(words), Vector<std::string>>);
+
+    // 圆括号选取范围构造，由指引推导出 int；区间右端不包含在结果中。
     Vector range(values.begin(), values.begin() + 2);
+
+    // 花括号优先选 initializer_list，所以这里存的是两个迭代器，而不是它们之间的两个整数。
     Vector iterator_values{values.begin(), values.begin() + 2};
+
     static_assert(std::is_same_v<decltype(iterator_values), Vector<std::vector<int>::iterator>>);
     assert(range.size() == 2 && iterator_values.size() == 2);
     assert(copied.size() == 5 && owned->size() == 3 && sized.size() == 1);
+
     std::cout << "pair=" << pair.first << ',' << pair.second << '\n';
     std::cout << "range=" << range.size() << " iterator elements=" << iterator_values.size() << '\n';
     std::cout << "literal=const char* strings=" << words.size() << " mixed=" << mixed.size() << '\n';
@@ -514,15 +587,15 @@ literal=const char* strings=2 mixed=2
 
 书第 93 页起；PDF 第 106 页起。
 
-模板也可用于参数化算法和其他操作。
-标准库既对数据类型进行参数化，也对处理数据的操作进行参数化。
+模板不只用来选择元素类型，也可以让算法接收不同操作。
+例如同一个遍历算法可以接收“是否小于阈值”的判断，也可以接收旋转图形的动作。
 这些操作常采用以下三种形式。
 
 | 形式 | 特点 |
 |---|---|
-| 函数模板 | 由参数类型生成具体函数 |
+| 函数模板 | 根据传入类型生成对应函数 |
 | 函数对象 | 对象携带数据，通过 `operator()` 调用 |
-| lambda 表达式 | 在使用处生成函数对象 |
+| lambda 表达式 | 直接在调用处写出操作，编译器创建函数对象 |
 
 本例让三种形式完成同一个阈值比较。
 下面分别讨论推导、保存状态和捕获规则。
@@ -534,14 +607,17 @@ literal=const char* strings=2 mixed=2
 // 对应《A Tour of C++》第三版 §7.3，书第 93 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；主题：参数化操作。
 #include <cassert>
+
 import std;
 
+// 两个参数都要确定为同一个 T；如果实参类型不同，编译器可能无法确定应该使用哪一个类型。
 template<typename T>
 bool below(T value, T limit) { return value < limit; }
 
+// limit 就存在这个对象里，不必另外用全局变量保存阈值。
 struct Below {
     int limit;
-    // 状态随函数对象传递，无需全局阈值变量。
+
     bool operator()(int value) const { return value < limit; }
 };
 
@@ -549,11 +625,15 @@ int main()
 {
     int limit = 5;
     Below predicate{limit};
+
+    // 值捕获在创建闭包时保存 limit，调用闭包时不需要再提供阈值参数。
     auto lambda = [limit](int value) { return value < limit; };
     const bool first = below(3, limit);
     const bool second = predicate(3);
     const bool third = lambda(3);
+
     assert(first && second && third);
+
     std::cout << std::boolalpha << first << ' ' << second << ' ' << third << '\n';
 }
 ```
@@ -591,9 +671,9 @@ void user(Vector<int>& vi, list<double>& ld, vector<complex<double>>& vc)
 四种序列／初值组合保持原书任务。完整例用标准 vector<int> 补齐可运行输入，属于存储实现对照；不会改变累加器选择规则。
 
 
-函数模板可对任意适合范围 for 的序列求和。
-序列类型与累加器类型分别由函数实参推导。
-调用者通过初值指定累加器的类型和起点。
+序列能用于范围 for，而且读出的元素能加进选定的累加器时，这个函数模板才能求和。
+编译器从序列实参确定遍历哪种容器，从初值确定用哪种类型累加。
+传 `0` 就用 `int` 从零开始，传 `0.0` 就用 `double` 从零开始。
 
 | 序列与初值 | 累加方式 |
 |---|---|
@@ -602,7 +682,7 @@ void user(Vector<int>& vi, list<double>& ld, vector<complex<double>>& vc)
 | `list<double>`、`0.0` | 用 `double` 累加 |
 | 复数序列、`complex<double>{}` | 用复数累加 |
 
-较宽的累加器可避免仅因 `int` 容量不足而溢出。
+改用能保存更大数值的累加器，可以避免总和超出 `int` 范围造成的溢出。
 浮点累加仍有范围和舍入限制，不保证任意精度。
 本例选用数值较小、可确定表示的输入，只断言确定的结果。
 
@@ -617,12 +697,14 @@ void user(Vector<int>& vi, list<double>& ld, vector<complex<double>>& vc)
 // 对应《A Tour of C++》第三版 §7.3.1，书第 93 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；主题：函数模板。
 #include <cassert>
+
 import std;
 
-// 初值同时指定累加器类型和起始值；序列只需支持这里的遍历。
+// 从传入的 result 开始累加，并按 Value 返回；const 序列必须能遍历，result += 元素和结果返回都必须有效。
 template<typename Sequence, typename Value>
 Value sum(const Sequence& sequence, Value result)
 {
+    // 按 const 引用读取元素；真正参与运算的是 Value 的 +=，它负责元素转换。
     for (const auto& value : sequence) result += value;
     return result;
 }
@@ -633,10 +715,14 @@ int main()
     std::list<double> reals{1.5, 2.5};
     std::vector<std::complex<double>> complex_values{{1, 2}, {3, 4}};
     const int integer_sum = sum(integers, 0);
+
+    // 传入 0.0 后，Value 就是 double；左边写 double 接收结果，不会反过来决定模板类型。
     const double wider_sum = sum(integers, 0.0);
     const double real_sum = sum(reals, 0.0);
     const auto complex_sum = sum(complex_values, std::complex<double>{});
+
     assert(integer_sum == 6);
+
     // 只断言整数性质；浮点结果作为本次运行输出核对。
     std::cout << integer_sum << ' ' << wider_sum << ' ' << real_sum << ' ' << complex_sum << '\n';
 }
@@ -678,20 +764,20 @@ Less_than 的状态为 const T。完整例的 LessThan 与 count_matches 是命�
 
 
 函数对象（function object）是可以像函数一样调用的对象。
-`operator()` 定义调用行为；对象成员保存调用所需的状态。
+`operator()` 决定调用这个对象时做什么；成员保存阈值等调用所需数据。
 函数对象也常称 functor。
 
 原例的 `Less_than<T>` 保存比较阈值。
 整数使用整数比较，字符串使用字符串字典序比较。
 C 字符串应显式转为 `std::string`，避免误用指针比较。
 
-谓词（predicate）是调用后产生真假结果的操作。
+用来判断一个元素是否符合条件的操作叫谓词（predicate），调用结果能用于真假判断。
 算法接收谓词后，不需要为每个阈值另写一套遍历。
 本例的计数操作对应简化的 `std::count_if`。
 
 阈值随对象传递，不需要借助全局变量保存。
 具体的可调用类型为编译器提供了内联机会，效果仍由实现决定。
-决定算法关键行为的函数对象也称策略对象（policy object）。
+把算法中的某个选择交给函数对象，例如怎样比较元素，这个对象也叫策略对象（policy object）。
 
 完整补充示例：[源文件](../examples/07_templates/07_03_02_stateful_predicates_and_policy_objects.cpp)。
 完整模块补充：C++23；不含模块导入时的最低标准为 C++17。
@@ -700,22 +786,28 @@ C 字符串应显式转为 `std::string`，避免误用指针比较。
 // 对应《A Tour of C++》第三版 §7.3.2，书第 94 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；主题：函数对象。
 #include <cassert>
+
 import std;
 
+// 把阈值复制到成员中；之后比较时使用这个副本，不要求原阈值变量继续存在。
 template<typename T>
 class LessThan {
 public:
     explicit LessThan(const T& limit) : limit_(limit) {}
+
     bool operator()(const T& value) const { return value < limit_; }
+
 private:
-    // 保存阈值副本，调用不依赖原阈值变量的生命周期。
     T limit_;
 };
 
+// 读取容器中的每个元素，并调用传入的谓词副本；谓词必须能接收这个元素，返回结果必须能判断真假。
+// 符合条件的数量不能超出 int 的范围。
 template<typename Container, typename Predicate>
 int count_matches(const Container& container, Predicate predicate)
 {
     int result = 0;
+
     for (const auto& value : container)
         if (predicate(value)) ++result;
     return result;
@@ -725,13 +817,17 @@ int main()
 {
     using namespace std::string_literals;
     LessThan integer_limit{42};
+
+    // s 后缀使阈值类型推导为 string，比较文本内容而非字符指针地址。
     LessThan string_limit{"Backus"s};
     LessThan<std::string> explicit_string{"Naur"};
     std::vector<int> values{1, 42, 70};
     std::list<std::string> names{"Ada", "Dijkstra", "Zuse"};
     const int integers = count_matches(values, integer_limit);
     const int strings = count_matches(names, string_limit);
+
     assert(integers == 1 && strings == 1 && explicit_string("Ada"));
+
     std::cout << "below 42=" << integers << " below Backus=" << strings << '\n';
 }
 ```
@@ -759,9 +855,9 @@ cout << "number of values less than " << s
 原书是在同一 count 算法中用 lambda 替换函数对象；下方改变阈值和捕获当前对象的程序是捕获生命周期补充。
 
 
-lambda 表达式在使用处生成函数对象。
-捕获列表决定它如何访问外围局部变量或当前对象。
-优先明确写出需要捕获的对象，便于检查依赖与生命周期。
+lambda 表达式直接在调用处写出操作，编译器创建函数对象。
+捕获列表决定 Lambda 保存哪些外部变量，以及保存副本还是直接使用原变量。
+优先写清楚捕获谁，便于检查调用时原变量是否还在。
 
 | 捕获 | 含义 |
 |---|---|
@@ -774,7 +870,7 @@ lambda 表达式在使用处生成函数对象。
 | `[i, this]` | 同时保存 `i` 的副本与当前对象指针 |
 
 lambda 及初始化捕获分别自 C++11、C++14 起可用。
-捕获引用或 `this` 后，调用期间相应对象必须仍然有效。
+保存引用或 `this` 只让 Lambda 使用原对象，不延长它的生命；每次调用时原对象必须还在。
 按值捕获的副本默认不可修改，使用 `mutable` 可解除这一限制。
 
 本例改变阈值后，引用捕获读取新值，值捕获仍读取旧值。
@@ -788,11 +884,15 @@ C++20 弃用 `[=]` 隐式捕获 `this`，宜显式写出。
 // 对应《A Tour of C++》第三版 §7.3.3，书第 95 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；主题：Lambda 表达式。
 #include <cassert>
+
 import std;
 
 struct Threshold {
     int value;
+
+    // 返回的 Lambda 保存 this 指针，每次调用都读取原对象；原对象销毁后不能再调用。
     auto observe() { return [this] { return value; }; }
+
     // 保存对象副本，使结果不受原对象后续修改的影响。
     auto snapshot() const { return [*this] { return value; }; }
 };
@@ -800,16 +900,24 @@ struct Threshold {
 int main()
 {
     int limit = 10;
+
+    // 这个 Lambda 直接使用原来的 limit；最后一次调用结束前，limit 必须一直存在。
     auto reference = [&limit](int value) { return value < limit; };
     auto copy = [limit](int value) { return value < limit; };
     auto no_capture = [](int value) { return value * 2; };
     limit = 3;
+
     assert(!reference(5) && copy(5) && no_capture(2) == 4);
+
     Threshold threshold{7};
     auto observed = threshold.observe();
     auto saved = threshold.snapshot();
+
+    // observed 会读到 9；saved 保存了之前的对象副本，所以仍读到 7。
     threshold.value = 9;
+
     assert(observed() == 9 && saved() == 7);
+
     std::cout << std::boolalpha << "reference=" << reference(5) << " copy=" << copy(5) << '\n';
     std::cout << "object=" << observed() << " snapshot=" << saved() << '\n';
 }
@@ -837,7 +945,7 @@ void for_each(C& c, Oper op)
 // v 已保存 read_shape(cin) 返回的有效 unique_ptr<Shape>。
 for_each(v,[](unique_ptr<Shape>& ps){ ps->draw(); });
 for_each(v,[](unique_ptr<Shape>& ps){ ps->rotate(45); });
-// 原书泛型版本的 [] 遗漏 r；此处明确修正为 [r]。
+// 原书用了 r 却没有捕获；这里补成 [r]，把旋转角度保存进 Lambda。
 template<class S>
 void rotate_and_draw(vector<S>& v, int r)
 {
@@ -853,16 +961,16 @@ lambda 适合只用一次的短操作。
 遍历容器与每个元素的操作可以分别定义。
 
 原例遍历 `unique_ptr<Shape>`，按引用把指针传给 lambda。
-调用绘制、旋转不需要复制指针，也不转移所有权。
+绘制和旋转直接通过原指针访问图形，不复制 `unique_ptr`，也不改变谁负责删除图形。
 原例的 `op(x)` 传入指针元素本身，而非 `*x`。
 
 带 `auto` 参数的泛型 lambda 自 C++14 起可用。
 C++20 可以用概念约束这个参数。
 只检查 `*`、`->` 并不能保证存在 `draw()`、`rotate()`。
 
-本例直接检查所调用的表达式及返回类型。
+本例直接检查 `rotate()`、`draw()` 能否调用，以及返回类型是否为 `void`。
 原始指针和智能指针都可使用，也不要求共同的 Shape 基类。
-指针非空仍是运行期前提，概念不能证明它。
+概念只能检查指针类型支持哪些操作，不能知道当前指针是不是空；使用前仍要检查空值。
 
 书第 96 页的 lambda 使用了 `r`，捕获列表却是 `[]`。
 本例以 `[rotation]` 捕获旋转角度，修正缺失捕获。
@@ -874,10 +982,13 @@ C++20 可以用概念约束这个参数。
 // 对应《A Tour of C++》第三版 §7.3.3.1，书第 96 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：Lambda 作为函数实参。
 #include <cassert>
+
 import std;
 
 struct Shape {
     int angle = 0;
+
+    // 把 degrees 加到 angle 上；结果不能超出 int 的范围。
     void rotate(int degrees) { angle += degrees; }
     void draw() const { std::cout << "angle=" << angle << '\n'; }
 };
@@ -890,17 +1001,23 @@ concept ShapePointer = requires(Pointer& pointer, int degrees) {
     { pointer->draw() } -> std::same_as<void>;
 };
 
+// operation 必须能直接接收当前元素；调用时不能让循环正在使用的迭代器失效。
+// 保存操作对象的副本，对原元素执行操作；如果抛异常，本函数不处理，之前已经完成的操作也不会撤销。
 template<typename Container, typename Operation>
 void apply_each(Container& container, Operation operation)
 {
+    // 循环拿到原来的指针元素，不复制 unique_ptr，否则会因为禁止复制而编译失败。
     for (auto& element : container) operation(element);
 }
 
+// 通过现有指针修改图形，不接收图形的删除责任；图形必须还在，空指针会抛 invalid_argument。
+// 后面的元素出错时，前面的旋转不会撤销；旋转数值还要满足具体图形的限制。
 template<ShapePointer Pointer>
 void rotate_and_draw(std::vector<Pointer>& shapes, int rotation)
 {
     // 本例显式捕获所用的外围变量；指针元素按引用传入。
     apply_each(shapes, [rotation](ShapePointer auto& shape) {
+        // 满足 ShapePointer 不保证当前值非空，必须在使用箭头运算前检查。
         if (!static_cast<bool>(shape)) throw std::invalid_argument{"null shape"};
         shape->rotate(rotation);
         shape->draw();
@@ -912,9 +1029,12 @@ int main()
     std::vector<std::unique_ptr<Shape>> owned;
     owned.push_back(std::make_unique<Shape>());
     Shape local;
+
+    // 裸指针容器不拥有 local；这里同步调用结束前 local 始终存活。
     std::vector<Shape*> borrowed{&local};
     rotate_and_draw(owned, 45);
     rotate_and_draw(borrowed, 90);
+
     assert(owned[0]->angle == 45 && local.angle == 90);
 }
 ```
@@ -941,7 +1061,7 @@ vector<int> v = [&] {
     case Init_mode::zero: return vector<int>(n);
     case Init_mode::seq:  return vector<int>{p,q};
     case Init_mode::cpy:  return arg;
-    case Init_mode::patrn: break; // 原书故意遗漏这一项，不能执行此路径。
+    case Init_mode::patrn: break; // 原书没有实现这个选项，这条路径不能作为有效例子运行。
     }
     throw invalid_argument{"unhandled initialization mode"}; // 为片段补全出口。
 }();
@@ -950,9 +1070,8 @@ vector<int> v = [&] {
 原书先分散赋值：zero 分支 `v=vector<int>(n)`，cpy 分支 `v=arg`，之后另用 `v.assign(p,q)` 处理 seq；再把它们收进立即调用 lambda。完整例的 0/1 交替 pattern 是本教程自行补出的模式，不是书中给出的模式数据。seq 在原书用独立迭代器区间，完整例用 source 的整个区间简化输入。
 
 
-立即调用 lambda 可以把多条语句转成初始化表达式。
-变量直接获得最终初值，无需先构造再分支赋值。
-因此，也可以将变量声明为 const。
+先让 Lambda 执行多条语句并返回结果，再立即调用它来初始化变量。
+这样变量一创建就有最终值，不必先创建空对象再分支赋值，也就可以声明成 `const`。
 
 | 分散赋值的风险 | 直接初始化的作用 |
 |---|---|
@@ -965,8 +1084,8 @@ vector<int> v = [&] {
 本例补齐零值、迭代器范围、拷贝和模式四种情况；0/1 交替模式是补充数据。
 范围构造使用圆括号，避免初始化列表优先规则的干扰。
 
-各分支的返回类型必须能一致推导。
-所有可能到达的路径都必须返回，或明确抛出异常。
+各分支要返回同一种推导类型，否则编译器无法确定 Lambda 返回什么。
+每条可能执行到的路径都要返回结果，或者明确抛出异常。
 
 完整补充示例：[源文件](../examples/07_templates/07_03_03_02_immediately_invoked_complete_initialization.cpp)。
 完整模块补充：C++23；不含模块导入时的最低标准为 C++11。
@@ -975,18 +1094,25 @@ vector<int> v = [&] {
 // 对应《A Tour of C++》第三版 §7.3.3.2，书第 97 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；主题：用 Lambda 初始化。
 #include <cassert>
+
 import std;
 
 enum class InitMode { zero, sequence, copy, pattern };
 
+// zero/pattern 创建 count 个元素，sequence/copy 复制 source；返回序列有自己的元素。
+// 所有模式都要求 count 非负；负数量或未知模式抛 invalid_argument。
 std::vector<int> initialize(InitMode mode, int count, const std::vector<int>& source)
 {
     if (count < 0) throw std::invalid_argument{"negative count"};
-    // 分支用于产生初值；所有选项都返回同一个类型。
+
+    // 每个分支都返回 vector<int>，所以编译器可以确定 Lambda 的返回类型。
+    // 结果在分支完成后一次初始化，因此可以声明为 const，不需要先造空容器再赋值。
     const std::vector<int> result = [&] {
         switch (mode) {
         case InitMode::zero: return std::vector<int>(static_cast<std::size_t>(count));
         case InitMode::sequence: return std::vector<int>(source.begin(), source.end());
+
+        // 这里返回 vector<int> 对象，会复制 source；不是把 source 的引用作为结果。
         case InitMode::copy: return source;
         case InitMode::pattern: {
             std::vector<int> values(static_cast<std::size_t>(count));
@@ -995,7 +1121,10 @@ std::vector<int> initialize(InitMode mode, int count, const std::vector<int>& so
             return values;
         }
         }
+
         throw std::invalid_argument{"unknown mode"};
+
+    // 结尾的圆括号立即执行 Lambda；捕获引用不会留到外围局部对象失效之后。
     }();
     return result;
 }
@@ -1007,9 +1136,11 @@ int main()
     const auto sequence = initialize(InitMode::sequence, 0, source);
     const auto copy = initialize(InitMode::copy, 0, source);
     const auto pattern = initialize(InitMode::pattern, 4, source);
+
     assert(std::all_of(zeros.begin(), zeros.end(), [](int value) { return value == 0; }));
     assert(sequence == source && copy == source);
     assert((pattern == std::vector<int>{0, 1, 0, 1}));
+
     std::cout << "zero=" << zeros.size() << " sequence=" << sequence.size() << " copy=" << copy.size() << '\n';
     std::cout << "pattern:";
     for (int value : pattern) std::cout << ' ' << value;
@@ -1051,7 +1182,7 @@ void old_style(int n)
 
 
 析构函数支持 RAII：离开作用域时自动清理。
-C 接口资源的清理，或涉及多个对象的清理动作，也可交给局部守卫对象。
+C 接口得到的内存，以及需要一起清理的多个对象，都可以交给局部守卫：守卫析构时执行清理动作。
 `finally()` 接收一个退出时执行的可调用对象。
 
 原例用 `malloc()` 分配，再用 lambda 调用 `free()`。
@@ -1059,15 +1190,15 @@ C 接口资源的清理，或涉及多个对象的清理动作，也可交给局
 资源获取失败也必须按对应 C 接口的规则处理。
 
 `[[nodiscard]]` 自 C++17 起提示不要丢弃返回对象。
-如果只创建临时守卫，它会在当前完整表达式结束时析构。
-因此，必须把守卫保存为目标作用域内的对象。
+如果只调用 `finally(...)` 却不保存结果，临时守卫会在这条语句结束时立刻清理。
+想在离开当前作用域时才清理，就必须把返回的守卫保存为局部变量。
 
 原书的极简守卫可以复制，复制后可能重复清理。
 本例禁止拷贝和移动，并要求清理操作保证不抛异常。
-C++17 的保证复制消除使工厂仍可返回这个守卫。
+C++17 保证这种同类型纯右值返回会直接创建结果对象，不需要复制或移动守卫，所以工厂仍能返回它。
 
 清理 lambda 的生命周期不应超过它引用的对象。
-本例在获取资源后，以不抛异常的步骤建立所有权守卫。
+本例申请内存后，马上用不会抛异常的步骤创建守卫，让内存有明确的释放负责人。
 实际管理普通对象应优先使用容器或智能指针。
 
 原书提及 GSL 的 `finally()` 和标准库 scope-exit 提案。
@@ -1081,49 +1212,66 @@ C++17 的保证复制消除使工厂仍可返回这个守卫。
 // 对应《A Tour of C++》第三版 §7.3.3.3，书第 98 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；主题：离开作用域时清理。
 #include <cassert>
+
 import std;
 
+// 守卫保存的 Function 必须能移动和调用，而且这两个操作都不能抛异常；守卫不能复制或移动，离开作用域时清理一次。
 template<typename Function>
 class FinalAction {
 public:
     static_assert(std::is_nothrow_move_constructible_v<Function>);
     static_assert(std::is_nothrow_invocable_v<Function&>);
+
     explicit FinalAction(Function action) noexcept : action_(std::move(action)) {}
+
     FinalAction(const FinalAction&) = delete;
     FinalAction& operator=(const FinalAction&) = delete;
+
     FinalAction(FinalAction&&) = delete;
     FinalAction& operator=(FinalAction&&) = delete;
+
     // 清理不可抛异常，避免在异常展开期间终止程序。
     ~FinalAction() noexcept { action_(); }
+
 private:
     Function action_;
 };
 
+// 把清理动作移动到守卫中，再返回这个守卫；清理动作的移动和调用都不能抛异常。
 template<typename Function>
 [[nodiscard]] auto finally(Function action) noexcept
 {
+    // 这里直接返回刚创建的守卫。C++17 起保证直接创建结果对象，不调用已经删除的复制或移动构造，这叫保证的复制消除。
     return FinalAction<Function>{std::move(action)};
 }
 
+// 内存申请成功后，不管正常返回还是抛异常，都会释放内存并给计数加一；加一不能超出 int 的范围。
+// 申请失败抛 bad_alloc；fail 为真时，在建立清理守卫后抛 runtime_error。
 void use_c_resource(bool fail, int& cleanup_count)
 {
     void* memory = std::malloc(4 * sizeof(int));
     if (!memory) throw std::bad_alloc{};
-    // 捕获指针值；构造守卫不抛异常，资源取得后没有所有权空档。
+
+    // Lambda 保存 memory 地址；建立守卫的步骤不抛异常，所以刚申请的内存马上就有了负责释放它的对象。
     auto cleanup = finally([memory, &cleanup_count]() noexcept {
         std::free(memory);
         ++cleanup_count;
     });
+
+    // 抛出异常会展开局部作用域，cleanup 的析构仍执行 free，与正常返回使用同一释放路径。
     if (fail) throw std::runtime_error{"operation failed"};
 }
 
 int main()
 {
+    // 清理 Lambda 借用计数器引用；调用结束前计数器保持存活，捕获的内存地址按值保存。
     int cleanup_count = 0;
     use_c_resource(false, cleanup_count);
     try { use_c_resource(true, cleanup_count); }
     catch (const std::runtime_error&) { std::cout << "exception handled\n"; }
+
     assert(cleanup_count == 2);
+
     std::cout << "cleanup count=" << cleanup_count << '\n';
 }
 ```
@@ -1139,15 +1287,15 @@ cleanup count=2
 
 书第 99 页起；PDF 第 112 页起。
 
-编写模板时，还需要类型查询、命名和编译期选择等机制。
-这些机制通常位于通用库和基础抽象内部。
+编写模板时，还会需要查询类型、给类型起别名，以及按编译期条件选择代码。
+这些写法常用于通用库内部，帮助同一份代码适应不同类型。
 `constexpr` 函数与 `static_assert` 也常参与设计和检查。
 
 | 机制 | 用途 | 引入版本 |
 |---|---|---|
-| 变量模板 | 表示依赖类型的值 | C++14 |
+| 变量模板 | 为不同类型保存对应的值 | C++14 |
 | 别名模板 | 为类型或模板取简短名称 | C++11 |
-| `if constexpr` | 根据常量条件选择实现 | C++17 |
+| `if constexpr` | 编译时选出需要执行的代码分支 | C++17 |
 | requires 表达式 | 检查类型和表达式要求 | C++20 |
 
 本例先查询类型是否有大小接口，再选择处理分支。
@@ -1160,6 +1308,7 @@ cleanup count=2
 // 对应《A Tour of C++》第三版 §7.4，书第 99 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：模板机制。
 #include <cassert>
+
 import std;
 
 template<typename T>
@@ -1167,24 +1316,31 @@ using Values = std::vector<T>;
 
 template<typename T>
 constexpr bool kHasSize = requires(const T& value) {
+    // 不仅要求 size() 存在，还要求结果能转为 size_t；此检查不会真的调用函数。
     { value.size() } -> std::convertible_to<std::size_t>;
 };
 
+// const 对象有 size() 且结果能转为 size_t 时，就返回它；否则把对象当作一个值，返回 1。
 template<typename T>
 std::size_t extent(const T& value)
 {
-    // 只有提供 size() 的类型才会实例化这个调用。
+    // kHasSize<T> 为 true 时，才为这个类型生成调用 size() 的分支。
     if constexpr (kHasSize<T>) return static_cast<std::size_t>(value.size());
+
     else return 1;
 }
 
 int main()
 {
     Values<int> values{2, 4, 6};
+
     static_assert(kHasSize<Values<int>> && !kHasSize<int>);
+
     const auto vector_extent = extent(values);
     const auto scalar_extent = extent(9);
+
     assert(vector_extent == 3 && scalar_extent == 1);
+
     std::cout << vector_extent << ' ' << scalar_extent << '\n';
 }
 ```
@@ -1222,17 +1378,17 @@ void testing()
 保留书中的三维类型、0.4、-9.8 和两个赋值检查；任意 T 不保证通过 testing。完整例用 std::array 补出三维存储，显式转换说明窄化意图，数学常量是同节补充。
 
 
-变量模板为每组模板实参提供一个变量。
+换一组模板实参，就会得到对应的变量；例如 `viscosity<double>` 和 `viscosity<float>` 各有自己的类型。
 它常用于类型相关常量，但不要求一定是 const。
 初始化表达式也可以依赖多个类型参数。
 
 原例来自流体模拟，按类型提供黏度和三维外部加速度。
 原书为此例引用 [Garcia,2015]；这里保留其应用背景，不把常量例替换为其他题目。
 本例使用显式转换，让整数或浮点的转换意图清楚可见。
-在真实模拟中，数值类型还应满足领域的精度要求。
+真正做模拟时，还要按计算需要选择足够精确的数值类型。
 
 类型特征 `is_assignable` 可转换为布尔变量模板。
-该谓词检查赋值表达式，不能证明赋值的领域语义。
+这个检查只说明赋值表达式能否编译，不能证明赋值结果是否符合业务或数学要求。
 这类编译期谓词也是概念定义的基础。
 
 变量模板自 C++14 起可用。
@@ -1255,6 +1411,7 @@ constexpr std::array<T, 3> kExternalAcceleration{
     T{}, static_cast<T>(-9.8), T{}
 };
 
+// Target& 代表赋值左边的对象；这里只检查能不能赋值，不检查赋值后具体得到什么数值。
 template<typename Target, typename Source>
 constexpr bool kAssignable = std::is_assignable<Target&, Source>::value;
 
@@ -1262,7 +1419,10 @@ int main()
 {
     static_assert(kAssignable<double, int>);
     static_assert(!kAssignable<int, std::string>);
+
+    // 这里选用 float 版本的数组，-9.8 会转换成 float 保存。
     const auto acceleration = kExternalAcceleration<float>;
+
     // 数学常量和浮点输出为本次运行结果，不以精确相等断言。
     std::cout << std::fixed << std::setprecision(1);
     std::cout << "viscosity=" << 2 * kViscosity<double> << " acceleration=" << acceleration[1] << '\n';
@@ -1309,8 +1469,8 @@ template<typename Value> using String_map = Map<string,Value>;
 使用别名可表达用途，无需依赖它具体是哪种整数。
 
 标准容器用 `value_type` 表示元素类型。
-模板可通过这个关联名称，使结果元素与容器元素保持同型。
-依赖模板参数的嵌套类型通常用 `typename` 标明。
+模板从容器的 `value_type` 取出元素类型，就能让结果容器继续保存同一种元素。
+还不知道模板参数是哪种类型时，通常用 `typename` 明确告诉编译器：后面的成员名称是类型名。
 
 `template<typename C> using ValueType = typename C::value_type` 是别名模板。
 它只适用于提供这个成员名称的类型。
@@ -1327,23 +1487,29 @@ template<typename Value> using String_map = Map<string,Value>;
 // 对应《A Tour of C++》第三版 §7.4.2，书第 100 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；主题：别名。
 #include <cassert>
+
 import std;
 
+// 还不知道 Container 是哪种容器，所以这里用 typename 明确告诉编译器 value_type 是类型名。
 template<typename Container>
 using ValueType = typename Container::value_type;
 
+// 键类型固定为 string，只把映射值类型留给调用者指定。
 template<typename Value>
 using StringMap = std::map<std::string, Value>;
 
 int main()
 {
     std::vector<int> input{2, 3};
-    // 关联类型使结果元素的类型随输入容器变化。
+
+    // 从 input 的 value_type 取出 int，结果容器就继续保存 int 元素。
     std::vector<ValueType<decltype(input)>> result(input.begin(), input.end());
     StringMap<int> counts{{"templates", 2}};
+
     static_assert(std::is_same<StringMap<int>, std::map<std::string, int>>::value,
                   "an alias does not create a new type");
     assert(result == input && counts.at("templates") == 2);
+
     std::cout << "value=" << result.front() << " count=" << counts.at("templates") << '\n';
 }
 ```
@@ -1382,12 +1548,12 @@ simple_and_fast、slow_and_safe、g 是待补全操作，原书不定义实际�
 它可替代某些为选择实现而建立的类层次。
 每个分支仍必须构成语法正确、作用域完整的代码。
 
-模板实例化时，不会实例化被丢弃的依赖分支。
-但语法解析、非依赖名称等检查仍会进行。
-普通非模板代码中的分支仍需类型正确。
+为某个类型生成模板代码时，不会生成被 `if constexpr` 排除、又依赖模板参数的分支。
+但这段代码仍要能通过语法解析；不依赖模板参数的名字等内容，也仍会检查。
+在普通非模板函数中，即使分支不会执行，类型错误也不能忽略。
 
 原书以 `is_trivially_copyable_v<T>` 选择快或安全操作。
-该特征只说明类型的可平凡复制性质。
+这个特征说明，在标准允许的条件下可以用对象字节复制并恢复它的值；它不说明 process 会不会抛异常，也不保证哪条路径更快。
 这不意味着可以任意处理字节，也不保证某条路径一定更快。
 
 本例对整数直接调用；对字符串在完整 try 块中调用。
@@ -1396,7 +1562,7 @@ simple_and_fast、slow_and_safe、g 是待补全操作，原书不定义实际�
 原书失败写法（只验证编译拒绝）：
 
 ```cpp
-// 编译错误：if constexpr 不会拼接 try/catch 的语法结构。
+// 编译错误：不能靠 if constexpr 把分开的 try 和 catch 拼成完整语法。
 template<typename T>
 void bad(T arg)
 {
@@ -1409,8 +1575,8 @@ void bad(T arg)
 
 这种错误是语法错误，已独立编译验证。
 
-类型选择发生在编译期，不需要按类型执行运行期分派。
-分支内部是否含运行期逻辑，仍取决于实际操作。
+编译时已经按类型选好分支，运行时不必再判断这个类型。
+但选中分支里的循环、异常处理等操作，仍可以在运行时执行。
 
 完整补充示例：[源文件](../examples/07_templates/07_04_03_discarded_branches_and_exception_boundaries.cpp)。
 完整模块补充：C++23；不含模块导入时的最低标准为 C++17。
@@ -1419,18 +1585,24 @@ void bad(T arg)
 // 对应《A Tour of C++》第三版 §7.4.3，书第 101 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；主题：编译期 if。
 #include <cassert>
+
 import std;
 
+// 直接给 target 加一；结果不能超出 int 的范围。
 void process(int& target) { ++target; }
+
+// 空字符串抛 runtime_error，否则追加感叹号。
 void process(std::string& target)
 {
     if (target.empty()) throw std::runtime_error{"empty string"};
     target += '!';
 }
 
+// 选中的分支必须能调用 process(target)；else 分支只处理 runtime_error，其他异常仍交给调用者。
 template<typename T>
 void update(T& target)
 {
+    // 该特征只决定本例走哪条路径；可平凡复制并不意味着任意 process 操作都不会抛异常。
     if constexpr (std::is_trivially_copyable_v<T>) {
         process(target);
         std::cout << "direct\n";
@@ -1441,9 +1613,11 @@ void update(T& target)
     }
 }
 
+// 整数当作一个值，返回 1；其他类型必须能在 const 对象上调用 size()，并把结果返回为 size_t。
 template<typename T>
 std::size_t logical_size(const T& value)
 {
+    // T 是 int 时，只选 return 1；不会为这个实例检查 value.size() 是否存在。
     if constexpr (std::is_integral_v<T>) return 1;
     else return value.size();
 }
@@ -1456,8 +1630,10 @@ int main()
     update(number);
     update(word);
     update(empty);
+
     assert(number == 5 && word == "type!");
     assert(logical_size(number) == 1 && logical_size(word) == 5);
+
     std::cout << number << ' ' << word << '\n';
 }
 ```
@@ -1477,16 +1653,16 @@ caught empty string
 
 下面的 11 条建议按原书顺序排列。
 
-1. 用模板表达适用于多种参数类型的算法；见 §7.1。 [CG: T.2]
-2. 用模板表达容器；见 §7.2。 [CG: T.3]
-3. 用模板提高代码的抽象层次；见 §7.2。 [CG: T.1]
-4. 模板有类型安全检查；未约束模板的检查可能较晚；见 §7.2。
+1. 让同一个算法通过模板处理多种参数类型；见 §7.1。 [CG: T.2]
+2. 用模板让容器保存不同类型的元素；见 §7.2。 [CG: T.3]
+3. 把不影响算法步骤的具体类型改成模板参数，复用同一份代码；见 §7.2。 [CG: T.1]
+4. 模板仍会检查类型；没有写约束时，错误可能等到生成具体实例才出现；见 §7.2。
 5. 让构造函数或函数模板推导模板实参；见 §7.2.3。
 6. 把函数对象作为算法实参；见 §7.3.2。 [CG: T.40]
 7. 只使用一次的短函数对象可以用 lambda 表达；见 §7.3.2。
 8. 虚成员函数不能是成员函数模板；见 §7.3.1。
-9. 用 `finally()` 为需要清理、却没有析构函数的资源提供 RAII；见 §7.3.3.3。
-10. 用模板别名简化记法、隐藏实现细节；见 §7.4.2。
+9. 资源本身没有析构函数时，用 `finally()` 守卫在离开作用域时清理它；见 §7.3.3.3。
+10. 用模板别名缩短类型名称，让调用者不必知道完整的实现类型；见 §7.4.2。
 11. 用 `if constexpr` 在编译期选择不同实现；见 §7.4.3。
 
 下例组合容器别名、类型约束和局部谓词。
@@ -1499,16 +1675,20 @@ caught empty string
 // 对应《A Tour of C++》第三版 §7.5，书第 102 页起。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；主题：建议。
 #include <cassert>
+
 import std;
 
 template<typename T>
 using Values = std::vector<T>;
 
-// 接口约束整数领域，谓词按值传入算法。
+// 只接受整数类型的元素；把判断是否大于零的 Lambda 传给算法。
 template<std::integral T>
 std::size_t count_positive(const Values<T>& values)
 {
+    // 谓词对零返回 false，对正值返回 true；算法的结果是迭代器差值类型的计数。
     const auto result = std::count_if(values.begin(), values.end(), [](T value) { return value > 0; });
+
+    // 符合条件的数量不可能为负，所以这里把计数转换成 size_t 返回。
     return static_cast<std::size_t>(result);
 }
 
@@ -1516,7 +1696,9 @@ int main()
 {
     Values<int> values{-1, 0, 2, 4};
     const auto result = count_positive(values);
+
     assert(result == 2);
+
     std::cout << "positive=" << result << '\n';
 }
 ```
@@ -1528,7 +1710,7 @@ positive=2
 ```
 
 编译与运行方式：在本教程根目录执行。
-以下命令把临时产物放在被忽略的 `.agents/` 中。
+以下命令把编译结果放在 `build` 目录中。
 替换源文件名即可运行本章其他示例。
 
 ```bash

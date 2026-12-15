@@ -1,0 +1,61 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch13-05",
+  "title": "迭代器：在半开范围内遍历",
+  "intro": "不知道容器有多少元素，怎样从起点读到终点而不越界？每轮先比较 end，再解引用和推进，用三行输出对应三个有效位置。",
+  "steps": [
+    {
+      "title": "从第一个位置开始",
+      "body": "begin() 给出起点。空容器的 begin() 等于 end()，第一次条件检查就结束循环。",
+      "focus": [
+        "values.begin()"
+      ]
+    },
+    {
+      "title": "只读取有效位置",
+      "body": "position != end() 时，*position 读出当前位置的元素。end() 是最后一个元素之后的边界。\n\n传统所说的 STL 是一组可组合的泛型组件。容器存放元素，迭代器把位置交给 sort、find 等算法。函数对象可以提供比较或筛选条件，分配器定制存储，stack 等容器适配器改变外部接口，back_inserter 则把向输出位置写入变成尾部追加。C++ 标准库还包括流和线程等设施。",
+      "focus": [
+        "position != values.end()",
+        "*position"
+      ]
+    },
+    {
+      "title": "推进后重新比较",
+      "body": "每轮结束时 ++position。处理最后一个元素后，递增得到 end()，下一次比较结束循环。\n\n只需要前进一步时可写 ++position。前向迭代器的 position++ 给出推进前的位置，可能需要保存副本，未使用旧位置时编译器可能消除这份工作。C++20 的单遍输入迭代器允许后置递增返回 void，能否读取旧位置要看类型契约。",
+      "focus": [
+        "++position"
+      ]
+    }
+  ],
+  "trap": "不能解引用 end，也不能在不支持该操作的迭代器上随意加减。失效后的迭代器不再有效。",
+  "experiment": "只把 values 的初始化列表改成空花括号 {}。循环体应完全不执行，没有输出；空范围的 begin 与 end 相等。 还原非空列表后，显式包含 <iterator>，只把循环初值 values.begin() 改成 std::next(values.begin())。会依次输出 4、6，这一子范围仍以 end 作为不参与读取的终点。",
+  "quiz": {
+    "question": "end 指向最后一个元素吗？",
+    "options": [
+      "是",
+      "不是，它是末尾之后的边界"
+    ],
+    "correct": 1,
+    "explanation": "最后元素的位置与 end 不同。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 迭代器：位置与终点是不同对象",
+      "url": "https://en.cppreference.com/w/cpp/iterator.html"
+    },
+    {
+      "label": "C++ 工作草案 [iterator.concepts]",
+      "url": "https://eel.is/c++draft/iterator.concepts"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch13-01",
+    "ch03-04",
+    "ch05-02",
+    "ch02-03"
+  ]
+}

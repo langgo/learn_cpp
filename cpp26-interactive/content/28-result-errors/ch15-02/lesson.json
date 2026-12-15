@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch15-02",
+  "title": "expected：怎样分清除数为零与商超出范围？",
+  "intro": "上一节把两种失败都表示为 nullopt。如果调用方需要显示不同原因，就沿同一除法改用 expected<int, DivideError>：成功的 0 保留下来，两种失败分别进入自己的错误分支。",
+  "steps": [
+    {
+      "title": "先为两种拒绝原因起不同名字",
+      "body": "DivideError 区分零除数和商超出 int 范围。函数通过 unexpected 返回相应错误，成功则直接返回商。",
+      "focus": [
+        "enum class DivideError",
+        "std::unexpected(DivideError::zero_divisor)",
+        "std::unexpected(DivideError::overflow)"
+      ]
+    },
+    {
+      "title": "成功侧包含合法的零",
+      "body": "0 除以 2 成功，if(result) 成立，输出商 0。条件检查当前状态。",
+      "focus": [
+        "if (result)",
+        "quotient(0, 2)"
+      ]
+    },
+    {
+      "title": "读取错误并选择处理方式",
+      "body": "确认失败后调用 error()，switch 分别处理除数为零和商不可表示。两种错误在 expected 里可以区分。",
+      "focus": [
+        "switch (result.error())"
+      ]
+    }
+  ],
+  "trap": "用 * 读取前确认成功，用 error() 前确认错误。布尔转换检查结果状态。",
+  "experiment": "只把第一个 quotient(0, 2) 改为 quotient(7, 2)。第一行变为 quotient: 3，后两行仍分别是 division by zero 与 quotient out of range。成功值变化不改变错误分类。",
+  "quiz": {
+    "question": "expected 的 bool 状态表示什么？",
+    "options": [
+      "是否有成功值",
+      "成功值是否非零"
+    ],
+    "correct": 0,
+    "explanation": "bool 检查当前持有成功值还是错误。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · expected：值或错误原因",
+      "url": "https://en.cppreference.com/w/cpp/utility/expected.html"
+    }
+  ],
+  "standard": 23,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "func-08",
+    "ch06-02",
+    "ch03-06"
+  ]
+}

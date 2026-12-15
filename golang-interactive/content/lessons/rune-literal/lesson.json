@@ -1,0 +1,31 @@
+{
+  "title": "rune 字面量",
+  "intro": "单引号写 rune 字面量。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tr := 'A'",
+      "text": "默认类型 rune 是 int32 的别名，数值表示 Unicode 码点。 单引号中必须恰好是一个 Unicode 码点。一个显示字形若由两个码点组合而成，应使用字符串保存。"
+    }
+  ],
+  "experiment": {
+    "before": "\tr := 'A'\n",
+    "after": "\tr := 'B'\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "int32 66\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "用什么引号声明字符字面量？",
+    "correct": 0,
+    "options": [
+      "单引号",
+      "双引号"
+    ],
+    "explanation": "单引号写 rune 字面量。默认类型 rune 是 int32 的别名，数值表示 Unicode 码点。"
+  },
+  "reference": "https://go.dev/ref/spec#String_types"
+}

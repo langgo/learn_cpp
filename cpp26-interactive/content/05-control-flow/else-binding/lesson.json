@@ -1,0 +1,54 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "else-binding",
+  "title": "嵌套 if：花括号怎样改变 else 的归属？",
+  "intro": "外层条件为假，为什么能输出外层的备用文字？让内层 if 写在一个块中，再去掉那对花括号，比较 else 跟的是哪一层。",
+  "steps": [
+    {
+      "title": "找到外层的受控语句",
+      "body": "外层 if 的真分支是花括号包住的整块代码。内层 if 完全位于这个块中。",
+      "focus": [
+        "if (outer) {",
+        "if (inner)"
+      ]
+    },
+    {
+      "title": "块结束后再看 else",
+      "body": "块已经结束，紧跟的 else 属于外层 if。outer 是 false，运行时跳到 outer fallback。",
+      "focus": [
+        "std::cout << \"outer fallback"
+      ]
+    },
+    {
+      "title": "在删括号实验中观察另一种分组",
+      "body": "去掉外层真分支的这对花括号后，语法把 else 配给最近的未匹配 if。它此时位于外层 if 的受控语句中，所以 outer 为 false 时整个内层判断都跳过。",
+      "focus": [
+        "std::cout << \"inner",
+        "std::cout << \"done"
+      ]
+    }
+  ],
+  "trap": "缩进帮助阅读，但不决定 else 的配对。用花括号明确嵌套分支的边界。",
+  "experiment": "只删除 if (outer) 后面的左花括号和 else 前与它配对的右花括号。输出只剩 done，编译器也可能警告 else 的配对不清楚。还原后核对两行。",
+  "quiz": {
+    "question": "原例的 else 属于哪层判断？",
+    "options": [
+      "外层，因为内层已经被真分支块包住",
+      "内层，因为内层的 if 在文本中距离更近",
+      "取决于 inner 的运行值"
+    ],
+    "correct": 0,
+    "explanation": "花括号先结束外层真分支的块，else 接在外层 if 后。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/stmt.if"
+    }
+  ],
+  "standard": 98,
+  "level": "core",
+  "prerequisites": [
+    "ch03-02"
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "successful-read-at-eof",
+  "title": "遇到 EOF 仍可能读成功：eof、fail 与 bool",
+  "intro": "输入只有 42，没有末尾换行。第一次读完已遇到 EOF，为什么仍可使用 42？再读一次，对比成功结束和没有读到新值的状态。",
+  "steps": [
+    {
+      "title": "成功提取也可以同时遇到末尾",
+      "body": "第一次整数提取已得到完整的 42，扫描末尾时设置 eofbit，没有 failbit 或 badbit。所以 eof 为 true，但 fail 为 false。",
+      "focus": [
+        "input >> value;"
+      ]
+    },
+    {
+      "title": "good 与 bool 检查的范围不同",
+      "body": "good 要求没有任何状态位，遇到 eofbit 后是 false。operator bool 检查是否没有 failbit/badbit，这次仍为 true，说明本次结果有效，不承诺下一次也能读取。",
+      "focus": [
+        "input.good()",
+        "static_cast<bool>(input)"
+      ]
+    },
+    {
+      "title": "再读一次才没有新整数可提取",
+      "body": "第二次提取没有得到新值，流现在同时有 eofbit 和 failbit，bool 为 false。输入循环应检查每一次提取结果，不能只在读取前查询 eof。",
+      "focus": [
+        "input >> next;"
+      ]
+    }
+  ],
+  "trap": "eofbit 是读取过程中观察到输入结束的状态，不是“本次结果无效”的同义词。badbit 表示底层严重错误，fail() 对 failbit 或 badbit 都会返回 true。",
+  "experiment": "只把输入字符串 \"42\" 改成 \"42 \"，增加一个尾随空格。第一次停在空格前，eof 变为 false、good 变为 true；第二次跳过空格后仍会失败，第二行保持不变。",
+  "quiz": {
+    "question": "原例第一行 usable=true，能否证明下一次仍能读到整数？",
+    "options": [
+      "能，直到 clear 才会失败",
+      "不能，它只说明当前没有 failbit 或 badbit",
+      "能，eofbit 会被自动忽略并产生新整数"
+    ],
+    "correct": 1,
+    "explanation": "读取结果必须在每次操作后检查；当前成功和后续能否继续提取是不同问题。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/io/ios_base/iostate.html"
+    }
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": [
+    "ch12-03"
+  ]
+}

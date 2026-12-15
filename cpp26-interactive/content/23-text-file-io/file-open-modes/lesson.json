@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "file-open-modes",
+  "title": "文件打开模式：截断、app 与 ate 分别改变什么？",
+  "intro": "已有文件是 ABC，打开后定位到开头再写 X，会得到 X、ABCX 还是 XBC？三轮实验每次先恢复相同内容，只改变打开模式。",
+  "steps": [
+    {
+      "title": "先固定文件内容与写入动作",
+      "body": "run_case 每次调用 seed 把文件恢复成 ABC。后面的 seekp(0) 和写 X 完全相同，读回差异来自打开模式。临时文件只供这次程序使用。",
+      "focus": [
+        "seed(path);",
+        "file.seekp(0);"
+      ]
+    },
+    {
+      "title": "区分截断与每次追加",
+      "body": "fstream 只用 out 打开时截断原文件，所以读回 X；out|app 保留原内容，并要求每次写入在末尾发生，即使先 seekp(0)，仍得到 ABCX。\n\nC++23 起可用 std::ofstream output(path, std::ios::out | std::ios::noreplace) 独占创建文件。路径已存在时打开失败并设置 failbit，已有内容保留。路径不存在时仍要检查打开状态，因为权限或目录也会影响创建。noreplace 须配合打开模式表允许的组合，例如不能和 app 一起用。",
+      "focus": [
+        "run_case(path, std::ios::out)",
+        "std::ios::out | std::ios::app"
+      ]
+    },
+    {
+      "title": "ate 只决定刚打开时的位置",
+      "body": "in|out|ate 保留已有内容并初始定位到末尾，后续 seekp(0) 可以改变写入位置，因此 X 覆盖首字符，得到 XBC。ate 不承诺后续都追加。",
+      "focus": [
+        "std::ios::in | std::ios::out | std::ios::ate"
+      ]
+    }
+  ],
+  "trap": "仅给 ofstream 加 ate 不能保证保留旧内容，必须整体判断打开模式。app 的追加也不等于跨线程或跨进程写入一整条业务记录的原子性保证。",
+  "experiment": "只删除 run_case 中的 file.seekp(0);。out 仍是 X，app 仍是 ABCX，ate 变为 ABCX：这一次按初始末尾位置写入。",
+  "quiz": {
+    "question": "原例 app 模式下已经 seekp(0)，为什么仍得到 ABCX？",
+    "options": [
+      "app 要求每次写入在文件末尾发生",
+      "seekp 在所有模式下都没有作用",
+      "app 会先把 ABC 复制两次"
+    ],
+    "correct": 0,
+    "explanation": "app 约束每次写入位置；ate 只要求打开后先定位末尾，后续可以再次定位。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/io/ios_base/openmode.html"
+    },
+    {
+      "label": "C++23 工作草案 [filebuf.members] 文件打开模式表",
+      "url": "https://timsong-cpp.github.io/cppwp/n4950/filebuf.members"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "io-06",
+    "stream-exception-mask"
+  ],
+  "outputNote": "使用与已有文件示例相同的 POSIX mkstemp 创建独立临时文件，适用于当前 Linux 网页编译器和 macOS 本机；正常结束检查删除结果，异常路径由守卫清理。"
+}

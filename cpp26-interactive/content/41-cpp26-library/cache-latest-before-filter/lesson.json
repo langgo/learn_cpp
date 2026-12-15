@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "cache-latest-before-filter",
+  "title": "cache_latest：筛选和读取怎样共用一次转换结果？",
+  "intro": "先把编号变成文字，再跳过空文本。让筛选谓词和之后的读取复用同一个文本。",
+  "steps": [
+    {
+      "title": "在筛选之前缓存转换结果",
+      "body": "filter 检查元素时会解引用底层迭代器，调用者随后也会解引用。把 cache_latest 放在 transform 后、filter 前，筛选和读取才会经过同一缓存。放在 filter 后只能缓存过滤完成后的读取。\n\ncache_latest 提供输入迭代器，即使原范围支持多遍遍历。缓存属于视图，多个迭代器不各自保存一份文本。需要持久结果或多遍遍历时，先把有效文本复制到容器。\n\n例如 ranges::count 只要求输入范围，可以直接统计缓存视图里的 18。ranges::adjacent_find 至少要求前向范围，必须能保留相邻匹配中前一项的有效迭代器。同一视图直接传过去会因约束失败。如果确实要检查重复相邻值，可先把视图结果保存成 vector，再用 adjacent_find。",
+      "focus": [
+        "std::views::cache_latest",
+        "std::views::filter(usable)"
+      ]
+    },
+    {
+      "title": "同一位置返回缓存中的值",
+      "body": "render 按值生成 string。本例的 cache_latest 迭代器解引用会借用缓存中的 string，同一位置再次解引用得到同一个对象。第一次有效文本为 5，地址比较得到 1。这个缓存供顺序消费，不能当作给所有结果做持久化。",
+      "focus": [
+        "const std::string &current = *it",
+        "&current == &*it"
+      ]
+    },
+    {
+      "title": "跨迭代器递增前复制需要保留的值",
+      "body": "递增会先清空缓存再推进底层迭代器。之前的 current 引用不能继续使用。saved 是递增前复制出来的 string，此后仍为 5，新的位置为 7。原例只用一条迭代器顺序推进。",
+      "focus": [
+        "const std::string saved = current",
+        "++it"
+      ]
+    }
+  ],
+  "trap": "cache_latest 保存当前项。要跨递增或跨缓存对象寿命使用结果，应保留拥有型副本。",
+  "experiment": "只把 ids 首项从 -1 改成 3，重新预测连续两个有效文本。",
+  "experimentGuide": {
+    "focus": "const int ids[] = {-1, 5, 7}",
+    "prediction": "首项改为 3 后，先后两个有效文本是哪两个？",
+    "observation": "支持接口时输出 1 3 5。"
+  },
+  "quiz": {
+    "question": "render 按值返回 string，怎样在 ++it 后继续使用刚才的文本？",
+    "options": [
+      "递增前复制到独立 string",
+      "留下对 *it 的引用",
+      "保留第一次取得的缓存字符地址"
+    ],
+    "correct": 0,
+    "explanation": "递增清空原缓存中的对象，拥有型副本独立存活。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [range.cache.latest.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.cache.latest.iterator"
+    },
+    {
+      "label": "C++ 工作草案 [alg.count]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.count"
+    },
+    {
+      "label": "C++ 工作草案 [alg.adjacent.find]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.adjacent.find"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "filter-cache-capture",
+    "ch22-09"
+  ],
+  "outputNote": "若只显示 unavailable，缓存接口所在分支没有执行。",
+  "fallbackOutputs": [
+    "cache_latest unavailable: standard branch not executed"
+  ]
+}

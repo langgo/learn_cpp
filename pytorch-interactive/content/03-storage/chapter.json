@@ -1,0 +1,5017 @@
+{
+  "title": "视图、副本与设备",
+  "summary": "用写入实验区分存储是否共享，再处理转置、步长、NumPy 互操作和设备转换。",
+  "lessons": [
+    {
+      "id": "storage-view",
+      "title": "修改切片会写回原张量",
+      "question": "取某一天的三次读数后修改其中一项，原表会跟着变吗？",
+      "prerequisites": [
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "读出原表的一行",
+          "focus": "row = table[1]",
+          "explanation": "整数索引和普通切片属于基本索引。它们返回视图（view），即用另一组形状或位置描述同一份存储。这里 row 的第一个位置与 table[1, 0] 对应。"
+        },
+        {
+          "title": "验证两种表示是否共享数据",
+          "focus": "row[0] = 99",
+          "explanation": "写入 row 的值会影响同一存储位置，所以原表第二行变成 [99, 5, 7]。重新给变量 row 赋值，只会重新绑定变量。实验里的 clone() 会把这一行的数值复制到独立存储，此时写入只会改副本。"
+        }
+      ],
+      "experiment": {
+        "prompt": "改为拿到一行后立即 clone()，先预测原表会不会跟着修改。",
+        "from": "row = table[1]",
+        "to": "row = table[1].clone()",
+        "output": "[[2, 4, 6], [3, 5, 7]]\n[99, 5, 7]\n"
+      },
+      "quiz": {
+        "question": "对 table[:, 1:] 中选出的第一个值写入，会改原表哪个位置？",
+        "choices": [
+          "table[0, 1]",
+          "table[0, 0]"
+        ],
+        "answer": 0,
+        "explanation": "切片从原表的第 1 列开始，视图第一个位置映射到原表第一行第二列。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor views",
+          "url": "https://docs.pytorch.org/docs/2.15/tensor_view.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-gather",
+      "title": "区分高级索引读取与索引赋值",
+      "question": "按一组变动的位置选中读数，如何判断是在改选出的结果还是原数据？",
+      "prerequisites": [
+        "tensor-mask",
+        "storage-view"
+      ],
+      "steps": [
+        {
+          "title": "按张量里的位置收集值",
+          "focus": "readings[positions]",
+          "explanation": "整数张量索引和布尔索引属于高级索引。读取返回独立副本。这里 chosen 得到位置 0 和 2 的内容，写 chosen 不会写入 readings。"
+        },
+        {
+          "title": "把方括号写在赋值左边",
+          "focus": "chosen[0] = 99",
+          "explanation": "若写 readings[positions] = 99，PyTorch 的索引赋值会直接更新原张量。可先判断方括号是在读取右侧的值，还是在指定赋值的目的位置。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 chosen 写入改为直接向 readings 的两个位置赋值。先预测 chosen 会不会也变。",
+        "from": "chosen[0] = 99",
+        "to": "readings[positions] = 99",
+        "output": "[10, 30]\n[99, 20, 99]\n"
+      },
+      "quiz": {
+        "question": "t[mask][0] = 5 会修改 t 吗？",
+        "choices": [
+          "会修改 t",
+          "不会，写的是高级索引取出的副本"
+        ],
+        "answer": 1,
+        "explanation": "t[mask] 先被读取为副本，然后外侧 [0] 才用来写入这个副本。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor views",
+          "url": "https://docs.pytorch.org/docs/2.15/tensor_view.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-clone",
+      "title": "用 clone 得到独立数据",
+      "question": "要保留一份原始输入供对照，怎样在修改工作数据时避免联动？",
+      "prerequisites": [
+        "storage-view"
+      ],
+      "steps": [
+        {
+          "title": "复制张量数据",
+          "focus": "raw.clone()",
+          "explanation": "clone() 返回新张量及独立数据。对其元素做原地修改不会影响原张量。只写 working = raw 时，两个变量引用同一个对象。"
+        },
+        {
+          "title": "改一处并核对两份结果",
+          "focus": "working[0] += 1",
+          "explanation": "读第一项，增加 1，再写回原位置，这属于原地修改。类似的张量方法常用后缀 _ 表示原地版本，例如 add_。clone 解决存储共享，它在启用自动求导时仍可把梯度传回来源。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 clone() 去掉，直接把 raw 赋给 working。先预测结果。",
+        "from": "working = raw.clone()",
+        "to": "working = raw",
+        "output": "[11, 20, 30]\n[11, 20, 30]\n"
+      },
+      "quiz": {
+        "question": "给 raw.clone() 赋新值后，raw 第一项会随它变化吗？",
+        "choices": [
+          "会",
+          "不会"
+        ],
+        "answer": 1,
+        "explanation": "clone 已复制了数据，写入访问的是新存储。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.clone",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.clone.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-split-cat",
+      "title": "拆分视图与拼接结果各用哪份存储",
+      "question": "将矩阵拆开再拼回，三份张量形状和值都能对应。修改其中一份时，哪些数据跟着变？",
+      "prerequisites": [
+        "storage-view",
+        "tensor-cat",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "先检查拆分结果的别名",
+          "focus": "parts = source.split(1, dim=0)",
+          "explanation": "split(1, dim=0) 每行形成一个分片，分片是原张量的视图。本例经 parts[0] 写入 9，原矩阵相应坐标随之改变。"
+        },
+        {
+          "title": "拼接把当时的值写入新结果",
+          "focus": "joined = torch.cat(parts, dim=0)",
+          "explanation": "这里 cat 把调用时读取的两行数据放进独立存储。形状和值一开始都与原矩阵相同。之后改分片不会回写 joined；反过来，改 joined 末项也不会回写原矩阵。"
+        }
+      ],
+      "experiment": {
+        "prompt": "让每个分片在 split 之后先 clone。预测改第一片时原张量还会变吗？",
+        "from": "parts = source.split(1, dim=0)",
+        "to": "parts = tuple(part.clone() for part in source.split(1, dim=0))",
+        "output": "拼接后 [[0, 1, 2], [3, 4, 5]] [[0, 1, 2], [3, 4, 5]]\n写分片后 [[0, 1, 2], [3, 4, 5]] [[0, 1, 2], [3, 4, 5]]\n写拼接结果后 [[0, 1, 2], [3, 4, 5]] [[0, 1, 2], [3, 4, 8]]\n"
+      },
+      "quiz": {
+        "question": "拆分再拼接后，改原来的分片会影响哪个数据？",
+        "choices": [
+          "共享分片的原张量",
+          "始终只影响拼接后的张量",
+          "两个张量一定一起变"
+        ],
+        "answer": 0,
+        "explanation": "默认分片与原张量共用存储。此处拼接生成独立数据。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.split",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.split.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-unbind-axis",
+      "title": "拆分一列时选择是否保留列轴",
+      "question": "两个探头要分别交付形状为（时刻数，1）的表。为什么逐列拆分后只剩一根轴？",
+      "prerequisites": [
+        "storage-split-cat",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "看拆分后每一份的形状",
+          "focus": "columns = readings.split(1, dim=1) if keep_axis else readings.unbind(dim=1)",
+          "explanation": "split(1, dim=1) 沿列轴分段，每段长度为 1，保留这根轴。unbind(dim=1) 逐项取列，等同于分别用 readings[:, i] 取每列，结果移除列轴。"
+        },
+        {
+          "title": "核对相同的值如何排列",
+          "focus": "print(\"末列\", columns[-1].tolist())",
+          "explanation": "原例每份是 (2,1)，末列输出两行，每行一项。单改后每份是 (2,)，同一列的两个数直接排在一根轴上。两种拆分都能返回原张量的视图。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 keep_axis。先写下每份形状，再用输出核对。",
+        "from": "keep_axis = True",
+        "to": "keep_axis = False",
+        "output": "形状 [(2,), (2,)]\n末列 [5, 9]\n"
+      },
+      "quiz": {
+        "question": "只有一个时刻且仍要得到形状 (1,1) 的列，应选什么？",
+        "choices": [
+          "split(1, dim=1)",
+          "unbind(dim=1)"
+        ],
+        "answer": 0,
+        "explanation": "split 保留这一根长度为 1 的列轴，原时刻轴也保留。"
+      },
+      "references": [
+        {
+          "label": "torch.unbind",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.unbind.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-flip-copy",
+      "title": "翻转张量后检查原数据是否被回写",
+      "question": "在反序展示的一段数据上做原地修改，会不会改到原张量？",
+      "prerequisites": [
+        "tensor-index",
+        "storage-view"
+      ],
+      "steps": [
+        {
+          "title": "先用基本切片取出窗口",
+          "focus": "part = raw[1:3]",
+          "explanation": "切片在这里得到视图，part 的两个元素和 raw 中的 20、30 使用同一份存储。"
+        },
+        {
+          "title": "经过翻转后再写入",
+          "focus": "selected = part.flip(0) if reverse else part",
+          "explanation": "在 PyTorch 中，flip 沿指定轴翻转顺序并复制数据。此处得到 [30,20]，对它加 100 只改变翻转结果。跳过 flip 时 selected 仍是切片视图，加法会回写原张量。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 reverse，看看哪两项写回原张量。",
+        "from": "reverse = True",
+        "to": "reverse = False",
+        "output": "本段 [120, 130]\n原数据 [10, 120, 130, 40]\n"
+      },
+      "quiz": {
+        "question": "为什么反序分支的原张量保持原值？",
+        "choices": [
+          "flip 复制了元素",
+          "add_ 永远分配新存储",
+          "基本切片一定复制"
+        ],
+        "answer": 0,
+        "explanation": "写入发生在 flip 返回的存储上。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.flip",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.flip.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-chunk-or-tensor-split",
+      "title": "按固定槽位拆分并保留空槽",
+      "question": "只有两条记录但下游固定接收四个槽位，按块拆分是否一定返回四份？",
+      "prerequisites": [
+        "storage-split-cat",
+        "storage-view",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "对照拆分后得到的槽数",
+          "focus": "slots = raw.tensor_split(4, dim=0)",
+          "explanation": "chunk 尝试分成给定数量的块，但本例两条记录只得到两块。tensor_split(4) 返回固定四份，即 [1,1,0,0] 的长度，空槽仍是张量。"
+        },
+        {
+          "title": "让需要可编辑的槽与原输入独立",
+          "focus": "edit = slots[0].clone()",
+          "explanation": "两种拆分的输出是原输入的视图。若只希望编辑单个槽，先复制它。样例改副本后原表原样保留；改原来的槽则会通过别名写回。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将 slots 也改成 chunk(4)。预测拆分结果中可访问的槽数。",
+        "from": "slots = raw.tensor_split(4, dim=0)",
+        "to": "slots = raw.chunk(4, dim=0)",
+        "output": "chunk 的各槽长度 [1, 1]\ntensor_split 的各槽长度 [1, 1]\n改独立的槽 [[10, 11], [20, 21]]\n改原视图的槽 [[10, 77], [20, 21]]\n"
+      },
+      "quiz": {
+        "question": "两条数据要交给固定四个位置，下游必须显式看到空位置，应选什么？",
+        "choices": [
+          "tensor_split(4)",
+          "chunk(4)",
+          "只调用 cat"
+        ],
+        "answer": 0,
+        "explanation": "tensor_split 对整数 sections 按指定数量给出结果。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.tensor_split",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.tensor_split.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-tensor-split-cutpoints",
+      "title": "在分发可写分片前核对切点顺序",
+      "question": "分出来的是三份视图，为什么仍可能有人改到别人的格子？",
+      "prerequisites": [
+        "storage-chunk-or-tensor-split",
+        "storage-view"
+      ],
+      "steps": [
+        {
+          "title": "从两端与切点建立半开区间",
+          "focus": "parts = torch.tensor_split(table, cuts)",
+          "explanation": "给切点 [1,3] 时，依次取 [:1]、[1:3]、[3:]。分片都是原表视图，每个原位置在本例只分给一片。"
+        },
+        {
+          "title": "改首片并马上读取其他两片",
+          "focus": "parts[0].add_(100)",
+          "explanation": "若切点为 [3,1]，首片 [:3] 与末片 [1:] 覆盖相同的 1、2 两格，中间 [3:1] 为空。要交付互不重叠且非空的分片，应先检查切点在轴内且严格递增。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 cuts 改为 [3, 1]。先预测哪一片为空，以及第三片中哪些项会随写入变化。",
+        "from": "cuts = [1, 3]",
+        "to": "cuts = [3, 1]",
+        "output": "写入前三片 [[10, 20, 30], [], [20, 30, 40]]\n写入后三片 [[110, 120, 130], [], [120, 130, 40]]\n原表 [110, 120, 130, 40]\n"
+      },
+      "quiz": {
+        "question": "切出三片并且三片都能读取，足以说明三份写入目标独立吗？",
+        "choices": [
+          "足以",
+          "还要核对各片的原位置区间"
+        ],
+        "answer": 1,
+        "explanation": "切点顺序决定了返回视图是否有共同位置。"
+      },
+      "references": [
+        {
+          "label": "torch.tensor_split",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.tensor_split.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-stride",
+      "title": "用步长读懂转置",
+      "question": "把两行三列转成三行两列后，PyTorch 怎样找到原来的数？",
+      "prerequisites": [
+        "storage-view",
+        "tensor-shape"
+      ],
+      "steps": [
+        {
+          "title": "交换形状和步长的位置",
+          "focus": "table.transpose(0, 1)",
+          "explanation": "步长（stride）是沿某个轴向前走一步时，存储位置跨过的元素数。原表步长为 (3, 1)，交换两轴后视图的步长为 (1, 3)。读取 turned[0] 顺着跨 3 个元素的那一轴取出 1 和 4。"
+        },
+        {
+          "title": "检查当前排列能否按常规顺序连续读",
+          "focus": "turned.stride(), turned.is_contiguous()",
+          "explanation": "默认 contiguous 指张量按当前轴顺序在内存中逐项连续。转置仍用原存储，但其逻辑顺序跨步，is_contiguous() 返回 False。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只在转置后调用 contiguous()。先预测形状和第一行是否改变，步长又如何。",
+        "from": "table.transpose(0, 1)",
+        "to": "table.transpose(0, 1).contiguous()",
+        "output": "(3, 2)\n(2, 1) True\n[1, 4]\n"
+      },
+      "quiz": {
+        "question": "对转置结果调用 contiguous() 后为什么逻辑值相同？",
+        "choices": [
+          "它重新按当前逻辑顺序排放数据",
+          "它把转置撤销"
+        ],
+        "answer": 0,
+        "explanation": "contiguous() 保留形状和索引语义，必要时复制数据到连续存储。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor views",
+          "url": "https://docs.pytorch.org/docs/2.15/tensor_view.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-strided-padding-extent",
+      "title": "按外部接口分配包含末行补位的存储",
+      "question": "两行三列的视图每行相隔 4 个元素，最后一行后也一定有一个补位吗？",
+      "prerequisites": [
+        "storage-stride",
+        "storage-view",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "用视图约定确定能访问的范围",
+          "focus": "model_view = torch.empty_strided(target_shape, target_stride, dtype=torch.int16)",
+          "explanation": "视图的最后一个逻辑元素位于 1×4+2×1=6 的偏移。这个非负步长示例中，empty_strided 只需要覆盖偏移 0 到 6，共 7 个 int16、14 字节。步长为 4 描述行首间隔，无法保证末行最后还有额外一格。"
+        },
+        {
+          "title": "外部要读满每行时先分配主缓冲区",
+          "focus": "model_view = backing[:, :3]",
+          "explanation": "完整 (2,4) 表有 8 个 int16、16 字节。模型只读前三列，同时保持步长 (4,1)。用 copy_ 写视图会改动主缓冲区的三列，两个预填的 −1 保留。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 full_rows，只看逻辑视图和存储字节，预测缺少哪一格。",
+        "from": "full_rows = True",
+        "to": "full_rows = False",
+        "output": "视图 (2, 3) (4, 1) [[1, 2, 3], [4, 5, 6]]\n存储字节 14\n"
+      },
+      "quiz": {
+        "question": "外部接口固定交付两行，每行四项，如何给模型只暴露前三项？",
+        "choices": [
+          "先分配两行四列，再取前三列视图",
+          "只按模型形状调用 empty_strided",
+          "在模型视图里把 dtype 改为 float32"
+        ],
+        "answer": 0,
+        "explanation": "先让底层存储满足接口读取范围，再从中取模型需要的视图。"
+      },
+      "references": [
+        {
+          "label": "torch.empty_strided",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.empty_strided.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-diagonal-view",
+      "title": "沿两根指定轴改写一条对角线",
+      "question": "两张 3×4 的表格都要标记主对角线上方一格。能一次改回原缓冲区吗？",
+      "prerequisites": [
+        "storage-view",
+        "storage-stride"
+      ],
+      "steps": [
+        {
+          "title": "指定行轴和列轴",
+          "focus": "tables.diagonal(offset=1, dim1=1, dim2=2)",
+          "explanation": "dim1=1 选行，dim2=2 选列。offset=0 是主对角线，正值向 dim2 一侧移，负值向 dim1 一侧移。这里 offset=1 选列号等于行号加 1 的位置。保留批次轴，对角线作为新的末轴，所以形状是 (2,3)。"
+        },
+        {
+          "title": "从原缓冲区核对回写",
+          "focus": "stripe.fill_(7)",
+          "explanation": "diagonal 返回共享存储的视图。填充对角视图只写原表对应位置，每张表改变 (0,1)、(1,2)、(2,3)。剩下的位置仍为零。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只改为 offset=-1。先预测两张表各有几个位置改变，再运行确认坐标。",
+        "from": "offset=1",
+        "to": "offset=-1",
+        "output": "视图形状 (2, 2)\n改动坐标 [[0, 1, 0], [0, 2, 1], [1, 1, 0], [1, 2, 1]]\n第一张表 [[0, 0, 0, 0], [7, 0, 0, 0], [0, 7, 0, 0]]\n"
+      },
+      "quiz": {
+        "question": "批量矩阵的 batch 轴是否和行、列一起被 diagonal 合并？",
+        "choices": [
+          "批次轴保留，新的末轴记录每张表的对角线",
+          "三根轴最终合成为一根轴",
+          "保留三根输入轴，只改变一些值"
+        ],
+        "answer": 0,
+        "explanation": "只有 dim1、dim2 指定的轴被移除，再追加一根对角线轴。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.diagonal",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.diagonal.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-scatter-replacement-copy",
+      "title": "替换一片数据时交付可独立编辑的副本",
+      "question": "预览需要换一行，怎样让同一个源表仍保留原值？",
+      "prerequisites": [
+        "storage-diagonal-view",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "在新结果中替换选定位置",
+          "focus": "preview = torch.select_scatter(window, replacement, dim=0, index=1)",
+          "explanation": "select_scatter 的 dim 和 index 指定一个切面，此处取转置表第 1 行。结果独立于 window 和 replacement，连未替换位置也不会引用旧表。已有对角偏移时可用 torch.diagonal_scatter(window, values, offset=1)，同样返回新存储，values 的形状匹配该偏移对角。"
+        },
+        {
+          "title": "对照原地赋值会改动哪个对象",
+          "focus": "window.select(0, 1).copy_(replacement)",
+          "explanation": "select 返回共享视图。copy_ 写入其中，对应的原表第二列也变成 [70,80,90]。把整个 window 交出去再更新第一格，原表也会出现 111。只修改 replacement 本身不会再次触发 copy_。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关掉 make_copy，先预测修改预览会不会写回源。",
+        "from": "make_copy = True",
+        "to": "make_copy = False",
+        "output": "改预览前的源 [[10, 70], [30, 80], [50, 90]]\n改预览后的源 [[111, 70], [30, 80], [50, 90]]\n预览 [[111, 30, 50], [70, 80, 90]]\n"
+      },
+      "quiz": {
+        "question": "修改 replacement 后，新结果里的替换行会随之变化吗？",
+        "choices": [
+          "会共享 replacement",
+          "替换结果已拥有数据"
+        ],
+        "answer": 1,
+        "explanation": "select_scatter 将替换值写入结果自有的存储。"
+      },
+      "references": [
+        {
+          "label": "torch.select_scatter",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.select_scatter.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-reshape",
+      "title": "选择 view 或 reshape",
+      "question": "转置后想展平成一排数，为什么有的写法会报错？",
+      "prerequisites": [
+        "storage-stride"
+      ],
+      "steps": [
+        {
+          "title": "从元素总数推断末轴长度",
+          "focus": "turned.reshape(-1)",
+          "explanation": "reshape 可以换成元素数相同的形状。一个 -1 允许 PyTorch 推断该轴长度。空批示例 torch.empty(0,3).reshape(-1,3) 得到 (0,3)，因为唯一解是 0×3。reshape(0,-1) 会报 RuntimeError，0 乘任何轴长都等于 0。空批仍保留特征轴时把特征数写明。新形状可用原存储描述时得到视图，否则复制。本例转置后的展平需要复制。 flatten 的起始轴与结束轴相同且输入非标量时，会返回输入本身。对此结果做 transpose_ 会改原对象的形状。需要窗口和值共享而独立管理形状时，可为兼容布局显式使用 view_as，然后只改变视图。"
+        },
+        {
+          "title": "检查结果是否与输入联动",
+          "focus": "flat[0] = 9",
+          "explanation": "这里写入 flat 后，turned[0] 仍为 [1, 4]。如果必须要求无复制，使用 view，它在形状与步长不兼容时抛出错误。若必须独立，则显式 clone。 torch.take 则直接按逻辑展平的位置取值，不需要先显式改形状。转置 [[11,12,13],[21,22,23]] 后，逻辑顺序为 [11,21,12,22,13,23]。用 int64 下标 [[1,2],[-1,3]] 得 [[21,12],[23,22]]，结果沿用下标形状，−1 表示逻辑末项。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 reshape 改成 view 并保留同样的 -1。先预测程序能否通过这一行。",
+        "from": "turned.reshape(-1)",
+        "to": "turned.view(-1)",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "连续的 (2, 3) 张量 reshape(6) 之后，可依赖它有独立存储吗？",
+        "choices": [
+          "可依赖",
+          "不可依赖，reshape 可能返回视图"
+        ],
+        "answer": 1,
+        "explanation": "reshape 在可共享时会使用视图。要独立就复制数据。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.reshape",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.reshape.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-ravel-contiguous",
+      "title": "用 ravel 为下游提供连续的一维缓冲",
+      "question": "flatten 已经变成一维了，为什么步长仍然可能是 2？",
+      "prerequisites": [
+        "storage-reshape",
+        "storage-stride"
+      ],
+      "steps": [
+        {
+          "title": "合并两轴后检查一维元素间距",
+          "focus": "window = original[:, ::2]",
+          "explanation": "窗口按行读取 0、2、4、6、8、10。它可以用一个均匀的步长 2 表示。flatten 此处可以直接使用这个一维视图。合并了轴，仍然可能有数据间距。"
+        },
+        {
+          "title": "连续入口按需建立工作缓冲",
+          "focus": "result = torch.ravel(window) if use_ravel else torch.flatten(window)",
+          "explanation": "ravel 给连续的一维结果。本例必须复制，因此写入不影响原表。如果原输入足以直接形成连续向量，ravel 也可能借用它。调用者同时要求连续和独立时，要另外明确复制。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 use_ravel。先预测步长和改写后原表读数。",
+        "from": "use_ravel = True",
+        "to": "use_ravel = False",
+        "output": "向量、步长、同起点 [0, 2, 4, 6, 8, 10] (2,) True\n写入后的原表首格 99\n"
+      },
+      "quiz": {
+        "question": "想保证不写回任何输入，只用 ravel 足够吗？",
+        "choices": [
+          "足够",
+          "还需要独立复制"
+        ],
+        "answer": 1,
+        "explanation": "连续来源可以与 ravel 结果共享存储。"
+      },
+      "references": [
+        {
+          "label": "torch.ravel",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.ravel.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-resize-logical-order",
+      "title": "区分逻辑展平和原地设置形状",
+      "question": "转置表的元素数量不变，用 resize_ 当作展平会漏掉什么？",
+      "prerequisites": [
+        "storage-reshape",
+        "storage-stride"
+      ],
+      "steps": [
+        {
+          "title": "沿转置视图的逻辑顺序展平",
+          "focus": "flat = table.reshape(-1) if keep_order else table.resize_(6)",
+          "explanation": "reshape(-1) 保留逐行的逻辑顺序。原表的步长是 (1,3)，所以展平读到 [0,3,1,4,2,5]。这个布局需要复制才可表示为一维。"
+        },
+        {
+          "title": "观察原地设定形状后的读取顺序",
+          "focus": "print(\"表现在的形状\", tuple(table.shape))",
+          "explanation": "对这个起点不变的转置视图 resize_(6) 改了原张量的形状和步长，按连续布局读取存储，得到 [0,1,2,3,4,5]。这是低层改尺寸接口，日常要保留逻辑顺序时用 reshape。 缩小形状不会清除底层存储。在一个已分配的 CPU 连续切片上先从 4 格 resize_ 到 2 格，再恢复到 4 格，原来的后两项会重新可见。若增加的是本来未分配的空间，不能读取其中的初值。需要新公开槽显示缺测时，先用切片显式初始化那些槽。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 keep_order，先预测新形状和元素顺序。",
+        "from": "keep_order = True",
+        "to": "keep_order = False",
+        "output": "原表 [[0, 3], [1, 4], [2, 5]] 步长 (1, 3)\n输出 [0, 1, 2, 3, 4, 5]\n表现在的形状 (6,)\n"
+      },
+      "quiz": {
+        "question": "按当前转置表逐行交付六个元素，选哪个入口？",
+        "choices": [
+          "reshape(-1)",
+          "resize_(6)",
+          "只改读取器的行数"
+        ],
+        "answer": 0,
+        "explanation": "reshape 保留可见元素的顺序。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.resize_",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.resize_.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-squeeze-object",
+      "title": "去除批轴时同时核对形状和写回",
+      "question": "面板要一维张量，采集端继续使用二维表。怎样让二者同时看到同一项的修改？",
+      "prerequisites": [
+        "storage-view",
+        "storage-reshape",
+        "tensor-shape"
+      ],
+      "steps": [
+        {
+          "title": "给面板查看同一数据的另一种形状",
+          "focus": "panel = table.squeeze(0)",
+          "explanation": "squeeze(0) 只移除轴 0 上长度为 1 的维度，返回一个共享数据的视图。面板读取的形状是 (3,)，而原 table 及指向它的 reader 仍是 (1,3)。"
+        },
+        {
+          "title": "区分共享视图与两个变量指同一对象",
+          "focus": "panel[1] = 8",
+          "explanation": "视图写回后，reader 以原形状读到 [[4,8,9]]。换成 table.squeeze_(0) 会原地改变 table 对象自己的形状；reader 指向此对象，所以两端的形状都会变成 (3,)。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 squeeze(0) 换成 squeeze_(0)，观察哪份形状随之改变。",
+        "from": "table.squeeze(0)",
+        "to": "table.squeeze_(0)",
+        "output": "采集形状 (3,)\n面板形状 (3,)\n采集端读取 [4, 8, 9]\n"
+      },
+      "quiz": {
+        "question": "面板要缩维，采集端仍保留自己的形状，并观察面板写入，应选哪种？",
+        "choices": [
+          "table.squeeze(0)",
+          "table.squeeze_(0)",
+          "table.squeeze(0).clone()"
+        ],
+        "answer": 0,
+        "explanation": "squeeze 返回新视图。clone 会复制数据，采集端不会再读到面板写入。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.squeeze",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.squeeze.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-transpose-object",
+      "title": "转置同一个张量对象与转置一份视图",
+      "question": "两个窗口已经保存各自的读取入口。怎样让共享对象的窗口换轴，同时让旧视图继续使用原来的坐标？",
+      "prerequisites": [
+        "storage-squeeze-object",
+        "storage-stride",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "辨认两个已有的读取入口",
+          "focus": "observer = panel[:, :]",
+          "explanation": "handle 是指向 panel 的另一个名字。observer 是单独的 Tensor 视图，保有自己的形状和步长，读的仍是同一份元素。"
+        },
+        {
+          "title": "分别观察元数据修改和元素写回",
+          "focus": "editing = panel.transpose_(0, 1) if in_place else panel.transpose(0, 1)",
+          "explanation": "transpose_ 原地交换 panel 的两根轴，所以 handle 一起变成 (3,2)，observer 仍是 (2,3)。换轴后的 (i,j) 对应原布局 (j,i)。经 editing 写 (1,0)，旧窗口在 (0,1) 读到新值。普通 transpose 返回独立的视图，handle 的形状随原 panel 保持 (2,3)。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 in_place。比较三份形状，核对元素 9 是否仍写进旧窗口。",
+        "from": "in_place = True",
+        "to": "in_place = False",
+        "output": "编辑、句柄、旧窗口形状 (3, 2) (2, 3) (2, 3)\n句柄 [[1, 9, 3], [4, 5, 6]]\n旧窗口 [[1, 9, 3], [4, 5, 6]]\n"
+      },
+      "quiz": {
+        "question": "在原地转置之后，为什么 observer 仍按 (2,3) 读取新的值？",
+        "choices": [
+          "它保留自己的形状和步长，但与 panel 共用存储",
+          "它与 panel 是同一个 Tensor 对象",
+          "它复制了所有元素"
+        ],
+        "answer": 0,
+        "explanation": "形状、步长和底层数据分开描述。改变一个已有 Tensor 对象的坐标，不会改变另一视图的坐标。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.transpose_",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.transpose_.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-expand",
+      "title": "用 expand 扩展长度为 1 的轴",
+      "question": "多行都要读取同一组系数，怎样表达逻辑重复并避免把每份数据复制一遍？",
+      "prerequisites": [
+        "storage-view",
+        "storage-stride",
+        "tensor-broadcast"
+      ],
+      "steps": [
+        {
+          "title": "扩展首轴并保留列长度",
+          "focus": "row.expand(3, -1)",
+          "explanation": "expand 把长度为 1 的轴扩到需要的长度，-1 表示保留该轴的长度。这个扩展创建共享存储的视图。展开的轴步长为 0，意味着三行都读相同的三个位置。"
+        },
+        {
+          "title": "检查是否需要各行独立写入",
+          "focus": "print(table.tolist())",
+          "explanation": "视图显示三行，但其中多处指向同一存储位置。想整体原地更新这种视图会遇到重叠写入限制。需要独立写入时可先 clone，或者用 repeat 创建值已复制的结果。 填同一个常量的 fill_ 是可用的例外。对 base=[[2,4]] 执行 base.expand(3,2).fill_(9)，三行和 base 都会读到 9。add_(1) 需要逐格读取后改写，会因多格指向同一内存而被拒。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 expand(3, -1) 改成 repeat(3, 1)，先预测值和步长有哪一项变化。",
+        "from": "row.expand(3, -1)",
+        "to": "row.repeat(3, 1)",
+        "output": "(3, 1)\n[[2, 3, 4], [2, 3, 4], [2, 3, 4]]\n"
+      },
+      "quiz": {
+        "question": "当使用 expand 让一行变成五行后，哪种做法适合独立修改每行？",
+        "choices": [
+          "在扩展结果上先 clone 再写",
+          "直接把每行独立原地写回"
+        ],
+        "answer": 0,
+        "explanation": "clone 将每个逻辑元素复制到独立位置，解决多行引用相同元素的问题。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.expand",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.expand.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-numpy",
+      "title": "用 from_numpy 共享 CPU 数组",
+      "question": "已有一个 NumPy 数组，转成张量后怎样判断修改会不会回写？",
+      "prerequisites": [
+        "tensor-dtype",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "从支持类型的 CPU 数组构造张量",
+          "focus": "torch.from_numpy(source)",
+          "explanation": "from_numpy 对支持的 NumPy dtype 和布局创建共享存储的 CPU 张量。本例保留 float32，两边写入都能在另一边看到。对只读 NumPy 数组，避免通过张量写入。"
+        },
+        {
+          "title": "需要隔离时选择复制",
+          "focus": "tensor[0] = 8",
+          "explanation": "source 的第一项也变成 8。用 torch.tensor(source) 会复制输入数据。反向转换常用 tensor.detach().cpu().numpy()，其中 dtype 和布局仍须受 NumPy 支持，CPU 张量可能共享存储，要隔离时再复制。 默认 .numpy() 要求张量位于 CPU、不需要梯度、未设置共轭位且 dtype 和布局受 NumPy 支持；否则需要先转换或复制。"
+        }
+      ],
+      "experiment": {
+        "prompt": "仅把 from_numpy 换成 tensor。先预测 source 会不会回写。",
+        "from": "torch.from_numpy(source)",
+        "to": "torch.tensor(source)",
+        "output": "[1.0, 2.0]\n[8.0, 2.0]\n"
+      },
+      "quiz": {
+        "question": "希望张量写入不影响现有 NumPy 数组，用哪个构造？",
+        "choices": [
+          "torch.from_numpy",
+          "torch.tensor"
+        ],
+        "answer": 1,
+        "explanation": "torch.tensor 会复制数据，from_numpy 对本例共享数据。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.from_numpy",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.from_numpy.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-numpy-readonly",
+      "title": "为只读 NumPy 视图分配可写副本",
+      "question": "from_numpy 为只读数组给出警告后，底表上的改动还会出现在这个张量中吗？",
+      "prerequisites": [
+        "storage-numpy",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "只将借用的张量用来读取",
+          "focus": "observed = torch.from_numpy",
+          "explanation": "from_numpy 会警告 NumPy 数据不可写，同时仍创建共享存储的 CPU Tensor。从可写的 base 更新数据时，只读视图以及借用的张量都能看到 8。PyTorch 不支持通过该别名写只读来源。"
+        },
+        {
+          "title": "先复制 NumPy 数据，再给 PyTorch 写入",
+          "focus": "work = torch.from_numpy(raw.copy())",
+          "explanation": "raw.copy() 产生独立可写数组，work 只共享这个新数组。底表更新后 work 的首项仍为 3。改 work 的末项只影响工作副本。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 borrow，让观察张量也来自可写副本，对照警告与 base 的改动。",
+        "from": "borrow = True",
+        "to": "borrow = False",
+        "output": "出现只读警告 False\n观察张量 [3, 5]\n原视图与工作张量 [8, 5] [3, 9]\n"
+      },
+      "quiz": {
+        "question": "怎样交付允许修改但与原数组隔离的工作张量？",
+        "choices": [
+          "从 raw.copy() 创建张量",
+          "忽略警告后直接写 borrowed Tensor",
+          "把 raw 变量改名"
+        ],
+        "answer": 0,
+        "explanation": "可写与独立必须来自实际新的存储。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.from_numpy",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.from_numpy.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-dlpack-capsule",
+      "title": "为每次 DLPack 交接使用新的胶囊",
+      "question": "两份接收方可以共享同一个张量的数据。为什么不能把同一个 DLPack 胶囊交两次？",
+      "prerequisites": [
+        "storage-numpy",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "区分交接凭证与底层数据",
+          "focus": "live = torch.from_dlpack(capsule)",
+          "explanation": "DLPack 可以在支持该协议的程序间传递张量数据。原始 capsule 是一次性交接凭证，已由 from_dlpack 消费，第二次传同一个 capsule 被拒绝。由同一 source 导出两个新的 capsule 则是两次合法交接。"
+        },
+        {
+          "title": "按用途选择共享或独立数据",
+          "focus": "snapshot = torch.from_dlpack(another).clone()",
+          "explanation": "直接从新的 capsule 得到的张量仍可共享同一数据。要保留交接时的旧值，再 clone。若接收端直接得到支持 __dlpack__ 的 source，也可以分别调用 from_dlpack(source)，让协议为各次调用提供新交接。 PyTorch 2.15 的 from_dlpack(source,copy=False) 要求共享兼容存储，copy=True 则要求独立副本。这个 CPU Tensor 对象两种路径都支持。也可导入后 clone 取得独立数据。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 fresh，预测第二次接收会出现什么诊断。",
+        "from": "fresh = True",
+        "to": "fresh = False",
+        "error": "RuntimeError",
+        "errorMessage": "capsule"
+      },
+      "quiz": {
+        "question": "两次分别从 source 生成新的胶囊并接收，哪一步能保留不随 source 修改的快照？",
+        "choices": [
+          "对用于存档的张量 clone",
+          "多导出一次胶囊",
+          "把原胶囊再用一次"
+        ],
+        "answer": 0,
+        "explanation": "两次交接可以都引用同一个底层数据，快照需要独立存储。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.from_dlpack",
+          "url": "https://docs.pytorch.org/docs/2.15/dlpack.html#torch.utils.dlpack.from_dlpack"
+        }
+      ]
+    },
+    {
+      "id": "storage-dlpack-copy-entry",
+      "title": "为两种 DLPack 入口提供独立工作区",
+      "question": "插件可能交付协议对象，也可能只交付胶囊。怎样保证修改工作区时两种来源都保持原值？",
+      "prerequisites": [
+        "storage-dlpack-capsule",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "确定哪个入口接收 copy 选项",
+          "focus": "torch.from_dlpack(raw, copy=requested)",
+          "explanation": "本机 PyTorch 2.15.0 给支持 __dlpack__ 的对象传 copy=True 可请求独立张量。已生成的一次性原始 capsule 无法通过这个关键字要求复制。本例用另一个新胶囊试后续正常交接。 实测对原始胶囊显式写 copy=False 也会被拒绝。它应走省略该选项的导入路径。"
+        },
+        {
+          "title": "对原始胶囊导入结果另取副本",
+          "focus": "legacy_work = raw_tensor.clone() if copy_after_import else raw_tensor",
+          "explanation": "原始胶囊导入后通常仍与生产者共享。紧接着 clone，之后两条工作区各自修改，插件原表都保持原值。若直接把读取到的视图交给编辑器，旧插件原表也跟着归零。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 copy_after_import，观察哪个插件的读数发生了变化。",
+        "from": "copy_after_import = True",
+        "to": "copy_after_import = False",
+        "output": "胶囊传入 copy 的结果 [(True, False), (False, False)]\n两份工作区 [0.0, 2.0] [0.0, 4.0]\n两份源读数 [1.0, 2.0] [0.0, 4.0]\n"
+      },
+      "quiz": {
+        "question": "收到原始胶囊时，哪条方式可以交付独立的可写数据？",
+        "choices": [
+          "导入一次后调用 clone()",
+          "给同一个胶囊传 copy=True"
+        ],
+        "answer": 0,
+        "explanation": "先完成一次合法交接，再从导入结果复制。直接指定 copy 的入口是协议对象。"
+      },
+      "references": [
+        {
+          "label": "torch.from_dlpack",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.from_dlpack.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-numpy-resize",
+      "title": "导出 NumPy 视图后核对存储是否可扩容",
+      "question": "给外部接口一份共享视图，原张量缩短再拉长时，哪些动作仍可做？",
+      "prerequisites": [
+        "storage-numpy",
+        "storage-view",
+        "storage-stride"
+      ],
+      "steps": [
+        {
+          "title": "比较两个对象各自的长度",
+          "focus": "readings.resize_(2)",
+          "explanation": "NumPy 数组和原张量共享值，各自保有自己的形状。缩到两项并未移动存储，外部数组仍有四项，写入第一项时两者都能读到 −7。"
+        },
+        {
+          "title": "区分在容量内改形状和扩充存储",
+          "focus": "readings.resize_(5)",
+          "explanation": "拉回四项仍能复用已有容量。普通 CPU 张量导出共享 NumPy 视图后，该存储变为不可扩容。超过容量的 resize_ 会报错。先 clone 再导出时，原张量的存储仍可增长；新分配项的值未初始化，不作为验收依据。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只让 external 从 readings.clone() 导出。预测第一项和扩容结果。",
+        "from": "external = readings.numpy()",
+        "to": "external = readings.clone().numpy()",
+        "output": "张量 [-7.0, 1.0]\n数组 [0.0, 1.0, 2.0, 3.0]\n恢复原长度 4\n新长度 5\n"
+      },
+      "quiz": {
+        "question": "只改变原张量逻辑形状，外部 NumPy 数组的形状也一起调整吗？",
+        "choices": [
+          "各自管理形状",
+          "一定一起调整",
+          "只在缩短时一起调整"
+        ],
+        "answer": 0,
+        "explanation": "共享的是相应元素的存储，两个对象的形状各自保存。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.resize_",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.resize_.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-from-numpy-resize",
+      "title": "扩展 NumPy 借来的缓冲时另建工作区",
+      "question": "NumPy 共享的两格能读也能改，追加第三格时能否直接扩容？",
+      "prerequisites": [
+        "storage-numpy",
+        "storage-numpy-resize"
+      ],
+      "steps": [
+        {
+          "title": "区分已有数据可写和存储可增长",
+          "focus": "borrowed = torch.from_numpy(source)",
+          "explanation": "from_numpy 以外部数组的存储为基础。两格都能就地写入，共享可在 NumPy 读回。在这条接口中，张量的底层存储不可扩容。"
+        },
+        {
+          "title": "为追加内容取得足够且独立的存储",
+          "focus": "work[:2].copy_(borrowed)",
+          "explanation": "新工作区分三格，先写入旧两格，再写第三格。改工作区首格只影响工作区，原数组保留上一步写的 5。直接调用 resize_ 扩到第三格会报 RuntimeError。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 detach_storage，观察 resize_ 试图增长借用存储时的诊断。",
+        "from": "detach_storage = True",
+        "to": "detach_storage = False",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "需要追加新记录，又要保留外部数组，该怎么处理？",
+        "choices": [
+          "分配足够大的工作区并复制已有项",
+          "继续在 borrowed 上扩容",
+          "重新给 borrowed 取个名字再扩容"
+        ],
+        "answer": 0,
+        "explanation": "写入外部已有元素和改变存储大小使用不同的能力。"
+      },
+      "references": [
+        {
+          "label": "torch.from_numpy",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.from_numpy.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-numpy-owner-lifetime",
+      "title": "看懂 NumPy 切片仍持有的原始缓冲区",
+      "question": "张量显示自己只占四个存储字节，归档它时还可能让整批数组一直存活吗？",
+      "prerequisites": [
+        "storage-numpy",
+        "storage-numpy-resize",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "同时核对原数组和张量所报告的字节",
+          "focus": "shared = torch.from_numpy(sample)",
+          "explanation": "NumPy 切片指向原数组，PyTorch 零拷贝包装又保有这份切片的引用。shared 的存储只报告切片覆盖的 4 字节，却可以间接使底层 24 字节的整个原数组存活。 分别用 from_numpy 包装同一 NumPy 数组的相交切片时，各张量可从自己的第一格起算，storage_offset 都是 0。存储起点地址不等仍可能覆盖相同的字节。要隔离编辑，可在其中一路显式 clone。"
+        },
+        {
+          "title": "用独立数据隔离外部来源的寿命",
+          "focus": "keep = shared.clone()",
+          "explanation": "clone 把选中的值复制到归档自己的存储。weakref.ref 不会保活原数组。当共享张量与其他来源引用都删掉后，原数组可以释放，归档仍读出 2。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只改成 retain_shared=True，核对原数组是否仍在。",
+        "from": "retain_shared = False",
+        "to": "retain_shared = True",
+        "output": "三个字节数 24 4 4\n仍持有原数组 True\n归档值 [2.0]\n"
+      },
+      "quiz": {
+        "question": "PyTorch 的共享张量报告四字节，能否证明原 NumPy 大数组已经释放？",
+        "choices": [
+          "还要检查共享张量经切片持有的来源",
+          "一定释放了",
+          "只要删掉原数组变量就会释放"
+        ],
+        "answer": 0,
+        "explanation": "零拷贝转换会保活其引用的来源，即使逻辑存储只显示一项。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.from_numpy",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.from_numpy.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-to",
+      "title": "统一设备和 dtype 再计算",
+      "question": "张量参加同一计算时，怎样保证它们使用需要的 dtype 和设备？",
+      "prerequisites": [
+        "tensor-dtype",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "检查每个张量自己的设备",
+          "focus": "raw.device.type, raw.dtype",
+          "explanation": "device 指张量存放及参与运算的位置。cpu 是主机内存和 CPU。cuda 与 mps 是另外的设备类型，只有当前后端可用时才选择。张量计算通常要求操作数放在同一设备，少数 CPU 标量有特殊规则。 Tensor.cuda() 是移动到 CUDA 设备的入口，Tensor.to 可用同一个调用入口接收 cpu、cuda 等 device，并可同时指定 dtype。当前课件在 CPU 实跑，先拿到转换后的 Tensor，再与模型所在设备比较。"
+        },
+        {
+          "title": "接收 to 返回的张量",
+          "focus": "raw.to(device=\"cpu\", dtype=torch.float32)",
+          "explanation": "to 按需转换设备和类型。请求与现有属性一致、copy 维持默认 False 时可直接返回自身。属性有变化时接收返回结果，原张量保持原 dtype 和设备。 想在设备和类型都不变时仍取得独立副本，显式传 copy=True。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把目标 dtype 改成 int64，先预测 raw is converted 会变成什么。",
+        "from": "dtype=torch.float32",
+        "to": "dtype=torch.int64",
+        "output": "cpu torch.int64\ncpu torch.int64\nTrue\n"
+      },
+      "quiz": {
+        "question": "执行 x.to(torch.float64) 后丢掉返回值，原来的 int64 x 会改变吗？",
+        "choices": [
+          "会",
+          "不会"
+        ],
+        "answer": 1,
+        "explanation": "类型转换需要返回新的张量。要继续使用转换后的结果，写 x = x.to(torch.float64)。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.to",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.to.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-cpu-device-index",
+      "title": "按接口约定归一 CPU 设备写法",
+      "question": "cpu 和 cpu:0 转换后都显示 cpu，两个配置下都能复用同一个数据缓冲吗？",
+      "prerequisites": [
+        "storage-to",
+        "storage-view"
+      ],
+      "steps": [
+        {
+          "title": "区分传入的设备描述和报告出的设备",
+          "focus": "requested = torch.device(configured)",
+          "explanation": "本接口约定 cpu 和 cpu:0 都复用当前 CPU 数据。PyTorch 2.15.0 中，已有 CPU 张量对 cpu:0 直接 to 会创建副本，返回的设备仍报告 cpu。只打印结果设备无法识别复制。"
+        },
+        {
+          "title": "把表意相同的配置归到一个入口",
+          "focus": "target = torch.device(\"cpu\") if normalize and requested.type == \"cpu\" else requested",
+          "explanation": "这里把 CPU 描述统一为 cpu，再执行 to。dtype 不变，两种配置都对应原地址。写入 work 的项目可由 available 立即读到。其他设备配置仍按各自的规则处理。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 normalize，用两个配置核对地址复用及写回行为。",
+        "from": "normalize = True",
+        "to": "normalize = False",
+        "output": "cpu cpu True [99.0, 20.0]\ncpu:0 cpu False [10.0, 20.0]\n"
+      },
+      "quiz": {
+        "question": "工作区必须复用时，哪一项能核对该合同？",
+        "choices": [
+          "原地址和修改的可见性",
+          "只看设备显示为 cpu",
+          "只看构造配置的名字"
+        ],
+        "answer": 0,
+        "explanation": "设备一致的显示不足以证明沿用同一个存储。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.to",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.to.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-integer-missing-encoding",
+      "title": "先保存缺测位置，再转换到浮点工作区",
+      "question": "整数采集表用 −999 表示缺测，模型要的是 NaN，在哪里换类型和写入标记？",
+      "prerequisites": [
+        "storage-to",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "按采集协议找到缺测格",
+          "focus": "missing = raw == -999",
+          "explanation": "在原整数值上比较只找出 −999。其他负数和真实零仍保留。此掩码与采集表同形，后面可以在相同位置使用。"
+        },
+        {
+          "title": "用能存放 NaN 的工作类型",
+          "focus": "values = work.masked_fill(missing, torch.nan)",
+          "explanation": "NaN 可由 float32 表示。先转换为浮点，再让 masked_fill 写入同一掩码的真位置。masked_fill 生成结果，原数据还是 int32。把 NaN 直接用于 int32 输入时，这个接口尝试按整数表示填充值，当前版本拒绝并报 RuntimeError。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 convert，只对照整数输入路径的诊断。",
+        "from": "convert = True",
+        "to": "convert = False",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "缺测码需要从 −999 换成 NaN，以下哪个顺序能保留原始零与负数？",
+        "choices": [
+          "先识别 −999，再转换到浮点并填充",
+          "把所有非正数都设为 NaN",
+          "在 int32 表上直接写 NaN"
+        ],
+        "answer": 0,
+        "explanation": "依原采集协议定位，并把新标记写进可表示它的工作类型。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.masked_fill",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.masked_fill.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-cpu-autocast",
+      "title": "用 CPU autocast 改计算精度并保留参数类型",
+      "question": "打开 CPU 自动混合精度后，为什么 float32 输入成功，换成 float64 输入仍会报错？",
+      "prerequisites": [
+        "storage-to",
+        "tensor-matmul",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "由算子决定作用域内的计算类型",
+          "focus": "with torch.autocast(device_type=\"cpu\", dtype=torch.bfloat16, enabled=use_autocast):",
+          "explanation": "autocast 是自动混合精度的作用域，可针对设备和算子选择计算 dtype。这里 CPU Linear 对合格的 float32 输入按 bfloat16 运行，输出也是 bfloat16。输入和模型的原有存储类型保持不变。"
+        },
+        {
+          "title": "区分算子自动选择与显式转换",
+          "focus": "for label, row in [(\"float32\", single), (\"float64\", double), (\"显式转回\", double.float())]:",
+          "explanation": "float64 算子或输入不在 autocast 的自动转换范围内。这里直接把 double 交给计算中的线性层会遇到类型不匹配。先按模型要求显式转回 float32，再交给 autocast，计算成功。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只将 use_autocast 改为 False，预测哪些运行路径的输出 dtype 会变。",
+        "from": "use_autocast = True",
+        "to": "use_autocast = False",
+        "output": "float32 7.0 torch.float32\nfloat64 RuntimeError\n显式转回 7.0 torch.float32\n原有类型 torch.float32 torch.float64 torch.float32\n"
+      },
+      "quiz": {
+        "question": "本例 CPU Linear 在 autocast 中输出 bfloat16。退出后 layer.weight 的类型是什么？",
+        "choices": [
+          "仍为 float32",
+          "永久改为 bfloat16",
+          "跟随最近一次传入的输入"
+        ],
+        "answer": 0,
+        "explanation": "autocast 作用于这次算子的计算选择。已有参数仍用原来的 dtype 存储。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Automatic Mixed Precision",
+          "url": "https://docs.pytorch.org/docs/2.15/amp.html#autocast-op-reference"
+        }
+      ]
+    },
+    {
+      "id": "storage-autocast-nested-disable",
+      "title": "在外层混精中保留一次单精度运算",
+      "question": "矩阵乘返回 float32 是否足以保证它用单精度计算？",
+      "prerequisites": [
+        "storage-cpu-autocast",
+        "tensor-matmul"
+      ],
+      "steps": [
+        {
+          "title": "只关掉当前操作的自动转换",
+          "focus": "with torch.autocast(\"cpu\", enabled=not protect):",
+          "explanation": "外层 bfloat16 作用域会让合适的矩阵乘用低精度。局部的 enabled=False 让该块按张量的原类型运行。两个输入原本为 float32，因此保留 −2^−8。"
+        },
+        {
+          "title": "分别检查数值、dtype 和外层状态",
+          "focus": "following = values @ weights",
+          "explanation": "离开局部块会恢复调用者的混精设置。只把低精度乘积改回 float32 时，数值已经舍入为 0。后续矩阵乘仍然返回 bfloat16。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 protect，观察哪项变化，哪项仍是 float32。",
+        "from": "protect = True",
+        "to": "protect = False",
+        "output": "接口结果 0.0 torch.float32\n外层下一次计算 torch.bfloat16\n"
+      },
+      "quiz": {
+        "question": "接口应在何时为该运算禁用混精？",
+        "choices": [
+          "在矩阵乘之前打开局部关闭作用域",
+          "拿到低精结果后",
+          "退出调用方的整个混精上下文后"
+        ],
+        "answer": 0,
+        "explanation": "计算之前确定输入和算子的计算类型。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · PyTorch AMP",
+          "url": "https://docs.pytorch.org/docs/2.15/amp.html#autocasting"
+        }
+      ]
+    },
+    {
+      "id": "storage-autocast-weight-cache",
+      "title": "权重原地更新后重新取得低精度副本",
+      "question": "在一次 CPU autocast 中更新了参数，为什么同一个输入仍算出旧分数？",
+      "prerequisites": [
+        "storage-cpu-autocast",
+        "storage-view"
+      ],
+      "steps": [
+        {
+          "title": "区分可训练权重与当前计算用的副本",
+          "focus": "score.weight.fill_(value)",
+          "explanation": "原模型以 float32 保存参数，fill_ 原地改的是这份数值。这个运行版本中，开启 autocast 权重缓存时，连续的 bfloat16 线性运算可以在同一外层上下文沿用已经转换过的副本。关闭梯度记录没有关闭缓存。"
+        },
+        {
+          "title": "用两次实际前向核对新参数",
+          "focus": "with torch.autocast(\"cpu\", dtype=torch.bfloat16, cache_enabled=use_cache):",
+          "explanation": "本例关缓存后读到 6 和 12，两次仍是 bfloat16。打开缓存的对照两次都读到 6。也可以结束第一个最外层 autocast，在权重修改后另开一段 autocast 再预测。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只打开 use_cache，先预测两个打印值的区别，再运行。",
+        "from": "use_cache = False",
+        "to": "use_cache = True",
+        "output": "存储权重与实际分数 2.0 6.0 torch.bfloat16\n存储权重与实际分数 4.0 6.0 torch.bfloat16\n"
+      },
+      "quiz": {
+        "question": "从更新后的权重得到 bfloat16 评分，可怎样组织调用？",
+        "choices": [
+          "关闭权重缓存，或在修改后新建最外层 autocast 上下文",
+          "给旧结果调用 float()",
+          "只打印新权重的数值"
+        ],
+        "answer": 0,
+        "explanation": "需要让下一次计算重新取样当前参数，单靠参数存储与结果 dtype 看不出是否复用了旧副本。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Autocast",
+          "url": "https://docs.pytorch.org/docs/2.15/amp.html#torch.autocast"
+        }
+      ]
+    },
+    {
+      "id": "storage-autocast-probe-scope",
+      "title": "验收热换后常规请求读到的新权重",
+      "question": "关闭内层缓存的探针读到新权重，退出探针后普通请求会怎样？",
+      "prerequisites": [
+        "storage-autocast-weight-cache",
+        "storage-autocast-nested-disable"
+      ],
+      "steps": [
+        {
+          "title": "比较临时禁用缓存时的一次读取",
+          "focus": "with torch.autocast(\"cpu\", dtype=torch.bfloat16, cache_enabled=False):",
+          "explanation": "copy_ 将新值写进已有 float32 参数。本机先前外层已保存旧的 bfloat16 转换。内层禁用缓存时读取新权重，探针得 18。退出内层后，旧外层的普通请求仍可复用旧缓存，本例得 8。"
+        },
+        {
+          "title": "按实际服务入口验证新的外层范围",
+          "focus": "if restart_worker_scope:",
+          "explanation": "结束外层后再按原配置开启，可让下一次普通请求读取新参数。此时仍输出 bfloat16，且与 float32 参考的当前分数一致。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 restart_worker_scope。比较内层探针能通过时，常规请求会得到什么分数。",
+        "from": "restart_worker_scope = True",
+        "to": "restart_worker_scope = False",
+        "output": "旧值、探针和常规 8.0 18.0 8.0\n常规精度与验收 torch.bfloat16 False\n"
+      },
+      "quiz": {
+        "question": "热换后的上线门禁应该采哪路输出？",
+        "choices": [
+          "常规请求沿实际外层配置产生的结果",
+          "只采关闭缓存的临时探针"
+        ],
+        "answer": 0,
+        "explanation": "临时探针的设置不同于实际流量。两路结果可在同一个线程的热换中分开出现。"
+      },
+      "references": [
+        {
+          "label": "torch.autocast",
+          "url": "https://docs.pytorch.org/docs/2.15/amp.html#torch.autocast"
+        }
+      ]
+    },
+    {
+      "id": "storage-autocast-out",
+      "title": "把低精度计算的结果写进预分配输出",
+      "question": "同一个矩阵乘放在 autocast 内，为什么加 out= 会改变计算精度并拒绝原缓冲？",
+      "prerequisites": [
+        "storage-cpu-autocast",
+        "storage-autocast-weight-cache",
+        "storage-view"
+      ],
+      "steps": [
+        {
+          "title": "沿实际算子入口判断自动类型转换",
+          "focus": "native = torch.mm(source, source, out=torch.empty_like(source))",
+          "explanation": "在本课的 CPU autocast 中，普通 mm 可按 bfloat16 计算并返回 1。带 out= 的 mm 路径不参与这次自动转换，输入按原来的 float32 计算，得到约 1.007827759。给该路径 bf16 目标会因输出类型不符而报错。"
+        },
+        {
+          "title": "让输出缓冲在计算之后接收实际结果",
+          "focus": "dest.copy_(ref)",
+          "explanation": "先用普通 mm 取得真正的混精结果，再复制进已有的 bf16 缓冲。调用方持有同一个目标，数值就是原混精计算结果。把单精度计算结果最后转成 bf16 是不同的运算路径。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只打开 direct_out，观察出错的位置和 dtype。",
+        "from": "direct_out = False",
+        "to": "direct_out = True",
+        "error": "RuntimeError",
+        "errorMessage": "out tensor to have dtype"
+      },
+      "quiz": {
+        "question": "要复用已有缓冲且保留 mm 的 autocast 行为，应在哪一步写缓冲？",
+        "choices": [
+          "普通运算返回以后",
+          "用缓冲的 out 直接算",
+          "先转换已算出的 float32 out"
+        ],
+        "answer": 0,
+        "explanation": "out= 不参与 autocast；复制输出保留实际混精结果。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · AMP op eligibility",
+          "url": "https://docs.pytorch.org/docs/2.15/amp.html#op-eligibility"
+        }
+      ]
+    },
+    {
+      "id": "storage-autocast-thread",
+      "title": "在线程池的工作线程内设置混合精度",
+      "question": "提交任务的线程开启了 CPU autocast，线性层会自动以 bfloat16 运行吗？",
+      "prerequisites": [
+        "storage-cpu-autocast",
+        "storage-to"
+      ],
+      "steps": [
+        {
+          "title": "在真正计算前进入作用域",
+          "focus": "with torch.autocast(\"cpu\", dtype=torch.bfloat16, enabled=enable):",
+          "explanation": "autocast 的设置按线程保存。在线程池执行 score 时进入混精作用域，线性层返回 bfloat16。输入和权重仍存为 float32。"
+        },
+        {
+          "title": "观察提交方的作用域",
+          "focus": "output = pool.submit(layer, x).result()",
+          "explanation": "只在提交任务的一侧打开 autocast，工作线程正常按 float32 前向，结果约 .001。工作线程以 bfloat16 计算时两项舍入成同值，结果是 0。随后把结果改为 float32 也无法恢复差值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 enter_worker_scope，观察 dtype 和差值。",
+        "from": "enter_worker_scope = True",
+        "to": "enter_worker_scope = False",
+        "output": "结果 torch.float32 torch.float32 0.001\n参数 torch.float32\n"
+      },
+      "quiz": {
+        "question": "希望线程池按 CPU 混合精度计算，在哪里开启？",
+        "choices": [
+          "执行前向的工作线程中",
+          "仅在调用 submit 的线程中",
+          "只在读取 future 结果后"
+        ],
+        "answer": 0,
+        "explanation": "作用域读取的是当前执行线程的设置。"
+      },
+      "references": [
+        {
+          "label": "torch.autocast",
+          "url": "https://docs.pytorch.org/docs/2.15/amp.html#torch.autocast"
+        }
+      ]
+    },
+    {
+      "id": "storage-negative-stride",
+      "title": "先复制反向排列的 NumPy 视图",
+      "question": "把数组反向切片后传给 from_numpy，为什么 dtype 正确仍然报错？",
+      "prerequisites": [
+        "storage-numpy",
+        "storage-stride"
+      ],
+      "steps": [
+        {
+          "title": "确认反向切片使用负步长",
+          "focus": "reversed_view = raw[::-1]",
+          "explanation": "步长为负意味着沿逻辑下标向前，存储地址向后。NumPy 可以用这种视图描述逆序。NumPy strides 的单位是字节，PyTorch Tensor.stride 的单位是元素。"
+        },
+        {
+          "title": "整理成正步长再共享",
+          "focus": "torch.from_numpy(reversed_view.copy())",
+          "explanation": "本例 from_numpy 无法直接导入负步长的数组。先对反转视图 copy，NumPy 会按当前顺序创建正步长的数组，张量看到 [3, 2, 1]，共享的是副本的存储。"
+        }
+      ],
+      "experiment": {
+        "prompt": "去掉 .copy()，先预测为何类型相同也无法构造。",
+        "from": "reversed_view.copy()",
+        "to": "reversed_view",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "对反转视图复制之后，写入所得张量还会改 raw 吗？",
+        "choices": [
+          "不会，张量共享的是副本",
+          "会，仍共享原始 raw"
+        ],
+        "answer": 0,
+        "explanation": "反转视图先复制到新存储。from_numpy 共享的是传进去的那一块。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.from_numpy",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.from_numpy.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-numpy-singleton-reverse",
+      "title": "别用 NumPy 的连续标志代替步长检查",
+      "question": "只有一个元素的反向切片标着 C 连续，为什么仍不能被 torch.from_numpy 借用？",
+      "prerequisites": [
+        "storage-negative-stride",
+        "storage-numpy"
+      ],
+      "steps": [
+        {
+          "title": "查看连续标志和真实步长",
+          "focus": "source = reverse_single.copy() if copy_reverse else np.ascontiguousarray(reverse_single)",
+          "explanation": "单元素视图即使仍有 −4 的字节步长，NumPy 也可以判它为 C 连续。本例的 ascontiguousarray 因此复用输入，并未把步长变正。PyTorch from_numpy 会拒绝负步长。"
+        },
+        {
+          "title": "仅在反向路径上制作副本",
+          "focus": "imported = torch.from_numpy(source)",
+          "explanation": "显式 copy 生成正步长存储，改 imported 不影响反向原视图。普通正步长跨步视图可以由 PyTorch 借用，改它会写回 base 对应格。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 copy_reverse。验证 C 连续时 NumPy 是否真的换了存储布局。",
+        "from": "copy_reverse = True",
+        "to": "copy_reverse = False",
+        "output": "连续标志与字节步长 True (-4,)\n拒绝负步长 True\n"
+      },
+      "quiz": {
+        "question": "仅有 C 连续标志，PyTorch 就可借用当前反向切片吗？",
+        "choices": [
+          "还须检查实际步长",
+          "连续标志已足够"
+        ],
+        "answer": 0,
+        "explanation": "单元素的连续判定不要求按具体方向跨数据。"
+      },
+      "references": [
+        {
+          "label": "torch.from_numpy",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.from_numpy.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-numpy-force",
+      "title": "导出 NumPy 前显式转换不支持的 dtype",
+      "question": "CPU 张量使用 bfloat16。给 numpy(force=True) 后，为什么还是无法导出？",
+      "prerequisites": [
+        "storage-to",
+        "storage-numpy"
+      ],
+      "steps": [
+        {
+          "title": "先选择 NumPy 可表示的 dtype",
+          "focus": "source.to(torch.float32)",
+          "explanation": "PyTorch 使用 bfloat16 存低精度浮点值。标准 NumPy 在本环境不支持这种 dtype。先转 float32 可以导出；类型变化使转换结果使用独立存储。"
+        },
+        {
+          "title": "理解 force 为哪些转换提供便捷写法",
+          "focus": "numpy(force=True)",
+          "explanation": "force=True 近似调用 detach().cpu().resolve_conj().resolve_neg().numpy()。它不会修改 dtype。有时这些转换会制作副本，不能认为返回值一定共享或一定独立。这里写回 NumPy 数组不会触及 bfloat16 的原存储。"
+        }
+      ],
+      "experiment": {
+        "prompt": "去掉 .to(torch.float32)，保留 force=True，先预测导出能否成功。",
+        "from": "source.to(torch.float32).numpy",
+        "to": "source.numpy",
+        "error": "TypeError"
+      },
+      "quiz": {
+        "question": "float32 的 CPU 张量已不需要梯度，numpy(force=True) 能保证独立复制吗？",
+        "choices": [
+          "保证复制",
+          "不保证，可能共享"
+        ],
+        "answer": 1,
+        "explanation": "force 调用的是所需的转换。要独立持有，可以显式复制得到的新数组。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.numpy",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.numpy.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-conjugate-view",
+      "title": "为共轭视图保留独立快照",
+      "question": "面板要按复共轭显示不断更新的信号，诊断记录却要保留当时的值。两者如何共存？",
+      "prerequisites": [
+        "storage-view",
+        "storage-clone",
+        "storage-numpy-force",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "取得共轭数值的共享视图",
+          "focus": "live = signal.conj()",
+          "explanation": "1 + 2j 的实部为 1、虚部为 2。复共轭反转虚部的符号。对本例的复数张量，conj 设置共轭标记并返回共享视图，读取时显示共轭后的值。底层源数据本身没有被重写。"
+        },
+        {
+          "title": "让告警时的共轭值拥有独立存储",
+          "focus": "record = live.resolve_conj()",
+          "explanation": "resolve_conj 对带标记的张量实际建立共轭数值并清除标志。若传入的张量已经没有标志，它可能直接返回原对象，通用快照应显式 clone。这里检查源、视图和快照的起始地址，修改源后只有面板读数跟随变化。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将 record 改成直接引用 live。预测修改源后，诊断值和共轭标志会怎样。",
+        "from": "record = live.resolve_conj()",
+        "to": "record = live",
+        "output": "待共轭标志 True True\n与源共享起点 True True\n源 [(5+6j), (3+4j)]\n面板读数 [(5-6j), (3-4j)]\n诊断快照 [(5-6j), (3-4j)]\n"
+      },
+      "quiz": {
+        "question": "起始地址相同，共轭视图仍可能读到不同数值吗？",
+        "choices": [
+          "可能，读取时应用共轭标志",
+          "不可能，起始地址决定逻辑值",
+          "只有复制后才可共轭"
+        ],
+        "answer": 0,
+        "explanation": "视图的共轭标志会改变数值的读取方式。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.resolve_conj",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.resolve_conj.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-negative-imag-numpy",
+      "title": "把共轭虚部导出为可编辑副本",
+      "question": "只把复数共轭的虚部交给 NumPy，为什么一个 CPU float32 张量仍可能导出失败？",
+      "prerequisites": [
+        "storage-conjugate-view",
+        "storage-numpy-force"
+      ],
+      "steps": [
+        {
+          "title": "查看实数视图的负标记",
+          "focus": "reading = source.conj().imag",
+          "explanation": "共轭使虚部读成反号。这里 .imag 取得共享源存储的 float32 视图，负标记（negative bit）表示读取时取负。is_neg() 为 True，显示值为 [−2,4]。当前版本普通 numpy() 拒绝带负标记的张量，合适的 dtype 和 CPU 设备只是其中两个条件。"
+        },
+        {
+          "title": "先得到数值，再提供独立数组",
+          "focus": "array = reading.resolve_neg().numpy().copy() if make_snapshot else reading.numpy()",
+          "explanation": "resolve_neg() 将本例的延迟负号变成实际数值，NumPy copy() 保证数组独立。改数组只影响第一个 NumPy 值；改原虚部后，共享视图读到 −7，独立数组的第二项仍为 4。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭快照路径，观察普通 numpy() 对负标记的报错。",
+        "from": "make_snapshot = True",
+        "to": "make_snapshot = False",
+        "error": "RuntimeError",
+        "errorMessage": "negative bit"
+      },
+      "quiz": {
+        "question": "源的第二个虚部改为 7 后，共轭虚部视图与事先复制的 NumPy 数组分别读到什么？",
+        "choices": [
+          "−7 和 4",
+          "7 和 7",
+          "4 和 −7"
+        ],
+        "answer": 0,
+        "explanation": "负标记决定共享视图的读法，独立数组保留复制时的值。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.numpy",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.numpy.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-complex-interleaved",
+      "title": "让复数视图按相邻的实部和虚部写回",
+      "question": "把两行实部、虚部转成最后一维长度 2 后，为什么还不能共享成复数？",
+      "prerequisites": [
+        "storage-conjugate-view",
+        "storage-view",
+        "storage-stride"
+      ],
+      "steps": [
+        {
+          "title": "检查每一对分量是否在存储中相邻",
+          "focus": "print(\"形状与步长\", tuple(pairs.shape), pairs.stride())",
+          "explanation": "最后一维是两个相邻位置，顺序为实、虚，步长为 1。这里每个复数跨两个实数元素，前面的轴以偶数步长移动。view_as_complex 要求最后一维长 2、步长 1，其他轴步长为偶数。"
+        },
+        {
+          "title": "写回视图并检查交错缓冲",
+          "focus": "signal[1] = 5 + 50j",
+          "explanation": "复数视图共用同一份存储，写入第二个复数会改变第二组实虚分量。若采集端先把所有实部放一行、虚部放另一行，转置后的逻辑形状虽同为 (3,2)，末轴步长是 3。为它新建连续副本能读出正确复数，但写回只会作用于副本。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只让 pairs 改用 interleaved.T.contiguous().T。先预测步长和视图是否可建，再对照诊断。",
+        "from": "pairs = interleaved",
+        "to": "pairs = interleaved.T.contiguous().T",
+        "error": "RuntimeError",
+        "errorMessage": "last dimension with stride 1"
+      },
+      "quiz": {
+        "question": "两张 (3,2) 表步长分别是 (1,3) 和 (2,1)。哪一张符合本例的交错视图条件？",
+        "choices": [
+          "(2,1)",
+          "(1,3)",
+          "只要形状相同就都可以"
+        ],
+        "answer": 0,
+        "explanation": "末轴步长要为 1，每对实虚分量才占用可被一个复数共享的相邻位置。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · view_as_complex",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.view_as_complex.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-new-full",
+      "title": "按照输入的 dtype 和设备建立工作张量",
+      "question": "评分要新开一张表，行数沿用输入样本数，列数改成参考项数。怎样保留输入的 dtype 和设备？",
+      "prerequisites": [
+        "storage-to",
+        "tensor-factories"
+      ],
+      "steps": [
+        {
+          "title": "用需要的形状分配工作区域",
+          "focus": "features.new_full((features.shape[0], 2), 0.25)",
+          "explanation": "new_full 指定新形状和统一填充值，默认从 features 继承 dtype 和 device。也可用 torch.full 并显式传 dtype=features.dtype 和 device=features.device。"
+        },
+        {
+          "title": "核对新列数与类型要求",
+          "focus": "print(work.dtype, work.device.type)",
+          "explanation": "新表只继承必要属性，列数可以不同。本例结果 (3,2) 且 dtype=float64。普通 torch.full 接收浮点填充值并从默认浮点类型推断 dtype，不会自动读取 features 的属性。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 features.new_full 调用换成默认的 torch.full。先预测会改变形状还是 dtype。",
+        "from": "features.new_full((features.shape[0], 2), 0.25)",
+        "to": "torch.full((features.shape[0], 2), 0.25)",
+        "output": "(3, 2)\ntorch.float32 cpu\n[[0.25, 0.25], [0.25, 0.25], [0.25, 0.25]]\n"
+      },
+      "quiz": {
+        "question": "若参考项从 2 增为 5，保持 features 不变，新的形状是什么？",
+        "choices": [
+          "(3,5)",
+          "(3,4)"
+        ],
+        "answer": 0,
+        "explanation": "行数来自输入，列数由工作区域的用途决定。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.new_full",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.new_full.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-meta-workspace",
+      "title": "用同一个函数规划并分配 CPU 工作区",
+      "question": "meta 张量已显示正确形状，是否能用 .to(\"cpu\") 取得实际的零数据？",
+      "prerequisites": [
+        "storage-new-full",
+        "tensor-index",
+        "storage-to"
+      ],
+      "steps": [
+        {
+          "title": "在元设备上只传播元数据",
+          "focus": "preview = prepare(torch.empty",
+          "explanation": "meta 是只保存形状、类型、步长等信息的设备。能够在 meta 上执行的切片和 new_full 只计算这些元数据，没有存储实际的填充值。对非空 meta 张量直接执行 .to(\"cpu\") 会在本例报 NotImplementedError。"
+        },
+        {
+          "title": "用真实输入重新走分配路径",
+          "focus": "outputs = prepare(x)[-1]",
+          "explanation": "new_full 从 CPU 输入继承 dtype 和设备，然后分配有值的工作张量。这时才有 0 可读、有首列可写。批长为 0 时仍保留 (0,3) 的结果形状。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 try_copy，在首个非空预演中尝试直接移到 CPU。",
+        "from": "try_copy = False",
+        "to": "try_copy = True",
+        "error": "NotImplementedError"
+      },
+      "quiz": {
+        "question": "meta 预演通过后，应该怎样得到用于编辑的 CPU 工作区？",
+        "choices": [
+          "用真实 CPU 输入做相同分配",
+          "直接复制 meta 的零数据",
+          "先从非空 meta 读第一个元素"
+        ],
+        "answer": 0,
+        "explanation": "元数据只能用于规划，实际内容要重新分配。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Meta device",
+          "url": "https://docs.pytorch.org/docs/2.15/meta.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-meta-context-default",
+      "title": "在默认设备作用域内保留真实 CPU 工作区",
+      "question": "开启 meta 形状预演后，为什么从 NumPy 接进来的真实读数仍在 CPU？",
+      "prerequisites": [
+        "storage-meta-workspace",
+        "storage-numpy"
+      ],
+      "steps": [
+        {
+          "title": "跟踪创建张量时选设备的依据",
+          "focus": "readings = torch.from_numpy(raw)",
+          "explanation": "with torch.device(\"meta\") 临时改变普通工厂调用的默认设备。from_numpy 使用数组已经存在的 CPU 存储；作用域不会把这份数据迁移到 meta。"
+        },
+        {
+          "title": "需要真实读写时按模板明确设备",
+          "focus": "torch.empty_like(readings)",
+          "explanation": "empty_like 跟随模板的形状、类型和设备，因而得到独立的 CPU 工作区。普通 empty 只传形状和类型时跟随上下文到 meta。本例只在有真实存储的 CPU 工作区计算，out 写入 [3,5]，原报文仍为 [2,4]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_template，只比较同形分配得到的实际设备。",
+        "from": "use_template = True",
+        "to": "use_template = False",
+        "output": "输入和工作区 cpu meta\n采集值 [[2.0, 4.0]]\n"
+      },
+      "quiz": {
+        "question": "在默认 meta 的区段生成一份与 CPU 读数同形的工作区，可以选哪种？",
+        "choices": [
+          "用 CPU 读数作 empty_like 模板",
+          "只向普通 empty 提供 dtype",
+          "复制一个已有的 meta 张量"
+        ],
+        "answer": 0,
+        "explanation": "模板的设备参与 empty_like 的分配默认值。"
+      },
+      "references": [
+        {
+          "label": "torch.device",
+          "url": "https://docs.pytorch.org/docs/2.15/tensor_attributes.html#torch.device"
+        }
+      ]
+    },
+    {
+      "id": "storage-mask-factory-dtype",
+      "title": "保留缓冲区的形状并显式创建布尔掩码",
+      "question": "想创建一份整型读数的同形掩码，为什么填 True 后仍按整数位置取值？",
+      "prerequisites": [
+        "storage-new-full",
+        "storage-gather",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "同时检查工厂函数的 dtype",
+          "focus": "torch.full_like(readings, True, dtype=torch.bool)",
+          "explanation": "full_like 以输入的形状、设备和 dtype 作为默认属性。第二个参数只是填充值。省略 dtype 时 True 会写成整数 1，False 会写成整数 0。显式指定 bool 可以保留形状和设备，同时改变索引的类型。"
+        },
+        {
+          "title": "从索引类型推导每个被选中的位置",
+          "focus": "readings[selected]",
+          "explanation": "布尔掩码读出 True 对应的元素，得到 [10,50]。如果 selected 是 int64 的 [1,0,1]，则依次按这三个位置读到 [30,10,30]。两种索引都可以运行。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只删除 dtype=torch.bool，先写下索引真正读到的位置。",
+        "from": ", dtype=torch.bool",
+        "to": "",
+        "output": "索引类型 torch.int64\n索引内容 [1, 0, 1]\n筛选结果 [30, 10, 30]\n"
+      },
+      "quiz": {
+        "question": "full_like 的填充值是 True，输出一定是布尔张量吗？",
+        "choices": [
+          "取决于输入或显式指定的 dtype",
+          "一定为布尔",
+          "只取决于张量形状"
+        ],
+        "answer": 0,
+        "explanation": "输出默认 dtype 来自模板张量。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.full_like",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.full_like.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-mixed-index",
+      "title": "分清混合索引读出和直接写回",
+      "question": "同一个表达式里同时用整数列表和切片，结果仍是视图吗？",
+      "prerequisites": [
+        "storage-gather",
+        "tensor-paired-index"
+      ],
+      "steps": [
+        {
+          "title": "混合读出按高级索引处理",
+          "focus": "selected = table[[1, 2], 1:]",
+          "explanation": "Python 整数列表和整型张量都可用于高级索引。整数列表与切片混用时，这次读取仍返回副本。仅用 table[1:, 1:] 读取时才和原表共享存储。"
+        },
+        {
+          "title": "连续两次索引先执行第一次读取",
+          "focus": "table[[0, 2]][:, 0] = -9",
+          "explanation": "table[[0, 2]] 已产生独立副本，再改副本的第 0 列不会影响 table。若写 table[[0, 2], 0] = -9，索引整体作为赋值目标，直接修改原表的两个坐标。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把两次索引改成一次赋值，比较第 0 列。",
+        "from": "table[[0, 2]][:, 0] = -9",
+        "to": "table[[0, 2], 0] = -9",
+        "output": "[[-9, 2, 3], [4, -1, 6], [-9, -1, 9]]\n[[5, -2], [8, -2]]\n"
+      },
+      "quiz": {
+        "question": "赋值前先把 table[[1,2],1:] 绑定给变量，修改该变量会回写 table 吗？",
+        "choices": [
+          "会",
+          "不会"
+        ],
+        "answer": 1,
+        "explanation": "这次读取包含高级索引，得到的是副本。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor views",
+          "url": "https://docs.pytorch.org/docs/2.15/tensor_view.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-scalar-or-vector-index",
+      "title": "区分零维整数和单元素高级索引",
+      "question": "两个入口都选出形状 (2,) 的一行，为什么只有一个会写回原表？",
+      "prerequisites": [
+        "storage-mixed-index",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "先看索引的秩而不是值",
+          "focus": "index = torch.tensor(1) if use_scalar else torch.tensor([1])",
+          "explanation": "PyTorch 2.15.0 CPU 本例中，本例的零维 int64 索引等同于基础整数下标，返回原对象的一行视图。一维下标 [1] 触发高级索引读取并复制。squeeze 只去掉多出来的轴，两份行看起来同形。 这里的标量结果使用默认 int64。本机的零维 uint8 或 bool 会走掩码读取。对表使用值为真的零维掩码，读出 (1,3,2)，去掉首轴后就是 (3,2)，原第二行保持 [20,21]。"
+        },
+        {
+          "title": "区分先取后改与直接赋值",
+          "focus": "table[torch.tensor([1])] = torch.tensor([[90, 91]])",
+          "explanation": "对读出的独立一行执行 add_ 只改它的存储。把 table[索引] 放在赋值左侧，PyTorch 写回原表指定坐标。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_scalar，观察原表第 1 行，以及最后写入的那一行。",
+        "from": "use_scalar = True",
+        "to": "use_scalar = False",
+        "output": "索引类型和形状 torch.int64 (1,)\n压轴前后 (1, 2) (2,)\n修改读出的行后 [20, 21]\n作为赋值目标后 [[10, 11], [90, 91], [30, 31]]\n"
+      },
+      "quiz": {
+        "question": "将一维整数索引读出的结果 squeeze 后，结果与原表的关系怎样？",
+        "choices": [
+          "仍从高级索引的副本读取",
+          "变成原表的共享视图"
+        ],
+        "answer": 0,
+        "explanation": "去掉轴发生在读取完成后，不改变此前已经分配的数据。"
+      },
+      "references": [
+        {
+          "label": "PyTorch Tensor Views",
+          "url": "https://docs.pytorch.org/docs/2.15/tensor_view.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-overlap-copy",
+      "title": "隔离部分重叠切片的读取",
+      "question": "需要在同一个缓冲区把记录右移一位，为什么不能直接从相邻切片拷贝？",
+      "prerequisites": [
+        "storage-view",
+        "storage-clone",
+        "storage-mixed-index"
+      ],
+      "steps": [
+        {
+          "title": "读取和写入区有部分重叠",
+          "focus": "history[1:].copy_(history[:-1].clone())",
+          "explanation": "history[:-1] 读位置 0 至 2，history[1:] 写位置 1 至 3。两个基本切片共享存储而且部分重叠。PyTorch 的 copy_ 会拒绝此处的直接复制。先克隆源切片，再复制到目标，可让读取稳定且继续使用原缓冲区。 逐元素 add 的 out 也有重叠限制。对 buf=[1,2,3,4]，add(buf[:-1],buf[1:],out=buf[1:]) 在本版 CPU 抛 RuntimeError。目标与第二参数完全相同可重用，第一参数有部分重叠才是这里的问题。先求独立的和，再 copy_ 到尾视图，就得到 [1,3,5,7]。"
+        },
+        {
+          "title": "调用方继续观察同一对象",
+          "focus": "observer is history",
+          "explanation": "copy_ 是对目标的原地更新；observer 与 history 都看到右移以及新首项。重新绑定 history 会留下仍指向旧对象的 observer。"
+        }
+      ],
+      "experiment": {
+        "prompt": "去掉源切片的 clone，观察是否允许部分重叠。",
+        "from": "history[:-1].clone()",
+        "to": "history[:-1]",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "若要保留同一个缓冲区，应该克隆源切片，还是把 history 改为绑定某个新张量？",
+        "choices": [
+          "克隆源切片",
+          "重绑 history"
+        ],
+        "answer": 0,
+        "explanation": "独立源保证复制安全，目标对象仍可由原来的引用观察。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.copy_",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.copy_.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-cat-out-overlap",
+      "title": "交换原缓冲区的两段数据",
+      "question": "读端已持有原缓冲的切片，怎样交换两个数据段，让读端看到新值？",
+      "prerequisites": [
+        "tensor-cat",
+        "storage-overlap-copy"
+      ],
+      "steps": [
+        {
+          "title": "检查输入与输出是否共用位置",
+          "focus": "first, second = cache[:2], cache[2:]",
+          "explanation": "前、后两个基本切片都共享 cache 的存储。cat 的 out 不能与输入张量重叠，本机传 out=cache 时会报告存储重叠。 判断重叠要看实际使用的位置。若一份八项缓冲的输入只读前四项，out 指向同一缓冲的后四项，二者没有共用位置，当前示例的拼接可以直接写出。"
+        },
+        {
+          "title": "拼接完成后一次写回",
+          "focus": "cache.copy_(torch.cat((second, first)))",
+          "explanation": "普通 cat 先把第二段和第一段写进独立结果。随后 copy_ 写回原缓存，watch 保留原存储引用，看到更新后的 [30,40]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 separate_result。预测能否写入同一个缓冲，检查实际报错。",
+        "from": "separate_result = True",
+        "to": "separate_result = False",
+        "error": "RuntimeError",
+        "errorMessage": "some elements of the input tensor and the written-to tensor refer to a single memory location"
+      },
+      "quiz": {
+        "question": "如果只执行 cache = torch.cat((second, first))，旧切片会看到什么？",
+        "choices": [
+          "仍看到 [10,20]",
+          "读到 [30,40]"
+        ],
+        "answer": 0,
+        "explanation": "赋值让 cache 指向新结果。旧切片仍引用旧存储。使用 copy_ 才能更新这份存储。"
+      },
+      "references": [
+        {
+          "label": "torch.cat",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.cat.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-image-layout",
+      "title": "区分图像轴顺序和内存格式",
+      "question": "同一张图像如何同时保持 NCHW 接口，或者改成每像素一行的颜色表？",
+      "prerequisites": [
+        "storage-stride",
+        "storage-reshape"
+      ],
+      "steps": [
+        {
+          "title": "保持 NCHW 的索引接口",
+          "focus": "image.contiguous(memory_format=torch.channels_last)",
+          "explanation": "四维 channels_last 格式让通道在存储中相邻。contiguous(memory_format=...) 保留张量形状和每个逻辑坐标上的值，必要时复制数据。本例逻辑轴仍是 N,C,H,W，步长 (60,1,15,3)。is_contiguous() 默认查普通连续格式，传 memory_format 才检查所选布局。 在 PyTorch 2.15.0 的这个四维 CPU 图像入口，同为 channels_last 的张量按批次轴 cat 可保留格式。混入普通连续张量时，本例结果改为普通连续，形状 NCHW 不变。发布需要固定格式时，检查结果步长，按约定调整输出。"
+        },
+        {
+          "title": "把通道挪到最后一个逻辑轴",
+          "focus": "image[0].permute(1, 2, 0).reshape(-1, 3)",
+          "explanation": "permute 按参数排列旧维度，并按同样顺序重排步长。先把单张图的 CHW 变为 HWC，才能合并空间轴，让同一像素的通道形成一行。仅做 reshape 会按现有逻辑顺序分组。若在有兼容步长的平面布局上合并空间轴，像素轴每走一步跨一个元素，通道轴跨一个完整平面。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把内存格式改为普通连续格式，预测 NCHW 形状是否变化以及连续性检查。",
+        "from": "image.contiguous(memory_format=torch.channels_last)",
+        "to": "image.contiguous()",
+        "output": "(2, 3, 4, 5) (60, 20, 5, 1)\nTrue False\n109\n[[0, 20, 40], [1, 21, 41]] (1, 20)\n"
+      },
+      "quiz": {
+        "question": "下游需要 NCHW 且每个坐标的值不能换位，应该怎么改成 channels_last？",
+        "choices": [
+          "调用 permute(0,2,3,1)",
+          "调用 contiguous(memory_format=...)"
+        ],
+        "answer": 1,
+        "explanation": "内存格式不会改变逻辑轴。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.contiguous",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.contiguous.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-to-template-layout",
+      "title": "转换到模板的类型时显式约定布局",
+      "question": "输出与模板都是 float64，但它们沿通道轴的步长一样吗？",
+      "prerequisites": [
+        "storage-to",
+        "storage-image-layout"
+      ],
+      "steps": [
+        {
+          "title": "先把模板用作类型和设备来源",
+          "focus": "result = image.to(template)",
+          "explanation": "Tensor.to(other) 以 other 的 dtype 与 device 为目标，默认保留源张量的内存格式。即使模板为 channels_last，省略格式选项仍得到原有 NCHW 逻辑轴及步长 (12,4,2,1)。"
+        },
+        {
+          "title": "把内存布局作为单独要求",
+          "focus": "result = image.to(template, memory_format=torch.channels_last)",
+          "explanation": "显式指定 channels_last 后，步长为 (12,1,6,3)。逻辑轴和各坐标处的值不变。再次调用 to(template) 已满足 dtype 与 device，不需要换对象。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 set_layout，确定两路有哪些检查结果一样。",
+        "from": "set_layout = True",
+        "to": "set_layout = False",
+        "output": "布局 (12, 4, 2, 1) False\n目标属性 cpu torch.float64 True\n再次 to True\n"
+      },
+      "quiz": {
+        "question": "模板已是 channels_last，怎样要求输出也用这个布局？",
+        "choices": [
+          "另外传入 memory_format",
+          "再次调用一次 to(template)",
+          "仅比较 dtype"
+        ],
+        "answer": 0,
+        "explanation": "模板的设备和类型不会决定输出内存排列。"
+      },
+      "references": [
+        {
+          "label": "Tensor.to",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.to.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-singleton-channels-last",
+      "title": "单通道时从连续性继续检查真实步长",
+      "question": "单通道图已通过 channels_last 检查。为什么只接受通道步长为 1 的接口仍会拒绝它？",
+      "prerequisites": [
+        "storage-image-layout",
+        "storage-stride"
+      ],
+      "steps": [
+        {
+          "title": "识别长度为 1 的轴",
+          "focus": "maybe = image.contiguous(memory_format=layout)",
+          "explanation": "单通道没有第二个通道可走。此处普通连续布局也满足 channels_last 的连续性判定，因此 contiguous 可以直接返回现有张量，实际通道步长仍是 6。为外部接口验收时，要查它要求的 stride(1)。"
+        },
+        {
+          "title": "真正按接口指定的格式重新标注",
+          "focus": "explicit = image.to(memory_format=layout)",
+          "explanation": "在这个 H、W 都大于 1 的例子中，to 按指定格式给出通道步长 1，同时保留 NCHW 的逻辑形状与数值。多通道情况下，原 NCHW 布局一般需要重排，两种写法都会给出所需格式。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把通道数改成 2。预测两种转换后的实际步长会不会仍然有差异。",
+        "from": "channels = 1",
+        "to": "channels = 2",
+        "output": "两种连续性 False True\n原调用的实际步长 (12, 1, 6, 2)\n指定格式的步长 (12, 1, 6, 2)\n同形且同值 True\n"
+      },
+      "quiz": {
+        "question": "外部 API 同时要求 channels_last 谓词为真和 stride(1)=1，程序至少应核对什么？",
+        "choices": [
+          "两项都按实际张量检查",
+          "只要张量逻辑轴序为 NCHW",
+          "只检查 channels_last 谓词"
+        ],
+        "answer": 0,
+        "explanation": "退化维度下，连续性判定不能替代接口对某个实际步长的要求。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.to",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.to.html"
+        },
+        {
+          "label": "PyTorch · Channels Last Memory Format",
+          "url": "https://docs.pytorch.org/tutorials/intermediate/memory_format_tutorial.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-asarray-copy",
+      "title": "给 asarray 指定存储契约",
+      "question": "入口拿到上游缓存的张量，如何保证在工作张量上的原地操作不修改缓存？",
+      "prerequisites": [
+        "storage-numpy",
+        "storage-to"
+      ],
+      "steps": [
+        {
+          "title": "默认尝试共享存储",
+          "focus": "torch.asarray(source, dtype=torch.float32, copy=True)",
+          "explanation": "对于输入 Tensor，asarray 默认在 dtype 和 device 允许时共享存储。copy=True 强制复制，copy=False 要求共享。需要改变 dtype 或 device 时无法共享，copy=False 会报错。 PyTorch 2.15 在已有求导张量上省略 requires_grad 会继承源的标志，并提示默认值变化。显式 requires_grad=False 可获得脱图结果，仍可能共享存储。显式 True 可沿原计算图求导。copy 决定是否分配独立存储，两项应按入口要求分别设置。"
+        },
+        {
+          "title": "从调用后的源值核对独立性",
+          "focus": "work.add_(10)",
+          "explanation": "原地操作修改的是 work 的存储。如果省略 copy，float32 切片本来就满足 dtype，写入会触及上游 cache。float64 输入需要转换，默认路径会复制。 这个存储契约也适用于 torch.asarray 的可共享 NumPy 输入。对 CPU float32 的两列间隔切片 table[:, ::2]，可显式用 dtype=torch.float32、copy=False，保留其元素步长 (3,2)，写入会反映到 table。若以 dtype=torch.float64、copy=False 请求同一数组，本机抛 ValueError。"
+        }
+      ],
+      "experiment": {
+        "prompt": "省掉 copy=True，检查哪个源的值变化。",
+        "from": ", copy=True",
+        "to": "",
+        "output": "[12.0, 13.0] torch.float32\n[14.0, 15.0] torch.float32\n[1.0, 12.0, 13.0] [4.0, 5.0]\n"
+      },
+      "quiz": {
+        "question": "输入为 float64，指定 float32 和 copy=False 会发生什么？",
+        "choices": [
+          "报错",
+          "静默复制"
+        ],
+        "answer": 0,
+        "explanation": "copy=False 将共享设为必须条件。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.asarray",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.asarray.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-as-tensor-edit",
+      "title": "先判断 as_tensor 能否复用编辑目标",
+      "question": "两位调用方都拿到了 float64 结果，为什么只有一位看到原张量被改动？",
+      "prerequisites": [
+        "storage-to",
+        "storage-asarray-copy"
+      ],
+      "steps": [
+        {
+          "title": "检查输入类型和设备是否已经满足要求",
+          "focus": "editable = torch.as_tensor",
+          "explanation": "输入已经是 Tensor，且 dtype 和 device 都与要求相同时，as_tensor 直接返回它。要转换 dtype 或设备时，按 Tensor.to 的规则转换，得到单独的数据。本例改为整型源时，返回 float64 的新张量。"
+        },
+        {
+          "title": "先校验能否满足共享写入再修改",
+          "focus": "editable[0] = 9",
+          "explanation": "浮点输入的原张量随编辑变成 [9,4]。整型输入原样保留 [2,4]。如果调用合同要求原地编辑 CPU float64，就先检查源的 dtype 和设备，不匹配时返回错误，由调用者另行转换并提供目标。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 source_is_float，对照两个结果都为 float64 编辑值时原对象是否变化。",
+        "from": "source_is_float = True",
+        "to": "source_is_float = False",
+        "output": "编辑结果 [9.0, 4.0] torch.float64\n调用方的张量 [2, 4] torch.int64\n同一个对象 False\n"
+      },
+      "quiz": {
+        "question": "两路 as_tensor 都成功，什么时候能保证写进这份 CPU Tensor？",
+        "choices": [
+          "输入的类型和设备都满足目标要求",
+          "元素的数值都能用目标类型表示",
+          "张量长度一样"
+        ],
+        "answer": 0,
+        "explanation": "要求无复制写回时，两项设备和类型都必须预先匹配。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.as_tensor",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.as_tensor.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-precision-diff",
+      "title": "先做整数差，再转换低精度",
+      "question": "相邻微秒时间戳各差 1，为什么转成 float32 后得到 0 和 2？",
+      "prerequisites": [
+        "tensor-division-types",
+        "storage-to",
+        "tensor-diff"
+      ],
+      "steps": [
+        {
+          "title": "先转换大整数会丢掉相邻差别",
+          "focus": "absolute = timestamp.to(torch.float32)",
+          "explanation": "float32 有 24 位有效二进制精度，从 2^24=16777216 起这一段相邻可表示整数相距 2。16777217 舍入到 16777216，已转好的三项再相减得到 0 和 2。"
+        },
+        {
+          "title": "小的相对量能保持原来的间隔",
+          "focus": "delta_first = timestamp.diff().to(torch.float32)",
+          "explanation": "这里 int64 相减得到 [1,1]，未溢出。差值远小于原时间戳，转换后两个 1 都精确。顺序决定保留的是绝对值还是所需的相对间隔。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把第一次转换的 dtype 改为 float64，检查差值是否仍丢失。",
+        "from": "absolute = timestamp.to(torch.float32)",
+        "to": "absolute = timestamp.to(torch.float64)",
+        "output": "[16777216.0, 16777217.0, 16777218.0]\n[1.0, 1.0] torch.float64\n[1.0, 1.0] torch.float32\n"
+      },
+      "quiz": {
+        "question": "只需要相对微秒间隔，应该在什么时候转换成 float32？",
+        "choices": [
+          "先转换大时间戳",
+          "先用 int64 相减"
+        ],
+        "answer": 1,
+        "explanation": "应在减掉共同的大基数后再转换。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.to",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.to.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-exact-id-equality",
+      "title": "先验类型，再验整数标识的值",
+      "question": "float32 已经丢了一位工单号，为什么 torch.equal 仍然通过？",
+      "prerequisites": [
+        "storage-precision-diff",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "把值比较与输入合同分开",
+          "focus": "print(\"equal\",",
+          "explanation": "torch.equal 比对形状与值，不要求 dtype 一致。float32 在这个范围不能表示 16777217。整数和 float32 混合比较时，整数侧也以共同类型参与，本例相同位置的两个值于是比较相等。"
+        },
+        {
+          "title": "先验证类型，再做精确整数对照",
+          "focus": "print(\"归档检查\",",
+          "explanation": "工单号接口要求 CPU int64。先检查 dtype 与设备，再与 int64 参考值做相等判断；equal 也会核对形状。如果把已舍入的值转回 int64，中间位置仍比原值小 1，无法靠转换修复。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 keep_integers，比较三行结果。",
+        "from": "keep_integers = True",
+        "to": "keep_integers = False",
+        "output": "equal True\n转回 int64 后的位置差 [0, -1, 0]\n归档检查 False\n"
+      },
+      "quiz": {
+        "question": "哪条检查能拒绝一个值比较仍相等的浮点副本？",
+        "choices": [
+          "验证 CPU int64 后再比较值",
+          "只使用 torch.equal",
+          "先把参考值也转成 float32"
+        ],
+        "answer": 0,
+        "explanation": "整数类型是精确归档合同的一部分。"
+      },
+      "references": [
+        {
+          "label": "torch.equal",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.equal.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-float-conversion-saturation",
+      "title": "在浮点窄化前区分有限溢出与故障",
+      "question": "两个值转成 float32 后都显示 Inf，其中哪一个原本是有限读数？",
+      "prerequisites": [
+        "storage-precision-diff",
+        "tensor-fill-nonfinite"
+      ],
+      "steps": [
+        {
+          "title": "按目标类型查最大有限数",
+          "focus": "limit = torch.finfo",
+          "explanation": "finfo 根据浮点 dtype 提供该类型的范围。max 是正的最大有限值，负边界为 −max。在 float64 中识别原值有限且超出这个范围的元素。"
+        },
+        {
+          "title": "只对超界的有限读数限幅",
+          "focus": "result = torch.where",
+          "explanation": "将标出的值按符号夹到 float32 边界，然后才缩窄。原有 Inf 和 NaN 保留。直接转换时，两个超界有限值在这里也变成无穷，输出无法再区分它们与已有故障。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 saturate，比较哪些值变成无穷。",
+        "from": "saturate = True",
+        "to": "saturate = False",
+        "output": "有限值超界 [False, True, True, False, False]\n导出后仍有限 [True, False, False, False, False]\n导出 [1.5, inf, -inf, inf, nan]\n"
+      },
+      "quiz": {
+        "question": "处理超界和非有限值的判断应在哪种精度做？",
+        "choices": [
+          "转换前的原精度",
+          "转换后的 float32",
+          "转成整数后"
+        ],
+        "answer": 0,
+        "explanation": "原数据区分已有无穷与等待转换的有限值。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.finfo",
+          "url": "https://docs.pytorch.org/docs/2.15/type_info.html#torch.torch.finfo"
+        }
+      ]
+    },
+    {
+      "id": "storage-float16-subnormal",
+      "title": "检查哪些小值真的归零",
+      "question": "小于 float16 的 tiny 就一定无法保留吗？",
+      "prerequisites": [
+        "storage-float-conversion-saturation"
+      ],
+      "steps": [
+        {
+          "title": "先看实际转换的半精度读数",
+          "focus": "archived = raw.half()",
+          "explanation": "float16 的最小正正规值是 2^-14，即 finfo.tiny。零到 tiny 之间还有次正规数。2^-24 可以保存，2^-26 在这个 CPU 例子中则舍入成零。"
+        },
+        {
+          "title": "用原值和结果区分两类零",
+          "focus": "state = torch.where",
+          "explanation": "先认出源值本来就为零。再区分转换后归零和仍能保留的读数。对负的小值，归档也可能显示负零。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 use_cutoff，观察用 tiny 估判时哪两项被误报。",
+        "from": "use_cutoff = False",
+        "to": "use_cutoff = True",
+        "output": "tiny 6.103515625e-05\n实际归档 [0.0, 0.0, 5.960464477539063e-08, 6.103515625e-05, -0.0, -5.960464477539063e-08]\n状态 [0, 1, 1, 2, 1, 1]\n"
+      },
+      "quiz": {
+        "question": "怎样标记原值非零却归档为零的位置？",
+        "choices": [
+          "同时检查原值与实际归档值",
+          "用 tiny 比所有读数",
+          "只看原张量 dtype"
+        ],
+        "answer": 0,
+        "explanation": "tiny 是正规值边界。"
+      },
+      "references": [
+        {
+          "label": "浮点类型信息",
+          "url": "https://docs.pytorch.org/docs/2.15/type_info.html#torch.torch.finfo"
+        }
+      ]
+    },
+    {
+      "id": "storage-nextafter-interval",
+      "title": "用相邻浮点数保住区间的覆盖范围",
+      "question": "把上下界缩窄到 float16 时，怎样让结果仍包含原区间？",
+      "prerequisites": [
+        "storage-float-conversion-saturation",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "先查缩窄后的端点朝哪个方向移动",
+          "focus": "low, high = lower.half(), upper.half()",
+          "explanation": "普通 float16 转换按目标精度舍入，端点可能往区间内侧移动。此处先转回 float32 再比较，避免比较时连原始端点一起转窄。"
+        },
+        {
+          "title": "只把落在内侧的端点向外挪一格",
+          "focus": "below = torch.nextafter(low, torch.full_like(low, -torch.inf))",
+          "explanation": "nextafter 返回当前 dtype 向指定方向前进一个可表示值后的结果。下界只在比原下界高时向负方向走一格，上界只在比原上界低时向正方向走一格。已精确表示的端点保持原值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 outward，观察哪些区间缩窄后不再覆盖原值。",
+        "from": "outward = True",
+        "to": "outward = False",
+        "output": "归档下界 [1.0009765625, -1.0009765625, 1.0]\n归档上界 [1.0009765625, -1.0009765625, 1.001953125]\n仍覆盖原区间 [False, False, True]\n"
+      },
+      "quiz": {
+        "question": "一个 float16 下界比原下界大，要怎样保住覆盖？",
+        "choices": [
+          "向负方向移动到下一可表示值",
+          "再把它转换成 float16 一次",
+          "把上界往正方向挪一格"
+        ],
+        "answer": 0,
+        "explanation": "应修正向内移动的那个端点。"
+      },
+      "references": [
+        {
+          "label": "torch.nextafter",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nextafter.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-double-rounding",
+      "title": "在半精度中点附近检查两次舍入",
+      "question": "同样写成 float16，为什么先转 float32 会改变一条读数？",
+      "prerequisites": [
+        "storage-nextafter-interval",
+        "storage-precision-diff"
+      ],
+      "steps": [
+        {
+          "title": "保留中点两侧的微小差异",
+          "focus": "samples = torch.tensor",
+          "explanation": "1 与 1+2^-10 是这一段相邻的两个 float16 数。中点为 1+2^-11。以 float64 录入让中点两侧的 2^-25 仍然可区分。"
+        },
+        {
+          "title": "比较一次转换与两次转换",
+          "focus": "middle = samples.float() if go_through_single else samples",
+          "explanation": "直接转换时第一项在中点上方，选择较大的半精度值。先转 float32 时三项都变为中点。中点再转 float16 按偶数规则选 1，因此第一项与直接转换不同。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 go_through_single，核对哪条归档结果改变。",
+        "from": "go_through_single = False",
+        "to": "go_through_single = True",
+        "output": "float32 中间值 [1.00048828125, 1.00048828125, 1.00048828125]\n归档读数 [1.0, 1.0, 1.0]\n区别于直接舍入 [True, False, False]\n"
+      },
+      "quiz": {
+        "question": "协议指定由 float64 直接舍入到 float16，中间经过 float32 会有什么风险？",
+        "choices": [
+          "中点两侧可能先合成中点",
+          "结果一定仍是 float32",
+          "半精度的所有值都会变"
+        ],
+        "answer": 0,
+        "explanation": "两次舍入可能让最后的半精度值不同。"
+      },
+      "references": [
+        {
+          "label": "Tensor.to",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.to.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-int64-division",
+      "title": "在大整数截断前保留所有整数位",
+      "question": "纳秒偏移量已存在 int64 中。先改成 float64 再求商会丢掉哪一位？",
+      "prerequisites": [
+        "storage-precision-diff",
+        "tensor-division-types"
+      ],
+      "steps": [
+        {
+          "title": "让整数除法在原类型内完成",
+          "focus": "blocks = torch.div",
+          "explanation": "rounding_mode=\"trunc\" 按向零截断求商。两个参数都为整数时可保持整数运算。对负数先得到负商，再用原值减 4 倍商，余量为负。"
+        },
+        {
+          "title": "查找 float64 不能精确表示的输入",
+          "focus": "source = offset.double() if use_float else offset",
+          "explanation": "float64 有 53 位有效二进制精度。从 2^53 开始，这一段相邻可表示整数间距为 2。此处 9007199254740995 舍入到 9007199254740996，符号相反的值也改变了绝对值。截断除以 4 后商多一块，余量符号也与原协议不符。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 use_float，核对商和余量。",
+        "from": "use_float = False",
+        "to": "use_float = True",
+        "output": "块数 [2251799813685249, -2251799813685249]\n从原始整数求余量 [-1, 1]\n"
+      },
+      "quiz": {
+        "question": "现有 int64 的大差值要按块向零截断，应何时转换到 float64？",
+        "choices": [
+          "这一步可以全用整数",
+          "调用 div 之前",
+          "先把两路都转为 float64"
+        ],
+        "answer": 0,
+        "explanation": "整数除法保留块数计算所需的全部位。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.div",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.div.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-float-to-int64-boundary",
+      "title": "在浮点编号转换前验证整数边界",
+      "question": "浮点归档中的 +2^63 超出 int64，为什么与 iinfo.max 比较却能通过？",
+      "prerequisites": [
+        "storage-int64-division",
+        "tensor-mask",
+        "storage-to"
+      ],
+      "steps": [
+        {
+          "title": "先验证有限且为整数值",
+          "focus": "whole = torch.isfinite(archive) & (archive == archive.trunc())",
+          "explanation": "文件里已经存成浮点。这里验证实际存下的值，不能还原归档时舍掉的整数位。先排除非有限值和有小数部分的值。"
+        },
+        {
+          "title": "使用开口的正边界",
+          "focus": "upper = archive < bound",
+          "explanation": "float64 能精确表示 2^63，却不能表示紧邻它的整数 2^63−1。与 float64 张量比较时，后者会舍入到 2^63。因此负边界可取等，正边界须严格小于 2^63。越界浮点转整数的结果不能作为可靠编号。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 strict_upper，观察边界那一格的筛选结果。转换仍只执行通过独立安全验证的项。",
+        "from": "strict_upper = True",
+        "to": "strict_upper = False",
+        "output": "入口筛选 [True, True, True, True, False, False]\n可恢复的编号 [-9223372036854775808, 9223372036854774784, 7]\n"
+      },
+      "quiz": {
+        "question": "怎样在 float64 张量中保留全部 int64 可恢复项？",
+        "choices": [
+          "要求整数值位于 [−2^63,2^63)",
+          "比较 <= int64 最大值就足够",
+          "先转换再排除 NaN"
+        ],
+        "answer": 0,
+        "explanation": "两个二次幂边界都可由 float64 精确表示。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.to",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.to.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-unsigned-subtract",
+      "title": "先扩展无符号像素，再算有符号残差",
+      "question": "暗场校正的残差有负数，应该在哪一步转换像素 dtype？",
+      "prerequisites": [
+        "storage-to",
+        "tensor-diff",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "先选能容纳差值的中间 dtype",
+          "focus": "frame.to(torch.int16) - dark.to(torch.int16)",
+          "explanation": "uint8 保存 0 至 255；两个像素相减可能在 −255 至 255 之间。先把两个操作数变成 int16，得到有效的有符号残差 −3 与 240。"
+        },
+        {
+          "title": "从实际残差识别欠曝位置",
+          "focus": "negative = torch.arange(frame.numel())[residual < 0]",
+          "explanation": "若直接在 uint8 中相减，−3 会绕成 253。之后再扩大到 int16 只是把 253 按新类型存下，无法恢复负号。比较残差与零就会漏掉这个像素。"
+        }
+      ],
+      "experiment": {
+        "prompt": "移到减法以后才扩 dtype，核对负像素下标。",
+        "from": "frame.to(torch.int16) - dark.to(torch.int16)",
+        "to": "(frame - dark).to(torch.int16)",
+        "output": "[253, 240] torch.int16\n[]\n"
+      },
+      "quiz": {
+        "question": "为什么应在算差值之前就扩展整数？",
+        "choices": [
+          "中间的 uint8 减法可能已经改变了数值",
+          "int16 不可保存 240"
+        ],
+        "answer": 0,
+        "explanation": "dtype 决定实际执行减法时能表示的范围。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.to",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.to.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-uint8-all",
+      "title": "先把旧式标志转换为布尔条件",
+      "question": "一行的开关都开启时，为什么对 torch.all 的结果取反仍得到非零值？",
+      "prerequisites": [
+        "tensor-dtype",
+        "tensor-reduce",
+        "storage-unsigned-subtract"
+      ],
+      "steps": [
+        {
+          "title": "查看归约的结果类型",
+          "focus": "ready = torch.all(checked, dim=1)",
+          "explanation": "dim=1 把每行归约成一个真值。torch.all 通常返回 bool，但为兼容旧式字节掩码，uint8 输入仍返回 uint8，数值为 0 或 1。 沿空轴使用 all 会得到 True，any 则得到 False。一行所有项目都未启用时，先检查有没有启用项。用 (~enabled | ok).all(dim=1) 只能判定已启用项没有违例，合格、失败与当前不可判三种状态需要再结合 enabled.any(dim=1)。"
+        },
+        {
+          "title": "观察同一个取反符号的两种行为",
+          "focus": "blocked = ~ready",
+          "explanation": "bool 上的 ~ 交换 True 和 False。uint8 上的 ~ 翻转八个位，因此 1 变成 254，0 变成 255。先转换为 bool，让非零值表示真，再取反即可得到正确的条件。 直接转 bool 是按数值判断。float32 的 0 与 −0 都得到 False，有限非零值、NaN 和 Inf 在本 CPU 版本都得到 True。若验证表只接受 0/1，先用旧浮点值检查是否等于这两项，再按合同输出布尔值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_bool，比较取反后的数值和类型。",
+        "from": "use_bool = True",
+        "to": "use_bool = False",
+        "output": "全部就绪 [1, 0] torch.uint8\n取反 [254, 255] torch.uint8\n"
+      },
+      "quiz": {
+        "question": "uint8 的 1 经过 ~ 后得到什么？",
+        "choices": [
+          "254",
+          "0",
+          "False"
+        ],
+        "answer": 0,
+        "explanation": "按位翻转把二进制 00000001 变为 11111110。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.all",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.all.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-uint8-scalar-limit",
+      "title": "比较超出字节范围的阈值时先转宽",
+      "question": "uint8 记录都小于 256。为什么直接写 data < 256 会一个也选不出？",
+      "prerequisites": [
+        "storage-unsigned-subtract",
+        "tensor-scalar-promotion",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "让比较类型容纳上限及原始值",
+          "focus": "allowed = comparable < limit",
+          "explanation": "当前 CPU PyTorch 不会因为 Python 整数的值大就把有维的 uint8 张量提升。在此比较中，超出 uint8 的 256 按比较类型变成 0，结果全为 False。先将比较操作数转成 int16 就可以同时表示数据范围 0 至 255 和上限 256。"
+        },
+        {
+          "title": "用布尔结果选择原类型的元素",
+          "focus": "print(\"保留数据\"",
+          "explanation": "将类型变换用于比较。得到布尔掩码后索引原张量，输出仍为 uint8。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 widen，观察全真如何变成全假。",
+        "from": "widen = True",
+        "to": "widen = False",
+        "output": "掩码 [False, False, False]\n保留数据 [] torch.uint8\n"
+      },
+      "quiz": {
+        "question": "怎样确保选出的元素还按 uint8 储存？",
+        "choices": [
+          "宽化比较，用所得掩码读取原张量",
+          "只在比较后把掩码转回 int8",
+          "把上限替换成 255"
+        ],
+        "answer": 0,
+        "explanation": "布尔掩码只选择位置，输出类型跟随被索引的张量。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · PyTorch dtype promotion",
+          "url": "https://docs.pytorch.org/docs/2.15/tensor_attributes.html#type-promotion-doc"
+        }
+      ]
+    },
+    {
+      "id": "storage-uint32-comparison",
+      "title": "扩宽无符号计数后再筛选",
+      "question": "CPU 能打印 uint32 计数，为何直接做比较失败，转 int32 后又漏掉了一项？",
+      "prerequisites": [
+        "storage-unsigned-subtract",
+        "storage-to",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "分别核对张量能表示什么、能执行什么",
+          "focus": "counter > 100",
+          "explanation": "uint32 能表示 4,000,000,000。在本课的 CPU PyTorch 2.15.0 上，读出这个类型的值正常，但大于比较缺少实现。能创建张量不保证目标算子也支持该 dtype。"
+        },
+        {
+          "title": "在计算前换成足够宽的有符号类型",
+          "focus": "working = counter.to(torch.int64)",
+          "explanation": "int64 能保留这个无符号范围并做比较，结果 [False,True]。若转 int32，这个正数超出其最大值 2,147,483,647，本例转换后得到 −294,967,296，于是被误判。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把工作类型改为 int32，预测第二条和筛选标志。",
+        "from": "counter.to(torch.int64)",
+        "to": "counter.to(torch.int32)",
+        "output": "原始计数 [3, 4000000000]\n直接比较 NotImplementedError\n工作计数 torch.int32 [3, -294967296]\n高于阈值 [False, False]\n"
+      },
+      "quiz": {
+        "question": "要保留全部 uint32 计数并执行本课的 CPU 比较，应怎样做？",
+        "choices": [
+          "先转 int64",
+          "先转 int32",
+          "先直接比较再转类型"
+        ],
+        "answer": 0,
+        "explanation": "目标类型既要支持算子，也要容纳源数据的范围。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor dtypes",
+          "url": "https://docs.pytorch.org/docs/2.15/tensor_attributes.html#torch-dtype"
+        }
+      ]
+    },
+    {
+      "id": "storage-quantize-uint8",
+      "title": "按就近舍入把浮点读数存成单字节",
+      "question": "灰度读数乘以 255 后仍有小数。直接转换成 uint8 会按协议四舍五入吗？",
+      "prerequisites": [
+        "storage-unsigned-subtract",
+        "storage-to",
+        "tensor-clamp-rows"
+      ],
+      "steps": [
+        {
+          "title": "先在浮点阶段完成舍入和限幅",
+          "focus": "encoded = scaled.round().clamp(0, 255).to(torch.uint8)",
+          "explanation": "协议先取最接近的整数，再把区间外的结果限制到 0 至 255。PyTorch round 遇到两个整数距离相同时取偶数，例如 126.5→126、127.5→128。最后转换成每项占 1 字节的 uint8。"
+        },
+        {
+          "title": "只在协议允许的输入范围内判断误差",
+          "focus": "print(\"区间内直接转换\", scaled[valid].to(torch.uint8).tolist())",
+          "explanation": "区间内直接转整数会向零截断，得到 [63,127,191]，与先舍入结果 [64,128,191] 不同。解码先转回浮点再除以 255，舍入误差最多半个编码步长。超出 [0,1] 的数已经饱和，按业务范围处理。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 round 改成 floor。预测区间内误差上限的检查还能否通过。",
+        "from": "scaled.round().clamp",
+        "to": "scaled.floor().clamp",
+        "output": "编码 [0, 63, 127, 191, 255] 1\n中点舍入 [126.0, 128.0]\n区间内直接转换 [63, 127, 191]\n区间内符合误差上限 False\n"
+      },
+      "quiz": {
+        "question": "PyTorch 中 126.5 和 127.5 分别 round 后得到什么？",
+        "choices": [
+          "126 和 128",
+          "127 和 128",
+          "126 和 127"
+        ],
+        "answer": 0,
+        "explanation": "二者都位于整数中点，各自取相邻的偶数。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.round",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.round.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-quantized-metadata",
+      "title": "用各自的尺度和零点解释量化整数",
+      "question": "两个档的整数编码相同。若记录的零点和尺度不同，能认为原单位读数相同吗？",
+      "prerequisites": [
+        "storage-quantize-uint8",
+        "storage-to"
+      ],
+      "steps": [
+        {
+          "title": "分别读取值与量化元数据",
+          "focus": "print(\"编码相同\", torch.equal(a.int_repr(), b.int_repr()))",
+          "explanation": "int_repr 给保存的整数编码，本例两份都是 [4,6,8]。每张量有自己的 scale 和 zero_point，实际值为 (编码−零点)×尺度。PyTorch 2.15 的旧 qint8 创建接口可能打印弃用警告，本例用于读取已有格式。 旧 CPU quint8 的 torch.cat 在本版采用第一个输入的量化参数。scale=.125 的批次放首位时，后批的 32 和 48 重量化会饱和到 31.875。需要保持原值与顺序时，分别按各批参数 dequantize，再拼接 float32。"
+        },
+        {
+          "title": "在业务单位上比较实际值",
+          "focus": "left, right = a.dequantize(), b.dequantize()",
+          "explanation": "dequantize 应用每份记录自己的元数据恢复浮点值，分别得到 [0,1,2] 和 [2,4,6]。编码可相同而业务数值不同。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关掉 compare_values，先预测只比整数会得出什么判断。",
+        "from": "compare_values = True",
+        "to": "compare_values = False",
+        "output": "编码相同 True\n比较数据 [4, 6, 8] [4, 6, 8]\n判断 True\n"
+      },
+      "quiz": {
+        "question": "两个量化张量 int_repr 相同，若要比较原单位值还要怎样做？",
+        "choices": [
+          "分别反量化",
+          "直接比较编码",
+          "只检查元素数量"
+        ],
+        "answer": 0,
+        "explanation": "反量化把两份编码按自己的尺度与零点转换到同一单位。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.dequantize",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.dequantize.html"
+        }
+      ],
+      "allowedStderr": "lesson\\.py:\\d+: UserWarning: torch\\.quantize_per_tensor, torch\\.quantize_per_channel and other quantized tensor creation functions that produce tensors with dtype torch\\.quint8, torch\\.qint8, and torch\\.qint32 are deprecated and will be removed in a future PyTorch release\\. Please see https://github\\.com/pytorch/pytorch/issues/184982 for more information\\. \\(Triggered internally at [^\\n]+/aten/src/ATen/quantized/Quantizer\\.cpp:116\\.\\)\\n  a = torch\\.quantize_per_tensor\\(torch\\.tensor\\(\\[0\\., 1\\., 2\\.\\]\\), 0\\.5, 4, torch\\.qint8\\)\\n"
+    },
+    {
+      "id": "storage-quantized-int-repr-copy",
+      "title": "编辑量化整数的导出副本",
+      "question": "改动从旧量化档取出的第一个字节，原档是否会变？",
+      "prerequisites": [
+        "storage-quantized-metadata"
+      ],
+      "steps": [
+        {
+          "title": "查看整数码并修改独立结果",
+          "focus": "codes = old.int_repr()",
+          "explanation": "本例的 CPU quint8 张量导出为 uint8 整数码。int_repr 生成可独立写的张量。执行 codes[0]=12 后，old.int_repr 仍读到旧码 4。"
+        },
+        {
+          "title": "用旧量化参数解释并重建新档",
+          "focus": "restored = (codes.int() - old.q_zero_point()).float() * old.q_scale()",
+          "explanation": "先转有符号整数以免减零点时发生无符号回绕。以 (码−零点)×尺度还原，再生成相同元数据的新档。这里用于维护旧数据，目标构建会提示传统量化创建入口弃用。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 edit，只生成一份等价的档，观察实际码值。",
+        "from": "edit = True",
+        "to": "edit = False",
+        "output": "码值类型 torch.uint8\n旧码、新码 [4, 8, 2] [4, 8, 2]\n旧值、新值 [-1.0, 0.0, -1.5] [-1.0, 0.0, -1.5]\n旧接口弃用提示 True\n"
+      },
+      "quiz": {
+        "question": "改 codes 之后旧档会怎样？",
+        "choices": [
+          "原码保持不变",
+          "第一项随副本改写",
+          "整个量化元数据清零"
+        ],
+        "answer": 0,
+        "explanation": "需要创建新的量化张量才得到所需档案。"
+      },
+      "references": [
+        {
+          "label": "Tensor.int_repr",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.int_repr.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-clone-format",
+      "title": "检查克隆究竟保留了哪种步长",
+      "question": "拷贝一定独立，但转置视图和隔列视图的步长都会原样保留吗？",
+      "prerequisites": [
+        "storage-image-layout",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "密集无重叠的转置可以保留原布局",
+          "focus": "style = torch.preserve_format",
+          "explanation": "preserve_format 是 clone 默认的内存格式策略。密集且无重叠的转置视图可保留 stride (1,6)。保留布局仍然是独立复制，修改副本不会写回原表。"
+        },
+        {
+          "title": "有空洞的隔列视图会改用密集格式",
+          "focus": "view.clone(memory_format=style)",
+          "explanation": "隔列视图的步长为 (6,2)，逻辑形状为 (4,3)，视图之间有未读取元素。此处 clone 生成紧凑连续副本，步长为 (3,1)。两者复制后的逻辑值都保持原样。"
+        }
+      ],
+      "experiment": {
+        "prompt": "显式要求连续格式，比较原转置视图的克隆步长。",
+        "from": "style = torch.preserve_format",
+        "to": "style = torch.contiguous_format",
+        "output": "(6, 4) (1, 6) (4, 1)\nTrue\n0\n(4, 3) (6, 2) (3, 1)\nTrue\n0\n"
+      },
+      "quiz": {
+        "question": "转置视图克隆保持原 stride，是否意味着还共享原表的存储？",
+        "choices": [
+          "是",
+          "否"
+        ],
+        "answer": 1,
+        "explanation": "逻辑布局与存储所有权不是同一个属性。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.clone",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.clone.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-copy-broadcast",
+      "title": "向已有缓冲区广播写入",
+      "question": "发布端要更新由其他代码持有视图的整数表，怎样用浮点行或列作为输入？",
+      "prerequisites": [
+        "storage-to",
+        "storage-view",
+        "tensor-broadcast"
+      ],
+      "steps": [
+        {
+          "title": "copy_ 写回既有目标",
+          "focus": "dst.copy_(src)",
+          "explanation": "copy_ 要求源能够广播到目标形状，可使用不同的源 dtype。写入值转换成已存在目标的 dtype。本例浮点值都能用 int64 精确表示。第一回用一行广播成两行；第二回用一列广播到三列。"
+        },
+        {
+          "title": "已有视图应观察到两次写入",
+          "focus": "reader = buffer.view(-1)",
+          "explanation": "预先从 buffer 得到的 reader 共享目标的存储。仅在函数里把 dst 重新绑定到其他对象会保留原缓冲的值。由原对象上的 copy_ 执行写入，才会沿已有 reader 观察到变化。"
+        }
+      ],
+      "experiment": {
+        "prompt": "改成只在局部重新绑定 dst，再观察读取方。",
+        "from": "dst.copy_(src)",
+        "to": "dst = src.to(dst.dtype).expand_as(dst)",
+        "output": "[-1, -1, -1, -1, -1, -1] torch.int64\n[-1, -1, -1, -1, -1, -1] torch.int64\n"
+      },
+      "quiz": {
+        "question": "调用 copy_ 时源是 float32、目标是 int64，目标 dtype 会变吗？",
+        "choices": [
+          "会",
+          "保持 int64"
+        ],
+        "answer": 1,
+        "explanation": "copy_ 写进原目标，转换发生在写入的值。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.copy_",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.copy_.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-add-out-casting",
+      "title": "按运算的输出类型选择复用缓冲",
+      "question": "整数读数加浮点修正时，为什么 out 拒绝了同一个 copy_ 能写入的缓冲？",
+      "prerequisites": [
+        "storage-copy-broadcast",
+        "tensor-promote",
+        "tensor-factories"
+      ],
+      "steps": [
+        {
+          "title": "先看加法的公共 dtype",
+          "focus": "torch.add(readings, correction, out=buffer)",
+          "explanation": "int32 和 float32 加法产生 float32 结果。out 使用已分配的目标存储，整数缓冲的类型不符合这里的转换约定，PyTorch 会拒绝向它写入浮点结果。 计算类型和 out 缓冲的类型是两个独立条件。PyTorch 2.15.0 CPU 上，两个 uint8 值 250、8 相加仍在 uint8 回绕成 2，再写入 int64 的 out。宽目标存储不会补回已经丢失的 256。要把 258 交给调用方，先扩大操作数。"
+        },
+        {
+          "title": "区分目标复制自己的转换规则",
+          "focus": "buffer.copy_(readings + correction)",
+          "explanation": "copy_ 允许把源数据转为已有目标 dtype。在这个有限数值例子中，写入整数缓冲会向零截断。按真实输出类型预分配 float32 后，两次加法能保留小数，并沿用同一个地址。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 float_output，观察拒绝与复制后的数值区别。",
+        "from": "float_output = True",
+        "to": "float_output = False",
+        "output": "预分配目标被拒绝 RuntimeError\n工作区 torch.int32 [1, -3] True\n预分配目标被拒绝 RuntimeError\n工作区 torch.int32 [5, 0] True\n来源 [[1, -3], [5, 1]]\n"
+      },
+      "quiz": {
+        "question": "希望每批保留修正小数并复用地址，应该先建哪种缓冲？",
+        "choices": [
+          "与加法结果匹配的 float32",
+          "与原读数相同的 int32",
+          "每次重建整型，再让 copy_ 恢复小数"
+        ],
+        "answer": 0,
+        "explanation": "输出缓冲需要能装下真实运算结果。"
+      },
+      "references": [
+        {
+          "label": "torch.add",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.add.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-vector-to-parameters",
+      "title": "从扁平向量安装权重时核对存储独立性",
+      "question": "用一条向量安装线性层权重，调用方后来修改向量，已经建好的模型会跟着变吗？",
+      "prerequisites": [
+        "storage-copy-broadcast",
+        "storage-reshape",
+        "storage-view"
+      ],
+      "steps": [
+        {
+          "title": "观察安装时的参数与向量",
+          "focus": "nn.utils.vector_to_parameters(values, layer.parameters())",
+          "explanation": "这个工具依次从扁平向量切出各参数所需的项，并将参数的数据接到相应片段。此处 Linear 的一行权重读到 [1,4]，输入全 1，初始预测为 5。"
+        },
+        {
+          "title": "修改调用者仍持有的向量",
+          "focus": "values[0] = 10",
+          "explanation": "改源向量后，权重也读到 10，预测变 14。要保留目标已有存储，在 no_grad 中把向量整理成权重形状，再用 layer.weight.copy_(...) 原地复制。此时改源后结果仍为 5。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把安装语句改为 copy_ 路径。先预测改源向量后的分数是否变化。",
+        "from": "nn.utils.vector_to_parameters(values, layer.parameters())",
+        "to": "layer.weight.copy_(values.reshape(layer.weight.shape))",
+        "output": "安装后 5.0\n改源向量后 5.0\n"
+      },
+      "quiz": {
+        "question": "刚安装时两种方式都得分 5。怎样能检验两份数据是否独立？",
+        "choices": [
+          "修改源向量后重新预测",
+          "只重复一次初始预测",
+          "只打印两份形状"
+        ],
+        "answer": 0,
+        "explanation": "写一侧再观察另一侧可发现初始值相同所掩盖的共享。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · vector_to_parameters",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.nn.utils.vector_to_parameters.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-empty-like-layout",
+      "title": "为转置数据分配连续工作区",
+      "question": "工作区要与转置输入同形同精度，还要能用 view 展平。为什么 empty_like 分配后仍可能不能展平？",
+      "prerequisites": [
+        "storage-stride",
+        "storage-reshape",
+        "storage-copy-broadcast",
+        "storage-clone-format"
+      ],
+      "steps": [
+        {
+          "title": "分别核对两个新分配的布局",
+          "focus": "same_layout = torch.empty_like(x).copy_(x)",
+          "explanation": "两种分配都继承输入 dtype 和设备，但存储是新建的。empty_like 默认 preserve_format，在这个无重叠且密集的转置上保留 (1,3) 的步长。随后 copy_ 按逻辑坐标填入相同数值。 同为 (2,3) 的跨行切片若有存储空洞，empty_like 的默认策略会分配连续的 (3,1) 布局。要让转置视图与带孔切片都分配出可按行展平的工作区，可用 memory_format=torch.contiguous_format。"
+        },
+        {
+          "title": "按导出需求分配连续布局",
+          "focus": "contiguous = x.new_empty(x.shape).copy_(x)",
+          "explanation": "new_empty 继承 dtype 和设备，按默认连续布局建立形状 (3,2)，步长 (2,1)，因此可以用 view(-1) 展平为 [0,3,1,4,2,5]。新存储的写入不会传到两个其他张量。"
+        }
+      ],
+      "experiment": {
+        "prompt": "给 empty_like 指定 torch.contiguous_format。预测第一份工作区的步长与 view 结果。",
+        "from": "torch.empty_like(x).copy_(x)",
+        "to": "torch.empty_like(x, memory_format=torch.contiguous_format).copy_(x)",
+        "output": "步长 (1, 3) (2, 1) (2, 1)\n按原布局展平 [0.0, 3.0, 1.0, 4.0, 2.0, 5.0]\n连续工作区 [0.0, 3.0, 1.0, 4.0, 2.0, 5.0]\n原输入和另一工作区 0.0 0.0\n"
+      },
+      "quiz": {
+        "question": "只需要按输入的形状、类型和设备分配，还要求默认连续布局，哪条写法符合示例？",
+        "choices": [
+          "x.new_empty(x.shape)",
+          "直接用 x",
+          "x.view(-1)"
+        ],
+        "answer": 0,
+        "explanation": "new_empty 分配同类型的新存储，本例用的是默认连续布局。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.empty_like",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.empty_like.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-offset-contiguous",
+      "title": "连续视图也可能从存储中间开始",
+      "question": "下游只会从底层存储起点读。对连续切片调用 contiguous() 能让它符合要求吗？",
+      "prerequisites": [
+        "storage-empty-like-layout",
+        "storage-view",
+        "storage-stride"
+      ],
+      "steps": [
+        {
+          "title": "分别读出布局和存储起点",
+          "focus": "if x.is_contiguous() and x.storage_offset() == 0:",
+          "explanation": "storage_offset() 以元素为单位，表示首逻辑元素距底层存储起点的偏移。root[2:5] 的三项连续，但偏移为 2。它调用 contiguous() 时已满足连续要求，仍可能保留原存储和偏移。"
+        },
+        {
+          "title": "条件不满足时按逻辑值建立新数据",
+          "focus": "return x.new_empty(x.shape).copy_(x)",
+          "explanation": "需要起点为零时，独立分配连续缓冲并按逻辑坐标复制。两个条件都满足则直接复用。这里切片 [2:5] 的 [2,3,4] 仍保持，也可以从新缓冲的第 0 项开始读。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将复制路径改为 x.contiguous()。预测非零偏移的连续切片仍有多大偏移。",
+        "from": "return x.new_empty(x.shape).copy_(x)",
+        "to": "return x.contiguous()",
+        "output": "输入 连续 偏移 True 0\n结果 偏移 值 0 [0, 1, 2, 3, 4, 5, 6]\n存储复用 True\n输入 连续 偏移 True 2\n结果 偏移 值 2 [2, 3, 4]\n存储复用 True\n输入 连续 偏移 False 0\n结果 偏移 值 0 [0, 2, 4, 6]\n存储复用 False\n"
+      },
+      "quiz": {
+        "question": "输入的 is_contiguous 为真，是否证明它从底层存储的第 0 项开始？",
+        "choices": [
+          "仍须检查 storage_offset",
+          "总能证明",
+          "只对整数 dtype 能证明"
+        ],
+        "answer": 0,
+        "explanation": "连续性描述步长，偏移描述在哪个存储位置开始。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.storage_offset",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.storage_offset.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-out-empty-view",
+      "title": "准备写入目标时检查零元素视图的存储",
+      "question": "空切片当前没有元素，为什么交给 out 后却覆盖了原表？",
+      "prerequisites": [
+        "storage-add-out-casting",
+        "storage-offset-contiguous"
+      ],
+      "steps": [
+        {
+          "title": "空视图也保留来源和起点",
+          "focus": "out = table[1:1] if borrow else torch.empty(0, dtype=table.dtype)",
+          "explanation": "table[1:1] 的元素数为 0，存储偏移为 1，仍引用原表存储。torch.empty(0) 则给一个独立的空目标。numel 只能判断当前可见元素数。"
+        },
+        {
+          "title": "观察算子隐式改变目标形状后写到哪里",
+          "focus": "torch.add(torch.tensor([6, 7]), 1, out=out)",
+          "explanation": "本机算子可无警告地将零元素目标改为两项。空视图沿偏移 1 写入后，原表中间两项变成 [7,8]。独立目标交付同样的和值，保留原表。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只打开 borrow。先预测警告是否出现，原表哪两项会变化。",
+        "from": "borrow = False",
+        "to": "borrow = True",
+        "output": "数量、偏移、共享 0 1 True\n结果、警告数 [7, 8] 0\n原表 [10, 7, 8, 40]\n"
+      },
+      "quiz": {
+        "question": "需要原表保持只读时，能把它的空切片当作独立输出工作区吗？",
+        "choices": [
+          "可以",
+          "应准备独立目标"
+        ],
+        "answer": 1,
+        "explanation": "空切片的存储来源仍是原表。"
+      },
+      "references": [
+        {
+          "label": "PyTorch · Out Notes",
+          "url": "https://docs.pytorch.org/docs/2.15/notes/out.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-complex-even-offset",
+      "title": "检查共享复数视图的存储起点",
+      "question": "形状和步长都合适的连续 IQ 切片，为什么仍然不能直接重解释为复数？",
+      "prerequisites": [
+        "storage-complex-interleaved",
+        "storage-stride",
+        "storage-offset-contiguous"
+      ],
+      "steps": [
+        {
+          "title": "同时检查步长、最后一轴与存储起点",
+          "focus": "first = torch.view_as_complex(even_start)",
+          "explanation": "末轴长 2 且步长 1，其他轴步长为偶数。存储偏移也要是偶数，因为每个复数跨两个实数元素。本例两个切片都连续，一个偏移为 2、另一个为 1。"
+        },
+        {
+          "title": "只为不对齐的视图重新分配",
+          "focus": "source = odd_start.clone() if allow_copy else odd_start.contiguous()",
+          "explanation": "偏移为 1 的切片已经连续，contiguous() 会保留这份切片及其奇数偏移。clone() 给独立存储的偏移 0。第一个复数视图写入虚部仍会改采集区，复制后的第二段不会。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 allow_copy，验证连续切片是否因 contiguous() 而改变起点。",
+        "from": "allow_copy = True",
+        "to": "allow_copy = False",
+        "output": "偏移与连续 [(2, True), (1, True)]\n起点未对齐 True\n"
+      },
+      "quiz": {
+        "question": "已经连续但起点偏移为奇数时，怎样让本例得到可写复数张量？",
+        "choices": [
+          "复制该段再重解释",
+          "只调用 contiguous()"
+        ],
+        "answer": 0,
+        "explanation": "要改变存储起点，需要给该段独立的存储。"
+      },
+      "references": [
+        {
+          "label": "torch.view_as_complex",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.view_as_complex.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-unfold-overlap",
+      "title": "先建立窗口，再复制以隔离各格",
+      "question": "两段滑动窗口重叠，复制原输入后再取窗，两个窗口的重叠格仍会一起改吗？",
+      "prerequisites": [
+        "storage-view",
+        "storage-clone-format"
+      ],
+      "steps": [
+        {
+          "title": "用 unfold 把滑动窗口放进附加轴",
+          "focus": "source.unfold(0, 3, 2).clone()",
+          "explanation": "unfold(dim,size,step) 先生成与源共享存储的视图，在最后一轴呈现每个窗口。这里窗口为 [0,1,2] 和 [2,3,4]，两格都引用源位置 2。若在 unfold 前克隆，窗口只是共同引用独立源的那个位置。"
+        },
+        {
+          "title": "在创建窗口之后克隆",
+          "focus": "windows[1, 0] = 80",
+          "explanation": "unfold 的重叠窗口视图在 clone 后变成独立的致密结果。改第一个窗口最后一格不会修改第二个窗口第一格。窗口和原始数据也独立。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将复制放到 unfold 之前，逐次检查重叠格的值。",
+        "from": "source.unfold(0, 3, 2).clone()",
+        "to": "source.clone().unfold(0, 3, 2)",
+        "output": "[[0, 1, 2], [2, 3, 4]]\n[[0, 1, 90], [90, 3, 4]]\n[[0, 1, 80], [80, 3, 4]] [0, 1, 2, 3, 4, 5]\n"
+      },
+      "quiz": {
+        "question": "要使展开后的各格可独立编辑，在哪一步复制？",
+        "choices": [
+          "先生成窗口，再复制",
+          "先复制源，再生成窗口"
+        ],
+        "answer": 0,
+        "explanation": "生成窗口后复制，才会把重叠的视图展开为各自独立的元素。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.unfold",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.unfold.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-frombuffer",
+      "title": "用字节偏移读取可写缓冲区",
+      "question": "一段可写数据前面有头部，后面交错放着两个通道。怎样选一个通道并原地改回该缓冲区？",
+      "prerequisites": [
+        "storage-view",
+        "storage-stride",
+        "storage-numpy"
+      ],
+      "steps": [
+        {
+          "title": "从头部后面解释四个整数",
+          "focus": "values = torch.frombuffer(packet, dtype=torch.int16, offset=len(header), count=4)",
+          "explanation": "frombuffer 用支持 Python 缓冲区协议的对象建立共享内存的 CPU 张量。dtype 必须显式指定，offset 从对象开头按字节计，count 按 dtype 的元素数计。struct 的 = 用本机字节序；数据类型或字节序不匹配时应先正确解码。"
+        },
+        {
+          "title": "用步进切片选择一个通道",
+          "focus": "channel = values[1::2]",
+          "explanation": "从元素 1 开始每隔两个 int16 选一个，得到 [100, 200]。切片共享存储，写回首项只改原字节 6 到 7。原输入用 bytearray 提供可写存储。"
+        },
+        {
+          "title": "从外部改写再读视图",
+          "focus": "struct.pack_into(\"=h\", packet, 10, 280)",
+          "explanation": "通过字节缓冲区改写最后一个 int16 后，通道视图立即读到 280。需要独立数据时用 clone；只读来源不能用这个写回方案。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把通道起点从 1 改为 0。先判断张量改到哪两个字节，最后一次直接写入是否还会出现在视图中。",
+        "from": "channel = values[1::2]",
+        "to": "channel = values[0::2]",
+        "output": "[10, 100, 20, 200]\nTrue (-5, 100, 20, 200)\n[-5, 20]\n"
+      },
+      "quiz": {
+        "question": "如果头部长度是 8 字节，dtype 是 int16，应传什么 offset？",
+        "choices": [
+          "4",
+          "8",
+          "16"
+        ],
+        "answer": 1,
+        "explanation": "offset 跳过的单位是字节。元素数由 count 决定。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.frombuffer",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.frombuffer.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-frombuffer-frame-count",
+      "title": "只借用报文中的读数区",
+      "question": "读数后还有一个结束标记，为什么只给偏移仍不能借用缓冲？",
+      "prerequisites": [
+        "storage-frombuffer"
+      ],
+      "steps": [
+        {
+          "title": "按字节确定读数起点",
+          "focus": "count = 2",
+          "explanation": "struct.pack 的格式 =hh 中，= 使用本机字节序和标准大小，每个 h 表示一个有符号 16 位整数。报头占两个字节，offset=2 从第一个读数开始，两个读数共四个字节。"
+        },
+        {
+          "title": "按元素数决定借用长度",
+          "focus": "readings = torch.frombuffer(packet, dtype=torch.int16, offset=2, count=count)",
+          "explanation": "显式 count=2 只借四个读数字节。默认 count=-1 意味着使用偏移之后的全部字节。这里会剩五字节，不能整分为 int16，因此构造时抛 ValueError。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 count 改为 −1，观察错误在哪行触发。",
+        "from": "count = 2",
+        "to": "count = -1",
+        "output": "余下字节 5 ValueError\n"
+      },
+      "quiz": {
+        "question": "显式 count=2 时，最后一个结束字节属于张量吗？",
+        "choices": [
+          "属于",
+          "保留在读数区之外"
+        ],
+        "answer": 1,
+        "explanation": "起点后的四字节属于两项读数，第五个字节是原缓冲的独立字段。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.frombuffer",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.frombuffer.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-frombuffer-empty-payload",
+      "title": "给空报文返回同类型的空读数",
+      "question": "合法报文只剩一个报头，怎样保留形状和数据类型？",
+      "prerequisites": [
+        "storage-frombuffer-frame-count",
+        "tensor-factories"
+      ],
+      "steps": [
+        {
+          "title": "先区分合法空负载和坏报文",
+          "focus": "if not packet or len(packet) != 1 + packet[0]:",
+          "explanation": "首字节提供长度。它本身必须存在。报头为 0 且总长为 1 是合法空负载，缺首字节或负载长不匹配则提前拒绝。"
+        },
+        {
+          "title": "空结果沿用正常交付的数据类型",
+          "focus": "values = torch.empty(0, dtype=torch.uint8)",
+          "explanation": "非空负载可从报头后借用原字节。count=0 即使配有效的 offset 也会被拒绝。给定正数 count 时，offset 到缓冲末尾同样被拒绝。本实验的空报文同时触及这两个条件。直接构造 (0,) 的 uint8 张量即可。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 handle_empty，确认从缓冲直接借一个空负载的诊断。",
+        "from": "handle_empty = True",
+        "to": "handle_empty = False",
+        "output": "借用空负载被拒绝 ValueError\n"
+      },
+      "quiz": {
+        "question": "报头后的真实读数为零条时，下游应收到什么？",
+        "choices": [
+          "一个零维值",
+          "一个形状 (0,) 的同类型张量"
+        ],
+        "answer": 1,
+        "explanation": "批次长度为零，读数轴仍存在。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.frombuffer",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.frombuffer.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-frombuffer-strided-source",
+      "title": "先借用连续缓冲，再在张量侧选间隔位置",
+      "question": "读数和状态交错存在同一个缓冲，怎样只改读数并保留双向写回？",
+      "prerequisites": [
+        "storage-frombuffer-frame-count",
+        "storage-view"
+      ],
+      "steps": [
+        {
+          "title": "从整块连续缓冲建立张量",
+          "focus": "values = torch.frombuffer(raw, dtype=torch.uint8)[::2]",
+          "explanation": "frombuffer 在本机要求传入连续的缓冲。先借整块 raw，再对张量进行步进切片。读数视图仍借同一存储，步长是 2。 memoryview(raw)[::2] 是 Python 侧每隔一个字节借用的位置，底层仍是一块连续 bytearray，但交给 frombuffer 的这个视图本身并不连续。"
+        },
+        {
+          "title": "分别验证两个写入方向",
+          "focus": "raw[2] = 33",
+          "explanation": "张量先把第一个读数写成 11。原缓冲再更新第三个字节，正是视图里的第二项。两个状态字节保持原值。若先把 Python 的非连续视图复制成连续字节，之后修改也不会写回原来的 raw。"
+        }
+      ],
+      "experiment": {
+        "prompt": "打开 use_strided_buffer，观察直接借用带间隔 memoryview 的结果。",
+        "from": "use_strided_buffer = False",
+        "to": "use_strided_buffer = True",
+        "output": "非连续缓冲被拒绝 RuntimeError\n"
+      },
+      "quiz": {
+        "question": "已从原缓冲建立读数张量，在哪侧做带间隔切片能保留双向写回？",
+        "choices": [
+          "在张量侧选步长",
+          "先复制 Python 切片后再借用"
+        ],
+        "answer": 0,
+        "explanation": "张量的基本切片继续使用原存储。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.frombuffer",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.frombuffer.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-byte-index-meaning",
+      "title": "把报文字节转换为整数行号",
+      "question": "报文里的 [1,0,1] 表示三次取行，为什么直接把 uint8 交给下标只返回两行？",
+      "prerequisites": [
+        "storage-uint8-all",
+        "storage-frombuffer",
+        "tensor-index-select"
+      ],
+      "steps": [
+        {
+          "title": "分开存储协议和张量下标语义",
+          "focus": "chosen = ids.long() if use_integers else ids",
+          "explanation": "frombuffer 从字节协议得到 uint8，其中 1、0、1 是调用者提供的数值行号。在当前 PyTorch，直接拿 uint8 张量做高级索引仍按旧式掩码处理。True 对应非零字节，所以只选择第 0 和第 2 行，并发出弃用提示。"
+        },
+        {
+          "title": "显式使用整数索引重复指定的位置",
+          "focus": "result = table[chosen]",
+          "explanation": "转成 int64 后每项都是一条索引，同一位置可以被读两次。按 [1,0,1] 得到三行，原字节数据和原表不用改。掩码请求应显式使用 bool。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关掉 use_integers，比较实际返回行及当前版本的提示。",
+        "from": "use_integers = True",
+        "to": "use_integers = False",
+        "output": "行、形状 [[10, 100], [30, 300]] (2, 2)\n出现 uint8 掩码提示 True\n原报文 [1, 0, 1]\n"
+      },
+      "quiz": {
+        "question": "按输出顺序重复第 1 行，应交给下标哪一种？",
+        "choices": [
+          "int64 的 [1,0,1]",
+          "原 uint8 的 [1,0,1]",
+          "bool 的 [True,False,True]"
+        ],
+        "answer": 0,
+        "explanation": "行号顺序和重复次数由整数索引表达。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 张量索引",
+          "url": "https://docs.pytorch.org/docs/2.15/tensor_view.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-numpy-native-byte-order",
+      "title": "按本机字节序接入 NumPy 报文",
+      "question": "报文解出了三个数，为什么直接交给 torch.from_numpy 仍会失败？",
+      "prerequisites": [
+        "storage-numpy",
+        "storage-frombuffer"
+      ],
+      "steps": [
+        {
+          "title": "按协议的字节序解释字节",
+          "focus": "wire = np.frombuffer(packet, dtype=\">i2\")",
+          "explanation": ">i2 表示有符号两字节大端整数。原字节解为 1、−2、256。NumPy 可以为这份数据保留它的字节序标记；torch.from_numpy 需要数组使用本机字节序。在本课实测的小端 CPU 上，直接传 wire 会报错。"
+        },
+        {
+          "title": "做实际转换，再检查两级存储",
+          "focus": "source = wire.astype(np.int16) if use_native else wire",
+          "explanation": "astype(np.int16) 保留数值并创建本机字节序数组。在 CPU 上，from_numpy 与这份中间数组共享。改第二项会写回 source，原报文字节保持不变。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 use_native 改为 False，观察错误发生在解析报文还是构造 PyTorch 张量。",
+        "from": "use_native = True",
+        "to": "use_native = False",
+        "error": "ValueError",
+        "errorMessage": "byte order"
+      },
+      "quiz": {
+        "question": "需要在 PyTorch 中修改已接入的读数又不改变原报文，应该怎样做？",
+        "choices": [
+          "先转换成独立的本机字节序数组再导入",
+          "只把报文类型标签改为本机顺序",
+          "直接把大端数组交给 from_numpy"
+        ],
+        "answer": 0,
+        "explanation": "数值转换保留已经按协议解出的值，并使中间数组与原报文独立。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.from_numpy",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.from_numpy.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-numpy-byte-stride",
+      "title": "把外部字段的字节步长换成元素步长",
+      "question": "NumPy 列的 dtype 已经是本机 float32。为什么取自紧凑报文时还是导入失败？",
+      "prerequisites": [
+        "storage-numpy-native-byte-order",
+        "storage-stride"
+      ],
+      "steps": [
+        {
+          "title": "检查一个位置步长能否写成整数个元素",
+          "focus": "print(\"列的 dtype、元素字节数、步长\", column.dtype, column.itemsize, column.strides)",
+          "explanation": "NumPy 的 strides 用字节计数。紧凑记录每条含 1 字节标志和 4 字节读数，所以读数列每前进一项跨 5 字节。PyTorch 的张量步长用元素作单位。5 不是 4 的整数倍，因此当前 from_numpy 拒绝这个布局。"
+        },
+        {
+          "title": "复制所需字段再导入",
+          "focus": "readings = torch.from_numpy(column.copy() if copy_first else column)",
+          "explanation": "NumPy 复制列后各读数紧接，步长变成 4 字节，相当于一个 PyTorch 元素。from_numpy 与这份副本共享，改工作区不写原报文，读数顺序和 float32 类型也保留。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 copy_first，查看导入紧凑列的诊断。",
+        "from": "copy_first = True",
+        "to": "copy_first = False",
+        "error": "ValueError",
+        "errorMessage": "multiple of the element byte size"
+      },
+      "quiz": {
+        "question": "一个 float32 列的步长为 12 字节，能否满足步长必须是整数个元素的条件？",
+        "choices": [
+          "能，等于 3 项",
+          "不能，必须恰好 4 字节",
+          "不能，必须与记录的其他字段同宽"
+        ],
+        "answer": 0,
+        "explanation": "这里只检查步长的单位条件，12 字节可以用三个四字节元素表示。"
+      },
+      "references": [
+        {
+          "label": "torch.from_numpy",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.from_numpy.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-from-file-modes",
+      "title": "区分普通文件映射的共享写入和本地写入",
+      "question": "同一个采集文件可以做正式更新，也可以做本地试改。重新打开文件后分别会读到什么？",
+      "prerequisites": [
+        "storage-frombuffer",
+        "storage-view"
+      ],
+      "steps": [
+        {
+          "title": "指定与原文件匹配的类型和元素数",
+          "focus": "return torch.from_file(str(path), shared=shared, size=4, dtype=torch.int32)",
+          "explanation": "这里的数据文件没有检查点头部，只含四个采用本机字节序的 int32。from_file 返回 CPU 文件映射张量，新张量的 size 参数是元素个数，dtype 要与文件一致。 省略 size 等于映射 0 个元素，已有文件也不会自动推断长度。用字节数除以每项字节数得到需要的 size。shared=False 时，若请求字节数大于已有文件便报错。 shared=True 时，请求的容量可大于当前文件，文件扩大到 size×元素字节数。实测已有 8 字节的 int32 文件映射 4 项后为 16 字节。shared=False 的短文件请求会在映射时失败。"
+        },
+        {
+          "title": "重开文件区分两种写入",
+          "focus": "local = mapped(False)",
+          "explanation": "shared=True 的修改映射回文件，第一次重开能读到 10。shared=False 时当前映射写入 20，重开仍看到正式值 10。示例只对临时文件操作，并用重开结果区分两种用途。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把本地试改也改成共享映射。预测最后一行重开时首元素是多少。",
+        "from": "local = mapped(False)",
+        "to": "local = mapped(True)",
+        "output": "重开共享更新 [10, 2, 3, 4]\n当前试改 [20, 2, 3, 4]\n再次重开 [20, 2, 3, 4]\n"
+      },
+      "quiz": {
+        "question": "要读取并试改一个原始数据文件，要求重开时数值保持，应选哪种？",
+        "choices": [
+          "shared=False",
+          "shared=True",
+          "将 size 改为字节数"
+        ],
+        "answer": 0,
+        "explanation": "私有映射的写入只在当前映射可见。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.from_file",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.from_file.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-shared-mmap-fork",
+      "title": "观察父子进程各自读到的 CPU 张量",
+      "question": "子进程改了一个 CPU 张量，为什么父进程有时能看到这次写入？",
+      "prerequisites": [
+        "storage-frombuffer",
+        "storage-from-file-modes"
+      ],
+      "steps": [
+        {
+          "title": "先确认两份张量由什么存储支持",
+          "focus": "mapping = mmap.MAP_SHARED",
+          "explanation": "在本课的 POSIX fork 下，子进程继承普通进程内存和匿名映射。普通张量写在自己的内存里，修改只对写入进程可见。匿名 MAP_SHARED 映射没有外部文件，父子进程仍映射同一片底层空间。frombuffer 让张量共享这份缓冲。 另一个 CPU 入口是 Tensor.share_memory_()。它让底层 storage 进入共享内存，原张量与同存储视图都能通过 is_shared() 看见。只想交接一个窗口且保留原缓冲独立时，先 clone 窗口再 share_memory_()。本机独立试验已核对这两条路线。"
+        },
+        {
+          "title": "等子进程写完再读父进程结果",
+          "focus": "child.join(5)",
+          "explanation": "子进程内部两份张量都是 [1,9,3]。父进程等待结束后，普通张量仍是 [1,2,3]，共享张量则读到 [1,9,3]。把映射换成 MAP_PRIVATE 后，子进程写入的那一页也只在子进程可见。这里没有并发读写同一项。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只换成 MAP_PRIVATE。先预测两份父进程张量，再运行。",
+        "from": "mapping = mmap.MAP_SHARED",
+        "to": "mapping = mmap.MAP_PRIVATE",
+        "output": "子进程 [1, 9, 3] [1, 9, 3]\n父进程 [1, 2, 3] [1, 2, 3]\n"
+      },
+      "quiz": {
+        "question": "同一子进程分别改普通张量与共享映射中的张量，父进程等待结束后能读到哪份改动？",
+        "choices": [
+          "只读到共享映射上的改动",
+          "两份都读到",
+          "两份都读不到"
+        ],
+        "answer": 0,
+        "explanation": "进程结束前后都遵循同一条存储映射规则，等待保证读取发生在写入之后。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.frombuffer",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.frombuffer.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-mask-coordinates",
+      "title": "比较布尔掩码和坐标表的数据大小",
+      "question": "一个布尔掩码里只有少量异常点，用坐标表代替掩码会节省多少数据？",
+      "prerequisites": [
+        "storage-view",
+        "tensor-mask",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "读出真位置的成对坐标",
+          "focus": "coords = mask.nonzero()",
+          "explanation": "默认 nonzero() 为每个非零位置生成一行整数坐标。一张二维掩码得到 (真值数量,2) 的 int64 张量，两个整数分别表示行和列。全假时仍保留列轴，形状 (0,2)。 如需直接把真值位置交给每轴高级下标，可用 mask.nonzero(as_tuple=True)，也可写 torch.where(mask)。二维掩码返回 (rows, columns) 两个一维张量。带三个实参的 where 则按位选值，返回与三者广播结果等形的张量。 零维输入没有坐标分量。真标量 nonzero() 的形状是 (1,0)，假标量是 (0,0)。二者 numel() 都是 0，应该用第一轴大小计数。"
+        },
+        {
+          "title": "按元素数和元素宽度比较",
+          "focus": "print(\"坐标\", tuple(coords.shape), coords.dtype, coords.numel() * coords.element_size())",
+          "explanation": "numel 给逻辑元素数，element_size 给每个元素的字节数。此处 bool 占 1 字节，int64 占 8 字节。8 个坐标对占 128 字节，原掩码占 256 字节。这里只比较这两份张量的数据，不含对象、分配器或其他底层存储开销。"
+        }
+      ],
+      "experiment": {
+        "prompt": "改成 32 个真值。预测两种数据量以及哪一种更小。",
+        "from": "active = 8",
+        "to": "active = 32",
+        "output": "掩码 (16, 16) 256\n坐标 (32, 2) torch.int64 512\n坐标复原 True\n"
+      },
+      "quiz": {
+        "question": "二维掩码中有 32 个真位，nonzero 坐标的数据量是多少？",
+        "choices": [
+          "32 字节",
+          "64 字节",
+          "512 字节"
+        ],
+        "answer": 2,
+        "explanation": "每个坐标两项，每项占 8 字节，所以 32×2×8=512。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.element_size",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.element_size.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-sparse-observed-zero",
+      "title": "用 COO 坐标区分实测零和没有上报",
+      "question": "按行计算已上报传感器的均值，零读数和缺读数为什么要保留不同的坐标？",
+      "prerequisites": [
+        "storage-mask-coordinates",
+        "tensor-scatter-add"
+      ],
+      "steps": [
+        {
+          "title": "让每个已上报位置有一个坐标",
+          "focus": "observed = torch.sparse_coo_tensor(indices, values, (3, 3),",
+          "explanation": "COO（coordinate format）用坐标和对应值描述张量。indices 的每一列是一对行、列坐标。此处构造时保留 (0,0) 的零；coalesce 使坐标排序、合并重复位置，并让 indices()、values() 读取公开条目。题设坐标互异。 已经 coalesced 的 COO 再调用 coalesce() 会返回同一个张量，随后 values() 仍共享原存储。若合并结果供可写预览，应显式复制 values()，避免输入恰好已合并时写回原数据。 COO 的 is_coalesced=True 声明坐标严格按行主序递增且无重复。坐标 (0,2)、(1,0) 顺序合法，交换位置则不再合法。使用 check_invariants=True 可在构造时验证声明；若输入还未整理，正常构造后用 coalesce() 排序并合并。 重复位置的数值按 values 的类型归并。在实测 CPU 的 int8 COO 中，同一坐标的 100 和 50 会合并为 −106。合并后转 int64 仍为 −106；先把 COO 显式转为 int64 再 coalesce()，就得到 150，布局仍是 COO。"
+        },
+        {
+          "title": "从坐标数得到正确的统计分母",
+          "focus": "count = torch.zeros(3).scatter_add_(0, row, torch.ones_like(stored))",
+          "explanation": "沿坐标的行号累加，计数 [2,1,0]，总和 [8,6,0]。第三行约定 0/0 的 NaN。若经过 dense.to_sparse()，所有值为零的位置都省略，第 0 行只有非零报告被计数。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只启用稠密往返，预测哪个坐标消失、哪行的平均值随之改变。",
+        "from": "use_dense_roundtrip = False",
+        "to": "use_dense_roundtrip = True",
+        "output": "保存的坐标 [[0, 1], [1, 2]]\n各行已上报数 [1.0, 1.0, 0.0]\n各行均值 [8.0, 6.0, nan]\n"
+      },
+      "quiz": {
+        "question": "记录值零也属于有效观测时，均值应按什么计数？",
+        "choices": [
+          "接收时保存的有效观测坐标",
+          "稠密张量的非零位置",
+          "这一行的全部位置"
+        ],
+        "answer": 0,
+        "explanation": "要让显式的零加入分母，需保存观测是否实际出现。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.sparse_coo_tensor",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.sparse_coo_tensor.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-sparse-softmax-support",
+      "title": "观察稀疏 softmax 的归一化范围",
+      "question": "两份稠密值相同的零表，为什么会有不同的概率？",
+      "prerequisites": [
+        "storage-sparse-observed-zero"
+      ],
+      "steps": [
+        {
+          "title": "记录真实候选",
+          "focus": "use_b = False",
+          "explanation": "COO 的 A 只存位置 1。B 还存位置 0，两个存储值都是 0。未存储的位置是省略项。"
+        },
+        {
+          "title": "只在存储位置上归一化",
+          "focus": "after_sparse = torch.sparse.softmax(sparse, dim=0).coalesce()",
+          "explanation": "稀疏 softmax 把未存项当作负无穷，A 的位置 1 获得 1。B 的位置 0 和 1 各得到一半。先转稠密再算，三个零都是正常候选。"
+        }
+      ],
+      "experiment": {
+        "prompt": "切为 B，看出现两个 0.5 的位置。",
+        "from": "use_b = False",
+        "to": "use_b = True",
+        "output": "当前 [0.0, 0.0, 0.0] [0, 1]\nsparse [0.5, 0.5, 0.0]\ndense [0.333333, 0.333333, 0.333333]\n"
+      },
+      "quiz": {
+        "question": "显式存储的零参与概率分配吗？",
+        "choices": [
+          "参与",
+          "和省略项一样不参与"
+        ],
+        "answer": 0,
+        "explanation": "归一化集合由实际存储的坐标决定。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.sparse.softmax.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-coo-vector-values",
+      "title": "用一个 COO 位置保存一整行读数",
+      "question": "两格读数都为零的站点已经上报，怎样在稀疏张量里分辨它与缺席的站点？",
+      "prerequisites": [
+        "storage-sparse-observed-zero"
+      ],
+      "steps": [
+        {
+          "title": "按站点编号建一个稀疏轴",
+          "focus": "torch.sparse_coo_tensor(sites, reports, (3, 2), check_invariants=True)",
+          "explanation": "indices 的第一维大小是稀疏轴数。这里 indices 只有一行，每列指定一个站点。完整形状 (3,2) 中剩下的轴以稠密方式保存。values 的首轴对应位置数，每个位置随后带一行长度为 2 的读数。"
+        },
+        {
+          "title": "从坐标确认站点是否上报",
+          "focus": "print(\"上报位置\", table.indices().tolist())",
+          "explanation": "站点 0 上报 [0,0]，坐标表中有 0。站点 1 没有坐标。to_dense 把缺失位置填成零，两者的稠密结果相同。验收是否上报时保留索引。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只关闭 include_zero_site。先预测稠密表会不会变化、上报坐标会少哪项。",
+        "from": "include_zero_site = True",
+        "to": "include_zero_site = False",
+        "output": "稀疏轴、稠密轴 1 1\n上报位置 [[2]]\n每个位置的读数 [[4, 7]]\n稠密值 [[0, 0], [0, 0], [4, 7]]\n"
+      },
+      "quiz": {
+        "question": "若 indices 为 (1, 5)，且完整输出形状为 (20, 3, 2)，values 的形状是什么？",
+        "choices": [
+          "(5, 3, 2)",
+          "(5,)",
+          "(20, 5)"
+        ],
+        "answer": 0,
+        "explanation": "一行索引指定稀疏轴；每个坐标都保存一块形状 (3, 2) 的稠密读数。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · 混合 COO 张量",
+          "url": "https://docs.pytorch.org/docs/2.15/sparse.html#sparse-hybrid-coo-tensors"
+        }
+      ]
+    },
+    {
+      "id": "storage-coo-construction-snapshot",
+      "title": "给复用缓冲生成独立的稀疏快照",
+      "question": "坐标和分数会被下一批覆盖。对已经整理的 COO 再整理一次，能保留上批吗？",
+      "prerequisites": [
+        "storage-sparse-observed-zero",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "观察构造时对两个 CPU 输入的借用",
+          "focus": "incoming = torch.sparse_coo_tensor(coordinates, scores, (2, 2), is_coalesced=True, check_invariants=True)",
+          "explanation": "本例的坐标已是 int64，数值是目标 CPU float32。实测构造结果沿用坐标和值的存储。修改第一项的位置和值后，采集表把 8 显示在 (0,1)。 构造时显式检查坐标声明。后续写入原数组时仍要满足有序且无重复的要求。 坐标和值的存储分开判断。本机改为指定 dtype=torch.float64 时，值需要转换，原 scores 改写后不会体现进去。坐标仍复用，首项移动后的值仍是原来的 2。"
+        },
+        {
+          "title": "为独立使用者复制整张稀疏表",
+          "focus": "previous = incoming.clone() if keep_clone else incoming.coalesce()",
+          "explanation": "clone 保留 COO 布局并复制坐标和值。已整理的张量再次 coalesce 时可直接返回自身。若选这条路径，上批表就会看到下一批的坐标和值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 keep_clone，再看上批表两个坐标的实测结果。",
+        "from": "keep_clone = True",
+        "to": "keep_clone = False",
+        "output": "采集表 [[0.0, 8.0], [0.0, 5.0]]\n上批表 [[0.0, 8.0], [0.0, 5.0]]\n上批布局 torch.sparse_coo\n"
+      },
+      "quiz": {
+        "question": "上批快照还要保持稀疏布局，可以选哪种操作？",
+        "choices": [
+          "对 COO 直接 clone()",
+          "对已整理的 COO 再调用 coalesce()"
+        ],
+        "answer": 0,
+        "explanation": "需要独立的坐标和值才能保留独立快照。"
+      },
+      "references": [
+        {
+          "label": "torch.sparse_coo_tensor",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.sparse_coo_tensor.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-dense-edit-copy",
+      "title": "统一稠密格式时留出独立的编辑空间",
+      "question": "输入可能是普通张量或稀疏 COO。两种输入都调用 to_dense，结果是否都能安全改写？",
+      "prerequisites": [
+        "storage-sparse-observed-zero",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "核对格式转换是否产生新对象",
+          "focus": "work = source.to_dense()",
+          "explanation": "普通 strided 输入已经是稠密格式，to_dense() 返回自身。此时通过 work 写入也会改 original。COO 则从稀疏条目构造独立稠密张量。"
+        },
+        {
+          "title": "只在确有共享的分支补复制",
+          "focus": "work = work.clone()",
+          "explanation": "对本例普通稠密输入，clone 使编辑空间独立；COO 转换结果已独立，无需再分配第二份稠密表。两个分支修改后都输出工作值 13，源值仍为 3。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 isolate，只比较两种输入哪一种会被写回。",
+        "from": "isolate = True",
+        "to": "isolate = False",
+        "output": "布局、原值、工作值 torch.strided 13.0 13.0\n布局、原值、工作值 torch.sparse_coo 3.0 13.0\n"
+      },
+      "quiz": {
+        "question": "已经是普通稠密张量时，要把结果交给可写接口，应怎样做？",
+        "choices": [
+          "显式复制编辑数据",
+          "调用一次 to_dense",
+          "给同一个对象换变量名"
+        ],
+        "answer": 0,
+        "explanation": "已经稠密的输入不会因格式没有变化而自动复制。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.to_dense",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.to_dense.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-sparse-csr-rows",
+      "title": "用行指针直接读取 CSR 中的一行",
+      "question": "一张只有四个非零位置的表换成了 CSR。空行在哪里，压缩后的索引一定更省吗？",
+      "prerequisites": [
+        "storage-sparse-observed-zero",
+        "storage-mask-coordinates",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "先看压缩行格式的三份数据",
+          "focus": "ptr, columns, values = csr.crow_indices(), csr.col_indices(), csr.values()",
+          "explanation": "COO 合并重复点后保留四项。CSR 为每行保存一个起始边界，再加总项数作为末尾边界。每项另外保存列与值。这里行指针是 [0,1,1,2,2,4,4]，相邻相同代表空行。 直接用 sparse_csr_tensor 构造单一二维表时，若省略 size，行指针长度减一给出行数，最大非空列号加一给出所需最小列数。最后几个特征列全为零时，必须显式传真实 size 才能保留它们；空行已由指针中的相邻重复位置记录。 导入外部行指针时给 sparse_csr_tensor 传 check_invariants=True。三行存两项且中间行为空时，正确指针可为 [0,1,1,2]。把末项改为 1 会在构造时报告与 nnz=2 不同。"
+        },
+        {
+          "title": "用相邻边界切片并按数组计字节",
+          "focus": "start, stop = ptr[row].item(), ptr[row + 1].item()",
+          "explanation": "第 4 行用 [2,4) 查列和值，得到 (1,7)、(6,5)。COO 记录八个 int64 索引；CSR 记录七个行指针和四个列索引，四个 float32 值相同。两种数据有效载荷为 80 与 104 字节。此版运行时可能附带 CSR 支持状态提示。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 row 改为 1，预测切片边界和该行记录。",
+        "from": "row = 4",
+        "to": "row = 1",
+        "output": "行指针 [0, 1, 1, 2, 2, 4, 4]\n这一行 []\n有效载荷 80 104\n"
+      },
+      "quiz": {
+        "question": "哪种行指针关系能判断这一行没有存储项？",
+        "choices": [
+          "相邻两个指针相等",
+          "相邻两个指针相差一",
+          "本行指针一定是 0"
+        ],
+        "answer": 0,
+        "explanation": "两个边界的差是这一行的存储项数。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Sparse CSR",
+          "url": "https://docs.pytorch.org/docs/2.15/sparse.html#sparse-csr-tensor"
+        }
+      ],
+      "allowedStderr": "lesson\\.py:\\d+: UserWarning: Sparse CSR tensor support is in beta state\\. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github\\.com/pytorch/pytorch/issues\\. \\(Triggered internally at [^\\n]+/aten/src/ATen/SparseCsrTensorImpl\\.cpp:51\\.\\)\\n  csr = coo\\.to_sparse_csr\\(\\)\\n"
+    },
+    {
+      "id": "storage-batched-csr-nnz",
+      "title": "选择可容纳不同非零项数的批量布局",
+      "question": "两张矩阵的行列数相同，为什么堆好之后仍不能转成一批 CSR？",
+      "prerequisites": [
+        "storage-sparse-csr-rows",
+        "tensor-stack"
+      ],
+      "steps": [
+        {
+          "title": "先数每张表独立保存的元素",
+          "focus": "use_csr = False",
+          "explanation": "第一张只有一个非零值，第二张有两个。批量 CSR 将列索引和值都沿批轴堆叠，转入这一路径要求每张矩阵存储项数相同。相同的行数只保证行指针能对齐。"
+        },
+        {
+          "title": "用完整的批号、行号、列号定位非零项",
+          "focus": "print(\"坐标\", result.indices().T.tolist())",
+          "explanation": "三维 COO 的每个坐标把批号也放进去。同一个表可以只存一项，另一个表可以有两项，且仍能恢复共同的稠密形状。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 use_csr，观察失败发生在堆叠之后的哪个入口。",
+        "from": "use_csr = False",
+        "to": "use_csr = True",
+        "output": "批量 CSR 被拒绝 RuntimeError\n"
+      },
+      "quiz": {
+        "question": "两张稠密矩阵的形状相同，是否已经满足批量 CSR 的转换要求？",
+        "choices": [
+          "是",
+          "还需要相同的存储项数"
+        ],
+        "answer": 1,
+        "explanation": "压缩布局中的值和列索引也要能沿批轴对齐。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · 稀疏压缩布局",
+          "url": "https://docs.pytorch.org/docs/2.15/sparse.html#sparse-csr-tensor"
+        }
+      ],
+      "allowedStderr": "lesson\\.py:\\d+: UserWarning: Sparse CSR tensor support is in beta state\\. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github\\.com/pytorch/pytorch/issues\\. \\(Triggered internally at [^\\n]+/ATen/SparseCsrTensorImpl\\.cpp:\\d+\\.\\)\\n  result = batch\\.to_sparse_csr\\(\\) if use_csr else batch\\.to_sparse\\(\\)\\.coalesce\\(\\)\\n"
+    },
+    {
+      "id": "storage-csr-index-width",
+      "title": "分别核对 CSR 的索引和数值字节数",
+      "question": "把稀疏张量的数值变成 float32 后，为什么用于定位的两组缓冲仍然超预算？",
+      "prerequisites": [
+        "storage-sparse-csr-rows",
+        "tensor-matmul"
+      ],
+      "steps": [
+        {
+          "title": "独立选择索引的位宽",
+          "focus": "index_dtype = torch.int32",
+          "explanation": "CSR 的行偏移、列索引、非零值是三个缓冲。默认整数字面量构造常为 int64；只转矩阵的浮点 dtype 不会缩小索引。当前 CPU 例子中的实际位置可用 int32 表示，且构造和矩阵乘法支持该组合。先确认实际尺寸、索引及所用后端。"
+        },
+        {
+          "title": "按缓冲自身的元素数与宽度计量",
+          "focus": "sizes = [piece.numel() * piece.element_size() for piece in pieces]",
+          "explanation": "两个索引分别占 5×4 和 4×4 字节，值占 4×4，合计 52。调回 int64 总数为 88，四个输出值不变。这里的预算只统计三个数据缓冲。当前运行时仍会提示 CSR 的支持状态。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将 index_dtype 改为 int64，比较三个缓冲的占用及矩阵乘结果。",
+        "from": "index_dtype = torch.int32",
+        "to": "index_dtype = torch.int64",
+        "output": "三个缓冲的类型 [torch.int64, torch.int64, torch.float32]\n缓冲字节数 [40, 32, 16] 合计 88\n乘列向量 [30.0, 20.0, 60.0, 120.0]\n"
+      },
+      "quiz": {
+        "question": "需要保持 float32 数值，怎样检查节省的内存是哪一部分？",
+        "choices": [
+          "分别统计每个缓冲自身的元素数和位宽",
+          "只比较矩阵整体的浮点 dtype",
+          "用矩阵的总行列数乘 4"
+        ],
+        "answer": 0,
+        "explanation": "稀疏矩阵的三个缓冲各有类型与所存项数。"
+      },
+      "references": [
+        {
+          "label": "torch.sparse_csr_tensor",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.sparse_csr_tensor.html"
+        }
+      ],
+      "allowedStderr": "lesson\\.py:\\d+: UserWarning: Sparse CSR tensor support is in beta state\\. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github\\.com/pytorch/pytorch/issues\\. \\(Triggered internally at [^\\n]+/aten/src/ATen/SparseCsrTensorImpl\\.cpp:51\\.\\)\\n  matrix\\ =\\ torch\\.sparse_csr_tensor\\(row_offsets,\\ columns,\\ values,\\ size=\\(4,\\ 3\\),\\n"
+    },
+    {
+      "id": "storage-csr-transpose-csc",
+      "title": "沿转置后的压缩轴找到共享的值",
+      "question": "转置 CSR 后，怎样在新列的位置写回原表的同一个元素？",
+      "prerequisites": [
+        "storage-sparse-csr-rows",
+        "storage-view"
+      ],
+      "steps": [
+        {
+          "title": "从 CSR 的行得到 CSC 的列",
+          "focus": "transposed = matrix.transpose(0, 1)",
+          "explanation": "行列交换后，旧 CSR 行边界就是 CSC 列边界，旧列编号就是新行编号。两份压缩张量沿用相同的值存储。此构建的 CSR 还可能提示接口处于 beta 状态。"
+        },
+        {
+          "title": "在指定列里按行号定位值",
+          "focus": "target = begin +",
+          "explanation": "用列指针得到第一列的区间 [0,2)，在其中匹配新行 2，找到值 20。写这个值位置为 99 时，旧 CSR 的行 0、列 2 同步改变。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 detach_values，比较复制值缓冲后的写回。",
+        "from": "detach_values = False",
+        "to": "detach_values = True",
+        "output": "布局、形状 torch.sparse_csc (3, 2)\n压缩列指针、行号 [0, 2, 3] [0, 2, 1]\n原表的值 [10.0, 20.0, 30.0]\n转置位置 20.0\n"
+      },
+      "quiz": {
+        "question": "转置后原 CSR 的行边界对应什么？",
+        "choices": [
+          "CSC 的列边界",
+          "CSC 的行号数组",
+          "重新分配的一组密集行"
+        ],
+        "answer": 0,
+        "explanation": "压缩轴随转置交换。"
+      },
+      "references": [
+        {
+          "label": "稀疏布局与转置",
+          "url": "https://docs.pytorch.org/docs/2.15/sparse.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-csr-selective-snapshot",
+      "title": "为稀疏发布保留固定坐标和可写读数",
+      "question": "CPU CSR 表的形状没变，为什么外部改动索引会改变其中的有效位置？",
+      "prerequisites": [
+        "storage-csr-transpose-csc",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "分别看索引结构和值是否借用输入",
+          "focus": "matrix = torch.sparse_csr_tensor",
+          "explanation": "在本例 CPU 的类型、设备都匹配时，CSR 构造会共享输入行边界、列编号及值。尺寸只确定表格的范围，不会固定这些坐标张量。"
+        },
+        {
+          "title": "只复制发布后应固定的两组结构",
+          "focus": "freeze_coordinates = True",
+          "explanation": "复制 rows 和 cols 后，原采集缓冲更改坐标不影响发布表；原地更新 values[1] 时，这次读数的更正仍映射到旧来行 1、列 1。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 freeze_coordinates，观察同样的更正放到哪个位置。",
+        "from": "freeze_coordinates = True",
+        "to": "freeze_coordinates = False",
+        "output": "构造后 [[10.0, 0.0, 0.0], [0.0, 20.0, 30.0]]\n更正后 [[10.0, 0.0, 25.0], [0.0, 0.0, 30.0]]\n"
+      },
+      "quiz": {
+        "question": "坐标要固定，读数要实时写回，复制哪一项？",
+        "choices": [
+          "复制行指针和列编号",
+          "只复制值张量",
+          "把整表转成密集表"
+        ],
+        "answer": 0,
+        "explanation": "三个组成张量的所有权可以独立选择。"
+      },
+      "references": [
+        {
+          "label": "torch.sparse_csr_tensor",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.sparse_csr_tensor.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-jagged-offsets",
+      "title": "在 jagged 张量之间复用相同的行边界对象",
+      "question": "两路扁平值的分段边界完全一样，为什么装成同形 jagged 张量后仍不能相加？",
+      "prerequisites": [
+        "storage-sparse-csr-rows",
+        "storage-view",
+        "tensor-elements"
+      ],
+      "steps": [
+        {
+          "title": "将连续值存储和不齐的行边界区分开",
+          "focus": "left = torch.nested.nested_tensor_from_jagged(raw, offsets=offsets)",
+          "explanation": "jagged 布局通过一份扁平值和 offsets 来表达可变长度。这里 [0,2,5] 将值分成 [0,2) 和 [2,5)。这个构造函数可以直接使用扁平输入的数值存储。"
+        },
+        {
+          "title": "为逐元素运算复用同一个分段结构",
+          "focus": "other = offsets if same_offsets else offsets.clone()",
+          "explanation": "本课 PyTorch 2.15.0 用 offsets 的对象身份判断这两路符号尺寸是否一致。建议在业务已经确认逐行边界一致后共用同一 offsets；独立 clone 虽然值一样，相加仍会被拒绝。成功后仍为 jagged 布局，记录为 [12,25] 和 [31,44,57]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 same_offsets，比较值存储检查和相加阶段的结果。",
+        "from": "same_offsets = True",
+        "to": "same_offsets = False",
+        "error": "RuntimeError",
+        "errorMessage": "pointwise"
+      },
+      "quiz": {
+        "question": "当前两份相同分段的 jagged 输入要做逐元素相加，构造时应共用哪一项？",
+        "choices": [
+          "偏移量对象",
+          "扁平数值对象",
+          "所有值和偏移都必须共用"
+        ],
+        "answer": 0,
+        "explanation": "这里需要复用分段结构，两路数值仍可以各自拥有。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Nested tensors",
+          "url": "https://docs.pytorch.org/docs/2.15/nested.html"
+        }
+      ],
+      "allowedStderr": "W\\d{4} \\d{2}:\\d{2}:\\d{2}\\.\\d+ \\d+ torch/fx/_symbolic_trace\\.py:57\\] is_fx_tracing will return true for both fx\\.symbolic_trace and torch\\.export\\. Please use is_fx_tracing_symbolic_tracing\\(\\) for specifically fx\\.symbolic_trace or torch\\.compiler\\.is_compiling\\(\\) for specifically torch\\.export/compile\\.\\n"
+    },
+    {
+      "allowedStderr": "W\\d{4} \\d{2}:\\d{2}:\\d{2}\\.\\d+ \\d+ torch/fx/_symbolic_trace\\.py:57\\] is_fx_tracing will return true for both fx\\.symbolic_trace and torch\\.export\\. Please use is_fx_tracing_symbolic_tracing\\(\\) for specifically fx\\.symbolic_trace or torch\\.compiler\\.is_compiling\\(\\) for specifically torch\\.export/compile\\.\\n",
+      "id": "storage-jagged-values-copy",
+      "title": "区分变长张量借用缓冲区和重新打包",
+      "question": "同一份数据分成两段后，编辑原缓冲会影响哪一种变长张量？",
+      "prerequisites": [
+        "storage-jagged-offsets",
+        "storage-view",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "先选构造方式",
+          "focus": "packed = torch.nested.nested_tensor_from_jagged(source, offsets)",
+          "explanation": "已打包的 values 连同 offsets 可直接构造视图。把各段交给列表入口时，会将各段复制进新的一块 values 存储。"
+        },
+        {
+          "title": "用两次写入验证",
+          "focus": "packed.values()[1] = 20",
+          "explanation": "先写原缓冲，再写变长张量的 values。借用路径两边能读到写入，重新打包路径只改变写入一侧。"
+        }
+      ],
+      "experiment": {
+        "prompt": "切换到列表打包，预测两次写入分别在哪边可见。",
+        "from": "borrow = True",
+        "to": "borrow = False",
+        "output": "从变长张量读取 [1.0, 2.0, 3.0]\n从原缓冲读取 [10.0, 2.0, 3.0]\n"
+      },
+      "quiz": {
+        "question": "验证路径需要保留构造时的数据，可以选择什么？",
+        "choices": [
+          "借用原缓冲",
+          "列表打包"
+        ],
+        "answer": 1,
+        "explanation": "列表构造会把段内容复制到新存储。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Nested Tensor",
+          "url": "https://docs.pytorch.org/docs/2.15/nested.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-cat-mixed-dtype",
+      "title": "拼接混合类型时保留整数标识",
+      "question": "两个不同的订单号和浮点特征拼成表后，为什么变成了同一个回填键？",
+      "prerequisites": [
+        "tensor-cat",
+        "tensor-promote",
+        "storage-precision-diff"
+      ],
+      "steps": [
+        {
+          "title": "看拼接结果的公共类型",
+          "focus": "combined = torch.cat((ids[:, None], features), dim=1)",
+          "explanation": "cat 连接逻辑轴，并给整个结果选一个公共 dtype。本例 int64 列和 float32 列拼接，结果 dtype 为 float32，两个列中的元素都按它表示。"
+        },
+        {
+          "title": "核对转换后的整数能否作为唯一键",
+          "focus": "recovered = combined[:, 0].to(torch.int64)",
+          "explanation": "float32 在 2^24 附近无法表示 16777217，拼接时已将它舍入到 16777216，之后转回 int64 仍相同。保留独立的整数 ID 列，模型只对浮点特征算分。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将特征改成 float64，再核对拼表时是否仍出现相同的整数键。",
+        "from": "[2.0]], dtype=torch.float32)",
+        "to": "[2.0]], dtype=torch.float64)",
+        "output": "拼表类型 torch.float64\n还原键 [16777216, 16777217]\n按原 ID 回填 {16777216: 3.0, 16777217: 5.0}\n"
+      },
+      "quiz": {
+        "question": "ID 必须保留完整 int64 值时，哪种组织方式合适？",
+        "choices": [
+          "将 ID 和 float32 特征分开保存",
+          "拼接后通过 to(int64) 找回丢失的值",
+          "将所有字段都先改成 float32"
+        ],
+        "answer": 0,
+        "explanation": "让 ID 一直使用整数 dtype，能保留超出浮点精度范围的值。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.cat",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.cat.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-sum-dtype",
+      "title": "在归约前选择保存总量的类型",
+      "question": "每项 half 读数都可以保存，为什么求和后转 float32 仍然得到无穷？",
+      "prerequisites": [
+        "tensor-reduce",
+        "storage-to"
+      ],
+      "steps": [
+        {
+          "title": "检查默认的归约结果存到哪个类型",
+          "focus": "partial = readings.sum()",
+          "explanation": "这个浮点张量的默认求和结果仍是 float16。每个 40000 能被表示，但 80000 超出该类型的最大有限值，写入结果时得到 inf。之后扩大类型无法恢复丢失的和。 整型归约与逐项加法的默认计算类型不同。例如本机对 uint8 的两行 250、8 使用 sum(dim=0)，默认得到 int64 的 258。直接用同一个 int64 out 接收这个 sum 也保留 258；用逐项 add 写同一 out 则可能先在 uint8 回绕。"
+        },
+        {
+          "title": "在求和时选择更宽的结果类型",
+          "focus": "wide = readings.sum(dtype=torch.float32)",
+          "explanation": "sum(dtype=...) 会先按所选类型处理输入再执行归约，结果也是这个 dtype。这里得到 80000，原数据和原 dtype 未写回。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把两个数改成 30000。预测默认求和和显式 float32 各是什么。",
+        "from": "[40000.0, 40000.0]",
+        "to": "[30000.0, 30000.0]",
+        "output": "默认结果 torch.float16 60000.0\n归约后转换 torch.float32 60000.0\n归约时指定 torch.float32 60000.0\n源类型 torch.float16\n"
+      },
+      "quiz": {
+        "question": "两条路线最终都返回 float32，为什么其中一条仍是 inf？",
+        "choices": [
+          "它在转换前已以 float16 保存了溢出结果",
+          "CPU 上不能存 float32",
+          "显式 dtype 总会改变源张量的值"
+        ],
+        "answer": 0,
+        "explanation": "转换仅处理当前值。要避免溢出，选型必须在归约时或之前进行。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.sum",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.sum.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-int-out-computation",
+      "title": "同一个整数输出缓冲核对两种计算类型",
+      "question": "两个运算都写入 int64，为什么直接把两个 uint8 相加还会少 256？",
+      "prerequisites": [
+        "storage-add-out-casting",
+        "storage-sum-dtype",
+        "storage-unsigned-subtract",
+        "tensor-stack"
+      ],
+      "steps": [
+        {
+          "title": "把计算精度与写入精度分开",
+          "focus": "torch.add(working, right, out=output)",
+          "explanation": "先将 left 扩成 int64，让逐项加法得到 [258,121]。uint8 只保留 0 到 255。两个 uint8 相加时，CPU 示例中的 258 按 256 回绕为 2，才写进 int64 的 out。扩大目标存储无法补回已经丢掉的 256。"
+        },
+        {
+          "title": "同一缓冲可以接收宽类型归约结果",
+          "focus": "torch.sum(torch.stack((left, right)), dim=0, out=output)",
+          "explanation": "stack 将两份输入沿轴 0 放成两行，sum 沿这个轴对每列归约。这里 uint8 的默认整型归约使用 int64。同一个 output 接收结果。若为 sum 显式指定 dtype，该类型要和 out 的类型相同。逐项加法与归约各自的输入组织由调用接口决定。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 widen_add。只改变逐项加法的第一个操作数的类型，比较两个结果。",
+        "from": "widen_add = True",
+        "to": "widen_add = False",
+        "output": "逐项加法 [2, 121] torch.int64\n按两行归约 [258, 121] torch.int64\n"
+      },
+      "quiz": {
+        "question": "逐项加法必须交付原调用方缓冲，怎样得到 258？",
+        "choices": [
+          "先扩宽操作数，再把加法写入缓冲",
+          "仅把 out 设置成 int64",
+          "先相加，再把结果转成 int64"
+        ],
+        "answer": 0,
+        "explanation": "需要在窄类型溢出之前扩大精度。"
+      },
+      "references": [
+        {
+          "label": "torch.sum",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.sum.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-upcast-before-product",
+      "title": "在乘法之前扩大整型计价宽度",
+      "question": "账单的总和已经要求 int64，为什么金额仍然错了？",
+      "prerequisites": [
+        "storage-unsigned-subtract",
+        "storage-sum-dtype",
+        "tensor-elements"
+      ],
+      "steps": [
+        {
+          "title": "区分逐项乘法和求和的类型",
+          "focus": "short = quantity * unit",
+          "explanation": "两列都是 int16，逐项乘积也以 int16 存。普通 CPU 运算在本例把超出范围的 80000、60000 存为 14464、−5536。这些 int16 整数调用 sum() 时默认归约为 int64，但得到的 8928 仍来自已经失真的乘积。"
+        },
+        {
+          "title": "按照中间结果的最大范围选型",
+          "focus": "wider = quantity.to(torch.int64) * unit.to(torch.int64)",
+          "explanation": "先扩大两个输入，再算乘积和总和，得到 140000。整型金额要同时验收每一项的乘积范围和所有项相加的总范围。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把扩大类型的步骤移到乘法之后，预测乘积和总金额会变成什么。",
+        "from": "quantity.to(torch.int64) * unit.to(torch.int64)",
+        "to": "(quantity * unit).to(torch.int64)",
+        "output": "窄乘积 [14464, -5536] torch.int16\n窄乘积的默认归约 8928 torch.int64\n宽乘积 [14464, -5536] torch.int64\n最终总额 8928 torch.int64\n"
+      },
+      "quiz": {
+        "question": "如果逐项乘积已经超出 int16，可以只改 sum 的 dtype 找回正确总额吗？",
+        "choices": [
+          "不能，应在乘法前扩大类型",
+          "可以，sum 会重做每项乘积",
+          "只能先把错误乘积改成 float64"
+        ],
+        "answer": 0,
+        "explanation": "sum 只读取乘积张量当前保存的值。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor attributes",
+          "url": "https://docs.pytorch.org/docs/2.15/tensor_attributes.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-int16-abs-minimum",
+      "title": "先扩大类型再求最小整数的幅值",
+      "question": "−32768 明明幅值最大，为什么先取绝对值会漏过它？",
+      "prerequisites": [
+        "storage-upcast-before-product",
+        "tensor-abs-error"
+      ],
+      "steps": [
+        {
+          "title": "确认幅值是否能装进原类型",
+          "focus": "magnitude = raw.int().abs() if expand_first else raw.abs().int()",
+          "explanation": "int16 最小值为 −32768，最大值为 32767，最大正幅值 32768 无法在其中表示。目标 CPU PyTorch 中，int16 的 abs 保留 int16，最负一项仍读到 −32768。"
+        },
+        {
+          "title": "在计算之前选可容纳结果的类型",
+          "focus": "print(\"幅值\", magnitude.tolist(), magnitude.dtype)",
+          "explanation": "先转成 int32，32768 在可表示范围内。若先在 int16 中取绝对值，再转成 int32，只会把已经错误的 −32768 搬过去。两种路径都保留原缓冲的数值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 expand_first，在相同的输出 dtype 下观察首项和报警位置。",
+        "from": "expand_first = True",
+        "to": "expand_first = False",
+        "output": "幅值 [-32768, 32767, 0, 32767] torch.int32\n幅值至少 32768 的位置 []\n原读数 [-32768, -32767, 0, 32767]\n"
+      },
+      "quiz": {
+        "question": "原输入最小为 −32768，在哪一步扩大类型？",
+        "choices": [
+          "在 abs 之前",
+          "在 abs 之后",
+          "只在取阈值之后"
+        ],
+        "answer": 0,
+        "explanation": "计算结果本身需要足够的表示范围。"
+      },
+      "references": [
+        {
+          "label": "torch.abs",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.abs.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-int8-matmul",
+      "title": "先扩大类型再统计矩阵中的共同出现次数",
+      "question": "128 条订单每条都符合条件。为什么计数矩阵里的共同次数会变成负数？",
+      "prerequisites": [
+        "tensor-matmul",
+        "storage-upcast-before-product"
+      ],
+      "steps": [
+        {
+          "title": "对照两个计数入口",
+          "focus": "joint = left.T @ left",
+          "explanation": "矩阵乘的每项是两个指示列点积。都为 1 的行会向共同次数贡献 1。本课的普通 CPU int8 矩阵乘输出仍为 int8，和默认把小整数提升到 int64 的 sum 不同。"
+        },
+        {
+          "title": "把宽化提到产生计数之前",
+          "focus": "left = orders.long() if widen else orders",
+          "explanation": "int8 最大正整数是 127。未转宽时 128 在 int8 结果中绕成 −128。事后 .long() 只保留这个已经写入的值。计算前把两个操作数转为 int64，可以继续用窄类型存原始数据。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 widen，比较 sum 与矩阵乘的 dtype 和结果。",
+        "from": "widen = True",
+        "to": "widen = False",
+        "output": "原列合计 128 torch.int64\n共同次数 -128 torch.int8\n转为 int64 后 -128\n"
+      },
+      "quiz": {
+        "question": "希望保留源表的 int8，同时得到准确共同计数，应在哪一步转宽？",
+        "choices": [
+          "对参与矩阵乘法的两个输入转宽",
+          "矩阵乘完成后再转宽",
+          "把源表的数值改小"
+        ],
+        "answer": 0,
+        "explanation": "宽类型必须参与计数本身。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.matmul",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.matmul.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-view-dtype",
+      "title": "区分数值转换与位模式视图",
+      "question": "下游需要浮点读数的原始位模式，为什么普通 to(int32) 只给出了整数值？",
+      "prerequisites": [
+        "storage-view",
+        "storage-to",
+        "storage-clone",
+        "storage-frombuffer"
+      ],
+      "steps": [
+        {
+          "title": "按相同宽度查看原来的字节",
+          "focus": "view = readings.view(torch.int32)",
+          "explanation": "to(int32) 进行数值转换，1.0 变成整数 1。view(dtype) 按新 dtype 解释同一份存储。本例 float32 和 int32 都占四字节，位模式分别为 3f800000 和 c0000000，形状不变。 在实测 PyTorch 2.15.0 CPU 中，转置后的 (3,2) 张量即使末轴步长为 3，等宽 float32→int32 仍保留 (1,3) 步长并共享存储。改成 uint8 会拒绝这个末轴步长。异宽转换要让最后一轴的元素相邻，其他轴可保留符合要求的跨距。官方文档列出的通用前提为最后一轴步长为 1。 单例轴的步长不一定影响 is_contiguous。例如 (2,1) 的 int16 张量步长为 (1,2)，连续检查仍可通过，contiguous() 可原样返回。异宽 view(uint8) 仍检查实际末轴步长。合去长度为 1 的末轴再在同处 unsqueeze，可在本例取共享存储且步长为 (1,1) 的原形状视图。"
+        },
+        {
+          "title": "按需要隔离导出的位模式",
+          "focus": "saved = view.clone()",
+          "explanation": "共享视图会反映之后对源张量的原地写入。clone 创建独立快照，按 float32 再查看这些保存的四字节字，可以回读原来的 1 和 −2。"
+        }
+      ],
+      "experiment": {
+        "prompt": "去掉快照的 clone。比较改写源数据后最后一行的读数。",
+        "from": "saved = view.clone()",
+        "to": "saved = view",
+        "output": "数值转换 ['00000001', 'fffffffe']\n位模式 ['3f800000', 'c0000000']\n改原值后视图 ['40e00000', 'c0000000']\n快照回读 [7.0, -2.0]\n"
+      },
+      "quiz": {
+        "question": "哪条操作既保留原始位模式又隔离后续写入？",
+        "choices": [
+          "readings.to(torch.int32)",
+          "readings.view(torch.int32)",
+          "readings.view(torch.int32).clone()"
+        ],
+        "answer": 2,
+        "explanation": "视图保留字节，复制视图的值能让导出寿命与源存储分开。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.view",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.view.html#torch.Tensor.view"
+        }
+      ]
+    },
+    {
+      "id": "storage-flush-denormal",
+      "title": "区分次正规数的算术结果和存储位",
+      "question": "打开次正规数归零后，张量中先前保存的位也会变化吗？",
+      "prerequisites": [
+        "storage-view-dtype",
+        "storage-float16-subnormal"
+      ],
+      "steps": [
+        {
+          "title": "先按 float32 保存两种小数",
+          "focus": "readings = torch.tensor([2.**-126, 2.**-127], dtype=torch.float32)",
+          "explanation": "2^-126 是 float32 最小正正规数，2^-127 是次正规数。只在 CPU 支持这个开关时运行对照，脚本先明确关闭归零再造数据。"
+        },
+        {
+          "title": "重新解释位模式，比较算术前后的字节",
+          "focus": "calculated = readings + 0",
+          "explanation": "view(int32) 直接按等宽整数读取已保存的位。本例原位 [8388608,4194304] 不随开关变化。关闭时加零保持两格；打开时次正规项的计算结果归零，正规项保留。脚本结束会关闭这个开关。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 flush，比较原始位和加零结果中的第二项。",
+        "from": "flush = False",
+        "to": "flush = True",
+        "output": "原始位 [8388608, 4194304]\n计算位 [8388608, 0]\n"
+      },
+      "quiz": {
+        "question": "打开 flush 后，旧张量第二格的已存字节会发生什么？",
+        "choices": [
+          "保留原位，只在本次算术结果中归零",
+          "改为全零",
+          "改成最小正规数"
+        ],
+        "answer": 0,
+        "explanation": "算术结果用新张量存放，查看原张量的等宽位可以验证。"
+      },
+      "references": [
+        {
+          "label": "torch.set_flush_denormal",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.set_flush_denormal.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-bool-view-byte",
+      "title": "提交布尔编辑时采用报文自己的字节协议",
+      "question": "编辑器把一个像素设成 True，为什么报文要求的 255 不能靠布尔视图得到？",
+      "prerequisites": [
+        "storage-view-dtype",
+        "storage-byte-index-meaning",
+        "storage-copy-broadcast"
+      ],
+      "steps": [
+        {
+          "title": "用独立张量保存编辑状态",
+          "focus": "editor = packet != 0",
+          "explanation": "使用数值比较产生新布尔张量，True 表示像素选中。此时改 editor 第一个值，原报文仍为 [0,255,0]。提交阶段将布尔值转换为 0 或 1，再乘 255，并向原缓冲复制。"
+        },
+        {
+          "title": "核对共享视图实际写下的位模式",
+          "focus": "one_field.view(torch.bool)[0] = True",
+          "explanation": "这里用独立的零字节作对照。view(torch.bool) 与原字节共享存储，在目标 CPU 上写一个 True 后，字节读回为 1。它表达布尔真值，提交 255 则需要走协议编码。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_protocol，观察直接写共享布尔视图时原字节是多少。",
+        "from": "use_protocol = True",
+        "to": "use_protocol = False",
+        "output": "编辑时 [True, True, False] [0, 255, 0]\n提交后 [255, 255, 0]\n写入一个 True 后的字节 [1]\n"
+      },
+      "quiz": {
+        "question": "协议规定选中保存为 255，怎样从可编辑布尔张量提交？",
+        "choices": [
+          "转 uint8 并乘 255 后向原表复制",
+          "直接写 True 到原表的布尔视图",
+          "只按掩码取出 True 的位置"
+        ],
+        "answer": 0,
+        "explanation": "通过显式编码和原地复制，把逻辑编辑与原报文字节一一对应。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.view",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.view.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-float-signed-zero",
+      "title": "在整数转换前保留负零的符号",
+      "question": "负零在归档协议里代表反向停转。已经变成普通整数 0 后，还能找回方向吗？",
+      "prerequisites": [
+        "tensor-dtype",
+        "storage-view-dtype",
+        "tensor-mask"
+      ],
+      "steps": [
+        {
+          "title": "用符号位和零比较同时识别负零",
+          "focus": "reverse_stop =",
+          "explanation": "浮点数 +0.0 和 −0.0 比较相等，但它们的符号位不同。signbit 对负零和负的非零读数都给 True。因此先判断数值等于零，再与符号位条件相与。"
+        },
+        {
+          "title": "在丢弃浮点编码以前记录标志",
+          "focus": "counts = readings.to(torch.int16)",
+          "explanation": "本例从 float32 转为 float64 仍保留浮点零的符号。转为普通有符号整数时，两种零都变成同一个整数 0。把反向停转标志作为布尔列随整数存储可保留它。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 flag_before_cast，在已转成整数的张量上找负零。",
+        "from": "flag_before_cast = True",
+        "to": "flag_before_cast = False",
+        "output": "原浮点符号 [False, True, True, False]\n扩大到 float64 后 [False, True, True, False]\n归档整数 [0, 0, -2, 3]\n反向停转 [False, False, False, False]\n"
+      },
+      "quiz": {
+        "question": "哪种判断同时排除正零和负的非零读数？",
+        "choices": [
+          "(x == 0) & torch.signbit(x)",
+          "x < 0",
+          "torch.signbit(x)"
+        ],
+        "answer": 0,
+        "explanation": "比较零排除负的非零值，符号位排除正零。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.signbit",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.signbit.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-fp8-finite-wire-format",
+      "title": "把峰值量化后交付实际 FP8 位模式",
+      "question": "报文用一个字节承载有限峰值和缺测，怎样避免溢出和缺测混在一起？",
+      "prerequisites": [
+        "storage-view-dtype",
+        "tensor-fill-nonfinite",
+        "storage-float-signed-zero"
+      ],
+      "steps": [
+        {
+          "title": "分别处理超范围值和缺测",
+          "focus": "marked = torch.where(finite, bounded, float(\"nan\"))",
+          "explanation": "协议的 e4m3fn 有限幅值上限是 448。用原始 float32 值判断非有限，再将有限值限制到范围。若根据夹值结果判断，正负无穷已经变成 ±448，会被误记为有限峰值。 e4m3fn 用一位符号、四位指数和三位尾数，可表示有限值与 NaN。本机把 1.0625 转成这种类型得到 0x38，解码为 1.0；它处于 1.0 与 1.125 的中点，本例舍入到尾数为偶数的项。"
+        },
+        {
+          "title": "按原始位而非数值交付一个字节",
+          "focus": "wire = quantized.view(torch.uint8).clone()",
+          "explanation": "float8 和 uint8 同宽。view 取量化后实际位模式，to(uint8) 会按另一个数值类型转换。两种零在位模式中仍有符号差别，缺测格显式用题设 0x7f。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 mask_before_clamp。比较本来是正负无穷的两格是否仍解码为缺测。",
+        "from": "mask_before_clamp = True",
+        "to": "mask_before_clamp = False",
+        "output": "报文字节 7e 7e fe 80 00 39 7e fe 7f\n解码 [448.0, 448.0, -448.0, -0.0, 0.0, 1.125, 448.0, -448.0, nan]\n零符号 [True, False]\n"
+      },
+      "quiz": {
+        "question": "需要传输量化张量的实际字节，该如何得到它？",
+        "choices": [
+          "view(torch.uint8)",
+          "to(torch.uint8)"
+        ],
+        "answer": 0,
+        "explanation": "等宽 view 读取位表示。数值转换不保留 FP8 的编码。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 张量类型",
+          "url": "https://docs.pytorch.org/docs/2.15/tensor_attributes.html#torch.dtype"
+        }
+      ]
+    },
+    {
+      "id": "storage-view-wider-alignment",
+      "title": "按更宽类型读字节时检查起点对齐",
+      "question": "一个字节切片已经连续。为什么将它直接按 int16 查看仍会报错？",
+      "prerequisites": [
+        "storage-view-dtype",
+        "storage-offset-contiguous",
+        "storage-clone"
+      ],
+      "steps": [
+        {
+          "title": "按输出类型宽度看视图起点",
+          "focus": "body.view(torch.int16)",
+          "explanation": "uint8 的偏移 1 表示从第二个字节开始。int16 每项宽 2 字节，宽类型视图要求旧偏移可整除宽度比 2。连续只表示读到的各元素顺接，本例 contiguous 仍返回原来的偏移。"
+        },
+        {
+          "title": "建立对齐的新存储再解释字节",
+          "focus": "aligned = body.clone()",
+          "explanation": "clone 复制逻辑字节 [1,1,2,2]，新存储偏移为 0。view(int16) 按两字节解释一项，得到 [257,514]，整个过程保持源 packet 不变。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将 aligned 改成 body.contiguous()。预测对它执行 view(int16) 是否会通过。",
+        "from": "aligned = body.clone()",
+        "to": "aligned = body.contiguous()",
+        "error": "RuntimeError"
+      },
+      "quiz": {
+        "question": "body 已连续，但 uint8 偏移是 1。想按 int16 读，应怎样处理？",
+        "choices": [
+          "先复制出偏移为 0 的连续存储",
+          "再调用一次 contiguous 就会归零",
+          "用 to(int16) 保持原位模式"
+        ],
+        "answer": 0,
+        "explanation": "更宽类型要求起点对齐。数值转换与按位解释的用途不同。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.view",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.view.html#torch.Tensor.view"
+        }
+      ]
+    },
+    {
+      "id": "storage-view-wider-row-stride",
+      "title": "合并两项位模式时检查行距",
+      "question": "每行要发送相邻的两段 16 位计数。已经切掉末尾状态列，为什么仍不能一行读成一个 32 位值？",
+      "prerequisites": [
+        "storage-view-wider-alignment",
+        "storage-stride"
+      ],
+      "steps": [
+        {
+          "title": "检查相邻行的起点能否用新元素单位表示",
+          "focus": "print(\"切片步长\", pair.stride())",
+          "explanation": "pair 的首位置偏移为 0，行内两项连续，却仍跨三个 int16 才到下一行。32 位类型每项涵盖两个旧元素，按较宽类型 view 时，除最后一轴外的步长都要能被宽度比 2 整除。这里行步长 3 会被拒绝。"
+        },
+        {
+          "title": "把实际发送的两列紧密排布",
+          "focus": "wire = (pair.contiguous() if pack else pair).view(torch.int32)",
+          "explanation": "contiguous() 为此切片建立步长 (2,1) 的连续缓冲。view 将连续两项重读为一项，输出 (2,1)，再按 int16 查看时还能得到每行原来的两项。to(torch.int32) 则把每个旧数字分别转换，仍是两列。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 pack，观察相邻两行地址不能换算成宽元素时的报错。",
+        "from": "pack = True",
+        "to": "pack = False",
+        "error": "RuntimeError",
+        "errorMessage": "stride(0)"
+      },
+      "quiz": {
+        "question": "此例的源首地址和末轴检查均通过，还须检查什么？",
+        "choices": [
+          "外层行步长能否整除宽度比",
+          "被裁去的值是否为零",
+          "每个数是否在 int32 范围内"
+        ],
+        "answer": 0,
+        "explanation": "更宽的视图还要为每个外轴的元素寻址。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.view",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.view.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-as-strided-local-offset",
+      "title": "在已有切片的坐标上构造共享窗口",
+      "question": "工单给出相对切片的坐标，传给 as_strided 的偏移应从哪里开始计数？",
+      "prerequisites": [
+        "storage-stride",
+        "storage-offset-contiguous",
+        "storage-view-wider-alignment"
+      ],
+      "steps": [
+        {
+          "title": "先从窗口的局部坐标算相对偏移",
+          "focus": "relative = row * window.stride(0) + col * window.stride(1)",
+          "explanation": "形状 (3,3) 的 window 仍借用原表，行步长为 4。相对窗口起点的 (1,1) 向后跨 5 个元素，实际原存储偏移应为 9+5=14。普通切片 window[1:,1] 已经自动考虑基址。"
+        },
+        {
+          "title": "明确指定的偏移仍相对整个存储",
+          "focus": "picked = window.as_strided((2,), (window.stride(0),), offset)",
+          "explanation": "显式 storage_offset 以底层存储起点为基准。传 14 读 [14,18]，第二项是 base[4,2]。传 5 时，第二项偏移为 5+4=9，按每行 4 项换算为 base[2,1]。示例打印这两个候选行。两项不重叠，可在这里原地写入。省略 storage_offset 时，as_strided 使用输入的偏移。第二行起的切片偏移是 4，用步长 4 取两项会读 [4,8]；显式传 0 则读 [0,4]。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 use_absolute，观察读取和写回位置。",
+        "from": "use_absolute = True",
+        "to": "use_absolute = False",
+        "output": "读出 [5, 9] 步长与偏移 (4,) 5\n下标 2 的行 [8, -1, 10, 11]\n下标 4 的行 [16, 17, 18, 19]\n"
+      },
+      "quiz": {
+        "question": "已有窗口偏移为 9，局部移动 5 后显式偏移是多少？",
+        "choices": [
+          "14",
+          "5",
+          "−4"
+        ],
+        "answer": 0,
+        "explanation": "显式偏移从整个底层存储开始计。"
+      },
+      "references": [
+        {
+          "label": "torch.as_strided",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.as_strided.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-set-to-new-batch",
+      "title": "让同一个 Tensor 对象接管新批的视图",
+      "question": "名称引用和已经交付的切片都留下了，接管新批后它们各会看到什么？",
+      "prerequisites": [
+        "storage-transpose-object",
+        "storage-as-strided-local-offset"
+      ],
+      "steps": [
+        {
+          "title": "读出名称引用和独立视图的区别",
+          "focus": "handle.set_(incoming)",
+          "explanation": "cached 是对同一个 Tensor 的另一个引用。set_(incoming) 把这个对象改为借用新批的存储及其偏移、形状、步长。cached 随即按 (3,2)、(4,2) 和偏移 1 读取，旧切片仍保存原存储的引用。 如果将 previous = handle[:] 改为 previous = handle，它也会跟随接管后的对象。此时 previous[0] = 99 访问新批的第一行，会把其中两项都设为 99。"
+        },
+        {
+          "title": "对照改变对象和重新绑定名称",
+          "focus": "handle = incoming",
+          "explanation": "赋值只让当前名称指向另一个对象，cached 仍是旧的两元素对象。两个路径都能从新批写入 77，只有 set_ 更新缓存对象；对旧切片写入 99 仍改原来的旧空间。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 keep_object，比较缓存的身份、形状和旧切片。",
+        "from": "keep_object = True",
+        "to": "keep_object = False",
+        "output": "指向同一对象 False\n缓存的形状、跨距、偏移 (2,) (1,) 0\n新表和原窗口 [[0, 1, 2, 3], [4, 77, 6, 7], [8, 9, 10, 11]] [99, 30]\n"
+      },
+      "quiz": {
+        "question": "谁会随原 Tensor 的 set_ 切到新批？",
+        "choices": [
+          "同一 Tensor 对象的 cached",
+          "此前创建的另一个切片对象"
+        ],
+        "answer": 0,
+        "explanation": "set_ 修改当前对象拥有的视图信息。已创建的视图仍记录自己的存储和偏移。"
+      },
+      "references": [
+        {
+          "label": "torch.Tensor.set_",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.set_.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-swap-live-tensors",
+      "title": "交换两个已有张量对象的内容",
+      "question": "读者已经各持有一张表，怎样交换两表而让两位读者都看到新内容？",
+      "prerequisites": [
+        "storage-set-to-new-batch",
+        "storage-view"
+      ],
+      "steps": [
+        {
+          "title": "从读者已持有的对象出发",
+          "focus": "front_reader, spare_reader = front, spare",
+          "explanation": "赋值让读者保留两个对象的引用。如果只互换 front 和 spare 两个变量绑定，已交付的对象仍保存原来的值。"
+        },
+        {
+          "title": "交换内容，同时保留两端身份",
+          "focus": "torch.utils.swap_tensors(front, spare)",
+          "explanation": "对这两个独立 CPU 张量，swap_tensors 会互换内容、形状和 dtype，两位读者仍引用各自原来的对象。在同一对对象上再次交换可恢复原状。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 swap_content，改为对换变量，检查哪一位读者先看到变更。",
+        "from": "swap_content = True",
+        "to": "swap_content = False",
+        "output": "名称与读者 False False\ntorch.int64 (2,) [1, 2]\ntorch.float32 (1, 2) [[0.5, 1.5]]\n"
+      },
+      "quiz": {
+        "question": "已有读者会随 front 变量名称的新绑定改变吗？",
+        "choices": [
+          "仍读这个名字当前指向的表",
+          "仍持有原来的对象"
+        ],
+        "answer": 1,
+        "explanation": "读者保留的是 Tensor 对象的引用。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.utils.swap_tensors",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.utils.swap_tensors.html"
+        }
+      ]
+    },
+    {
+      "id": "storage-view-byte-rows",
+      "title": "在保留行跨距的视图上按字节更新一个字段",
+      "question": "拿到的是原表中间两列，怎样只清除其中第二个字段的四个字节？",
+      "prerequisites": [
+        "storage-view-dtype",
+        "storage-view-wider-alignment",
+        "storage-offset-contiguous"
+      ],
+      "steps": [
+        {
+          "title": "以新元素宽度读同一块存储",
+          "focus": "raw = window.view(torch.uint8)",
+          "explanation": "最后一轴步长是 1，元素在该轴紧接。float32 的 4 个字节改读为 4 个 uint8。最末轴变成 8 项，其余轴的步长和存储偏移换成新元素单位，行步长从 4 变 16，首个逻辑元素偏移从 1 变 4。"
+        },
+        {
+          "title": "在每行选择一个完整字段",
+          "focus": "raw[:, offset:offset + 4].zero_()",
+          "explanation": "局部窗口第 2 个字段占每行字节 [4,8)。清零后字节仍位于原表存储上，float32 按全零位模式读成 +0.0。窗口外的列和未选中的字段不变。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 offset 改成 0，预测原表哪一列变成零。",
+        "from": "offset = 4",
+        "to": "offset = 0",
+        "output": "float32 窗口 (2, 2) (4, 1) 1\n字节窗口 (2, 8) (16, 1) 4\n原表 [[1.0, 0.0, 9.0, 8.0], [3.0, 0.0, 7.0, 6.0]]\n"
+      },
+      "quiz": {
+        "question": "这里为什么每行在字节视图上的跨度为 16？",
+        "choices": [
+          "原行跨 4 个 float32 元素",
+          "窗口有两列且每列 8 位",
+          "uint8 会把相邻行复制到一起"
+        ],
+        "answer": 0,
+        "explanation": "原来的四元素行跨距，转成字节单位是 4×4。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.view(dtype)",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.view.html"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "按类型提取包装错误",
+  "intro": "errors.As 在错误链中寻找能赋给目标类型的值。",
+  "prerequisites": [
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\terr := fmt.Errorf(\"wrap: %w\", &E{2})",
+        "text": "这里传 &e 让匹配值能写回。target 必须是非 nil 指针，所指元素须为实现 error 的类型或接口；直接传 nil 的 *E 会在运行时 panic。 Go 1.26 起也可用 errors.AsType[E](err) 直接取得 E 和匹配标志；类型实参 E 必须实现 error，否则编译失败。 有多个匹配项时，As 采用第一个。它先检查当前错误，再按子错误顺序深度优先查找。errors.Join(wrapped, direct) 会先沿 wrapped 的包装链搜索，再检查 direct。"
+    }
+  ],
+  "experiment": {
+    "before": "\terr := fmt.Errorf(\"wrap: %w\", &E{2})\n",
+    "after": "\terr := fmt.Errorf(\"wrap: %v\", &E{2})\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "包装使用 %v 能保留原错误类型吗？",
+    "correct": 1,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "errors.As 在错误链中寻找能赋给目标类型的值。这里传 &e 让匹配值能写回。"
+  },
+  "reference": "https://go.dev/ref/spec#Handling_panics"
+}

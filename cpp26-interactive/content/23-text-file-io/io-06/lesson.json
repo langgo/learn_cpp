@@ -1,0 +1,95 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "io-06",
+  "title": "fstream：真实文件读写与 RAII 清理",
+  "intro": "输出一行“保存成功”之前，怎样证明文本真的写入并读回？用独立临时文件检查打开、关闭、读回和删除，让成功输出发生在全部操作之后。",
+  "steps": [
+    {
+      "title": "打开动作可能失败",
+      "body": "mkstemp 在 POSIX 环境中创建独立文件并返回描述符。关闭它后再交给标准文件流；每一步都检查失败。\n\nis_open() 查询文件流是否关联打开的文件。if (stream) 检查流的 failbit 和 badbit。一个未调用 open 的默认构造文件流没有关联文件，布尔检查仍可为真。反过来，已经打开的文件流读到格式错误时，is_open() 仍为真，布尔检查为假。打开失败会设置 failbit，后续的读写和关闭也要各自检查状态。\n\n若 ofstream 已打开 staging.txt，再对同一对象 open(\"live.txt\") 会失败并设置 failbit，旧文件保持打开。clear() 可以清除错误标志，之后写入仍针对原文件。要更换目标，先检查并关闭原关联，再打开新文件。",
+      "focus": [
+        "::mkstemp(path)",
+        "std::ofstream output"
+      ]
+    },
+    {
+      "title": "显式检查写入边界",
+      "body": "文本写入后显式 close，再检查状态，涵盖缓冲写入和关闭失败。RAII 管理句柄寿命，成功报告仍要依赖实际写入结果。\n\n对已打开的 std::ofstream pending 做 std::ofstream writer(std::move(pending)) 会把文件关联转给 writer，pending 不再打开该文件。此前 auto& watched = pending 仍指向 pending。调用 pending.open(\"next.txt\") 后，writer 写原文件，watched 写新文件；移动文件流不会重绑定已有引用。\n\nofstream(path) 默认以 out 打开，会创建缺失文件或截断旧内容。fstream(path) 默认采用 in | out，要求文件已经存在，写入从当前位置开始，只覆盖实际写入的字符。原内容 quota=25 若仅写 quota=7，会留下 quota=75。若需要读写同一个文件并在打开时清空，可显式指定 in | out | trunc。",
+      "focus": [
+        "output.close()"
+      ]
+    },
+    {
+      "title": "读回验证并清理文件",
+      "body": "从同一路径读回 Ada 42，并核对内容。输入流关闭后 finish 检查删除成功，才打印 file removed；提前退出由清理对象尝试删除。",
+      "focus": [
+        "cleanup.finish()"
+      ]
+    }
+  ],
+  "trap": "文件流构造后不检查，或用字符串流输出代替实际文件验证。",
+  "experiment": "只把路径模板的目录改为 /tmp/cpp26-missing-directory/，保留文件名末尾 XXXXXX；先确认这个目录不存在。程序应在创建临时文件时返回 1，stderr 为 temporary file failed，不出现成功输出。",
+  "quiz": {
+    "question": "保存文件并告知用户成功，至少应在哪个边界检查？",
+    "options": [
+      "只要 ofstream 变量声明完成",
+      "写入和最终关闭/刷新后检查状态",
+      "只检查输入文本不是空字符串"
+    ],
+    "correct": 1,
+    "explanation": "打开和后续写入都可能失败，缓冲错误可在刷新或关闭时出现。RAII 管理句柄寿命，但成功报告必须以实际操作状态为依据。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/io/basic_ofstream.html"
+    },
+    {
+      "label": "C++ 标准草案 [fstream]",
+      "url": "https://eel.is/c++draft/fstream"
+    },
+    {
+      "label": "C++ 工作草案 [ofstream.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/ofstream.cons"
+    },
+    {
+      "label": "C++ 工作草案 [fstream.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fstream.cons"
+    },
+    {
+      "label": "C++ 工作草案 [filebuf.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/filebuf.members"
+    },
+    {
+      "label": "C++ 工作草案 [basic.ios.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.ios.members"
+    },
+    {
+      "label": "C++ 工作草案 [ofstream.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/ofstream.members"
+    },
+    {
+      "label": "C++ 工作草案 [iostate.flags]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/iostate.flags"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "环境需支持 POSIX mkstemp 和 close，并允许在 /tmp 创建、读写和删除临时文件。",
+  "pitfalls": [
+    {
+      "mistake": "文件流构造后不检查，或用字符串流输出代替实际文件验证。",
+      "reason": "打开和后续写入都可能失败，缓冲错误可在刷新或关闭时出现。RAII 管理句柄寿命，但成功报告必须以实际操作状态为依据。",
+      "prevention": "在专用可写路径运行；分别检查打开、写入关闭、读回与清理，RAII 提供失败路径资源释放。"
+    }
+  ],
+  "followup": {
+    "question": "ofstream 析构为什么不足以证明保存成功？",
+    "answer": "析构负责释放资源，无法在正常业务路径清楚返回写入状态。关键保存应显式 flush 或 close 并检查流，失败时报告错误。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "io-05",
+    "ch08-01"
+  ]
+}

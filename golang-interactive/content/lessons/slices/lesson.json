@@ -1,0 +1,40 @@
+{
+  "title": "用 append 和 range 处理可变数量",
+  "intro": "append 返回更新后的切片。range 按索引顺序取出元素。",
+  "prerequisites": [
+    "arrays",
+    "loops"
+  ],
+  "steps": [
+    {
+      "title": "接住 append 返回的切片",
+      "anchor": "items = append",
+      "text": "[]int 是元素类型为 int 的切片。切片可有不同长度，len 返回当前元素数，cap 返回从切片起点起可用的底层数组容量。append 返回更新后的切片，可能换用新的底层数组。用返回值接住新的长度。"
+    },
+    {
+      "title": "按元素顺序遍历",
+      "anchor": "for _, value",
+      "text": "range 遍历切片时依次给出索引和元素值。这里用 _ 忽略索引，value 得到当前元素的值。空切片和 nil 切片的循环都执行零次，nil 切片可 append。 修改这个复制出的值不会写回切片。需要更新元素时用 for i := range items，再对 items[i] 赋值。 切片 range 在进入循环前就取得遍历用的切片值，访问次数由起始长度决定。循环体内写 items = append(items, x) 会更新 items，但不会增加当前 range 的迭代次数。若要在每轮读取新的长度，可写 for i := 0; i < len(items); i++。"
+    }
+  ],
+  "experiment": {
+    "before": "append(items, 300)",
+    "after": "append(items, 0)",
+    "prompt": "把追加的整数改成 0，预测切片长度和元素之和。",
+    "output": "3 350\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "var items []int 后执行 items = append(items, 7)，len(items) 是多少？",
+    "options": [
+      "0",
+      "1",
+      "运行时报错"
+    ],
+    "correct": 1,
+    "explanation": "切片零值是 nil，长度为 0，但可以直接 append 并接住返回值。"
+  },
+  "reference": "https://go.dev/ref/spec#Appending_and_copying_slices",
+  "keywords": "slice 切片 零值",
+  "sourceRevision": 2
+}

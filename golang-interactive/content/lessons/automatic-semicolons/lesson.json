@@ -1,0 +1,31 @@
+{
+  "title": "自动插入分号",
+  "intro": "行尾是标识符或某些终止记号时，Go 会插入分号。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "import (",
+      "text": "if 条件后换行再写左花括号可能因此报错。 行尾若是字面量（如 2）、break、continue、fallthrough、return、++、--、右括号或右花括号，也会插入分号。"
+    }
+  ],
+  "experiment": {
+    "before": "import (\n\t\"fmt\"\n)\n\nfunc main() {\n\tif true {\n\t\tfmt.Println(1)\n\t}\n",
+    "after": "import (\"fmt\")\n\nfunc main() {\nif true\n{\nfmt.Println(1)\n}\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "unexpected newline"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "if 条件后的左花括号通常放在哪里？",
+    "correct": 0,
+    "options": [
+      "与条件同一行",
+      "另起一行"
+    ],
+    "explanation": "行尾是标识符或某些终止记号时，Go 会插入分号。if 条件后换行再写左花括号可能因此报错。"
+  },
+  "reference": "https://go.dev/ref/spec#Lexical_elements"
+}

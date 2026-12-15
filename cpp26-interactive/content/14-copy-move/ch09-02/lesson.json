@@ -1,0 +1,64 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch09-02",
+  "title": "移动：允许接管资源，别猜原值",
+  "intro": "把 hello 移到 second 后，还能重新使用 first 吗？先让目标取得原值，再对来源赋新值；不要靠来源碰巧为空来解释结果。",
+  "steps": [
+    {
+      "focus": [
+        "std::string first"
+      ],
+      "title": "准备一个已存在的字符串",
+      "body": "first 拥有 hello。这里沿用 unique_ptr 的移动语法，但 string 的移动后状态约定不同，不能把两种类型的空状态保证照搬。"
+    },
+    {
+      "focus": [
+        "std::move(first)"
+      ],
+      "title": "目标构造选择移动操作",
+      "body": "std::move(first) 允许 string 的移动构造接收来源，second 得到原文本 hello。转换本身不转移资源；实际操作发生在 second 初始化时，内部是否转移堆地址由实现决定。"
+    },
+    {
+      "focus": [
+        "first = \"reused\""
+      ],
+      "title": "给来源重建可观察的值",
+      "body": "first 的移动后状态有效但未指定，所以先赋 reused，再输出 hello reused。来源对象仍活着，允许析构和重新赋值；读取需要非空前提的成员前不能猜原状态。 对已存在的另一个 string 执行 second = std::move(first)，则是移动赋值，成功后目标同样取得来源移动前的字符值，来源仍有效但状态未指定。来源可重新赋值；也可先 clear() 把长度置为零，再追加新字符。清空或重新填写来源不会修改目标已取得的字符串值。\n\n同一个对象作源和目标时也要看类型约定。unique_ptr 自移动赋值保证保存的指针值不变。string 自移动赋值后仍有效，内容未指定。自动生成的移动赋值逐成员调用时，这两种成员可以有不同结果。要求同槽处理保留原内容时，先比较源、目标的地址，等同即跳过赋值。"
+    }
+  ],
+  "trap": "标准库对象一般处于有效但未指定状态。不能普遍断言移动后的 string 为空。",
+  "experiment": "只把 first = \"reused\"; 改成 first = \"again\";。输出应为 hello again，目标仍保留原文本，来源使用新赋的值。 还原后，单独把 first = \"reused\" 改为 first.clear(); first += \"!\";。输出 hello !。若不清空就直接追加，不能保证来源最终只含 !。再独立比较先声明 std::string second{\"old\"};、再移动赋值的版本，保留来源重新赋值时仍输出 hello reused；这项需要调整两条声明，另作赋值对照。",
+  "quiz": {
+    "question": "保持 string second = std::move(first)，但删去 first = \"reused\"。未经任何状态检查，哪项仍可无条件按标准使用？",
+    "options": [
+      "把 first 当成空字符串并据此断言 size()==0",
+      "对 first 再赋新字符串，并使用 second 的原文本",
+      "直接 first.front()，因为有效状态保证非空"
+    ],
+    "correct": 1,
+    "explanation": "移动后的 string 有效但未指定，不保证为空或非空。赋值重建状态可用，front 需要非空前提；second 按该构造取得原文本。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 移动：允许接管资源，别猜原值",
+      "url": "https://en.cppreference.com/w/cpp/utility/move.html"
+    },
+    {
+      "label": "C++ 工作草案 [lib.types.movedfrom]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/lib.types.movedfrom"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "若只写 const std::string& offered = std::move(first);，会转移文本吗？",
+    "answer": "不会，这只绑定一个引用，没有构造新的字符串所有者。后续实际调用哪个操作才决定是否移动资源。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "ch08-03",
+    "ch04-04"
+  ]
+}

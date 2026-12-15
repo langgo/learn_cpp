@@ -1,0 +1,38 @@
+{
+  "title": "选择值接收者和指针接收者",
+  "intro": "方法声明带接收者。比较把接收者作为值传入和作为指针传入。",
+  "prerequisites": [
+    "pointers"
+  ],
+  "steps": [
+    {
+      "title": "找出方法的接收者",
+      "anchor": "func (sample *Sample)",
+      "text": "方法是带接收者的函数。func 后面的 (sample *Sample) 把方法和 Sample 的指针关联。这里改的是指针指向的字段。 接收者基类型要在本包定义，且不能是指针类型或接口类型。Box 和 *Box 的基类型都是 Box；type Ref *Box 定义的是指针类型，不能给 Ref 直接声明方法。结构体直接声明的字段和绑定到该类型的方法必须使用不同名字。 同一接收者基类型的方法名不能重复。不能分别为 Word 和 *Word 声明同名 Text 方法，因为它们的基类型都是 Word。"
+    },
+    {
+      "title": "判断调用方是否会被修改",
+      "anchor": "sample.SetN(4)",
+      "text": "对可取地址的变量 sample，Go 允许用 sample.SetN 调用指针接收者方法，等效于 (&sample).SetN。换成值接收者时，方法操作的是复制出的 Sample，示例中的 int 字段不会传回。 map 的元素不可取地址，不能用 samples[key].SetN(n) 直接调用这个指针接收者方法。可以把该元素复制给局部变量，调用方法后再把变量写回 map。 数字转换表达式 Counter(3) 的结果不可取地址。因此即使 Counter 的变量可直接调用指针接收者方法，也不能从 Counter(3) 直接调用。"
+    }
+  ],
+  "experiment": {
+    "before": "(sample *Sample)",
+    "after": "(sample Sample)",
+    "prompt": "只把接收者改成 Sample，预测调用后的数量。",
+    "output": "2\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "想在方法中保留对调用方普通 int 字段的改动，该选哪种接收者？",
+    "options": [
+      "值接收者 Sample",
+      "指针接收者 *Sample",
+      "两者效果相同"
+    ],
+    "correct": 1,
+    "explanation": "指针接收者允许访问原结构体。值接收者中的普通 int 字段是副本。"
+  },
+  "reference": "https://go.dev/ref/spec#Method_declarations",
+  "sourceRevision": 2
+}

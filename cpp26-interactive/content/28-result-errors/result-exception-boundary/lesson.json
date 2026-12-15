@@ -1,0 +1,18 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "result-exception-boundary",
+  "title": "错误边界：什么时候把 expected 转成异常？",
+  "intro": "底层查询把缺失作为可检查结果；应用入口没有配置就无法继续。两层是否必须采用同一种错误模型？保留同一错误身份，观察边界转换和清理顺序。",
+  "steps": [
+    {"title": "底层返回可恢复、可检查的领域错误", "body": "load_config(false) 返回 ConfigError::missing。直接调用方检查 expected，输出 direct error true，没有跨栈跳转。", "focus": ["std::expected<int, ConfigError> load_config", "direct.error() == ConfigError::missing"]},
+    {"title": "明确边界把已知错误转成异常", "body": "require_config 代表无法在当前层继续的入口。它只把已知 missing 错误转成 ConfigException，不用 catch(...) 压平任意错误。", "focus": ["throw ConfigException{}"]},
+    {"title": "两种控制流都遵守 RAII", "body": "抛异常离开 require_config 前先析构 Cleanup，输出 cleanup；处理器随后输出 config missing。", "focus": ["~Cleanup()", "catch (const ConfigException &error)"]}
+  ],
+  "trap": "边界转换只处理能够准确表达的错误。不要随机混用两套模型，也不要把资源耗尽、程序错误和领域失败全部改成同一个错误码。",
+  "experiment": "只把 require_config(false) 改成 require_config(true)。try 中依次输出 cleanup、7，不进入 catch；direct 行仍展示 missing。",
+  "quiz": {"question": "抛出 ConfigException 前，Cleanup 会析构吗？", "options": ["会，栈展开清理已构造对象", "不会，异常跳过全部析构", "只有 expected 分支会清理"], "correct": 0, "explanation": "错误模型改变控制流表达，不改变 RAII 清理原则。"},
+  "refs": [{"label": "cppreference · exceptions", "url": "https://en.cppreference.com/w/cpp/language/exceptions.html"}],
+  "standard": 23,
+  "level": "reference",
+  "prerequisites": ["explicit-result-propagation", "ch08-06"]
+}

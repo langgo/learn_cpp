@@ -1,0 +1,31 @@
+{
+  "title": "整数转换截断高位",
+  "intro": "非常量整数转成更窄类型时保留目标位宽的低位。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn := uint16(257)",
+      "text": "这里 uint8 只保留低 8 位。 再转换为更宽的整数时，以当前源类型决定扩展。int8(-16) 符号扩展后转成 uint32 得到 0xfffffff0，uint8(240) 用零扩展得到 0x000000f0。非常量整数转换不报告溢出。bool 是独立类型，不能直接转换为 int；需要 0 或 1 时用 if 明确选择。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn := uint16(257)\n",
+    "after": "\tn := uint16(256)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "uint16 变量 258 转 uint8 得到多少？",
+    "correct": 0,
+    "options": [
+      "2",
+      "258"
+    ],
+    "explanation": "非常量整数转成更窄类型时保留目标位宽的低位。这里 uint8 只保留低 8 位。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

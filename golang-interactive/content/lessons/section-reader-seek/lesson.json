@@ -1,0 +1,32 @@
+{
+  "title": "在局部读取区间中定位",
+  "intro": "SectionReader 只读取原数据中指定的连续字节。",
+  "prerequisites": [
+    "read-at",
+    "io-eof"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tpos, err := r.Seek(1, io.SeekStart)",
+      "text": "本例的局部区间是 cde。SeekStart 相对局部开头，SeekEnd 相对局部结尾。Seek 返回的偏移也以局部开头为零。"
+    }
+  ],
+  "experiment": {
+    "before": "\tpos, err := r.Seek(1, io.SeekStart)\n",
+    "after": "\tpos, err := r.Seek(-1, io.SeekEnd)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "2 \"e\"\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "局部区间 cde 从原数据偏移 2 开始，Seek(1, io.SeekStart) 返回什么位置？",
+    "correct": 0,
+    "options": [
+      "1，区间开头算零",
+      "3，按原数据位置算"
+    ],
+    "explanation": "SectionReader 只读取原数据中指定的连续字节。本例的局部区间是 cde。SeekStart 相对局部开头，SeekEnd 相对局部结尾。Seek 返回的偏移也以局部开头为零。"
+  },
+  "reference": "https://pkg.go.dev/io#SectionReader.Seek"
+}

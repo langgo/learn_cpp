@@ -1,0 +1,32 @@
+{
+  "title": "常量求和与浮点逐值舍入",
+  "intro": "未定型数值常量的求和是精确计算。",
+  "prerequisites": [
+    "numbers",
+    "constant-default"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tx, y := a, b",
+      "text": "短声明把这些浮点常量转换成 float64。如果分别转换 0.1 和 0.2 再相加，舍入会不同于先精确求和再转换。比较 x+y 与 0.3 时，后者也转换成 float64。"
+    }
+  ],
+  "experiment": {
+    "before": "\tx, y := a, b\n",
+    "after": "\tx, y := a+b, 0.0\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "true\ntrue\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "仅看源码中的十进制算式，能推定两个 float64 结果用 == 一定相等吗？",
+    "correct": 1,
+    "options": [
+      "能",
+      "不能，舍入路径可能不同"
+    ],
+    "explanation": "未定型数值常量的求和是精确计算。短声明把这些浮点常量转换成 float64。如果分别转换 0.1 和 0.2 再相加，舍入会不同于先精确求和再转换。比较 x+y 与 0.3 时，后者也转换成 float64。"
+  },
+  "reference": "https://go.dev/ref/spec#Constant_expressions"
+}

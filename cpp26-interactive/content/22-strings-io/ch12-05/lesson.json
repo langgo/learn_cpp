@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch12-05",
+  "title": "print 与 println：直接格式化输出",
+  "intro": "已经会生成格式化文本，怎样直接打印，并选择是否换行？先让 print 写前半行，再让 println 写结果，看两次调用怎样拼成一行。",
+  "steps": [
+    {
+      "focus": [
+        "std::print"
+      ],
+      "title": "先输出不带换行的部分",
+      "body": "print 沿用 format 的 {} 替换规则。这里把 2 + 3 = 直接写到标准输出，下一次输出接在同一行。"
+    },
+    {
+      "focus": [
+        "std::println"
+      ],
+      "title": "输出结果并追加换行",
+      "body": "println 格式化数字 5 后换行。它比在格式字符串里重复写换行更直观。"
+    },
+    {
+      "focus": [
+        "#include <print>"
+      ],
+      "title": "使用真正的标准接口",
+      "body": "print 头文件提供声明，需要标准库已经实现该接口。运行模式选择 C++26，同样可以使用已有 C++23 功能。"
+    }
+  ],
+  "trap": "println 的换行不应被当作和 endl 完全一样的刷新承诺。刷新要按相应流接口处理。",
+  "experiment": "只把第一条 std::print 改成 std::println。输出应为两行：第一行为 2 + 3 = ，第二行为 5；只多出了第一次输出后的换行。",
+  "quiz": {
+    "question": "println 相对 print 多了什么主要行为？",
+    "options": [
+      "追加换行",
+      "总是清空所有缓冲区"
+    ],
+    "correct": 0,
+    "explanation": "它在格式化输出后写入换行。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · print 与 println：直接格式化输出",
+      "url": "https://en.cppreference.com/w/cpp/io/println.html"
+    }
+  ],
+  "standard": 23,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "ch12-04"
+  ]
+}

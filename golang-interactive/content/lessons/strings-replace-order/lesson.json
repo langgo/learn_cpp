@@ -1,0 +1,31 @@
+{
+  "title": "字符串替换的匹配顺序",
+  "intro": "NewReplacer 一遍扫描原输入。",
+  "prerequisites": [
+    "strings-cut"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tr := strings.NewReplacer(\"ab\", \"X\", \"a\", \"Y\", \"X\", \"Z\")",
+      "text": "同一起点有多个匹配时，前面参数中的旧串优先；这一遍生成的文字不会重新匹配。分多次调用 ReplaceAll 时，每次接收上一遍的结果。 strings.Replace 的最后一个参数限制替换次数。为 0 时原文不变，为负数时替换全部。strings.Count 从左到右统计不重叠匹配，所以对 aaaaa 数 aa 得 2。"
+    }
+  ],
+  "experiment": {
+    "before": "\tr := strings.NewReplacer(\"ab\", \"X\", \"a\", \"Y\", \"X\", \"Z\")\n",
+    "after": "\tr := strings.NewReplacer(\"a\", \"Y\", \"ab\", \"X\", \"X\", \"Z\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "YbY/Z\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "用同一 Replacer 把 a 变成 X，初次生成的 X 会再被这一遍变成 Z 吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "NewReplacer 一遍扫描原输入。同一起点有多个匹配时，前面参数中的旧串优先；这一遍生成的文字不会重新匹配。分多次调用 ReplaceAll 时，每次接收上一遍的结果。"
+  },
+  "reference": "https://pkg.go.dev/strings#NewReplacer"
+}

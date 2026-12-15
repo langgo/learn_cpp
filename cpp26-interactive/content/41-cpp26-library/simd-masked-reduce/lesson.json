@@ -1,0 +1,82 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "simd-masked-reduce",
+  "title": "SIMD 掩码归约：哪些通道会加入合计？",
+  "intro": "用四个读数构成向量，只把超过阈值的通道加进合计。观察原向量、掩码和结果分别保持什么。",
+  "steps": [
+    {
+      "title": "按通道下标生成读数",
+      "body": "生成器按通道下标产生值，四项为 1、2、3、4。不带掩码时 reduce 默认按加法归约，合计 10。",
+      "focus": [
+        "std::simd::vec<int, 4> readings",
+        "std::simd::reduce(readings)"
+      ]
+    },
+    {
+      "title": "比较产生逐通道掩码",
+      "body": "向量与标量比较，对每项比较是否大于 threshold。阈值 2 时掩码前两项为假、后两项为真。readings 仍保存全部读数。\n\n需要首个命中的通道时，调用 C++26 std::simd::reduce_min_index(mask) 返回最低的 true 下标。至少要有一个 true，否则不满足前置条件。先用 any_of(mask) 检查。对读数 [55,83,91,72] 与阈值 80，本例的首个超限下标为 1；全是假值时走无命中分支。\n\nstd::simd::select(mask, a, b) 按掩码逐通道从两个已经求得的向量取值。若要对非零除数执行整数校准，先用 select 将禁用通道的除数替换为 1，再执行向量除法。写 select(mask, samples / divisors, samples) 时，向量除法是函数实参，选择之前已作用到所有通道。掩码为假也不能免去整数除零。",
+      "focus": [
+        "readings > threshold"
+      ]
+    },
+    {
+      "title": "按掩码求和",
+      "body": "带掩码的 reduce 只读两个被选中的值 3 和 4，得到 7。提高阈值只改变掩码及对应结果。",
+      "focus": [
+        "std::simd::reduce(readings, selected)"
+      ]
+    }
+  ],
+  "trap": "掩码只决定归约选择，不会清零或改写原向量。浮点归约还需核对结合顺序和结果变化。",
+  "experiment": "只把阈值从 2 改成 3，比较两个和。",
+  "experimentGuide": {
+    "focus": "const int threshold = 2;",
+    "prediction": "提高阈值是否改变所有通道的合计？",
+    "observation": "输出 10 4。第一项仍保留全部通道。"
+  },
+  "quiz": {
+    "question": "若把阈值改成 1，会合计哪些项？",
+    "options": [
+      "2、3、4，和为 9",
+      "1、2、3，和为 6"
+    ],
+    "correct": 0,
+    "explanation": "掩码使用大于比较，严格排除等于阈值的 1。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [simd.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/simd.ctor"
+    },
+    {
+      "label": "C++ 工作草案 [simd.comparison]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/simd.comparison"
+    },
+    {
+      "label": "C++ 工作草案 [simd.reductions]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/simd.reductions"
+    },
+    {
+      "label": "C++ 工作草案 [simd.mask.reductions]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/simd.mask.reductions"
+    },
+    {
+      "label": "C++ 工作草案 [simd.cond]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/simd.cond"
+    },
+    {
+      "label": "C++ 工作草案 [simd.binary]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/simd.binary"
+    },
+    {
+      "label": "C++ 工作草案 [expr.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.call"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "ch22-10"
+  ],
+  "outputNote": "GCC 16.2 实际执行。缺少 <simd> 或此归约重载的工具链无法构建标准路径。"
+}

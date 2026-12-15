@@ -1,0 +1,72 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "class-04",
+  "title": "this、const 与 mutable：只读接口也要维护约束",
+  "intro": "set 连续调用为什么仍修改同一个对象？const 的 get 又为什么能增加读取次数？分别用引用身份与读数计数观察这两条规则。",
+  "steps": [
+    {
+      "title": "返回当前对象的引用",
+      "body": "set 使用 this->value_ 区分成员与参数，并返回 *this 的引用。连续两次 set 都修改 gauge，不构造副本；same 与 gauge 的地址相等表示它们指向同一个对象。",
+      "focus": [
+        "Gauge& set(int value)"
+      ]
+    },
+    {
+      "title": "只读约束作用于当前访问路径",
+      "body": "在 get 内，this 指向 const Gauge，不能给普通 value_ 重新赋值。view 是只读引用，但原 gauge 本身不是 const，其他合法路径仍可以调用 set 改变观测值。\n\n对值成员和指针成员分别看返回类型。const std::vector<Gauge> 的下标得到 const Gauge&，不能经它调用 set。const std::unique_ptr<Gauge> 不允许重设所有者，但箭头仍可返回 Gauge*，因此在对象存活时可以调用 set。若也要限制该路径对对象的写入，用 std::unique_ptr<const Gauge>。\n\nconst Gauge& 限定的是所引用的对象。引用声明不能写成 Gauge& const。若通过类型别名给引用类型添加顶层 const，该限定会被忽略。",
+      "focus": [
+        "int get() const"
+      ]
+    },
+    {
+      "title": "辅助状态需符合逻辑只读",
+      "body": "reads_ 带 mutable，const 成员函数可以更新它。原例调用两次 get() 后，读数依然是 9，访问次数变成 2。\n\n逻辑只读的查询也可把缓存字段声明为 mutable。例如 area() const 在缓存未填充时更新面积，添加顶点时让缓存失效。普通状态仍受只读约束。即使通过 const_cast 获得可写访问路径，改写真正 const 对象的普通成员也是未定义行为。",
+      "focus": [
+        "mutable int reads_"
+      ]
+    }
+  ],
+  "trap": "const 成员函数不等于完全没有副作用，也不等于天然可并发读取；mutable 的更新仍属于共享写操作。",
+  "experiment": "只把 int second_read = view.get(); 改成 int second_read = first_read;。输出第一行从 9 9 2 变为 9 9 1，末行仍 true：少调用一次 getter，读数不变。",
+  "quiz": {
+    "question": "通过 const Gauge& 连续两次调用 get() 后，返回的读数和 reads() 是什么？",
+    "options": [
+      "两次都为 9，reads() 为 2",
+      "两次都为 9，reads() 为 0",
+      "无法调用 get()"
+    ],
+    "correct": 0,
+    "explanation": "get 是 const 成员函数，可以通过只读引用调用。它返回普通成员 value_，同时更新带 mutable 的 reads_。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/this.html"
+    },
+    {
+      "label": "C++ 标准草案 [class.this]",
+      "url": "https://eel.is/c++draft/class.this"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为 const 成员函数没有写操作，能直接跨线程共享",
+      "reason": "mutable 和外部状态仍可能被写入，const 不是同步机制。",
+      "prevention": "让逻辑只读状态与可变辅助状态分清；并发使用时审查所有实际写入。"
+    }
+  ],
+  "followup": {
+    "question": "get 的 const 是否保证所有共享状态都不会修改？",
+    "answer": "不保证。mutable 辅助成员可被修改，外部状态也可能变化；并发调用仍要审查实际写入和同步。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch07-03",
+    "ch05-01",
+    "ch05-02"
+  ],
+  "quizRevision": 2
+}

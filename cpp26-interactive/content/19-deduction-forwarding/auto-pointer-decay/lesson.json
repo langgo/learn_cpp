@@ -1,0 +1,55 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "auto-pointer-decay",
+  "title": "按值 auto：哪层 const 保留，数组和函数变成什么？",
+  "intro": "auto 已经可以复制整数；来源换成 const 指针、数组或函数，推导结果还是原来的类型吗？用类型查询区分顶层限定与所指类型。",
+  "steps": [
+    {
+      "title": "去掉指针本身的 const，保留所指类型",
+      "body": "fixed 是不能重新指向的指针，指向 const int。auto pointer 复制指针值，推导为 const int*；指针本身可重新指向，但不能通过它写 number。",
+      "focus": [
+        "auto pointer = fixed;"
+      ]
+    },
+    {
+      "title": "数组表达式按值推导为元素指针",
+      "body": "auto array_pointer = values 推导为 int*，没有复制出一个数组，也没有把长度放入指针类型。原数组在 main 中仍存活，所以读取下标 1 得到 2。 同样，auto text = \"AB\" 得到 const char*，借用字面量的首字符，不复制一个数组或构造 std::string；text + 1 是字符位置偏移，不是文本拼接。",
+      "focus": [
+        "auto array_pointer = values;"
+      ]
+    },
+    {
+      "title": "函数表达式按值推导为函数指针",
+      "body": "auto function_pointer = answer 保存 int (*)()，随后调用得到 42。三个 true 分别验证实际推导类型；auto& 则能保留数组或函数的引用类型。",
+      "focus": [
+        "auto function_pointer = answer;",
+        "function_pointer()"
+      ]
+    }
+  ],
+  "trap": "按值 auto 不会递归删除所有 const，也不会延长所指对象寿命。数组退化得到的指针不携带数组长度。",
+  "experiment": "只把 auto array_pointer = values 改成 auto& array_pointer = values，第二项类型查询变为 false，数值输出不变。把对应查询中的 int* 改成 int (&)[2]，查询再次为 true，说明引用保留了数组类型和长度。",
+  "quiz": {
+    "question": "pointer 的类型为什么不是 int*？",
+    "options": [
+      "按值推导移除了所指对象的类型",
+      "丢弃的是指针自身的顶层 const，所指 const int 保留",
+      "auto 总是保留所有 const"
+    ],
+    "correct": 1,
+    "explanation": "指针本身是否可改指向，与通过指针能否写目标，是两层不同的限定。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/dcl.spec.auto"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "deduce-02",
+    "array-02",
+    "func-06"
+  ]
+}

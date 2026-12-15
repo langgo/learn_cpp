@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch18-04",
+  "title": "import std：标准库模块也需要支持条件",
+  "intro": "只把 include 换成 import std，为什么可能无法编译？",
+  "steps": [
+    {
+      "title": "先确认实际执行的分支与结果",
+      "body": "先运行网页原例，三个整数构成 vector，输出 3。默认路径使用两个标准头文件，import std 所在分支没有执行。这个结果验证容器大小；模块接口能否找到，需要另外构建官方接口并编译导入入口。",
+      "focus": [
+        "values.size()"
+      ]
+    },
+    {
+      "title": "从标准库安装取得接口源文件",
+      "body": "C++23 引入标准库模块 std。启用 CPP26_USE_STD_MODULE 后，使用方通过 import std 获得 vector 与 cout 的声明。\n\n导入 std 提供 vector、cout 这类声明。宏由预处理处理，import std 不会提供 assert。需要该宏时，仍保留 #include <cassert>。",
+      "focus": [
+        "import std"
+      ]
+    },
+    {
+      "title": "配置实际的编译和链接输入",
+      "body": "将工具链附带的 std.cppm 预编译为 BMI，使用方编译时指明它。配套命令也生成和链接 std.o。哪些模块目标文件需要单独链接，由标准库实现与用例决定。",
+      "focus": [
+        "CPP26_USE_STD_MODULE"
+      ]
+    },
+    {
+      "title": "对照网页执行的头文件路径",
+      "body": "网页默认包含标准头文件。这条路径与本地模块路径都构造三个元素的 vector，输出 3。通过构建命令区分实际采用的路径。",
+      "focus": [
+        "#include <vector>",
+        "values.size()"
+      ]
+    }
+  ],
+  "trap": "标准模式决定可用语法。切换编译器、标准库或标准模式后，按当前环境重新生成并指定匹配的模块产物。",
+  "experiment": "只从网页的 values{1, 2, 3} 删除末尾元素 3，预测头文件路径输出 2。还原后用官方 std.cppm 构建匹配的 std.pcm 与 std.o，并运行真正的 import std 入口。之后只省略 BMI 参数重新编译，区分模块查找失败与头文件路径成功。 对照宏的可见性时，先恢复真正的导入构建，在 main 里增加 assert(values.size() == 3);，保持断言启用。只有 import std 时会报告找不到 assert。再在文件开头加入 #include <cassert>，构建后输出仍为 3。",
+  "quiz": {
+    "question": "只有 -std=c++26 就能自动找到 std 模块 BMI 吗？",
+    "options": [
+      "能",
+      "不能"
+    ],
+    "correct": 1,
+    "explanation": "标准模式不能代替模块接口构建与搜索配置。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · import std：标准库模块也需要支持条件",
+      "url": "https://en.cppreference.com/w/cpp/language/modules.html"
+    }
+  ],
+  "standard": 23,
+  "flags": "",
+  "outputNote": "网页默认使用标准头文件。本地配套说明记录了真实 import std 的构建步骤和工具链兼容参数。",
+  "level": "advanced",
+  "prerequisites": [
+    "ch18-03",
+    "ch13-01"
+  ],
+  "relatedExample": "examples/modules/README.md"
+}

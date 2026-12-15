@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "constant-evaluation-context",
+  "title": "常量求值检测：检查语境，不是检查优化",
+  "intro": "编译器可能把普通调用提前算好，那 is_constant_evaluated 会返回 true 吗？把同一个函数放进 constexpr 初始化和输出语句，对照语言规定的求值语境。",
+  "steps": [
+    {
+      "title": "在必须常量求值的位置检测",
+      "body": "fixed 的 constexpr 初始化必须常量求值，因此 context_marker 中查询为 true，得到 1。std::is_constant_evaluated 自 C++20 引入。",
+      "focus": [
+        "constexpr int fixed = context_marker();"
+      ]
+    },
+    {
+      "title": "在普通求值的位置检测",
+      "body": "cout 的实参调用不要求常量求值，因此返回 2。即使优化器能够预先确定结果，也必须保留语言规定的 2。",
+      "focus": [
+        "std::cout << fixed"
+      ]
+    },
+    {
+      "title": "用普通 if 保留两种执行路径",
+      "body": "函数里用 if 查询当前语境。若改为 if constexpr，该条件自身要求常量求值，查询会为 true，选中的实现恒定返回 1。",
+      "focus": [
+        "if (std::is_constant_evaluated())"
+      ]
+    }
+  ],
+  "trap": "普通变量的某些初始化可能涉及试探性常量求值，初学时不要用这类结果猜优化策略。本例把普通调用直接放进输出表达式，避开这层初始化规则。",
+  "experiment": "只把函数里的 if 改成 if constexpr。输出变为 1 1，编译器可能提示查询恒真；这个变体说明 if constexpr 的条件不能用来区分两条求值路径。",
+  "quiz": {
+    "question": "原例的第二项为什么为 2？",
+    "options": [
+      "优化级别太低",
+      "这次调用所在语境不要求常量求值",
+      "constexpr 函数只允许调用一次"
+    ],
+    "correct": 1,
+    "explanation": "查询反映求值语境，不反映编译器最终是否采用常量折叠优化。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/types/is_constant_evaluated.html"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "ch11-03",
+    "ch11-04"
+  ]
+}

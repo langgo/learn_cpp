@@ -1,0 +1,31 @@
+{
+  "title": "向关闭的通道发送",
+  "intro": "可以接收关闭前缓冲的值。",
+  "prerequisites": [
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tch <- 2",
+      "text": "关闭之后执行发送会 panic。 在 select 中，已关闭通道的发送 case 可以被选中并 panic；default 只有在没有可选通信时运行。nil 通道和已关闭通道的发送行为不同。"
+    }
+  ],
+  "experiment": {
+    "before": "\tch <- 2\n\tclose(ch)\n",
+    "after": "\tclose(ch)\n\tch <- 2\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "runDiagnostic": "send on closed channel"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "向已经关闭的通道发送 0 可以吗？",
+    "correct": 1,
+    "options": [
+      "可以",
+      "不可以"
+    ],
+    "explanation": "可以接收关闭前缓冲的值。关闭之后执行发送会 panic。"
+  },
+  "reference": "https://go.dev/ref/spec#Channel_types"
+}

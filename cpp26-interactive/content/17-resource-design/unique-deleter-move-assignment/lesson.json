@@ -1,0 +1,72 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "unique-deleter-move-assignment",
+  "title": "unique_ptr 移动赋值时，谁清理目标原有资源？",
+  "intro": "两个独占指针各带一个有标记的删除器。把 a 移给 b，再给 a 一个新值，从三次删除日志看出清理顺序和删除器状态。",
+  "steps": [
+    {
+      "title": "先用目标原来的删除器清理旧资源",
+      "body": "b = std::move(a) 先执行相当于 b.reset(a.release()) 的操作。b 接收 a 的指针，并用原有删除器 B 释放旧整数 2，所以 B2 出现在 assigned 之前。a 此时为空。",
+      "focus": [
+        "b = std::move(a)"
+      ]
+    },
+    {
+      "title": "之后赋值删除器",
+      "body": "指针接管后，b 的删除器才由 a 的删除器进行赋值。本例 Deleter 的隐式移动赋值复制 char 成员，b 的标记变为 A，a 的标记仍是 A。重新装入 3 时没有旧对象要清理。",
+      "focus": [
+        "char tag",
+        "a.reset(new int(3))"
+      ]
+    },
+    {
+      "title": "逆序销毁两个所有者",
+      "body": "离开 main 时先析构后声明的 b，输出 A1。再析构 a，输出 A3。删除器只读取仍存活的整数，然后释放它。\n\n从 C++20 起，捕获表为 [] 的闭包可以使用默认赋值。若给删除器 lambda 加捕获，其复制赋值会删除，也没有移动赋值；unique_ptr 的对应移动赋值就不可用。若闭包仍能移动构造，新建一个所有者仍可接收它。需要经赋值替换活动资源时，用含数据成员和 operator() 的可赋值函数对象作为删除器。",
+      "focus": [
+        "std::unique_ptr<int, Deleter> a",
+        "std::unique_ptr<int, Deleter> b",
+        "delete value"
+      ]
+    }
+  ],
+  "trap": "源 unique_ptr 移动后为空。源删除器会处于什么状态，要看删除器自己的移动赋值约定。这里的 char 标记保留可以从类型定义推出。",
+  "experiment": "只把 a.reset(new int(3)); 改成 b.reset(new int(3));。用已换好的 A 删除旧整数 1，随后退出时销毁整数 3。总输出仍为 B2、assigned、A1、A3。可在 reset 后加一条日志确认 A1 已提前出现。",
+  "quiz": {
+    "question": "b 移动赋值时，原有整数 2 由哪个删除器释放？",
+    "options": [
+      "b 原有的 B",
+      "从 a 接收的 A",
+      "没有删除，因为原指针已被覆盖"
+    ],
+    "correct": 0,
+    "explanation": "移动赋值先接管指针并用旧删除器清理旧对象，随后才为删除器赋值。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · unique_ptr 赋值",
+      "url": "https://eel.is/c++draft/unique.ptr.single.asgn"
+    },
+    {
+      "label": "C++ 工作草案 · unique_ptr 修改",
+      "url": "https://eel.is/c++draft/unique.ptr.single.modifiers"
+    },
+    {
+      "label": "C++ 工作草案 [expr.prim.lambda.closure]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.lambda.closure"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.single.asgn]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.single.asgn"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.single.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.single.ctor"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "resource-03",
+    "ch08-03"
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "for-each-result-state",
+  "title": "for_each：累计状态在哪里，原对象为什么还是零？",
+  "intro": "Sum 保存累计整数，依次处理 1、2、3。用 C++20 的 ranges::for_each 传入 sum 后，原 sum 与结果的 fun 会不会是同一个对象？本节只使用无执行策略的调用。",
+  "steps": [
+    {
+      "title": "按值传入可调用对象",
+      "body": "Sum 的 operator()(int) 让对象能像函数一样调用，这类对象称为函数对象。每次调用把 item 加到自己的 value。ranges::for_each 的 F 参数按值接收函数对象，用 sum 的初始状态 0 创建本次算法的副本，处理元素不改变 main 中的原 sum。",
+      "focus": [
+        "void operator()(int item)",
+        "value += item",
+        "std::ranges::for_each(values, sum)"
+      ]
+    },
+    {
+      "title": "从结构结果取结束位置与更新状态",
+      "body": "返回的 for_each_result 包含 in、fun。in 是本次遍历结束位置；本例对存活的左值 vector 遍历全部元素，in == values.end() 为 true。fun 是算法更新后的函数对象，value 为 1+2+3=6。原 sum 仍为 0，不能丢弃返回值后假定原对象已经累计。",
+      "focus": [
+        "result.fun.value",
+        "result.in == values.end()",
+        "sum.value"
+      ]
+    },
+    {
+      "title": "std::ref 改变被调用对象，也改变返回类型",
+      "body": "<functional> 的 std::ref(sum) 创建 reference_wrapper<Sum>。包装器本身可按值复制，但调用时转发给被引用的 sum，因此原 sum 会累计到 6。此时 F 和 result.fun 都是 reference_wrapper<Sum>，不是 Sum；用 fun.get() 取得原对象，再读 value。sum 必须在整个调用与后续读取期间存活。无执行策略的经典 std::for_each(first,last,f) 直接返回更新后的 F，ranges 版本则返回含位置与函数对象的结构，不能混用两者的结果读取方式。\n\nranges::for_each(range, f, proj) 每项先应用投影，再把投影表达式交给 f。将 &Item::count 用于 Item 左值时，投影得到对应成员的左值，回调可写原元素。若投影写成 [](const Item& item) { return item.count; }，auto 返回类型为 int，回调即使通过 auto&& 接住，也只修改这次产生的值。\n\n无执行策略的 std::for_each 可让回调抛出的异常传播给调用者。换用 std::for_each(std::execution::seq, first, last, f) 时，回调仍在调用线程执行，但未在回调内处理的异常会触发 std::terminate。若期望在外层捕获错误，使用无策略的重载。",
+      "focus": [
+        "std::ranges::for_each(values, sum)",
+        "result.fun.value"
+      ]
+    }
+  ],
+  "trap": "按值传入 Sum 与按值传入 reference_wrapper<Sum> 都会复制参数，但被更新的对象不同。result.fun 的类型随 F 改变，包装器要通过 get() 读原对象，复制包装器也不会延长原对象寿命。",
+  "experiment": "只把算法的函数对象实参 sum 改为 std::ref(sum)。返回类型随之改变，因此把观察表达式 result.fun.value 适配为 result.fun.get().value，再运行。这是同一实参变化所需的结果读取适配。",
+  "experimentGuide": {
+    "focus": "std::ranges::for_each(values, sum)",
+    "prediction": "被处理的是原 sum 还是独立 Sum 副本？返回 fun 还具有直接的 value 成员吗？",
+    "observation": "仅改实参会让旧 result.fun.value 编译失败，因为 fun 是 reference_wrapper。按类型改为 result.fun.get().value 后，输出 original 6 result.fun 6 end true。get() 取得原 Sum，不把包装器伪装成同一种返回类型。"
+  },
+  "quiz": {
+    "question": "sum.value 初始为 10，输入是 4、-1。第一次按值调用得到 first，第二次又把 first.fun 按值传入同一输入得到 second。原 sum、first.fun、second.fun 的 value 分别是什么？",
+    "options": [
+      "10、13、16",
+      "16、16、16",
+      "10、16、16"
+    ],
+    "correct": 0,
+    "explanation": "第一次独立副本从 10 累计到 13。第二次复制 first.fun 的 13，累计到 16，不修改 first.fun 或原 sum。返回更新对象才能把状态交给下一次调用。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [alg.foreach]：函数对象参数和两种返回结果",
+      "url": "https://eel.is/c++draft/alg.foreach"
+    },
+    {
+      "label": "C++ 工作草案 [refwrap]：可复制的引用包装器",
+      "url": "https://eel.is/c++draft/refwrap"
+    },
+    {
+      "label": "C++ 工作草案 [refwrap.access]：get 访问原对象",
+      "url": "https://eel.is/c++draft/refwrap.access"
+    },
+    {
+      "label": "C++ 工作草案 [alg.foreach]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.foreach"
+    },
+    {
+      "label": "C++ 工作草案 [func.require]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/func.require"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.spec.auto]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.spec.auto"
+    },
+    {
+      "label": "C++ 工作草案 [execpol.seq]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/execpol.seq"
+    },
+    {
+      "label": "C++ 工作草案 [algorithms.parallel.exceptions]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/algorithms.parallel.exceptions"
+    }
+  ],
+  "standard": 20,
+  "compiler": "g162",
+  "level": "reference",
+  "prerequisites": [
+    "algorithm-01",
+    "ch06-01",
+    "ch04-02",
+    "deduce-10"
+  ]
+}

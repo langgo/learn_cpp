@@ -1,0 +1,31 @@
+{
+  "title": "块注释",
+  "intro": "块注释从 /* 到第一个 */。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t/* fmt.Println(2) /* x */",
+      "text": "块注释不能嵌套。"
+    }
+  ],
+  "experiment": {
+    "before": "\t/* fmt.Println(2) /* x */\n",
+    "after": "\t/* */ fmt.Println(2) /* x */\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1\n2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "块中出现第二个 /* 会创建嵌套层吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "块注释从 /* 到第一个 */。块注释不能嵌套。"
+  },
+  "reference": "https://go.dev/ref/spec#Lexical_elements"
+}

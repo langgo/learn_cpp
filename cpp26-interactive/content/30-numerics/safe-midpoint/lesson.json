@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "safe-midpoint",
+  "title": "midpoint：为什么不直接写 (low+high)/2？",
+  "intro": "两个接近 int 最大值的数相加会越界，但中点仍可表示。用 midpoint 安全求值，再观察奇数间隔时的取整方向。",
+  "steps": [
+    {
+      "title": "避免中间加法溢出",
+      "body": "low=max-2、high=max，数学中点是 max-1。midpoint 直接得到 2147483646，不执行危险的 low+high。",
+      "focus": [
+        "std::midpoint(low, high)"
+      ]
+    },
+    {
+      "title": "gcd/lcm 仍要遵守表示前提",
+      "body": "18 与 24 的 gcd 为 6、lcm 为 72。前一节已经说明 lcm 结果不可表示时不能直接调用。",
+      "focus": [
+        "std::gcd(18, 24)",
+        "std::lcm(18, 24)"
+      ]
+    },
+    {
+      "title": "整数中点向第一个参数方向取整",
+      "body": "0 与 1 的中点返回 0，交换参数后返回 1。顺序在奇数距离上可观察，不能把 midpoint 当成完全对称的整数函数。\n\n需要浮点端点间的带比例读数时，可用 C++20 <cmath> 的 std::lerp(a,b,t)。它返回与 a + t*(b-a) 对应的插值或外推结果。以 12.0 和 20.0 为端点，t 为 0.25 得 14，t 为 1.25 得 22。区间外的系数不会被限制在端点。",
+      "focus": [
+        "std::midpoint(0, 1)",
+        "std::midpoint(1, 0)"
+      ]
+    }
+  ],
+  "trap": "midpoint 只解决中点计算，不提供任意整数运算的溢出保护。gcd 对最小负数绝对值、lcm 对不可表示结果仍有前置条件。",
+  "experiment": "只把 low 改成 max-4。第一行变为 2147483645；其他两行不变。",
+  "quiz": {
+    "question": "std::midpoint(0,1) 与 midpoint(1,0) 是否都为 0？",
+    "options": [
+      "不是，分别为 0 和 1",
+      "是",
+      "都会溢出"
+    ],
+    "correct": 0,
+    "explanation": "整数距离不能平分时，结果向第一个参数方向取整。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · midpoint",
+      "url": "https://en.cppreference.com/w/cpp/numeric/midpoint.html"
+    },
+    {
+      "label": "C++ 工作草案 [c.math.lerp]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/c.math.lerp"
+    }
+  ],
+  "standard": 20,
+  "level": "core",
+  "prerequisites": [
+    "numeric-01"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "原子比较交换和直接交换",
+  "intro": "CompareAndSwap 只在当前值与预期旧值相等时才写新值并返回 true。",
+  "prerequisites": [
+    "atomic-add"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tok := n.CompareAndSwap(3, 6)",
+      "text": "Swap 无条件写入新值，并返回被替换的旧值。两者都是原子操作。"
+    }
+  ],
+  "experiment": {
+    "before": "\tok := n.CompareAndSwap(3, 6)\n",
+    "after": "\tok := n.CompareAndSwap(4, 6)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "true 6 9\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "CompareAndSwap 返回 false 时，当前值会被这次调用修改吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "CompareAndSwap 只在当前值与预期旧值相等时才写新值并返回 true。Swap 无条件写入新值，并返回被替换的旧值。两者都是原子操作。"
+  },
+  "reference": "https://pkg.go.dev/sync/atomic#Int32.CompareAndSwap"
+}

@@ -1,0 +1,75 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "explicit-object-parameter",
+  "title": "显式对象形参：同一个成员怎样读到派生对象？",
+  "intro": "Report 的打印成员可根据调用处看到的对象类型选择标签。比较直接从 JsonReport 调用和经 Report 引用调用。",
+  "steps": [
+    {
+      "title": "声明对象参数",
+      "body": "C++23 在成员的第一个参数处写 this，显式表示这次调用使用的对象。const auto& 表示按实际对象表达式推导的只读引用。",
+      "focus": [
+        "void print(this const auto &self)"
+      ]
+    },
+    {
+      "title": "从调用处推导实际参数",
+      "body": "view 从 JsonReport 推导而来，所以 self 是 const JsonReport&。调用 self.label() 查到 JsonReport 的标签，输出 json。\n\n把 this const Header& self 写进声明后，header.read(4) 仍从点号左侧传对象。取 &Header::read 时得到的是普通函数指针 int (*)(const Header&, int)，对象形参是函数签名的一部分。通过指针调用可写 reader(header, 4)。",
+      "focus": [
+        "const auto &view = report;",
+        "self.label()"
+      ]
+    },
+    {
+      "title": "只改变引用的静态类型",
+      "body": "将 view 写成 const Report&，同一对象仍存活，但 self 变为 const Report&。标签调用是普通非虚调用，输出 text。",
+      "focus": [
+        "view.print()"
+      ]
+    }
+  ],
+  "trap": "显式对象成员不能是 virtual。运行期多态需要使用符合虚函数规则的接口。",
+  "experiment": "只把声明中的 auto 改为 Report，再运行。",
+  "experimentGuide": {
+    "focus": "const auto &view = report;",
+    "prediction": "对象仍是 JsonReport，self 会按哪个静态类型推导？",
+    "observation": "改后输出 text。"
+  },
+  "quiz": {
+    "question": "给 const Report& 调用同一个成员，能从动态类型推回 JsonReport 吗？",
+    "options": [
+      "不能，self 按调用表达式的静态类型推导",
+      "可以，显式对象参数自动触发虚分派"
+    ],
+    "correct": 0,
+    "explanation": "模板参数来自调用点的对象表达式。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [dcl.fct]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.funcs]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.funcs"
+    },
+    {
+      "label": "C++ 工作草案 [expr.unary.op]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.unary.op"
+    },
+    {
+      "label": "C++ 工作草案 [expr.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.call"
+    }
+  ],
+  "standard": 23,
+  "level": "advanced",
+  "prerequisites": [
+    "deduce-05",
+    "class-10"
+  ],
+  "outputNote": "GCC 16.2 和 LLVM 20 的 C++23 模式均执行了实际显式对象成员。"
+}

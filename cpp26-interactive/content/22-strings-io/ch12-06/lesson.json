@@ -1,0 +1,57 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch12-06",
+  "title": "from_chars：从字符范围解析整数前缀",
+  "intro": "42x 的整数前缀是 42，但这段字段能算完整整数吗？给 from_chars 明确的起点和终点，再分别输出转换成功与到达末尾。",
+  "steps": [
+    {
+      "focus": [
+        "record.substr(0, 3)",
+        "first + field.size()"
+      ],
+      "title": "提供明确的字符范围",
+      "body": "field 借用 record 的前 3 个字符 42x。first 指向 4，last 指向后面的逗号。半开区间 [first, last) 包含 42x，逗号在范围外，也不需要在 last 放终止零。"
+    },
+    {
+      "focus": [
+        "std::from_chars"
+      ],
+      "title": "解析连续可接受的数字",
+      "body": "函数把 42 写入 value，遇到 x 停下。返回的 ptr 指向 x，ptr - first 得到偏移 2。"
+    },
+    {
+      "focus": [
+        "result.ec == std::errc{}",
+        "result.ptr == last"
+      ],
+      "title": "成功不代表全部读完",
+      "body": "parsed 为 true，表示转换得到了整数。reached_end 为 false，表示还没有读完这段范围。需要一个完整整数字段时，两项都必须为 true。"
+    }
+  ],
+  "trap": "from_chars 不跳过前导空白。解析成功与完整输入验证要分开判断。",
+  "experiment": "只把 record.substr(0, 3) 的长度 3 改为 2。输出应从 42 2 true false 变成 42 2 true true，范围结束处已经移到 x 之前。",
+  "quiz": {
+    "question": "42x 的整数解析成功是否表示整段都是合法数字？",
+    "options": [
+      "是",
+      "不是，还需检查停止位置"
+    ],
+    "correct": 1,
+    "explanation": "函数允许解析一个前缀，完整校验要核对 ptr。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · from_chars：无异常地解析整数",
+      "url": "https://en.cppreference.com/w/cpp/utility/from_chars.html"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "四项依次是转换结果、停止偏移、转换是否成功、停止位置是否等于范围末尾。",
+  "level": "core",
+  "prerequisites": [
+    "ch05-06",
+    "array-06",
+    "ch06-01"
+  ]
+}

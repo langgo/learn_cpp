@@ -1,0 +1,126 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "practice-01",
+  "title": "怎样用函数和循环完成安全的整数统计？",
+  "intro": "前面已会定义检查函数并逐次处理输入。现在读取固定数量的整数：怎样让全为负数时的最大值也正确，并在整份输入有效后才打印结果？",
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch04-02",
+    "ch01-05",
+    "ch03-04"
+  ],
+  "steps": [
+    {
+      "title": "用一个函数检查范围",
+      "body": "in_range 接收值、下限和上限，返回值是否落在闭区间内。数量检查使用 0 到 8，每项检查使用 -100 到 100。调用不会修改读入的整数。",
+      "focus": [
+        "bool in_range",
+        "!in_range(count, 0, 8)"
+      ]
+    },
+    {
+      "title": "每次只处理当前整数",
+      "body": "循环每次先读取并验证一个整数，再累加到 sum。第一项直接设为最大值，后续只有更大的数才替换它。最多八项，各项绝对值至多 100，所以 int 足以保存总和。",
+      "focus": [
+        "sum += value",
+        "index == 0 || value > maximum"
+      ]
+    },
+    {
+      "title": "整份输入检查通过才输出",
+      "body": "std::ws 消耗剩余空白，eof() 检查是否到输入末尾。如果还剩字符就报告非法输入。数量为 0 时没有最大值，输出 max=none。",
+      "focus": [
+        "std::cin >> std::ws",
+        "if (count == 0)"
+      ]
+    }
+  ],
+  "trap": "如果直接让初值 0 参与最大值比较，全为负数时就会错报 0。非空输入要先用第一项设置最大值。",
+  "experiment": "保持源码不变，只把输入换成 2 -7 -2。预测 count=2 sum=-9 max=-2；再恢复默认输入后单独追加 x，应只输出 invalid input。",
+  "quiz": {
+    "question": "输入 2 -7 -2 时，程序怎样得到最大值？",
+    "options": [
+      "第一项把最大值设为 -7，看到 -2 后更新为 -2",
+      "保留 maximum 的初始化值 0",
+      "输入里有负数，拒绝统计"
+    ],
+    "correct": 0,
+    "explanation": "第一项直接写入候选值。后续值大于当前最大值时才更新，因此最大值来自输入而不是变量的初始占位值。"
+  },
+  "quizRevision": 2,
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/io/basic_istream/operator_gtgt.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/io/manip/ws.html"
+    }
+  ],
+  "pitfalls": [
+    {
+      "mistake": "还没检查输入尾部就输出统计结果",
+      "reason": "前 n 项读取成功，后面仍可能有非空白字符。",
+      "prevention": "先验证数量、每个值和尾部空白，再输出结果。"
+    }
+  ],
+  "followup": {
+    "question": "为什么不必把所有整数存下来？",
+    "answer": "数量已从首项读出，总和与最大值都可在每轮更新。统计只需要当前值和这两个累计结果。"
+  },
+  "challenge": {
+    "objective": "读取数量和整数，验证完整输入后输出数量、总和和最大值。数量限定0到8，元素限定-100到100；空集合输出max=none，非法输入输出invalid input。",
+    "requirements": [
+      "格式为数量n，随后恰好n个整数；尾部仅允许空白",
+      "先验证0<=n<=8与每项-100..100，拒绝失败或额外数据",
+      "输出count/sum/max；空最大值为none"
+    ],
+    "hints": [
+      "让范围检查函数按值接收整数和边界，并返回 bool",
+      "循环每次只读入一个整数，第一项直接设为最大值",
+      "读完规定的项数后，用 std::ws 消耗空白，再检查是否到输入末尾"
+    ],
+    "starterFile": "starter.cpp",
+    "cases": [
+      {
+        "label": "正常整数",
+        "input": "cases/01.stdin",
+        "output": "cases/01.stdout"
+      },
+      {
+        "label": "空集合",
+        "input": "cases/02.stdin",
+        "output": "cases/02.stdout"
+      },
+      {
+        "label": "数量越界",
+        "input": "cases/03.stdin",
+        "output": "cases/03.stdout"
+      },
+      {
+        "label": "元素越界",
+        "input": "cases/04.stdin",
+        "output": "cases/04.stdout"
+      },
+      {
+        "label": "拒绝尾随额外非空白数据",
+        "input": "cases/05.stdin",
+        "output": "cases/05.stdout"
+      },
+      {
+        "label": "全负数最大值",
+        "input": "cases/06.stdin",
+        "output": "cases/06.stdout"
+      },
+      {
+        "label": "负数下边界",
+        "input": "cases/07.stdin",
+        "output": "cases/07.stdout"
+      }
+    ]
+  }
+}

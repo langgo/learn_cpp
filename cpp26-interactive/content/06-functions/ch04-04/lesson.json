@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch04-04",
+  "title": "函数结束后，返回的字符串还能修改吗？",
+  "intro": "按值参数属于本次调用，返回的值则能由调用方保存。make_name 已经结束，main 能否继续读取并修改 name？看 Ada 和 Ada! 两行。",
+  "steps": [
+    {
+      "title": "接口先说明结果类型",
+      "body": "make_name 返回 std::string，调用方知道可以保存一个字符串值。std::string 管理自己的字符存储，本节只需要理解创建、返回和修改文本，不引入借用引用。",
+      "focus": [
+        "std::string make_name()"
+      ]
+    },
+    {
+      "title": "return 提供具体内容",
+      "body": "return std::string{\"Ada\"} 提供内容为 Ada 的结果。函数完成后，调用方继续执行；结果的构造与转移细节由语言和实现处理，本节不靠地址猜测是否发生复制。",
+      "focus": [
+        "return std::string"
+      ]
+    },
+    {
+      "title": "函数结束后继续使用",
+      "body": "main 先输出 Ada，再执行 name += \"!\"，输出 Ada!。两行都在调用完成之后，直接展示调用方仍可读取、修改所保存的字符串值。",
+      "focus": [
+        "name += \"!\"",
+        "std::cout << name"
+      ]
+    }
+  ],
+  "trap": "只写 make_name();，返回的字符串值会被丢弃。需要以后使用时，把值保存到调用方变量。",
+  "experiment": "只把函数中的 \"Ada\" 改为 \"Lin\"。main 无需修改，预测两行变为 Lin 和 Lin!，确认后缀由调用方添加。",
+  "quiz": {
+    "question": "main 保存第一次 make_name() 的结果到 name，随后再次调用 make_name() 并丢弃结果。第一次的 name 还能使用吗？",
+    "options": [
+      "不能，后一次调用覆盖前一次结果",
+      "只能在 make_name 尚未返回时使用",
+      "能，name 是调用方持有的字符串"
+    ],
+    "correct": 2,
+    "explanation": "按值返回的字符串可保存在调用者自己的变量中，丢弃下一次调用的结果不影响已有的 name。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 返回值：把结果交回调用方",
+      "url": "https://en.cppreference.com/w/cpp/language/copy_elision.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "想把函数结果直接输出，必须先声明 name 吗？",
+    "answer": "可以写 std::cout << make_name() << \"\\n\";。此时返回的字符串直接作为输出表达式的操作数。"
+  },
+  "quizRevision": 3,
+  "level": "core",
+  "prerequisites": [
+    "ch04-01"
+  ],
+  "pitfalls": [
+    {
+      "mistake": "调用返回值函数后丢弃结果，却期待以后能直接访问它",
+      "reason": "单独执行 make_name() 不会在 main 自动建立保存结果的变量。",
+      "prevention": "需要后续使用时，用调用结果初始化具名字符串，再在其作用域内读取或修改。"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-08",
+  "title": "SFINAE：立即上下文失败移除候选，函数体错误仍是硬错",
+  "intro": "int 没有 size()，inspect(7) 为什么能返回 false，而 fragile(7) 会编译失败？先跑合法调用，再把同一种检查放在签名和函数体中比较。",
+  "steps": [
+    {
+      "title": "签名失败先排除候选",
+      "body": "inspect 的尾置返回类型检查 size 表达式。数组满足要求，得到 true；int 替换失败后模板候选退出，省略号版本得到 false。\n\n<type_traits> 的 std::enable_if<B, T> 只在 B 为 true 时提供等于 T 的成员类型 type。可用 C++11 的 template<class T> typename std::enable_if<std::is_integral<T>::value, bool>::type is_integer(T) { return true; }，再定义 bool is_integer(...) { return false; }。对 7，模板返回 true。对 2.5，返回类型替换时找不到 type，只有省略号版本可用。C++14 起可用 std::enable_if_t 简写。",
+      "focus": [
+        "decltype(value.size(), bool{})"
+      ]
+    },
+    {
+      "title": "函数体失败发生在选中之后",
+      "body": "fragile 的签名对 int 也可匹配。若调用 fragile(7)，模板先被选中，然后函数体里的成员访问报错，不重新选择后备。\n\ntemplate<class T, class = enable_if_t<...>> 的两个定义不能只靠不同的默认类型实参区分。去掉默认实参后形参列表仍相同，后一份是重定义。C++20 可用 integral 或 floating_point 约束建立两个受限候选，再提供无约束版本处理其余类型；同形参的受约束候选在条件满足时优先。\n\n依赖的 noexcept 说明有单独的实例化时机。若模板 reading(const T& entry) noexcept(noexcept(entry.observed())) 已被重载决议选中，检查其异常说明时才发现 T 缺 observed，会报编译错误，省略号候选不能接管。希望候选被移除时，可在尾置返回类型的 decltype 中探测该调用，或在 C++20 接口中写 requires。",
+      "focus": [
+        "int fragile(const T& value)"
+      ]
+    },
+    {
+      "title": "当前只调用合法成员实现",
+      "body": "原例给 fragile 传定长数组，size 为 2，所以第二行输出 2。需要提前排除类型时，把必要操作放入签名检测或约束。",
+      "focus": [
+        "std::cout << fragile(values)"
+      ]
+    }
+  ],
+  "trap": "把无效表达式只放进函数体不能获得 SFINAE 后备；辅助模板实例化失败也不一概属于立即上下文。",
+  "experiment": "只在 main 中加入 fragile(7);。编译应在已选中模板的函数体里报告 size 不存在，省略号重载不会在这一步接管。",
+  "quiz": {
+    "question": "模板签名完全合法，但已选中的函数体用到了 int 不存在的 size，后备重载能接管吗？",
+    "options": [
+      "不能，函数体实例化错误是硬错",
+      "能，任何模板错误都会自动尝试后备",
+      "能，只要函数名有两个重载"
+    ],
+    "correct": 0,
+    "explanation": "SFINAE 在相应立即上下文的替换失败时移除候选。选中函数后的函数体错误不触发回退重载选择，需要把适用条件放进签名检测或约束，并保证实现满足条件。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/sfinae.html"
+    },
+    {
+      "label": "C++ 标准草案 [temp.deduct]",
+      "url": "https://eel.is/c++draft/temp.deduct"
+    },
+    {
+      "label": "C++ 工作草案 [temp.over.link]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.over.link"
+    },
+    {
+      "label": "C++ 工作草案 [except.spec]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/except.spec"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.general"
+    },
+    {
+      "label": "C++ 工作草案 [meta.trans.other]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.trans.other"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为所有模板实例化错误都能被 SFINAE 忽略",
+      "reason": "立即上下文以外的函数体或被引发的辅助实例化错误可能直接导致编译失败。",
+      "prevention": "明确检测表达式的位置；新接口使用准确 requires，并实际实例化支持的函数体。"
+    }
+  ],
+  "followup": {
+    "question": "requires 检查过 value.size()，能保证函数体中的 value.missing() 合法吗？",
+    "answer": "不能。约束只检查写出的要求，没检查的操作仍可能让函数体实例化失败。需要让要求与实际实现一致，而不是只放一个看似相关的检测。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "template-01",
+    "func-07",
+    "ch04-05",
+    "array-01"
+  ]
+}

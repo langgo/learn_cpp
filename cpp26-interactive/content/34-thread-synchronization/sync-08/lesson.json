@@ -1,0 +1,84 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "sync-08",
+  "title": "latch 与 barrier：一次完成和重复阶段",
+  "intro": "等两个任务完成一次，与反复等所有人会合有什么区别？",
+  "steps": [
+    {
+      "title": "用一次倒计数等待两项写入",
+      "body": "两个任务写完 3 和 4 后各倒计数一次，主线程等待并输出 7。接下来换成可重复使用的屏障，两轮都向同一个数组写入再读取，输出 3 7。",
+      "focus": [
+        "completed.wait()"
+      ]
+    },
+    {
+      "title": "一次倒计数汇集完成",
+      "body": "两线程分别写 array 的不同元素，各倒计数一次，总数为 2。wait 在计数到零后返回，之前写入已同步，主线程安全读取和为 7。array 不同元素可分别写，不能套到 vector<bool>。\n\nlatch 的构造计数须在 0 到 latch::max() 之间。用 0 初始化时，wait 当即返回，count_down(0) 也是合法调用。count_down(update) 要求 0 <= update <= 当前剩余计数。若由一次报告独占地结算整批剩余计数，先验证完成数与取消数，再扣减。总数和两项均已确认非负时，用 finished <= total && cancelled == total - finished 验证两项恰好覆盖批次，避免用可能溢出的加法；不完整或超额的报告均在扣减前拒绝。",
+      "focus": [
+        "std::latch completed{2}"
+      ]
+    },
+    {
+      "title": "屏障按阶段反复会合",
+      "body": "主线程和 participant 各写一个槽位。第一次 arrive_and_wait 等两个槽位都写完，随后双方读取总和。第二次等待双方都读完，才允许开始下一轮写入。同一个屏障会为每个阶段重建计数。\n\n若参与者到达后还要执行独立工作，可用 auto token = phase.arrive() 减少当前阶段的计数，保留返回的到达令牌，再用 phase.wait(std::move(token)) 等对应阶段完成。arrive 本身不等待其他参与者；该阶段的完成函数可能已经被触发。要保证某项工作一定在完成函数之后，把它放到 wait 返回之后。\n\nbarrier::wait 的到达令牌必须来自本屏障当前阶段或紧邻上一阶段。当上一阶段已结束，使用仍有效的令牌会直接返回。再跨一阶段后旧令牌超出前置条件，应及时等待并移动令牌，不重复或延迟消费。",
+      "focus": [
+        "std::barrier phases{2}"
+      ]
+    },
+    {
+      "title": "参与计数与寿命必须匹配",
+      "body": "两轮写入为 1、2 和 3、4，双方读到的结果都是 3、7。participant.join() 保证该线程退出后才销毁屏障，并使主线程能安全核对它写下的结果。",
+      "focus": [
+        "participant.join()"
+      ]
+    }
+  ],
+  "trap": "只留写后屏障时，先读完的线程可能开始写下一轮，而另一个线程还在读同一槽位，形成数据竞争。保持两次会合，不运行删除读后屏障的变体。",
+  "experiment": "只把 values[0] = 3 改成 values[0] = 5，首行由 7 变为 9。还原后把 slots[1] = 2 * round + 2 中的 2 * round 改成 3 * round，第二行变为 3 8。",
+  "quiz": {
+    "question": "固定一组线程要反复完成多轮同步，用哪项最合适？",
+    "options": [
+      "latch 到零后重新 count_down",
+      "仅用 sleep 等待大概完成",
+      "barrier，准确配置并履行每阶段参与次数"
+    ],
+    "correct": 2,
+    "explanation": "barrier 为重复阶段设计；latch 是一次性倒计数。sleep 不建立完成保证或内存同步，参与计数不匹配会阻塞。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/thread/barrier.html"
+    },
+    {
+      "label": "C++ 标准草案 [thread.barrier]",
+      "url": "https://eel.is/c++draft/thread.barrier"
+    },
+    {
+      "label": "C++ 标准草案 [thread.latch]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.latch"
+    },
+    {
+      "label": "C++ 工作草案 [thread.barrier.class]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.barrier.class"
+    }
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 latch 重复当屏障，或忘记把主线程算入 barrier 的参与人数。",
+      "reason": "barrier 为重复阶段设计；latch 是一次性倒计数。sleep 不建立完成保证或内存同步，参与计数不匹配会阻塞。",
+      "prevention": "把参与者和阶段次数列清；一次汇集用 latch，重复会合用 barrier，并在销毁同步对象前等待所有任务退出。"
+    }
+  ],
+  "followup": {
+    "question": "latch.wait 返回是否就能销毁所有线程对象？",
+    "answer": "不一定。倒计数前操作已同步，但线程可能仍有后续工作；joinable 的 thread 还必须 join 或按明确设计 detach。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "practice-06"
+  ]
+}

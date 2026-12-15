@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="循序渐进学习现代 C++ 与 C++26，逐步讲解、代码联动、真实在线编译运行。">
+  <title>C++26 · 一步一步学</title>
+  <link rel="stylesheet" href="style.css?v=4a9009b06853">
+</head>
+<body>
+  <a class="skip" href="#lesson">跳到讲解</a>
+  <header class="topbar">
+    <a class="brand" href="#ch01-01"><span class="brand-icon">C<span>++</span></span><span>一步一步学 <b>C++26</b></span></a>
+    <nav aria-label="全站操作"><button id="outline-button" aria-expanded="false" aria-controls="sidebar">课程目录</button><button id="sources-button">来源与运行说明</button><button id="theme-button" aria-label="切换深色主题">◐</button></nav>
+  </header>
+  <div class="workspace">
+    <aside id="sidebar" class="sidebar" aria-label="课程目录">
+      <div class="course-label"><span class="eyebrow">THE LEARNING PATH</span><h1 id="course-title">以 C++26 学完整 C++</h1><p id="course-count"></p></div>
+      <section class="path-panel" aria-label="学习路线"><label for="learning-path">选择学习路线</label><select id="learning-path"></select><p id="path-description"></p><p id="path-progress" role="status"></p><button id="resume-path">继续这条路线 →</button></section>
+      <label class="search-label" for="search">搜索知识点</label><input id="search" type="search" placeholder="例如：引用、反射、vector" autocomplete="off">
+      <div class="progress-summary"><span id="progress-label"></span><progress id="progress" value="0" max="100" aria-label="已学知识点"></progress></div>
+      <nav id="outline" aria-label="章节与知识点"></nav>
+      <button id="clear-progress" class="quiet">清除本机学习记录</button>
+      <div class="study-backup"><button id="export-study">导出学习记录</button><button id="import-study">导入学习记录</button><input id="study-file" type="file" accept="application/json,.json" hidden><p>备份进度、个人代码与输入。导入会合并，保留本机已有草稿。</p></div>
+    </aside>
+    <main id="lesson" tabindex="-1" class="lesson-panel">
+      <p id="storage-warning" class="storage-warning" role="alert" hidden>当前记录未能保存到浏览器，请先导出备份。刷新后可能丢失本次修改。</p>
+      <div class="breadcrumb" id="breadcrumb"></div>
+      <div class="lesson-meta"><span id="lesson-number" class="eyebrow"></span><span id="standard" class="badge"></span></div>
+      <h2 id="lesson-title" tabindex="-1"></h2><p id="intro" class="intro"></p>
+      <button id="jump-to-run" class="lesson-jump" type="button">前往编译运行 ↓</button>
+      <div id="learning-context" class="learning-context"><span id="lesson-level"></span><span id="lesson-route"></span><div id="prerequisites"></div></div>
+      <section id="challenge" class="challenge" hidden><h3>阶段练习</h3><p id="challenge-objective"></p><ul id="challenge-requirements"></ul><details><summary>需要提示时展开</summary><ol id="challenge-hints"></ol></details><div class="challenge-actions"><button id="start-challenge">开始挑战</button><button id="show-reference">查看参考实现</button><button id="check-challenge" class="primary">运行验收用例</button><button id="cancel-challenge" hidden>取消验收</button></div><p id="challenge-status" role="status" aria-live="polite"></p><div id="challenge-results"></div><p class="challenge-note">验收会把当前代码与用例输入交给远端编译器，只核对列出的输入输出；还需按要求检查边界和资源行为。</p></section>
+      <div class="step-heading"><h3>跟着代码，逐步理解</h3><span id="step-progress"></span></div>
+      <div id="steps" class="steps"></div>
+      <div class="step-nav"><button id="previous-step">← 上一步</button><button id="next-step" class="primary">下一步 →</button></div>
+      <section id="rule-table-section" class="rule-table-wrap" hidden><table id="rule-table"></table></section>
+      <section class="note"><h3>规则与边界</h3><p id="trap"></p><div id="pitfalls"></div></section>
+      <section class="experiment" aria-labelledby="experiment-title">
+        <h3 id="experiment-title">动手实验</h3>
+        <p id="experiment"></p>
+        <p id="experiment-prediction" hidden></p>
+        <button id="edit-focus" class="quiet" type="button">去编辑代码</button>
+        <details id="experiment-observation" hidden><summary>运行后核对</summary><p id="experiment-result"></p></details>
+      </section>
+      <section class="quiz"><h3>检查一下理解</h3><p id="quiz-question"></p><div id="quiz-options"></div><p id="quiz-feedback" role="status" aria-live="polite"></p><details id="quiz-explanation" hidden><summary>查看解析</summary><p id="quiz-reason"></p></details></section>
+      <section id="followup" class="followup" hidden><details><summary>进一步想一想</summary><p id="followup-question"></p><details><summary>查看思路</summary><p id="followup-answer"></p></details></details></section>
+      <section class="references"><h3>这个知识点的依据</h3><ul id="references"></ul></section>
+      <footer class="lesson-footer"><button id="previous-lesson">← 上一知识点</button><button id="complete" class="primary">标记已学，继续 →</button></footer>
+    </main>
+    <section class="code-panel" aria-label="可编辑代码与编译运行">
+      <div class="code-title"><span><i></i> 实验代码 <small>main.cpp</small></span><div><button id="copy-code" title="复制代码">复制</button><button id="download-code" title="下载当前代码">下载</button><button id="reset-code" title="还原当前知识点的原始代码">还原</button></div></div>
+      <div class="editor-toolbar" aria-label="编辑器工具"><button id="format-code" title="使用 clang-format 格式化 C++ 代码（Shift+Alt+F）">格式化</button><button id="undo-code" title="撤销（Ctrl/⌘+Z）">撤销</button><button id="redo-code" title="重做">重做</button><button id="find-code" title="查找和替换（Ctrl/⌘+F）">查找</button><button id="wrap-code" aria-pressed="false">折行</button><button id="expand-code" aria-pressed="false">展开</button><span id="editor-status" role="status">加载代码编辑器…</span></div>
+      <div class="code-meta"><span id="link-status">讲解与代码同步</span><span id="line-count"></span></div>
+      <div id="monaco-editor" class="monaco-host" aria-label="C++ 代码编辑器" hidden></div>
+      <div class="editor-wrap"><div id="gutter" class="gutter" aria-label="代码行号"></div><div class="editor-scroll"><pre id="highlight" aria-hidden="true"></pre><textarea id="editor" aria-label="C++ 代码编辑器" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div></div>
+      <div class="run-settings"><label for="compiler">编译器</label><select id="compiler"><option value="g162">GCC 16.2 · C++26</option><option value="g161">GCC 16.1 · C++26</option><option value="clang_trunk">Clang trunk · C++26</option></select><span id="flags" class="code-flags"></span></div>
+      <section class="syntax-panel" aria-label="C++ 语法检查">
+        <div class="syntax-actions"><button id="check-syntax">检查语法</button><button id="cancel-syntax" hidden>取消检查</button><label><input id="auto-syntax" type="checkbox" checked> 自动检查</label><span id="syntax-status" role="status" aria-live="polite">尚未检查</span></div>
+        <p class="syntax-note">只编译，不链接、不运行。检查会将当前代码提交到所选远端编译器；自动模式在停止输入后检查。</p>
+        <details id="syntax-details" hidden><summary id="syntax-summary">语法诊断</summary><div id="syntax-results"></div><pre id="syntax-raw"></pre></details>
+      </section>
+      <details class="stdin-details"><summary>标准输入 <span>需要 cin 时在这里填写</span></summary><label for="stdin" class="sr-only">程序的标准输入</label><textarea id="stdin" rows="2" placeholder="程序要读取的内容"></textarea></details>
+      <div class="run-actions"><button id="run" class="run-button">▶ 编译运行 <kbd>⌘ / Ctrl ↵</kbd></button><button id="cancel-run" hidden>取消</button></div>
+      <p class="service-note">点击运行将当前代码提交到 <a href="https://godbolt.org/" target="_blank" rel="noopener noreferrer">Compiler Explorer</a> 的隔离环境。</p>
+      <div class="output-heading"><h3>运行结果</h3><span id="run-status" role="status" aria-live="polite">还没有运行</span></div>
+      <pre id="output" class="output" aria-live="polite">运行代码，看看实际发生了什么。</pre>
+      <details id="diagnostics-details" class="diagnostics"><summary>编译与运行诊断</summary><pre id="diagnostics"></pre><div id="error-lines"></div></details>
+      <details class="expected"><summary>教学参考输出 <span>与实际运行结果分开显示</span></summary><pre id="expected"></pre><p id="output-note"></p></details>
+      <a id="external-run" class="external-link" target="_blank" rel="noopener noreferrer">带当前代码在 Compiler Explorer 中打开 ↗</a>
+      <button id="back-to-lesson" class="lesson-jump" type="button">返回讲解 ↑</button>
+    </section>
+  </div>
+  <dialog id="sources-dialog" aria-labelledby="sources-title"><div class="dialog-heading"><h2 id="sources-title">来源与运行说明</h2><button id="close-dialog" aria-label="关闭说明">×</button></div><div id="sources-content"></div></dialog>
+  <dialog id="reference-dialog" aria-labelledby="reference-title"><div class="dialog-heading"><h2 id="reference-title">练习参考实现</h2><button id="close-reference" aria-label="关闭参考实现">×</button></div><p>这是完整参考程序。当前编辑器中的个人代码保持不变。</p><pre id="reference-code"></pre></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript>此课程需要启用 JavaScript 才能使用目录、代码联动与在线编译。</noscript>
+  <script id="cpp-asset-versions">globalThis.CppAssetVersions = {"monaco":"b677b4dcd81f","formatter":"210e87953605"};</script><script src="curriculum.js?v=e17e9da0919b"></script><script src="source-focus.js?v=52c589a7021e"></script><script src="draft-state.js?v=1dbb2454e3ea"></script><script src="learning.js?v=17252f544b8d"></script><script src="study-state.js?v=6703385b4df4"></script><script src="challenges.js?v=1ba2bcfe9ffc"></script><script src="runner.js?v=c5df5def917d"></script><script src="syntax-check.js?v=f01ccafe9991"></script><script src="vendor/monaco/loader.js?v=67725fe288bf"></script><script src="editor.js?v=0bcf79578901"></script><script src="app.js?v=cfbcfd0f275f"></script>
+</body>
+</html>

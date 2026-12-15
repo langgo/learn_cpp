@@ -1,0 +1,31 @@
+{
+  "title": "只含条件的 for",
+  "intro": "for 可以只含条件。",
+  "prerequisites": [
+    "branches"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn := 3",
+      "text": "每轮开始前判断条件，条件为 false 时退出。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn := 3\n",
+    "after": "\tn := 2\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "2\n1\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "第一次判断就是 false 时，执行几轮？",
+    "correct": 1,
+    "options": [
+      "1 轮",
+      "0 轮"
+    ],
+    "explanation": "for 可以只含条件。每轮开始前判断条件，条件为 false 时退出。"
+  },
+  "reference": "https://go.dev/ref/spec#For_statements"
+}

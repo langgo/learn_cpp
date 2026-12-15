@@ -1,0 +1,90 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "await-suspend-handle-target",
+  "title": "await_suspend 返回句柄：恢复的是哪个协程？",
+  "intro": "上一节已区分 void 和 bool 返回。现在 await_suspend 返回一个协程句柄，为什么打印 S 后先回到 main，而不是立刻执行 R、B？",
+  "steps": [
+    {
+      "title": "先建立独占帧与手动恢复的起点",
+      "body": "Task 是沿用前课的自定义所有者，std::coroutine_handle 是标准库句柄。get_return_object 用 from_promise 取得本帧句柄，Task 保存它；禁止复制，析构只销毁这一帧。initial_suspend 和 final_suspend 都返回 suspend_always，所以 run 创建后尚未执行 A，完成后也保留帧供 Task 销毁。Task::resume 是包装函数，先检查标准句柄的 done()，再调用 resume()，不会恢复已经完成的协程。\n\nawait_suspend 的调用结果必须恰好是 void、bool 或 coroutine_handle<Z> 的某种特化。能转成 bool 的普通枚举也不符合这一要求。若要根据排队状态决定是否继续暂停，声明返回 bool，并显式将实际状态映射成 true 或 false。",
+      "focus": [
+        "std::suspend_always initial_suspend()",
+        "std::suspend_always final_suspend()",
+        "if (!handle_.done())"
+      ]
+    },
+    {
+      "title": "返回句柄就恢复该句柄的目标",
+      "body": "第一次 task.resume 输出 A。await_ready 返回 false，当前协程暂停，再执行 await_suspend 输出 S。返回类型是 std::coroutine_handle<> 时，语言规则恢复返回句柄代表的协程，不把句柄当作 bool 决定当前协程是否继续。std::noop_coroutine() 返回标准的 noop 协程句柄；对它恢复不会产生可观察效果。原协程仍停在等待点，控制回到本次 resume 的调用者，main 输出 1。noop 句柄不是空句柄。\n\nnoop_coroutine 的句柄转成 coroutine_handle<> 后仍非空，done() 为 false，resume() 无操作。把它作为队列无记录的返回值时，while (next && !next.done()) 无法结束。可返回默认构造的 coroutine_handle<>{} 表示没有任务，判空后直接停止。",
+      "focus": [
+        "return false;",
+        "std::coroutine_handle<> await_suspend",
+        "return std::noop_coroutine()"
+      ]
+    },
+    {
+      "title": "再次恢复原协程才执行 await_resume",
+      "body": "第二次 task.resume 恢复原协程，调用 await_resume 输出 R，接着 co_await 结束，函数体输出 B。co_return 后到最终暂停点，再回 main 输出 2，整行为 0AS1RB2。最终帧由 Task 析构释放。返回目标句柄只控制恢复的目标，不自动安排原协程何时再恢复，也不会创建线程。",
+      "focus": [
+        "void await_resume()",
+        "co_await Step{}",
+        "task.resume()",
+        "std::cout << \"2\\n\""
+      ]
+    }
+  ],
+  "trap": "句柄返回、bool 返回和 void 返回是不同的 await_suspend 协议。不要因 noop 句柄可转换成 true，就认定原协程会立即继续；不要恢复 done 的普通协程，或使用已销毁帧的句柄。",
+  "experiment": "只把 Step::await_ready 的 return false 改为 return true。先预测 S 是否出现、R 与 main 的 1 谁先出现，再运行。",
+  "experimentGuide": {
+    "focus": "return false;",
+    "prediction": "ready 为 true 会跳过 await_suspend，是否仍调用 await_resume？第一次恢复结束后，第二次包装 resume 会做什么？",
+    "observation": "输出 0ARB12。S 被跳过，R、B 在第一次恢复中完成；第二次 Task::resume 检查 done 后不再调用标准句柄 resume。"
+  },
+  "quiz": {
+    "question": "await_suspend 改为返回另一个有效、暂停且可恢复的协程句柄 h。h 恢复后打印 T 并停在最终暂停点；原协程的 await_resume 会打印 R。尚未再次恢复原协程时，哪项正确？",
+    "options": [
+      "返回非空句柄按 bool true 处理，h 不会执行",
+      "h 执行并打印 T，原协程仍暂停，R 尚未执行",
+      "h 完成后语言自动恢复原协程并打印 R"
+    ],
+    "correct": 1,
+    "explanation": "句柄返回分支恢复 h。题目给定 h 在最终暂停点停住，没有安排原协程继续；原协程需要另一次有效恢复才执行 await_resume。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [expr.await]：await_suspend 的句柄返回分支",
+      "url": "https://eel.is/c++draft/expr.await"
+    },
+    {
+      "label": "C++ 工作草案 [coroutine.noop]：noop 协程句柄",
+      "url": "https://eel.is/c++draft/coroutine.noop"
+    },
+    {
+      "label": "C++ 工作草案 [coroutine.handle.noop.resumption]：恢复与销毁无可观察效果",
+      "url": "https://eel.is/c++draft/coroutine.handle.noop.resumption"
+    },
+    {
+      "label": "C++ 工作草案 [coroutine.handle.resumption]：普通句柄恢复与销毁前提",
+      "url": "https://eel.is/c++draft/coroutine.handle.resumption"
+    },
+    {
+      "label": "C++ 工作草案 [expr.await]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.await"
+    },
+    {
+      "label": "C++ 工作草案 [coroutine.noop]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coroutine.noop"
+    },
+    {
+      "label": "C++ 工作草案 [coroutine.handle.observers]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coroutine.handle.observers"
+    }
+  ],
+  "standard": 20,
+  "compiler": "g162",
+  "level": "advanced",
+  "prerequisites": [
+    "coro-01",
+    "coro-owner"
+  ]
+}

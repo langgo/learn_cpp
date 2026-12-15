@@ -1,0 +1,54 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "sorted-multiset-intersection",
+  "title": "两个已排序序列做交集，会保留几个重复值？",
+  "intro": "两个序列都有重复值。用 set_intersection 取交集，观察某一侧多出来的相同值。",
+  "steps": [
+    {
+      "title": "使用同一规则排序",
+      "body": "left 和 right 都按默认升序排列，满足算法的前置条件。",
+      "focus": [
+        "std::vector<int> left",
+        "std::vector<int> right"
+      ]
+    },
+    {
+      "title": "每组等价元素只取较小次数",
+      "body": "1 在两边分别出现 2 和 1 次。2 分别出现 1 和 2 次。4 分别出现 2 和 3 次。输出因此保留 1、2、4、4。",
+      "focus": [
+        "std::set_intersection"
+      ]
+    },
+    {
+      "title": "把结果追加到空容器",
+      "body": "std::back_inserter(out) 将每次写入转换为 push_back，可以从空 vector 开始。",
+      "focus": [
+        "std::back_inserter(out)",
+        "out[i]"
+      ]
+    }
+  ],
+  "trap": "算法要求两个输入按相同比较规则排序。它保留匹配次数，需要去重时再明确执行去重。",
+  "experiment": "从 left 的初始化列表移除一个 4。输出由 1 2 4 4 改为 1 2 4。",
+  "quiz": {
+    "question": "某个值在左侧出现 2 次、右侧出现 3 次，交集输出几次？",
+    "options": [
+      "2 次",
+      "3 次",
+      "1 次"
+    ],
+    "correct": 0,
+    "explanation": "交集输出两边等价元素数量的较小值。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/set.intersection"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "algorithm-09"
+  ]
+}

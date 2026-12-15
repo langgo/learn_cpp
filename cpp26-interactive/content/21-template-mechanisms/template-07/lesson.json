@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-07",
+  "title": "ADL 与两阶段查找：后声明的普通重载不会自动加入",
+  "intro": "更精确的 choose(int) 已经写在文件里，为什么 relay(1) 仍打印 early long？把模板定义时的普通候选与实参关联查找分开观察。",
+  "steps": [
+    {
+      "title": "先限定普通查找的候选",
+      "body": "relay 定义处只看见 choose(long)。后来的 choose(int) 不自动加入此依赖调用的普通查找集合，内建 int 也没有关联命名空间可补它。",
+      "focus": [
+        "void relay(T value)"
+      ]
+    },
+    {
+      "title": "由自定义类型提供关联候选",
+      "body": "display 的 show(value) 是无限定依赖调用。domain::Item 让 ADL 在 domain 中找到 show，因而打印 ADL item。",
+      "focus": [
+        "show(value)"
+      ]
+    },
+    {
+      "title": "沿输出区分两种来源",
+      "body": "第一行选择定义时可见的 long 版本，第二行来自关联命名空间。候选形成后才谈精确匹配，不能先假定后来的 int 版本一定可选。",
+      "focus": [
+        "display(domain::Item{})"
+      ]
+    }
+  ],
+  "trap": "在模板后增加更精确的普通重载，不一定影响已定义模板；无限定依赖调用也只有合法关联范围能提供 ADL 候选。",
+  "experiment": "只把 choose(int) 的完整定义移到 relay 模板之前。第一行应变成 late int，第二行仍为 ADL item；变化来自候选可见的位置。",
+  "quiz": {
+    "question": "relay 定义后才出现 choose(int)，实参是内建 int，实际会选谁？",
+    "options": [
+      "后来的 int，因为精确匹配一定赢",
+      "定义处看见的 long；int 没有可补候选的 ADL 关联范围",
+      "两个版本随机选择"
+    ],
+    "correct": 1,
+    "explanation": "重载匹配只在合法候选集合内比较。后声明 choose(int) 未进入这里的普通候选，内建 int 也不提供 ADL 关联命名空间，故只能选择 early long。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/adl.html"
+    },
+    {
+      "label": "C++ 标准草案 [temp.dep.candidate]",
+      "url": "https://eel.is/c++draft/temp.dep.candidate"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把重载匹配与候选查找顺序混在一起",
+      "reason": "精确匹配优势只对已进入候选集合的函数生效，不能让不可见重载凭空加入。",
+      "prevention": "先画出定义处普通候选及实例化处 ADL 候选，再比较匹配和约束。"
+    }
+  ],
+  "followup": {
+    "question": "using std::swap; swap(a,b); 为什么不直接写 std::swap？",
+    "answer": "无限定调用保留 ADL 找到类型自定义 swap 的机会，using 又提供标准通用后备。限定 std::swap 会把调用固定到该命名空间的候选，可能跳过类型的定制。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "template-01",
+    "class-05"
+  ]
+}

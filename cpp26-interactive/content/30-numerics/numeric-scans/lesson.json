@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "numeric-scans",
+  "title": "扫描与差分：包含当前项和排除当前项有何区别？",
+  "intro": "对 1、2、3、4 做包含式与排除式前缀和，再对包含式结果做相邻差分，观察能否恢复原序列。",
+  "steps": [
+    {
+      "title": "inclusive_scan 包含当前元素",
+      "body": "依次输出 1、1+2、1+2+3、1+2+3+4，即 1、3、6、10。\n\ninclusive_scan 也可指定初值，写 inclusive_scan(first, last, out, std::plus<>{}, 10)。第一项是 10 加当前输入，后续继续包含当前项。输入 2、1、3 时，结果为 12、13、16。使用同一初值的 exclusive_scan 则是 10、12、13。\n\npartial_sum 也逐项输出包含式累计。它使用输入迭代器的值类型保存累计量。例如 uint8_t 的 250、10、7 即使用 int 数组接收，结果仍是 250、4、11。先把输入改为 int 后，累计和输出才是 250、260、267。",
+      "focus": [
+        "std::inclusive_scan"
+      ]
+    },
+    {
+      "title": "exclusive_scan 先输出初值",
+      "body": "初值 0 位于第一项，随后每项只累计其前面的输入，得到 0、1、3、6。初值类型也参与累加类型。",
+      "focus": [
+        "std::exclusive_scan",
+        "exclusive.begin(), 0"
+      ]
+    },
+    {
+      "title": "相邻差分可恢复这次前缀输入",
+      "body": "adjacent_difference 保留首项，之后计算相邻前缀差，得到 1、2、3、4。输出范围都已按输入 size 创建。\n\n无执行策略的 adjacent_difference 允许输出从输入首位置开始，原地写回不会影响后续相邻项所用的旧值。若累计值为 105、112、119，先原地差分得到 105、7、7，再从首项扣去前一日累计 100，得到 5、7、7。若提前扣首项，第二项会变成 112 减 5。",
+      "focus": [
+        "std::adjacent_difference"
+      ]
+    }
+  ],
+  "trap": "输出范围必须足够大。自定义运算及原地重叠要按具体算法契约判断；扫描与 reduce 的重排规则也不同。",
+  "experiment": "只把 input 改成 {2,3,4}。三行变为 2 5 9、0 2 5、2 3 4。",
+  "quiz": {
+    "question": "exclusive_scan 的第一项为何是 0？",
+    "options": [
+      "它先输出初值，再累计前面的元素",
+      "输入第一项被删除",
+      "算法只支持零"
+    ],
+    "correct": 0,
+    "explanation": "排除式扫描的当前位置不包含当前输入，首项只有初值。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · inclusive_scan",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/inclusive_scan.html"
+    },
+    {
+      "label": "C++ 工作草案 [inclusive.scan]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/inclusive.scan"
+    },
+    {
+      "label": "C++ 工作草案 [adjacent.difference]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/adjacent.difference"
+    },
+    {
+      "label": "C++ 工作草案 [partial.sum]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/partial.sum"
+    },
+    {
+      "label": "C++ 工作草案 [conv.integral]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.integral"
+    }
+  ],
+  "standard": 17,
+  "level": "reference",
+  "prerequisites": [
+    "ch14-06",
+    "algorithm-10"
+  ]
+}

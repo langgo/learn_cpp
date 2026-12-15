@@ -1,0 +1,41 @@
+{
+  "title": "区分 map 缺失键和零值",
+  "intro": "map 索引可返回值和存在标志。观察缺失键和存入的零值。",
+  "prerequisites": [
+    "branches",
+    "variables",
+    "slices"
+  ],
+  "steps": [
+    {
+      "title": "读出键和值类型",
+      "anchor": "table :=",
+        "text": "map[string]int 用 string 作键、int 作值。字面量创建可写映射。也可用 make(map[string]int) 创建空映射。给同一键写入会替换旧值；delete(table, key) 可删除。nil map 可读、可删，也可安全 range；它没有条目，所以循环执行零次，直接赋值写入才会 panic。 map 作为参数传递时，调用方和函数可以访问同一映射。函数已经写入的值不会因为后面 return error 而撤销。需要全有或全无时，可先检查所有输入，成功后再修改。 maps.Copy(dst, src) 把各个 src 条目赋给 dst，覆盖同名键并保留 dst 的独有键；只在需要舍弃原条目时先 clear(dst)。 maps.Clone 生成浅副本，nil map 仍得到 nil。maps.Copy 写到已有目标，nil 目标在源有元素时仍会因 map 写入而 panic。 要把 nil 作为源传给 maps.Copy，先给出 map 类型；无类型 nil 本身不足以推断单独的源映射类型参数。 make(map[string]int, n) 的 n 是可选的初始空间提示，结果的 len 仍为 0。随后仍可存入超过 n 个键。"
+    },
+    {
+      "title": "检查键是否存在",
+      "anchor": "table[\"语\"]",
+      "text": "单值查询找不到键时返回值类型的零值。用两个变量接收时，第二个 bool 表示键是否真的存在。在统计中 counts[key]++ 可从缺失键的零值开始累加，前提是 counts 已初始化。 要留下键的首次出现顺序，可额外维护一个键切片。每次先用 ok 检查是否出现过，只在缺失时把键追加到切片，然后更新 map。"
+    }
+  ],
+  "experiment": {
+    "before": "table[\"语\"]",
+    "after": "table[\"z\"]",
+    "prompt": "查找一个未存储的键，预测值和存在标志。",
+    "output": "0 false\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "值类型为 int 时，该检查哪个结果来区分键缺失和键的值为 0？",
+    "options": [
+      "值 > 0",
+      "查询结果的第二个值",
+      "整个 map 的长度"
+    ],
+    "correct": 1,
+    "explanation": "值可能都是 0。第二个结果表明键是否存在。"
+  },
+  "reference": "https://go.dev/ref/spec#Index_expressions",
+  "keywords": "map comma ok 初始化 nil",
+  "sourceRevision": 2
+}

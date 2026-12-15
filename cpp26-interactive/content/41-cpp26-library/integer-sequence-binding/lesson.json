@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "integer-sequence-binding",
+  "title": "C++26 拆分整数序列：从 const 源拆出的值能改吗？",
+  "intro": "默认端口写进整数序列的类型。用结构化绑定得到工作值，再从同一序列拆一次。",
+  "steps": [
+    {
+      "title": "用模板实参记录默认端口",
+      "body": "integer_sequence<int, 80, 443> 的 80 和 443 是模板实参。本例对 const 序列使用 C++26 的元组式结构化绑定。",
+      "focus": [
+        "const std::integer_sequence<int, 80, 443> ports{};"
+      ]
+    },
+    {
+      "title": "确认绑定取得独立整数",
+      "body": "integer_sequence 的 tuple_element 对普通和 const 序列都给出 T，本例是 int。get<I> 按值返回第 I 项。即使写 const auto& 绑定到序列，http 仍对应一个独立的 int 值。",
+      "focus": [
+        "const auto& [http, https] = ports;"
+      ]
+    },
+    {
+      "title": "修改工作值，再次读默认值",
+      "body": "赋值后 http 为 8080。从 ports 再次绑定时得到原模板实参 80 与 443。最后输出 8080 80 443。",
+      "focus": [
+        "if (override_port) http = 8080;",
+        "std::cout << http"
+      ]
+    }
+  ],
+  "trap": "本节的 const 规则来自 integer_sequence 专用的元组适配。普通 tuple 的 const 元素访问要核对它自己的接口。",
+  "experiment": "只把 override_port 改成 false，再运行对照。",
+  "experimentGuide": {
+    "focus": "const bool override_port = true;",
+    "prediction": "关闭工作值覆盖后，三列中哪些会变化？",
+    "observation": "输出 80 80 443。只有第一列变回默认端口。"
+  },
+  "quiz": {
+    "question": "把 http 改成 8888 后，再从同一个 ports 拆出的第一个值是什么？",
+    "options": [
+      "仍是 80",
+      "也变成 8888"
+    ],
+    "correct": 0,
+    "explanation": "新绑定再次读取序列的模板实参。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [intseq.binding]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intseq.binding"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.struct.bind]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.struct.bind"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "deduce-13",
+    "template-02"
+  ],
+  "outputNote": "GCC 16.2 的 C++26 模式执行 intseq 结构化绑定。某些其他标准库仍缺支持。"
+}

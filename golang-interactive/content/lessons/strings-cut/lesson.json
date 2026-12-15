@@ -1,0 +1,32 @@
+{
+  "title": "按首个分隔符切分字符串",
+  "intro": "Cut 在第一个分隔符处切分。",
+  "prerequisites": [
+    "strings",
+    "multi-results"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\thead, tail, found := strings.Cut(\"x=\", \"=\")",
+      "text": "找到分隔符时，即使后段为空，有效标志也为 true。未找到时返回原串、空串和 false。"
+    }
+  ],
+  "experiment": {
+    "before": "\thead, tail, found := strings.Cut(\"x=\", \"=\")\n",
+    "after": "\thead, tail, found := strings.Cut(\"x\", \"=\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "\"x\" \"\" false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "Cut(\"x=2=4\", \"=\") 的后段是什么？",
+    "correct": 1,
+    "options": [
+      "4",
+      "2=4"
+    ],
+    "explanation": "Cut 在第一个分隔符处切分。找到分隔符时，即使后段为空，有效标志也为 true。未找到时返回原串、空串和 false。"
+  },
+  "reference": "https://pkg.go.dev/strings#Cut"
+}

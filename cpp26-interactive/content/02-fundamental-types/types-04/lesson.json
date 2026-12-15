@@ -1,0 +1,69 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "types-04",
+  "title": "有符号范围与无符号模运算",
+  "intro": "无符号最大值加一为什么变成零？先定位参与加法的类型，再对照有符号的安全边界；不执行有符号溢出。",
+  "steps": [
+    {
+      "title": "先取得范围上端",
+      "body": "last 由 numeric_limits<unsigned int>::max() 初始化，查询本实现的无符号最大值。1U 也是 unsigned int，因此加法的模规则适用于这个表达式，而不是根据最终保存变量猜类型。",
+      "focus": [
+        "unsigned int last"
+      ]
+    },
+    {
+      "title": "在第一行看回绕结果",
+      "body": "加法按无符号类型的可表示值个数取模，最大值加一回到零。第一行的 -3 来自普通 int 变量，0 来自 wrapped；这次回绕有定义，仍可能不符合数量计算的需求。",
+      "focus": [
+        "last + 1U"
+      ]
+    },
+    {
+      "title": "再看有符号的合法计算",
+      "body": "safe_start 是 int 最大值减一，加一仍在范围内，所以第二行比较为 true。二进制补码是表示规则，普通 int 的最大值加一仍会溢出；本例没有执行那种危险计算。\n\n例如 while (counter >= 0) { ++counter; } 不能靠从最大正数回绕到负数来退出。对定义良好的有符号运算，优化器可假定递增没有发生溢出，从而改变这类用于检测回绕的分支或循环。确实要在边界停止时，先检验 counter 是否小于 std::numeric_limits<int>::max() 再递增。原例与实验均不执行有符号溢出。",
+      "focus": [
+        "safe_start + 1"
+      ]
+    }
+  ],
+  "trap": "无符号回绕虽有定义，也可能违反数量计算的需求；选择 unsigned 不会自动解决所有溢出问题。",
+  "experiment": "只把 safe_start = signed_last - 1 改成 safe_start = signed_last - 2，第一行不变，第二行应变为 false。再还原，不把测试值改成会溢出的边界。",
+  "quiz": {
+    "question": "二进制补码表示是否使 int 最大值加一合法回绕？",
+    "options": [
+      "是，所有整数都回绕",
+      "否，普通有符号溢出仍是未定义行为",
+      "只要输出结果就合法"
+    ],
+    "correct": 1,
+    "explanation": "表示方式与运算规则不同。把整个运算改为 unsigned int 时，模运算才有定义；若需要保持有符号业务含义，应在运算前检查范围，而不是依赖转换掩盖错误。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/types.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/operator_arithmetic.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 unsigned 当作防溢出类型",
+      "reason": "回绕合法不代表回绕结果符合库存、金额或长度的要求。",
+      "prevention": "明确计算需求，在加法前检查 max() - 当前值是否容纳增量。"
+    }
+  ],
+  "followup": {
+    "question": "unsigned char 的两个值相加，也一定直接按它的位宽取模吗？",
+    "answer": "不一定。小整数通常先提升为 int，先按提升后的类型计算，再转换回 unsigned char。须先确定表达式类型，再判断运算与转换的边界。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "types-03"
+  ]
+}

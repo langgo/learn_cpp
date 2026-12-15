@@ -1,0 +1,61 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "promise-parameter-construction",
+  "title": "promise 怎样使用协程参数来构造？",
+  "intro": "在恢复之前观察参数和 promise 的状态。只改值形参为引用形参，再比较改动落在哪。",
+  "steps": [
+    {
+      "title": "先建立协程参数副本",
+      "body": "调用后先为协程建立参数副本。值形参 count 在帧内有自己的 int。promise 可以从这些参数的副本作为左值构造，因此本例的 promise_type(int&) 会接到帧内 count。\n\n非静态成员协程还把隐式对象作为第一个实参，普通参数副本随后参与 promise 构造。如 read(int) 匹配 promise_type(Reader&, int)，改成 const 成员函数后，第一项变成 const Reader&。若按这组实参找不到可行构造，就用无实参构造 promise。",
+      "focus": [
+        "Task score(int count)",
+        "explicit promise_type(int &parameter)"
+      ]
+    },
+    {
+      "title": "构造 promise 发生在初始挂起之前",
+      "body": "构造读取初值 4，再把传来的整数加二。默认修改的是帧内 count，外部 quota 仍为 4。调用者取得 Task 时还没执行协程体，首行输出 4 4 0。",
+      "focus": [
+        "received(parameter)",
+        "parameter += 2",
+        "initial_suspend()"
+      ]
+    },
+    {
+      "title": "恢复后按当前参数计算",
+      "body": "恢复后用值为 6 的 count 计算 18，return_value 将结果保存在 promise，末行输出 4 4 18。改成 int& count 后，帧内引用仍绑定外部 quota，构造时已把 quota 改成 6，两行首项都变为 6。",
+      "focus": [
+        "co_return count * 3;",
+        "task.run_once()"
+      ]
+    }
+  ],
+  "trap": "值参数的构造和 promise 构造都早于用户协程体。若改成引用，调用者的对象必须覆盖后续使用。",
+  "experiment": "只把 score(int count) 改成 score(int &count)，预测两行的第一项和最终结果。",
+  "experimentGuide": {
+    "focus": "Task score(int count)",
+    "prediction": "改成 int& 后，恢复前 quota 已变化了吗？",
+    "observation": "两行分别为 6 4 0、6 4 18。"
+  },
+  "quiz": {
+    "question": "默认例中，promise 构造收到哪个整数的引用？",
+    "options": [
+      "帧中的 count 值副本",
+      "调用者的 quota",
+      "promise 自己的 result"
+    ],
+    "correct": 0,
+    "explanation": "构造访问的是协程参数副本。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [dcl.fct.def.coroutine]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.def.coroutine"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "coro-value"
+  ]
+}

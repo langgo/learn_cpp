@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "deduce-04",
+  "title": "引用折叠：只有两个右值引用才保留 &&",
+  "intro": "模板替换把 T 变成 int& 后，外层 T&& 会得到非法的引用嵌套吗？先让四条静态断言检查折叠类型，再用其中一个别名修改整数。",
+  "steps": [
+    {
+      "title": "替换后处理引用组合",
+      "body": "Left 表示 int&，Right 表示 int&&。这里的引用组合来自别名替换，语言会把它们折叠成合法类型，不允许直接声明普通的引用的引用。",
+      "focus": [
+        "using Second = Left&&"
+      ]
+    },
+    {
+      "title": "列出完整的四种结果",
+      "body": "四条断言显示：First、Second、Third 都含一层 &，最终为 int&；只有 Fourth 的两层都是 &&，最终为 int&&。",
+      "focus": [
+        "using Fourth = Right&&"
+      ]
+    },
+    {
+      "title": "折叠决定实际绑定方式",
+      "body": "Second 折叠为 int&，所以 borrow 绑定并修改 value，最终输出 true 7。折叠只决定类型，不会移动资源或改变具名表达式的类别。",
+      "focus": [
+        "Second borrow = value"
+      ]
+    }
+  ],
+  "trap": "把折叠规则理解成 && 总能优先，会在转发模板中把左值错误地当成可消费对象。",
+  "experiment": "只把 using Second = Left&& 改成 using Second = Right&&。原来的 Second 类型断言应失败，borrow 绑定左值也会被拒绝；两个诊断都来自类型从 int& 变成 int&&。",
+  "quiz": {
+    "question": "模板参数 T 推导为 int&，函数参数 T&& 最终是什么？",
+    "options": [
+      "int&&",
+      "非法的引用的引用",
+      "int&"
+    ],
+    "correct": 2,
+    "explanation": "T 替换为 int& 后，外层 && 与内层 & 折叠为 int&。这是转发引用能接收左值的必要机制，但是否属于转发引用还要检查 T 的推导位置。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/reference.html"
+    },
+    {
+      "label": "C++ 标准草案 [dcl.ref]",
+      "url": "https://eel.is/c++draft/dcl.ref"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 int& && 当成能直接书写的普通类型声明",
+      "reason": "引用的引用不可直接声明，折叠仅处理模板替换、别名等允许形成的类型组合。",
+      "prevention": "通过合法别名或模板表示组合，再按四种折叠结果判断实际类型。"
+    }
+  ],
+  "followup": {
+    "question": "引用折叠会去掉 const 吗？",
+    "answer": "不会。折叠处理引用标记；底层对象的 const 保留，例如 const int& 再加 && 仍为 const int&。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "deduce-03",
+    "pp-10"
+  ]
+}

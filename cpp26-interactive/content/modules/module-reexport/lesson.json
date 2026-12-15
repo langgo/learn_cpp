@@ -1,0 +1,61 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "module-reexport",
+  "title": "export import：facade 导入 base，为何使用者不一定看见 Token？",
+  "intro": "普通 import 只服务当前模块；export import 才把依赖模块的公开接口传递给 facade 的导入者。",
+  "steps": [
+    {
+      "title": "base 单独导出 Token",
+      "body": "base.cppm 公开 Token。它首先要生成自己的模块元数据和目标文件。",
+      "focus": [
+        "struct Token"
+      ]
+    },
+    {
+      "title": "facade 显式重新导出 base",
+      "body": "facade.cppm 使用 export import base，并导出 token_value。只 import facade 的入口因此能直接声明 Token。",
+      "focus": [
+        "import facade"
+      ]
+    },
+    {
+      "title": "普通 import 不建立公共传递依赖",
+      "body": "把 facade 中 export import 改成普通 import 后，facade 自己仍能使用 Token，但导入者的 Token 名字不可见。网页路径仅补全相同 API。\n\n能否访问 base 的名字，与客户端编译时是否还需要 base 的 BMI，是两项不同的检查。Clang 20 读取 facade.pcm 时仍需加载其依赖的 base.pcm，即使源码中使用普通 import。若客户端只收到 facade.pcm 及两份目标文件，缺依赖 BMI 会在 import facade 处停止。交付同一构建的依赖 BMI，并通过 -fmodule-file=base=base.pcm 指定它，才能继续生成客户端目标文件再链接。",
+      "focus": [
+        "CPP26_USE_FACADE_MODULE"
+      ]
+    }
+  ],
+  "trap": "A import B 不意味着 import A 的代码自动获得 B。模块依赖与公开接口依赖须分别写清。",
+  "experiment": "真模块构建输出 7。把 facade.cppm 的 export import base 改成 import base，重新构建后 facade-main.cpp 应找不到 Token。",
+  "quiz": {
+    "question": "要让 facade 的使用者也获得 base 的公开接口，应写什么？",
+    "options": [
+      "export import base;",
+      "import base;",
+      "#define base"
+    ],
+    "correct": 0,
+    "explanation": "export import 明确建立公开的传递依赖。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · module import",
+      "url": "https://en.cppreference.com/w/cpp/language/modules.html"
+    },
+    {
+      "label": "C++ 工作草案 [module.import]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/module.import"
+    },
+    {
+      "label": "Clang 20 · 指定模块依赖",
+      "url": "https://releases.llvm.org/20.1.0/tools/clang/docs/StandardCPlusPlusModules.html#specifying-bmi-dependencies"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "module-export-reachability"
+  ],
+  "relatedExample": "examples/modules/README.md"
+}

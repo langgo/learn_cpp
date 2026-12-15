@@ -1,0 +1,62 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "list-splice-identity",
+  "title": "list::splice：节点换了容器，原来的引用还在吗？",
+  "intro": "把节点 2 从一个 list 放进另一个，需要复制这个整数并丢弃旧节点吗？保存节点位置与地址，转移后同时检查两个容器。",
+  "steps": [
+    {
+      "title": "保存的是源容器中的一个节点位置",
+      "body": "position 指向 source 的 2，address 指向这个仍存活的整数。目标位置为 target 中的 3。\n\n跨列表 splice 前用目标.get_allocator() == 来源.get_allocator() 核对实例是否相等。两个 pmr::list<int> 可能使用不同的内存资源，类型一样仍可能不等。对可复制的整数，分配器不相等时可用一次区间 insert 把值复制到目标，插入成功后才 clear 源。list 的这次 insert 抛出时调用无效果，来源仍持有原条目。",
+      "focus": [
+        "auto position = source.begin();",
+        "int *address = &*position;"
+      ]
+    },
+    {
+      "title": "把单个节点转移到目标位置之前",
+      "body": "这个 splice 重载转移一个节点，不复制其元素值。target 得到 1、2、3，source 只剩 4；默认分配器相等，满足此次跨容器转移要求。 这个单元素重载的复杂度是 O(1)。\n\n区间重载 items.splice(pos, items, first, last) 也可在同一个 list 中移动节点。pos 必须在半开区间 [first, last) 之外。把 20、30 移到它们原来的后继 last 前，次序保持 10、20、30、40；移到 begin() 前得到 20、30、10、40。若 pos 指向 20 或 30，则违反前置条件。只运行合法落点。",
+      "focus": [
+        "target.splice(std::next(target.begin()), source, position);"
+      ]
+    },
+    {
+      "title": "原位置继续访问同一对象",
+      "body": "position 及元素地址仍有效，转移后它们指向 target 中的同一元素，比较为 true。不要再把这个位置当成 source 的元素位置使用。",
+      "focus": [
+        "&*position == address"
+      ]
+    }
+  ],
+  "trap": "跨容器 splice 要满足相应分配器等前置条件。区间重载在同一容器内是 O(1)，跨容器时复杂度随区间长度线性增加，也不能把 list 的稳定性推广到 vector 插入。",
+  "experiment": "只把 splice 的第一个实参改成 target.end()。转移位置变为尾部，第一行是 target: 1 3 2；source 仍只有 4，same object 仍为 true。",
+  "quiz": {
+    "question": "splice 后，原 position 指向哪个对象？",
+    "options": [
+      "target 中仍是原来的整数 2",
+      "source 中被释放的旧整数",
+      "新复制出来的整数，地址一定改变"
+    ],
+    "correct": 0,
+    "explanation": "符合前提的节点转移保留元素对象及对应引用/迭代器，只改变所属容器。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/list/splice.html"
+    },
+    {
+      "label": "C++ 工作草案 [list.ops]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/list.ops"
+    },
+    {
+      "label": "C++ 工作草案 [list.modifiers]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/list.modifiers"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "container-04",
+    "iterator-navigation"
+  ]
+}

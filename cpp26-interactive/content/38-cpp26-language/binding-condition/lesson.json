@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "binding-condition",
+  "title": "结构化绑定作条件时，判断的是什么？",
+  "intro": "解析结果包含数据和成功标记。C++26 能在 if 条件中直接分解结果，条件来自整个结果对象的布尔转换。",
+  "steps": [
+    {
+      "title": "定义结果对象的判断规则",
+      "body": "Result::operator bool 读取 ok。条件语境允许它使用显式布尔转换。",
+      "focus": [
+        "explicit operator bool() const"
+      ]
+    },
+    {
+      "title": "同时引入字段名字",
+      "body": "auto [value, ok] = parse(input) 引入两个绑定。if 判断的是保存 parse 结果的隐藏对象，它通过 Result 的布尔转换判断成功。\n\n对元组式结构化绑定，若声明直接充当 if 条件，先把隐藏对象转换为 bool，再用 get 初始化各项绑定。即使转换为 false，绑定仍初始化。若拆包放在 if 的初始化语句，初始化语句先完成绑定，随后才求值条件。这两种写法调用顺序可以用 get 和 operator bool 的日志观察。",
+      "focus": [
+        "if (auto [value, ok] = parse(input))"
+      ]
+    },
+    {
+      "title": "失败时不消费结果值",
+      "body": "同样的 42 在成功分支被输出，负数例走 else。两个分支都能访问绑定，绑定的作用域到整个 if 结束。",
+      "focus": [
+        "report(42)",
+        "report(-1)"
+      ]
+    }
+  ],
+  "trap": "条件看整个结果对象。std::pair<int, bool> 的第二项即使是 bool，pair 自身也没有相应的布尔转换。",
+  "experiment": "只把 report(-1) 改为 report(0)，核对第二行成为 accepted 0 1。还原后，仅删除 operator bool 的定义，检查原 if 无法判断 Result。",
+  "quiz": {
+    "question": "if 条件使用结构化绑定时，对哪个对象进行布尔转换？",
+    "options": [
+      "承载初始化结果的隐藏对象",
+      "最后一个绑定",
+      "第一个绑定"
+    ],
+    "correct": 0,
+    "explanation": "C++26 让声明直接成为条件。条件依旧需要能转换成 bool 的对象。"
+  },
+  "refs": [
+    {
+      "label": "WG21 P0963R3 · 结构化绑定作条件",
+      "url": "https://wg21.link/P0963R3"
+    },
+    {
+      "label": "C++ 工作草案 · 结构化绑定",
+      "url": "https://eel.is/c++draft/dcl.struct.bind"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.if]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.if"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.struct.bind]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.struct.bind"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "ch06-03",
+    "ch03-02"
+  ]
+}

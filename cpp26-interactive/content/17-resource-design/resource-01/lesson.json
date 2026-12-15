@@ -1,0 +1,78 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "resource-01",
+  "title": "new/delete 与独占所有者：先明确释放责任",
+  "intro": "自动所有者与裸 new 都能创建 Resource，释放责任有什么不同？同样读到 7，分别用析构输出核对退出块和手动 delete。",
+  "steps": [
+    {
+      "focus": [
+        "std::make_unique<Resource>(7)"
+      ],
+      "title": "先运行自动清理的路径",
+      "body": "owner 创建 Resource 并输出 owned 7。离开内层块时所有者析构，Resource 输出 released。取得与清理在同一生命周期中，普通返回和异常路径无需分别写 delete。"
+    },
+    {
+      "focus": [
+        "new Resource{7}"
+      ],
+      "title": "对照裸获取的责任",
+      "body": "new 创建另一份 Resource，legacy 只是保存它的地址，随后输出 raw 7。裸指针变量自己退出不会删除动态对象，所以获取者必须让每条路径都有明确清理。"
+    },
+    {
+      "focus": [
+        "delete legacy;"
+      ],
+      "title": "通过析构证据确认释放",
+      "body": "delete legacy 先销毁 Resource，输出第二个 released，再归还对应存储。设成 nullptr 仅修改这个指针，不会使其他别名安全；程序没有执行重复释放或悬空访问。\n\n若资源类的析构函数是私有的，成员工厂能 new 该对象也不代表默认独占删除能够编译。delete 表达式出现在 std::default_delete<T> 的调用运算符中，访问必须在那个上下文成立。需要保留默认删除器时，可在资源类中声明 friend struct std::default_delete<T>;。"
+    }
+  ],
+  "trap": "不能重复delete或访问已经销毁的对象。只把一个别名设空不能修复其他悬空别名。",
+  "experiment": "只把 make_unique<Resource>(7) 的实参改成 9，裸 new 那行不动。输出为 owned 9、released、raw 7、released，两条获取释放路径仍各清理一次。",
+  "quiz": {
+    "question": "原例输出 raw 7 后，哪条操作触发这份 Resource 的 released？",
+    "options": [
+      "delete legacy 显式销毁裸指针所指的 Resource",
+      "读取 legacy->value 会自动销毁 Resource",
+      "legacy = nullptr 会释放旧地址的 Resource"
+    ],
+    "correct": 0,
+    "explanation": "裸指针不自动管理动态对象。本例由 delete legacy 销毁 Resource 并归还存储；把指针设空只改变指针值。前一个 released 则来自独占所有者退出内层块。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/new.html"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.dltr.dflt]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.dltr.dflt"
+    },
+    {
+      "label": "C++ 工作草案 [class.friend]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.friend"
+    },
+    {
+      "label": "C++ 工作草案 [expr.delete]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.delete"
+    }
+  ],
+  "standard": 14,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "以为裸指针析构就会清理动态对象",
+      "reason": "裸指针变量只保存地址，它自身离开作用域不会 delete 动态 Resource；释放责任必须由显式配对或拥有型对象承担。",
+      "prevention": "动态所有权优先用unique_ptr，手动路径只作正确配对对照。"
+    }
+  ],
+  "followup": {
+    "question": "裸指针变量离开作用域，会自动 delete 所指对象吗？",
+    "answer": "不会。指针对象与动态 Resource 是两个生命周期；裸路径必须配对释放，普通业务优先交给明确的 RAII 所有者。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch08-02"
+  ],
+  "quizRevision": 2
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-03",
+  "title": "全特化、偏特化与函数重载：按不同机制定制",
+  "intro": "同一个 Kind 为什么对 int、指针和其他类型给出不同标记？函数 describe 的指针版本又属于哪种机制？用两行输出把类特化和函数重载分开。",
+  "steps": [
+    {
+      "title": "从完整实参找全特化",
+      "body": "Kind<int> 命中完整的 int 特化，返回 integer。Kind<double> 使用主模板，返回 general；特化的成员由该份定义提供。\n\n整类显式特化定义自己的成员集合，不会自动带上主模板的其他成员。例如只在 Field<bool> 全特化里定义 text，就不会取得主模板的 width。若仅定制显示文字，可以保留主模板，另写 template<> std::string Field<bool>::text() const { ... }。其余成员仍按主模板生成。这条定义应放在会触发实例化的使用之前。\n\n类模板静态数据成员的显式特化若没有初始化器，例如 template<> int RetryPolicy<Preview>::quota;，只提供声明。已有专门声明后不会从主模板生成这项定义。用 template<> int RetryPolicy<Preview>::quota{}; 提供定义并值初始化，使用该成员时也能成功链接。\n\n值参数也可递归到全特化。C++11 中可声明 template<unsigned N> struct Fibonacci { static constexpr unsigned value = Fibonacci<N - 1>::value + Fibonacci<N - 2>::value; };，再写 template<> struct Fibonacci<0> { static constexpr unsigned value = 0; }; 和 template<> struct Fibonacci<1> { static constexpr unsigned value = 1; };。先定义两个终点，再用 static_assert(Fibonacci<6>::value == 8, \"Fibonacci<6>\"); 验证结果。普通数值计算也可用 constexpr 函数，C++14 起允许用循环累加。",
+      "focus": [
+        "struct Kind<int>"
+      ]
+    },
+    {
+      "title": "从指针形态找偏特化",
+      "body": "Kind<int*> 命中 Kind<T*>，其中 T 推导为 int，返回 pointer。Kind<const int*> 也能匹配，T 是 const int。Kind<int* const> 的 const 限定指针本身，T* 匹配不了这个顶层 const，若未另写对应特化，就使用主模板。\n\n若两个匹配的偏特化在不同参数上各自更严格，可能没有唯一的最特化项。例如 Route<T*,true> 和 Route<const T*,Cached> 都匹配 Route<const int*,true>。分别满足其中一项的类型也存在，因此交集有歧义。应在可能实例化前提供 Route<const T*,true> 这一更专门的偏特化。\n\nC++20 起，主模板与偏特化可写相同的实参模式，用更强的关联约束使偏特化成立。例如已有 template<class T> struct Encoder;，可定义 template<std::integral T> struct Encoder<T> { /* 成员 */ };。在主模板也已定义时，Encoder<int> 选择受约束的定义。Encoder<double> 的约束不满足，使用主模板。",
+      "focus": [
+        "struct Kind<T*>"
+      ]
+    },
+    {
+      "title": "函数参数用重载区分",
+      "body": "describe(value) 选按值版本，describe(&value) 选更特定的指针参数版本。它们是两个函数模板重载，函数模板没有偏特化。",
+      "focus": [
+        "const char* describe(T*)"
+      ]
+    }
+  ],
+  "trap": "若同时声明 Kind<T*> 和 Kind<const T*>，const int* 能匹配两者，后者因更加特化而胜出。int* const 仍需先用 std::remove_cv<T>::type 去掉顶层限定才能匹配指针模式。函数模板的 T* 版本属于重载。std::is_pointer<int* const>::value 是 true，其检查包括带顶层 cv 限定的指针类型。",
+  "experiment": "只把 Kind<int>::name() 的模板实参 int 改成 long。第一行应从 general integer pointer 变成 general general pointer，第二行保持不变。",
+  "quiz": {
+    "question": "函数模板需要针对所有指针类型提供版本，哪种机制合适？",
+    "options": [
+      "函数模板偏特化 template<class T> f<T*>(...)",
+      "额外声明参数为 T* 的函数模板重载",
+      "只写针对 int* 的全特化就能覆盖所有指针"
+    ],
+    "correct": 1,
+    "explanation": "函数模板没有偏特化，T* 参数重载能覆盖一类指针形态。int* 的全特化只针对该完整组合，不自动覆盖其他指针类型。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/partial_specialization.html"
+    },
+    {
+      "label": "C++ 标准草案 [temp.spec.partial]",
+      "url": "https://eel.is/c++draft/temp.spec.partial"
+    },
+    {
+      "label": "C++ 工作草案 [temp.spec.partial.match]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.spec.partial.match"
+    },
+    {
+      "label": "C++ 工作草案 [temp.expl.spec]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.expl.spec"
+    },
+    {
+      "label": "C++ 工作草案 [temp.spec.partial.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.spec.partial.general"
+    },
+    {
+      "label": "C++ 工作草案 [temp.spec.partial.order]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.spec.partial.order"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "在类模板特化里省略成员，期待从主模板自动继承",
+      "reason": "特化定义是独立类定义，主模板成员不会自动合并。",
+      "prevention": "给每份特化提供所需接口；共享逻辑可明确组合到公共辅助实现。"
+    }
+  ],
+  "followup": {
+    "question": "全特化可以在第一次隐式实例化之后随意再写吗？",
+    "answer": "不可以。需要遵守特化在可能触发隐式实例化的使用之前可达等规则；跨文件组织要让使用方先看到必要的特化声明。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "ch10-02",
+    "ch04-05",
+    "ch05-02"
+  ]
+}

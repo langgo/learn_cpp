@@ -1,0 +1,72 @@
+{
+  "title": "阶段练习 · 读取整数并累计乘积",
+  "intro": "读取若干组整数，累加每组的乘积。在编辑器下方展开「标准输入」修改数据。点「载入起始代码」可重新练习。",
+  "prerequisites": [
+    "scan",
+    "pointers",
+    "loops"
+  ],
+  "steps": [
+    {
+      "title": "先读条目数，再按数读取",
+      "anchor": "i < count",
+      "text": "count 表示接下来要读几组数据。它为 0 时循环体不执行。if 中分号前可写短变量声明，err 只在这个 if 范围内可用。"
+    },
+    {
+      "title": "把合法小计加到累计值上",
+      "anchor": "factor > 10000 {",
+      "text": "每次读取一组 n 和 factor，检查错误与取值范围后，执行 total += n * factor。所有输入读完才输出结果。"
+    }
+  ],
+  "experiment": {
+    "before": "1 120",
+    "after": "1 0",
+    "prompt": "把第二组的 factor 改成 0，预测结果是否仍能正常计算。",
+    "target": "input",
+    "output": "500\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "第一项是 2，但后面只给了一组完整整数，应该输出什么？",
+    "options": [
+      "第一组的乘积",
+      "0",
+      "输入无效"
+    ],
+    "correct": 2,
+    "explanation": "第二次读取遇到 EOF，程序报告输入无效。"
+  },
+  "reference": "https://pkg.go.dev/fmt#Fscan",
+  "challenge": {
+    "task": "第一项是组数，范围 0 到 100。随后每组输入 n 和 factor，范围分别为 1 到 100 与 0 到 10000。实现乘积的累加。读取或校验失败时输出「输入无效」。",
+    "hint": "保留两次读取检查。每轮把 n * factor 加到循环外的 total。",
+    "cases": [
+      {
+        "name": "多组输入",
+        "input": "3\n2 200\n1 250\n3 10\n",
+        "output": "680\n"
+      },
+      {
+        "name": "零组",
+        "input": "0\n",
+        "output": "0\n"
+      },
+      {
+        "name": "输入不完整",
+        "input": "2\n2 100\n1\n",
+        "output": "输入无效\n"
+      },
+      {
+        "name": "整数超限",
+        "input": "1\n101 2\n",
+        "output": "输入无效\n"
+      },
+      {
+        "name": "因子为零",
+        "input": "2\n1 0\n3 200\n",
+        "output": "600\n"
+      }
+    ]
+  },
+  "sourceRevision": 2
+}

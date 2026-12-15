@@ -1,0 +1,4 @@
+# 配置时由 CMakePackageConfigHelpers 展开为包初始化代码。
+@PACKAGE_INIT@
+# 相对于安装后的配置文件读取导出的目标，支持移动安装前缀。
+include("${CMAKE_CURRENT_LIST_DIR}/TourMathTargets.cmake")

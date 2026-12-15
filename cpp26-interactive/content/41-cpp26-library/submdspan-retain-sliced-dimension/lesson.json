@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "submdspan-retain-sliced-dimension",
+  "title": "submdspan：选一行时怎样保留二维接口？",
+  "intro": "只把一行交给声明接收两维视图的恢复函数，并观察改写的是哪一行。",
+  "steps": [
+    {
+      "title": "先分清索引与区间切片",
+      "body": "对一维使用单个整数索引，会固定该下标并移除这一维。submdspan(grid, row, full_extent) 因此是一维视图，不能通过 restore 的 rank 约束。",
+      "focus": [
+        "View::rank() == 2",
+        "std::submdspan"
+      ]
+    },
+    {
+      "title": "用半开区间保留一维",
+      "body": "确认 row 有效后，给这一维的切片用 pair{row,row+1}，保留一个长度为 1 的维度。full_extent 保留三列，结果形状是 1×3。\n\n需要隔步选取时，N5050 提供 extent_slice{offset, extent, stride} 和 range_slice{first, last, stride}。extent 是选取项数，last 是不包含的索引上界。用 extent_slice{1,4,3} 或 range_slice{1,11,3} 都选择 1、4、7、10，并保留该维。先检查所选索引均在原视图范围内。",
+      "focus": [
+        "row < grid.extent(0)",
+        "std::pair{row, row + 1}"
+      ]
+    },
+    {
+      "title": "从子视图写到原阵列",
+      "body": "子视图仍指向原存储。row 为 1 时，line[0,0] 对应原 grid[1,0]。输出 10 42，第一行首列保持原值。",
+      "focus": [
+        "line[0, 0] = 42;",
+        "std::cout << grid[0, 0]"
+      ]
+    }
+  ],
+  "trap": "同样选一行，整数索引与长度为一的区间有不同的秩。先核对区间边界和下游接口。",
+  "experiment": "只把 row 从 1 改成 0，观察两个行首元素。另可将区间改成整数，只检查 rank 约束诊断。",
+  "experimentGuide": {
+    "focus": "const int row = 1;",
+    "prediction": "选第 0 行后，子视图的首元素写到哪里？",
+    "observation": "支持接口时输出 42 20。"
+  },
+  "quiz": {
+    "question": "要保留行这一维但只选第 r 行，应传哪个切片？",
+    "options": [
+      "半开区间 [r,r+1)",
+      "单个整数 r",
+      "长度为零的 [r,r)"
+    ],
+    "correct": 0,
+    "explanation": "半开区间切片省去其他行但保持维度。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [mdspan.sub.extents]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mdspan.sub.extents"
+    },
+    {
+      "label": "C++ 工作草案 [mdspan.sub.sub]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mdspan.sub.sub"
+    },
+    {
+      "label": "C++ 工作草案 [mdspan.sub.range.slices]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mdspan.sub.range.slices"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "span-checked-access",
+    "ch16-06"
+  ],
+  "outputNote": "默认工具链支持时执行子视图写入；只显示 unavailable 时未执行。",
+  "fallbackOutputs": [
+    "submdspan unavailable: standard branch not executed"
+  ]
+}

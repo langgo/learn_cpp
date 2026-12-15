@@ -1,0 +1,32 @@
+{
+  "title": "NaN 的比较",
+  "intro": "浮点 NaN 与任何数都不相等，包括它自身。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "fmt.Println(v == v, v < 0, v >= 0)",
+      "text": "有 NaN 参与的有序比较 <、<=、>、>= 均为 false。用 math.IsNaN 检测 NaN。"
+    }
+  ],
+  "experiment": {
+    "before": "v == v,",
+    "after": "v != v,",
+    "prompt": "只替换相等比较，观察三个真值。",
+    "output": "true false false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "NaN == 0 会返回 true 吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "浮点 NaN 与任何数都不相等，包括它自身。可用 math.IsNaN 检测。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators",
+  "sourceRevision": 2
+}

@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "co-await-awaiter-state",
+  "title": "两次 co_await 使用同一个等待器吗？",
+  "intro": "一张票保存一个计数器。两次等待分别返回计数，再观察票中自己的计数。",
+  "steps": [
+    {
+      "title": "从票取得实际等待器",
+      "body": "本例的 promise 不定义 await_transform，co_await ticket 选中 Ticket 的左值成员 operator co_await。按值返回 Poll 时，每次都复制 ticket.poll 并物化一个临时等待器。\n\n没有 await_transform 时，co_await 直接以操作数进行 operator co_await 的重载决议。成员和适用的非成员都能参与；两者同样好时因歧义被拒绝。选到重载就使用其结果作为等待器。没有适用重载时，操作数自身须提供等待器协议。",
+      "focus": [
+        "Poll operator co_await()",
+        "first = co_await ticket"
+      ]
+    },
+    {
+      "title": "在等待器上更新计数",
+      "body": "await_ready 为真，跳过 await_suspend，直接调用 await_resume。两份临时等待器各从 0 加到 1，原成员保持 0，输出 1 1 0。",
+      "focus": [
+        "bool await_ready()",
+        "int await_resume()",
+        "ticket.poll.count"
+      ]
+    },
+    {
+      "title": "按引用返回可复用成员",
+      "body": "将返回类型改成 Poll& 后，等待表达式使用该左值指向的成员。两次 await_resume 都改同一个 count，结果为 1 2 2。ticket 在这两次等待期间保持存活。",
+      "focus": [
+        "return poll;",
+        "second = co_await ticket"
+      ]
+    }
+  ],
+  "trap": "返回等待器引用时，保证所指对象活过所有等待器操作。若等待可能挂起，寿命条件延伸到后续恢复或该等待结束。",
+  "experiment": "只把 operator co_await 的返回类型 Poll 换成 Poll&，保持 return poll;。先预测三项计数，再运行。",
+  "experimentGuide": {
+    "focus": "Poll operator co_await() & noexcept",
+    "prediction": "按引用返回后，第二次等待的计数和票中的计数分别是多少？",
+    "observation": "输出 1 2 2，两次递增使用同一成员。"
+  },
+  "quiz": {
+    "question": "如果保留按值返回，把 ticket.poll.count 的初值设为 5，两次结果是什么？",
+    "options": [
+      "6、6，原成员为 5",
+      "6、7，原成员为 7",
+      "5、5，原成员为 5"
+    ],
+    "correct": 0,
+    "explanation": "两次都从原成员复制 5，各自完成一次递增。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 等待表达式",
+      "url": "https://eel.is/c++draft/expr.await"
+    },
+    {
+      "label": "C++ 工作草案 [expr.await]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.await"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "coro-01",
+    "coro-promise"
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "deduce-07",
+  "title": "const 对象 move 后通常仍走复制",
+  "intro": "同一个 Record，为什么非 const 来源打印 move、const 来源却打印 copy？把 std::move 的转换类型与两条构造函数的参数逐一匹配，再看原值如何变化。",
+  "steps": [
+    {
+      "title": "非 const 源可选择移动",
+      "body": "可修改的 source 经转换匹配 Record&&，打印 move。本类型的移动构造主动把 source.value 设为 0，因此原值变化由代码明确规定。",
+      "focus": [
+        "Record moved{std::move(source)}"
+      ]
+    },
+    {
+      "title": "const 被转换完整保留",
+      "body": "frozen 是 const，转换后仍为 const Record&&，不能绑定普通 Record&&。const Record& 可以接收它，所以打印 copy，原值仍为 9。\n\nconst_cast<int&>(view) 只改变访问路径上的限定。若 view 引用本来可写的 int，恢复该访问后可修改它。若 view 引用实际声明为 const 的对象，同样的转换表达式可以形成，但随后写入属于未定义行为。不要用一次运行结果判断这条路径。",
+      "focus": [
+        "Record copied{std::move(frozen)}"
+      ]
+    },
+    {
+      "title": "是否能构造还要看可用重载",
+      "body": "类型断言检查转换保留 const，最后输出 0 7 9 9。移除复制构造后，const 来源没有这里的可用构造；不能从 move 的名字推断一定可移动。",
+      "focus": [
+        "static_assert(std::is_same"
+      ]
+    }
+  ],
+  "trap": "给准备消费的对象加 const，再期待 move 避免复制，可能得到复制或编译失败；不能用 const_cast 绕过源状态约定。",
+  "experiment": "只把 Record 的复制构造声明改成 Record(const Record&) = delete;，移除原复制构造函数体。从 frozen 构造应编译失败；非 const source 的移动仍有可用构造。",
+  "quiz": {
+    "question": "Record 只保留常规移动构造并删除复制，从 const Record 进行 std::move 构造会怎样？",
+    "options": [
+      "自动去掉 const 并移动",
+      "仍可隐式复制",
+      "编译失败，没有合法可调用的构造"
+    ],
+    "correct": 2,
+    "explanation": "move 的结果仍是 const Record&&。它不能绑定 Record&&；复制又已删除，所以没有合法构造路径。保持 const 的规则防止意外修改只读源对象。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/move.html"
+    },
+    {
+      "label": "C++ 标准草案 [forward]",
+      "url": "https://eel.is/c++draft/forward"
+    },
+    {
+      "label": "C++ 工作草案 [expr.const.cast]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.const.cast"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用 const_cast 强迫移动实际为 const 的对象",
+      "reason": "移动函数可能写入源对象，修改真正 const 对象会触发未定义行为。",
+      "prevention": "设计消费接口时接受可修改的源或按值拥有参数；只读源按复制语义处理。"
+    }
+  ],
+  "followup": {
+    "question": "is_move_constructible 为 true 一定存在移动构造吗？",
+    "answer": "不一定。该检查问能否从 T&& 构造 T；只有 const T& 复制构造时也可能满足。要辨认实际调用，仍需查看重载和类型的实现。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "deduce-06",
+    "model-05",
+    "ch07-03"
+  ]
+}

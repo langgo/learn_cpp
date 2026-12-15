@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "expr-01",
+  "title": "整数进制与数字分隔符",
+  "intro": "052、0x2A 和 0b101010 为什么都显示为 42？先保持数值相同，只改变一种字面量写法，观察解析值与输出格式的区别。",
+  "steps": [
+    {
+      "title": "先对应进制与数值",
+      "body": "前导零使 052 按八进制解析，0x2A 按十六进制解析，两者都是四十二。第一行仍按 cout 的默认十进制格式显示；字面量前缀不永久附着在变量值上。\n\n输入流解析的是文本，采用自己的进制设定。默认的整数提取按十进制，把文本 \"010\" 读为 10。需要根据前缀选择进制时，可在 <iomanip> 中使用 std::setbase(0)。这时同一文本按八进制读成 8。\n\n同一个大数值，十进制和十六进制字面量可能选中不同类型。无后缀十进制按 int、long、long long 的顺序找首个能表示该值的类型；无后缀非十进制还在每一档后尝试对应无符号类型。在 int 为常见 32 位且 unsigned int 能表示该值时，2147483648 为带符号的 long 或 long long，0x80000000 为 unsigned int。写成 0x80000000LL 会先检查 long long，再检查 unsigned long long。",
+      "focus": [
+        "int octal{052}"
+      ]
+    },
+    {
+      "title": "再辨认只用于源码的分隔符",
+      "body": "0b10'1010 是同一个整数，单引号不参与数值；1'000 也等于一千。二进制字面量与数字分隔符均从 C++14 起提供，第二行直接核对分隔后的值。",
+      "focus": [
+        "int binary{0b10'1010}"
+      ]
+    },
+    {
+      "title": "在输出行观察一次修改",
+      "body": "只把八进制初值换为 010，第二项变成八，其他项保持四十二。若要改显示进制，std::hex 是另一个标准库流设置，需要作为单独实验，不能和初值修改混在一起。",
+      "focus": [
+        "std::cout << decimal"
+      ]
+    }
+  ],
+  "trap": "010 是八进制八，不是十进制十；08 不是有效八进制字面量。",
+  "experiment": "只把 octal 的 052 改为 010，第一行应为 42 8 42 42，第二行不变。再还原；不要同时改变 std::cout 的显示进制。",
+  "quiz": {
+    "question": "int value{010}; 的值是什么？",
+    "options": [
+      "十进制 10",
+      "十进制 8",
+      "字符串编号 010"
+    ],
+    "correct": 1,
+    "explanation": "前导零使整数字面量按八进制解析。如果前提改成字符串 \"010\"，则保留文本编号；改成 0b010 才是二进制二。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/integer_literal.html"
+    },
+    {
+      "label": "C++ 工作草案 [std.manip]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/std.manip"
+    },
+    {
+      "label": "C++ 工作草案 [lex.icon]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/lex.icon"
+    }
+  ],
+  "standard": 14,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "为十进制整数字面量随手补前导零",
+      "reason": "前导零会启用八进制语法，可能改变值。",
+      "prevention": "数值字面量按进制明确书写，需要保留编号格式时使用字符串。"
+    }
+  ],
+  "followup": {
+    "question": "0xFFFFFFFF 在所有实现中都一定是 unsigned int 吗？",
+    "answer": "不一定。无后缀的非十进制字面量会依次尝试包括有符号和无符号在内的候选类型；具体结果取决于哪些类型能表示该值。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "ch02-01"
+  ]
+}

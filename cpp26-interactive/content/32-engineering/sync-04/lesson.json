@@ -1,0 +1,78 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "sync-04",
+  "title": "noexcept：检测、条件声明与失败封闭",
+  "intro": "函数声明 noexcept，内部抛出的异常该去哪里？",
+  "steps": [
+    {
+      "title": "在调用边界接住第一次失败",
+      "body": "任务抛出异常后，run_boundary 内的 catch 将失败转为 false。然后 invoke 在成功调用中返回 7。静态检查在后续步骤单独讨论。",
+      "focus": [
+        "bool ok = run_boundary"
+      ]
+    },
+    {
+      "title": "边界内捕获并返回结果",
+      "body": "run_boundary 声明 noexcept，内部 task 仍可抛异常；catch 返回 false，避免异常越过边界。异常逃出 noexcept 函数会 terminate，本例实际处理失败，不执行终止来证明规则。\n\n这里的 task 按值传参。实参复制或移动如果抛出异常，函数体尚未开始执行，因此里面的 catch 接不到。",
+      "focus": [
+        "run_boundary"
+      ]
+    },
+    {
+      "title": "条件规格来自被调用表达式",
+      "body": "invoke 要求 task 返回 int，排除可能抛异常的返回值转换。声明中的 noexcept(task()) 只检查函数体内调用 task 的异常规格。对外用 noexcept(invoke(...)) 检查整条调用时，还要把实参初始化形参等动作算进去。这里传入的是临时 lambda，测试结果只因两个 lambda 的调用异常规格而不同。",
+      "focus": [
+        "noexcept(task())"
+      ]
+    },
+    {
+      "title": "检测不会执行表达式",
+      "body": "noexcept 表达式是未求值检测，static_assert 不会调用 lambda。它检查异常规格而非试运行是否抛出，也不证明没有资源失败或逻辑错误。边界内的错误报告路径同样不能抛出，否则仍可能越过 noexcept。",
+      "focus": [
+        "static_assert(noexcept(invoke"
+      ]
+    }
+  ],
+  "trap": "把 noexcept 当作自动捕获异常，或认为本次没抛便意味着检测为 true。",
+  "experiment": "只把 run_boundary 的任务中的 throw std::runtime_error(\"failure\"); 改为 return;，预测第一行从 false 变成 true，第二行仍为 7。不要删掉 catch 后执行原抛出路径，异常逃出 noexcept 会终止。",
+  "quiz": {
+    "question": "noexcept API 内部调用可能抛异常的任务，如何返回明确失败？",
+    "options": [
+      "noexcept 会自动将异常转成 false",
+      "在边界内捕获并采用不抛的错误返回",
+      "直接让异常逃出供调用者 catch"
+    ],
+    "correct": 1,
+    "explanation": "noexcept 不自动捕获，异常逃出会终止。安全边界应捕获并使用不抛的错误交付方式，检测只反映静态规格。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/noexcept.html"
+    },
+    {
+      "label": "C++ 标准草案 [except.spec]",
+      "url": "https://eel.is/c++draft/except.spec"
+    }
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 noexcept 当作自动捕获异常，或认为本次没抛便意味着检测为 true。",
+      "reason": "noexcept 不自动捕获，异常逃出会终止。安全边界应捕获并使用不抛的错误交付方式，检测只反映静态规格。",
+      "prevention": "仅在有真实保证时声明 noexcept；边界内包含可能失败的操作和不抛报告路径，泛型转发用条件 noexcept 保留被调用者规格。"
+    }
+  ],
+  "followup": {
+    "question": "如果任务的 operator() 声明了 noexcept，但复制构造函数可能抛异常，noexcept(invoke(task)) 是什么？",
+    "answer": "若 task 是具名对象，此调用需要复制实参，结果是 false。可用这段只检查、不执行的探针：在 main 前定义 struct CopyMayThrow { CopyMayThrow() = default; CopyMayThrow(const CopyMayThrow &) noexcept(false); int operator()() const noexcept { return 7; } };，再在 main 里加 CopyMayThrow task; 和 static_assert(!noexcept(invoke(task)));。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "ch09-06",
+    "ch11-06",
+    "ch10-01"
+  ]
+}

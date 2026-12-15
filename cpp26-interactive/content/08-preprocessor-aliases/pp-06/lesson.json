@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "pp-06",
+  "title": "## 拼出的是变量名，还是运行期数据？",
+  "intro": "字符串化把记号变成文字，记号拼接则把 value 和 1 合成标识符。编译器怎样从 JOIN(value, 1) 得到普通变量 value1？",
+  "steps": [
+    {
+      "title": "定义拼接位置",
+      "body": "## 连接两侧记号，本例把 value 与 1 拼成合法标识符 value1。参数在拼接位置的展开规则与普通替换位置不同。",
+      "focus": [
+        "#define JOIN"
+      ]
+    },
+    {
+      "title": "预处理后得到普通声明",
+      "body": "展开完成后，编译器看到 int value1{7}。它按普通变量规则初始化，宏没有在运行时分配一个动态名字。",
+      "focus": [
+        "JOIN(value, 1)"
+      ]
+    },
+    {
+      "title": "后续使用已经形成的名字",
+      "body": "value1 是普通整数对象，输出 7。运行时输入无法改变这个标识符，需动态关联键和值时应使用容器等运行期结构。",
+      "focus": [
+        "std::cout << value1"
+      ]
+    }
+  ],
+  "trap": "拼接结果必须是有效预处理记号。不要用记号拼接替代运行期数据建模。",
+  "experiment": "只把声明中的 JOIN(value, 1) 改为 JOIN(value, 2)，保持读取 value1 不变。编译错误会指出 value1 未声明，因为创建的名字已是 value2；恢复后输出 7。",
+  "quiz": {
+    "question": "用户输入一个数字能在运行时让 JOIN 创建新变量名吗？",
+    "options": [
+      "不能，拼接发生在预处理期",
+      "能，宏像动态字典",
+      "能，但只限全局变量"
+    ],
+    "correct": 0,
+    "explanation": "变量名属于编译后的程序结构，不由运行时宏创建。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/preprocessor/replace.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用宏拼接模拟运行期变量名",
+      "reason": "拼接结果必须是有效预处理记号。不要用记号拼接替代运行期数据建模。",
+      "prevention": "编译期重复声明才考虑拼接；运行期按键访问用普通容器。"
+    }
+  ],
+  "followup": {
+    "question": "哪些情况才有必要保留记号拼接？",
+    "answer": "生成固定的重复声明或与既有代码生成接口配合时可能使用。普通业务逻辑优先函数、模板和具名类型，避免依赖展开技巧。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "pp-03"
+  ]
+}

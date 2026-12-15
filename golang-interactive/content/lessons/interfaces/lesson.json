@@ -1,0 +1,38 @@
+{
+  "title": "用方法集合约定调用能力",
+  "intro": "接口声明方法。方法集合符合要求的类型可以赋给该接口。",
+  "prerequisites": [
+    "methods"
+  ],
+  "steps": [
+    {
+      "title": "定义所需的方法签名",
+      "anchor": "type Valued interface",
+        "text": "接口声明一组方法。本例需要 Value() int。具体类型的方法集合包含同名、同参数类型和同返回值类型的方法时自动满足接口，无需 implements 声明。参数名和结果名不参与签名身份；名字不同但类型和顺序相同，仍是相同签名。"
+    },
+    {
+      "title": "用方法集合判断哪个值能传入",
+      "anchor": "func (sample Sample)",
+      "text": "值接收者的方法同时在 Sample 与 *Sample 的方法集合里。若换成指针接收者，只有 *Sample 的集合包含该方法。可取地址变量的直接方法调用有取地址简写，接口赋值不因此改变方法集合。 指向接口变量的 *Speaker 本身不是 Speaker，也没有 Speaker 的方法集。要通过该指针调用当前接口值的方法，先显式解引用，写 (*p).Say()。"
+    }
+  ],
+  "experiment": {
+    "before": "(sample Sample)",
+    "after": "(sample *Sample)",
+    "prompt": "只把 Value 改为指针接收者。预测 report 调用能否编译。",
+    "diagnostic": "method Value has pointer receiver"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "当 Value 使用指针接收者时，var sample Sample 怎样传给 report？",
+    "options": [
+      "report(sample)",
+      "report(&sample)",
+      "只能更改接口"
+    ],
+    "correct": 1,
+    "explanation": "*Sample 的方法集合包含 Value，&sample 产生 *Sample。"
+  },
+  "reference": "https://go.dev/ref/spec#Method_sets",
+  "sourceRevision": 2
+}

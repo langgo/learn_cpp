@@ -1,0 +1,32 @@
+{
+  "title": "空捕获和未参与匹配的捕获组",
+  "intro": "圆括号标记捕获组。",
+  "prerequisites": [
+    "regexp-match",
+    "slices"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tr := regexp.MustCompile(\"^(a*)(b)?$\")",
+      "text": "整体匹配位于第 0 项，后续按组编号。捕获空文本和未参与匹配都可能得到空字符串。用 FindStringSubmatchIndex 的字节偏移区分，空匹配的开始和结束相等且非负，未参与匹配的两个偏移都是 -1。没有整体匹配时两种查询都返回 nil。"
+    }
+  ],
+  "experiment": {
+    "before": "\tr := regexp.MustCompile(\"^(a*)(b)?$\")\n",
+    "after": "\tr := regexp.MustCompile(\"^(a+)?(b)?$\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "\"\" false\n\"\" false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "只凭结果中的空字符串，能判定该组未参与匹配吗？",
+    "correct": 1,
+    "options": [
+      "能，空字符串表示缺席",
+      "不能，需要结合索引"
+    ],
+    "explanation": "圆括号标记捕获组。整体匹配位于第 0 项，后续按组编号。捕获空文本和未参与匹配都可能得到空字符串。用 FindStringSubmatchIndex 的字节偏移区分，空匹配的开始和结束相等且非负，未参与匹配的两个偏移都是 -1。没有整体匹配时两种查询都返回 nil。"
+  },
+  "reference": "https://pkg.go.dev/regexp#Regexp.FindStringSubmatchIndex"
+}

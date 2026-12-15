@@ -1,0 +1,76 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch19-04",
+  "title": "constexpr 异常：常量求值也能处理失败",
+  "intro": "在编译期检查失败后，能捕获异常并得到备用常量吗？",
+  "steps": [
+    {
+      "title": "先验证有效原例，再观察边界",
+      "body": "先运行得到 42，但这并非运行时又抛了一次异常。constexpr 初始化已经调用 result(-1)，由 catch 恢复为 42；静态断言也验证了非负输入 7 的正常路径。先分别找到失败处理与常量结果。",
+      "focus": [
+        "constexpr int value = result(-1)"
+      ]
+    },
+    {
+      "title": "在失败路径中抛出整数",
+      "body": "checked 对非负数返回原值，对负数抛出 int。用标量异常对象观察语言规则。",
+      "focus": [
+        "throw value"
+      ]
+    },
+    {
+      "title": "在同一常量求值中处理失败",
+      "body": "result(-1) 在求值时抛出并捕获异常，返回 42。异常对象在该次求值内结束寿命。\n\nC++23 的常量求值不能执行这次 throw，即使同一函数随后捕获也不行；普通运行时调用仍可抛出并捕获。C++26 的合法常量异常同样先展开作用域。try 中已经构造且可在常量求值中析构的守卫，其析构可以显式恢复局部计数。\n\nC++26 支持在常量求值中使用相关异常指针操作。若本次求值内创建异常对象，必须在同一次求值内销毁。可以先保存临时 exception_ptr，随后重抛、捕获并返回普通值，也可以返回不引用异常的空指针。把仍引用本次异常对象的非空异常指针作为 constexpr 初始化结果，会被拒绝。",
+      "focus": [
+        "return checked(input)",
+        "catch (int)",
+        "result(-1)"
+      ]
+    },
+    {
+      "title": "同时核对正常与恢复路径",
+      "body": "静态断言验证负数得到备用值 42、非负的 7 仍返回 7。运行只输出已求出的 42。",
+      "focus": [
+        "static_assert(value == 42)",
+        "static_assert(result(7) == 7)"
+      ]
+    }
+  ],
+  "trap": "能够使用 constexpr 异常，不等于未捕获异常可以成为常量表达式。异常对象和求值路径仍有规则限制。",
+  "experiment": "只把 catch 中的 return 42; 改为 return 41;，保持静态断言不变，预测常量结果与断言不符而编译失败。还原后将 result 的 try/catch 换成 return checked(input);，观察未捕获异常逃出常量初始化的诊断；两种失败没有新运行输出。",
+  "quiz": {
+    "question": "异常逃出常量求值还能得到合法 constexpr 值吗？",
+    "options": [
+      "能",
+      "不能"
+    ],
+    "correct": 1,
+    "explanation": "失败必须在该求值过程中得到合法处理。"
+  },
+  "refs": [
+    {
+      "label": "WG21 · P3068R5 constexpr 异常",
+      "url": "https://wg21.link/P3068R5"
+    },
+    {
+      "label": "cppreference · 常量表达式",
+      "url": "https://en.cppreference.com/w/cpp/language/constant_expression.html"
+    },
+    {
+      "label": "C++ 工作草案 · 常量求值",
+      "url": "https://eel.is/c++draft/expr.const"
+    },
+    {
+      "label": "C++ 工作草案 [expr.const.core]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.const.core"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "",
+  "level": "frontier",
+  "prerequisites": [
+    "ch11-04",
+    "ch15-05"
+  ]
+}

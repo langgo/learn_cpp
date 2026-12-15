@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ordered-key-equivalence",
+  "title": "set 的等价键：11 与 19 为什么不能都插入？",
+  "intro": "键是否重复必须用 == 判断吗？让比较器只看十位分组，观察两个数值不同的整数怎样被 set 当成等价键。",
+  "steps": [
+    {
+      "title": "比较器定义的是容器排序关系",
+      "body": "ByTens 对这里的正整数按除以 10 后的分组比较。11 和 19 的组都是 1，因此两个方向的比较都返回 false。",
+      "focus": [
+        "return left / 10 < right / 10;"
+      ]
+    },
+    {
+      "title": "两个方向都不小于，容器就视为等价",
+      "body": "set 以 !comp(a,b) && !comp(b,a) 判断等价，不要求 a==b。本例 equal 为 false，但第二次插入仍失败。",
+      "focus": [
+        "groups.insert(19);"
+      ]
+    },
+    {
+      "title": "失败返回已存在的等价元素",
+      "body": "result.second 为 false，result.first 指向原来的 11，size 保持 1。容器没有偷偷把已有键替换成 19。",
+      "focus": [
+        "*result.first",
+        "groups.size()"
+      ]
+    }
+  ],
+  "trap": "比较器必须形成严格弱序；不能用 <=，因为 comp(x,x) 必须为 false。也不能在键留在容器期间改变其参与排序的规则。",
+  "experiment": "只把第二次插入的 19 改成 21，保留其他语句。21 属于新组，插入结果为 true，返回位置存 21，size 变为 2；equal 那行仍比较原来的 11 与 19，保持 false。",
+  "quiz": {
+    "question": "set 判断两个键等价的条件是什么？",
+    "options": [
+      "必须调用 operator== 得到 true",
+      "比较器对两个方向都返回 false",
+      "两个键必须有相同地址"
+    ],
+    "correct": 1,
+    "explanation": "容器使用自身比较关系的等价类组织键，数值不相等也可能按指定规则等价。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/set.html"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "container-05"
+  ]
+}

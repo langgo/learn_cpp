@@ -1,0 +1,38 @@
+{
+  "title": "结构体字面量与字段访问",
+  "intro": "struct 用命名字段组织多个值。使用字面量构造，再用点号读取字段。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "把相关字段放进一种类型",
+      "anchor": "type Sample struct",
+      "text": "type 为结构体声明新类型 Sample。每个字段有名字和类型。以大写字母开头的标识符可导出，其他包可访问导出的字段。 递归结构体不能通过结构体字段或数组直接包含自身的完整值。type Node struct{ Next *Node } 可用指针连接同类型变量，使用 []Node 作为字段也合法。"
+    },
+    {
+      "title": "按字段名构造和读取",
+      "anchor": "item := Sample{",
+      "text": "花括号里列出字段和初值。未列的字段取零值。点号选择字段。结构体赋值会复制字段值，如果字段本身是切片或 map，复制字段仍可能共享底层数据。 结构体可用 == 比较的前提是每种字段类型都可比较。切片不能用 == 比较两份内容，含切片字段的结构体也不能整体比较。可以按本题需判断的字段显式比较。"
+    }
+  ],
+  "experiment": {
+    "before": "N: 2, ",
+    "after": "",
+    "prompt": "删掉字面量里的 N 字段，观察字段零值怎样影响输出。",
+    "output": "语 0\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "只用 Sample{} 构造后，Label 的值是什么？",
+    "options": [
+      "nil",
+      "空字符串",
+      "无法编译"
+    ],
+    "correct": 1,
+    "explanation": "缺省字段取对应类型的零值，string 的零值是空字符串。"
+  },
+  "reference": "https://go.dev/ref/spec#Struct_types",
+  "sourceRevision": 2
+}

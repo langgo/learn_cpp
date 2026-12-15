@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "types-float-range",
+  "title": "浮点范围：为什么 min() 取不到负下界？",
+  "intro": "查整数下界时可以用 min()。把类型换成 double，同一个名字还能查到负下界吗？让三次比较只打印真假，观察各实现都应满足的关系。",
+  "steps": [
+    {
+      "title": "先查整数下界",
+      "body": "numeric_limits<int>::min() 返回 int 的最小值。这个带符号整数的下界为负，因此第一行是 true。boolalpha 把逻辑值显示为文字。",
+      "focus": [
+        "std::numeric_limits<int>::min()"
+      ]
+    },
+    {
+      "title": "只换被查询的类型",
+      "body": "对 double，min() 返回最小正正规值，因此第二行是 false。实际的数值取决于实现，可移植的是它为正的关系。",
+      "focus": [
+        "std::numeric_limits<double>::min()"
+      ]
+    },
+    {
+      "title": "让浮点查询返回负下界",
+      "body": "double 的最小有限值要用 lowest()，它是负数，因此第三行是 true。上一节的 digits10 描述有效数字精度，这里比较的是能表示的有限值范围。",
+      "focus": [
+        "std::numeric_limits<double>::lowest()"
+      ]
+    }
+  ],
+  "trap": "用浮点 min() 初始化搜索最大值时，若输入可能全为负数，初值会偏大。需要从可表示的负下界开始时使用 lowest()。",
+  "experiment": "只把第二条输出的 min() 改为 lowest()，保持比较 < 0.0 和其余代码。第二行的 floating 从 false 变成 true，其他两行保持原样。",
+  "quiz": {
+    "question": "要查询 double 最负的有限值，应使用哪个函数？",
+    "options": [
+      "std::numeric_limits<double>::min()",
+      "std::numeric_limits<double>::lowest()",
+      "std::numeric_limits<double>::max()"
+    ],
+    "correct": 1,
+    "explanation": "lowest() 取可表示的最低有限值。浮点 min() 查询最小正正规值。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · numeric_limits::min",
+      "url": "https://en.cppreference.com/w/cpp/types/numeric_limits/min.html"
+    },
+    {
+      "label": "cppreference · numeric_limits::lowest",
+      "url": "https://en.cppreference.com/w/cpp/types/numeric_limits/lowest.html"
+    }
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": [
+    "types-03",
+    "types-06"
+  ],
+  "outputNote": "示例打印标准保证的关系，避免把某种实现的端点数值写作通用输出。"
+}

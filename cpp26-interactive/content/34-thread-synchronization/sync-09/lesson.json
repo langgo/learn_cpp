@@ -1,0 +1,102 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "sync-09",
+  "title": "promise、future 与 shared_future：交付和观察",
+  "intro": "一个结果想读一次或读多次，应该怎样交付？",
+  "steps": [
+    {
+      "title": "先用一对 promise 和 future 交付 7",
+      "body": "生产者交付整数 7，get 取值后输出 7 false。稍后再看供多方读取的 shared_future、主动交付异常，以及未设置结果就销毁 promise 的三种路径。\n\nactive = std::move(backup) 让 active 先放弃原共享状态，再接管 backup 的状态。已经领取的 future 仍各自绑定原状态。如果旧状态尚未就绪，它会存入 broken_promise 并变为就绪。随后对 active 调用 set_value(24)，旧凭证的 get() 抛出该异常，备用凭证的 get() 取得 24。",
+      "focus": [
+        "const int value = result.get()"
+      ]
+    },
+    {
+      "title": "用 promise 提供结果",
+      "body": "生产者持有移入的 promise，设置值 7。调用方用 get() 取出结果，再查询 valid() 得到 false。结果存储与等待此状态的成功返回同步；在 set_value 之前的写入可以据此发布，下一节用普通 payload 独立验证。\n\npromise::swap 交换两个发布端持有的共享状态。已经取得的 future 仍关联自己原来的状态，因而会从交换后的另一发布端得到值。某个状态已被领取过 future 的限制也随状态保留，即使现在通过另一个 promise 访问，也不能再领取一次。\n\n同一 promise 的单次 get_future 可以和 set_value 并发调用。这两项操作本身不会引入数据竞争，先完成发布也仍可领取同一个共享状态的 future。随后 get 等待就绪并读取结果。get_future 仍只能成功领取一次。\n\nfuture 的移动赋值更换领取端所关联的状态。写 display = std::move(alternate) 时，display 放弃原关联，再接管 alternate 的状态，alternate 随后无效。原 promise 仍关联自己的共享状态，可正常 set_value；这份结果已无法从改绑后的 display 取得。",
+      "focus": [
+        "p.set_value(7)",
+        "const int value = result.get()"
+      ]
+    },
+    {
+      "title": "复制 shared_future 共享状态",
+      "body": "share() 转出可复制的 shared_future。shared 与 observer 关联同一共享状态，分别读取同一个已就绪结果 9。\n\nshared_future<int>::get() 返回共享状态中整数的 const int&，不会消费或移走该状态；各自持有的 shared_future 副本可反复读取。使用返回引用期间，应继续保留共享状态的所有者。future::share() 会把关联移到 shared_future，原 future 随后 valid() 为 false。\n\n移动 shared_future 会转移共享状态，源失去关联。最后一个拥有者释放时，状态和它保存的结果也会销毁。按值形参若接收最后一份 shared_future，不能让 ready.get() 返回的引用逃逸到形参销毁以后。要保存文字，请在状态仍存活时按值复制到 std::string。\n\nstd::promise<int&>::set_value 将对外部 int 的引用交给共享状态，shared_future<int&>::get() 返回 int&。在目标仍活着且访问已同步时可以修改。join 只同步工作完成，工作函数的局部对象已经随作用域结束。需跨线程交付该局部值时，用 promise<int> 保存独立值。",
+      "focus": [
+        "common.get_future().share()",
+        "auto observer = shared",
+        "observer.get()"
+      ]
+    },
+    {
+      "title": "区分主动报错和未交付",
+      "body": "set_exception 主动存入异常，get 重抛 task failed。未设置结果的 promise 销毁时，共享状态产生 broken_promise，通过错误码核对。\n\n普通 future::get() 在取得值或重新抛出已存异常后，都释放自己与共享状态的关联，valid() 为 false。对无状态的 future 再调用 get 不具备可移植的异常保证，不能把实现可能抛出的 no_state 当作可依赖接口。 promise的状态已保存值或异常时，再set_value或set_exception会抛future_error，错误码promise_already_satisfied，不替换已保存的结果。首次交付之后在catch中改写普通状态，也不能仅靠future.get发布；本例要等工作线程join后再读。\n\n同一共享状态的 promise::get_future 只能成功取得一次结果端。即使此前的 future 已用 get 消费，生产者再次 get_future 仍抛 future_error，错误码为 future_already_retrieved。新一轮任务可创建新的一对 promise 和 future。\n\nset_value 的交付包括在共享状态中构造结果。若这一步的复制或移动构造抛出异常，调用抛出且共享状态仍未存入结果。生产者可在 catch 中用 set_exception(std::current_exception()) 交付本次错误，future 的 get 会重抛它。\n\n同一异常结果也可以让多个 shared_future 副本观察。每次 get() 等到共享状态就绪后重抛保存的异常，shared_future 仍关联该状态，valid() 保持为真。此时可再次 get()；普通 future 在重抛后已经失去关联。",
+      "focus": [
+        "failed.set_exception",
+        "std::future_errc::broken_promise"
+      ]
+    }
+  ],
+  "trap": "重复 get 已消费的 future，或认为 shared_future 自动保护结果对象的并发修改。",
+  "experiment": "只把 common.set_value(9) 改成 common.set_value(12)，预测第二行从 9 9 变为 12 12，其余三行不变。shared 与 observer 各调用一次 get 读取同一状态，不能改成重复设置 promise。",
+  "quiz": {
+    "question": "多个独立观察者都要读取同一异步结果，应采用什么？",
+    "options": [
+      "转为 shared_future，并另保护共享可变结果",
+      "给同一个 future 并发多次 get",
+      "promise 多次 set_value 为每个观察者单独推送"
+    ],
+    "correct": 0,
+    "explanation": "shared_future 提供多观察者取值协议，future 是唯一消费。结果状态同步不替代被指对象或其他共享数据的修改同步。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/thread/shared_future.html"
+    },
+    {
+      "label": "C++ 标准草案 [futures.state]",
+      "url": "https://eel.is/c++draft/futures.state"
+    },
+    {
+      "label": "C++ 工作草案 [futures.promise]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/futures.promise"
+    },
+    {
+      "label": "C++ 工作草案 [futures.shared.future]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/futures.shared.future"
+    },
+    {
+      "label": "C++ 工作草案 [thread.thread.member]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.thread.member"
+    },
+    {
+      "label": "C++ 工作草案 [futures.unique.future]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/futures.unique.future"
+    },
+    {
+      "label": "C++ 工作草案 [futures.state]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/futures.state"
+    }
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "重复 get 已消费的 future，或认为 shared_future 自动保护结果对象的并发修改。",
+      "reason": "shared_future 提供多观察者取值协议，future 是唯一消费。结果状态同步不替代被指对象或其他共享数据的修改同步。",
+      "prevention": "单消费者用 future 并只 get 一次；多观察者先 share，所有生产路径明确设置值或异常，结果内共享可变数据另加锁。"
+    }
+  ],
+  "followup": {
+    "question": "future.valid 为 true 是否说明值已就绪？",
+    "answer": "不说明。valid 只表示有关联共享状态，仍可能需要 wait/get 等待。就绪检查可用 wait_for 等接口，但不依赖等待时间推断调度。成功发现就绪能发布此前的写入，不能保护 set_value 之后的并发修改，也不等于生产线程已经结束。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "ch17-05",
+    "ch09-02",
+    "ch15-05"
+  ]
+}

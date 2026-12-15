@@ -1,0 +1,83 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "deduce-13",
+  "title": "结构化绑定：加一个 &，会改动哪一份数据？",
+  "intro": "上一节用 tuple 组合参数，现在要给组成部分起名字。同一数组先用 auto 拆成副本，再用 auto& 拆成引用，修改 first 时为什么只有原数组改变？沿这一区别再看 tuple<int&> 和 map。",
+  "steps": [
+    {
+      "title": "先对照同一数组的副本与引用",
+      "body": "auto 复制本例的 std::array 对象，分解出的前两项保留原来的 1、2。auto& 引用原对象，把 first 改为 9 会写回 values[0]。",
+      "focus": [
+        "auto [copy_first",
+        "auto& [first"
+      ]
+    },
+    {
+      "title": "用引用分解访问元组和值",
+      "body": "const auto& 以只读方式借用数组。record 则用 auto& 分解，count 写成 4 后，读取元组仍得到 4。",
+      "focus": [
+        "const auto& [read_first",
+        "auto& [count, label]"
+      ]
+    },
+    {
+      "title": "副本仍可保存引用",
+      "body": "tie 创建 tuple<int&>，auto 分解时复制的元组还保存对 target 的引用。写 referenced 会把 target 改成 7。",
+      "focus": [
+        "std::tie(target)",
+        "referenced = 7"
+      ]
+    },
+    {
+      "title": "核对 map 的副本与原值",
+      "body": "复制键值对后修改 copied_score，输出副本分数 3 和原分数 1。后面用 auto& 分解再修改原分数，输出 3；两种写法都保留键的 const。",
+      "focus": [
+        "auto [copied_key, copied_score]",
+        "for (auto& [key, score]"
+      ]
+    }
+  ],
+  "trap": "结构化绑定的引用不拥有元素；删除容器元素后会失效。map 键不能通过去 const 或强制转换安全修改。",
+  "experiment": "只把 first = 9 改为 first = 5。前两行变为 1 2 5 2 和 5 2，其余输出不变。副本仍保存原来的 1、2，只读引用随后看到原数组的新值。",
+  "quiz": {
+    "question": "for (auto [key, value] : map) 中改变 value，为什么原 map 没变？",
+    "options": [
+      "结构化绑定先复制元素，修改的是副本",
+      "map 的值也都是 const",
+      "结构化绑定永远不会复制"
+    ],
+    "correct": 0,
+    "explanation": "auto 与 auto& 的区别作用于分解时的隐藏对象；map 键仍是 const，与是否复制是两个不同问题。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/structured_binding.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/map.html"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "看到分解出的名字就当作容器元素的可写引用",
+      "reason": "auto 可复制隐藏对象，map 键还带 const；引用也受元素寿命限制。",
+      "prevention": "明确选择复制或借用，保留 const 约束，避免在删除或失效后继续使用绑定名字。"
+    }
+  ],
+  "followup": {
+    "question": "decltype(key) 与 decltype((key)) 为什么可能不同？",
+    "answer": "结构化绑定的未括号名字有专门的 referenced type 规则；加括号按表达式值类别推导。map 中 key 的 referenced type 是 const Key，而左值表达式通常得到 const Key&。 分解普通类的数据成员时，referenced type 是对应成员的声明类型；例如 auto& [x,y] = point 分解两个 int 成员，decltype(x) 为 int，decltype((x)) 为 int&。前者不表示复制了成员，写 x 仍可修改被借用的 point。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "ch16-04",
+    "ch13-03",
+    "ch06-03",
+    "deduce-02"
+  ]
+}

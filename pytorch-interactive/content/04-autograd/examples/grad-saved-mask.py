@@ -1,0 +1,10 @@
+import torch
+values = torch.tensor([2.0, 4.0, 6.0, 8.0], requires_grad=True)
+old = torch.tensor([True, False, True, False])
+new = torch.tensor([False, True, True, False])
+left = values.masked_fill(old, 0.0)
+right = values.masked_fill(new, 0.0)
+loss = left.sum() + 2 * right.sum()
+print(loss.item())
+loss.backward()
+print(values.grad.tolist())

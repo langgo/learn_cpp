@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "coro-destroy-suspended",
+  "title": "停在 co_await 时销毁，局部对象会怎样？",
+  "intro": "上一节恢复两次。本节只恢复一次，然后让 Task 离开作用域，观察暂停点之前构造的局部对象。",
+  "steps": [
+    {
+      "title": "第一次恢复构造局部对象",
+      "body": "协程一开始停在 initial_suspend。main 第一次恢复后才创建 local，并打印 start，然后运行到 co_await。",
+      "focus": [
+        "Guard local",
+        "task.resume()"
+      ]
+    },
+    {
+      "title": "暂停期间保留局部对象",
+      "body": "co_await std::suspend_always 让执行回到 main。打印 paused 时，local 的生命周期仍未结束。",
+      "focus": [
+        "co_await std::suspend_always{}"
+      ]
+    },
+    {
+      "title": "销毁帧会析构局部对象",
+      "body": "离开内层块，Task 析构调用 destroy()。帧里的 local 输出 destroy local。被暂停的函数体不会继续运行，日志直接进入 after scope。",
+      "focus": [
+        "handle_.destroy()",
+        "~Guard()"
+      ]
+    }
+  ],
+  "trap": "只能销毁仍然存在且已经挂起的协程。destroy() 后所有指向同一状态的句柄都失效。",
+  "experiment": "在 std::cout << \"paused\\n\"; 后再加一次 task.resume();。输出多出 finish，局部析构挪到恢复期间，仍只打印一次 destroy local。",
+  "quiz": {
+    "question": "为什么原例看得到 destroy local，却看不到 finish？",
+    "options": [
+      "挂起状态被销毁，已构造的局部对象正常清理",
+      "destroy 会先执行 finish，再把它的输出撤回",
+      "只要暂停，局部对象就会立即销毁"
+    ],
+    "correct": 0,
+    "explanation": "销毁挂起状态会终止后续执行，并清理仍存活的对象。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 协程定义",
+      "url": "https://eel.is/c++draft/dcl.fct.def.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 · 句柄恢复和销毁",
+      "url": "https://eel.is/c++draft/coroutine.handle.resumption"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "coro-pause"
+  ]
+}

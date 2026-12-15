@@ -1,0 +1,95 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "algorithm-11",
+  "title": "view 离开作用域后，保存的迭代器还能使用吗？",
+  "intro": "上一节建立了惰性视图，接下来要决定底层数据由谁保存。局部 ref_view 已销毁，saved 为什么仍能读到修改后的 5？再让 owning_view 接管临时容器，并看临时 vector 的 find 怎样拒绝留下普通迭代器。",
+  "steps": [
+    {
+      "title": "先结束局部视图，再读取原容器",
+      "body": "views::all 对左值 vector 构造 ref_view。局部视图离开作用域之后，saved 仍指向存活的 values。把首项就地改为 5 后，读取 saved 得到 5。\n\nviews::all 对符合 viewable_range 的已成型 view 优先按该类型构造视图，而不是转成 ref_view。传入可复制左值时会复制。C++26 值型 optional<int> 属于 view：views::all(slot) 用左值复制 optional 及其中的值，通过迭代器修改这个结果，只改副本。直接 for (int& value : slot) 则写原值。",
+      "focus": [
+        "auto borrowed = std::views::all(values)",
+        "saved = borrowed.begin()",
+        "*saved"
+      ]
+    },
+    {
+      "title": "用 owning_view 接管临时容器",
+      "body": "对可移动的临时 vector，views::all 构造 owning_view。owned 保存 7、8，本例从 owned 得到的位置依赖 owned 的寿命。\n\nstd::ranges::range<R> 用 R& 检查 begin 与 end。因此 vector<int> 和 span<int> 都满足概念，但把临时实参通过 std::forward<R>(input) 传给 ranges::begin 时，还会检查能否借用这个右值。只需在函数内读取时，可对具名 input 调用 begin，并在参数仍存活时复制所需元素。",
+      "focus": [
+        "auto owned ="
+      ]
+    },
+    {
+      "title": "检查算法如何表达临时范围的结果",
+      "body": "borrowed_range 讨论位置是否依赖范围对象本身。临时 vector 的 find 返回 dangling 类型，这个类型不提供解引用操作。例如对 std::span{data} 这个临时 span 调用 ranges::find，span 满足 borrowed_range，函数仍返回迭代器。只要 data 继续存活且位置有效，就能在语句结束后解引用它。 这类返回位置的算法在范围重载中用 std::ranges::borrowed_iterator_t<R> 表示结果类型。R 满足 borrowed_range 时得到迭代器，否则得到 dangling。\n\nC++20 的 ranges::begin 对非借用的右值范围拒绝给出迭代器。例如 std::begin(std::vector<int>{4}) 可以绑定到 const 引用并取得迭代器，但该 vector 在完整表达式末尾销毁，不能保存迭代器供下一句使用。std::ranges::begin(std::vector<int>{4}) 在编译阶段被拒绝。两种接口都能接收仍存活的具名 vector；后续仍需遵守容器的迭代器失效规则。",
+      "focus": [
+        "std::ranges::borrowed_range",
+        "std::ranges::find(std::vector<int>"
+      ]
+    }
+  ],
+  "trap": "把 borrowed_range 当成所有者已被延寿，或认为所有 view 都不拥有数据。",
+  "experiment": "只把 values[0] = 5 改为 values[0] = 9。第一行变为 9 7，第二行类型说明不变。saved 仍借用有效的 values，owned 则独立拥有另一组元素。",
+  "quiz": {
+    "question": "ref_view 对象销毁后留下迭代器，能否继续用？",
+    "options": [
+      "只要 ref_view 是 borrowed_range 就永久能用",
+      "必定不能，任何 view 销毁都使迭代器失效",
+      "须确认原所有者仍存活，且位置未被修改失效"
+    ],
+    "correct": 2,
+    "explanation": "borrowed_range 解除的是对范围对象自身寿命的依赖，不解除底层存储寿命或失效规则。返回范围时必须明确所有权。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/ranges/borrowed_range.html"
+    },
+    {
+      "label": "C++ 标准草案 [range.range]",
+      "url": "https://eel.is/c++draft/range.range"
+    },
+    {
+      "label": "C++ 工作草案 [range.all]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.all"
+    },
+    {
+      "label": "C++ 工作草案 [optional.syn]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/optional.syn"
+    },
+    {
+      "label": "C++ 工作草案 [iterator.range]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/iterator.range"
+    },
+    {
+      "label": "C++ 工作草案 [range.access.begin]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.access.begin"
+    },
+    {
+      "label": "C++ 工作草案 [range.range]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.range"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "owning_view 纳入 C++20 的缺陷修正 P2415R2，需要标准库实现该修正；未应用修正的早期 C++20 库可能拒绝 views::all 的右值 vector。本例使用真实标准接口。",
+  "pitfalls": [
+    {
+      "mistake": "把 borrowed_range 当成所有者已被延寿，或认为所有 view 都不拥有数据。",
+      "reason": "borrowed_range 解除的是对范围对象自身寿命的依赖，不解除底层存储寿命或失效规则。返回范围时必须明确所有权。",
+      "prevention": "画清范围对象、所有者与迭代器的寿命关系；跨局部寿命返回时优先拥有容器或 owning_view，借用必须有明确外部所有者。"
+    }
+  ],
+  "followup": {
+    "question": "borrowed_range<R> 和 borrowed_range<R&> 相同吗？",
+    "answer": "不总相同。左值引用范围满足借用判定，因为调用者管理所引用对象的寿命；按值范围还要通过 enable_borrowed_range 等约定声明独立性。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch14-03",
+    "ch14-04",
+    "container-02",
+    "ch11-01"
+  ]
+}

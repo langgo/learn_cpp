@@ -1,0 +1,32 @@
+{
+  "title": "用 range 遍历迭代函数",
+  "intro": "Go 1.23 起，range 可接收符合签名的迭代函数。",
+  "prerequisites": [
+    "range-integer",
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfor i := 0; i < 2; i++ {",
+      "text": "函数调用 yield 向循环体产出值。调用返回 iter.Seq 的工厂时，工厂本身立即执行并返回函数值；仅保存迭代器不会执行这个生产函数，开始 range 才调用它。 支持的外层签名不返回值。它接收一个 yield，后者可收零个、一个或两个参数，并返回 bool。外层也写一个 bool 结果便不是这种迭代器。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfor i := 0; i < 2; i++ {\n",
+    "after": "\tfor i := 0; i < 3; i++ {\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0\n1\n2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "迭代函数逐项产生值用的是哪个函数？",
+    "correct": 0,
+    "options": [
+      "yield",
+      "range"
+    ],
+    "explanation": "Go 1.23 起，range 可接收符合签名的迭代函数。函数调用 yield 向循环体产出值。"
+  },
+  "reference": "https://go.dev/ref/spec#For_range"
+}

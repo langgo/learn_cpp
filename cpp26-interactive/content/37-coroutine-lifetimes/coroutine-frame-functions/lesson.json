@@ -1,0 +1,72 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "coroutine-frame-functions",
+  "title": "协程帧用了带参数分配，销毁时会传回参数吗？",
+  "intro": "同一个返回类型支持请求带编号和无编号两种协程。让实际调用的分配入口与释放入口各打印一行。",
+  "steps": [
+    {
+      "title": "先用大小和协程形参尝试分配",
+      "body": "实际分配帧时，先查 promise_type 的 operator new。找到成员后，第一次尝试帧大小加上各形参的左值。调用 collect(Ticket{7}) 时协程形参类型是 Ticket，分配调用可匹配 Ticket&。",
+      "focus": [
+        "operator new(std::size_t size, Ticket& ticket)"
+      ]
+    },
+    {
+      "title": "成员重载不匹配时只传大小",
+      "body": "idle 没有业务形参，使用只接收大小的成员重载。如果找到类内分配函数却没有适用重载，不会转找全局函数。实现可以省略帧的动态分配，示例回执只说明本次实际调用。\n\n标准 generator 的分配函数也可接收 std::allocator_arg_t 标签后紧接分配器。标签位于参数列开头，或前面仅有一个参数时，才能进入相应带参分配重载。std::pmr::generator 的标签前已有两个参数时，按帧尺寸重试并使用默认构造的分配器，因此取默认内存资源。若实现省略了帧分配，内存池的实际申请次数可能不同。",
+      "focus": [
+        "operator new(std::size_t size)",
+        "auto b = idle();"
+      ]
+    },
+    {
+      "title": "按普通删除函数释放帧",
+      "body": "句柄 destroy() 的正常帧释放使用普通的非数组删除函数。若 promise 内声明了 operator delete，就在该处选合用的普通形式。operator delete(void*, Ticket&) 属于 placement 形式，不能承担这个释放动作，也不能靠它触发转找全局函数。\n\n如果查找到的候选同时有 operator delete(void*) 和 operator delete(void*, std::size_t) 这两种普通形式，协程帧销毁选择带大小的版本。只把监控写在单参数的重载中可能漏掉实际释放。在本机关闭优化的对照里，把日志放到带大小的版本后才出现。",
+      "focus": [
+        "handle.destroy()",
+        "operator delete(void* frame)"
+      ]
+    }
+  ],
+  "trap": "帧分配与释放允许被省略。需要统计活着的 promise 时，应在 promise 的构造和析构中计数。",
+  "experiment": "只将 Ticket 的编号从 7 改成 8，运行后比较分配日志和释放日志。",
+  "experimentGuide": {
+    "focus": "auto a = collect(Ticket{7});",
+    "prediction": "编号改变会改变哪个入口的日志？",
+    "observation": "第一行变成 ticket 8，其余三行相同。"
+  },
+  "quiz": {
+    "question": "若只提供 operator delete(void*, Ticket&)，默认方式能销毁帧吗？",
+    "options": [
+      "编译时找不到符合要求的普通释放函数",
+      "它会自动把协程参数传回来"
+    ],
+    "correct": 0,
+    "explanation": "正常销毁只选择合用的普通非数组删除函数。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [dcl.fct.def.coroutine]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.def.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 [basic.stc.dynamic.deallocation]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.stc.dynamic.deallocation"
+    },
+    {
+      "label": "C++ 工作草案 [coro.generator.promise]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coro.generator.promise"
+    },
+    {
+      "label": "C++ 工作草案 [mem.poly.allocator.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mem.poly.allocator.ctor"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "coroutine-allocation-failure-return",
+    "resource-11"
+  ],
+  "outputNote": "默认无优化执行回执实际调用了两次分配和两次释放。"
+}

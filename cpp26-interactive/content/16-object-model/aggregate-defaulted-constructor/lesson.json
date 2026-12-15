@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "aggregate-defaulted-constructor",
+  "title": "聚合的版本差异：= default 也算声明构造函数",
+  "intro": "结构体只写了一个 = default 构造函数，它还是聚合吗？同一份代码在 C++17 与 C++20 之后得到不同结果，先查询类型，再理解规则变化。",
+  "steps": [
+    {
+      "title": "默认化仍然是用户声明",
+      "body": "Sample() = default 明确声明构造函数，并在首次声明时要求默认定义。它是用户声明的，但不是用户提供的构造函数；两个术语不能混用。",
+      "focus": [
+        "Sample() = default;"
+      ]
+    },
+    {
+      "title": "区分 C++17 与 C++20 的聚合条件",
+      "body": "本例没有用户提供构造函数，满足 C++17 的相关聚合条件，所以查询为 true。C++20 起聚合排除用户声明的构造函数，因此同一类型查询为 false。网页默认标准输出 false。",
+      "focus": [
+        "std::is_aggregate<Sample>::value"
+      ]
+    },
+    {
+      "title": "相同的零值来自不同初始化规则",
+      "body": "C++17 的 sample{} 是空聚合初始化，遗漏的 int 成员得到零。C++20 起走值初始化，由于所选默认构造不是用户提供，先进行零初始化，所以仍输出 0。不能从相同输出推断两版用了相同规则。\n\n若先在类内仅声明 SplitStats()，再在类外写 SplitStats::SplitStats() = default，这个构造属于用户提供，值初始化不先清零未给初值的成员。C++23 中用它初始化 constexpr 对象时，未初始化整数会使常量初始化失败。要让内联和类外两种定义都得到零，可写 int pending = 0。",
+      "focus": [
+        "Sample sample{};",
+        "sample.value"
+      ]
+    }
+  ],
+  "trap": "struct 不必然是聚合。把 = default 改成用户提供的空函数体后，当前没有初值的 value 不会因此清零；不要保留读取再运行这种变体。",
+  "experiment": "只删除 Sample() = default;，网页默认标准下第一行从 false 变为 true，第二行仍为 0。另一项独立实验保留原声明，把 Sample sample{} 改成 Sample sample{7}：C++17 得到 true 和 7；C++20 及之后会因没有接收 int 的构造函数而编译失败。",
+  "quiz": {
+    "question": "本例在 C++20 中为什么不是聚合？",
+    "options": [
+      "因为成员是 int",
+      "因为声明了 Sample()，即使它写成 = default",
+      "因为 is_aggregate 会改变类型"
+    ],
+    "correct": 1,
+    "explanation": "C++20 的聚合条件排除用户声明的构造函数；默认化构造仍属于用户声明。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/dcl.init.aggr"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.fct.def.default]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.def.default"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.init.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init.general"
+    },
+    {
+      "label": "C++ 工作草案 [expr.const.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.const.const"
+    }
+  ],
+  "standard": 17,
+  "level": "reference",
+  "prerequisites": [
+    "model-12",
+    "ch06-01"
+  ],
+  "minimumExpectedOutputs": [
+    "true\n0"
+  ],
+  "outputNote": "网页默认 C++26 为 false、0；最低标准 C++17 为 true、0。版本差异来自聚合条件变化。"
+}

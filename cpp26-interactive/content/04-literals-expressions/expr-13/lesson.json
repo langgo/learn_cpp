@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "expr-13",
+  "title": "整数 L 与 C++23 的 z、uz 后缀",
+  "intro": "8L 和 8z 在某机器上同类型，就能互换着写吗？先核对后缀表达的类型关系，再只改一个后缀观察库比较结果。",
+  "steps": [
+    {
+      "title": "先核对 L 与 LL",
+      "body": "L 使十进制八先选择 long，LL 选择 long long，第一行两个检查为 true。两个类型可以同宽，仍是不同类型；浮点 0.5L 的 L 则表示 long double。",
+      "focus": [
+        "auto long_value = 8L"
+      ]
+    },
+    {
+      "title": "再观察与 size_t 的关系",
+      "body": "C++23 的十进制 8z 选 size_t 对应有符号类型，8uz 选 size_t。size_t 来自 <cstddef>，不是固定 unsigned long；ABI 改变时，其底层类型可不同。",
+      "focus": [
+        "auto signed_size = 8z"
+      ]
+    },
+    {
+      "title": "明确库查询和候选边界",
+      "body": "make_signed_t 是标准库的有符号对应类型查询，is_same_v 核对第二行两个结果。单独 z 的非十进制候选还包括 size_t，不把这里可表示的十进制小值推广为任意范围。",
+      "focus": [
+        "std::make_signed_t<std::size_t>>"
+      ]
+    }
+  ],
+  "trap": "十进制 z 不是“自动扩大到任意整数”的后缀；范围仍受对应类型限制。-1uz 也不是有符号负一。",
+  "experiment": "只把 8L 改成 8LL，不改查询，第一行应为 false true。还原后只把 8uz 改成 8z，第二行应为 true false。",
+  "quiz": {
+    "question": "十进制字面量 8z 在 C++23 中使用哪种类型？",
+    "options": [
+      "固定为 long",
+      "std::size_t 对应的有符号整数类型",
+      "总是 std::size_t"
+    ],
+    "correct": 1,
+    "explanation": "z 表达与 size_t 的类型关系，不固定为 long；uz 才直接选 size_t。如果前提改为无法由有符号对应类型表示的非十进制 z 字面量，候选还可选择 size_t。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/integer_literal.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/types/size_t.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/types/make_signed.html"
+    }
+  ],
+  "standard": 23,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 z 当成 long 或固定宽度类型",
+      "reason": "size_t 的底层整数类型随 ABI 改变，z 依赖其对应有符号类型。",
+      "prevention": "用类型关系核验代码，不假定字节数；超过可表示范围时选择明确合适的表示。"
+    }
+  ],
+  "followup": {
+    "question": "为什么 8L 与 8z 在 Linux 上可能同类型，却不能视为等价写法？",
+    "answer": "常见 LP64 中 size_t 是 unsigned long，z 对应 long；Windows 的 LLP64 中 long 通常为三十二位，size_t 可能对应更宽整数。L 表达 long，z 表达 size_t 对应类型，移植语义不同。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "expr-02"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "nil 通道分支不可就绪",
+  "intro": "从 nil 通道接收始终阻塞。",
+  "prerequisites": [
+    "channels",
+    "channel-close"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tch = make(chan int)",
+      "text": "将某个通道置 nil 可以使 select 中该分支无法被选中。"
+    }
+  ],
+  "experiment": {
+    "before": "\tch = make(chan int)\n\tclose(ch)\n",
+    "after": "\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "waiting\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "已关闭的通道和 nil 通道的接收行为相同吗？",
+    "correct": 0,
+    "options": [
+      "不同，关闭后的接收可就绪",
+      "相同"
+    ],
+    "explanation": "从 nil 通道接收始终阻塞。将某个通道置 nil 可以使 select 中该分支无法被选中。"
+  },
+  "reference": "https://go.dev/ref/spec#Select_statements"
+}

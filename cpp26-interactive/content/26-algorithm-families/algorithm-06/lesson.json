@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "algorithm-06",
+  "title": "unique：隔着一个 2 的两个 1，为什么都留下？",
+  "intro": "上一节已把排序后的顺序要求说清楚。现在对 1、1、2、1、1 去重：直接 unique 后为何是 1、2、1？用同一输入的副本先排序，再 unique，对照相邻压缩与全局去重。",
+  "steps": [
+    {
+      "title": "先压缩每一段相邻重复",
+      "body": "values 和 ordered 从同一原始序列出发。对 values 直接 unique 后擦除尾部，得到 1、2、1。中间的 2 隔开了两个值为 1 的段。\n\n需要保留输入时，用 C++20 的 ranges::unique_copy(input, back_inserter(output), {}, &Row::key) 把每个连续等价组的第一条原记录复制到 output。投影只决定比较的键，复制结果仍是完整记录。键序列为 A、A、B、A 时保留第 1、3、4 条。输入和输出范围不能重叠。",
+      "focus": [
+        "std::unique(values.begin()"
+      ]
+    },
+    {
+      "title": "排序让等价项相邻",
+      "body": "对原始输入的副本 ordered 排序，使相同整数聚在一起，再用 unique 和 erase 得到 1、2。本例允许重排。",
+      "focus": [
+        "std::sort(ordered.begin()"
+      ]
+    },
+    {
+      "title": "核对排序与去重的等价规则",
+      "body": "默认等值判断适用于整数。自定义谓词须是等价关系；如果先按自定义规则排序，排序应使所有要合并的值相邻。这里只读取 erase 后保留的元素。",
+      "focus": [
+        "ordered.erase(std::unique"
+      ]
+    }
+  ],
+  "trap": "把 unique 当作无需排序的全局去重，或忽略排序破坏原顺序。",
+  "experiment": "只把 values 初值改为 {1,2,1}。直接处理仍输出 1 2 1，排序后输出 1 2。两条路径共用同一原始输入；第二条为去重主动改变了原顺序。",
+  "quiz": {
+    "question": "输入 1,2,1，仅调用 unique 再 erase，结果是什么？",
+    "options": [
+      "1,2,1",
+      "1,2",
+      "2,1"
+    ],
+    "correct": 0,
+    "explanation": "没有相邻重复项，unique 不去除第三项。全局去重需适当预处理；要保留原顺序则不能直接排序。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/unique.html"
+    },
+    {
+      "label": "C++ 标准草案 [alg.unique]",
+      "url": "https://eel.is/c++draft/alg.unique"
+    },
+    {
+      "label": "C++ 工作草案 [alg.unique]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.unique"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 unique 当作无需排序的全局去重，或忽略排序破坏原顺序。",
+      "reason": "没有相邻重复项，unique 不去除第三项。全局去重需适当预处理；要保留原顺序则不能直接排序。",
+      "prevention": "先明确去重范围与顺序要求：相邻用 unique；允许重排可 sort+unique，保留首次顺序用已见集合与独立输出。"
+    }
+  ],
+  "followup": {
+    "question": "unique 是稳定的吗？",
+    "answer": "保留元素的相对顺序不会被改变。它压缩相邻等价项而非排序，但尾部不再是逻辑结果的一部分，值不应被依赖。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "algorithm-05"
+  ]
+}

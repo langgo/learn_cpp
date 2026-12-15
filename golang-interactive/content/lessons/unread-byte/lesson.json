@@ -1,0 +1,31 @@
+{
+  "title": "退回刚读过的一个字节",
+  "intro": "ReadByte 成功后可用 UnreadByte 退回该字节。",
+  "prerequisites": [
+    "peek-byte"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfirst, _ := r.ReadByte()",
+      "text": "Peek 不移动读取位置，但它不是读操作。若上一次调用是 Peek，UnreadByte 会返回错误。需要按 Unicode 字符读取时可用 ReadRune；它返回 rune、该 rune 在输入中的 UTF-8 字节宽度和错误。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfirst, _ := r.ReadByte()\n",
+    "after": "\tfirst, _ := r.ReadByte()\n\t_, _ = r.Peek(1)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "a false b\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "ReadByte 后调用 Peek，再调用 UnreadByte，能退回刚才读过的字节吗？",
+    "correct": 0,
+    "options": [
+      "不能",
+      "能"
+    ],
+    "explanation": "ReadByte 成功后可用 UnreadByte 退回该字节。Peek 不移动读取位置，但它不是读操作。若上一次调用是 Peek，UnreadByte 会返回错误。"
+  },
+  "reference": "https://pkg.go.dev/bufio#Reader.UnreadByte"
+}

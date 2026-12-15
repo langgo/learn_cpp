@@ -1,0 +1,32 @@
+{
+  "title": "未使用的变量与常量",
+  "intro": "包级变量和局部常量可以不引用。",
+  "prerequisites": [
+    "blank-identifier",
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t_ = value",
+      "text": "Go 编译器拒绝声明后从未使用的局部变量。把局部变量的值赋给空白标识符会读取再丢弃它，可以在逐步编写示例时临时保留声明。"
+    }
+  ],
+  "experiment": {
+    "before": "\t_ = value\n",
+    "after": "\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "declared and not used: value"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "删掉 _ = value 后，编译器会指出哪个声明？",
+    "correct": 0,
+    "options": [
+      "局部变量 value",
+      "局部常量 marker"
+    ],
+    "explanation": "包级变量和局部常量可以不引用。Go 编译器拒绝声明后从未使用的局部变量。把局部变量的值赋给空白标识符会读取再丢弃它，可以在逐步编写示例时临时保留声明。"
+  },
+  "reference": "https://go.dev/ref/spec#Variable_declarations"
+}

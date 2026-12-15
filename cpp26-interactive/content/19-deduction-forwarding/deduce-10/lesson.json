@@ -1,0 +1,79 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "deduce-10",
+  "title": "lambda 初始化捕获与 mutable：闭包也有自己的状态",
+  "intro": "一个闭包可以记住自己的计数，另一个可以拥有整数，而引用捕获只观察外部变量，这三种状态有什么不同？用 3 4 7 9 逐项检查它们的来源。",
+  "steps": [
+    {
+      "title": "闭包成员保存独立状态",
+      "body": "count 按捕获时的 external 值 2 初始化，属于闭包自己的状态。mutable 允许递增，两次调用得到 3 和 4。 复制这个闭包时也复制当前 count；之后两个闭包各自计数。\n\nconst int retries = 2 时，简单值捕获 [retries] 保存的成员仍是 const int，即使 lambda 是 mutable 也不能递减它。把它写成 [retries = retries] 后，初始化捕获按 auto 推导出独立的 int，mutable 允许修改闭包里的这一份。外部 retries 不变。\n\n同一捕获列表中的其他初始化器也还在外层作用域查找名字。外部 retries 为 1 时，[retries = retries + 1, quota = retries * 10] 分别保存 2 和 10。闭包体才使用新捕获的 retries。需要 quota 从新计数计算时，先在外层求出共同的 saved，再初始化两项。",
+      "focus": [
+        "[count = external]() mutable"
+      ]
+    },
+    {
+      "title": "移动捕获可以拥有资源",
+      "body": "owner 的初始化捕获保存 unique_ptr，闭包拥有整数并读出 7。这个成员不可复制，所以整个闭包也不能直接复制。",
+      "focus": [
+        "[data = std::make_unique<int>(7)]"
+      ]
+    },
+    {
+      "title": "引用捕获观察原对象变化",
+      "body": "borrowed 引用 external，外部赋值 9 后它读到 9。这里外部整数仍存活；引用捕获不会自动延长一个函数局部对象的寿命。",
+      "focus": [
+        "auto borrowed = [&external]"
+      ]
+    }
+  ],
+  "trap": "闭包可通过 [p = std::move(p)]() mutable { return std::move(p); } 把资源再移给返回值。去掉 mutable 后，调用运算符为 const，std::move(p) 产生 const unique_ptr&&，无法调用要求非 const 的移动构造。",
+  "experiment": "只删除 next 定义里的 mutable。对按值捕获的 count 执行 ++count 应编译失败；owner 和 borrowed 的捕获关系不受这处改动影响。 还原后，在第一次调用 next 前加 auto copy = next;，预先复制 count=2 的状态。在原输出后打印 copy()，新增一行 3，此时原 next 已经计到 4。",
+  "quiz": {
+    "question": "异步任务需要独占资源直到任务销毁，应该怎样捕获 unique_ptr？",
+    "options": [
+      "引用捕获局部 unique_ptr，不管它什么时候销毁",
+      "用初始化捕获移动 unique_ptr 到闭包",
+      "只在 lambda 后加 mutable 就会接管资源"
+    ],
+    "correct": 1,
+    "explanation": "初始化移动捕获让闭包实际拥有 unique_ptr。引用捕获依赖外部所有者仍存活；mutable 只放宽闭包成员修改限制，没有所有权转移作用。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/lambda.html"
+    },
+    {
+      "label": "C++ 标准草案 [expr.prim.lambda.capture]",
+      "url": "https://eel.is/c++draft/expr.prim.lambda.capture"
+    },
+    {
+      "label": "C++ 工作草案 [expr.prim.lambda.capture]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.lambda.capture"
+    },
+    {
+      "label": "C++ 工作草案 [basic.scope.lambda]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.scope.lambda"
+    }
+  ],
+  "standard": 14,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把引用捕获的局部变量交给晚于作用域执行的任务",
+      "reason": "闭包保存的是借用，外部变量销毁后，捕获的引用不能再合法访问。",
+      "prevention": "长期任务用拥有型值捕获或移动捕获；必须借用时保证任务完成早于源销毁。"
+    }
+  ],
+  "followup": {
+    "question": "没有 mutable 的 lambda 能通过捕获的 unique_ptr 修改整数吗？",
+    "answer": "通常能。const 约束闭包的 unique_ptr 成员，不会让其指向的 int 自动变 const；operator* 仍可返回 int&。修改指针成员与修改所指对象是不同层次。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "ch10-06",
+    "ch08-03",
+    "deduce-02"
+  ]
+}

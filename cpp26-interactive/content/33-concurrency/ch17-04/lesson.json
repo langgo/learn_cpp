@@ -1,0 +1,74 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch17-04",
+  "title": "atomic：让单个共享计数原子更新",
+  "intro": "把读取和写回都改成原子操作，就足够完成一次加一吗？",
+  "steps": [
+    {
+      "title": "把读、加、写合成一次更新",
+      "body": "两个任务各执行 1000 次 fetch_add(1)，每次调用完成一次不可分的递增。等待结束后输出 2000。内存模型章继续比较分开的读取和写入。",
+      "focus": [
+        "count.fetch_add(1)"
+      ]
+    },
+    {
+      "title": "把计数声明为原子对象",
+      "body": "两个线程通过 atomic<int> 的接口更新 count。\n\nstd::atomic<int> 是原子对象类型，不可复制。若计数器成员叫 completed，写 auto snapshot() const { return completed; } 会推导出按值的 std::atomic<int>，返回时尝试调用已删除的复制构造。用 return completed.load(); 从原子对象读出 int。",
+      "focus": [
+        "std::atomic<int> count"
+      ]
+    },
+    {
+      "title": "用一个操作完成增量",
+      "body": "每次 fetch_add(1) 都完成一整个原子读改写。将 load 和 store 拆成两次操作，即使用默认内存序，也可能覆盖另一线程的更新。\n\n有符号整型原子的 fetch_add 具有专门的算术规则，计算对应的无符号运算再转回该有符号类型。atomic<int> 初值为 int 的最大值，连续完成两次原子加一后是最小值加一。两次更新有定义，不能把这条接口规则套到普通 int 的算术溢出。",
+      "focus": [
+        "count.fetch_add(1)"
+      ]
+    },
+    {
+      "title": "在任务结束后核对结果",
+      "body": "两个线程各加 1000 次，等待全部完成后 load 得到 2000。本节使用默认内存序，后续内存模型章再讨论排序与发布。",
+      "focus": [
+        "count.load()"
+      ]
+    }
+  ],
+  "trap": "独立的原子操作只涵盖本次访问。跨字段更新或用计数发布其他数据需要明确的同步协议。",
+  "experiment": "只把循环上限 1000 改成 10，预测总数由 2000 变成 20。还原后可在同一内层块内增加第三个 jthread，预测总数 3000；两次都保持所有任务结束后再读取。",
+  "quiz": {
+    "question": "将两个线程的 fetch_add 改成 count.store(count.load()+1)，两步都采用默认原子内存序，仍先等待线程结束。能保证计数 2000 吗？",
+    "options": [
+      "能，seq_cst 会把两个原子步骤合成事务",
+      "不能；单步无数据竞争，但多步可能丢失更新",
+      "所有原子 store 都不能用于两个线程"
+    ],
+    "correct": 1,
+    "explanation": "两个线程可读到相同旧值，再各自保存相同新值。每一步是合法原子操作，仍可能有逻辑竞争；fetch_add 将读改写合为一个原子操作。当前增量范围可表示。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · atomic：让单个共享计数原子更新",
+      "url": "https://en.cppreference.com/w/cpp/atomic/atomic/fetch_add.html"
+    },
+    {
+      "label": "C++ 工作草案 [atomics.types.int]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.types.int"
+    },
+    {
+      "label": "C++ 工作草案 [conv.integral]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.integral"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "改用 memory_order_relaxed 时，还要确认什么？",
+    "answer": "先确认该原子只维护独立计数，其他数据的访问通过独立的同步关系安排。主线程仍在两个线程完成后读取最终计数。内存模型章会分别验证统计和数据发布。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "ch17-02"
+  ]
+}

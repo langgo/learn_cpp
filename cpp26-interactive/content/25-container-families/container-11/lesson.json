@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "container-11",
+  "title": "flat_map：仍按键排序，为什么存储方式值得单独考虑？",
+  "intro": "map 已能按唯一键保存名字。如果表建立后主要查询，可再看 C++23 的 flat_map：输入键 2、1，输出为何仍按 1、2 排列？先确认有序行为，再比较平坦存储的修改成本和借用限制；缺失库接口时会显示检测消息。",
+  "steps": [
+    {
+      "title": "先看平坦容器是否仍按键有序",
+      "body": "flat_map 默认分别用两个 vector 保存键和值，flat_set 默认用 vector 保存键。它们维持排序及唯一键约束，不是 unordered 家族；查找为对数复杂度，但中间插入和删除可能移动许多元素，适合查询占主导的场景。",
+      "focus": [
+        "std::flat_map"
+      ]
+    },
+    {
+      "title": "元素访问可能是代理",
+      "body": "flat_map 迭代器解引用得到键和值引用组成的代理，不是普通 map 节点的 pair 引用。结构化绑定可读取两项，但不能据此假设 auto& 接收所有容器元素都适用，泛型代码要按真实引用类型及范围要求分析。",
+      "focus": [
+        "for (auto [key, value]"
+      ]
+    },
+    {
+      "title": "标准版本与实现支持分开",
+      "body": "这两个适配器在 C++23 引入。条件分支只有在标准库特性宏同时支持时才使用真实接口；缺失时明确打印 unavailable，不自制同名容器。即使所有者存活，默认底层 vector 的移动和重分配仍会影响借用。",
+      "focus": [
+        "#if defined(__cpp_lib_flat_map)"
+      ]
+    }
+  ],
+  "trap": "把 flat_map 当成引用稳定的树节点 map，或假设 C++23 模式必然有库实现。",
+  "experiment": "在支持分支，只把 names 初始化中的键 2 改成 0，保留文本 \"two\"。第一行仍是 one 2，遍历变成 0:two 1:one。若输出 flat containers unavailable，本次只执行了检测分支。",
+  "quiz": {
+    "question": "数据建立后主要查询，很少增删，flat_map 的主要取舍是什么？",
+    "options": [
+      "平坦存储和有序查找，但修改可能线性移动",
+      "最坏常数查找且所有引用永久稳定",
+      "只适用于无序多键"
+    ],
+    "correct": 0,
+    "explanation": "flat 家族保留有序语义，换取平坦存储特点；默认底层为 vector，结构修改可能移动元素，不提供树节点式的借用稳定性。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/flat_map.html"
+    },
+    {
+      "label": "C++ 标准草案 [flat.map]",
+      "url": "https://eel.is/c++draft/flat.map"
+    }
+  ],
+  "standard": 23,
+  "flags": "",
+  "outputNote": "支持两个特性宏时输出 one 2 与有序条目；不支持时只输出 flat containers unavailable。后者表示标准接口分支未执行，不代表该容器的运行验证成功。",
+  "pitfalls": [
+    {
+      "mistake": "把 flat_map 当成引用稳定的树节点 map，或假设 C++23 模式必然有库实现。",
+      "reason": "flat 家族保留有序语义，换取平坦存储特点；默认底层为 vector，结构修改可能移动元素，不提供树节点式的借用稳定性。",
+      "prevention": "以实际读写比例选择容器；启用特性宏条件并重新获取修改后的位置，长期借用需要稳定节点时考虑 map。"
+    }
+  ],
+  "followup": {
+    "question": "为何不能直接把 map 示例改名成 flat_map？",
+    "answer": "二者引用类型、迭代器能力和修改成本不同。flat_map 的代理访问与底层序列失效规则须单独检查，头文件和库支持也有独立要求。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "container-06",
+    "container-02"
+  ],
+  "minimumFallbackOutputs": [
+    "flat containers unavailable"
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch18-01",
+  "title": "两个函数都叫 twice，怎样指明要调用谁？",
+  "intro": "局部名字按块区分。如果两组相关函数都需要叫 twice，可以给它们各自的命名空间吗？通过 math:: 和 text:: 比较两种结果。",
+  "steps": [
+    {
+      "title": "先给第一种计算限定名字",
+      "body": "math 命名空间中的 twice 返回输入的两倍，math::twice(3) 得到 6。本例只使用小整数；命名空间组织声明，不会另外创建一个函数对象。\n\n命名空间可以重新打开。例如另写 namespace math { int triple(int); }，triple 与 twice 同属 math。另一翻译单元也可以打开 math 并定义 triple。调用仍需要当前翻译单元看得到相应声明，常把声明放在公共头文件中。",
+      "focus": [
+        "namespace math"
+      ]
+    },
+    {
+      "title": "同名函数放到另一组声明中",
+      "body": "text 中的 twice 返回十一倍，用 3 形成 33 作为对照。它仍是整数计算，两个函数的完整名字不同；不是同一作用域里的相同参数重定义。",
+      "focus": [
+        "namespace text"
+      ]
+    },
+    {
+      "title": "根据限定名逐项核对结果",
+      "body": "第一项由 math::twice 产生，第二项由 text::twice 产生。实验只改第一项实参为 4，得到 8 33；限定名决定选哪个函数，实参再决定该函数的计算结果。\n\n同一命名空间内若既有 struct status，也有函数 status(int)，非类型声明会隐藏通常查找中的类名。bridge::status 限定了查找范围，仍可能找到函数。声明对象时写 struct bridge::status cached{7};，详述类型说明符在这里仅查找类型。函数调用仍写 bridge::status(0)。\n\n限定名也可由 :: 开头。若全局命名空间声明了 int limit = 7，函数内另有 int limit = 3，则 limit 读到 3，::limit 读到全局的 7。全局限定只从全局命名空间查找，不能借它访问任意被遮蔽的块内变量。\n\n头文件中的全局 using namespace 会参与包含者之后的未限定查找。即使没有第二个同名候选，Clang 的 -Wheader-hygiene 仍可指出这一指令。依赖该约定构建时，把指令从公共头移除，并在调用位置写明命名空间。",
+      "focus": [
+        "math::twice(3)",
+        "text::twice(3)"
+      ]
+    }
+  ],
+  "trap": "不要在普通头文件里广泛 using namespace，引入名字可能让包含它的代码产生冲突。",
+  "experiment": "只把 math::twice(3) 的实参改为 4。第一项从 6 变为 8，第二项仍为 33；限定名始终选择 math 中的实现。",
+  "quiz": {
+    "question": "原例只把第一项 math::twice(3) 改为 text::twice(3)，两项输出是什么？",
+    "options": [
+      "6 33",
+      "33 33",
+      "编译失败，同名函数不能同时存在"
+    ],
+    "correct": 1,
+    "explanation": "限定名改变了第一项调用的定义。两个函数虽然同名，但分属不同命名空间；现在两项都使用 text 中的十一倍计算。"
+  },
+  "refs": [
+    {
+      "label": "C++ [namespace.def]",
+      "url": "https://eel.is/c++draft/namespace.def"
+    },
+    {
+      "label": "cppreference · namespace：让名字有归属",
+      "url": "https://en.cppreference.com/w/cpp/language/namespace.html"
+    },
+    {
+      "label": "C++ 工作草案 [basic.scope.scope]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.scope.scope"
+    },
+    {
+      "label": "C++ 工作草案 [basic.lookup.elab]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.lookup.elab"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.type.elab]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.type.elab"
+    },
+    {
+      "label": "C++ 工作草案 [basic.lookup.qual]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.lookup.qual"
+    },
+    {
+      "label": "C++ 工作草案 [namespace.udir]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/namespace.udir"
+    },
+    {
+      "label": "Clang · 头文件诊断",
+      "url": "https://clang.llvm.org/docs/DiagnosticsReference.html#wheader-hygiene"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "scope-01",
+    "ch04-01"
+  ],
+  "quizRevision": 2,
+  "pitfalls": [
+    {
+      "mistake": "省略限定名，误以为编译器按想要的结果选择同名函数",
+      "reason": "未限定名字查找不按运算意图选择某个命名空间。",
+      "prevention": "在调用点写明 math::twice 或 text::twice，分别核对对应实现。"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "atomic-acq-rel-relay",
+  "title": "acq_rel：一次读改写怎样接收和发布？",
+  "intro": "生产者给中转线程一个值，中转线程也要把自己准备好的值交给主线程。用一个阶段变量观察同一次 exchange 的读取侧和写入侧。",
+  "steps": [
+    {
+      "title": "生产者先写值，再发布阶段 1",
+      "body": "生产者写 incoming 后对 phase 执行 release store。中转线程先用 relaxed 等待阶段 1，仅用这个读取决定何时开始 exchange。",
+      "focus": [
+        "incoming = 42",
+        "phase.store(1, std::memory_order_release)"
+      ]
+    },
+    {
+      "title": "读取侧接收生产者发布",
+      "body": "中转线程是唯一会把 1 改成 2 的线程。exchange 读到 release 写入的 1，它的 acquire 一侧让随后的普通读取 seen = incoming 安全。",
+      "focus": [
+        "phase.exchange(2, std::memory_order_acq_rel)",
+        "seen = incoming"
+      ]
+    },
+    {
+      "title": "写入侧把早先的写入交给主线程",
+      "body": "outgoing = 7 在 exchange 之前。主线程 acquire 读到 exchange 写入的 2 后，便可读取 outgoing；seen 写在 exchange 之后，要等 relay.join() 才读取。\n\n从一个 release 写开始，同一原子的连续读改写可延长释放序列（release sequence）。中转读改写即使选 relaxed 也能延长。末端 acquire 读到该成员的值，就与序列头的 release 同步。C++20 起，中间的普通 store 会截断序列。若载荷也用原子，失去这条同步后可以读到旧值。这里 incoming 是普通整数，直接把 exchange 改成 relaxed 却保留中转线程对 incoming 的读取，会丢掉该读取需要的同步。\n\nC++11 至 C++17 的释放序列还允许头部 release 所在线程的普通原子写入成为连续成员。C++20 起，头部之后只有该原子对象的连续读改写能延长序列。这个边界按修改顺序判断。例如 release store(1) 后由同一线程做 relaxed store(2)，另一线程的 acquire 读到 2 时，旧规则可经释放序列接收 1 的发布。按 C++20 或更新规则，应用需要另建同步关系才能读取对应的普通数据。",
+      "focus": [
+        "outgoing = 7",
+        "const int received = outgoing",
+        "relay.join()"
+      ]
+    }
+  ],
+  "trap": "中转线程写入阶段 2 之后才读取 incoming，因此主线程读到阶段 2 时还不能读取 seen。发布只覆盖发布操作之前的动作。",
+  "experiment": "写入 outgoing 的值改为 8，核对输出从 42 7 变成 42 8。再从代码分别找出 incoming、outgoing 和 seen 受哪条同步关系保护。",
+  "quiz": {
+    "question": "只读到阶段 2 时，主线程最先可以安全读取哪个中转线程提供的数据？",
+    "options": [
+      "outgoing",
+      "seen",
+      "两者都需要等待 join"
+    ],
+    "correct": 0,
+    "explanation": "outgoing 写在 release 一侧之前。seen 写在 exchange 之后，当前示例要靠 join 同步。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 原子顺序",
+      "url": "https://eel.is/c++draft/atomics.order"
+    },
+    {
+      "label": "C++ 工作草案 · 数据竞争",
+      "url": "https://eel.is/c++draft/intro.races"
+    },
+    {
+      "label": "C++ 工作草案 [atomics.order]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.order"
+    },
+    {"label": "C++17 工作草案 [intro.races]", "url": "https://timsong-cpp.github.io/cppwp/n4659/intro.races"}
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "memory-04",
+    "atomic-load-store-exchange"
+  ],
+  "followup": {
+    "question": "如果主线程也想读取生产者的 incoming，有哪条关系？",
+    "answer": "当前 phase 的 release store(1) 之后紧接同一原子对象上的 exchange 读改写。读到 exchange 写的 2 的 acquire 也读到了该 release sequence 的成员。不能把任意后续普通 store 当作这种读改写。"
+  }
+}

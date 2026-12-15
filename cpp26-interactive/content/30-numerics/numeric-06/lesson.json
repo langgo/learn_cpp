@@ -1,0 +1,74 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "numeric-06",
+  "title": "byte 与 bitset：一个掩码值，与一组布尔位有什么区别？",
+  "intro": "上一节对普通无符号值统计位，本节换成专门表达表示用途的 byte 与固定数量的 bitset。0011 与 0001 做位与得到 1，四位集合 1010 有两个置位；分别通过各自接口读取。",
+  "steps": [
+    {
+      "title": "先用 byte 表达原始表示用途",
+      "body": "byte是独立类型，不把任意原始字节自动当作有语义整数。它支持位操作，需要数值时通过明示转换接口处理，不能直接使用普通加法。",
+      "focus": [
+        "std::byte"
+      ]
+    },
+    {
+      "title": "位掩码选取所需位",
+      "body": "0011与0001做按位与，得到1。输出时显式转为无符号整数；字节的位数仍以CHAR_BIT为准，不能把byte当成固定八位承诺。",
+      "focus": [
+        "value & mask"
+      ]
+    },
+    {
+      "title": "保存固定数量的位",
+      "body": "bitset表示四个布尔位，数值10的四位图为1010，置位数为2。模板位数不是这个对象必定占用的物理字节数。\n\nbitset::to_ulong() 与 to_ullong() 根据当前位图表示的数值转换。位图宽于目标整数时，若高位都是零，数值仍可能可以转换。若位图在下标 numeric_limits<unsigned long>::digits 处置位，to_ulong() 会抛 overflow_error。只有 unsigned long long 的值位数更多时，to_ullong() 才能容纳这个增加的高位。",
+      "focus": [
+        "bitset<4>"
+      ]
+    }
+  ],
+  "trap": "byte、字符、整数与bitset用途不同。bitset位数不等于sizeof，byte也不自动允许所有整数运算。",
+  "experiment": "只把输出中的 value & mask 改为 value ^ mask。第一行从 1 变成 2，因为 0011 异或 0001 为 0010；bitset 的 1010 2 不变。保持显式数值转换。",
+  "quiz": {
+    "question": "bitset<4>必须占4个字节吗？",
+    "options": [
+      "不必，位数与存储布局不同",
+      "必须",
+      "必须占4个int"
+    ],
+    "correct": 0,
+    "explanation": "接口表达逻辑位数量，不规定这种物理表示。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/bitset.html"
+    },
+    {
+      "label": "C++ 工作草案 [bitset.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/bitset.members"
+    },
+    {
+      "label": "C++ 工作草案 [numeric.limits.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/numeric.limits.members"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用逻辑位数推断对象字节布局",
+      "reason": "byte、字符、整数与bitset用途不同。bitset位数不等于sizeof，byte也不自动允许所有整数运算。",
+      "prevention": "用定义接口处理位，查询实现存储时不要把观察值当标准保证。"
+    }
+  ],
+  "followup": {
+    "question": "为什么普通字符类型与byte都可能占一个字节，却不是同一类型？",
+    "answer": "类型表达用途和允许操作，不只表示空间大小。byte用于存储表示，char通常参与文本和整数提升规则。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch16-05",
+    "types-07"
+  ]
+}

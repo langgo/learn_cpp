@@ -1,0 +1,32 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "value-borrow-view",
+  "title": "先分所有权：值、引用包装和 span 复制了什么？",
+  "intro": "四个对象都能读取整数，只有 copied 是独立值。依次写入后，比较 copied 与三条借用访问路径。",
+  "steps": [
+    {"title": "普通值建立独立副本", "body": "copied 从 source 初始化后拥有自己的 int。把它改成 20 不改变 source。", "focus": ["int copied = source", "copied = 20"]},
+    {"title": "引用与 reference_wrapper 访问原对象", "body": "reference 写 30，wrapped 写 40，都修改 source。reference_wrapper 自身可复制，但复制的是引用关系，不是 int。", "focus": ["int &reference = source", "std::reference_wrapper<int> wrapped", "wrapped.get() = 40"]},
+    {"title": "span 是带长度的连续范围视图", "body": "viewed 借用 source 的一个元素，写 50 后 source、wrapped.get 和 viewed[0] 都为 50；copied 仍为 20。三种借用都要求 source 继续存活。", "focus": ["std::span<int> viewed", "viewed[0] = 50"]}
+  ],
+  "trap": "可复制不等于拥有底层对象。reference_wrapper、span 和 string_view 的副本仍可能同时悬空；底层对象存活也只是必要条件，重新分配等操作仍可使视图失效。",
+  "experiment": "只删除 viewed[0]=50。末行变为 20 40 40 40；三个借用名字仍访问同一个 source。",
+  "quiz": {"question": "复制 span 会复制全部元素吗？", "options": ["不会，只复制视图信息", "会，形成独立容器", "只复制首元素"], "correct": 0, "explanation": "span 是非拥有连续范围视图。"},
+  "refs": [{"label": "cppreference · span", "url": "https://en.cppreference.com/w/cpp/container/span.html"}, {"label": "cppreference · reference_wrapper", "url": "https://en.cppreference.com/w/cpp/utility/functional/reference_wrapper.html"}],
+  "standard": 20,
+  "level": "core",
+  "prerequisites": ["array-12", "utility-02"],
+  "ruleTable": {
+    "caption": "跨接口传值先问所有权和类型集合",
+    "headers": ["需求", "优先类型与边界"],
+    "rows": [
+      ["两个轻量、含义明确的结果", "pair；长期业务协议仍优先命名 struct"],
+      ["少量位置驱动的异构组合", "tuple；调用方须理解每个位置"],
+      ["固定候选类型之一", "variant；访问器覆盖所有候选"],
+      ["运行时开放的任意可复制类型", "any；准确 any_cast，通常拥有值"],
+      ["可复制接口中引用已有对象", "reference_wrapper；不拥有且不可为空"],
+      ["拥有且可复制/只移动的回调", "function / move_only_function；捕获引用仍借用"],
+      ["连续对象/字符的非拥有范围", "span / string_view；调用方保证寿命和失效边界"]
+    ]
+  }
+}
+

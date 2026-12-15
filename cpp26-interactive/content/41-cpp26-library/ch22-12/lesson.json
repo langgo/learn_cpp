@@ -1,0 +1,80 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch22-12",
+  "title": "原子 min/max：把比较与更新合为一步",
+  "intro": "连续比较最大值和最小值，各次返回的是哪个旧值？",
+  "steps": [
+    {
+      "title": "先确认实际执行的分支与结果",
+      "body": "支持接口时先运行得到 3 7 5。第一次把保存值从 3 提高到 7，返回 3；第二次把 7 降到 5，返回 7；最后读取为 5。先按三次操作区分两个旧值与最终值，缺少支持时这些操作没有执行。",
+      "focus": [
+        "before_max << \" \" << before_min"
+      ]
+    },
+    {
+      "title": "用 fetch_max 做一次原子读改写",
+      "body": "value 初始为 3。fetch_max(7) 将保存值改为 7，本次返回旧值 3。即使改为 fetch_max(2) 后整数仍是 3，这次操作仍是原子读改写，并按传入的内存序执行。",
+      "focus": [
+        "value.fetch_max(7)"
+      ]
+    },
+    {
+      "title": "用 fetch_min 对当前值做第二次更新",
+      "body": "fetch_min(5) 对保存的 7 比较，更新为 5，返回这次更新前的 7。\n\nC++26 的浮点 atomic 特化也提供 fetch_min 和 fetch_max。对 atomic<float> 依次把 8.5 与 6.25、7.0 比较取小，最终读到 6.25。atomic<bool> 不属于提供这组操作的整数或浮点特化，调用 fetch_min 会在编译阶段失败。浮点对照使用普通有限值，NaN 与有符号零另有比较条件。",
+      "focus": [
+        "value.fetch_min(5)"
+      ]
+    },
+    {
+      "title": "对照两次旧值和最终值",
+      "body": "输出 3 7 5，前两项各对应一次操作，最后一项来自最后执行的 load。",
+      "focus": [
+        "before_max << \" \" << before_min",
+        "value.load()"
+      ]
+    }
+  ],
+  "trap": "原子更新不自动同步无关数据，也不保证无锁。浮点 min/max 的扩展与整数接口还需核对各自版本。",
+  "experiment": "支持接口时，只把 fetch_max(7) 改为 fetch_max(2)，预测输出 3 3 3。原值 3 比 2 大，随后 fetch_min(5) 也保留 3；前两项仍分别是两次更新前的值。",
+  "quiz": {
+    "question": "fetch_max 返回什么？",
+    "options": [
+      "更新前的值",
+      "总是更新后的最大值"
+    ],
+    "correct": 0,
+    "explanation": "fetch 操作返回修改前的值。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 原子 min/max：把比较与更新合为一步",
+      "url": "https://en.cppreference.com/w/cpp/atomic/atomic/fetch_max.html"
+    },
+    {
+      "label": "C++ 工作草案 · 整型原子读改写",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.types.int"
+    },
+    {
+      "label": "C++ 工作草案 [atomics.types.float]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.types.float"
+    },
+    {
+      "label": "C++ 工作草案 [atomics.types.generic]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.types.generic"
+    },
+    {
+      "label": "C++ 工作草案 [atomics.types.operations]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.types.operations"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "缺少本节接口时运行特性检测提示。标准分支的实际输出须在提供该接口的工具链上验证。",
+  "level": "frontier",
+  "prerequisites": [
+    "ch17-04"
+  ],
+  "fallbackOutputs": [
+    "atomic min/max unavailable: standard branch not executed"
+  ]
+}

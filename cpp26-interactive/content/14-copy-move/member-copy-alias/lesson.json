@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "member-copy-alias",
+  "title": "按成员复制：值独立，借用对象仍可能相同",
+  "intro": "复制一个对象后，为什么修改普通成员不影响原件，通过指针修改却能被原件看见？在同一个 Record 中各放一个值成员和借用指针，对照两条访问路径。",
+  "steps": [
+    {
+      "title": "默认复制分别复制每个成员",
+      "body": "Record second = first 创建新的 Record。value 复制整数 1，observed 复制 &shared 这个指针值。指针成员本身是另一份，指向的 shared 没有被复制。",
+      "focus": [
+        "Record second = first;",
+        "int *observed;"
+      ]
+    },
+    {
+      "title": "写值成员只改变副本",
+      "body": "second.value = 9 写入第二个 Record 的值成员，first.value 保持 1，所以第一行输出 1 9。",
+      "focus": [
+        "second.value = 9;"
+      ]
+    },
+    {
+      "title": "通过相同地址写的是同一对象",
+      "body": "*second.observed = 8 写的是 main 中的 shared。两个指针仍指向它，所以第二行输出 8 8，第三行地址比较为 true。共享访问来自相同的指针值，不是两个 Record 变成同一个对象。\n\n写时复制（copy-on-write）是一种自定义值类型的设计。两个值可先共享内部数据，写入入口在数据仍被共享时先复制一份，再修改自己的副本。必须控制所有写入入口，提前交出可写指针或引用会绕过分离。共享指针的计数保护所有权记录，数据本身的并发访问仍需要同步。",
+      "focus": [
+        "*second.observed = 8;",
+        "first.observed == second.observed"
+      ]
+    }
+  ],
+  "trap": "默认成员复制不保证所有可达对象都被深复制。本例指针只是借用，shared 的寿命覆盖两个 Record，不能在 Record 析构中 delete 这个局部整数。",
+  "experiment": "只把 *second.observed = 8; 改成 second.observed = &second.value;。输出成为 1 9、7 9、false：修改副本的指针成员只改变副本的指向，不改变 first.observed。",
+  "quiz": {
+    "question": "原例的两个 Record 都有自己的 observed 成员，为什么都读到 8？",
+    "options": [
+      "两个成员保存相同地址，解引用访问同一个 shared",
+      "默认拷贝会让所有成员都成为引用",
+      "写入一个 int 会同步到所有 int"
+    ],
+    "correct": 0,
+    "explanation": "复制指针值不会复制它所指的对象。两个独立指针成员都指向 shared。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 隐式拷贝构造",
+      "url": "https://en.cppreference.com/w/cpp/language/copy_constructor.html"
+    }
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": [
+    "ch09-01",
+    "ch05-03",
+    "ch09-03"
+  ],
+  "followup": {
+    "question": "如果 observed 真正负责拥有动态资源，默认复制还够用吗？",
+    "answer": "需要重新设计。两个裸指针若都负责 delete 同一对象，会重复释放。优先用独占或共享所有者表达约定；深复制与完整资源操作在所有权、资源与异常保证一章继续演示。"
+  }
+}

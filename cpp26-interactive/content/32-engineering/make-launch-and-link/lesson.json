@@ -1,0 +1,80 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "make-launch-and-link",
+  "title": "Make 启动目标与链接输入：为何构建成功却没有运行？",
+  "intro": "同一个检查程序先构建，再启动。用三个对照分清目标是否运行、工作目录在哪和实际链接输入有哪些。",
+  "steps": [
+    {
+      "title": "核对启动目标是否执行",
+      "body": "GNU Make 里的 start 若是普通目标，遇到比依赖 launcher 更新的同名文件，就可能跳过启动命令。加 .PHONY: start 将它声明为伪目标。launcher 继续按依赖的时间戳决定要不要重新编译，start 被请求时仍执行配方。配套工程记录同名文件造成的区别。\n\nGNU Make 的普通单冒号规则可多次声明同一目标。各条规则的前置依赖会合并。若多条都给出配方，只保留最后一份，通常发出覆盖警告。想为 check 额外增加 stamp.txt 依赖时，只写 check: stamp.txt 即可，不应再放一条日志配方覆盖原编译。",
+      "focus": [
+        "const int expected = 7;"
+      ]
+    },
+    {
+      "title": "核对链接使用了哪些文件",
+      "body": "GNU Make 的 $^ 列出一条规则的全部普通前置依赖，去掉重复项；$? 只列出比目标新的普通前置依赖。重新链接完整可执行文件时仍需要旧目标文件。若只有 main.o 更新，用 $? 会漏掉提供 slot_limit 的 quota.o。配套工程用 make -W main.o 复现这次只需重新链接的场景。\n\nGNU Make 的目标专属变量可继承给该目标所依赖的构建规则。若 quiet 和 trace 使用不同变量却依赖同一个 tool，一次 make 只会构建这个共有产物一次，两处可能运行相同配置。应给不同编译配置分别生成 tool-quiet 和 tool-trace，再令相应启动目标依赖自己的产物。",
+      "focus": [
+        "int computed_limit()"
+      ]
+    },
+    {
+      "title": "用实际输出和退出状态验收",
+      "body": "GNU Make 默认为配方的每个逻辑行启动独立 shell。把 cd staging 和启动命令写到不同逻辑行，下一条命令不会继承工作目录。用 cd staging && ../show_limit 写在同一逻辑行，切换成功后才在目标目录启动。配套例用相对路径读取两种不同配置值。\n\n网页仅执行检查程序本身。默认输出 ready，状态为 0。配套工程的 make 命令用于观察真实的目标选择、工作目录和链接。",
+      "focus": [
+        "computed_limit() == expected",
+        "return ready ? 0 : 1;"
+      ]
+    }
+  ],
+  "trap": "Make 成功只说明所选配方完成。验收程序是否被构建、是否启动及其实际退出状态，要分别核对。",
+  "experiment": "只把期望值改成 8，核对输出和退出状态。",
+  "experimentGuide": {
+    "focus": "const int expected = 7;",
+    "prediction": "运行失败时，构建系统读哪项来判断这次检查？",
+    "observation": "输出 not ready，退出状态为 1。"
+  },
+  "quiz": {
+    "question": "应用重新链接时只有 main.o 更新，为什么通常还要提交未更新的 quota.o？",
+    "options": [
+      "链接器仍需 quota.o 提供相关定义",
+      "Make 必须重新编译每个源"
+    ],
+    "correct": 0,
+    "explanation": "用 $^ 传完整输入，依赖新旧状态只决定是否触发重新链接。"
+  },
+  "refs": [
+    {
+      "label": "GNU Make · Phony Targets",
+      "url": "https://www.gnu.org/software/make/manual/html_node/Phony-Targets.html"
+    },
+    {
+      "label": "GNU Make · Automatic Variables",
+      "url": "https://www.gnu.org/software/make/manual/html_node/Automatic-Variables.html"
+    },
+    {
+      "label": "GNU Make · Multiple Rules",
+      "url": "https://www.gnu.org/software/make/manual/html_node/Multiple-Rules.html"
+    },
+    {
+      "label": "GNU Make · Recipe Execution",
+      "url": "https://www.gnu.org/software/make/manual/html_node/Execution.html"
+    },
+    {
+      "label": "GNU Make · Variables from the Environment",
+      "url": "https://www.gnu.org/software/make/manual/html_node/Environment.html"
+    },
+    {
+      "label": "GNU Make · Overriding Variables",
+      "url": "https://www.gnu.org/software/make/manual/html_node/Overriding.html"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "tool-04",
+    "tool-01"
+  ],
+  "outputNote": "网页执行单文件检查程序。Make 的目标、依赖和链接由配套多文件实验验证。",
+  "relatedExample": "examples/make-launch-target/README.md"
+}

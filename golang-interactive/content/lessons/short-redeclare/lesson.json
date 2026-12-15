@@ -1,0 +1,31 @@
+{
+  "title": "短声明里的重声明",
+  "intro": "同一块中的短变量声明只要求至少一个新变量。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn, m := 2, 3",
+      "text": "短声明左侧除空白标识符外必须是标识符，不能写切片索引或字段选择；即使同一行还有新变量，values[0], ok := 4, true 也不合法。先声明 ok，再用普通赋值 values[0], ok = 4, true。已有的同名变量会被重新赋值。在函数体最外层的短声明，参数列表中同名同类型的参数也能重声明；只在内层块同名时，才会新建局部变量。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn, m := 2, 3\n",
+    "after": "\tn, m := 4, 5\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "4 5\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "同一个块已有 x，写 x := 2 合法吗？",
+    "correct": 0,
+    "options": [
+      "不合法，左侧无新变量",
+      "合法"
+    ],
+    "explanation": "同一块中的短变量声明只要求至少一个新变量。已有的同名变量会被重新赋值。"
+  },
+  "reference": "https://go.dev/ref/spec#Declarations_and_scope"
+}

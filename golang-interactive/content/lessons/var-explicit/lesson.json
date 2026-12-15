@@ -1,0 +1,31 @@
+{
+  "title": "显式 var 声明",
+  "intro": "var 后可显式写类型。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvar n int = 2",
+      "text": "赋值时初值应能放入所声明的类型。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvar n int = 2\n",
+    "after": "\tvar n int64 = 2\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "int64\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "var b bool 的变量类型是什么？",
+    "correct": 0,
+    "options": [
+      "bool",
+      "int"
+    ],
+    "explanation": "var 后可显式写类型。赋值时初值应能放入所声明的类型。"
+  },
+  "reference": "https://go.dev/ref/spec#Declarations_and_scope"
+}

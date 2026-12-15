@@ -1,0 +1,69 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "container-08",
+  "title": "stack：删除栈顶后，怎样继续使用取出的文本？",
+  "intro": "前面已能按位置或键访问，现在把接口限制为后进先出。first、second 依次入栈，先处理谁？在 pop 之前保存一个字符串值，观察它为何在原栈顶删除后还能打印。",
+  "steps": [
+    {
+      "title": "先确认最后加入的位于栈顶",
+      "body": "stack 默认以 deque 保存元素。push 调用底层的 push_back，emplace 调用 emplace_back，top 调用 back，pop 调用 pop_back。它们沿用对应底层操作的复杂度。默认 deque 的 top、push 和 pop 都是常数时间。若指定 vector，push 是摊销常数时间，触发重分配时可能需要线性时间搬迁旧元素。\n\nstack 不提供 begin/end。若需遍历所有任务，可直接使用符合需求的容器。",
+      "focus": [
+        "pending.emplace"
+      ]
+    },
+    {
+      "title": "删除前取得拥有值",
+      "body": "top 返回元素引用，借用不延长元素寿命。这里 auto 按值复制 string，使 value 独立拥有文本；随后 pop 删除原元素，副本仍可打印。若改成 auto&，pop 后该引用失效，不能继续读取。",
+      "focus": [
+        "auto value = pending.top()"
+      ]
+    },
+    {
+      "title": "每次操作先证明非空",
+      "body": "循环条件保证 top 与 pop 时栈非空，依次输出 second、first。pop 只删除而不返回值，不可写成 value = pending.pop()。取值和删除是两个操作；多线程共享时还需同步整个检查与取出过程。",
+      "focus": [
+        "while (!pending.empty())"
+      ]
+    }
+  ],
+  "trap": "保存 top 的引用后 pop，再读取已删除元素。",
+  "experiment": "只把 pending.push(\"first\") 中的文本改成 \"third\"。输出依次是 second、third、0：最早加入的仍最后取出。保留 auto value 的按值保存方式。",
+  "quiz": {
+    "question": "弹出任务后还要使用文本，哪种写法满足寿命要求？",
+    "options": [
+      "auto value = stack.top(); 再 pop()",
+      "auto& value = stack.top(); 再 pop()",
+      "auto value = stack.pop()"
+    ],
+    "correct": 0,
+    "explanation": "按值保存 string 获得独立所有权；引用在 pop 后悬空，而 pop 不返回值。所有 top/pop 调用还要求栈非空。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/stack.html"
+    },
+    {
+      "label": "C++ 标准草案 [stack]",
+      "url": "https://eel.is/c++draft/stack"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "保存 top 的引用后 pop，再读取已删除元素。",
+      "reason": "按值保存 string 获得独立所有权；引用在 pop 后悬空，而 pop 不返回值。所有 top/pop 调用还要求栈非空。",
+      "prevention": "非空检查后先取得拥有值再 pop；不可复制类型按其移动合同转移资源，避免跨删除保留栈顶引用。"
+    }
+  ],
+  "followup": {
+    "question": "stack 是否提供线程安全的 try_pop？",
+    "answer": "标准 stack 没有此接口，也不自动同步共享操作。需要在同一临界区完成判空、取值和删除，或采用适合并发的专门结构。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "container-03"
+  ]
+}

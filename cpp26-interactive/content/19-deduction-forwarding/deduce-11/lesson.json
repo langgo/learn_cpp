@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "deduce-11",
+  "title": "this 捕获：指针借用与对象快照的寿命不同",
+  "intro": "两个成员函数都返回闭包，为什么修改 live 后一个读到 8、另一个仍读到 3？再让局部 Counter 销毁，检查哪种捕获还能安全保留整数。",
+  "steps": [
+    {
+      "title": "this 捕获仍借用原对象",
+      "body": "borrow 捕获 this 指针，live.value 改成 8 后它读取当前成员 8。成员函数是 const，也不会延长原对象寿命。",
+      "focus": [
+        "return [this]"
+      ]
+    },
+    {
+      "title": "对象副本保留捕获时的值",
+      "body": "snapshot 捕获整个 Counter 副本，保存当时的整数 3。修改 live 不影响 saved，因此第一行输出 8 3。",
+      "focus": [
+        "return [*this]"
+      ]
+    },
+    {
+      "title": "返回闭包之前核对全部成员",
+      "body": "durable 持有 local 的 Counter 副本，local 销毁后仍读到 7。这只保证副本中自己的整数；指针或视图成员还要另外分析底层寿命。",
+      "focus": [
+        "return local.snapshot()"
+      ]
+    }
+  ],
+  "trap": "[=] 在成员函数中使用成员可能捕获 this，不能因此认为复制了对象；const 成员函数也不会让对象多活一段时间。",
+  "experiment": "只把 live.value = 8 改成 live.value = 12。第一行应变成 12 3，第二行仍为 7；指针捕获读取当前对象，副本捕获保存创建时的值。",
+  "quiz": {
+    "question": "一个只含 int 的 Counter 局部对象将立即销毁，想返回保存当前值的闭包，应选什么？",
+    "options": [
+      "[this]，const 成员函数会延长寿命",
+      "[=]，默认会复制整个对象",
+      "[*this]，捕获对象副本"
+    ],
+    "correct": 2,
+    "explanation": "[*this] 把可复制 Counter 的副本保存在闭包中；[this] 借用原对象，[=] 隐式捕获 this 也不等于复制对象。复杂成员仍要按实际拥有和借用关系分析。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/lambda.html"
+    },
+    {
+      "label": "C++ 标准草案 [expr.prim.lambda.capture]",
+      "url": "https://eel.is/c++draft/expr.prim.lambda.capture"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "让对象销毁后继续调用捕获 this 的回调",
+      "reason": "回调只保存指针，没有延长对象寿命，const 限定也不能解除悬空问题。",
+      "prevention": "保存独立值或合适的对象快照；需要动态共享对象时明确使用拥有机制和循环引用策略。"
+    }
+  ],
+  "followup": {
+    "question": "[*this] 能保证所有指针成员的所指对象也继续存在吗？",
+    "answer": "不能。普通指针复制仍然借用同一对象，string_view 也仍借用字符。只有实际拥有型成员按自身复制或共享规则保留资源，必须逐个成员核对。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "deduce-10",
+    "class-04",
+    "ch09-01"
+  ]
+}

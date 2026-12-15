@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "reject-temporary-member-borrow",
+  "title": "怎样拒绝临时对象调用借用成员接口？",
+  "intro": "Response 拥有字符串，body_view 只借用该字符串。用右值重载把危险调用转成编译诊断。",
+  "steps": [
+    {
+      "title": "所有者保存字符",
+      "body": "Response 的 body 拥有字符，该具名对象覆盖使用 view 的整个时间段。",
+      "focus": [
+        "const Response response"
+      ]
+    },
+    {
+      "title": "允许具名对象借用",
+      "body": "const & 版本把 body 转成 string_view。主例仍在 response 活着时读取，得到 hello。",
+      "focus": [
+        "body_view() const & noexcept",
+        "response.body_view()"
+      ]
+    },
+    {
+      "title": "拒绝临时对象的借用",
+      "body": "const & 成员可匹配某些右值调用。显式提供并删除 const && 版本后，右值会优先选到它，因此被拒绝。",
+      "focus": [
+        "body_view() const && = delete"
+      ]
+    }
+  ],
+  "trap": "拒绝右值调用只防止这类临时量逃逸。仍需保证具名所有者存活且字符存储未失效。",
+  "experiment": "在 main 末尾加 std::cout << Response{\"temp\"}.body_view();。编译器应报告调用到被删除的右值重载。随后删去该行恢复。",
+  "quiz": {
+    "question": "Response 临时对象销毁以后，返回的 string_view 能保活字符吗？",
+    "options": [
+      "不能，接口应拒绝这种右值借用",
+      "能，方法有 noexcept",
+      "能，返回值使用值语义"
+    ],
+    "correct": 0,
+    "explanation": "string_view 的复制只复制借用信息。右值重载在借用逃逸前拒绝调用。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/over.match.funcs"
+    }
+  ],
+  "standard": 17,
+  "level": "reference",
+  "prerequisites": [
+    "ref-qualified-members"
+  ]
+}

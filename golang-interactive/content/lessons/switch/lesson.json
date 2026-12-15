@@ -1,0 +1,38 @@
+{
+  "title": "用 switch 匹配一个状态",
+  "intro": "switch 比较表达式的值，执行第一个匹配的 case。没有匹配时执行 default。",
+  "prerequisites": [
+    "branches"
+  ],
+  "steps": [
+    {
+      "title": "按状态匹配 case",
+      "anchor": "switch status",
+        "text": "switch 先求出状态值，且标签表达式只求值一次。case 可列多个候选，匹配一个即可。执行匹配分支后离开 switch。Go 默认不会继续执行下一段 case。switch 可在标签前带初始化语句；初始化语句声明的变量在标签和所有 case 中可见，到 switch 结束时作用域结束。 写成 switch { ... } 时省略比较值，相当于 switch true。case 按源码顺序检查，第一个为 true 的分支生效。需要优先处理的规则放在更宽的规则之前。 同一个 case 中的多个表达式也从左到右求值，一旦匹配就跳过余下表达式。表达式 switch 中的常量 case 会先按常量规则求值；求值后重复的 case 会导致编译错误。 每个 case 也是独立的隐式块；在一个 case 中声明的局部变量，在下一个 case 中不可见。"
+    },
+    {
+      "title": "给未知值安排结果",
+      "anchor": "default:",
+      "text": "当没有 case 匹配时才执行 default。它可以省略。"
+    }
+  ],
+  "experiment": {
+    "before": "status := \"a\"",
+    "after": "status := \"c\"",
+    "prompt": "把值改为 c，观察同一个 case 中的第二个候选能否匹配。",
+    "output": "第二个 case\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "表达式的值为 d 时，哪个分支会执行？",
+    "options": [
+      "不输出",
+      "第一个 case、第二个 case",
+      "default"
+    ],
+    "correct": 2,
+    "explanation": "hold 未出现在任何 case 中，执行 default 一次。"
+  },
+  "reference": "https://go.dev/ref/spec#Switch_statements",
+  "sourceRevision": 2
+}

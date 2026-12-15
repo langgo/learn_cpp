@@ -1,0 +1,78 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "class-07",
+  "title": "explicit：限制隐式转换，保留条件判断",
+  "intro": "句柄既要禁止随便变成整数，又想直接放进 if，该怎样定义转换？用 explicit operator bool 比较有效和空句柄的条件结果。",
+  "steps": [
+    {
+      "title": "直接初始化表达构造意图",
+      "body": "Handle handle{7} 明确构造一个句柄，允许使用 explicit 构造。普通复制初始化 Handle handle = 7 不接受这个隐式转换，所以整数不会无意进入需要 Handle 的接口。",
+      "focus": [
+        "explicit Handle(int id)"
+      ]
+    },
+    {
+      "title": "有效性接口限制外部转换",
+      "body": "转换函数只报告 id 是否非零。它不把句柄扩展成可参加整数加法的数字，也不会自动提供普通 bool 复制初始化；需要独立 bool 值时可以明确 static_cast。\n\n类也可以提供转换函数模板，例如 template<class T> operator T() const { return static_cast<T>(id); }。short value = handle 会从目标 short 推导 T。对普通模板 template<class T> void log(T)，log(handle) 直接推导出 Handle。显式写 log<int>(handle) 才用已确定的 int 形参调用转换函数。在实际类中宜用约束限制允许转换到的目标类型。",
+      "focus": [
+        "explicit operator bool()"
+      ]
+    },
+    {
+      "title": "条件位置有专门转换规则",
+      "body": "if 和 ! 采用上下文布尔转换，能够使用 explicit operator bool。因此输出 valid 与 true true。这条例外只服务这些布尔上下文，不能推广到任意接受 bool 的函数参数。 内置逻辑!、&&、||及条件语句的布尔条件采用这类上下文转换，允许explicit operator bool；重载operator&&是函数调用，两实参仍求值，其函数体内的短路不能撤销外部调用。",
+      "focus": [
+        "if (handle)"
+      ]
+    }
+  ],
+  "trap": "if(handle) 可用不代表 bool ready = handle 或接受 bool 的普通函数调用也可用；explicit 不能被读成禁止所有转换。",
+  "experiment": "只把 Handle handle{7}; 改成 Handle handle{0};。valid 那行消失，末行变为 false true；第二项来自 !Handle{0}，不受这次改动影响。",
+  "quiz": {
+    "question": "接口 void consume(bool) 接收本例 handle，consume(handle) 会怎样？",
+    "options": [
+      "像 if 一样自动成功",
+      "失败，应显式转换 bool",
+      "自动调用 Handle(int) 反向转换"
+    ],
+    "correct": 1,
+    "explanation": "普通实参转换不是上下文布尔转换，不采用本例 explicit operator bool。consume(static_cast<bool>(handle)) 才清楚表达意图。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/explicit.html"
+    },
+    {
+      "label": "C++ 标准草案 [conv]",
+      "url": "https://eel.is/c++draft/conv"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.conv]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.conv"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把条件中可用的显式 bool 转换推广到所有 bool 参数",
+      "reason": "上下文布尔转换有特定适用位置，普通复制初始化和函数实参遵循不同规则。",
+      "prevention": "条件直接使用对象；独立布尔值和普通参数用显式转换。"
+    }
+  ],
+  "followup": {
+    "question": "if(handle) 可用，bool ready = handle; 也可用吗？",
+    "answer": "不一定。本例 explicit bool 适用于上下文布尔转换，普通复制初始化仍需明确 static_cast<bool>(handle)。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch07-04",
+    "ch07-03"
+  ]
+}

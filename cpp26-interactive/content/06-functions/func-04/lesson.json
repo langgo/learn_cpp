@@ -1,0 +1,72 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "func-04",
+  "title": "函数调用自己，怎样保证最终停下？",
+  "intro": "factorial(3) 怎样从 3 走到 0，再从 0 一层层返回？每一次合法调用先打印 enter，在返回前打印 leave，让调用和返回的顺序都能看见。",
+  "steps": [
+    {
+      "title": "先拒绝无法安全计算的输入",
+      "body": "入口条件拒绝负数与大于 20 的数据。正数向 0 递减，上限也让合法结果落在本例所用整数类型的范围内。",
+      "focus": [
+        "if (value < 0 || value > 20)",
+        "return 0;"
+      ]
+    },
+    {
+      "title": "顺着调用向下走到基础情形",
+      "body": "enter 依次输出 3、2、1、0。当 value 为 0，本层保留初值 1 并直接进入返回；其余层还在等待下一层的结果。",
+      "focus": [
+        "std::cout << \"enter",
+        "unsigned long long result = 1;",
+        "factorial(value - 1)"
+      ]
+    },
+    {
+      "title": "观察每层完成时回到谁",
+      "body": "leave 先出现 0:1，再是 1:1、2:2、3:6。每层都有自己的 value 和 result，拿到下一层结果后才完成本层乘法。",
+      "focus": [
+        "std::cout << \"leave",
+        "return result;",
+        "factorial(3)"
+      ]
+    }
+  ],
+  "trap": "把负数直接传给只判断 value == 0 的递减递归，可能无法到达基础情形；扩大上限还可能产生溢出或耗尽调用资源。",
+  "experiment": "只把 main 里的 factorial(3) 改为 factorial(2)。enter 从 2 开始，返回时最后一条 leave 是 2: 2，factorial 行也变为 2。21 accepted 仍为 false。",
+  "quiz": {
+    "question": "一个递归计算已有 value == 0 基础情形，允许任意 int 输入是否足够安全？",
+    "options": [
+      "足够，任何整数都能最终到 0",
+      "不足，还要保证输入范围、推进方向和计算深度",
+      "足够，只要把结果改为 unsigned"
+    ],
+    "correct": 1,
+    "explanation": "负数递减不会向 0 推进，较大正数可能耗尽资源或超出结果范围。unsigned 的回绕是有定义的，但不等于阶乘数学结果正确；这里通过入口上限同时建立终止与可表示性。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/functions.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "仅写基础情形却不限制递归输入及结果范围",
+      "reason": "终止分支不保证所有输入都可到达，乘法与调用深度也有边界。",
+      "prevention": "进入递归前先限定输入和结果范围，再确认每次调用都向终止条件推进。"
+    }
+  ],
+  "followup": {
+    "question": "为什么这里能用 0 表示拒绝输入？",
+    "answer": "0! 是 1，此后每项都乘一个正整数，因此 0 从来不是合法阶乘结果。其他函数中，若 0 也是正常结果，应选择能区分成功和失败的返回接口。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch04-01",
+    "expr-12",
+    "types-03"
+  ]
+}

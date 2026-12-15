@@ -1,0 +1,32 @@
+{
+  "title": "区分第零项和未找到",
+  "intro": "Index 从切片开头查找，找到时返回第一个匹配项的下标，找不到时返回 -1。",
+  "prerequisites": [
+    "slices",
+    "slice-search-insert"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ti := slices.Index(items, \"a\")",
+      "text": "下标 0 仍表示命中，不能用 i > 0 判断成功。"
+    }
+  ],
+  "experiment": {
+    "before": "\ti := slices.Index(items, \"a\")\n",
+    "after": "\ti := slices.Index(items, \"x\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "-1 false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "查找的是第一个元素时，是否应该把下标 0 当作失败？",
+    "correct": 0,
+    "options": [
+      "不应该",
+      "应该"
+    ],
+    "explanation": "Index 从切片开头查找，找到时返回第一个匹配项的下标，找不到时返回 -1。下标 0 仍表示命中，不能用 i > 0 判断成功。"
+  },
+  "reference": "https://pkg.go.dev/slices#Index"
+}

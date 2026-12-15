@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "owned-text-relative-field",
+  "title": "记录复制或移动后，字段借用怎样跟随新对象？",
+  "intro": "一份记录拥有报文，字段只用其中几个字符。让队列支持复制、移动和扩容。",
+  "steps": [
+    {
+      "title": "保存字段相对位置",
+      "body": "若直接缓存指向 text 的 string_view，默认复制会复制报文，也会复制视图的旧地址。视图因而仍指向原对象的字符。改存起点和长度，让默认复制只复制两项与具体地址无关的数据。",
+      "focus": [
+        "std::size_t start;",
+        "std::size_t length;"
+      ]
+    },
+    {
+      "title": "从仍存活的记录构造视图",
+      "body": "field() 每次从当前的 text 重建视图。原例在原记录离开作用域后仍可读取队列中复制出来的独立内容。删除 const && 重载，拒绝从即将销毁的临时 Record 直接借用。",
+      "focus": [
+        "std::string_view{text}.substr",
+        "field() const && = delete"
+      ]
+    },
+    {
+      "title": "扩容后从新位置重新取借用",
+      "body": "不能依赖默认移动保留所有字符地址。队列扩容后，使用当前行重新调用 field()。例如需要跨扩容继续使用某字段，可保存行号并在确认仍有效时重取，或直接复制一份字段文字。",
+      "focus": [
+        "rows.reserve(rows.capacity() + 1)",
+        "rows[0].field()"
+      ]
+    }
+  ],
+  "trap": "偏移与长度仍须适用于当前报文。本例报文入队后不再修改，视图的可用期限仍取决于当前字符串。",
+  "experiment": "只把第二条报文中的 id=9 改成 id=8。核对扩容之后从两条记录取出的视图。",
+  "experimentGuide": {
+    "focus": "\"id=9;zone=B\"",
+    "prediction": "移动入队并扩容后，第二条字段对应哪个字符？",
+    "observation": "输出 7 8。字段由当前位置上的报文重新生成。"
+  },
+  "quiz": {
+    "question": "需要在扩容后继续处理同一字段时，该怎样获得可用的字符范围？",
+    "options": [
+      "重新找到当前记录，再通过偏移取视图",
+      "保留旧元素地址并直接读取",
+      "保留扩容前的视图，认为移动一定保留字符地址"
+    ],
+    "correct": 0,
+    "explanation": "当前记录自己拥有报文，字段视图从当前报文重新取得。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [string.view.template]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.view.template"
+    },
+    {
+      "label": "C++ 工作草案 [vector.capacity]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/vector.capacity"
+    }
+  ],
+  "standard": 17,
+  "level": "advanced",
+  "prerequisites": [
+    "temporary-borrow-passage",
+    "reject-temporary-member-borrow",
+    "container-owned-elements"
+  ]
+}

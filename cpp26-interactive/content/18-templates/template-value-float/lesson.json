@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-value-float",
+  "title": "double 值参数：把浮点比例写进模板实参",
+  "intro": "上一节的值是整数或布尔值。倍率能写成 1.5 吗？借助 C++20 的 double 值形参，把同一个 4.0 用两个不同倍率计算。",
+  "steps": [
+    {
+      "title": "用 double 声明比例",
+      "body": "Factor 的类型固定为 double。C++20 允许浮点型值模板形参。这里 1.5 是编译时已知的 double 字面量。",
+      "focus": [
+        "template <double Factor>",
+        "scale<1.5>(4.0)"
+      ]
+    },
+    {
+      "title": "保持输入不变，只切换倍率",
+      "body": "两次调用都把 4.0 交给普通形参 value。选择 1.5 得到 6，选择 0.5 得到 2。",
+      "focus": [
+        "return value * Factor;",
+        "scale<0.5>(4.0)"
+      ]
+    },
+    {
+      "title": "先确认实际运行的分支",
+      "body": "本例以 __cpp_nontype_template_args 的版本判断编译器是否公布该支持。如果只输出 unavailable，当前仅运行了检测分支。切换到支持此语法的编译器后再比较两项结果。",
+      "focus": [
+        "scale<1.5>(4.0)",
+        "\"floating template arguments unavailable: standard branch not executed\\n\""
+      ]
+    }
+  ],
+  "trap": "若倍率来自运行时输入，直接使用 double 函数形参。这里的倍率用于选择编译时已确定的模板实例。",
+  "experiment": "在支持分支，只把第二次调用的 0.5 改成 2.5。第二行从 2 变为 10，第一行仍是 6。",
+  "quiz": {
+    "question": "原例中 scale<0.5>(4.0) 的模板实参是什么？",
+    "options": [
+      "4.0",
+      "0.5",
+      "乘法的结果 2"
+    ],
+    "correct": 1,
+    "explanation": "0.5 出现在尖括号，4.0 是普通函数实参。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 模板形参",
+      "url": "https://eel.is/c++draft/temp.param"
+    },
+    {
+      "label": "C++ 工作草案 · 常量模板实参",
+      "url": "https://eel.is/c++draft/temp.arg.nontype"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "template-value-auto"
+  ],
+  "outputNote": "网页默认 GCC 走标准分支。若工具链只打印 unavailable，本次只验证了检测分支。",
+  "fallbackOutputs": [
+    "floating template arguments unavailable: standard branch not executed"
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "types-11",
+  "title": "char16_t、char32_t 与代理对",
+  "intro": "同一个 U+1F600，为什么 UTF-16 用两个元素、UTF-32 只用一个？先数内容元素，再检查代理对和码点值，让编码形式的差别直接可见。",
+  "steps": [
+    {
+      "title": "同一码点可以不同编码",
+      "body": "两个字面量表示同一个 U+1F600，u 前缀采用 UTF-16，U 前缀采用 UTF-32。它们的元素类型不同。",
+      "focus": [
+        "const char16_t utf16"
+      ]
+    },
+    {
+      "title": "按元素计数再去掉终止零",
+      "body": "UTF-16 内容有两项，UTF-32 有一项。用完整数组元素数减去末尾零，第一行得到 2 1；不能对任意缓冲区都做这一步减法。",
+      "focus": [
+        "sizeof(utf16) / sizeof(utf16[0])"
+      ]
+    },
+    {
+      "title": "代理对必须一起解释",
+      "body": "第二行分别检查 D83D、DE00 的代理对和 1F600 的码点值，结果都为 true。单个 UTF-16 代理代码单元不能代替完整的这个码点。",
+      "focus": [
+        "utf16[0] == char16_t{0xD83D}"
+      ]
+    }
+  ],
+  "trap": "不要用 char16_t 单个元素保存所有字符；u 字符字面量不能表示需要代理对的这个码点。",
+  "experiment": "只把 utf16 的字面量从 \\U0001F600 改为 \\U0001F601，保留 utf32。第一行仍为 2 1，第二行变为 false true；UTF-16 低代理变了，UTF-32 那项未改。",
+  "quiz": {
+    "question": "一个补充平面码点在 UTF-16 中通常怎样表示？",
+    "options": [
+      "一个 char16_t 保存整个码点",
+      "两个代码单元形成代理对",
+      "只能删除该码点"
+    ],
+    "correct": 1,
+    "explanation": "UTF-16 为这类码点使用代理对。若前提改成基本多文种平面中的非代理码点，则可用一个 UTF-16 代码单元；UTF-32 的一个代码单元也不等同于一个完整显示字符。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/types.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/string_literal.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "按 char16_t 下标切分任意 Unicode 码点",
+      "reason": "补充平面码点的代理对可能被切成两半。",
+      "prevention": "处理 UTF-16 时识别代理对，并明确算法处理的是代码单元还是码点。"
+    }
+  ],
+  "followup": {
+    "question": "UTF-32 一个码点一个代码单元，是否 size() 就等于用户看到的字符数？",
+    "answer": "仍不一定。一个显示字符可能由多个码点组合，表情序列也可能包含多个码点；UTF-32 只简化码点与代码单元关系，不解决显示字符分段。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "types-10"
+  ]
+}

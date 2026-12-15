@@ -1,0 +1,31 @@
+{
+  "title": "复数字面量与分量",
+  "intro": "i 后缀写虚数部分。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tz := 1 + 2i",
+      "text": "real 和 imag 分别取得复数的实部与虚部。complex64 的分量和 real、imag 结果是 float32；complex128 对应 float64。"
+    }
+  ],
+  "experiment": {
+    "before": "\tz := 1 + 2i\n",
+    "after": "\tz := 1 + 3i\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1 3\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "imag(3+4i) 的值是什么？",
+    "correct": 1,
+    "options": [
+      "3",
+      "4"
+    ],
+    "explanation": "i 后缀写虚数部分。real 和 imag 分别取得复数的实部与虚部。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

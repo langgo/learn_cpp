@@ -1,0 +1,1932 @@
+{
+  "title": "线性代数",
+  "summary": "判断矩阵乘法的输入和输出形状，用残差验证方程求解和最小二乘拟合。",
+  "lessons": [
+    {
+      "id": "multiply-matmul",
+      "title": "区分逐元素乘法和矩阵乘法",
+      "question": "同样两个二维数组，为什么用 * 和 @ 会得到不同的数？",
+      "steps": [
+        {
+          "title": "让同位置的元素相乘",
+          "explanation": "* 逐元素相乘，有需要时先广播。这两个数组同形，例如左上角是 1×2。",
+          "focus": "elementwise = left * right"
+        },
+        {
+          "title": "让一行和一列做乘积之和",
+          "explanation": "@ 对二维数组做矩阵乘法。左上角来自 left 第一行和 right 第一列，计算 1×2 + 2×1。左边的列数需要等于右边的行数。",
+          "focus": "product = left @ right"
+        },
+        {
+          "title": "检查结果的行列来源",
+          "explanation": "矩阵积的行数来自左边，列数来自右边。这次两边都是 2×2，所以两种运算都得到 2×2，单看形状无法判断用了哪个运算。",
+          "focus": "print(\"矩阵乘法\", product.tolist())"
+        }
+      ],
+      "experiment": {
+        "prompt": "先算出交换 @ 两边之后的左上角。再运行，逐元素乘法和矩阵乘法的哪组输出会变？",
+        "from": "product = left @ right",
+        "to": "product = right @ left"
+      },
+      "quiz": {
+        "question": "a.shape 为 (2, 3)，b.shape 为 (3, 4)。对这两个二维数组，哪条表达式可以执行？",
+        "choices": [
+          "a * b，结果形状是 (2, 4)",
+          "b @ a，结果形状是 (3, 3)",
+          "a @ b，结果形状是 (2, 4)"
+        ],
+        "answer": 2,
+        "explanation": "a @ b 的内侧长度都是 3。a * b 的末轴长度 3、4 无法广播，b @ a 的内侧长度 4、2 不相等。"
+      },
+      "references": [
+        {
+          "label": "numpy.multiply",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.multiply.html"
+        },
+        {
+          "label": "numpy.matmul",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.matmul.html"
+        }
+      ],
+      "prerequisites": [
+        "vector-arithmetic",
+        "broadcast-mismatch"
+      ]
+    },
+    {
+      "id": "matmul-integer-dtype",
+      "title": "整数矩阵相乘时先选择足够宽的类型",
+      "question": "给两项读数分别加权再合计，结果能超出原整数类型吗？",
+      "steps": [
+        {
+          "title": "读出默认结果的类型",
+          "explanation": "对两个相同 dtype 的常规定宽整型数组，matmul 仍按这个类型做乘加并返回对应类型。这里数学结果为 400，int8 无法表示，回绕为 -112。直接用 sum 对窄整数数组求和可能扩大累计类型，不能把该规则套用到 matmul。",
+          "focus": "narrow = readings @ weights"
+        },
+        {
+          "title": "在乘加之前选更宽的整数",
+          "explanation": "两个操作数先转为 int64，乘加有足够范围保存 400。若乘加已经回绕，再转换输出，只能得到转换后的错误值。",
+          "focus": "wide = readings.astype(wide_type) @ weights.astype(wide_type)"
+        }
+      ],
+      "experiment": {
+        "from": "wide_type = np.int64",
+        "to": "wide_type = np.int16",
+        "prompt": "先判断 int16 能否保存 400，再核对输出的值和 dtype。"
+      },
+      "quiz": {
+        "question": "若只把 narrow 的结果转成 int64，会变成 400 吗？",
+        "choices": [
+          "不会，已回绕的 -112 会保留下来",
+          "会，astype 会按新类型重新计算矩阵乘积"
+        ],
+        "answer": 0,
+        "explanation": "astype 只转换已有结果。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.matmul.html"
+        }
+      ],
+      "prerequisites": [
+        "multiply-matmul",
+        "integer-overflow",
+        "sum-accumulator"
+      ]
+    },
+    {
+      "id": "matmul-shapes",
+      "title": "预测矩阵与向量相乘的形状",
+      "question": "同一组权重，分别用形状 (3,) 和 (3, 1) 表示，矩阵乘积会有什么区别？",
+      "steps": [
+        {
+          "title": "确认一维向量只有一个轴",
+          "explanation": "vector 的形状是 (3,)，只有一个长度为 3 的轴。转置交换轴的顺序，因此 vector.T 的形状仍是 (3,)。",
+          "focus": "vector.T.shape"
+        },
+        {
+          "title": "用一维权重计算每行的加权和",
+          "explanation": "右边是一维数组时，@ 在末尾临时补一个长度为 1 的轴。计算后去掉这个临时轴，所以 (2, 3) @ (3,) 返回 (2,)。 矩阵乘法也要为两个输入选择共同 dtype。例如 (4, 3) 的 float32 采样缓冲乘 (3,) 的 float64 权重，返回 (4,) 的 float64。",
+          "focus": "scores = matrix @ weights"
+        },
+        {
+          "title": "观察何时保留末轴",
+          "explanation": "如果 weights 已经是 (3, 1)，它就是一个二维列向量。末轴原来就存在，因而 (2, 3) @ (3, 1) 返回 (2, 1)。",
+          "focus": "print(\"乘积形状\", scores.shape)"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测用 reshape(3, 1) 把权重写成二维列向量后，乘积的数值和形状分别会怎样。再运行核对。",
+        "from": "weights = vector",
+        "to": "weights = vector.reshape(3, 1)"
+      },
+      "quiz": {
+        "question": "形状为 (4, 2) 的矩阵右乘形状为 (2,) 的向量，结果形状是什么？",
+        "choices": [
+          "(4,)",
+          "(4, 1)",
+          "(2,)"
+        ],
+        "answer": 0,
+        "explanation": "左边每行产生一个值。右边的一维向量只在计算时临时补出末轴，所以结果是一个长度为 4 的一维数组。"
+      },
+      "references": [
+        {
+          "label": "numpy.matmul 的维度规则",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.matmul.html"
+        }
+      ],
+      "prerequisites": [
+        "multiply-matmul",
+        "transpose"
+      ]
+    },
+    {
+      "id": "kron-blocks",
+      "title": "把每个矩阵元素展开成一块",
+      "question": "同样是两组元素的乘积，什么接口会按矩阵位置排成块？",
+      "steps": [
+        {
+          "title": "把每个权重转成一个缩放块",
+          "explanation": "kron 的两个二维输入若为 (m,n) 和 (p,q)，结果形状是 (m*p,n*q)。每个权重影响它对应的 p×q 区域。",
+          "focus": "np.kron(weights, tile)"
+        },
+        {
+          "title": "对照展平后的外积",
+          "explanation": "np.outer 先将两个输入展平，再得到两组元素的两两乘积。各有 6 和 4 项时，结果是 (6,4)。",
+          "focus": "print(result.shape)"
+        }
+      ],
+      "experiment": {
+        "from": "np.kron(weights, tile)",
+        "to": "np.outer(weights, tile)",
+        "prompt": "改用先展平的外积，比较形状和各行含义。"
+      },
+      "quiz": {
+        "question": "(2,3) 与 (2,2) 做 kron 时，shape 是什么？",
+        "choices": [
+          "(4,6)",
+          "(6,4)",
+          "(2,3,2,2)"
+        ],
+        "answer": 0,
+        "explanation": "同位置的两个轴长度相乘。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.kron.html"
+        }
+      ],
+      "prerequisites": [
+        "matmul-shapes"
+      ]
+    },
+    {
+      "id": "batched-matmul",
+      "title": "矩阵逐批相乘时，前面的轴怎样对齐",
+      "question": "一边按 2 组信号组织矩阵，另一边有 5 套变换。如何在一条表达式里做这 10 次矩阵乘法？",
+      "steps": [
+        {
+          "title": "先检查最后两个轴",
+          "explanation": "每次矩阵乘法使用最后两个轴。左边 3×4，右边 4×6，共享的长度为 4，单次结果是 3×6。所有输入元素都是 1，每个结果元素由四个 1 相加。",
+          "focus": "products = signals @ maps"
+        },
+        {
+          "title": "矩阵前面的轴用广播对齐",
+          "explanation": "批次形状 (2, 1) 和 (5,) 从右边对齐。在第一个数组里，1 跟着 5 扩展。因此结果的批次形状是 (2, 5)，再接上 (3, 6)。",
+          "focus": "print(products.shape)"
+        }
+      ],
+      "experiment": {
+        "from": "(2, 1, 3, 4)",
+        "to": "(2, 2, 3, 4)",
+        "prompt": "只把 signals 的第二个批次轴从 1 改成 2，判断核心矩阵能否相乘、批次轴能否对齐。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "(1, 3, 4) @ (5, 4, 2) 的结果形状是什么？",
+        "choices": [
+          "(5, 3, 2)",
+          "(1, 5, 4)"
+        ],
+        "answer": 0,
+        "explanation": "末两轴执行 3×4 乘 4×2。批次 1 可以广播到 5。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.matmul.html"
+        }
+      ],
+      "prerequisites": [
+        "matmul-shapes",
+        "broadcast-grid"
+      ]
+    },
+    {
+      "id": "dot-or-matmul",
+      "title": "批量输入时 dot 和矩阵乘法的轴规则不同",
+      "question": "两个一批接一批的矩阵，为什么 np.dot 比 @ 多出一个轴？",
+      "steps": [
+        {
+          "title": "用 @ 对齐矩阵前的批次轴",
+          "explanation": "两个输入的批次形状都为 (2,)，@ 用同下标的一对矩阵相乘。每次结果是 (3, 5)，输出整体为 (2, 3, 5)。",
+          "focus": "batches = left @ right"
+        },
+        {
+          "title": "用 dot 收缩指定的轴",
+          "explanation": "两边都至少二维时，dot 收缩左边最后一轴与右边倒数第二轴，其余轴依次保留。两个批次轴分别保留，输出是 (2, 3, 2, 5)。",
+          "focus": "general = np.dot(left, right)"
+        }
+      ],
+      "experiment": {
+        "from": "np.dot(left, right)",
+        "to": "np.matmul(left, right)",
+        "prompt": "把 dot 换成 matmul。预测第二行是否与第一行相同。"
+      },
+      "quiz": {
+        "question": "希望两个同形批次一一配对，应选择哪个？",
+        "choices": [
+          "@ 或 np.matmul",
+          "np.dot 总是按批次成对"
+        ],
+        "answer": 0,
+        "explanation": "矩阵乘法只把末两轴当作矩阵，前导轴按广播规则匹配。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.dot.html"
+        }
+      ],
+      "prerequisites": [
+        "batched-matmul"
+      ]
+    },
+    {
+      "id": "linear-solve",
+      "title": "解方程并验算残差",
+      "question": "已知系数矩阵 A 和右端向量 b，怎样解 A @ x = b，并检查结果？",
+      "steps": [
+        {
+          "title": "将两条方程写成数组",
+          "explanation": "要求两个未知数 x₀、x₁，满足 3x₀ + x₁ = 9 和 x₀ + 2x₁ = 8。a 的每行保存一条方程的系数，b 保存等号右边的数，x 将保存两个未知数。这正是 a @ x = b。",
+          "focus": "a = np.array([[3.0, 1.0], [1.0, 2.0]])"
+        },
+        {
+          "title": "直接求解方程",
+          "explanation": "solve(a, b) 直接求未知向量 x。它要求 a 是满秩方阵：行数与列数相同，且没有一行能由其他行乘系数后相加得到。本例两行互不成倍数，给出了两个独立约束，解为 [2, 3]。无需先用 inv 显式计算逆矩阵；逆矩阵是能与 a 相乘得到单位矩阵（对角线为 1、其余为 0）的矩阵，这里直接求解即可。",
+          "focus": "x = np.linalg.solve(a, b)"
+        },
+        {
+          "title": "把解代回方程",
+          "explanation": "a @ x 计算把 x 代入后得到的左端。减去 b 后得到残差向量。两条等式精确满足时，两个分量都为零。",
+          "focus": "residual = a @ x - b"
+        },
+        {
+          "title": "用容差比较残差与零",
+          "explanation": "浮点运算有舍入误差。这里用绝对容差 1e-12 检查残差的每个分量。小残差表示代回后两边接近。非满秩的方阵称为奇异矩阵；接近奇异时，即使残差小，解仍可能对输入误差很敏感。",
+          "focus": "np.allclose(residual, 0, rtol=0, atol=1e-12)"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测给 b 多加一个值后，哪个形状与方程数量冲突。再运行看诊断。",
+        "from": "b = np.array([9.0, 8.0])",
+        "to": "b = np.array([9.0, 8.0, 7.0])",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "求得 x 后，哪项检查可以直接验证 x 是否近似满足 A @ x = b？",
+        "choices": [
+          "检查 x 的每个分量是否接近 0",
+          "按问题的误差尺度检查 A @ x - b 是否接近 0",
+          "只检查 x 和 b 的形状",
+          "检查 A @ b 是否接近 x"
+        ],
+        "answer": 1,
+        "explanation": "把 x 代回方程，两侧相减得到残差。根据问题的数据尺度来判断残差是否足够小。"
+      },
+      "references": [
+        {
+          "label": "numpy.linalg.solve",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.solve.html"
+        },
+        {
+          "label": "numpy.allclose",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.allclose.html"
+        }
+      ],
+      "prerequisites": [
+        "matmul-shapes",
+        "float-isclose"
+      ]
+    },
+    {
+      "id": "solve-dtype",
+      "title": "整数系数也能求出小数解",
+      "question": "用整数数组输入线性方程的系数和右端，除不尽时会怎样？",
+      "steps": [
+        {
+          "title": "查看求解器返回的精度",
+          "explanation": "系数和右端都是整数时，solve 仍使用浮点求解，返回 float64。这里两条方程互不干扰，分别求得 3 / 2 和 8 / 4。",
+          "focus": "solution = np.linalg.solve(matrix, rhs)"
+        },
+        {
+          "title": "核对原方程和满秩条件",
+          "explanation": "把解代回原方程可以核对残差。solve 还要求系数矩阵满秩。如果两行成倍数，即使等号右边也成同样倍数、方程有解，系数矩阵依然奇异，NumPy 接口规定抛出 LinAlgError。课程内置浏览器运行时的奇异矩阵诊断可能与本机不同。",
+          "focus": "print(np.allclose(matrix @ solution, rhs))"
+        }
+      ],
+      "experiment": {
+        "from": "np.array([3, 8], dtype=np.int64)",
+        "to": "np.array([5, 6], dtype=np.int64)",
+        "prompt": "只改右端。预测两个解的值以及返回 dtype。"
+      },
+      "quiz": {
+        "question": "系数矩阵两行成倍数，右端对应两数也成相同倍数，满足 solve 的满秩条件吗？",
+        "choices": [
+          "不满足，第二行没有提供独立约束",
+          "满足，因为能够找到一个解"
+        ],
+        "answer": 0,
+        "explanation": "solve 要求唯一确定的解。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.solve.html"
+        }
+      ],
+      "prerequisites": [
+        "linear-solve",
+        "array-dtype"
+      ]
+    },
+    {
+      "id": "diagonal-matrix",
+      "title": "把一维值放到矩阵对角线上",
+      "question": "两条互不混合的方程，怎样用给定的系数构造对角矩阵？",
+      "steps": [
+        {
+          "title": "一维输入构造对角矩阵",
+          "explanation": "diag接收一维输入时，把值依次放在主对角线，其他位置为0。本例是2×2。与eye全填1的对角线不同，这里用自己的系数。",
+          "focus": "matrix = np.diag(diagonal)"
+        },
+        {
+          "title": "二维输入提取对角线",
+          "explanation": "diag接收二维输入时返回主对角线数组。本例取回[1,1e-10]，构造与提取的输入维数不同。",
+          "focus": "np.diag(matrix).tolist()"
+        }
+      ],
+      "experiment": {
+        "from": "diagonal = np.array([1.0, 1e-10])",
+        "to": "diagonal = np.array([1.0, 0.001])",
+        "prompt": "只改变第二条方程的系数，预测矩阵和提取结果。"
+      },
+      "quiz": {
+        "question": "np.diag([2,3,4])是什么形状？",
+        "choices": [
+          "(3,3)",
+          "(3,)"
+        ],
+        "answer": 0,
+        "explanation": "一维值用于构造三个对角项的矩阵。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.diag.html"
+        }
+      ],
+      "prerequisites": [
+        "linear-solve",
+        "eye-offset"
+      ]
+    },
+    {
+      "id": "multi-dot-ends",
+      "title": "矩阵连乘的两个端点可以是一维向量",
+      "question": "把两端的向量和中间的矩阵放进 multi_dot，会得到什么形状？",
+      "steps": [
+        {
+          "title": "从两端判断一维数组的角色",
+          "explanation": "multi_dot 对数组列表做矩阵连乘，并可选择乘法的结合顺序。列表首项的一维数组按行向量处理，末项的一维数组按列向量处理，两端都是向量时得到标量。",
+          "focus": "np.linalg.multi_dot([weights, transform, inputs])"
+        },
+        {
+          "title": "检查中间数组的维数",
+          "explanation": "中间必须是二维矩阵。把 weights 移到中间，因其是一维而抛出 LinAlgError。",
+          "focus": "print(np.shape(result), float(result))"
+        }
+      ],
+      "experiment": {
+        "from": "[weights, transform, inputs]",
+        "to": "[transform, weights, inputs]",
+        "prompt": "把一维向量放到连乘中间，观察诊断。",
+        "error": "LinAlgError"
+      },
+      "quiz": {
+        "question": "在包含三个输入的 multi_dot 里，哪两个位置能传一维向量？",
+        "choices": [
+          "只允许首尾",
+          "可以放在任意位置",
+          "只允许中间"
+        ],
+        "answer": 0,
+        "explanation": "中间输入必须是二维。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.multi_dot.html"
+        }
+      ],
+      "prerequisites": [
+        "dot-or-matmul",
+        "diagonal-matrix"
+      ]
+    },
+    {
+      "id": "fill-diagonal",
+      "title": "直接填充已有矩阵的主对角线",
+      "question": "已有三行四列的数组，怎样只改它的主对角线？",
+      "steps": [
+        {
+          "title": "按次序写对角线位置",
+          "explanation": "二维数组的主对角线在 (0,0)、(1,1)、(2,2)。fill_diagonal 将提供的值按 C 顺序展平，依次填入。值比对角线短时会循环使用，所以本例依次写入 2、8、2。",
+          "focus": "result = np.fill_diagonal(table, [2, 8])"
+        },
+        {
+          "title": "验证原地更新",
+          "explanation": "函数直接改 table，返回 None。非对角线位置保持初始的 0。",
+          "focus": "print(result)"
+        }
+      ],
+      "experiment": {
+        "from": "[2, 8]",
+        "to": "[[4, 6, 8]]",
+        "prompt": "改用二维的填充值，观察展平后的写入顺序。"
+      },
+      "quiz": {
+        "question": "用长度为 4 的主对角线填入 [7, 9]，四项会是什么？",
+        "choices": [
+          "[7, 9, 7, 9]",
+          "[7, 9, 0, 0]",
+          "[7, 9, 9, 9]"
+        ],
+        "answer": 0,
+        "explanation": "短的值序列循环填充至对角线的末尾。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.fill_diagonal.html"
+        }
+      ],
+      "prerequisites": [
+        "diagonal-matrix"
+      ]
+    },
+    {
+      "id": "batched-diagonal",
+      "title": "从批量矩阵取对角线时选择正确的轴",
+      "question": "两种取对角线写法形状相同，哪种结果才对应批次？",
+      "steps": [
+        {
+          "title": "指定每张矩阵的行和列轴",
+          "explanation": "np.diagonal 默认取输入的第 0、1 轴。批次放前面时要指定 axis1=-2、axis2=-1。offset=1 取主对角线上方相邻的一条对角线。 读取 a.diagonal(offset=1) 得到只读视图，仍与原 ndarray 共享。对结果赋值会抛 ValueError；可向 a 的成对整数下标 (rows,rows+1) 写入，使已有的对角线视图读到新值。需要独立编辑时先 copy。",
+          "focus": "np.diagonal(matrix, offset=1, axis1=-2, axis2=-1)"
+        },
+        {
+          "title": "检查留下的轴对应什么",
+          "explanation": "np.linalg.diagonal 专门对最后两轴操作。两种函数都将提取出的对角线作为输出最后一轴。将第 0、1 轴当矩阵轴时，剩下的是列而不是批次，本例虽同形，和却不同。",
+          "focus": "np.linalg.diagonal(matrix, offset=1)"
+        }
+      ],
+      "experiment": {
+        "from": "axis1=-2, axis2=-1",
+        "to": "axis1=0, axis2=1",
+        "prompt": "改回默认轴，先预测形状会不会变化，再看三条和。"
+      },
+      "quiz": {
+        "question": "对 (批次, 行, 列) 使用 np.linalg.diagonal，保留下来的首轴是什么？",
+        "choices": [
+          "批次",
+          "列"
+        ],
+        "answer": 0,
+        "explanation": "它沿末两轴取对角线。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.diagonal.html"
+        }
+      ],
+      "prerequisites": [
+        "diagonal-matrix",
+        "batched-matmul"
+      ]
+    },
+    {
+      "id": "einsum-writable-diagonal",
+      "title": "从每张矩阵取得可写对角线视图",
+      "question": "停用的通道只需清零自环，怎样通过一条共享对角线写回批量矩阵？",
+      "steps": [
+        {
+          "title": "重复标签选取同一位置的行和列",
+          "explanation": "einsum 里的 ... 保留前面的批次维，ii 只选两轴下标相同的位置。箭头右边保留 i，所以这里不对该轴求和，只把对角线作为末轴输出。",
+          "focus": "np.einsum(\"...ii->...i\", network)"
+        },
+        {
+          "title": "通过共享视图写入",
+          "explanation": "此调用只有一个可写输入且没有归约或乘法，返回可写的共享视图。选择停用的对角线项赋零，原矩阵对应元素随之改变。numpy.diagonal 在当前版本返回只读视图。",
+          "focus": "diagonal[disabled] = 0"
+        }
+      ],
+      "experiment": {
+        "from": "np.einsum(\"...ii->...i\", network)",
+        "to": "np.diagonal(network, axis1=-2, axis2=-1)",
+        "prompt": "改用普通 diagonal，比较能否写回。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "若只是想把每张矩阵的对角线元素保留下来，箭头右侧要保留 i 吗？",
+        "choices": [
+          "需要保留 i",
+          "应删去 i",
+          "要同时写两个 i"
+        ],
+        "answer": 0,
+        "explanation": "保留 i 才能得到每个对角线位置。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.einsum.html"
+        }
+      ],
+      "prerequisites": [
+        "batched-diagonal",
+        "mask-assignment"
+      ]
+    },
+    {
+      "id": "trace-axes",
+      "title": "为批量 trace 选择每张矩阵的行列轴",
+      "question": "为什么形状一样，两个迹向量却不一样？",
+      "steps": [
+        {
+          "title": "默认取前两轴的对角线并求和",
+          "explanation": "np.trace默认axis1=0、axis2=1。对三维表而言，可能把批轴算进对角线。本例留下末轴，得到[31,42]。",
+          "focus": "np.trace(matrices)"
+        },
+        {
+          "title": "明确把末两轴视为矩阵",
+          "explanation": "axis1=-2、axis2=-1保留批次。本例主对角线和[5,50]，offset=1改为主对角线上方一条，得[2,20]。",
+          "focus": "np.trace(matrices, offset=0, axis1=-2, axis2=-1)"
+        }
+      ],
+      "experiment": {
+        "from": "offset=0",
+        "to": "offset=1",
+        "prompt": "将对角线偏移一列，观察各矩阵的结果。"
+      },
+      "quiz": {
+        "question": "批次轴在0时，np.trace默认会为每批单独沿末两轴归约吗？",
+        "choices": [
+          "不会，要显式指定末两轴",
+          "会，默认采用矩阵乘法轴约定"
+        ],
+        "answer": 0,
+        "explanation": "trace默认从前两轴取对角线。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.trace.html"
+        }
+      ],
+      "prerequisites": [
+        "batched-diagonal"
+      ]
+    },
+    {
+      "id": "matrix-power-groups",
+      "title": "按指数分批计算矩阵幂后写回",
+      "question": "矩阵可以批量传入，指数也能给每张矩阵单独传吗？",
+      "steps": [
+        {
+          "title": "矩阵输入可以批量，指数要求一个整数",
+          "explanation": "matrix_power 按矩阵乘法求幂，支持一批方阵共享一个整数指数。直接传入多项指数数组会抛 TypeError。这里按 exponent 分组，每次计算共享同一指数的矩阵。",
+          "focus": "np.unique(powers)"
+        },
+        {
+          "title": "用同一掩码取出这一组并写回原位",
+          "explanation": "先选指数相同的矩阵，求幂后按同一掩码赋回，顺序与输入对应。指数为 0 时每张矩阵返回单位矩阵。负指数要先求逆，可能输出浮点数或复数，应另选合适的输出 dtype；本例只处理非负整数指数。",
+          "focus": "result[selected] ="
+        }
+      ],
+      "experiment": {
+        "from": "powers = np.array([2,3,2])",
+        "to": "powers = np.array([2,2,2])",
+        "prompt": "让三张矩阵都用相同指数，核对第二张的结果。"
+      },
+      "quiz": {
+        "question": "同一次 matrix_power 调用能给两张矩阵传不同的整数指数吗？",
+        "choices": [
+          "需要分组或分别调用",
+          "传长度为 2 的指数数组即可"
+        ],
+        "answer": 0,
+        "explanation": "批次作用于矩阵轴之前，指数参数是一项整数。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.matrix_power.html"
+        }
+      ],
+      "prerequisites": [
+        "batched-diagonal",
+        "matmul-shapes",
+        "unique",
+        "mask-assignment"
+      ]
+    },
+    {
+      "id": "solve-multiple-rhs",
+      "title": "用一组系数矩阵解多个右端",
+      "question": "同一个两变量方程有三组右端。怎样把它们按列组织后一次求解？",
+      "steps": [
+        {
+          "title": "每个右端列对应一组问题",
+          "explanation": "solve(A,B)解A@X=B。A为(2,2)，B为(2,3)，每列给两条方程的右端。得到(2,3)的X，每列为对应解。",
+          "focus": "np.linalg.solve(coefficients, right_sides)"
+        },
+        {
+          "title": "按原方程验算各列",
+          "explanation": "第一列第二个未知量为7，第一个为(4-7)/2=-1.5，其余列同理。A@X与B同形，可以逐项核对残差。",
+          "focus": "print(np.allclose(coefficients @ solutions, right_sides))"
+        }
+      ],
+      "experiment": {
+        "from": "right_sides = np.array([[4.0, 2.0, 6.0], [7.0, 5.0, 3.0]])",
+        "to": "right_sides = np.array([[4.0, 7.0], [2.0, 5.0], [6.0, 3.0]])",
+        "prompt": "把三组改成按行存放，预测方程数量与右端首轴是否匹配。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "A为(4,4)，B为(4,5)，解X是什么形状？",
+        "choices": [
+          "(4,5)",
+          "(5,4)"
+        ],
+        "answer": 0,
+        "explanation": "每列是4个未知量的一组解，共5组。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.solve.html"
+        }
+      ],
+      "prerequisites": [
+        "linear-solve",
+        "matmul-shapes"
+      ]
+    },
+    {
+      "id": "right-solve",
+      "title": "把右乘方程转为 solve 的左乘形式",
+      "question": "未知矩阵写在左侧，要求X@A=B。solve只接收系数矩阵在左的形式，怎样转换？",
+      "steps": [
+        {
+          "title": "乘积转置要交换因子顺序",
+          "explanation": "(X@A).T等于A.T@X.T，顺序反过来。因此把方程转置成A.T@X.T=B.T。这里B.T为(2,3)，正是前节多个右端列的形状。",
+          "focus": "np.linalg.solve(coefficients.T, targets.T)"
+        },
+        {
+          "title": "求出转置后的未知量再转回",
+          "explanation": "solve得到X.T，最后一次.T还原为(3,2)的X。每行与A右乘后必须等于原targets对应行；原方程校验可发现次序错误。",
+          "focus": "print(np.allclose(solutions @ coefficients, targets))"
+        }
+      ],
+      "experiment": {
+        "from": "np.linalg.solve(coefficients.T, targets.T).T",
+        "to": "np.linalg.solve(coefficients, targets.T).T",
+        "prompt": "只去掉系数转置，预测是否仍满足原右乘方程。"
+      },
+      "quiz": {
+        "question": "(A@B).T的正确写法是什么？",
+        "choices": [
+          "B.T@A.T",
+          "A.T@B.T"
+        ],
+        "answer": 0,
+        "explanation": "转置交换矩阵乘积的因子次序。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.solve.html"
+        }
+      ],
+      "prerequisites": [
+        "solve-multiple-rhs",
+        "transpose"
+      ]
+    },
+    {
+      "id": "batched-solve",
+      "title": "批量求解时给每组一个列向量",
+      "question": "三组线性方程共用系数矩阵。右端输入按三行存放，如何得到对应的三行解？",
+      "steps": [
+        {
+          "title": "用已经学过的 stack 准备三组矩阵",
+          "explanation": "single 是一组 2×2 的系数：两条方程分别是 2x₀=b₀ 和 2x₁=b₁。stack 在最前面增加批次轴，把三份相同系数叠成 (3, 2, 2)。",
+          "focus": "matrices = np.stack((single, single, single))"
+        },
+        {
+          "title": "把每组的右端变成列向量",
+          "explanation": "从 NumPy 2.0 起，solve 只在 b 恰好一维时按一个向量解释 b。三行两列的 (3, 2) 直接传入会被当作一个右端矩阵，方程轴长度 3 和系数矩阵的 2 对不上。",
+          "focus": "right_sides = np.arange(6).reshape(3, 2)"
+        },
+        {
+          "title": "保留前面的轴，在末尾补 1",
+          "explanation": "... 匹配所有已有轴，None 插入最后一个轴。于是 columns 是 (3, 2, 1)，三个批次各有一个 (2, 1) 的右端列向量。",
+          "focus": "columns = right_sides[..., None]"
+        },
+        {
+          "title": "求解后删去长度为 1 的末轴",
+          "explanation": "每组的解等于该组右端除以 2，求解结果形状是 (3, 2, 1)。squeeze(axis=-1) 只去掉长度为 1 的最后轴，得到 (3, 2)，保留三组各两个数。",
+          "focus": "solutions = np.linalg.solve(matrices, columns).squeeze(axis=-1)"
+        }
+      ],
+      "experiment": {
+        "from": "columns = right_sides[..., None]",
+        "to": "columns = right_sides",
+        "prompt": "去掉新增的末轴。先看 (3, 2) 会被怎样解释，再运行比对异常。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "4 组各有 3 个分量的右端向量，批量求解时该传什么形状？",
+        "choices": [
+          "(4, 3, 1)",
+          "(4, 1, 3)",
+          "(4, 3)"
+        ],
+        "answer": 0,
+        "explanation": "每个批次最后两轴分别表示 3 条方程和 1 个右端列。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.solve.html"
+        }
+      ],
+      "prerequisites": [
+        "linear-solve",
+        "batched-matmul",
+        "axis-insert",
+        "stack",
+        "squeeze-axis"
+      ]
+    },
+    {
+      "id": "inverse-batch",
+      "title": "检查批量求逆中的奇异项",
+      "question": "多张方阵一起传给 inv，其中一张不可逆时会返回部分结果吗？",
+      "steps": [
+        {
+          "title": "把最后两轴当成每张方阵",
+          "explanation": "形状为 (..., M, M) 的输入可以批量求逆。前面的轴识别批次，输出形状与输入一致。",
+          "focus": "np.linalg.inv(tables)"
+        },
+        {
+          "title": "辨认整批调用的失败方式",
+          "explanation": "本例两张都可逆。NumPy 检测到奇异矩阵时会抛出 LinAlgError，整批调用无法返回部分结果。含零行的实验在本机触发该异常，课程的浏览器构建则返回一张含 NaN 的矩阵，有限性检查得到 [True, False]。如果需要独立处理失败，可逐矩阵调用并核验结果。",
+          "focus": "np.isfinite(inverse).all(axis=(-2, -1))"
+        }
+      ],
+      "experiment": {
+        "from": "[[1., 0.], [0., 2.]]",
+        "to": "[[1., 0.], [0., 0.]]",
+        "prompt": "把第二张方阵改成含零行。观察本机的 LinAlgError 或网页中第二张矩阵的 NaN。"
+      },
+      "quiz": {
+        "question": "本机批量求逆因中间一张奇异而抛出 LinAlgError，怎样单独保留两张可逆矩阵的结果？",
+        "choices": [
+          "逐矩阵调用，分别捕获 LinAlgError",
+          "直接读取整批调用返回值的第 0 和第 2 项",
+          "给 inv 设置 ignore=True"
+        ],
+        "answer": 0,
+        "explanation": "整批求逆一旦因奇异项抛异常，该调用就没有部分结果可索引。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.inv.html"
+        }
+      ],
+      "prerequisites": [
+        "batched-solve",
+        "linear-solve",
+        "nan-finite-mask"
+      ]
+    },
+    {
+      "id": "tensor-inverse",
+      "title": "按轴分组求张量的逆",
+      "question": "一组系数把 2×2 的表变成四项读数，求逆时应在哪里分隔轴？",
+      "steps": [
+        {
+          "title": "在 ind 指定的位置分成两组轴",
+          "explanation": "tensorinv 把形状按 ind 分成前后两组。两组轴长度的乘积必须相同，才能作为方阵求逆。ind=1 将 (4, 2, 2) 分为 (4,) 和 (2, 2)。求逆后交换两组轴，组内顺序保持，得到 (2, 2, 4)。",
+          "focus": "np.linalg.tensorinv(coefficients, ind=1)"
+        },
+        {
+          "title": "把读数轴与逆张量的对应轴收缩掉",
+          "explanation": "tensordot 的 axes=(1, 2) 表示把 readings 的轴 1 和 inverse 的轴 2 配对，对对应项相乘求和。先保留 readings 的批次轴，再保留 inverse 的两个表格轴，结果是 (2, 2, 2)。 要同时收缩多对轴，可用 axes=((1, 2), (1, 2))，两边按列表中的顺序配对轴，配对长度必须相同。 tensordot 的 axes=2 表示依次配对左输入的最后两轴与右输入的前两轴，两边对应轴长度需要相同。",
+          "focus": "np.tensordot(readings, inverse, axes=(1, 2))"
+        }
+      ],
+      "experiment": {
+        "from": "coefficients, ind=1",
+        "to": "coefficients",
+        "prompt": "省略 ind，默认切在第 2 个轴之后。先比较两组轴长度乘积，再观察诊断。",
+        "error": "LinAlgError"
+      },
+      "quiz": {
+        "question": "形状 (2, 3, 6) 按 ind=2 分组，有可逆方阵时返回什么形状？",
+        "choices": [
+          "(6, 2, 3)",
+          "(6, 3, 2)",
+          "(2, 3, 6)"
+        ],
+        "answer": 0,
+        "explanation": "两组是 (2, 3) 与 (6,)，求逆后交换两组。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.tensorinv.html"
+        },
+        {
+          "label": "NumPy 2.4 tensordot 文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.tensordot.html"
+        }
+      ],
+      "prerequisites": [
+        "inverse-batch",
+        "reshape",
+        "dot-or-matmul"
+      ]
+    },
+    {
+      "id": "tensorsolve-shape",
+      "title": "按张量系数轴求出二维未知量",
+      "question": "已知四个有下标的方程，能否直接求出 2×2 的未知数组？",
+      "steps": [
+        {
+          "title": "从系数的轴确定结果形状",
+          "explanation": "默认情形下，tensorsolve 把系数最后的轴作为未知数组下标。这里系数的前两轴对应 readings 的两轴，后两轴决定结果为 (2,2)。",
+          "focus": "np.linalg.tensorsolve(coefficients, readings)"
+        },
+        {
+          "title": "沿两对轴回代验证",
+          "explanation": "tensordot 的整数 axes=2 将系数最后两轴与未知数组前两轴收缩。每个剩余坐标应得到 readings 中原来的值。",
+          "focus": "np.tensordot(coefficients, result, axes=2)"
+        }
+      ],
+      "experiment": {
+        "from": "[[1., 4.], [12., 32.]]",
+        "to": "[[2., 8.], [24., 64.]]",
+        "prompt": "把所有读数加倍，观察求解结果与验证。"
+      },
+      "quiz": {
+        "question": "系数形状 (4,2,2)，读数形状 (4,)，默认未知数组取什么形状？",
+        "choices": [
+          "(2,2)",
+          "(4,)",
+          "(4,2,2)"
+        ],
+        "answer": 0,
+        "explanation": "前一轴留下四个方程，末两轴描述未知数组。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.tensorsolve.html"
+        }
+      ],
+      "prerequisites": [
+        "tensor-inverse"
+      ]
+    },
+    {
+      "id": "vector-norm",
+      "title": "用不同范数度量向量",
+      "question": "同一个向量的 L1 范数和 L2 范数各自怎么算？",
+      "steps": [
+        {
+          "title": "用 ord 选择计算规则",
+          "explanation": "对一维向量，ord=2 求 L2 范数，也叫欧几里得范数。它先求各分量的平方和，再开方。省略 ord 时，一维向量也按这个规则求范数。",
+          "focus": "length = np.linalg.norm(vector, ord=2)"
+        },
+        {
+          "title": "对照两种手算方法",
+          "explanation": "ord=1 求 L1 范数，先用 abs 取分量绝对值再相加。本例 L1 为 3+4=7，L2 为 sqrt(9+16)=5；sqrt 表示开平方。isclose 用于比较浮点结果。",
+          "focus": "np.isclose(length, np.abs(vector).sum())"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测把 ord 改成 1 后，哪一种手算方法会与结果相符。再运行对照两个布尔值。",
+        "from": "length = np.linalg.norm(vector, ord=2)",
+        "to": "length = np.linalg.norm(vector, ord=1)"
+      },
+      "quiz": {
+        "question": "向量 [-6, 8] 的 L2 范数是多少？",
+        "choices": [
+          "2",
+          "14",
+          "10"
+        ],
+        "answer": 2,
+        "explanation": "两项平方后相加得 100，开方得到 10。14 是 L1 范数。"
+      },
+      "references": [
+        {
+          "label": "numpy.linalg.norm",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.norm.html"
+        }
+      ],
+      "prerequisites": [
+        "sum-axis",
+        "float-isclose"
+      ]
+    },
+    {
+      "id": "matrix-frobenius",
+      "title": "按批次计算整张矩阵的 Frobenius 范数",
+      "question": "每张误差表要一个结果，哪些轴应一起归约？",
+      "steps": [
+        {
+          "title": "用末两轴指定一张矩阵",
+          "explanation": "norm 的 axis 为两项元组时，每组按矩阵计算。这里 (-2, -1) 指定行与列，首轴仍对应设备。ord='fro' 对指定矩阵的每个元素取模平方，求和再开方。",
+          "focus": "ord=\"fro\", axis=(-2, -1)"
+        },
+        {
+          "title": "按保留下来的轴比较阈值",
+          "explanation": "第一张矩阵得到 5，第二张得到 13。改用 axis=-1 并省略 ord 时，每张矩阵会留下两项向量范数。矩阵的 ord=2 则使用最大奇异值。 对二维输入，axis=None 与 ord=1 计算整个矩阵的 1-范数，即最大绝对列和；单个轴 axis=1 则给每行求向量 1-范数。np.linalg.matrix_norm 对每张末两轴矩阵求范数，ord=np.inf 取最大绝对行和。np.linalg.vector_norm 可用轴元组把多条轴作为同一个向量，ord=np.inf 取最大绝对分量。",
+          "focus": "(magnitudes > 4.5)"
+        }
+      ],
+      "experiment": {
+        "from": "ord=\"fro\", axis=(-2, -1)",
+        "to": "axis=-1",
+        "prompt": "看只沿列轴计算后，为何同一设备出现两项结果。"
+      },
+      "quiz": {
+        "question": "对于形状 (设备, 行, 列) 的数据，求整张表的 Frobenius 范数后哪个轴保留？",
+        "choices": [
+          "设备轴",
+          "列轴"
+        ],
+        "answer": 0,
+        "explanation": "行和列都参与归约。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.norm.html"
+        }
+      ],
+      "prerequisites": [
+        "vector-norm",
+        "sum-axis-tuple"
+      ]
+    },
+    {
+      "id": "complex-inner-product",
+      "title": "复向量内积时确认是否需要取共轭",
+      "question": "含有虚部的向量，怎样计算自己的内积和长度？",
+      "steps": [
+        {
+          "title": "观察一维 @ 的直接乘加",
+          "explanation": "两个一维向量用 @ 得到一个标量。它逐项相乘后求和，复数也按原值参与。本例得到 1 + i² = 0。",
+          "focus": "product = vector @ vector"
+        },
+        {
+          "title": "先取共轭再相乘",
+          "explanation": "vdot 先把第一个参数的虚部变号，也就是取复共轭，再逐项相乘后求和。它会先将多维输入展平。这里计算 1×1 + (-i)×i，得到 2。",
+          "focus": "inner = np.vdot(vector, vector)"
+        },
+        {
+          "title": "向量长度取模平方和的平方根",
+          "explanation": "复数的模是它到原点的距离。这里两个分量的模都是 1，所以 L2 范数为 sqrt(2)。",
+          "focus": "length = np.linalg.norm(vector)"
+        }
+      ],
+      "experiment": {
+        "from": "np.array([1, 1j])",
+        "to": "np.array([1, 2j])",
+        "prompt": "把虚部从 1 改为 2，预测两个乘积和向量长度。"
+      },
+      "quiz": {
+        "question": "计算复向量自己的共轭内积时，应选哪种写法？",
+        "choices": [
+          "np.vdot(v, v)",
+          "v @ v"
+        ],
+        "answer": 0,
+        "explanation": "vdot 会对第一个参数取复共轭。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.vdot.html"
+        }
+      ],
+      "prerequisites": [
+        "vector-norm",
+        "matmul-shapes",
+        "complex-sqrt"
+      ]
+    },
+    {
+      "id": "vecdot-axis",
+      "title": "沿通道轴计算复数向量的内积",
+      "question": "给出两列复数向量，怎样一次算出每列与模板的内积？",
+      "steps": [
+        {
+          "title": "指定向量所在的轴",
+          "explanation": "vecdot 沿两个输入各自的同名 axis 取向量，指定轴的长度要相同，剩余轴按广播规则对齐。这里模板的一列与候选的两列对齐，沿 axis=0 求内积，得到每列一个值。",
+          "focus": "np.linalg.vecdot(template, signals, axis=0)"
+        },
+        {
+          "title": "看第一个输入的共轭效果",
+          "explanation": "vecdot 在乘加前对第一个输入取复共轭，模板的 1j 变为 -1j。两个内积是 2 和 0。比较复数内积的模时，用 abs 取模，再用 argmax 找最大值的位置。",
+          "focus": "np.argmax(np.abs(scores))"
+        }
+      ],
+      "experiment": {
+        "from": "np.linalg.vecdot(template, signals, axis=0)",
+        "to": "np.sum(template * signals, axis=0)",
+        "prompt": "换成没有取共轭的乘加，预测最高分改到哪一列。"
+      },
+      "quiz": {
+        "question": "模板和候选数组都是二维，沿 axis=1 计算 vecdot 后留下哪条轴？",
+        "choices": [
+          "行所在的轴 0，长度由广播决定",
+          "用于内积的列轴 1",
+          "两条轴都保留"
+        ],
+        "answer": 0,
+        "explanation": "被用于内积的轴被归约，广播后的其余轴保留。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.vecdot.html"
+        }
+      ],
+      "prerequisites": [
+        "complex-inner-product",
+        "argmax-axis",
+        "broadcast-rows"
+      ]
+    },
+    {
+      "id": "cross-axis",
+      "title": "按向量分量所在轴计算叉积",
+      "question": "每列是一支三维向量，共用的一支向量能一次和两列做叉积吗？",
+      "steps": [
+        {
+          "title": "让 axis 指向三项分量",
+          "explanation": "cross 的指定轴在两侧都必须长为 3。这里各列有三项，所以选 axis=0。默认 axis=-1 会把列坐标误作分量轴并报 ValueError。",
+          "focus": "np.linalg.cross(vectors, normal, axis=0)"
+        },
+        {
+          "title": "在剩余轴广播共用向量",
+          "explanation": "normal 的列轴长度是 1，与 vectors 的长度 2 对齐。每一列各产生一支三维向量。",
+          "focus": "print(crossed.shape, crossed.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "normal, axis=0",
+        "to": "normal",
+        "prompt": "取消 axis，观察默认所指定的轴是否满足长度限制。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "如果矩阵每行存一支三维向量，该指定哪个轴？",
+        "choices": [
+          "axis=1",
+          "axis=0",
+          "axis=(0,1)"
+        ],
+        "answer": 0,
+        "explanation": "向量分量排在第二条轴。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.cross.html"
+        }
+      ],
+      "prerequisites": [
+        "vecdot-axis",
+        "broadcast-columns"
+      ]
+    },
+    {
+      "id": "eig-columns",
+      "title": "把 eig 返回的特征值和向量按列对应",
+      "question": "拿到两个数组后，怎样确认哪一列对应哪个特征值？",
+      "steps": [
+        {
+          "title": "读出特征值与特征向量",
+          "explanation": "eig 对方阵返回一维特征值数组和二维特征向量数组。对每对返回值，矩阵乘对应特征向量等于该向量乘对应特征值。本例输入全是实数，但特征值为 i 和 -i，返回数组使用 complex128。 只需要特征值时，也可用 np.linalg.eigvals(a)，它不返回特征向量，返回顺序同样无保证。一般实方阵也可能有成对出现的复特征值。np.iscomplexobj 判的是 dtype。要确认能否将值放进实数列，还可检查各元素虚部是否为零或在允许容差内。",
+          "focus": "values, vectors = np.linalg.eig(matrix)"
+        },
+        {
+          "title": "按列核对对应关系",
+          "explanation": "vectors[:, i] 是 values[i] 对应的特征向量。values 在乘法中沿列广播，所以一行代码可以核对所有列。特征值顺序、向量符号或复数相位可以变化，验证时按返回的配对检查等式。",
+          "focus": "print(np.allclose(matrix @ vectors, vectors * values))"
+        },
+        {
+          "title": "查看特征值是否真的含有虚部",
+          "explanation": "取 values.imag 的最大绝对值可以观察这组特征值的虚部。实对称变体的特征值为 1 和 -1，虚部为零。该变体在本机 2.4.6 返回 float64，2.5.5 返回虚部为零的 complex128。",
+          "focus": "float(np.max(np.abs(values.imag)))"
+        }
+      ],
+      "experiment": {
+        "from": "direction = -1.0",
+        "to": "direction = 1.0",
+        "prompt": "改为实对称方阵，预测特征值的虚部，再检验对应等式。"
+      },
+      "quiz": {
+        "question": "eig 返回的第三个特征值 values[2] 对应哪个向量？",
+        "choices": [
+          "vectors[:, 2]",
+          "vectors[2, :]"
+        ],
+        "answer": 0,
+        "explanation": "特征向量存放在列上。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.eig.html"
+        }
+      ],
+      "prerequisites": [
+        "complex-inner-product",
+        "broadcast-columns"
+      ]
+    },
+    {
+      "id": "eigvalsh-triangle",
+      "title": "让 eigvalsh 读取可信的半边矩阵",
+      "question": "对称数据只填了一边，如何避免另一侧影响筛选？",
+      "steps": [
+        {
+          "title": "选择求解器应读取的三角区域",
+          "explanation": "eigvalsh 用于实对称或复 Hermitian 矩阵，只返回特征值。UPLO='L' 用含对角线的下三角，UPLO='U' 用含对角线的上三角，并按对称或 Hermitian 关系理解另一半。这里两侧数据故意不同。",
+          "focus": "np.linalg.eigvalsh(matrices, UPLO=\"L\")"
+        },
+        {
+          "title": "沿每组特征值做布尔判断",
+          "explanation": "输入形状为 (2,2,2)，返回 (2,2)。每张矩阵留下两个按升序排列的特征值。all(axis=-1) 判断该组是否全正，返回一维掩码用来筛原批次。",
+          "focus": "(values > 0).all(axis=-1)"
+        }
+      ],
+      "experiment": {
+        "from": "UPLO=\"L\"",
+        "to": "UPLO=\"U\"",
+        "prompt": "改为读上三角，比较最后入选的是哪张矩阵。"
+      },
+      "quiz": {
+        "question": "仅下半部分可信时，要给 eigvalsh 传哪个 UPLO？",
+        "choices": [
+          "L",
+          "U"
+        ],
+        "answer": 0,
+        "explanation": "L 选择下三角。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.eigvalsh.html"
+        }
+      ],
+      "prerequisites": [
+        "eig-columns",
+        "any-all-axis",
+        "mask-axes"
+      ]
+    },
+    {
+      "id": "eigh-triangle-vectors",
+      "title": "用对应的列读取对称矩阵特征向量",
+      "question": "只相信输入的一半，怎样同时取得特征值与方向？",
+      "steps": [
+        {
+          "title": "按指定三角解释整个矩阵",
+          "explanation": "eigh 默认 UPLO='L' 使用下三角和对角，把上半补成对应的共轭对称值。选 U 则使用上三角和对角。原矩阵两半不一致时也可能正常返回。需要严格对称的输入，应单独检查。",
+          "focus": "np.linalg.eigh(matrix, UPLO=use)"
+        },
+        {
+          "title": "用特征值的位置取得对应列",
+          "explanation": "eigh 按升序返回实特征值，对应单位特征向量按列存放，最小值对应 eigenvectors[:,0]。列符号可以不同，验证时应核对特征对等式。 对于实对称矩阵，返回的列是正交归一基。v @ np.diag(w) @ v.T 重建实际参与分解的矩阵。若输入两个三角不同，重建结果对应 UPLO 所选的一侧，不能用它来证明原输入两边一致。复厄米矩阵使用共轭转置。 重复特征值所对应的空间可有多组正交基，不应对比固定方向。可检查 A @ v 是否等于 v * w，以及 v.T @ v 是否接近单位矩阵。输入的末两轴必须是方阵，否则抛 LinAlgError。",
+          "focus": "print(eigenvectors.shape)"
+        }
+      ],
+      "experiment": {
+        "from": "use = \"L\"",
+        "to": "use = \"U\"",
+        "prompt": "切换取数据的一侧，预测最小特征值。"
+      },
+      "quiz": {
+        "question": "eigh返回的最小特征值对应哪一列？",
+        "choices": [
+          "第0列",
+          "最后一列"
+        ],
+        "answer": 0,
+        "explanation": "其特征值按升序排列。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.eigh.html"
+        }
+      ],
+      "prerequisites": [
+        "eigvalsh-triangle",
+        "eig-columns"
+      ]
+    },
+    {
+      "id": "condition-residual",
+      "title": "小残差不总意味着解误差小",
+      "question": "第二条方程系数很小，错误解也可能通过默认allclose。怎样看出这种敏感性？",
+      "steps": [
+        {
+          "title": "残差检验受数据尺度与容差影响",
+          "explanation": "真实解[1,1]，guess第二项误差1，却只产生1e-10的残差。默认atol=1e-8容许它通过，不能据此证明解准确。",
+          "focus": "np.allclose(coefficients @ guess, right_side)"
+        },
+        {
+          "title": "条件数衡量相对扰动的敏感性",
+          "explanation": "cond默认计算2范数条件数。对本例正对角矩阵，它是对角绝对值最大值除以最小值，为1e10；数值大表示问题可能放大输入误差。应结合数据尺度、条件数与任务精度制定检验。",
+          "focus": "condition = np.linalg.cond(coefficients)"
+        }
+      ],
+      "experiment": {
+        "from": "small = 1e-10",
+        "to": "small = 0.001",
+        "prompt": "只让第二条方程系数变大，预测默认残差判断与条件数。"
+      },
+      "quiz": {
+        "question": "默认残差很小，是否足以证明每个解分量都准确？",
+        "choices": [
+          "不够，还需考虑尺度和问题敏感性",
+          "足够，残差是唯一标准"
+        ],
+        "answer": 0,
+        "explanation": "弱约束方向可能容许较大的解误差。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.cond.html"
+        }
+      ],
+      "prerequisites": [
+        "diagonal-matrix",
+        "vector-norm",
+        "float-isclose"
+      ]
+    },
+    {
+      "id": "slogdet-sign",
+      "title": "用符号和对数读一批矩阵的行列式",
+      "question": "含零行列式时，怎样保留批次位置并按需还原数值？",
+      "steps": [
+        {
+          "title": "分别读取符号和绝对值的对数",
+          "explanation": "对实矩阵，slogdet 返回符号与 log(abs(det))。零行列式对应符号 0、对数 -inf。输入每多一张矩阵，两个结果分别多一项。",
+          "focus": "np.linalg.slogdet(matrices)"
+        },
+        {
+          "title": "只还原需要的非零值",
+          "explanation": "给出 where 和预填零的 out，跳过符号为零的位置。再乘符号即可还原其他行列式。若原来的幅值超出浮点表示范围，重新取 exp 会失去对数表示的数值优势。",
+          "focus": "np.exp(logs, out=result, where=signs != 0)"
+        }
+      ],
+      "experiment": {
+        "from": "[[0.,0.],[0.,3.]]",
+        "to": "[[1.,0.],[0.,3.]]",
+        "prompt": "让第三个行列式可恢复为非零，观察符号和对数。"
+      },
+      "quiz": {
+        "question": "实矩阵的 slogdet 返回 sign=0 时，logabs 是什么？",
+        "choices": [
+          "负无穷",
+          "0"
+        ],
+        "answer": 0,
+        "explanation": "这是绝对值为零的约定。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.slogdet.html"
+        }
+      ],
+      "prerequisites": [
+        "condition-residual",
+        "ufunc-where"
+      ]
+    },
+    {
+      "id": "row-normalization",
+      "title": "逐行归一化时防止广播悄悄改了列",
+      "question": "两行向量分别为 [3, 4]、[0, 2]。怎样让每行除以自己的长度，并避免方阵中看似成功的错误？",
+      "steps": [
+        {
+          "title": "让每行的范数保留为单独一列",
+          "explanation": "axis=1 沿列轴归约，每行得到一个 L2 范数。keepdims=True 保持形状 (2, 1)，每个范数跟着对应行。",
+          "focus": "lengths = np.linalg.norm(rows, axis=1, keepdims=True)"
+        },
+        {
+          "title": "核对实际除数沿哪个轴重复",
+          "explanation": "(2, 1) 沿列轴扩展，第一行各除 5，第二行各除 2。去掉 keepdims 后，(2,) 会沿末轴为两列分别选除数。输入正好是方阵，所以形状相容而数值错误。",
+          "focus": "scaled = rows / lengths"
+        }
+      ],
+      "experiment": {
+        "from": "keepdims=True",
+        "to": "keepdims=False",
+        "prompt": "只去掉保留维度的选项。预测第一行右侧的 4 会除以多少。"
+      },
+      "quiz": {
+        "question": "如果还需要支持零向量，计算前最值得检查什么？",
+        "choices": [
+          "范数是否为零，并指定零行怎么处理",
+          "是不是方阵"
+        ],
+        "answer": 0,
+        "explanation": "零向量的范数为零，需要先定义策略。是否方阵影响广播能不能对齐，并不解决除零。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.norm.html"
+        }
+      ],
+      "prerequisites": [
+        "vector-norm",
+        "keepdims",
+        "broadcast-rows"
+      ]
+    },
+    {
+      "id": "least-squares",
+      "title": "用最小二乘拟合直线",
+      "question": "三次观测无法用同一条直线精确经过，怎样算出平方误差最小的截距和斜率？",
+      "steps": [
+        {
+          "title": "为截距和斜率各建一列",
+          "explanation": "ones_like(x) 创建与 x 同形、全部为 1 的数组。column_stack 把两个一维数组并排放成列：第一列是 1，第二列是横坐标。每行是一条观测，乘以 [截距, 斜率] 后便得到 截距 + 斜率×横坐标。",
+          "focus": "design = np.column_stack((np.ones_like(x), x))"
+        },
+        {
+          "title": "用 lstsq 求最优系数",
+          "explanation": "lstsq寻找使design@coefficients-observed的平方和最小的系数，允许非方阵输入。返回第一项是各列对应的系数；rcond=None用库默认阈值判断数值秩，其它返回信息在后续课节说明。",
+          "focus": "coefficients = np.linalg.lstsq(design, y, rcond=None)[0]"
+        },
+        {
+          "title": "检查残差是否与各列正交",
+          "explanation": "把系数用于design@coefficients得到预测，再减observed得到残差。返回的最小二乘系数不保证逐项精确匹配观测，用np.sum(residual**2)读取实际平方误差。",
+          "focus": "np.sum(residual**2)"
+        }
+      ],
+      "experiment": {
+        "from": "y = np.array([1.0, 2.0, 2.0])",
+        "to": "y = np.array([1.0, 2.0, 3.0])",
+        "prompt": "只改变第三条观测，预测系数、预测数组及实际平方误差。"
+      },
+      "quiz": {
+        "question": "design形状(5,2)、observed形状(5,)，返回的coefficients通常是什么形状？",
+        "choices": [
+          "(2,)",
+          "(5,)",
+          "(5,2)"
+        ],
+        "answer": 0,
+        "explanation": "每个设计矩阵列对应一个系数。",
+        "revision": 2
+      },
+      "references": [
+        {
+          "label": "numpy.linalg.lstsq",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.lstsq.html"
+        },
+        {
+          "label": "numpy.column_stack",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.column_stack.html"
+        }
+      ],
+      "prerequisites": [
+        "linear-solve",
+        "vector-norm"
+      ]
+    },
+    {
+      "id": "lstsq-rank",
+      "title": "最小二乘返回的 rank 是数值秩",
+      "question": "除了系数，lstsq还给出rank。它如何帮助判断是否有独立的特征列？",
+      "steps": [
+        {
+          "title": "rank 按数值阈值判断独立方向",
+          "explanation": "本例两列独立，rank=2等于列数，称为列满秩，最小二乘解唯一。重复列会降低rank；它不是观测行数。",
+          "focus": "print(int(rank))"
+        },
+        {
+          "title": "四项返回值承担不同用途",
+          "explanation": "四项返回值依次是系数、残差平方和信息、rank、singular_values。最后一项是从大到小排列的奇异值数组，用于判断接近0的数值方向。对本例float64输入，NumPy2的默认相对阈值为eps*max(行数,列数)，再乘最大奇异值得到实际界限。",
+          "focus": "print(singular_values.round(6).tolist())"
+        },
+        {
+          "title": "用相对阈值核对秩",
+          "explanation": "实际界限是相对阈值乘最大奇异值。大于界限的方向被保留，数量就是数值秩。本例两个方向都保留；重复列变体的第二个奇异值接近0，会被排除。它是数值判断，不是仅检查打印值是否为0。",
+          "focus": "print((singular_values > threshold).tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "design = np.array([[1.0, 0.0], [1.0, 1.0], [1.0, 2.0]])",
+        "to": "design = np.ones((3, 2))",
+        "prompt": "把两列变成相同列，预测rank和列满秩检查。"
+      },
+      "quiz": {
+        "question": "三行两列且rank=1，是否是列满秩？",
+        "choices": [
+          "不是，rank应等于列数2",
+          "是，rank小于行数即可"
+        ],
+        "answer": 0,
+        "explanation": "列满秩要求各列独立。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.lstsq.html"
+        }
+      ],
+      "prerequisites": [
+        "least-squares",
+        "diagonal-matrix",
+        "float32-spacing",
+        "nan-to-num"
+      ]
+    },
+    {
+      "id": "matrix-rank-threshold",
+      "title": "对照绝对与相对阈值判断矩阵秩",
+      "question": "矩阵整体换单位后，为什么有时有效秩会改变？",
+      "steps": [
+        {
+          "title": "以固定绝对阈值比较奇异值",
+          "explanation": "matrix_rank 逐矩阵统计严格大于阈值的奇异值数目。tol=2 时，[8,1]只保留8，[8000,1000]两项都保留。",
+          "focus": "np.linalg.matrix_rank(matrices, tol=2)"
+        },
+        {
+          "title": "相对阈值随矩阵缩放",
+          "explanation": "rtol 乘本矩阵的最大奇异值得到阈值。这两个阈值是1和1000，第二项恰等于阈值，两个矩阵都只保留一个方向。tol 与 rtol 不能同时设定。",
+          "focus": "np.linalg.matrix_rank(matrices, rtol=0.125)"
+        }
+      ],
+      "experiment": {
+        "from": "tol=2",
+        "to": "tol=0.5",
+        "prompt": "降低绝对阈值，比较输出和相对阈值结果。"
+      },
+      "quiz": {
+        "question": "如果希望整体换算单位后秩保持一致，应考虑哪个设置？",
+        "choices": [
+          "rtol",
+          "固定的tol"
+        ],
+        "answer": 0,
+        "explanation": "相对阈值和奇异值按同一比例变化。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.matrix_rank.html"
+        }
+      ],
+      "prerequisites": [
+        "lstsq-rank",
+        "diagonal-matrix"
+      ]
+    },
+    {
+      "id": "lstsq-residual-info",
+      "title": "空 residuals 不代表拟合没有误差",
+      "question": "秩不足时lstsq的残差信息为空，怎样实际验算拟合误差？",
+      "steps": [
+        {
+          "title": "返回信息有条件，不能直接当残差向量",
+          "explanation": "二维设计矩阵只有在观测行数大于列数、且列满秩时，residual_sums才给各右端的残差平方和。否则返回空数组。本例rank1，所以residual_sums为空。",
+          "focus": "print(residual_sums.round(6).tolist())"
+        },
+        {
+          "title": "始终可以按原问题算实际误差",
+          "explanation": "预测都为3，实际残差[1,0,-1]，平方和2。空的元信息不说明这些残差为0，也不代表求解失败。",
+          "focus": "squared_error = np.sum((design @ coefficients - observed)**2)"
+        }
+      ],
+      "experiment": {
+        "from": "design = np.ones((3, 2))",
+        "to": "design = np.array([[1.0, 0.0], [1.0, 1.0], [1.0, 2.0]])",
+        "prompt": "改为满秩的截距和斜率列，预测返回信息与实际误差。"
+      },
+      "quiz": {
+        "question": "residual_sums为空时，怎样检查拟合？",
+        "choices": [
+          "直接算design@coefficients-observed",
+          "把空数组解释为误差零"
+        ],
+        "answer": 0,
+        "explanation": "返回信息的条件不能代替实际残差。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.lstsq.html"
+        }
+      ],
+      "prerequisites": [
+        "lstsq-rank",
+        "least-squares"
+      ]
+    },
+    {
+      "id": "lstsq-minimum-norm",
+      "title": "非唯一拟合中选择系数范数最小的解",
+      "question": "两列完全相同，系数和为3都给出同一预测。lstsq为什么返回1.5、1.5？",
+      "steps": [
+        {
+          "title": "相同列让系数不能分别确定",
+          "explanation": "两列完全相同，使不同系数对可能给出相同预测。代码用[0,3]与函数返回值比较，观察预测一致而系数长度不同。",
+          "focus": "print(np.allclose(design @ coefficients, design @ another))"
+        },
+        {
+          "title": "lstsq 选择欧氏范数最小的系数",
+          "explanation": "按照lstsq的接口约定，非唯一的最小二乘解中返回L2范数最小者。本例返回约[1.5,1.5]；用np.linalg.norm读取系数长度，可与另一组相同预测的系数对照。",
+          "focus": "print(coefficients.round(6).tolist())"
+        },
+        {
+          "title": "比较范数平方而非残差",
+          "explanation": "本例系数范数平方约4.5，对照为9。浮点结果用round或容差核对；这里比较的是系数长度，上一节实际残差平方和2是另一项量。",
+          "focus": "np.sum(coefficients**2)"
+        }
+      ],
+      "experiment": {
+        "from": "another = np.array([0.0, 3.0])",
+        "to": "another = np.array([1.5, 1.5])",
+        "prompt": "把对照也改为最小范数解，预测两种比较。"
+      },
+      "quiz": {
+        "question": "两系数和相同的解是否必然有相同范数？",
+        "choices": [
+          "不一定，lstsq还会选最小范数",
+          "一定，预测相同范数就相同"
+        ],
+        "answer": 0,
+        "explanation": "[0,3]与[1.5,1.5]预测相同，但L2范数不同。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.lstsq.html"
+        }
+      ],
+      "prerequisites": [
+        "lstsq-residual-info",
+        "vector-norm"
+      ]
+    },
+    {
+      "id": "svd-shapes",
+      "title": "从 SVD 的三个返回值重建矩形矩阵",
+      "question": "矩阵分解返回一维的奇异值，怎样乘回原矩阵？",
+      "steps": [
+        {
+          "title": "先读精简分解的三项形状",
+          "explanation": "对 m×n 矩阵，令 k=min(m,n)。svd 返回 U、从大到小排列的 k 个奇异值、V 的共轭转置 Vh。full_matrices=False 时 U 为 (m,k)，Vh 为 (k,n)。本例 k=2。 只要奇异值也可用 np.linalg.svdvals(matrix)，相当于 svd 的 compute_uv=False。奇异值非负并按降序排列。它适合看伸缩幅度；需要判断实对称矩阵特征值的正负时用 eigvalsh。",
+          "focus": "left, singular_values, right_h = np.linalg.svd(matrix, full_matrices=use_full)"
+        },
+        {
+          "title": "把奇异值按列乘入再做矩阵乘法",
+          "explanation": "U 的第 i 列乘第 i 个奇异值，等价于右乘奇异值对角阵。然后乘 Vh。广播从末轴对齐，因此一维 singular_values 正好给选中的各列单独一个系数。",
+          "focus": "shared = singular_values.size"
+        },
+        {
+          "title": "完整分解时只用对应列与行",
+          "explanation": "full_matrices 默认是 True，返回的 U 和 Vh 分别是 (m,m)、(n,n)。本例完整 U 的末轴为 3，不能直接乘长为 2 的奇异值数组。取 U 的前 k 列和 Vh 的前 k 行即可重建，两种模式都可使用这个切片写法。 若只保留前 r 个分量，使用 (left[:, :r] * singular_values[:r]) @ right_h[:r, :]。需要同步截取 U 的列、奇异值与 Vh 的行。这里取 r=1 会保留值 3 对应的分量，原来的值 2 位置变为 0。",
+          "focus": "rebuilt = (left[:, :shared] * singular_values) @ right_h[:shared, :]"
+        }
+      ],
+      "experiment": {
+        "from": "use_full = False",
+        "to": "use_full = True",
+        "prompt": "改用完整分解，先预测三个数组的形状，再核对重建结果。"
+      },
+      "quiz": {
+        "question": "对 5×3 矩阵用 full_matrices=False 时，U 有几列？",
+        "choices": [
+          "3 列",
+          "5 列"
+        ],
+        "answer": 0,
+        "explanation": "精简分解的 U 为 (m,k)，k=min(5,3)=3。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.svd.html"
+        }
+      ],
+      "prerequisites": [
+        "lstsq-minimum-norm",
+        "broadcast-columns"
+      ]
+    },
+    {
+      "id": "pinv-cutoff",
+      "title": "用 rcond 决定伪逆保留哪些奇异值",
+      "question": "极小的奇异值取倒数会放大结果，怎样让伪逆跳过它？",
+      "steps": [
+        {
+          "title": "只读奇异值",
+          "explanation": "svd 的 compute_uv=False 直接返回奇异值数组。这里两项是 2.0 和 0.002，按从大到小排列。",
+          "focus": "np.linalg.svd(matrix, compute_uv=False)"
+        },
+        {
+          "title": "把比例变成实际阈值",
+          "explanation": "pinv 计算伪逆时对保留的奇异值取倒数。小于或等于 rcond 乘最大奇异值的项，在伪逆计算中舍弃。这里阈值为 0.02，于是仅保留 2.0 的倒数 0.5。 NumPy 2.0 起可用 rtol 指定同一个相对截断比例。rtol 和 rcond 最多传一个，否则抛 ValueError。等于阈值的奇异值同样舍弃。",
+          "focus": "np.linalg.pinv(matrix, rcond=0.01)"
+        }
+      ],
+      "experiment": {
+        "from": "rcond=0.01",
+        "to": "rcond=0.0001",
+        "prompt": "降低阈值，预测小奇异值是否参与伪逆。"
+      },
+      "quiz": {
+        "question": "最大的奇异值是 20，rcond=0.1。奇异值 2 对应的倒数会参与吗？",
+        "choices": [
+          "舍弃这项",
+          "保留这项，因为等于阈值",
+          "保留这项，因为高于 0.1"
+        ],
+        "answer": 0,
+        "explanation": "阈值是 2，等于阈值的项也舍弃。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.pinv.html"
+        }
+      ],
+      "prerequisites": [
+        "svd-shapes",
+        "matrix-rank-threshold",
+        "diagonal-matrix"
+      ]
+    },
+    {
+      "id": "svd-batch-truncate",
+      "title": "保留各批次自己的首个 SVD 分量",
+      "question": "怎样同时缩减所有矩阵，并保持分解各部分对应同一批？",
+      "steps": [
+        {
+          "title": "在末两轴内分解每一张矩阵",
+          "explanation": "批量svd把最后两轴作为矩阵，其他为批轴。令k=min(m,n)，缩减分解输出末轴形状分别为(m,k)、(k,)和(k,n)。这里分别为(2,3,2)、(2,2)与(2,2,2)。",
+          "focus": "np.linalg.svd(matrices, full_matrices=False)"
+        },
+        {
+          "title": "每批按同一分量顺序截取并相乘",
+          "explanation": "left沿列、right沿行、spectral沿末轴截取。spectral增加相应单列轴后，能把各批的奇异值作用于该批的左列向量。最后用批量@乘本批右因子。",
+          "focus": "rebuilt ="
+        }
+      ],
+      "experiment": {
+        "from": "keep = 1",
+        "to": "keep = 2",
+        "prompt": "再保留第二项，核对结果是否还原原矩阵。"
+      },
+      "quiz": {
+        "question": "只保留一个分量时，right应沿哪个轴切？",
+        "choices": [
+          "倒数第二轴",
+          "最后一轴"
+        ],
+        "answer": 0,
+        "explanation": "每个右分量占right的一行。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.svd.html"
+        }
+      ],
+      "prerequisites": [
+        "svd-shapes",
+        "batched-matmul"
+      ]
+    },
+    {
+      "id": "qr-projection",
+      "title": "使用精简 QR 取向量在原列空间中的分量",
+      "question": "完整 Q 有更多列，为什么直接用它反而不符合投影目标？",
+      "steps": [
+        {
+          "title": "比较两种模式的基向量数量",
+          "explanation": "对于 3 行 2 列且列满秩的矩阵，reduced 返回 3×2 的 Q，列相互正交且长度为 1，张成输入的列空间。complete 返回 3×3 的 Q，补出的最后一列让基覆盖整个三维空间。",
+          "focus": "np.linalg.qr(design, mode=mode)"
+        },
+        {
+          "title": "先取坐标，再从基向量组合回来",
+          "explanation": "这里数据为实数，Q.T @ observed 得到向各列基向量投影的坐标。再乘 Q 返回原空间。reduced 得 [3,3,9]，用 complete 的全部列则得到原观测。也可以只用完整 Q 的前两列。",
+          "focus": "basis @ (basis.T @ observed)"
+        }
+      ],
+      "experiment": {
+        "from": "mode = \"reduced\"",
+        "to": "mode = \"complete\"",
+        "prompt": "换成完整 Q，比较新加的列是否改变结果。"
+      },
+      "quiz": {
+        "question": "已有完整 Q，需要投影到原来两个独立列张成的空间，应使用哪些列？",
+        "choices": [
+          "前两列",
+          "全部三列"
+        ],
+        "answer": 0,
+        "explanation": "使用第三列会把原列空间之外的分量也保留下来。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.qr.html"
+        }
+      ],
+      "prerequisites": [
+        "svd-shapes",
+        "least-squares",
+        "matmul-shapes"
+      ]
+    },
+    {
+      "id": "qr-r-only",
+      "title": "只取QR的R时直接接收一个数组",
+      "question": "模式改变后，两个变量接收的会是什么？",
+      "steps": [
+        {
+          "title": "mode选择返回对象",
+          "explanation": "对形状(m,n)输入，mode='r'只返回形状(min(m,n),n)的R数组。默认reduced返回Q和R两个数组。这里直接接收R之后，用R.T@R核对列内积，因为Q的列正交归一。",
+          "focus": "np.linalg.qr(a, mode=\"r\")"
+        },
+        {
+          "title": "区分两个返回值和数组按行解包",
+          "explanation": "R在本例恰有两行。_, selected解包的是这两行，selected只是第二行的一维数组。直接用一个变量接收才能保留整个R。",
+          "focus": "_, selected = factor"
+        }
+      ],
+      "experiment": {
+        "from": "_, selected = factor",
+        "to": "selected = factor",
+        "prompt": "查看直接接收与按行解包的结果形状。"
+      },
+      "quiz": {
+        "question": "mode='r'返回什么？",
+        "choices": [
+          "一个R数组",
+          "先返回空Q再返回R"
+        ],
+        "answer": 0,
+        "explanation": "不同模式有不同返回约定。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.qr.html"
+        }
+      ],
+      "prerequisites": [
+        "qr-projection",
+        "matmul-shapes"
+      ]
+    },
+    {
+      "id": "cholesky-api",
+      "title": "Cholesky接口的输入与返回值",
+      "question": "怎样对一个实对称正定矩阵求下三角因子，并处理不符合形状要求的输入？",
+      "steps": [
+        {
+          "title": "输入条件与返回形式",
+          "explanation": "cholesky接受实对称正定矩阵，返回下三角L，使L@L.T还原输入。正定条件可写为任意非零v都有v.T@A@v>0，本例矩阵满足条件。",
+          "focus": "np.linalg.cholesky(matrix)"
+        },
+        {
+          "title": "用数组运算验证返回结果",
+          "explanation": "输出是2×2下三角数组。np.allclose(factor@factor.T,matrix)按容差验证重建结果，L不是原矩阵的逆。",
+          "focus": "np.allclose(factor @ factor.T, matrix)"
+        },
+        {
+          "title": "处理库函数的失败诊断",
+          "explanation": "输入最后两轴必须为方阵。变体的2×3输入触发LinAlgError，示例捕获并显示具体消息。非正定输入也不满足接口条件，不能仅凭矩阵满秩就使用此分解。",
+          "focus": "except np.linalg.LinAlgError as error:"
+        }
+      ],
+      "experiment": {
+        "from": "matrix = np.array([[4.0, 2.0], [2.0, 3.0]])",
+        "to": "matrix = np.array([[4.0, 2.0, 0.0], [2.0, 3.0, 0.0]])",
+        "prompt": "只把输入改为2×3，预测会打印分解结果还是LinAlgError。"
+      },
+      "quiz": {
+        "question": "用返回的实下三角factor重建输入，应写哪句？",
+        "choices": [
+          "factor @ factor.T",
+          "factor * factor"
+        ],
+        "answer": 0,
+        "explanation": "Cholesky返回的因子通过矩阵乘法重建输入。",
+        "revision": 2
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.cholesky.html"
+        }
+      ],
+      "prerequisites": [
+        "multiply-matmul",
+        "linear-solve",
+        "float-isclose"
+      ]
+    },
+    {
+      "id": "cholesky-batch-upper",
+      "title": "逐批核对上三角或下三角 Cholesky 因子",
+      "question": "支持批量分解时，如何只交换每张矩阵的行列轴？",
+      "steps": [
+        {
+          "title": "upper 决定三角因子方向",
+          "explanation": "cholesky 在最后两轴上对批内每张矩阵分解。upper=False 给下三角 L。upper=True 给上三角 U。对于实数，前者用 L @ L 转置重建，后者用 U 转置 @ U 重建。复数情形使用共轭转置。 它还决定读取输入的三角区域。默认只用对角线和下三角，upper=True 改用上三角。函数不检查两个三角是否彼此共轭对称。需要发现不一致时，应先检查矩阵与其共轭转置是否一致。",
+          "focus": "np.linalg.cholesky(matrices, upper=use_upper)"
+        },
+        {
+          "title": "交换末两轴保留批轴",
+          "explanation": "swapaxes(-1, -2) 只交换每张矩阵的行列。三维数组的 .T 将所有轴倒序，可能使批轴错位。即使形状碰巧可以相乘，也应核对每个输出仍对应原批次。",
+          "focus": "factor.swapaxes(-1, -2)"
+        }
+      ],
+      "experiment": {
+        "from": "use_upper = True",
+        "to": "use_upper = False",
+        "prompt": "换成下三角因子，观察非零元素位置和重建结果。"
+      },
+      "quiz": {
+        "question": "验证一批实数上三角 Cholesky 因子应怎样还原？",
+        "choices": [
+          "先转置末两轴再左乘原因子",
+          "先乘原因子再在右侧乘转置"
+        ],
+        "answer": 0,
+        "explanation": "上三角因子满足 U 转置 @ U。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.linalg.cholesky.html"
+        }
+      ],
+      "prerequisites": [
+        "cholesky-api",
+        "batched-matmul",
+        "swapaxes-reshape"
+      ]
+    }
+  ]
+}

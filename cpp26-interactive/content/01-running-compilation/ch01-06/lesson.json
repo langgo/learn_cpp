@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch01-06",
+  "title": "退出码与输出不是同一个东西",
+  "intro": "上一节的错误让程序没有启动。现在保留可运行的程序，让它先打印 finished，再用退出码报告失败。两次运行的文字会有什么变化？",
+  "steps": [
+    {
+      "focus": [
+        "std::cout << \"finished"
+      ],
+      "title": "先核对程序写出的文字",
+      "body": "运行原例，标准输出里只有 finished。找到生成这行文字的 cout。"
+    },
+    {
+      "focus": [
+        "return 0;"
+      ],
+      "title": "在运行状态处读出另一个结果",
+      "body": "入口函数 main 执行 return 0 后结束。0 是程序报告给运行环境的成功状态。网页在运行状态区域显示退出码。"
+    },
+    {
+      "focus": [
+        "return 0;",
+        "std::cout << \"finished"
+      ],
+      "title": "只改退出码，保留输出语句",
+      "body": "把 return 0 改为 return 2 后再次运行。cout 仍先执行，标准输出依然是 finished。运行状态改为非零退出。"
+    },
+    {
+      "title": "分开观察输出文字、诊断和退出码",
+      "body": "只删除 cout 的输出语句，保留 return 0，程序可以没有标准输出并正常退出。另一次把 std::cout 换成 std::cerr，文字会写到标准错误。在本页它显示于“编译与运行诊断”，退出码仍为 0。",
+      "focus": [
+        "std::cout << \"finished",
+        "return 0;"
+      ]
+    }
+  ],
+  "trap": "不要靠“有输出”判断程序成功。程序可能输出了一部分内容后失败。",
+  "experiment": "先运行原例，分别记下标准输出 finished 和退出码 0。只把 return 0; 改成 return 2;，再运行。确认文字仍是 finished，同时检查状态中的退出码是否变成 2。 还原为 return 0; 后，只删掉 cout 那一行，核对无标准输出且退出码为 0。再还原，只把 cout 换成 cerr，比较运行结果与诊断区。",
+  "quiz": {
+    "question": "返回 2 会把输出文本改成 2 吗？",
+    "options": [
+      "会",
+      "不会，只改变退出状态"
+    ],
+    "correct": 1,
+    "explanation": "标准输出和退出码是两条不同的信息。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 退出码与输出不是同一个东西",
+      "url": "https://en.cppreference.com/w/cpp/language/main_function.html"
+    },
+    {
+      "label": "cppreference · 标准错误流 std::cerr",
+      "url": "https://en.cppreference.com/w/cpp/io/cerr.html"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch01-01"
+  ],
+  "followup": {
+    "question": "运行环境用哪个标准名字表达失败？",
+    "answer": "包含 <cstdlib> 后可以用 EXIT_FAILURE 表示失败，用 EXIT_SUCCESS 表示成功。原例只改成 2 是为了观察本次网页运行状态如何显示非零退出。具体数值的约定取决于运行环境和程序接口。"
+  }
+}

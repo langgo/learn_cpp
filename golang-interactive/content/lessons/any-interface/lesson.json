@@ -1,0 +1,31 @@
+{
+  "title": "any 与动态类型",
+  "intro": "any 是空接口的别名，不要求任何方法。",
+  "prerequisites": [
+    "methods"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvar x any = 3",
+      "text": "接口仍保留所装值的动态类型。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvar x any = 3\n",
+    "after": "\tvar x any = \"x\"\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "string\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "any 变量装入 bool 后，它的动态类型是什么？",
+    "correct": 0,
+    "options": [
+      "bool",
+      "any"
+    ],
+    "explanation": "any 是空接口的别名，不要求任何方法。接口仍保留所装值的动态类型。"
+  },
+  "reference": "https://go.dev/ref/spec#Interface_types"
+}

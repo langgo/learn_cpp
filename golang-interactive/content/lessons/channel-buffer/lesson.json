@@ -1,0 +1,31 @@
+{
+  "title": "通道的长度和容量",
+  "intro": "带缓冲通道可以先存放指定数量的值。",
+  "prerequisites": [
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tch <- 2",
+      "text": "len 取得当前缓冲值的数量，cap 取得容量。 缓冲队列先发送的值先被接收。本例在同一个函数中依次放入两个值，第一次接收取得第一个值。 把通道变量赋给另一变量会复制引用，两者仍观测同一个队列。两个通道来自同一次 make 时等于彼此。再次 make 则创建独立通道，缓冲元素不会共享。"
+    }
+  ],
+  "experiment": {
+    "before": "\tch <- 2\n",
+    "after": "\t<-ch\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0 2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "读取一个缓冲值会减小 cap 吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "带缓冲通道可以先存放指定数量的值。len 取得当前缓冲值的数量，cap 取得容量。"
+  },
+  "reference": "https://go.dev/ref/spec#Channel_types"
+}

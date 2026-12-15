@@ -1,0 +1,32 @@
+{
+  "title": "浅复制二维切片",
+  "intro": "slices.Clone 只复制当前切片的元素。",
+  "prerequisites": [
+    "slice-alias",
+    "slices"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tinner := b[0]",
+      "text": "二维切片的外层元素本身是切片，复制后仍指向相同内层数组。给 b[0] 赋新切片只改外层副本。要让内层数组也独立，逐项复制内层切片。slices.Clone 保留源切片的 nilness：nil 切片克隆后仍为 nil，非 nil 空切片克隆后仍非 nil。"
+    }
+  ],
+  "experiment": {
+    "before": "\tinner := b[0]\n",
+    "after": "\tinner := slices.Clone(b[0])\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[[1 2]] [9 2]\n[[1 2]] [[8]]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "只克隆外层后，给 b[0][0] 赋值会改到 a 吗？",
+    "correct": 0,
+    "options": [
+      "会，内层数组仍共享",
+      "不会，外层克隆也克隆所有内层"
+    ],
+    "explanation": "slices.Clone 只复制当前切片的元素。二维切片的外层元素本身是切片，复制后仍指向相同内层数组。给 b[0] 赋新切片只改外层副本。要让内层数组也独立，逐项复制内层切片。"
+  },
+  "reference": "https://pkg.go.dev/slices#Clone"
+}

@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "nonlocal-initialization-exception",
+  "title": "动态初始化抛异常，程序入口的处理器能接住吗？",
+  "intro": "把同一次读取放在 main 内和非局部变量初始化中，比较实际启动输出和结束状态。",
+  "steps": [
+    {
+      "title": "让默认路径在进入 main 后读取",
+      "body": "默认例进入 main 后调用 run，再在 run 的函数体内调用 load_quota。抛出的整数由 run 的普通函数级处理器捕获，输出 main、load、recover，正常退出。",
+      "focus": [
+        "int run() try",
+        "const int quota = load_quota()"
+      ]
+    },
+    {
+      "title": "观察非局部初始化逃逸",
+      "body": "用 -DEAGER 独立构建。此时 load_quota 用于非局部静态存储期变量的动态初始化。异常逃逸这种初始化时会调用 terminate，不能用 run 的处理器做回退。",
+      "focus": [
+        "#ifdef EAGER",
+        "int saved = load_quota()"
+      ]
+    },
+    {
+      "title": "记录工具链实际启动时点",
+      "body": "这个非内联变量的动态初始化是在 main 第一条语句前还是被推迟，由实现定义。当前本机 Clang 构建先输出 load，再异常终止，没有执行 main 的日志。业务需要恢复时把可能抛出的读取放进受保护的调用。",
+      "focus": [
+        "std::fflush(stdout)",
+        "std::puts(\"recover\")"
+      ]
+    },
+    {
+      "title": "延迟初始化仍受同一翻译单元的使用约束",
+      "body": "按 N5050 [basic.start.dynamic]，非块作用域、非 inline 的静态存储期变量若延迟动态初始化，初始化强先于对同一翻译单元中定义的任意非 inline 函数或变量的非初始化 ODR 使用。比如 quota.cpp 定义 int saved = load_quota();，并定义普通函数 read_quota()。main 调用该函数时，即使函数体没有直接读取 saved，若 saved 采用延迟初始化，也必须先完成初始化。\n\n非初始化 ODR 使用排除了由非局部静态或线程存储期变量的初始化直接或间接引起的使用。因此另一份源文件里的非局部初始化调用 read_quota() 时，不能单凭这条规则推断 saved 已初始化。具体在哪个程序点、由哪个线程执行延迟初始化由实现决定。原例只观察本机实际时点。",
+      "focus": [
+        "int saved = load_quota()",
+        "return run();"
+      ]
+    }
+  ],
+  "trap": "标准保证非局部初始化的异常逃逸会终止。实际先打印哪些日志还取决于这次初始化时点。",
+  "experiment": "网页只把 load 改成 false，观察是否还有加载和恢复日志。带 -DEAGER 的异常启动对照在本机运行并单独核对退出状态。",
+  "experimentGuide": {
+    "focus": "const bool load = true;",
+    "prediction": "跳过函数体中的加载后还会进入处理器吗？",
+    "observation": "只打印 main，正常退出。"
+  },
+  "quiz": {
+    "question": "非局部静态变量的初始化函数把异常抛出后怎样？",
+    "options": [
+      "调用 terminate",
+      "一定被入口函数中的处理器捕获",
+      "使用该变量的零初始化并继续"
+    ],
+    "correct": 0,
+    "explanation": "非局部初始化异常的终止规则独立于 普通函数内部的处理器。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [basic.start.dynamic]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.start.dynamic"
+    },
+    {
+      "label": "C++ 工作草案 [except.terminate]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/except.terminate"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "clang-exception-modes",
+    "func-02"
+  ]
+}

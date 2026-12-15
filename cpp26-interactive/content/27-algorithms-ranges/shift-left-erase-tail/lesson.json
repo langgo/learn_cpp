@@ -1,0 +1,64 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "shift-left-erase-tail",
+  "title": "shift_left：什么时候才真的缩短清单？",
+  "intro": "发出前面的两张单，只保留后面的单。先移元素，再用算法返回的位置缩短容器。",
+  "steps": [
+    {
+      "title": "先把还需要的元素移到前面",
+      "body": "std::shift_left 将离起点至少 count 的元素左移。这里前两项都已发出，所以 30、40 依次进入前缀。",
+      "focus": [
+        "std::shift_left(jobs.begin(), jobs.end(), count)"
+      ]
+    },
+    {
+      "title": "用返回位置确定有效前缀",
+      "body": "before_erase 仍为 4。算法移动的是容器中的值，返回的新末尾是有效前缀的尾后位置。末尾剩余位置不能继续当作要发送的任务。count 为 0 时返回原末尾。count 大于或等于元素数时返回起点，有效前缀为空。",
+      "focus": [
+        "const auto before_erase = jobs.size();",
+        "const auto valid_end"
+      ]
+    },
+    {
+      "title": "真正删掉尾部再遍历",
+      "body": "从 valid_end 擦到 jobs.end() 后，size 为 2。把移除数量改成 3，size 变为 1，只剩 40。",
+      "focus": [
+        "jobs.erase(valid_end, jobs.end());",
+        "for (int job : jobs)"
+      ]
+    }
+  ],
+  "trap": "count 不能为负。只检查有效前缀，不用移位后的尾部状态推断业务数据。",
+  "experiment": "只把 count 改为 3，再运行。",
+  "experimentGuide": {
+    "focus": "const int count = 2;",
+    "prediction": "容器在 erase 前后各有几项，哪一项还会打印？",
+    "observation": "第一行输出 4 1，第二行输出 40。"
+  },
+  "quiz": {
+    "question": "shift_left 已经返回新末尾，还需要 erase 吗？",
+    "options": [
+      "需要，用 erase 才会改变 vector 的元素数量",
+      "不需要，返回新末尾已经缩短了 vector"
+    ],
+    "correct": 0,
+    "explanation": "移位算法只处理元素，容器改变长度需要调用它的删除接口。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [alg.shift]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.shift"
+    },
+    {
+      "label": "C++ 工作草案 [vector.modifiers]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/vector.modifiers"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "classic-remove",
+    "ch14-02"
+  ],
+  "outputNote": "第一行比较实际擦除前后的容器大小。后面只读取保留下来的有效任务。"
+}

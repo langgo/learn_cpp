@@ -1,0 +1,54 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "hash-collision-equality",
+  "title": "哈希碰撞：同一个哈希值为什么仍能存两个键？",
+  "intro": "两个键的哈希值相同，就会互相覆盖吗？用一个始终返回零的合法哈希函数，观察真正区分键的相等判断。",
+  "steps": [
+    {
+      "title": "刻意让所有键得到同一哈希值",
+      "body": "SameHash 始终返回 0，1 与 2 发生碰撞。这个函数满足相等键必须同哈希的要求，只是区分能力很差。",
+      "focus": [
+        "return 0;"
+      ]
+    },
+    {
+      "title": "哈希值相同还要继续判断键相等",
+      "body": "这里没有指定自定义相等谓词，整数 1 与 2 按默认相等关系不同，所以能够各存一条记录。",
+      "focus": [
+        "values.emplace(1, 10);",
+        "values.emplace(2, 20);"
+      ]
+    },
+    {
+      "title": "验证键和值，不把桶顺序当承诺",
+      "body": "size 为 2，按键读取分别为 10、20。实验不输出桶的遍历顺序，也不要求实现采用某种具体桶数或冲突处理结构。",
+      "focus": [
+        "values.at(1)",
+        "values.at(2)"
+      ]
+    }
+  ],
+  "trap": "相等键必须具有相同哈希值；反过来不成立。高碰撞会削弱平均查找优势，最坏情况可为线性，不能把平均常数时间当作每次调用的保证。",
+  "experiment": "只把第二次 emplace(2, 20) 改成 emplace(1, 20)，并把最后的 at(2) 改成 at(1)。输出变为 1 10 10：真正重复的键不会被 emplace 覆盖，区别来自键相等而非哈希值相同。",
+  "quiz": {
+    "question": "原例两个哈希值都是零，为什么 size 为 2？",
+    "options": [
+      "键相等判断仍区分 1 和 2",
+      "unordered_map 永远允许重复键",
+      "两个值不同就能绕过键的唯一性"
+    ],
+    "correct": 0,
+    "explanation": "哈希用于定位候选，相等谓词决定是否为等价键，碰撞本身不是重复键。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/unordered_map.html"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "container-07"
+  ]
+}

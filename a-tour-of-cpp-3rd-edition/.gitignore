@@ -1,4 +1,4 @@
-# Agent 临时产物，忽略任意层级的目录
+# Agent 写的临时文件夹，出现在任何层级都忽略
 .agents/
 
 # CMake 构建目录
@@ -6,7 +6,7 @@
 /build-*/
 /cmake-build-*/
 
-# CMake 在源码目录中生成的文件
+# CMake 在源码目录里生成的文件
 /CMakeFiles/
 /CMakeCache.txt
 /cmake_install.cmake
@@ -19,7 +19,7 @@
 /.ninja_deps
 /.ninja_log
 
-# 编译与调试产物
+# 编译和调试生成的文件
 *.o
 *.obj
 *.a

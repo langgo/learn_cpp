@@ -1,0 +1,123 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "model-05",
+  "title": "六个特殊成员：构造新对象与修改旧对象",
+  "intro": "变量定义中的等号与对旧对象赋值，会选同一种特殊成员吗？用构造和赋值日志逐次对应 main 的语句，再替换一个创建过程。",
+  "steps": [
+    {
+      "title": "定义对象时执行构造",
+      "body": "first 先默认构造，再写入 7。定义 second 虽然用了等号，仍是复制初始化，调用复制构造。赋值运算符只用于已经存在的对象，不负责建立 second 的初始生命周期。\n\n一个类的基类或成员若只提供接收非 const 左值的复制构造，外层的隐式复制构造也只能接收 T&。例如 LegacyLease(LegacyLease&) 在复制时增加原件计数；含这种成员的 LeaseRecord 可以从可写原件生成副本，不能从 const LeaseRecord& 复制。\n\n复制构造的首形参是本类的左值引用，可以带 const 或 volatile，其余普通形参须有默认实参。例如 Trace(const Trace&, int mode = 0) 可作复制构造。若声明 Trace(Trace source, int mode = 0)，首先得到编译错误。语言直接禁止首形参按本类值且其余形参都有默认实参的这类构造声明。",
+      "focus": [
+        "Trace second = first"
+      ]
+    },
+    {
+      "title": "右值转换后选择移动构造",
+      "body": "third 是新对象，实参允许选择移动构造，得到 7。这里自定义移动明确把来源设为 -1；这是 Trace 的接口约定，不能推广成所有移动后对象都会变空或得到相同标志。\n\n手写 Outer(Outer&& from) 时，名字 from 是左值表达式，普通数据成员 from.item 也是左值。成员初始化式 item(from.item) 使用可用的复制构造。需要让成员选择移动时，写 item(std::move(from.item))，并检查该成员是否有合适的移动重载。\n\n默认化移动构造可以逐项移动内建数组成员。例如成员是 std::unique_ptr<int> lanes[2]，默认化构造会逐项接管两份资源，来源两项均为空。需要手写构造时，用 lanes{std::move(from.lanes[0]), std::move(from.lanes[1])} 逐项初始化。lanes(std::move(from.lanes)) 不能把整个数组作为一次移动构造的实参。",
+      "focus": [
+        "Trace third = std::move(second)"
+      ]
+    },
+    {
+      "title": "赋值修改已存在对象",
+      "body": "second 和 third 已存在，因此后两句分别调用复制赋值和移动赋值。最终来源 second 为 -1，其他为 7；三个对象在作用域结束各析构一次，不因被移动而消失。\n\n隐式定义的复制或移动赋值按规定顺序处理基类与成员。非静态成员按声明顺序赋值。若前一个成员写入成功、后一个成员抛异常，前一次写入仍然保留。若要求整组要么成功、要么保留原对象，先独立校验或准备数据，再通过不抛异常的操作提交。\n\n默认的派生类赋值会给基类子对象和成员赋值。手写 Derived::operator=(const Derived& from) 时，若需要复制基类状态，应在函数体中调用 Base::operator=(from)。省略这句会保留目标现有的基类状态。复制构造则在成员初始化列表中使用 Base(from)。\n\n跨类型赋值可以提供 operator=(const Reading<U>&) 的成员模板。赋值运算符模板本身不属于复制赋值特殊成员，类仍按普通规则隐式声明复制赋值。同类型赋值时，若两条候选的转换一样好，选非模板复制赋值。跨类型对象可以通过模板分别推导 U 并执行转换。",
+      "focus": [
+        "second = first"
+      ]
+    }
+  ],
+  "trap": "T target = source 是初始化，不是赋值；std::move 也不会结束来源对象的生命周期。下表只先判断是否隐式声明；声明后还要判断何时定义、是否被定义为删除以及调用点选中了哪个候选。",
+  "experiment": "只把 Trace third = std::move(second); 替换成 Trace third; third = std::move(second);。原 move construct 行变为 default 和 move assign 两行，后面的值与三次析构仍相同。",
+  "quiz": {
+    "question": "Trace second = first; 调用哪一种特殊成员？",
+    "options": [
+      "复制赋值",
+      "默认构造后复制赋值",
+      "复制构造"
+    ],
+    "correct": 2,
+    "explanation": "这是一条变量定义，second 的生命周期需要通过初始化建立；等号语法不意味着先存在对象再赋值。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/rule_of_three.html"
+    },
+    {
+      "label": "C++ 标准草案 [special]",
+      "url": "https://eel.is/c++draft/special"
+    },
+    {
+      "label": "C++ 工作草案 [class.copy.assign]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.copy.assign"
+    },
+    {
+      "label": "C++ 工作草案 [class.copy.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.copy.ctor"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.best.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.best.general"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.init.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init.general"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "按是否出现等号判断构造与赋值",
+      "reason": "声明初始化与赋值表达式的语法上下文不同，生命周期阶段决定调用。",
+      "prevention": "先判断目标对象是否已存在，再判断实参类别与可用重载。"
+    }
+  ],
+  "followup": {
+    "question": "std::move(second) 会结束 second 的对象生命周期吗？",
+    "answer": "不会。本例移动把它的值设为 -1，但 second 仍存在，还能按类型约定赋值，最后也会正常析构。"
+  },
+  "ruleTable": {
+    "caption": "普通非联合类的特殊成员隐式声明条件（第一关；随后仍须检查定义与删除）",
+    "headers": [
+      "成员",
+      "何时隐式声明",
+      "何时会不可用"
+    ],
+    "rows": [
+      [
+        "默认构造",
+        "没有用户声明的构造函数或构造函数模板",
+        "成员或基类无法默认构造时，默认化定义可能被删除"
+      ],
+      [
+        "析构",
+        "没有用户声明的析构",
+        "成员或基类的析构不可访问或被删除等条件"
+      ],
+      [
+        "复制构造 / 复制赋值",
+        "没有用户声明的对应复制操作",
+        "声明移动构造或移动赋值时，隐式复制被定义为删除；不可复制成员也可导致删除"
+      ],
+      [
+        "移动构造 / 移动赋值",
+        "没有用户声明的复制构造、复制赋值、移动构造、移动赋值和析构",
+        "默认化逐成员移动不可用时可能被定义为删除；生成受抑制与被删除要区分"
+      ],
+      [
+        "const 非类成员 / 引用成员",
+        "复制构造可能可用",
+        "const int 或引用成员会使默认复制、移动赋值被定义为删除；构造与赋值必须分别判断"
+      ]
+    ]
+  },
+  "level": "reference",
+  "prerequisites": [
+    "model-12",
+    "ch09-02",
+    "ch09-06",
+    "class-04"
+  ]
+}

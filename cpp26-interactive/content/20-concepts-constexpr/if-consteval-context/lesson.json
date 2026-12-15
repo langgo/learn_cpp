@@ -1,0 +1,55 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "if-consteval-context",
+  "title": "if consteval：在立即函数上下文中传递参数",
+  "intro": "constexpr 函数接收的参数不总是常量，怎样只在编译期路径调用 consteval 辅助函数？用 C++23 的 if consteval 为这条路径建立正确语境。",
+  "steps": [
+    {
+      "title": "先提供只能立即调用的辅助函数",
+      "body": "fixed_square 是 consteval 函数。不能在一般运行期调用中把任意普通参数交给它。",
+      "focus": [
+        "consteval int fixed_square"
+      ]
+    },
+    {
+      "title": "在 if consteval 的分支内转交参数",
+      "body": "square 的常量求值选择 if consteval 分支。这个分支建立立即函数上下文，因此可以把 square 的 value 传给 fixed_square；square(6) 得到 36。",
+      "focus": [
+        "if consteval",
+        "return fixed_square(value);"
+      ]
+    },
+    {
+      "title": "运行期调用使用另一实现",
+      "body": "读取输入 7 并检查范围后，square(input) 走 else，普通乘法得到 49。两条实现完成同一项运算，不能为了展示分支而改变业务结果。",
+      "focus": [
+        "return value * value;",
+        "square(input)"
+      ]
+    }
+  ],
+  "trap": "if consteval 自 C++23 引入，两边仍须满足相应语法和语义要求。它不是 if constexpr 的别名，也不能用普通 if 的布尔检测替代所建立的立即函数上下文。",
+  "experiment": "先只把输入 7 改成 8，输出应为 36 64。还原输入后，在头部加入 <type_traits>，把 if consteval 改为 if (std::is_constant_evaluated())。本例的非模板 square 不再提供立即函数上下文，fixed_square(value) 会被编译器拒绝。",
+  "quiz": {
+    "question": "为什么 fixed_square(value) 在本例常量分支内合法？",
+    "options": [
+      "value 自动被永久改成 constexpr 变量",
+      "if consteval 的这条分支建立立即函数上下文",
+      "consteval 可以无条件接收运行期输入"
+    ],
+    "correct": 1,
+    "explanation": "该语境允许在当前常量求值中把参数继续传给立即函数；普通运行期调用仍走另一分支。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/if.html"
+    }
+  ],
+  "standard": 23,
+  "level": "reference",
+  "prerequisites": [
+    "ch11-05",
+    "constant-evaluation-context"
+  ]
+}

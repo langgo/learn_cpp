@@ -1,0 +1,59 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "views-indices-size",
+  "title": "views::indices：怎样从容器长度得到索引？",
+  "intro": "按位置打印三条记录。让索引上界直接来自容器长度，观察起点、末端和类型。",
+  "steps": [
+    {
+      "title": "从容器长度形成同类型的零",
+      "body": "rows.size() 的结果是无符号大小类型。C++26 的 views::indices(size) 使用与 size 同类型的 0 作为起点，生成半开范围 [0, size)。",
+      "focus": [
+        "std::views::indices(rows.size())"
+      ]
+    },
+    {
+      "title": "只读取合法的三个下标",
+      "body": "范围产生 0、1、2，末端 3 不进入循环，所以每次 rows[index] 都在范围内。若长度为 0，开始和结束位置相同。",
+      "focus": [
+        "for (auto index : offsets)",
+        "rows[index]"
+      ]
+    },
+    {
+      "title": "用同型端点兼容旧标准",
+      "body": "C++23 可写 std::views::iota(decltype(rows.size()){0}, rows.size())。直接写 iota(0, rows.size()) 混合 int 和无符号整数，不能用这种双整数端点推导。",
+      "focus": [
+        "const auto offsets"
+      ]
+    }
+  ],
+  "trap": "末端是停止位置。若实际索引范围大于当前容器长度，直接按它读取元素会越界。",
+  "experiment": "只删除数组末尾的 1。检查是否只打印两个合法位置。",
+  "experimentGuide": {
+    "focus": "std::array rows{9, 4, 1};",
+    "prediction": "缩短后范围包含原来的下标 2 吗？",
+    "observation": "输出 0:9 1:4。新的结束位置 2 不参与读取。"
+  },
+  "quiz": {
+    "question": "size 为 0 时，indices(size) 会交付一个零吗？",
+    "options": [
+      "范围为空",
+      "范围有一个元素 0"
+    ],
+    "correct": 0,
+    "explanation": "半开范围的两个端点相同，不交付任何元素。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [range.iota.overview]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.iota.overview"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "view-reference-value",
+    "array-01"
+  ],
+  "outputNote": "默认 GCC 16.2 执行 indices。旧标准使用讲解中的同类型 iota 端点。"
+}

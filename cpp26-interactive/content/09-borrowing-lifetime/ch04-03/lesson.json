@@ -1,0 +1,61 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch04-03",
+  "title": "只读引用参数怎样借用一个字符串？",
+  "intro": "上一节引用能修改原对象。若函数只打印 name，怎样借用它又禁止通过该参数写入？比较问候行与调用后的 Ada。",
+  "steps": [
+    {
+      "focus": [
+        "const std::string&"
+      ],
+      "title": "只读借用接口",
+      "body": "参数 text 引用传入的 string，不复制字符串。const 表示不能通过 text 调用修改字符串的操作。"
+    },
+    {
+      "focus": [
+        "\"Hello,"
+      ],
+      "title": "读取原对象的内容",
+      "body": "函数使用同一个字符串内容输出问候语。这里没有保存引用，借用仅用于调用过程。"
+    },
+    {
+      "focus": [
+        "greet(name)"
+      ],
+      "title": "原对象由调用方拥有",
+      "body": "name 在 main 中创建和销毁。函数不会接管它的所有权，也不会因参数存在而延长 name 的生命周期。"
+    }
+  ],
+  "trap": "const 引用不等于对象在全程序里永远不变；其他合法的非 const 访问仍可能修改原对象。",
+  "experiment": "只把 main 中的 \"Ada\" 改为 \"Lin\"。两行变为 Hello, Lin 和 Lin，说明函数读取的是传入对象的内容，且没有修改它。",
+  "quiz": {
+    "question": "在 main 中依次 greet(name); name = \"Grace\"; greet(name);，均在同一线程且 name 一直存活。第二次问候哪段文本？",
+    "options": [
+      "Grace，const& 不冻结原对象的后续合法修改",
+      "Ada，首次 const& 会永久冻结对象",
+      "编译失败，借用过的 string 此后禁止赋值"
+    ],
+    "correct": 0,
+    "explanation": "greet 不保存引用，const 限制通过形参修改，不会将本来可修改的 name 永久变成 const。调用期间无并发写入，寿命前提明确。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · const 引用参数：借用只读对象",
+      "url": "https://en.cppreference.com/w/cpp/language/reference.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "如果 greet 需要把 name 的内容留到调用返回之后使用，可以怎样保存？",
+    "answer": "在调用期间用 text 构造一份独立的 std::string，再保存这份字符串。复制内容后，它的可用时间由这个新字符串决定。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "ch04-02",
+    "ch04-04",
+    "ch05-01"
+  ]
+}

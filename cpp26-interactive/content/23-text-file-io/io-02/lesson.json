@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "io-02",
+  "title": "C 字符串：零终止与内嵌零",
+  "intro": "同样的 A、零、B，为什么一个字符串保存三项，另一个只保存一项？对比显式长度和零终止接口，把数组大小、字符数与内嵌零分开。",
+  "steps": [
+    {
+      "title": "终止符也是数组元素",
+      "body": "\"AB\" 初始化的数组有两个字符和一个终止零，sizeof 为 3，strlen 只数零之前的两项，所以第一行为 3 2。",
+      "focus": [
+        "const char terminated[]"
+      ]
+    },
+    {
+      "title": "长度接口允许保存内嵌零",
+      "body": "embedded 里 A 后就有零，strlen 得到 1；带长度构造保存前三项，text.size() 是 3，text.at(2) 仍为 B。",
+      "focus": [
+        "std::string text(embedded, 3)"
+      ]
+    },
+    {
+      "title": "零终止接口会截断数据",
+      "body": "不带长度的构造读到首个零就结束，truncated.size() 为 1。不能让零终止接口读取没有可访问终止零的缓冲区。 string 的 append(pointer) 也按可读的零终止字符序列追加；append(pointer,count) 则复制指定数量的字符，要求整个范围可读，内部零字节属于内容，不提前结束。两种追加都将字符保存到字符串中，长度参数不提供源缓冲区的所有权。\n\n<cstring> 中的 std::strcpy(dst, src) 复制至首个零并一并写入它，返回原始 dst 指针。源必须是可读的零终止序列，目标至少有 std::strlen(src) + 1 个可写位置，两段范围不得重叠。在本例中，可定义 char copy[sizeof terminated] = {'?', '?', '?'}。调用 std::strcpy(copy, terminated) 后，返回值等于 copy，且 copy[2] 被写成 '\\0'。",
+      "focus": [
+        "std::string truncated(embedded)"
+      ]
+    }
+  ],
+  "trap": "把未零终止的缓冲区传给 strlen，或用 strlen 判断包含内嵌零的 string 长度。",
+  "experiment": "只把 std::string text(embedded, 3) 的长度 3 改成 4。第二行应为 1 4 B，其他行不变；新增的是数组最后的零字符。不要使用超出数组的长度。",
+  "quiz": {
+    "question": "网络收到 A、零、B 三个字节，要全部保存应采用哪项？",
+    "options": [
+      "string(data)，零终止构造",
+      "string(data, length)，确保长度范围有效",
+      "strlen(data) 决定总字节数"
+    ],
+    "correct": 1,
+    "explanation": "显式长度能保留内嵌零，但必须确认实际缓冲区足够。零终止接口在首个零处停止，不能表示完整二进制字节范围。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/string/byte/strlen.html"
+    },
+    {
+      "label": "C++ 标准草案 [cstring.syn]",
+      "url": "https://eel.is/c++draft/cstring.syn"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把未零终止的缓冲区传给 strlen，或用 strlen 判断包含内嵌零的 string 长度。",
+      "reason": "显式长度能保留内嵌零，但必须确认实际缓冲区足够。零终止接口在首个零处停止，不能表示完整二进制字节范围。",
+      "prevention": "以指针加长度传递外部数据；只有明确保证可访问终止零时才调用 C 字符串接口，并独立维护所有者寿命。"
+    }
+  ],
+  "followup": {
+    "question": "c_str 得到的指针是否拥有字符？",
+    "answer": "不拥有。它借用 string 的存储，销毁或使借用失效的修改之后不能继续使用；C 字符串读取还会在第一个零处结束。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch12-01",
+    "array-02"
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "class-09",
+  "title": "抽象接口与虚析构：完成行为和销毁约定",
+  "intro": "接口不允许创建 Task，为什么 unique_ptr<Task> 却能拥有 PrintTask？先看 run 的实际实现，再看销毁顺序和抽象类型查询。",
+  "steps": [
+    {
+      "title": "抽象类说明接口尚未完成",
+      "body": "Task 的 run 是纯虚函数，不能构造 Task 实例，但可以声明指针、引用和所有者。PrintTask 提供匹配的 override 后获得具体运行行为，task->run() 动态分派到它。",
+      "focus": [
+        "virtual void run() const = 0"
+      ]
+    },
+    {
+      "title": "纯虚析构仍需要实现",
+      "body": "纯虚析构让 Task 抽象，却不取消基类析构在清理链中的职责。类外 Task::~Task 定义输出 task destroyed，否则创建并销毁派生对象会出现缺少析构定义的问题。",
+      "focus": [
+        "virtual ~Task() = 0"
+      ]
+    },
+    {
+      "title": "通过基类清理完整派生对象",
+      "body": "make_unique 创建 PrintTask，所有权转入 unique_ptr<Task>。该所有者按基类接口销毁对象，虚析构使 PrintTask 和 Task 依次执行清理。",
+      "focus": [
+        "std::unique_ptr<Task>"
+      ]
+    }
+  ],
+  "trap": "有纯虚行为不代表自动获得虚析构。用普通 delete 通过基类指针删除派生对象时，若基类析构为非虚且未采用 destroying operator delete，则行为未定义。",
+  "experiment": "只在 main 中增加 Task direct;。检查会拒绝创建抽象类；删掉这句再运行，输出仍依次为 run、true、print destroyed、task destroyed。",
+  "quiz": {
+    "question": "基类析构声明为纯虚后，为什么仍要定义？",
+    "options": [
+      "派生对象销毁仍会执行基类析构",
+      "纯虚会自动生成空实现，无需定义",
+      "只有直接实例化抽象类才需要它"
+    ],
+    "correct": 0,
+    "explanation": "销毁链包括基类子对象，纯虚性只影响抽象性和覆盖规则，不免除析构定义需求。普通纯虚函数则不总要求提供定义。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/abstract_class.html"
+    },
+    {
+      "label": "C++ 标准草案 [class.abstract]",
+      "url": "https://eel.is/c++draft/class.abstract"
+    }
+  ],
+  "standard": 14,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "通过缺少虚析构的基类默认所有者删除派生对象",
+      "reason": "基类指针的静态类型影响 delete 规则；普通情况下非虚析构不能安全完成该多态销毁。",
+      "prevention": "多态公开删除接口使用 public virtual 析构；不支持基类删除时设计 protected 非虚析构。"
+    }
+  ],
+  "followup": {
+    "question": "把 Task 析构声明写成纯虚后，能省略它的类外定义吗？",
+    "answer": "不能。销毁 PrintTask 时仍会执行基类析构；纯虚只改变抽象性，不免除这项定义责任。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch07-05",
+    "ch08-02"
+  ]
+}

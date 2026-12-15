@@ -1,0 +1,85 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "utility-03",
+  "title": "time_point：两个时间点相减，为什么得到时长？",
+  "intro": "上一节只有时长，现在把它加到同一时钟的时间点上，再相减找回 1500 毫秒。这里不真正等待；最后用纪元前的 -1500 毫秒比较向零截断与向下取整。",
+  "steps": [
+    {
+      "title": "先明确零时间点属于哪个时钟",
+      "body": "steady_clock 的纪元由实现决定，这个零时间点只用于构造计算。它不是某个指定的日历日期，不能当作 Unix 时间戳；system_clock 通常用于墙上时间，steady_clock 用于测量间隔。",
+      "focus": [
+        "Clock::time_point start"
+      ]
+    },
+    {
+      "title": "同一时间轴可以求间隔",
+      "body": "时间点加时长得到时间点，两个同一时钟的时间点相减得到时长。本例构造精确的一千五百毫秒差值，输出不来自真正等待，所以不受线程调度、系统负载或测试机器速度影响。",
+      "focus": [
+        "finish - start"
+      ]
+    },
+    {
+      "title": "单调时钟适合测量耗时",
+      "body": "steady_clock 保证时点不会随物理时间推进而倒退。system_clock 可能因校时变化，不宜普遍替代间隔计时；high_resolution_clock 可以是其他时钟的别名，名称不保证单调性。",
+      "focus": [
+        "Clock::is_steady"
+      ]
+    },
+    {
+      "title": "对纪元前的时间点取整",
+      "body": "earlier 位于同一时钟纪元之前 1500 毫秒。time_point_cast 转整数秒时向零截断，floor 向负无穷取整，得到相对纪元的 -1 与 -2。",
+      "focus": [
+        "std::chrono::time_point_cast",
+        "std::chrono::floor<std::chrono::seconds>"
+      ]
+    }
+  ],
+  "trap": "不同钟的 time_point 不共享同一纪元。high_resolution_clock 不保证单调，真实耗时也不能作为固定测试结果。",
+  "experiment": "只把 earlier 初始化中的 start - milliseconds{1500} 改为 start + milliseconds{1500}，保留 std::chrono:: 前缀。最后一行从 -1 -2 变成 1 1；间隔行仍是 1500，单调性质仍是 true。",
+  "quiz": {
+    "question": "测量程序耗时且需要避免系统校时倒退，优先使用哪个时钟？",
+    "options": [
+      "steady_clock",
+      "system_clock 总是单调",
+      "任意时钟的 time_point 可直接相减"
+    ],
+    "correct": 0,
+    "explanation": "steady_clock 提供单调时间轴。当前输出只验证构造的算术与接口性质，不是假定真实运行耗时。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/chrono/steady_clock.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/chrono/time_point.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/chrono/high_resolution_clock.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/chrono/time_point/floor.html"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把任何 time_point 都解释成同一日历时间",
+      "reason": "时钟类型与纪元属于时间点的语义，单调时钟纪元不承诺日历意义。",
+      "prevention": "间隔计时与日历展示分别选择时钟；转换前明确时间轴及可用转换接口。"
+    }
+  ],
+  "followup": {
+    "question": "纪元前 1500 毫秒的时间点怎样落入整秒？",
+    "answer": "time_point_cast<seconds> 按整数秒向零截断，得到 -1。floor<seconds> 取不晚于原时点的整秒，得到 -2。这里的数值以同一个时钟纪元为基准。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch16-01"
+  ]
+}

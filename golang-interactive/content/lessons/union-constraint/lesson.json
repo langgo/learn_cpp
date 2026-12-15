@@ -1,0 +1,33 @@
+{
+  "title": "联合类型项约束",
+  "intro": "联合类型项用 | 连接。",
+  "prerequisites": [
+    "functions",
+    "slices",
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "func f[T interface{ ~int | ~string }](v T) T { return v }",
+      "text": "类型符合其中任一项即可进入该类型集合。 同一联合中的非接口类型项不能重叠，例如 ~int | MyInt 非法，只要 MyInt 的底层类型是 int。把方法要求与类型项写在接口的不同元素时，类型参数必须同时满足。"
+    }
+  ],
+  "experiment": {
+    "before": "func f[T interface{ ~int | ~string }](v T) T { return v }\n",
+    "after": "func f[T interface{ ~int | ~bool }](v T) T { return v }\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "does not satisfy"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "约束 ~int | ~string 接受 bool 吗？",
+    "correct": 1,
+    "options": [
+      "接受",
+      "不接受"
+    ],
+    "explanation": "联合类型项用 | 连接。类型符合其中任一项即可进入该类型集合。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_parameter_declarations"
+}

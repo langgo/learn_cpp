@@ -1,0 +1,37 @@
+{
+  "title": "对整数使用 range",
+  "intro": "Go 1.22 起，range n 依次产生从 0 到 n-1 的值。",
+  "prerequisites": [
+    "branches"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "for i := range n {",
+      "text": "进入循环前求值一次 n，确定迭代范围。循环体改 n 不会改变范围。小于等于 0 的上界没有迭代。"
+    },
+    {
+      "title": "将迭代值赋给已声明的变量",
+      "anchor": "for j = range 2",
+      "text": "整数 range 的操作数必须是整数类型的值或无类型整数常量。数值恰为整数的无类型浮点常量仍不合法，例如 range 3.0 会编译失败；可显式写 range int(3.0)。使用 = 时，未定型整数上界按赋给既有变量的规则取类型。未定型常量 2 可以用在 uint8 变量 j 上，前提是 2 能由 uint8 表示。已定型上界的迭代值保留上界的类型，例如 range int(2) 的迭代值不能直接赋给 j。"
+    }
+  ],
+  "experiment": {
+    "before": "n := 3",
+    "after": "n := -1",
+    "prompt": "改为负数，观察有无下标输出。",
+    "output": "n -1\nuint8 0\nuint8 1\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "range 2 会产生哪些值？",
+    "correct": 0,
+    "options": [
+      "0 和 1",
+      "1 和 2"
+    ],
+    "explanation": "Go 1.22 起，range n 依次产生从 0 到 n-1 的值。n 不大于 0 时没有迭代。操作数必须是整数类型的值或无类型整数常量。"
+  },
+  "reference": "https://go.dev/ref/spec#For_statements",
+  "sourceRevision": 3
+}

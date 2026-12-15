@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "temporary-borrow-passage",
+  "title": "直接绑定和传回引用：临时对象何时销毁？",
+  "intro": "同一类临时对象，一次直接绑定到 const 引用，一次先经过返回引用的函数。用于记录销毁的两行日志会出现在哪个位置？",
+  "steps": [
+    {
+      "title": "先认识记录寿命的探针",
+      "body": "这里暂用带析构函数的 Probe 显示对象何时退出。~Probe() 在对象销毁时打印对应标签。本节只看这些输出的相对位置。",
+      "focus": [
+        "struct Probe",
+        "~Probe()",
+        "std::cout << \"destroy: \""
+      ]
+    },
+    {
+      "title": "直接绑定延长到局部引用所在的块结束",
+      "body": "direct 由 Probe 临时对象直接初始化。先看到 after direct declaration，等到离开块才看到 destroy: direct。\n\nconst int& live = stock; 可直接绑定已有的 int。改成 const long& report = stock; 时，本例不能把 long 引用直接绑到 int，先转换出一个 long 临时量，再由这个局部 const 引用延长它的寿命。若 stock 初始为 6，随后改为 9，live 读 9，report 仍读 6。每次用 long 报告当前值时，在调用点再做 static_cast<long>(stock)。\n\n若直接写 const auto& label = Packet{\"ready\"}.label，且 label 是非引用的数据成员，内建成员访问也能延长临时对象的寿命。延长的是整个 Packet，因此只是借用成员也会让 Packet 的析构等到引用出作用域。若改为 const auto& label = relay(Packet{\"ready\"}.label)，relay 即使原样返回引用，也不能把实参的寿命延长到下一条语句。",
+      "focus": [
+        "const Probe &direct",
+        "\"after direct declaration\\n\""
+      ]
+    },
+    {
+      "title": "经函数传回引用不会再延长寿命",
+      "body": "borrow 返回它的引用参数。本次调用丢弃了返回值，作为实参的临时对象在这条完整语句结束时销毁，所以先看到 destroy: through，再看到 after function call。试着用另一个引用接住返回值也不会把寿命再延长。\n\n数组各元素若靠默认构造的默认实参获得临时对象，每个元素都独立求值默认实参。该临时对象在下一元素开始构造前就销毁，不会陪整份数组存活。若整批对象都需要同一参数，先创建具名对象，再显式初始化各元素。",
+      "focus": [
+        "borrow(Probe{\"through\"});",
+        "return value;",
+        "\"after function call\\n\""
+      ]
+    }
+  ],
+  "trap": "访问目标前须确认对象仍存活。用 another 接住本例 borrow 返回的引用后，后续语句不得通过 another 读取已销毁对象。",
+  "experiment": "先把第二个块里的调用改成 [[maybe_unused]] const Probe& another = borrow(Probe{\"through\"});，保留后面的输出，并保持 another 未使用。销毁仍发生在下一行之前，GCC 可能提示悬空引用。再只在这个初始化器中去掉 borrow() 这一层，改为直接绑定 Probe{\"through\"}。这次先打印 after function call，离开块时才看到 destroy: through。",
+  "quiz": {
+    "question": "原例中 destroy: through 何时出现？",
+    "options": [
+      "调用 borrow 的完整语句结束时",
+      "程序结束后",
+      "在构造 Probe 之前"
+    ],
+    "correct": 0,
+    "explanation": "引用函数参数的临时对象活到该调用所在的完整表达式结束。经引用返回不会再次延长它的寿命。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 临时对象",
+      "url": "https://eel.is/c++draft/class.temporary"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.init.ref]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init.ref"
+    },
+    {
+      "label": "C++ 工作草案 [class.temporary]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.temporary"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.init.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init.general"
+    }
+  ],
+  "standard": 17,
+  "level": "core",
+  "prerequisites": [
+    "array-08",
+    "ch05-03"
+  ],
+  "quizRevision": 2
+}

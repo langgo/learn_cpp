@@ -1,0 +1,32 @@
+{
+  "title": "nil 切片与空切片",
+  "intro": "nil 切片与空字面量的长度都为 0。",
+  "prerequisites": [
+    "arrays",
+    "loops"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ts = []int{}",
+      "text": "空字面量创建非 nil 切片。"
+    }
+  ],
+  "experiment": {
+    "before": "\ts = []int{}\n",
+    "after": "\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0 true\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "只看 len 能区分 nil 和空切片吗？",
+    "correct": 1,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "nil 切片与空字面量的长度都为 0。空字面量创建非 nil 切片。"
+  },
+  "reference": "https://go.dev/ref/spec#Slice_types"
+}

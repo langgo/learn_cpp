@@ -1,0 +1,31 @@
+{
+  "title": "导入别名",
+  "intro": "导入路径前可以写别名。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tout.Println(2)",
+      "text": "别名只对包含该导入的文件生效。 当前文件只绑定显式别名。import out \"fmt\" 后应写 out.Println；fmt 没有被这条导入定义。 同一个标识符不能同时在文件块和包块声明。在文件中导入 fmt 后，包级不能再声明 var fmt。需保留变量名时，给导入起别名。 写 import _ \"pkg\" 时不会绑定可引用的包名，只让被导入的包参与初始化。需要调用导出函数时，使用普通导入或显式别名。 写 import . \"strings\" 会直接把这个包的导出标识符引入当前文件块，可用 TrimSpace(...)，不会同时绑定 strings 这个限定名。"
+    }
+  ],
+  "experiment": {
+    "before": "out.Println(2)",
+    "after": "fmt.Println(2)",
+    "prompt": "只把限定名改成默认包名，查看编译诊断。",
+    "diagnostic": "undefined: fmt"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "用 out 导入后，应写哪个限定名？",
+    "correct": 0,
+    "options": [
+      "out.Println",
+      "fmt.Println"
+    ],
+    "explanation": "导入路径前可以写别名。别名只对包含该导入的文件生效。"
+  },
+  "reference": "https://go.dev/ref/spec#Lexical_elements"
+}

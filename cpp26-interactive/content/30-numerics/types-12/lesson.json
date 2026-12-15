@@ -1,0 +1,85 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "types-12",
+  "title": "浮点边界：min 为什么是正数，NaN 又该怎样识别？",
+  "intro": "整数的最小值容易理解，换成 double 后 min() 却大于零。先对照 min 与 lowest，再在支持分支取得 NaN 和无穷大，用分类函数辨认；下一节将用有限性检查保护平方根输入。",
+  "steps": [
+    {
+      "title": "先对照浮点正下界与最负值",
+      "body": "浮点 min() 是最小正正规值，lowest() 是最负有限值，max() 是最大有限值。支持次正规数时，denorm_min() 还可查询最小正次正规值；不能把整数 min() 的含义直接照搬到浮点类型。",
+      "focus": [
+        "Limits::min()"
+      ]
+    },
+    {
+      "title": "先检测再取得特殊值",
+      "body": "has_quiet_NaN 和 has_infinity 分别说明是否能表示对应特殊值。if constexpr 只保留所选分支；本例通过 numeric_limits 构造值，没有通过除零或越界运算假设所有浮点实现都具有相同行为。",
+      "focus": [
+        "Limits::has_quiet_NaN"
+      ]
+    },
+    {
+      "title": "NaN 使用分类函数",
+      "body": "支持 NaN 时，isnan 判断值是否为 NaN。NaN 的相等比较不会为真，连与自身比较也如此，因此不能用 value == quiet_NaN() 识别它；范围判断中出现 NaN 也要单独考虑。\n\n检查 NaN 的 C++ 源文件编译时应允许非有限输入。Clang 的 -ffinite-math-only 允许编译器假设浮点值是有限的，std::isnan 检查可能被折叠。检查发生在某个单独编译的实现文件时，需去掉该文件的选项、重新编译它并链接；只重编调用方无法恢复实现的检查。",
+      "focus": [
+        "std::isnan(value)"
+      ]
+    },
+    {
+      "title": "无穷大不属于有限范围",
+      "body": "infinity() 返回受支持的正无穷大，isinf 为 true，isfinite 为 false。接受外部数值进行业务计算时，可以先排除非有限输入；这与仅检查是否超出某个普通区间的目的不同。",
+      "focus": [
+        "std::isfinite(value)"
+      ]
+    }
+  ],
+  "trap": "NaN 不等于自身；不要把所有“非小于”理解成“大于等于”。不使用假定无 NaN 的 fast-math 选项验证此例。",
+  "experiment": "只把 NaN 分支的 Limits::quiet_NaN() 改为 0.0。nan 行从 true 变成 false，有限边界与 infinity 行不变；不支持 NaN 时仍走对应检测分支。",
+  "quiz": {
+    "question": "想识别 NaN，推荐哪个接口？",
+    "options": [
+      "value == quiet_NaN()",
+      "std::isnan(value)",
+      "value > numeric_limits<double>::max()"
+    ],
+    "correct": 1,
+    "explanation": "NaN 的有序比较和相等比较无法这样识别。若任务改为同时拒绝 NaN 与无穷大，应使用 isfinite；若实现不支持 NaN，has_quiet_NaN 为 false，本例走明确的未支持分支。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/types/numeric_limits.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/numeric/math/isnan.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/numeric/math/isfinite.html"
+    },
+    {
+      "label": "Clang · 浮点模型选项",
+      "url": "https://clang.llvm.org/docs/UsersManual.html#controlling-floating-point-behavior"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "参考输出对应支持 quiet NaN 与 infinity 的实现。未支持时分别输出 nan unavailable 或 infinity unavailable；普通编译选项下核验。",
+  "pitfalls": [
+    {
+      "mistake": "用浮点 min() 作为最负值",
+      "reason": "该接口对浮点返回最小正正规值，而非负下界。",
+      "prevention": "负下界使用 lowest()；同时把有限值、NaN、无穷大分别处理。"
+    }
+  ],
+  "followup": {
+    "question": "有 NaN 时 !(a < b) 是否一定等于 a >= b？",
+    "answer": "不一定。若任一操作数为 NaN，a < b 为 false，所以否定为 true，但 a >= b 同样为 false；逻辑变换需要先明确数值前提。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "types-06",
+    "ch11-03"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "title": "从路由取路径变量和查询参数",
+  "intro": "ServeMux 匹配请求。分别读取路径变量和查询参数。",
+  "prerequisites": [
+    "http"
+  ],
+  "steps": [
+    {
+      "title": "注册路由和方法",
+      "anchor": "mux.HandleFunc(",
+      "text": "ServeMux 按请求选择处理器。模式 GET /samples/{id} 允许 GET，也匹配 HEAD。{id} 匹配一个路径段。传给 mux.ServeHTTP 的请求会经过这段匹配。这个例子中，路径不匹配时返回 404，路径匹配而方法不允许时返回 405。 模式 /samples/ 覆盖子路径，访问缺少末尾斜线的 /samples 时，ServeMux 会重定向到 /samples/。本课的 Go 1.27 工具链实测为 307。注册 /samples 则精确匹配该路径。"
+    },
+    {
+      "title": "读取匹配到的路径值",
+      "anchor": "r.PathValue(",
+      "text": "PathValue(\"id\") 返回由该路由捕获的路径变量。URL.Query().Get(\"format\") 读取问号后的 format。值不存在时返回空字符串。%q 用引号显示字符串。 FormValue 用于表单和查询参数，不能拿来解读 application/json 正文。要取得 JSON 字段，解码 r.Body。"
+    }
+  ],
+  "experiment": {
+    "before": "/samples/A17?format=short",
+    "after": "/samples/A17",
+    "prompt": "只去掉问号及其后的参数。判断编号和格式各自的值。",
+    "output": "200\nA17 \"\"\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "路径是 /samples/B12?format=full 时，PathValue(\"id\") 是什么？",
+    "options": [
+      "B12",
+      "full",
+      "B12?format=full"
+    ],
+    "correct": 0,
+    "explanation": "id 由路径段决定，format 是查询参数。"
+  },
+  "reference": "https://pkg.go.dev/net/http#ServeMux",
+  "sourceRevision": 2
+}

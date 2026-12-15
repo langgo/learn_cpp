@@ -1,0 +1,54 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "comparison-grouping",
+  "title": "范围比较：为什么不能把两个小于号连写？",
+  "intro": "想判断 12 是否在 0 与 10 之间。若沿数学写法连写两个小于号，程序会怎样分组？先拆出第一次比较的布尔值。",
+  "steps": [
+    {
+      "title": "读第一次比较",
+      "body": "0 < value 得到 true。关系运算符的结果是 bool。本例先把这一结果保存在 above_zero。",
+      "focus": [
+        "bool above_zero = 0 < value;"
+      ]
+    },
+    {
+      "title": "观察连写时的第二次比较",
+      "body": "0 < value < 10 按 (0 < value) < 10 分组。这里把这一步拆开，true 转为整数 1，再比较 1 < 10，输出 grouped: true。",
+      "focus": [
+        "int first_result = above_zero;",
+        "first_result < 10"
+      ]
+    },
+    {
+      "title": "分别检查两条边界",
+      "body": "above_zero && value < 10 保留了两条对原数值的比较。12 大于 0，但小于 10 的判断为 false，输出 range: false。",
+      "focus": [
+        "above_zero && value < 10"
+      ]
+    }
+  ],
+  "trap": "判断一个值同时满足上下界，用 && 连接两次比较。连写两个关系运算符时，前一次的 bool 结果会参加下一次比较。",
+  "experiment": "只把 value 从 12 改为 5，两行都变为 true。再只改成 -2，grouped 仍为 true，range 为 false。",
+  "quiz": {
+    "question": "value 为 12 时，为什么拆开后的连写形式得到 true？",
+    "options": [
+      "它比较的第二个左操作数是 1",
+      "两次比较都在用 12",
+      "编译器忽略了上界"
+    ],
+    "correct": 0,
+    "explanation": "前一次比较的 true 转成 1，随后执行的是 1 < 10。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/expr.rel"
+    }
+  ],
+  "standard": 98,
+  "level": "core",
+  "prerequisites": [
+    "expr-09",
+    "types-05"
+  ]
+}

@@ -24,50 +24,70 @@ ctest --test-dir build --output-on-failure -R "^04_01_domain_types_and_error_bou
 
 来源：书内第 43—44 页；PDF 第 56—57 页。
 
-错误处理涉及语言机制，也涉及编程方法、工具和约定。
-应先用类型系统减少程序能表达的错误状态。
-用户定义类型和算法比裸整数、条件语句更能表达任务的含义。
+处理错误不只是写 try 和 catch，还要先决定哪些输入和状态应该被拒绝。
+用合适的类型区分数据，编译器就能提前挡住一部分错误。
+例如，SeatCount 比一个不说明用途的整数更能写清参数含义。
 
 例如，字符串、映射和线程分别表达不同的对象。
 排序、查找和绘图算法也应接受与任务匹配的类型。
-这些抽象降低误用机会，并让编译器发现更多错误。
+类型和函数把用途写清楚后，调用者更不容易传错数据，编译器也能检查更多问题。
 
 例如，类型约束可以阻止把对话框传给树遍历算法。
 
-运行时错误的检测位置常与恢复位置不同。
-程序变大或大量使用库时，需要一致的错误处理策略。
-应在设计初期明确错误分类和处理边界。
+发现错误的函数不一定知道怎样补救，补救往往要由调用者决定。
+程序很大或用了许多库时，各部分要采用一致的做法。
+设计时就要写清哪些错误返回、哪些抛出、由哪个调用层处理。
 
-下面用 `SeatCount` 拒绝负值，调用边界负责恢复。
-需要席位数量的函数以这个类型为参数，就不能直接接受任意整数。
+下面的 SeatCount 在创建时拒绝负数，main 捕获后打印错误并继续。
+排数函数只接收 SeatCount，调用者不能直接把任意整数当成座位数传入。
 
 示例最低标准：C++11。
 
 源码：[04_01_domain_types_and_error_boundaries.cpp](../examples/04_error_handling/04_01_domain_types_and_error_boundaries.cpp)。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §4.1；书内第 43 页。
-// 教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
-// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11。。
+/*
+文件：examples/04_error_handling/04_01_domain_types_and_error_boundaries.cpp
+示例：座位数领域类型与调用边界错误处理
+作用：把九个座位按每排四个计算成三排，再尝试创建负座位数，在 main 中捕获并打印错误。
+知识点：
+  - SeatCount 创建成功后总是非负，负输入在构造时被拒绝。
+  - explicit 要求调用者明确写出 SeatCount，不能直接把任意整数传给排数函数。
+  - 构造函数发现错误，main 决定怎样报告错误并继续执行。
+背景与标准：
+  对应《A Tour of C++》第三版 §4.1；书内第 43 页。
+  教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
+  最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11。
+*/
+
 #include <cassert>
+
 import std;
 
+// SeatCount 创建成功后一定非负，排数函数可以依赖这个条件。
 class SeatCount {
 public:
+    // value 为负时抛出 invalid_argument，创建失败，调用者拿不到 SeatCount。
     explicit SeatCount(int value) : value_{value} {
         if (value < 0) throw std::invalid_argument{"negative seat count"};
     }
+
     int value() const noexcept { return value_; }
+
 private:
     int value_;
 };
 
+// 余数是否非零用于补足一排，避免先加 3 导致大整数溢出的写法。
 int required_rows(SeatCount seats) { return seats.value() / 4 + (seats.value() % 4 != 0); }
 
 int main() {
     const int rows = required_rows(SeatCount{9});
+
     assert(rows == 3);
+
     std::cout << "rows=" << rows << '\n';
+
     try {
         const SeatCount invalid{-1}; // 检测点在类型中，处理点在调用边界。
         std::cout << invalid.value() << '\n';
@@ -106,61 +126,90 @@ double& Vector::operator[](int i)
 这些 compute 函数只是代表复杂调用，原书未给出算法。
 
 下面的 `Samples`／`ScopeNotice` 是补充的可运行调用链，
-用输出观察已经构造的对象如何逆序析构。
+通过输出看清：异常离开调用链时，已经创建的局部对象怎样按相反顺序销毁。
 
-库实现者能检测越界，却不知道应用希望怎样恢复。
-调用者也难以在每个访问点可靠预防错误。
-异常把检测点与处理点分开。
+库能发现下标越界，却不知道应用要重试、报告还是退出。
+调用者也很难保证每次访问前都检查正确。
+所以，库先抛出异常，知道怎样处理的调用者再用 catch 接住。
 
 下标访问先检查有效区间，失败时抛出 `std::out_of_range`。它来自 `<stdexcept>`，标准容器的部分检查接口也使用它。
 本例的下标操作会自行检查范围；这不意味着标准 `vector::operator[]` 也会自动检查。
 
-`throw` 把控制权转交给匹配异常类型的处理器。
-处理器位于直接或间接调用者中的 `catch` 子句。
-`try` 块只包围需要在该位置处理异常的操作。
+执行 throw 后，函数不继续执行后面的普通语句，而是寻找能处理该异常类型的 catch。
+catch 可以在直接调用者中，也可以在更上层。
+只把需要在当前层处理异常的调用放进 try 块。
 
 示例最低标准：C++11。
 
 源码：[04_02_range_exceptions_and_stack_unwinding.cpp](../examples/04_error_handling/04_02_range_exceptions_and_stack_unwinding.cpp)。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §4.2；书内第 44 页。
-// 教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
-// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11。。
+/*
+文件：examples/04_error_handling/04_02_range_exceptions_and_stack_unwinding.cpp
+示例：下标异常传播与局部对象的栈展开
+作用：访问三项 Samples 的下标 3，让异常经过 compute 和 forward 到达 main，并观察两个局部对象的析构顺序。
+知识点：
+  - 先查下标再访问数组，越界时抛出异常，不修改任何元素。
+  - 异常会跳过后续语句，继续寻找调用者中能处理它的 catch。
+  - 离开每层调用时，已经创建的局部对象会析构，这个过程称为栈展开。
+背景与标准：
+  对应《A Tour of C++》第三版 §4.2；书内第 44 页。
+  教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
+  最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11。
+*/
+
 #include <cassert>
+
 import std;
 
 class Samples {
 public:
     explicit Samples(std::vector<double> values) : values_{std::move(values)} {}
+
+    // 返回原元素的引用，Samples 销毁后不能再用；越界时抛出异常，元素不变。
     double& operator[](int index) {
         if (index < 0 || static_cast<std::size_t>(index) >= values_.size()) {
             throw std::out_of_range{"Samples::operator[]"}; // 检测失败后不访问存储。
         }
+
         return values_[static_cast<std::size_t>(index)];
     }
+
 private:
     std::vector<double> values_;
 };
 
 class ScopeNotice {
 public:
+    // 保存原名称的地址，不复制字符串；直到对象析构并输出名称时，字符串都必须还在。
     explicit ScopeNotice(const char* name) : name_{name} { std::cout << "enter " << name_ << '\n'; }
+
+    // 作用域正常结束或因异常退出，都会在析构时输出离开通知。
     ~ScopeNotice() { std::cout << "leave " << name_ << '\n'; }
+
     ScopeNotice(const ScopeNotice&) = delete;
     ScopeNotice& operator=(const ScopeNotice&) = delete;
+
 private:
+    // 只保存名称的地址，不复制或释放原字符串。
     const char* name_;
 };
 
+// 尝试写入下标 3；不足四项时抛出异常，失败的下标访问不改变样本。
 void compute(Samples& samples) {
     ScopeNotice scope{"compute"};
     samples[3] = 99;
+
+    // 本例只有三项，下标检查抛出异常，因此不会到达这条输出。
     std::cout << "unreachable\n";
 }
+
+// 这个函数无法恢复错误，不写 catch，让调用者处理异常。
 void forward(Samples& samples) {
     ScopeNotice scope{"forward"};
-    compute(samples); // 不能恢复的中间函数不设置 catch。
+
+    // 异常离开调用时，先析构 compute 的局部对象，再析构这里的局部对象。
+    compute(samples);
 }
 
 int main() {
@@ -169,7 +218,9 @@ int main() {
     catch (const std::out_of_range& error) {
         std::cout << "caught " << error.what() << '\n';
     }
+
     assert(samples[1] > 8.9 && samples[1] < 9.1);
+
     std::cout << "continued\n";
 }
 ```
@@ -189,15 +240,15 @@ continued
 对应这条调用链退出作用域时的析构顺序。
 异常到达处理器前，已经构造完成的局部对象会析构。
 
-按 `const` 引用捕获异常，避免复制和对象切片。
-`what()` 返回检测点提供的诊断消息。
+用 const 引用接住原异常，既不复制，也不会因为按基类值接收而丢掉派生部分；后者叫对象切片。
+what() 返回抛出异常时提供的错误消息。
 
-只捕获当前层次能够处理的异常。
-无法恢复的中间函数让异常继续传播即可。
+当前函数能处理的错误才写 catch。
+中间函数如果无能为力，就让异常继续交给调用者，不必抓住后再原样抛出。
 
-RAII 用构造函数取得资源，用析构函数释放资源。
-它让正常路径和异常路径采用相同的资源管理方式。
-不需要为了释放资源而在每层加入 `try` 块。
+让一个对象负责资源：创建时取得资源，销毁时释放资源，这叫 RAII。
+局部对象正常退出或因异常退出都会析构，所以两条路径都能清理。
+不必为了删除资源在每一层都加 try 和 catch。
 
 ## 4.3 不变式（Invariants）
 
@@ -224,62 +275,81 @@ Vector::Vector(int s)
 在不能恢复的内存不足分支调用 `std::terminate()`。
 
 下面的 `Buffer` 是使用标准容器的补充实现，故诊断文本不同。
-它以注入代替实际十亿元素分配，补充零长度与自定义异常。
+它主动 throw bad_alloc 来检查捕获，不真的申请十亿个元素，并补充零长度和自定义异常的情况。
 
-前置条件（precondition）规定函数调用前必须满足的条件。
-下标的前置条件是 `0 <= index && index < size`。
-区间 `[a,b)` 包含左端点，排除右端点。
+调用下标函数时，index 必须不小于零且小于 size，写成 0 <= index && index < size。
+这种调用前必须满足的要求叫前置条件（precondition）。
+[a,b) 表示包括 a、不包括 b 的区间。
 
-类不变式（invariant）是对象处于有效状态时必须满足的条件。
-例如，缓冲区大小非负，元素存储与记录的大小一致。
-只在注释中描述这些条件，并不能保证它们成立。
+一个有效缓冲区的长度不能为负，记录的长度要与实际能访问的元素数一致。
+对象有效时必须一直成立的条件叫类不变式（invariant）。
+把条件写在注释里还不够，构造和修改对象的代码也必须保证它。
 
-构造函数负责建立不变式。
-成员函数正常退出时，要保持对象的不变式。
+构造函数先把成员设置正确，条件不满足就拒绝创建对象。
+成员函数改完对象正常返回时，也要让这些条件继续成立。
 
-成员函数异常退出后，仍存活对象的状态也需符合异常安全契约。
-`class` 语法不会自动保证不变式或异常安全。
-这些保证需要由类型及其成员函数的实现来建立。
+成员函数抛出异常后，对象可能还在，调用者需要知道它还能怎样使用。
+只是写成 class 不会自动保证对象有效或失败后恢复。
+必须检查实现，并说明失败后对象能保持什么状态。
 
-基本异常保证要求对象仍满足不变式，且不泄漏资源。
-对象有效不等于保持调用前的值。
-强异常保证则要求失败时保持原状态。
+失败后对象仍有效、资源没有泄漏，叫基本异常保证；对象中的值可能已变。
+失败后连对象原值都不变，才叫强异常保证。
+两种保证不能混为一谈。
 
-函数设计也应明确前置条件，并考虑哪些需要检查。
-对多数应用而言，检查成本低的不变式有助于及时发现错误。
+设计函数时写清调用要求，再决定哪些要求要由函数检查。
+容易检查的对象条件通常值得检查，能在出错处及时发现问题。
 
 示例最低标准：C++11。
 
 源码：[04_03_constructor_invariants_and_rethrow.cpp](../examples/04_error_handling/04_03_constructor_invariants_and_rethrow.cpp)。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §4.3；书内第 45 页。
-// 教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
-// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11。。
+/*
+文件：examples/04_error_handling/04_03_constructor_invariants_and_rethrow.cpp
+示例：构造前的长度检查、异常重抛与自定义异常
+作用：拒绝负 Buffer 长度并在两层处理同一个异常，再创建零和正长度，最后主动抛出两种异常检查捕获结果。
+知识点：
+  - 先检查 count 再转成无符号数，vector 负责保存和释放元素。
+  - catch 中的 throw; 继续抛出当前异常，不重新创建另一种异常对象。
+  - 异常可以是自定义结构体，主动抛出 bad_alloc 不代表真的耗尽了内存。
+背景与标准：
+  对应《A Tour of C++》第三版 §4.3；书内第 45 页。
+  教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
+  最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11。
+*/
+
 #include <cassert>
+
 import std;
 
 class Buffer {
 public:
+    // count 可以为零；负值抛出 length_error，分配失败时调用者也拿不到 Buffer。
+    // 创建 vector 成员之前先执行 checked_size，通过后才分配元素。
     explicit Buffer(int count) : values_(checked_size(count)) {}
+
     std::size_t size() const noexcept { return values_.size(); }
+
 private:
     static std::size_t checked_size(int count) {
         if (count < 0) throw std::length_error{"Buffer: negative size"};
         return static_cast<std::size_t>(count); // 检查后转换，防止负值变成巨大的无符号数。
     }
+
     std::vector<double> values_;
 };
 
-struct AllocationFailure { int requested; }; // 异常类型不必继承 std::exception。
+// 自定义异常记录请求量，不必继承 std::exception。
+struct AllocationFailure { int requested; };
 
+// 创建 Buffer 并输出长度；遇到长度异常先打印再继续抛出，其他异常直接交给调用者。
 void construct(int count) {
     try {
         const Buffer buffer{count};
         std::cout << "buffer size=" << buffer.size() << '\n';
     } catch (const std::length_error&) {
         std::cout << "local length error\n";
-        throw; // 保留正在处理的异常类型与对象。
+        throw; // 继续抛出刚捕获的那个异常，不创建新的异常对象。
     }
 }
 
@@ -288,6 +358,8 @@ int main() {
     catch (const std::length_error& error) { std::cout << "outer " << error.what() << '\n'; }
     construct(0);
     construct(10);
+
+    // 这里没有实际耗尽内存，也未模拟某次具体分配；只检查 bad_alloc 的捕获行为。
     try { throw std::bad_alloc{}; } // 注入分配失败来验证捕获行为，避免为耗尽内存而申请巨量存储。
     catch (const std::bad_alloc&) { std::cout << "injected bad_alloc\n"; }
     try { throw AllocationFailure{12}; }
@@ -321,76 +393,101 @@ custom requested=12
 过量申请内存时，即使尚未抛出异常，程序也可能因虚拟内存而严重变慢。
 不要把一次成功分配解释为物理内存足够。
 
-自定义异常可以携带请求大小等信息。
-它不必继承标准库异常层次，也不应只抛一个含糊的整数。
+自己的异常类型可以保存请求大小等具体信息，不一定要继承标准库异常类。
+单独抛一个整数很难看出错误含义，优先用有名字、字段清楚的类型。
 
-在当前层记录失败后，`throw;` 重新抛出正在处理的异常。
-这与 `throw error;` 不同，后者会抛出一个新异常。
+catch 打印消息后，throw; 把刚捕获的那个异常继续交给调用者。
+throw error; 则按 error 的静态类型创建新异常，还可能丢掉原异常的派生部分。
 
 原书对无法处理的内存耗尽调用 `std::terminate()`。
-这是特定应用的决策，不是所有库都应采用的默认策略。
-清理优先由 RAII 完成，减少显式的异常处理块。
+这是该应用选择结束执行，不代表通用库遇到分配失败都应该退出。
+资源清理由负责管理资源的对象完成，少写只为了清理而存在的 catch。
 
-明确不变式能让设计更具体，也有助于判断实现是否正确。
-构造、析构和资源管理都以这些条件为基础。
+先写清对象必须满足的条件，再检查每个构造、修改和清理操作是否遵守它们。
+这样能具体判断实现对不对，而不只是笼统说对象安全。
 
 ## 4.4 错误处理方式的选择（Error-Handling Alternatives）
 
 来源：书内第 47—48 页；PDF 第 60—61 页。
 
-函数无法在本地恢复时，必须把失败传给调用者，或结束执行。
-C++ 异常用于报告任务无法完成，不用于普通结果返回。
-异常与构造、析构共同组成错误处理和资源管理机制。
+函数做不完任务又无法补救时，要告诉调用者失败，或者按应用规定结束执行。
+异常用于报告这样的错误，不用于返回普通成功结果。
+异常负责带出错误，构造和析构负责把资源管好。
 
 | 报告方式 | 典型含义 |
 |---|---|
-| 抛出异常 | 当前任务不能完成，恢复可能在上层 |
-| 返回错误指示 | 直接调用者按接口检查并处理失败 |
+| 抛出异常 | 函数做不完任务，让知道怎样补救的上层处理 |
+| 返回错误指示 | 调用者检查返回结果，立即决定下一步 |
 | 终止程序 | 无法恢复，或系统约定依靠重启恢复 |
 
 返回一个普通值通常比抛出同一个值便宜。
-但完整错误策略的成本，还包括传播和恢复方式。
-不能只比较孤立的 `throw` 与 `return` 操作。
+但处理一次失败还包括怎样把错误传到上层、怎样清理和恢复。
+只比较一次 throw 与 return 的耗时，不能说明整套处理方式哪种更快。
 
 下例用 C++23 的 `std::expected` 补充展示错误码接口。
 原书本节讨论错误处理策略，没有使用此类型。
-`std::expected` 将结果或错误保存在同一个返回对象中。
+std::expected 一次保存成功结果或错误中的一种，调用者先检查是否成功再读取。
 
 示例最低标准：C++23。
 
 源码：[04_04_expected_results_and_exception_propagation_cpp23.cpp](../examples/04_error_handling/04_04_expected_results_and_exception_propagation_cpp23.cpp)。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §4.4；书内第 47 页。
-// 教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
-// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++23。。
+/*
+文件：examples/04_error_handling/04_04_expected_results_and_exception_propagation_cpp23.cpp
+示例：expected 输入解析与上层异常边界
+作用：把 42 和 many 解析成整数或 ParseError；必须拿到整数的上层任务在失败时改为抛出异常。
+知识点：
+  - C++23 expected 保存成功值或错误，读取前要先检查当前是哪一种。
+  - from_chars 用错误码报告解析失败，结束指针说明读到了哪里。
+  - 解析函数返回错误，上层函数无法继续时抛出异常，main 再处理这个异常。
+背景与标准：
+  对应《A Tour of C++》第三版 §4.4；书内第 47 页。
+  教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
+  最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++23。
+*/
+
 #include <cassert>
+
 import std;
 
 enum class ParseError { invalid, out_of_range };
+
+// 解析完整十进制 int，负数也可接受；用 expected 返回值、格式错误或超范围错误。
 std::expected<int, ParseError> parse_count(std::string_view input) {
     int result = 0;
     const auto parsed = std::from_chars(input.data(), input.data() + input.size(), result);
     if (parsed.ec == std::errc::result_out_of_range) return std::unexpected(ParseError::out_of_range);
+
+    // 即使已有数字前缀也要求消耗全部字符，避免把尾随文本静默当成成功。
     if (parsed.ec != std::errc{} || parsed.ptr != input.data() + input.size()) {
-        return std::unexpected(ParseError::invalid); // 将可预期的输入失败交给直接调用者处理。
+        return std::unexpected(ParseError::invalid);
     }
+
     return result;
 }
 
+// 这个函数必须拿到整数，解析失败就抛出 runtime_error，由调用者处理。
 int load_required_count(std::string_view input) {
     const auto result = parse_count(input);
     if (!result) throw std::runtime_error{"required count unavailable"};
-    return *result; // 上层任务无法完成时，由前面的检查抛出异常，交给更上层处理。
+
+    // 只有保存成功值时才能用 *result，上面的检查已排除失败情况。
+    return *result;
 }
+
+// 这里不处理解析失败，load_required_count 抛出的异常继续交给调用者。
 int plan_work(std::string_view input) { return load_required_count(input); }
 
 int main() {
     const auto good = parse_count("42");
     const auto bad = parse_count("many");
+
     assert(good && *good == 42 && !bad);
+
     std::cout << "value=" << *good << " invalid=" << std::boolalpha
               << (bad.error() == ParseError::invalid) << '\n';
+
     try { std::cout << plan_work("many") << '\n'; }
     catch (const std::runtime_error& error) { std::cout << "task " << error.what() << '\n'; }
 }
@@ -410,20 +507,20 @@ task required count unavailable
 | 失败属于正常预期 | 文件不存在或权限不足，打开可能失败 |
 | 直接调用者能处理 | 调用后立即采用备用路径 |
 | 并行任务需辨认失败者 | 返回带任务身份的失败结果 |
-| 系统内存极少 | 异常运行时支持会占用必要功能所需空间 |
+| 系统内存极少 | 支持异常也需要空间，可能挤占系统必需功能的存储 |
 
 原书列出以下异常适用条件。
 
 | 条件 | 例子或原因 |
 |---|---|
 | 错误罕见，容易漏查 | 如忽略 `printf` 的失败返回值 |
-| 直接调用者无法恢复 | 分配失败或网络中断需要跨多层传播 |
+| 直接调用者无法恢复 | 分配失败或网络中断要交给更上层处理 |
 | 下层新增错误类型 | 改用远程资源或多线程，上层尚不了解新错误 |
-| 没有合适的错误码通道 | 构造函数没有普通返回值，运算符也难附加状态 |
+| 没有合适的错误码通道 | 构造函数不能返回错误码，运算符也不便另外返回状态 |
 | 返回路径变复杂或昂贵 | 结果加错误状态可能导致输出参数或全局状态 |
-| 恢复依赖多次调用结果 | 需要保存状态并组织跨步骤的撤销 |
+| 恢复依赖多次调用结果 | 上层要记住之前做了什么，再按顺序撤销 |
 | 错误来自回调 | 直接调用者可能不知道实际执行了哪一个函数 |
-| 错误要求撤销操作 | 用作用域资源管理完成对应清理 |
+| 错误要求撤销操作 | 利用对象退出作用域时的析构，完成对应清理 |
 
 原书列出以下终止适用条件。
 
@@ -432,8 +529,8 @@ task required count unavailable
 | 无法恢复 | 部分系统无法从内存耗尽恢复 |
 | 恢复策略就是重启 | 遇到较大失败后重启线程、进程或计算机 |
 
-`terminate`、`exit`、`abort` 的语义并不相同。
-它们都不能当作普通栈展开的替代品。
+terminate、exit、abort 结束程序的方式和清理规则不同。
+不能把它们当成正常异常展开，也不能假定它们都会析构局部对象。
 
 异常逃出 `noexcept` 边界会调用 `std::terminate()`。
 这一点在 §4.5.3 用单独进程验证。
@@ -442,13 +539,13 @@ task required count unavailable
 通用库应把恢复决策交给调用者。
 不能因为某错误难处理，就随意给库函数加 `noexcept`。
 
-这些条件并非完全互斥，还会随程序演进而改变。
+同一个错误可能同时符合几项条件，程序改动后合适的处理方式也会变。
 原书建议：无法明确选择时，优先异常。
-异常适合跨层传播，也能减少沿途重复检查和返回错误码的代码。
+它能把错误交给较远的调用者，沿途不必每层都重复检查并返回错误码。
 
 错误码和异常都有适用场景。
 正确处理复杂错误时，异常不一定比重复检查错误码慢。
-RAII 是可维护异常处理的基础，`try` 块不应遍布每一层。
+让对象自动清理资源，异常处理才容易维护；不必在每个调用层都包一层 try。
 
 ## 4.5 断言（Assertions）
 
@@ -477,58 +574,107 @@ constexpr void expect(C cond, Error_code x)
 }
 ```
 
-错误码须为表内命名值。原书调用形式是
+错误码要使用表中列出的枚举项，不能传任意整数转换来的值。原书调用形式是
 `expect([i,this] { return 0<=i && i<size(); }, Error_code::range_error);`，
 随后才返回 `elem[i]`。
 下面是补充：采用项目类型名、专用异常 `ExpectError` 和可计数条件。
-它改变异常载荷与日志渠道，不能视为原策略的逐字实现。
+它把直接抛枚举改成抛 ExpectError，也改了日志输出位置，因此不是原策略的逐字版本。
 
-测试时可能需要大量运行时检查，部署时则可能减少这些检查。
-C++23 没有统一的标准契约断言机制来管理这些条件。
-原书用编译期策略选择断言失败后的动作。
+测试时想多检查，部署时可能想减少一部分检查。
+C++23 还没有统一的标准契约断言写法来集中管理这些要求。
+原书把处理方式作为编译时参数，让不同版本在检查失败后采取不同动作。
 
 | 策略 | 条件失败后的动作 |
 |---|---|
-| `ignore` | 不求值条件，不执行失败动作 |
+| `ignore` | 不调用传入的条件函数，也不执行失败动作 |
 | `throwing` | 抛出异常，交给上层处理 |
 | `terminating` | 调用 `std::terminate()` |
 | `logging` | 记录错误，继续返回 |
 
-`expect` 接收一个延迟执行的条件函数。
-lambda 可以捕获下标和当前对象以检查边界。
-`if constexpr` 在编译期只保留选定策略的分支。
+先理解一次普通调用：`expect(条件函数, 错误码)`。
+它执行条件函数；结果为 `true` 就正常返回，结果为 `false` 就默认抛异常。
+在数组示例中，条件是“下标非负，并且小于数组大小”。检查通过后，才读取元素。
 
-示例最低标准：C++17。
+再看 `<...>`：`expect<ErrorAction::logging>(条件函数, 错误码)` 改为打印错误。
+这里的 `action` 是模板参数，编译时确定；不是程序运行时传入的普通参数。
+`if constexpr` 根据这个参数选择代码。条件是否成立，通常仍要运行时调用 lambda 才知道。
+因此，这里的“编译期选择”不同于 `static_assert` 的“编译期检查条件”。
+
+为什么传 lambda，而不是直接传 `bool`？直接传比较结果，会在进入函数前完成比较。
+传 lambda 可以把比较推迟到 `condition()` 时执行，让 `ignore` 连比较也省掉。
+准备实参和初始化参数仍会发生；不要把必要操作放进可以被省掉的条件函数中。
+
+建议按以下顺序阅读完整代码：
+
+1. 看 `main` 最后的数组例子，理解“先检查，再访问”。
+2. 看 `expect`，理解条件为 `false` 时如何选择处理动作。
+3. 看 `main` 前半部分的计数演示；辅助异常类可以最后再看。
+
+下面的 `assert` 只用于核对示例结果；自定义检查函数是 `expect`，两者各自独立。
+
+示例使用 C++23 的 `import std`；模板与 lambda 部分最低需要 C++17。
 
 源码：[04_05_compile_time_assertion_policies.cpp](../examples/04_error_handling/04_05_compile_time_assertion_policies.cpp)。
 
 ```cpp
+// 文件：examples/04_error_handling/04_05_compile_time_assertion_policies.cpp
+// 主题：检查条件不成立时，选择如何处理。
+// 四种处理方式：ignore 不检查；logging 打印后返回；throwing 抛异常；terminating 终止程序。
+// “编译期选择”指处理方式在编译时确定；条件本身通常在运行时检查。
+//
+// 建议阅读顺序：
+// 1. 先看 main 最后的数组下标检查：检查通过，才读取元素。
+// 2. 再看 expect：调用条件函数，条件为 false 时执行所选动作。
+// 3. 最后看 main 前半部分：比较不同动作，并统计条件函数调用了几次。
+// error_name 和 ExpectError 只负责提供错误信息，可以稍后再看。
+//
 // 对应《A Tour of C++》第三版 §4.5；书内第 48 页。
-// 教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
-// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17。。
+// 教程运行补充：保留原书的检查意图，增加异常类、调用计数及运行输出。
+// 原书片段与补充差异见 docs/04-error-handling.md。
+// 最低标准：C++23（import std）；不含模块导入时的运行补充最低标准为 C++17。
+
 #include <cassert>
+
 import std;
 
+// action 回答“检查失败怎么办”；code 回答“发生了什么错误”。
 enum class ErrorAction { ignore, throwing, terminating, logging };
+
 enum class ErrorCode { range_error, length_error };
+
+// 调用 expect(...) 时不写 <...>，默认选择抛异常。
 constexpr ErrorAction kDefaultAction = ErrorAction::throwing;
 
+// 辅助函数：把本例的两个错误码转换成可打印的文字。
 const char* error_name(ErrorCode error) {
     return error == ErrorCode::range_error ? "range error" : "length error";
 }
+
+// 辅助异常类：what() 提供文字说明，code() 提供错误码。
+// 这部分是教程补充；原书直接抛出枚举错误码。
 class ExpectError : public std::runtime_error {
 public:
     explicit ExpectError(ErrorCode code) : std::runtime_error{error_name(code)}, code_{code} {}
+
     ErrorCode code() const noexcept { return code_; }
+
 private:
     ErrorCode code_;
 };
 
+// expect 接收两个参数：condition 是一个可调用的检查函数，code 是失败时的错误码。
+// 传入函数而非已经算好的 bool，才能让 ignore 连条件计算也省掉。
+// 模板参数 action 用 <...> 指定；Condition 类型由传入的 lambda 自动推导。
+// 例如 expect<ErrorAction::logging>(条件函数, 错误码) 选择打印日志。
 template<ErrorAction action = kDefaultAction, class Condition>
 void expect(Condition condition, ErrorCode code) {
     if constexpr (action != ErrorAction::ignore) {
-        // 条件延迟执行；ignore 策略连条件本身都不求值。
+        // if constexpr（C++17）按模板参数选择代码；ignore 版本不调用 condition。
+        // 注意：构造和传递 condition 参数仍会发生，只省掉函数体的执行。
+        // condition() 在这里执行检查：true 正常返回，false 才处理失败。
         if (!condition()) {
+            // 下面三个 if constexpr 根据 action 选择一种动作。
+            // 抛异常会离开函数；terminate 会终止程序；打印日志后正常返回。
             if constexpr (action == ErrorAction::throwing) throw ExpectError{code};
             if constexpr (action == ErrorAction::terminating) std::terminate();
             if constexpr (action == ErrorAction::logging) std::cout << "logged " << static_cast<int>(code) << ' ' << error_name(code) << '\n';
@@ -538,22 +684,47 @@ void expect(Condition condition, ErrorCode code) {
 
 int main() {
     int evaluations = 0;
+
+    // 以下计数只是为了展示“有没有执行条件函数”，不是实际业务检查。
+    // [&evaluations] 借用计数变量；每次调用 lambda 加一，然后返回 false。
+    // 创建或复制这个 lambda 不会执行它的函数体。
     const auto false_condition = [&evaluations] { ++evaluations; return false; };
+    // 第一次：选择 ignore，不调用 false_condition，所以计数仍为 0。
     expect<ErrorAction::ignore>(false_condition, ErrorCode::range_error);
+
     assert(evaluations == 0);
+
     std::cout << "ignored evaluations=" << evaluations << '\n';
+
+    // 第二次：选择 logging，调用条件后得到 false，打印错误；计数变为 1。
     expect<ErrorAction::logging>(false_condition, ErrorCode::range_error);
+
+    // 第三次：省略 <...>，使用默认 throwing；计数变为 2，异常由 catch 接住。
     try { expect(false_condition, ErrorCode::length_error); }
     catch (const ExpectError& error) {
         assert(error.code() == ErrorCode::length_error);
         std::cout << "thrown " << error.what() << '\n';
     }
+
+    // 第四次：选择 terminating，但条件返回 true，检查通过，所以不会终止程序。
+    // 这个 lambda 没有修改 evaluations；计数仍为 2。
     expect<ErrorAction::terminating>([] { return true; }, ErrorCode::range_error);
+
     assert(evaluations == 2);
+
     std::cout << "evaluations=" << evaluations << '\n';
+
+    // 实际用途：读取数组元素之前，先检查下标范围。
     std::array<int, 2> values{4, 9};
     int index = 1;
+
+    // [index, &values] 复制下标、借用数组；lambda 调用时才计算范围条件。
+    // && 先检查 index >= 0；满足后才转成 size_t，与数组大小比较。
+    // 当前 index 为 1，检查通过，下面读取 values[1] 得到 9。
+    // 若下标无效，默认 throwing 会抛异常，阻止后面的读取（这里没有 catch）。
+    // 若改成 logging 或 ignore，失败后仍会继续读取，不能保证下标安全。
     expect([index, &values] { return index >= 0 && static_cast<std::size_t>(index) < values.size(); }, ErrorCode::range_error);
+
     std::cout << "checked element=" << values[static_cast<std::size_t>(index)] << '\n';
 }
 ```
@@ -581,8 +752,8 @@ checked element=9
 把策略切换为日志或忽略，不会使越界访问变得安全。
 若失败后仍继续执行下标访问，可能触发未定义行为。
 
-这种策略只适合程序能够继续履行约定的检查点。
-不要用它替代不可省略的外部输入验证。
+只有关闭检查后程序仍能满足后续操作要求，才适合使用可忽略的检查。
+用户输入等可能真的失败的检查不能这样省略。
 
 集中控制检查行为，便于切换部署策略，无需逐处搜索散落的 `if`。
 还可用 C++20 的 `std::source_location` 改善位置诊断。
@@ -603,10 +774,12 @@ void f(const char* p)
 }
 ```
 
-下面的补充程序加入字符串长度操作和无论是否启用断言都必须执行的递增。
+下面用一次计数加一演示核心规则：**先执行必须做的动作，再用 assert 检查结果。**
+定义 NDEBUG 后，assert 的条件也不再执行，所以不能把加一动作藏在 assert 中。
+字符串长度只是另一个检查对象：无论是否开启断言，合法字符串 "C++" 的长度都应为 3。
 
 `assert` 是 `<cassert>` 提供的调试宏。
-条件为假时，程序输出诊断并调用终止机制。
+条件为假时，程序输出错误诊断并终止执行。
 是否启用由 `NDEBUG` 宏决定，与构建名称本身无关。
 
 在包含 `<cassert>` 时定义 `NDEBUG`，检查就会被移除。
@@ -618,28 +791,47 @@ void f(const char* p)
 源码：[04_05_01_debug_assertions_without_required_side_effects.cpp](../examples/04_error_handling/04_05_01_debug_assertions_without_required_side_effects.cpp)。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §4.5.1；书内第 49 页。
-// 教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
-// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11。。
+// 对应《A Tour of C++》第三版 §4.5.1，书内第 49 页。
+// 教程运行补充：原书断言片段见对应文档，这里用计数演示关闭断言后的行为。
+// 本例要点：先完成程序必须做的动作，再用 assert 检查结果。
+// 定义 NDEBUG 后，assert(...) 连括号内的表达式都不执行。
+// 因此不能把 ++increments 这类必须执行的动作只写在 assert 里。
+// 最低标准：C++23（import std）；头文件兼容版本最低标准为 C++11。
+
 #include <cassert>
+
 import std;
 
+// text 可以指向空字符串 ""，但不能是 nullptr，且必须指向有效的、以 '\0' 结尾的字符串。
+// strlen 计算 '\0' 之前的字节数；"C++" 的长度是 3，空字符串的长度是 0。
 std::size_t checked_length(const char* text) {
-    assert(text != nullptr); // 这是调用者必须满足的前置条件；NDEBUG 会移除检查。
+    // 开启断言时检查指针是否为 nullptr；失败会终止程序，不是抛出异常。
+    // 定义 NDEBUG 后，这个检查完全不执行，后面的 strlen 仍会执行。
+    // 因此调用者仍需保证 text 有效；断言也不能判断一个非空指针是否指向合法字符串。
+    assert(text != nullptr);
+
     return std::strlen(text);
 }
 
 int main() {
     int increments = 0;
-    ++increments; // 必要动作放在断言之外，发布构建中也会执行。
+    // 用计数加一模拟程序必须完成的动作：无论是否定义 NDEBUG，都要执行。
+    ++increments;
+
+    // 只检查已经得到的结果；即使删掉断言，前面的加一也已完成。
+    // 不写 assert(++increments == 1)，否则关闭断言时连加一动作也会消失。
     assert(increments == 1);
+
     const auto length = checked_length("C++");
-    if (length != 3 || increments != 1) return 1; // 显式校验也用于 NDEBUG 验证。
+    // 这是普通 if，不受 NDEBUG 控制；用它确认两种模式下都得到 length=3、increments=1。
+    if (length != 3 || increments != 1)
+        return 1;
 #ifdef NDEBUG
     std::cout << "assert enabled=false\n";
 #else
     std::cout << "assert enabled=true\n";
 #endif
+
     std::cout << "length=" << length << " increments=" << increments << '\n';
 }
 ```
@@ -659,9 +851,38 @@ assert enabled=false
 length=3 increments=1
 ```
 
+### 为什么不写 assert(++increments == 1)
+
+下面是独立的错误写法对照。它能编译，但会因为是否定义 NDEBUG 而改变计数结果：
+
+```cpp
+// 逻辑错误：必须执行的递增藏在 assert 中，关闭断言后不再加一。
+// 独立补充程序；最低标准 C++98。
+#include <cassert>
+#include <iostream>
+
+int main()
+{
+    int increments = 0;
+    assert(++increments == 1);
+    std::cout << "increments=" << increments << '\n';
+}
+```
+
+| 构建方式 | 输出 | 原因 |
+|---|---|---|
+| 没有定义 NDEBUG | `increments=1` | 计算断言条件时执行了 ++increments |
+| 定义 NDEBUG | `increments=0` | 整个断言不执行，计数没有增加 |
+
+正式示例把这两件事分开：`++increments` 完成动作，`assert(increments == 1)` 只检查结果。
+所以正式示例在两种模式下都输出 `increments=1`。
+“副作用”在这里就是修改计数；同样不能把必须执行的读取、保存等操作只放进断言。
+
 `assert` 适合检查内部假设，但处理策略比较简单。
 外部输入可能失败时，要提供实际的错误处理路径。
-取消断言不会放宽被调用函数的前置条件。
+即使关闭 assert，调用者仍要满足函数要求，例如传入有效的零结尾字符串。
+空字符串 "" 可以传入；nullptr 或指向无效内存的指针不是合法字符串。
+assert 只判断指针是否为 nullptr，不会验证其他内存是否合法。
 
 ### 4.5.2 静态断言（Static Assertions）
 
@@ -690,7 +911,7 @@ void f(double speed)
 
 | 写法 | 规则 |
 |---|---|
-| `static_assert(condition, "message");` | 条件须为常量表达式，失败诊断含消息 |
+| `static_assert(condition, "message");` | 条件要能在编译时算出，失败时显示消息 |
 | `static_assert(condition);` | C++17 起允许省略消息 |
 | 检查运行时参数 | 参数不是常量表达式，不能作为检查条件 |
 
@@ -702,25 +923,41 @@ void f(double speed)
 源码：[04_05_02_static_assertions_and_generic_type_requirements.cpp](../examples/04_error_handling/04_05_02_static_assertions_and_generic_type_requirements.cpp)。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §4.5.2；书内第 50 页。
-// 教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
-// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20。。
+/*
+文件：examples/04_error_handling/04_05_02_static_assertions_and_generic_type_requirements.cpp
+示例：编译期断言与模板整数类型要求
+作用：在编译时检查速度关系、整数范围和 twice 的参数类型，再计算 21 的两倍。
+知识点：
+  - static_assert 的条件必须能在编译时算出，条件为假就编译失败。
+  - 这里要求特定整数宽度，不代表所有 C++ 实现都用相同大小的整数。
+  - std::integral 检查是否为整数类型，不检查某个输入相加会不会超出范围。
+背景与标准：
+  对应《A Tour of C++》第三版 §4.5.2；书内第 50 页。
+  教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
+  最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20。
+*/
+
 import std;
 
 constexpr double kLightSpeed = 299792.458; // 单位 km/s。
 constexpr double kLocalLimit = 160.0 / (60 * 60);
+
 static_assert(kLocalLimit < kLightSpeed, "local limit exceeds light speed");
 static_assert(sizeof(int) >= 4, "integers are too small"); // 这是程序的要求，并非所有 C++ 实现都保证满足。
 static_assert(std::numeric_limits<unsigned>::digits >= 16); // C++17 可省略消息。
 
+// T 必须是整数类型，有符号加法不能超出结果类型的范围；本例只检查输入 21。
 template<class T>
 constexpr T twice(T value) {
+    // 编译器生成这个函数模板的具体版本后才检查此处；它不是参与重载筛选的 requires。
     static_assert(std::integral<T>, "twice requires an integral type");
-    return value + value; // 这里只验证传入的 21，不承诺任意输入都不溢出。
+
+    return value + value;
 }
 
 int main() {
     static_assert(twice(21) == 42);
+
     std::cout << "static checks passed; twice=" << twice(21) << '\n';
 }
 ```
@@ -739,9 +976,9 @@ static checks passed; twice=42
 C++ 标准并不保证每种实现的 `int` 至少四字节。
 不符合要求的实现会得到消息 `integers are too small`。
 
-concepts 是 C++20 的编译期谓词，也可以用于静态断言。
-它们检查所表达的语法和类型性质。
-满足约束，不等于证明任意运行时数值都不会溢出。
+concepts 是 C++20 用来检查类型和表达式是否符合要求的编译期条件，也可放进 static_assert。
+例如，integral 检查参数是否为整数类型，不检查某个整数值有多大。
+类型通过检查，不代表任意运行时输入相加都不会超出范围。
 
 ```cpp
 // 编译错误：运行时形参不能作为 static_assert 的常量条件。
@@ -775,13 +1012,13 @@ void user(int sz) noexcept
 若改用未经检查的元素访问，构造尾后引用也不能作为通用合法写法。
 下面的补充程序用标准容器起止迭代器保持 `1,2,3,...` 填充意图。
 
-`noexcept` 从 C++11 起表达异常不得逃出函数的约定。
-函数内部仍可调用抛异常的操作，也可以捕获并恢复。
-只有异常越过该函数边界时，才调用 `std::terminate()`。
+C++11 的 noexcept 声明要求函数不能把未处理的异常带给调用者。
+函数内部仍可以执行会抛异常的操作，只要在内部处理好。
+如果异常没有被处理就离开函数，会调用 std::terminate()。
 
-`noexcept(expression)` 在编译期判断完整表达式是否可能抛出异常。
-检查涵盖函数调用，也涵盖实参构造、转换和临时对象析构。
-仅查看函数是否声明 `noexcept`，不足以判断整个表达式是否可能抛出异常。
+noexcept(expression) 在编译时检查整个表达式有没有可能抛出异常。
+不仅检查被调用的函数，还检查参数构造、转换和临时对象析构。
+所以，一个函数声明了 noexcept，不代表构造参数并调用它的整个表达式也满足 noexcept。
 
 这项查询不会执行表达式，也不能证明实现绝对不会产生异常。
 
@@ -790,15 +1027,33 @@ void user(int sz) noexcept
 源码：[04_05_03_noexcept_boundaries_and_safe_iota_ranges.cpp](../examples/04_error_handling/04_05_03_noexcept_boundaries_and_safe_iota_ranges.cpp)。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §4.5.3；书内第 50 页。
-// 教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
-// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17。。
+/*
+文件：examples/04_error_handling/04_05_03_noexcept_boundaries_and_safe_iota_ranges.cpp
+示例：noexcept 传播边界与尾后迭代器
+作用：把三项容器填成 1、2、3，检查 noexcept 并演示内部 catch；传入 --terminate 时观察进程以状态 72 结束。
+知识点：
+  - noexcept 函数内部可以抛异常，但异常没处理就离开函数时会调用 terminate。
+  - noexcept 表达式只在编译时检查可能抛异常的情况，不执行被查询的调用。
+  - iota 用 begin 和 end 指定要写的范围；_Exit 结束进程，不做正常退出清理。
+背景与标准：
+  对应《A Tour of C++》第三版 §4.5.3；书内第 50 页。
+  教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
+  最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17。
+*/
+
 #include <cassert>
+
 import std;
 
+// 本例的长度只有 3；noexcept 不检查数值范围，不能保证任意长度都能装进 int。
 int safe_size(const std::vector<int>& values) noexcept { return static_cast<int>(values.size()); }
+
 void fail_task() { throw std::runtime_error{"task failed"}; }
-void fatal_boundary() noexcept { fail_task(); } // 异常逃出 noexcept 函数会触发 terminate。
+
+// 不处理 fail_task 的异常；它离开 noexcept 函数时会调用 terminate，函数不会正常返回。
+void fatal_boundary() noexcept { fail_task(); }
+
+// 在函数内处理这次 runtime_error；仍有异常没处理就离开函数时会调用 terminate。
 void recovered_boundary() noexcept {
     try { fail_task(); }
     catch (const std::runtime_error&) { std::cout << "handled inside noexcept\n"; }
@@ -810,15 +1065,21 @@ int main(int argc, char* argv[]) {
             std::cerr << "terminate handler\n";
             std::_Exit(72); // 用单独进程验证终止边界；这里不保证展开整个栈。
         });
+
+        // 此调用不会返回到 main 的普通路径；处理器选择以状态 72 结束整个进程。
         fatal_boundary();
     }
+
     std::vector<int> values(3);
     std::iota(values.begin(), values.end(), 1); // 迭代器提供尾后位置，不访问 values[size()]。
+
     static_assert(noexcept(safe_size(values)));
     static_assert(!noexcept(fail_task()));
     assert(safe_size(values) == 3 && values.at(2) == 3);
+
     std::cout << "noexcept size=" << std::boolalpha << noexcept(safe_size(values)) << '\n';
     std::cout << "iota=" << values.at(0) << ',' << values.at(1) << ',' << values.at(2) << '\n';
+
     recovered_boundary();
 }
 ```
@@ -839,11 +1100,11 @@ handled inside noexcept
 
 示例使用 `begin()`、`end()` 表达半开区间。
 尾后迭代器可以作结束标记，不能解引用。
-这样既保留连续填充的教学意图，也避免访问尾后位置。
+这样仍然填入连续整数，但不把 end 指向的位置当成实际元素访问。
 
 为验证真正的边界行为，单独运行终止分支。
 示例安装自定义处理器，输出消息后以状态码 72 结束进程。
-这不是普通返回，也不承诺终止前完成整个栈的析构。
+这会结束进程，不能按普通函数返回理解，也不保证结束前把所有局部对象析构完。
 
 ```bash
 build/modules/bin/04_05_03_noexcept_boundaries_and_safe_iota_ranges --terminate
@@ -858,7 +1119,7 @@ terminate handler
 退出状态：72。
 
 随意添加 `noexcept` 会把可恢复异常变成致命错误。
-不允许传播异常时，也需要明确本地恢复或错误码策略。
+如果异常不能交给调用者，就要说明在函数内怎样处理，或者怎样用错误码报告失败。
 这种设计的成本可能更高，必须结合 §4.4 的条件选择。
 
 ## 4.6 建议（Advice）
@@ -868,54 +1129,75 @@ terminate handler
 | 原序号 | 建议 | 原书关联 |
 |---|---|---|
 | 1 | 无法完成分配给函数的任务时，抛出异常。 | §4.4；CG: E.2 |
-| 2 | 异常只用于错误处理，不作为普通结果通道。 | §4.4；CG: E.3 |
+| 2 | 用异常报告失败，用返回值带回正常结果。 | §4.4；CG: E.3 |
 | 3 | 打开文件失败或迭代结束可能是正常预期事件。 | §4.4 |
 | 4 | 直接调用者能够处理失败时，使用错误码。 | §4.4 |
-| 5 | 错误需要跨多层调用传播时，抛出异常。 | §4.4 |
+| 5 | 错误要交给多层调用之外的上层处理时，抛出异常。 | §4.4 |
 | 6 | 无法明确选择错误码或异常时，优先异常。 | §4.4 |
 | 7 | 在设计初期明确错误处理策略。 | §4.4；CG: E.12 |
-| 8 | 使用专门设计的用户定义异常类型，避免内建类型。 | §4.2 |
+| 8 | 用有名字、能保存错误信息的异常类型，避免只抛整数等内置值。 | §4.2 |
 | 9 | 不要在每个函数中捕获每一种异常。 | §4.4；CG: E.7 |
 | 10 | 异常类型不必继承标准库异常类。 | §4.3 |
-| 11 | 资源清理优先用 RAII，减少显式 try 块。 | §4.2、§4.3；CG: E.6 |
-| 12 | 构造函数建立不变式；无法建立就抛出异常。 | §4.3；CG: E.5 |
-| 13 | 围绕不变式设计错误处理策略。 | §4.3；CG: E.4 |
+| 11 | 让管理资源的对象在析构时清理，少写只为了删除资源的 try 块。 | §4.2、§4.3；CG: E.6 |
+| 12 | 构造函数设置正确的成员状态，达不到对象要求就抛出异常。 | §4.3；CG: E.5 |
+| 13 | 先写清有效对象必须满足的条件，再决定失败后怎样保持这些条件。 | §4.3；CG: E.4 |
 | 14 | 可在编译期检查的条件，通常在编译期检查。 | §4.5.2；CG: P.4、P.5 |
-| 15 | 使用能集中控制断言失败处理方式的机制。 | §4.5 |
-| 16 | concepts 是编译期谓词，可用于断言。 | §4.5.2 |
+| 15 | 集中选择断言失败后记录、抛出还是终止，不在每处重复决定。 | §4.5 |
+| 16 | concepts 在编译时检查类型和表达式，也可以放进静态断言。 | §4.5.2 |
 | 17 | 函数要求异常不得逃出时，声明 noexcept。 | §4.4；CG: E.12 |
 | 18 | 不要未经分析就添加 noexcept。 | §4.5.3 |
 
-下例把资源所有权交给 RAII 对象，只在可处理的边界捕获异常。
+下例由 unique_ptr 负责删除 Job，main 知道怎样报告失败，所以只在 main 中捕获异常。
 
 示例最低标准：C++14。
 
 源码：[04_06_invariants_and_raii_at_exception_boundaries.cpp](../examples/04_error_handling/04_06_invariants_and_raii_at_exception_boundaries.cpp)。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §4.6；书内第 51 页。
-// 教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
-// 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++14。。
+/*
+文件：examples/04_error_handling/04_06_invariants_and_raii_at_exception_boundaries.cpp
+示例：任务不变式与异常边界的自动资源释放
+作用：让 unique_ptr 创建工作量为 2 的 Job，再主动抛出工作失败，观察 Job 先释放、main 后捕获。
+知识点：
+  - Job 只接受正工作量，否则创建失败并抛出异常。
+  - unique_ptr 离开作用域时负责删除 Job，异常导致退出也一样。
+  - 发现错误、释放资源、处理错误可以由不同函数分别完成。
+背景与标准：
+  对应《A Tour of C++》第三版 §4.6；书内第 51 页。
+  教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
+  最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++14。
+*/
+
 #include <cassert>
+
 import std;
 
+// Job 创建成功后工作量一定大于零；units 非正就抛出 invalid_argument。
 class Job {
 public:
     explicit Job(int units) : units_{units} {
         if (units <= 0) throw std::invalid_argument{"nonpositive job size"};
         std::cout << "acquire job\n";
     }
+
     ~Job() { std::cout << "release job\n"; }
+
     Job(const Job&) = delete;
     Job& operator=(const Job&) = delete;
+
     int units() const noexcept { return units_; }
+
 private:
     int units_;
 };
 
+// 创建一个 Job 并由本地 unique_ptr 管理，随后抛出工作失败；退出函数时先删除 Job。
 void work() {
-    auto job = std::make_unique<Job>(2); // 所有权由对象管理，无需在 catch 中手写 delete。
+    auto job = std::make_unique<Job>(2); // unique_ptr 负责删除 Job，不用在 catch 中再写 delete。
+
     assert(job->units() == 2);
+
+    // 因异常退出时先析构 unique_ptr，它删除 Job，之后 main 才进入 catch。
     throw std::runtime_error{"work incomplete"};
 }
 

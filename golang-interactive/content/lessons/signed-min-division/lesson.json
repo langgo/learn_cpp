@@ -1,0 +1,33 @@
+{
+  "title": "最小有符号整数除以负一",
+  "intro": "有符号整数的最小值除以 -1 是运行时的特殊情况，商仍为最小值，余数为 0。",
+  "prerequisites": [
+    "signed-overflow",
+    "integer-remainder",
+    "constant-overflow"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn, d := int8(-128), int8(-1)",
+      "text": "将操作数提前转换成 int16 后，128 可以表示，得到正商。若把两个操作数都声明为 int8 常量，常量商 128 无法表示，编译失败。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn, d := int8(-128), int8(-1)\n",
+    "after": "\tn, d := int16(-128), int16(-1)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "128 0\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "先以 int8 运算，再把商转换为 int16，得到 128 吗？",
+    "correct": 1,
+    "options": [
+      "能，转换会重算除法",
+      "得不到，商已经是 -128"
+    ],
+    "explanation": "有符号整数的最小值除以 -1 是运行时的特殊情况，商仍为最小值，余数为 0。将操作数提前转换成 int16 后，128 可以表示，得到正商。若把两个操作数都声明为 int8 常量，常量商 128 无法表示，编译失败。"
+  },
+  "reference": "https://go.dev/ref/spec#Integer_operators"
+}

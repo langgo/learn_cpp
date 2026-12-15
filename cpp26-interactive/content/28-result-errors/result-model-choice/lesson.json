@@ -1,0 +1,49 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "result-model-choice",
+  "title": "先选结果语义：为什么 -1 不能同时表示值和失败？",
+  "intro": "数据里允许保存 -1，查找接口又把 -1 当未找到哨兵。两次 legacy 调用输出相同，怎样让调用点明确区分合法值与缺失？",
+  "steps": [
+    {
+      "title": "哨兵与合法值发生冲突",
+      "body": "values 真正包含 -1。legacy_find 查找 -1 和缺失的 9 都返回 -1，第一行没有足够状态让调用方判断这两次结果。",
+      "focus": ["return found == values.end() ? -1 : *found", "legacy_find(values, -1)"]
+    },
+    {
+      "title": "optional 把状态和值放在一个结果里",
+      "body": "find_value 未找到时返回 nullopt，找到时保存原整数。合法 -1 的 has_value 为 true，缺失的 9 为 false，成功值仍可读到 -1。",
+      "focus": ["std::optional<int> find_value", "return std::nullopt"]
+    },
+    {
+      "title": "先按业务状态选择结果形式",
+      "body": "这里“没有”是正常且无需原因的结果，所以 optional 合适。若需要失败原因应使用 expected；成功值有多种封闭形态时用 variant；不能在当前层继续处理时才考虑异常边界。",
+      "focus": ["found.has_value()", "missing.has_value()"]
+    }
+  ],
+  "trap": "不要先挑一个熟悉类型再硬塞语义。哨兵、裸 bool 和输出参数容易让状态和值分离；结果类型也不能替代函数前置条件与程序错误诊断。",
+  "experiment": "只把 values 改成 {0,3}，并删除末尾的 *found 输出。legacy 仍是 -1 -1，typed 变为 false false；空结果不能解引用。",
+  "quiz": {
+    "question": "为什么 legacy_find(values,-1) 的返回值不能证明查找成功？",
+    "options": ["-1 同时是合法元素值和失败哨兵", "vector 不能保存负数", "find 会自动删除该元素"],
+    "correct": 0,
+    "explanation": "返回值域与错误哨兵重叠，调用方无法恢复丢失的状态信息。"
+  },
+  "refs": [{"label": "cppreference · optional", "url": "https://en.cppreference.com/w/cpp/utility/optional.html"}],
+  "standard": 17,
+  "level": "core",
+  "prerequisites": ["algorithm-result-boundary"],
+  "ruleTable": {
+    "caption": "先问调用方要区分哪些状态",
+    "headers": ["业务语义", "优先表达"],
+    "rows": [
+      ["必定有一个正常值", "直接返回 T"],
+      ["正常地可能没有值，不需要解释原因", "optional<T>"],
+      ["可恢复失败且需要机器可判断的原因", "expected<T,E>"],
+      ["成功值是有限几种形态之一", "variant<A,B,...>"],
+      ["成功没有载荷，失败仍需原因", "expected<void,E>"],
+      ["错误需跨越多层统一处理", "在明确边界使用异常"],
+      ["调用契约被程序员破坏", "断言、诊断或明确契约，不伪装成普通业务失败"]
+    ]
+  }
+}
+

@@ -1,0 +1,31 @@
+{
+  "title": "多重赋值的下标求值",
+  "intro": "多重赋值在写入之前计算左侧的索引。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ti, x[i] = 1, 9",
+      "text": "第二个目标用旧 i 找到的位置。多重赋值先计算右值和左侧索引，再从左到右写入；同一个变量在左侧重复出现时，后一次写入覆盖前一次。"
+    }
+  ],
+  "experiment": {
+    "before": "\ti, x[i] = 1, 9\n",
+    "after": "\ti, x[i] = 0, 9\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0 [9 2]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "先写 i 会让本次赋值的下标改变吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "多重赋值在写入之前计算左侧的索引。第二个目标用旧 i 找到的位置。"
+  },
+  "reference": "https://go.dev/ref/spec#Declarations_and_scope"
+}

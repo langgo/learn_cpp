@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "pmr-vector-resource-handoff",
+  "title": "PMR 容器怎样跨内存资源交接元素？",
+  "intro": "同样是移动赋值，目标容器能否接管已有缓冲取决于它和来源使用的分配器。",
+  "steps": [
+    {
+      "title": "让目标明确拒绝新的分配",
+      "body": "inbox 的 3 和 5 保存在 source_pool 提供的存储。active 初始为空，使用 null_memory_resource。这个资源接受空容器，但任何向它申请存储的操作都会抛出 bad_alloc。",
+      "focus": [
+        "std::pmr::vector<int> inbox{{3, 5}, &source_pool};",
+        "std::pmr::vector<int> active{std::pmr::null_memory_resource()};"
+      ]
+    },
+    {
+      "title": "移动赋值保留目标分配器",
+      "body": "polymorphic_allocator 的移动赋值传播特性为 false。来源和目标的分配器不等时，目标不能接管来源缓冲。目标容量不足时向自己的资源申请存储，再逐项转移元素。原例的目标资源拒绝申请，输出 unavailable。成功后第一列检查是否保留了目标原来的资源，第二列检查当前资源是不是源池，后两列读取目标中的元素。",
+      "focus": [
+        "active = std::move(inbox);",
+        "current_resource == original_resource",
+        "current_resource == &source_pool"
+      ]
+    },
+    {
+      "title": "按操作区分缓冲归属",
+      "body": "不另指定分配器的移动构造 auto active = std::move(inbox) 会从 inbox 移动构造分配器，接管原资源上的存储。swap 则不传播 PMR 分配器，要求两边分配器相等。两者用同一资源时可交换缓冲和元素；用不相等的分配器交换属于未定义行为。\n\n一般分配器的规则要先分操作。复制构造未显式指定分配器时，由 allocator_traits<A>::select_on_container_copy_construction 选择。traits 默认复制来源分配器，也允许 A 提供自己的选择函数。复制赋值和移动赋值分别看 propagate_on_container_copy_assignment 与 propagate_on_container_move_assignment。交换看 propagate_on_container_swap。传播特性为 true 时，对应操作会传播分配器。特性未提供时默认 false；此时复制、移动赋值保留目标分配器，交换要求双方分配器相等。\n\nstd::pmr::polymorphic_allocator 的三个传播特性都为 false。PMR 容器普通复制构造采用当时的默认资源，需要接入指定资源时，在构造函数实参中传入该资源。",
+      "focus": [
+        "active = std::move(inbox);"
+      ]
+    }
+  ],
+  "trap": "让资源活到使用它的容器析构之后。共享对象类型或使用相同的模板实参，无法证明分配器相等。",
+  "experiment": "把 active 的分配器改为 &source_pool，再运行。",
+  "experimentGuide": {
+    "focus": "std::pmr::vector<int> active{std::pmr::null_memory_resource()};",
+    "prediction": "移动时还会向 null_memory_resource 申请存储吗？",
+    "observation": "输出 1 1 3 5。赋值后目标保留原资源，该资源就是源池，移动赋值可以接管原有缓冲。"
+  },
+  "quiz": {
+    "question": "两份容器使用不相等的 PMR 分配器，可以直接 swap 来避免申请存储吗？",
+    "options": [
+      "不能，交换不传播 PMR 分配器且此时不满足交换条件",
+      "可以，交换会把资源也换过去"
+    ],
+    "correct": 0,
+    "explanation": "不同资源之间用移动赋值迁入目标存储，或在创建容器时选用同一资源。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [container.alloc.reqmts]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/container.alloc.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 [allocator.traits.types]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/allocator.traits.types"
+    },
+    {
+      "label": "C++ 工作草案 [mem.poly.allocator.class]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mem.poly.allocator.class"
+    },
+    {
+      "label": "C++ 工作草案 [mem.res.global]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mem.res.global"
+    }
+  ],
+  "standard": 17,
+  "level": "advanced",
+  "prerequisites": [
+    "resource-12",
+    "model-07"
+  ],
+  "outputNote": "捕获分配失败后不读取已尝试移动的对象。不同分配器的 swap 只按规范判断。"
+}

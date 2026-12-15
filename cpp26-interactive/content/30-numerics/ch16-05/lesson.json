@@ -1,0 +1,62 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch16-05",
+  "title": "bit 工具：1010 的两个 1，与四位宽度怎样区分？",
+  "intro": "上一节确认了整数表示范围，现在问一个无符号值的位：10 写成 1010，其中有几个 1，表示这个数需要几位？用 popcount 与 bit_width 各回答一个问题，避免把数值位宽当存储大小。",
+  "steps": [
+    {
+      "focus": [
+        "value{10}"
+      ],
+      "title": "先把十进制十写成二进制",
+      "body": "十进制 10 的二进制为 1010。这里使用 unsigned int，符合相关位操作的类型要求。"
+    },
+    {
+      "focus": [
+        "std::popcount"
+      ],
+      "title": "统计值为 1 的位",
+      "body": "1010 有两个置位，所以 popcount 为 2。不统计存储类型总位数。"
+    },
+    {
+      "focus": [
+        "std::bit_width"
+      ],
+      "title": "查询表示数值所需位数",
+      "body": "非零数 10 的最高置位在第四位，需要四位表示，所以 bit_width 为 4。\n\nbit_width(0u) 明确返回 0。popcount(0u) 也为 0；对非零值两者用途不同，例如 33 的表示为 100001，置位数为 2，所需位数为 6。"
+    }
+  ],
+  "trap": "这些接口对参数类型有明确要求，不能把负的有符号整数随意传入后期待同样含义。",
+  "experiment": "只把 value 初值从 10 改成 8。输出变为 1 4：1000 只有一个置位，但仍需四位表示。还原后可试 0，两个结果都为 0。",
+  "quiz": {
+    "question": "10 的 popcount 是多少？",
+    "options": [
+      "2",
+      "4"
+    ],
+    "correct": 0,
+    "explanation": "1010 里有两个 1。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · bit 工具：用标准接口处理位",
+      "url": "https://en.cppreference.com/w/cpp/numeric/popcount.html"
+    },
+    {
+      "label": "C++ 工作草案 [bit.count]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/bit.count"
+    },
+    {
+      "label": "C++ 工作草案 [bit.pow.two]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/bit.pow.two"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "types-04",
+    "expr-01"
+  ]
+}

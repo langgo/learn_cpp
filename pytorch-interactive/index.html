@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="从第一个张量开始，用可编辑、可运行的示例学习 PyTorch。">
+  <title>PyTorch 互动教程</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="torch.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#lesson">跳到讲解</a>
+  <header class="masthead">
+    <div class="identity">
+      <button id="menu" class="menu" type="button" aria-controls="sidebar" aria-expanded="false">目录</button>
+      <a class="brand" href="#tensor-first" aria-label="PyTorch 互动教程首页"><span class="brand-mark" aria-hidden="true">T</span><strong>PyTorch</strong><span>互动教程</span></a>
+    </div>
+    <div class="mast-actions">
+      <span id="runtime-status" class="runtime-status" role="status">正在加载本地运行环境</span>
+      <a class="header-link" href="README.md">使用说明</a>
+    </div>
+  </header>
+  <div class="shell">
+    <aside id="sidebar" class="sidebar" aria-label="课程目录">
+      <div class="sidebar-top">
+        <h2>课程目录</h2>
+        <div id="course-count" class="muted">正在读取课件</div>
+        <label class="search"><span class="visually-hidden">搜索课程</span><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索概念或函数"></label>
+        <div class="progress-caption"><span>学习进度</span><span id="progress-label"></span></div>
+        <progress id="progress" value="0" max="1" aria-label="学习进度"></progress>
+      </div>
+      <nav id="outline" aria-label="章节与课节"></nav>
+    </aside>
+    <main id="lesson" class="lesson" tabindex="-1">
+      <div id="lesson-error" role="alert" hidden></div>
+      <article id="lesson-content" hidden>
+        <div class="lesson-kicker"><span class="lesson-number" id="lesson-number"></span><span id="chapter-name"></span></div>
+        <h1 id="lesson-title"></h1>
+        <p class="question" id="lesson-question"></p>
+        <div id="prerequisites" class="prerequisites"></div>
+        <section class="lesson-section" aria-labelledby="steps-heading">
+          <div class="section-heading"><h2 id="steps-heading">跟着代码看</h2><span id="step-position" class="muted"></span><button type="button" id="show-editor" class="mobile-jump">查看代码 ↓</button></div>
+          <div id="steps" class="steps"></div>
+        </section>
+        <section class="experiment" id="experiment">
+          <h2>动手实验</h2><p id="experiment-prompt"></p>
+          <button type="button" class="text-button" id="apply-variant">应用这一处修改 <span aria-hidden="true">→</span></button>
+          <details id="experiment-result" class="experiment-result" hidden><summary>查看实验预期</summary><pre id="experiment-expected"></pre></details>
+        </section>
+        <section id="challenge" class="challenge" hidden>
+          <h2>阶段练习</h2><p id="challenge-goal"></p>
+          <details><summary>查看提示</summary><p id="challenge-hint"></p></details>
+          <div class="button-row"><button type="button" id="load-starter">加载起始代码</button><button type="button" id="run-cases">运行验收用例</button></div>
+          <ul id="case-results" aria-live="polite"></ul>
+        </section>
+        <section class="quiz">
+          <h2>检验理解</h2><p id="quiz-question"></p>
+          <div id="quiz-options" class="quiz-options"></div><p id="quiz-feedback" aria-live="polite"></p>
+        </section>
+        <details class="references"><summary>阅读出处</summary><ul id="references"></ul></details>
+        <footer class="lesson-controls">
+          <button type="button" id="previous">← 上一节</button>
+          <button type="button" class="primary" id="complete">标记已学，继续 →</button>
+        </footer>
+      </article>
+    </main>
+    <section class="workbench" id="workbench" aria-label="可编辑代码与运行结果">
+      <div class="bench-head">
+        <div class="file-tab"><span aria-hidden="true">▤</span> lesson.py</div>
+        <div class="editor-actions"><button type="button" id="show-lesson" class="mobile-jump">返回讲解 ↑</button><button type="button" id="copy">复制</button><button type="button" id="restore">还原</button><button type="button" id="undo-restore" hidden>撤销还原</button></div>
+      </div>
+      <div class="editor-stack" id="editor-stack">
+        <div id="gutter" class="gutter" aria-label="代码行"></div>
+        <div id="editor-layer" class="editor-layer">
+          <pre id="highlight" aria-hidden="true"></pre>
+          <textarea id="editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off" aria-label="Python 代码"></textarea>
+        </div>
+      </div>
+      <div class="bench-tools">
+        <div><button type="button" id="check">检查语法</button><label class="check-label"><input type="checkbox" id="automatic" checked> 自动检查</label></div>
+        <button type="button" id="run" class="run"><span aria-hidden="true">▶</span> 运行 <kbd>Ctrl / ⌘ ↵</kbd></button>
+        <button type="button" id="cancel" hidden>停止</button>
+      </div>
+      <div class="diagnostics"><span role="status" id="syntax-status">等待课程加载</span><button type="button" id="syntax-line" hidden></button></div>
+      <details class="stdin" id="input-detail"><summary>标准输入</summary><textarea id="input" rows="2" aria-label="标准输入" spellcheck="false"></textarea></details>
+      <div class="output-heading"><h2>运行结果</h2><span id="run-status" role="status"></span></div>
+      <pre id="output" aria-live="polite">运行代码后查看实际输出。</pre>
+      <pre id="runtime-error" hidden></pre>
+      <details class="expected"><summary>教学参考输出</summary><pre id="expected"></pre></details>
+      <p class="execution-note">运行使用本机 PyTorch。检查语法只解析当前 Python 代码。</p>
+    </section>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <noscript>启用 JavaScript 后即可阅读课件与运行 Python。</noscript>
+</body>
+</html>

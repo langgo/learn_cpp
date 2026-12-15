@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch22-05",
+  "title": "function_ref：借用可调用对象",
+  "intro": "借用同一个回调，外部状态改变后会得到新结果吗？",
+  "steps": [
+    {
+      "title": "先确认实际执行的分支与结果",
+      "body": "支持接口时先运行，输出 49 与 52。两次都计算 7 的平方，第二次 offset 已从 0 改为 3。evaluate 只在调用期间借用这个具名回调，回调又借用存活的 offset。缺少支持时这两次调用都没有执行。",
+      "focus": [
+        "offset = 3"
+      ]
+    },
+    {
+      "title": "把借用限制在一次调用内",
+      "body": "evaluate 接收 function_ref<int(int)>，借用目标完成一次调用。evaluate 返回时未保存回调。\n\n这里的类型擦除是用统一调用签名接受不同回调类型；它并不转移回调所有权。",
+      "focus": [
+        "std::function_ref<int(int)> callback",
+        "return callback(input)"
+      ]
+    },
+    {
+      "title": "提供寿命明确的目标",
+      "body": "main 中的具名 lambda 按引用读取 offset。两次 evaluate 期间，闭包和 offset 均存活。",
+      "focus": [
+        "auto square = [&offset]",
+        "return value * value + offset"
+      ]
+    },
+    {
+      "title": "观察外部状态的修改",
+      "body": "第一次使用 offset 0，得到 49。改为 3 后，同一个目标返回 52。",
+      "focus": [
+        "evaluate(square, 7)",
+        "offset = 3"
+      ]
+    }
+  ],
+  "trap": "不要让 function_ref 保存对已经销毁或短命临时 lambda 的借用。长期拥有回调应选择适合的拥有型包装。",
+  "experiment": "支持接口时，只把 offset = 3 改成 offset = 5，预测两行 49、54，首行不变。具名回调与 offset 始终存活；若只有 unavailable，借用调用未执行。",
+  "quiz": {
+    "question": "function_ref 会接管回调对象所有权吗？",
+    "options": [
+      "会",
+      "不会"
+    ],
+    "correct": 1,
+    "explanation": "它是非拥有的可调用视图。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · function_ref：借用可调用对象",
+      "url": "https://en.cppreference.com/w/cpp/utility/functional/function_ref.html"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "缺少本节接口时运行特性检测提示。标准分支的实际输出须在提供该接口的工具链上验证。",
+  "level": "frontier",
+  "prerequisites": [
+    "ch04-06",
+    "utility-02"
+  ],
+  "fallbackOutputs": [
+    "function_ref unavailable: standard branch not executed"
+  ]
+}

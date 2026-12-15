@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "move-only-function-signature",
+  "title": "move_only_function 签名：通过哪种对象可以调用？",
+  "intro": "C++23 的 move_only_function 不只描述返回类型和参数，还能在签名中写 const、引用限定和 noexcept。保存相同的闭包，调用资格为何不同？",
+  "steps": [
+    {
+      "title": "未限定签名不能经 const 包装器调用",
+      "body": "int() 这条签名的包装器调用运算符没有 const。const auto& 能绑定 next，但不能通过它调用。is_invocable_v 检查给定类型是否可调用，不执行函数；第一行用普通 next 得到 5，const 调用资格为 false。",
+      "focus": ["std::move_only_function<int()> next", "const auto &borrowed = next", "std::is_invocable_v<decltype(borrowed)>"]
+    },
+    {
+      "title": "用 const 签名开放只读调用路径",
+      "body": "int() const noexcept 让包装器可经 const 引用调用，且调用表达式声明不抛异常。目标也必须满足对应的 const 可调用性与不抛异常要求。这里闭包未写 mutable，并显式声明 noexcept，view() 得到 9。包装器的 const 不会自动使 unique_ptr 所指对象成为 const。",
+      "focus": ["std::move_only_function<int() const noexcept> inspect", "const auto &view = inspect", "noexcept(view())"]
+    },
+    {
+      "title": "用引用限定约束调用对象的值类别",
+      "body": "签名尾部 & 只允许左值包装器调用，&& 只允许右值包装器调用。第三、四行分别是 true false 和 false true。decltype 表示表达式的类型，类型后面的 & 或 && 在这里分别提供左值、右值调用测试。没有引用限定的 int() 允许两种值类别，但仍不开放 const 调用。",
+      "focus": ["std::move_only_function<int() &> on_lvalue", "std::move_only_function<int() &&> on_rvalue", "std::is_invocable_v<decltype(on_rvalue) &&>"]
+    },
+    {
+      "title": "区分右值调用和消耗目标",
+      "body": "move 把 on_rvalue 表达式转为右值，满足 && 签名。调用本身不会自动移出或清空包装器；这个目标只返回 6，所以两次调用得到 6 6。若目标自身消耗资源，重复调用是否合理由目标的规则决定。",
+      "focus": ["std::move(on_rvalue)()"]
+    }
+  ],
+  "trap": "编译错误：通过 const 引用调用 move_only_function<int()>，或把可能抛出的闭包装入 noexcept 签名。空包装器调用也不满足前置条件，不能用试调用代替 bool 检查。",
+  "experiment": "只把 inspect 的 make_unique<int>(9) 改成 make_unique<int>(12)。先预测第二行与调用资格各行，再运行。第二行变为 12 noexcept true，其他行不变；存储的值改变不会改变签名约束。",
+  "experimentGuide": {
+    "focus": "[value = std::make_unique<int>(9)]() noexcept",
+    "prediction": "改变目标存储的整数，会改变 const、引用限定或 noexcept 的调用资格吗？",
+    "observation": "只变为 12 noexcept true；其余四行不变。"
+  },
+  "quiz": {
+    "question": "调度器接受 const move_only_function<void() const noexcept>&，目标是含 unique_ptr 的闭包。为了匹配这条接口，闭包应满足什么？",
+    "options": ["可经 const 目标调用，并声明不抛异常；只移动捕获可以保留", "必须复制 unique_ptr，const 签名只允许可复制目标", "只要包装器写了 noexcept，目标是否可能抛出不影响构造"],
+    "correct": 0,
+    "explanation": "move_only_function 可持有只移动目标，但构造仍按 cv/ref/noexcept 签名检查目标调用方式。不写 mutable 的闭包默认可经 const 调用；noexcept 目标须满足不抛异常的调用要求。"
+  },
+  "ruleTable": {
+    "caption": "C++23 包装器签名约束",
+    "headers": ["签名", "调用对象与目标要求"],
+    "rows": [
+      ["R(Args...)", "包装器可为非 const 左值或右值；目标要符合未限定签名的调用约束"],
+      ["R(Args...) const", "允许 const 包装器调用；目标须在 const 访问路径可调用"],
+      ["R(Args...) & / &&", "分别只允许左值 / 右值包装器调用"],
+      ["R(Args...) noexcept", "调用运算符不抛异常，构造要求相应目标调用满足不抛异常约束"]
+    ]
+  },
+  "followup": {
+    "question": "将一个会修改自身普通成员的 mutable 闭包装入 move_only_function<int() const> 会怎样？",
+    "answer": "构造不满足目标的 const 可调用要求，编译失败。可根据接口选择非 const 签名，或把目标改为确实支持 const 调用的操作；不能仅靠给包装器添加 const 修复目标。"
+  },
+  "refs": [
+    {"label": "C++23 最终工作草案 N4950 · move_only_function", "url": "https://timsong-cpp.github.io/cppwp/n4950/func.wrap.move"},
+    {"label": "C++ 工作草案 · move_only_function 构造约束", "url": "https://eel.is/c++draft/func.wrap.move.ctor"},
+    {"label": "C++ 工作草案 · move_only_function 调用", "url": "https://eel.is/c++draft/func.wrap.move.inv"}
+  ],
+  "standard": 23,
+  "flags": "",
+  "level": "advanced",
+  "prerequisites": ["deduce-12", "const-member-overloads", "noexcept-function-pointer", "deduce-07"],
+  "outputNote": "支持 __cpp_lib_move_only_function >= 202110L 时执行标准接口；缺失时只执行检测分支。is_invocable_v 与 noexcept 只检查调用资格，不运行被测调用。",
+  "fallbackOutputs": ["move_only_function unavailable: standard branch not executed"]
+}

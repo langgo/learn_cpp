@@ -1,0 +1,137 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "filesystem-error-state",
+  "title": "文件系统操作：exists 成功后，还要检查 create 吗？",
+  "intro": "先确认专属临时目录不存在，再创建两次并删除。每一步同时读取返回值和 error_code，区分“没有发生变化”与“操作错误”。",
+  "steps": [
+    {
+      "title": "在明确私有路径上实验",
+      "body": "root 位于系统临时目录，并带当前进程号。程序不输出环境路径；开始前只清理这个明确目标，避免对仓库或宽泛目录执行删除。",
+      "focus": [
+        "fs::temp_directory_path(error)",
+        "std::to_string(::getpid())"
+      ]
+    },
+    {
+      "title": "exists 只是一次状态观察",
+      "body": "首次 exists 返回 false 且 error 为空，表示路径不存在。若同时有权限不足等错误码，应先报告查询失败，不能只用 false 判断路径不存在。即使它返回 true 或 false，后续状态仍可能变化，真正创建操作必须检查自己的结果。",
+      "focus": [
+        "fs::exists(root, error)"
+      ]
+    },
+    {
+      "title": "返回 false 不一定表示错误",
+      "body": "第一次 create 返回 true；目录已存在时第二次返回 false 但 error 仍为空。remove 返回 true 并清理目录。error_code 重载把系统错误写入对象，不保证所有资源分配都绝不抛异常。\n\ncopy_file 的错误码重载返回是否真的复制。源缺失时返回 false 并设置 ec。目标已存在而使用 skip_existing 时返回 false 且清除旧 ec；使用 overwrite_existing 并成功复制时返回 true，ec 也为空。复用 error_code 时先按本次的 ec 分支，剩下再区分跳过与成功。\n\nfilesystem::permissions(path, bits) 的默认操作是替换当前权限位。若只想加上组读取权限而保留原来的所有者读写位，用 permissions(path, perms::group_read, perm_options::add)。输入文件同时具有所有者读和写时，直接替换会清掉这两位。\n\ncopy_options::update_existing 按修改时间决定是否覆盖已存在的普通文件。来源严格较新时复制并返回 true，旧于目标或与目标同一时刻时跳过并返回 false。时间相同而内容不同时仍跳过。用 error_code 重载时先看 ec 区分失败。",
+      "focus": [
+        "fs::create_directory(root, error)",
+        "fs::remove(root, error)"
+      ]
+    }
+  ],
+  "trap": "不要用 exists 做完检查后假定下一步一定成功；不要对当前目录、仓库根目录或未验证输入执行 remove_all。路径存在也不代表有权限打开或修改。",
+  "experiment": "只删除第二次 create_directory 及 again 输出。其余三行保持 missing false false、create true false、remove true false；这个变体不再观察已存在但无错误的返回状态。",
+  "quiz": {
+    "question": "第二次 create_directory 返回 false 且 error 为空，表示什么？",
+    "options": [
+      "目录已存在，没有创建新目录，也没有操作错误",
+      "目录被删除",
+      "error_code 接口失效"
+    ],
+    "correct": 0,
+    "explanation": "返回值说明是否新建，error_code 说明是否发生系统错误，两者要一起读。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · create_directory",
+      "url": "https://en.cppreference.com/w/cpp/filesystem/create_directory.html"
+    },
+    {
+      "label": "C++ 工作草案 [fs.op.symlink.status]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.op.symlink.status"
+    },
+    {
+      "label": "C++ 工作草案 [fs.op.copy.file]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.op.copy.file"
+    },
+    {
+      "label": "C++ 工作草案 [fs.op.equivalent]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.op.equivalent"
+    },
+    {
+      "label": "C++ 工作草案 [syserr.compare]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/syserr.compare"
+    },
+    {
+      "label": "C++ 工作草案 [fs.op.file.size]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.op.file.size"
+    },
+    {
+      "label": "C++ 工作草案 [fs.op.permissions]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.op.permissions"
+    },
+    {
+      "label": "C++ 工作草案 [fs.op.create.directory]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.op.create.directory"
+    },
+    {
+      "label": "C++ 工作草案 [fs.op.remove]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.op.remove"
+    },
+    {
+      "label": "C++ 工作草案 [fs.op.remove.all]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.op.remove.all"
+    },
+    {
+      "label": "C++ 工作草案 [fs.op.is.empty]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.op.is.empty"
+    },
+    {
+      "label": "C++ 工作草案 [fs.op.is.regular.file]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.op.is.regular.file"
+    }
+  ],
+  "standard": 17,
+  "level": "reference",
+  "prerequisites": [
+    "path-anatomy",
+    "io-06"
+  ],
+  "outputNote": "使用 POSIX getpid 生成当前进程专属的临时目录名，与本教程现有临时文件示例的平台条件相同；不输出具体环境路径。",
+  "ruleTable": {
+    "caption": "文件系统接口的结果与错误",
+    "headers": [
+      "场景",
+      "规则"
+    ],
+    "rows": [
+      [
+        "查询符号链接",
+        "exists(path) 依据 status(path)，通常跟随符号链接查询目标；目标已删时可返回 false，链接入口仍在。如果要求只删链接，应先检查 is_symlink(symlink_status(path))，再调用 remove(path)。symlink_status 观察链接本身；remove 对符号链接删除的是入口，普通文件在这次业务判断中应跳过。本例讨论没有其他修改者的情形。"
+      ],
+      [
+        "比较路径实体",
+        "若需比较两个路径是否指向同一实体，使用 filesystem::equivalent(src,dst,ec)。对同一文件的不同路径写法，结果可为 true 且 ec 为空。两条路径都存在但指向不同实体时返回 false 且 ec 为空。任一路径不存在属于错误，错误码重载返回 false 并设置 ec，故不能只把 false 当作安全的复制条件。"
+      ],
+      [
+        "比较错误类别",
+        "两个 error_code 比较相等，要求数值和类别都相等。跨类别做业务判断时，可把收到的 code 和 make_error_condition(std::errc::permission_denied) 比较。该运算通过类别的 equivalent 查询等价关系，默认的 equivalent(int, condition) 委托 default_error_condition。定制类别可映射到同一个业务条件，原 code 仍保留供日志使用。"
+      ],
+      [
+        "读取文件大小",
+        "file_size(path, ec) 失败时设置 ec，返回 uintmax_t(-1)。正常空文件的大小是 0。后续用同一个 ec 调用成功时，它会清空旧错误。主、备两次查询都要保留失败证据时，各用一个错误码，检查相应 ec 后再采用大小。"
+      ],
+      [
+        "创建目录",
+        "create_directory(path, ec) 成功创建时返回 true。若已经存在的是目录，则返回 false 且清空 ec，可以继续使用。若普通文件占据该路径，则返回 false 并报告错误。先检查 ec，再用返回值判断这次是否新建。"
+      ],
+      [
+        "递归清理",
+        "remove 对非空目录不能递归清理。remove_all 逐层清理目录后删除该目录本身，返回已删除入口数量，且删除遇到的符号链接本身，不跟随它删除目标。错误码重载失败返回 uintmax_t(-1) 并设置 ec，先判断 ec，再把返回值当作计数。路径不存在且无错误时返回 0。只对已经限定的清理目录使用递归删除。"
+      ],
+      [
+        "判断是否为空",
+        "is_empty(path) 对普通文件检查字节数为零，对目录检查是否没有条目，所以空文件和空目录都可能得到 true。只选择可访问的零字节普通文件时，先用 is_regular_file(path) 检查类型，再用 is_empty(path)。有失败可能时继续检查各调用的错误码。"
+      ]
+    ]
+  }
+}

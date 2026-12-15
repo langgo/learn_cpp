@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "variadic-friend-access",
+  "title": "可变参数友元：两类操作怎样分别取得访问权限？",
+  "intro": "恢复器修改私有计数，核对器读取它。把两类操作列在同一个授权列表里。",
+  "steps": [
+    {
+      "title": "对类型参数包逐个授权",
+      "body": "C++26 支持 friend Operators...;。实例化 RecoveryLog<Restore, Check> 时，包展开逐个给 Restore 和 Check 授予当前日志类的私有访问权限。\n\n类型友元包中若有 int 等非类类型，会忽略该项，类模板仍可实例化。例如 RecoveryLog<Restore, int> 只给 Restore 权限。若列表全是 int，就没有从这条声明获得权限的类。",
+      "focus": [
+        "friend Operators...;",
+        "RecoveryLog<Restore, Check> log;"
+      ]
+    },
+    {
+      "title": "恢复器写入，核对器读取",
+      "body": "Restore::run 将计数改成 8。Check::read 可以读取同一个私有字段，原例输出 8。将 Check 从类型列表移除后，read 的实例不能访问私有 retries_。",
+      "focus": [
+        "Restore::run(log);",
+        "Check::read(log)"
+      ]
+    },
+    {
+      "title": "派生类需要独立授权",
+      "body": "若 Inspector 继承 Check，Check 中已有的 read 仍按 Check 的身份工作。Inspector 自己声明的函数不会继承友元权限。要让这条新函数直接读取计数，把 Inspector 也列入 Operators。",
+      "focus": [
+        "friend Operators...;",
+        "Check::read(log)"
+      ]
+    }
+  ],
+  "trap": "持有同一个日志对象或继承已有辅助类，都不会给新声明的函数增加访问权限。",
+  "experiment": "只将 RecoveryLog<Restore, Check> 改为 RecoveryLog<Restore>。检查编译诊断指向 Check 对 retries_ 的私有访问。",
+  "experimentGuide": {
+    "focus": "RecoveryLog<Restore, Check> log;",
+    "prediction": "去掉 Check 后，成员读取在哪一步被拒绝？",
+    "observation": "在实例化 Check::read 时，编译器拒绝它访问 retries_。"
+  },
+  "quiz": {
+    "question": "Check 的派生类新增静态函数，能直接读取日志的私有计数吗？",
+    "options": [
+      "可以，类友元权限会继承",
+      "需要单独将它声明为友元"
+    ],
+    "correct": 1,
+    "explanation": "新函数属于派生类，其访问权限取决于该类是否得到授权。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [class.mem.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.mem.general"
+    },
+    {
+      "label": "C++ 工作草案 [class.friend]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.friend"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "class-05",
+    "ch10-05"
+  ],
+  "outputNote": "GCC 16.2 执行可变参数友元。C++23 可为固定的两类操作分别写 friend Restore; 和 friend Check;。"
+}

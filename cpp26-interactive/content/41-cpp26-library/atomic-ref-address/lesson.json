@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "atomic-ref-address",
+  "title": "C++26 atomic_ref::address：两份包装访问的是同一个对象吗？",
+  "intro": "先复制一份原子引用，再创建另一份相同值的整数。比较实际目标地址，验证相同的值能否证明身份相同。",
+  "steps": [
+    {
+      "title": "先使两个整数满足原子引用的对齐要求",
+      "body": "value 与 other 都使用 atomic_ref<int>::required_alignment。它们的初值同为 7，但各自是独立对象。",
+      "focus": [
+        "alignas(std::atomic_ref<int>::required_alignment) int value"
+      ]
+    },
+    {
+      "title": "复制地址关联",
+      "body": "copy 从 first 复制，仍访问 value。address() 返回各自关联的对象地址，两地址相同，所以第一列为 1。",
+      "focus": [
+        "auto copy = first;",
+        "first.address() == copy.address()"
+      ]
+    },
+    {
+      "title": "比较对象身份与读取值",
+      "body": "separate 默认引用 other，和 first 的地址不同，第二列为 0。写 copy 后读取 separate 仍为 7。把 separate 改为引用 value 后，地址相同并且读取到 9。",
+      "focus": [
+        "std::atomic_ref<int> separate{other};",
+        "separate.load()"
+      ]
+    }
+  ],
+  "trap": "atomic_ref 不拥有整数。引用和任何使用者都不能超过目标对象生命周期。",
+  "experiment": "只把 separate 的构造参数改成 value，再运行。",
+  "experimentGuide": {
+    "focus": "std::atomic_ref<int> separate{other};",
+    "prediction": "三列中现在有几处变化？",
+    "observation": "输出 1 1 9。第三份引用也观察了同一对象。"
+  },
+  "quiz": {
+    "question": "比较出来的地址相同后，可以通过地址直接读写整数吗？",
+    "options": [
+      "否，仍要遵守 atomic_ref 存活期间的访问协议",
+      "可以，得到地址恢复了普通读写权限"
+    ],
+    "correct": 0,
+    "explanation": "地址用于观察关联，读写对象仍应按原子引用的要求进行。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [atomics.ref.generic]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.ref.generic"
+    },
+    {
+      "label": "C++ 工作草案 [atomics.ref.ops]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.ref.ops"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "memory-07"
+  ],
+  "outputNote": "GCC 16.2 的 C++26 路径实际运行 address。地址只比较相等关系，无需固定数值。"
+}

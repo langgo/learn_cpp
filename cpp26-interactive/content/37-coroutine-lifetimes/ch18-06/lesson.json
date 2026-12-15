@@ -1,0 +1,91 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch18-06",
+  "title": "co_yield：一次调用，逐个交出多个值",
+  "intro": "co_return 只能结束一次调用。如果要依次交出 1、2、3，每次交出后还要保留执行位置，调用者怎样请求下一个值？",
+  "steps": [
+    {
+      "focus": [
+        "std::generator<int> numbers()",
+        "for (int value : numbers())"
+      ],
+      "title": "用标准库提供的返回对象",
+      "body": "std::generator<int> 是 C++23 标准库的生成器类型，来自 <generator>。这个类型已经提供了 yield 与帧管理所需的协议。numbers() 返回生成器时先停在起点，main 可以把它用作范围 for 的数据源。"
+    },
+    {
+      "focus": [
+        "co_yield 1;",
+        "co_yield 2;",
+        "co_yield 3;"
+      ],
+      "title": "交出当前值并保留执行位置",
+      "body": "co_yield 是 C++20 关键字。co_yield 表达式把值交给 promise 的 yield_value(...)，再等待它返回的对象。这个生成器会在每次产出时暂停，当前值可通过迭代器读取。到 co_yield 1 时，下面的两行仍未执行。\n\n自定义 promise 可同时支持 co_yield 和显式 co_await。标准 std::generator 的 promise 将 await_transform 声明为删除，因此在本例 numbers 内加入 co_await std::suspend_always{} 会被拒绝。co_yield 产生的隐式等待直接处理 yield_value 的结果，跳过 await_transform，所以产出仍然可以暂停。"
+    },
+    {
+      "focus": [
+        "for (int value : numbers())",
+        "std::cout << \"consume \""
+      ],
+      "title": "循环推进才继续执行",
+      "body": "范围 for 第一次调用 begin()，恢复协程到第一个 co_yield，读到 1。每次递增迭代器会恢复到下一个产出点，或运行到结束。循环因此读取 1、2、3，随后临时生成器析构并清理帧。提前 break 会跳过后续迭代和恢复。\n\n生成器只能单遍读取。begin() 要求该协程仍停在初始暂停点。同一个生成器已经调用过 begin() 时，不能再用 begin() 从头开始。要重新遍历，调用 numbers() 创建另一个生成器。\n\n包含 co_yield 的函数是协程，不能在函数体使用普通 return；提前结束使用无值 co_return。标准 generator 的 promise 没有 return_value，co_return 0 不能代替产出。\n\n交接帧和现有游标时，继续看「生成器移交后，怎样继续用旧游标？」。"
+    }
+  ],
+  "trap": "co_yield 保留了继续执行的位置。把它直接换成 co_return 会改变语义，而且 std::generator 的 promise 采用无值的完成协议。",
+  "experiment": "在循环体加花括号，并在打印 consume 后加入 if (value == 2) break;。和原例对照，确认提前退出时既不会看到 produce 3，也不会看到 consume 3。",
+  "quiz": {
+    "question": "循环读取 1 之后，什么动作让 numbers() 走到 co_yield 2;？",
+    "options": [
+      "对生成器调用第二次 begin()",
+      "循环推进迭代器",
+      "读取已产出的 1"
+    ],
+    "correct": 1,
+    "explanation": "递增生成器迭代器会恢复协程。读取当前值只访问这次产出的内容。对同一个对象调用第二次 begin() 不满足初始暂停的前置条件，会导致未定义行为。想从头读需要创建另一个生成器。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 关键字",
+      "url": "https://eel.is/c++draft/lex.key"
+    },
+    {
+      "label": "C++ 工作草案 · co_yield 表达式",
+      "url": "https://eel.is/c++draft/expr.yield"
+    },
+    {
+      "label": "cppreference · C++23 std::generator",
+      "url": "https://en.cppreference.com/w/cpp/coroutine/generator.html"
+    },
+    {
+      "label": "C++ 工作草案 [coro.generator.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coro.generator.members"
+    },
+    {
+      "label": "C++ 工作草案 [range.take]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.take"
+    },
+    {
+      "label": "C++ 工作草案 [coro.generator.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coro.generator.iterator"
+    },
+    {
+      "label": "C++ 工作草案 [coro.generator.promise]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coro.generator.promise"
+    },
+    {
+      "label": "C++ 工作草案 [expr.await]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.await"
+    }
+  ],
+  "standard": 23,
+  "level": "advanced",
+  "prerequisites": [
+    "coro-value",
+    "ch13-05",
+    "pp-07"
+  ],
+  "fallbackOutputs": [
+    "generator unavailable: standard branch not executed"
+  ],
+  "outputNote": "标准分支需要实现 <generator> 的 C++23 标准库。若只打印 generator unavailable，说明本次仅执行了特性检测分支。",
+  "quizRevision": 4
+}

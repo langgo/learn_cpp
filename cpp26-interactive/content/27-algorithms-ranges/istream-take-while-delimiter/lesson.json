@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "istream-take-while-delimiter",
+  "title": "流式 take_while：首个未输出的标记在哪里？",
+  "intro": "先导出非负读数，再验证分隔标记仍能否从流读取。对照视图停止与显式保存当前位置。",
+  "steps": [
+    {
+      "title": "建立单遍输入视图",
+      "body": "istream_view 的 begin 和每次迭代器递增都会从输入取得下一整数。解引用只读取本次提取的值。",
+      "focus": [
+        "auto values = std::views::istream<int>(input);"
+      ]
+    },
+    {
+      "title": "停止时，当前值已经提取",
+      "body": "take_while 的边界会检查当前值是否仍满足非负条件。-1 不交给循环体，但它已经被提取。默认输出 10、20，从流接着提取时读取到 30。",
+      "focus": [
+        "values | std::views::take_while(is_reading)",
+        "input >> next"
+      ]
+    },
+    {
+      "title": "保留需要交接的分隔标记",
+      "body": "需要把 -1 交给下一阶段时，在同一个底层迭代器上手动检查条件。退出循环时仍可读取当前位置。用 keep_delimiter 切换，输出中多一项 stop -1。",
+      "focus": [
+        "auto it = values.begin();",
+        "std::cout << \"stop \""
+      ]
+    }
+  ],
+  "trap": "这是一遍输入。若需要停止标记，保留同一个迭代器，避免重新 begin 导致下一次输入提取。",
+  "experiment": "只把 keep_delimiter 改为 true，再运行。",
+  "experimentGuide": {
+    "focus": "const bool keep_delimiter = false;",
+    "prediction": "下一阶段还能看到哪一个值被当作停止标记？",
+    "observation": "输出 10 20 stop -1 next 30。显式迭代器保留了停止位置。"
+  },
+  "quiz": {
+    "question": "take_while 遇到 -1 时，下次直接读取原流还能得到 -1 吗？",
+    "options": [
+      "不能，本次边界检查已提取该项",
+      "能，未进入循环体就没有提取"
+    ],
+    "correct": 0,
+    "explanation": "是否提取和是否交给循环体分属输入推进与边界判断。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [range.istream.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.istream.view"
+    },
+    {
+      "label": "C++ 工作草案 [range.istream.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.istream.iterator"
+    },
+    {
+      "label": "C++ 工作草案 [range.take.while.sentinel]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.take.while.sentinel"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "istream-view-single-pass"
+  ],
+  "outputNote": "输出只包含本次导出的读数和从流中继续取得的下一项。已提取的分隔符也能单独交给后续处理。"
+}

@@ -1,0 +1,31 @@
+{
+  "title": "空 return 与结果遮蔽",
+  "intro": "空 return 依赖可见的命名结果变量。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t\tout = 2",
+      "text": "编译器会拒绝命名结果被同名局部变量遮蔽时的空 return。"
+    }
+  ],
+  "experiment": {
+    "before": "\t\tout = 2\n",
+    "after": "\t\tout := 2\n\t\t_ = out\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "result parameter out not in scope"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "内层已有同名变量，可用 return 表达式显式返回吗？",
+    "correct": 0,
+    "options": [
+      "可以",
+      "一定不行"
+    ],
+    "explanation": "空 return 依赖可见的命名结果变量。编译器会拒绝命名结果被同名局部变量遮蔽时的空 return。"
+  },
+  "reference": "https://go.dev/ref/spec#Function_declarations"
+}

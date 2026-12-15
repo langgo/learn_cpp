@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "coroutine-thread-handoff",
+  "title": "从另一线程恢复协程：继续使用哪份线程局部值？",
+  "intro": "先在主线程恢复到函数体里的暂停点，再选择由谁恢复剩余部分。用两次线程局部读数判断实际执行线程。",
+  "steps": [
+    {
+      "title": "在主线程完成第一次恢复",
+      "body": "初始暂停让调用先返回 Task。resume 从主线程进入函数体，把该线程的 worker_tag 值 7 记下来，随后在 suspend_always 处再次暂停。",
+      "focus": [
+        "before = worker_tag;",
+        "co_await std::suspend_always{};"
+      ]
+    },
+    {
+      "title": "把剩余部分交给另一个线程",
+      "body": "std::jthread 启动的回调先把自己线程的 worker_tag 改为 9，再恢复同一帧。after 读取发生在该线程。协程的暂停状态随帧保留，thread_local 变量仍由实际执行线程决定。",
+      "focus": [
+        "std::jthread worker",
+        "after = worker_tag;"
+      ]
+    },
+    {
+      "title": "先等待工作线程退出，再读取状态",
+      "body": "jthread 退出作用域会等待线程完成。此后读取 before、after 与 done，没有并发访问帧。Task 最后在主线程销毁已处于最终暂停点的帧。两次恢复都放到主线程后，after 仍为 7。",
+      "focus": [
+        "task.handle.done()",
+        "~Task()"
+      ]
+    }
+  ],
+  "trap": "本例只跨 main 和 jthread 标准线程。其他执行代理间的恢复与销毁可能由实现定义。不要让跨暂停的代码依赖始终由同一线程持有互斥量。",
+  "experiment": "只把 hand_off 改成 false，再核对两次读数和完成状态。",
+  "experimentGuide": {
+    "focus": "const bool hand_off = true;",
+    "prediction": "留在主线程恢复会读到哪份线程局部值？",
+    "observation": "由 7 9 1 变为 7 7 1。"
+  },
+  "quiz": {
+    "question": "一个线程正在恢复协程帧，另一线程能同时调用该帧的 resume 吗？",
+    "options": [
+      "这个接口需要先把恢复操作串行化",
+      "可以，复制句柄能为各线程建立独立的帧"
+    ],
+    "correct": 0,
+    "explanation": "两个句柄仍指向同一帧，并发恢复可能产生数据竞争。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [coroutine.handle.resumption]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coroutine.handle.resumption"
+    },
+    {
+      "label": "C++ 工作草案 [intro.races]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intro.races"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "coro-02",
+    "sync-01"
+  ],
+  "outputNote": "LLVM 20.1.8 和 GCC 16.2 均在 C++20 模式实跑两种恢复路径。",
+  "flags": "-pthread"
+}

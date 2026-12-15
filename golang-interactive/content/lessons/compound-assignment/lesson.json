@@ -1,0 +1,31 @@
+{
+  "title": "复合赋值左侧只求值一次",
+  "intro": "x += y 类似于 x = x + y。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ts[next()] += 2",
+      "text": "区别是复合赋值只求值左侧一次。"
+    }
+  ],
+  "experiment": {
+    "before": "\ts[next()] += 2\n",
+    "after": "\ts[next()] += 3\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1 [6 4]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "s[f()] += 1 中 f 调用几次？",
+    "correct": 1,
+    "options": [
+      "两次",
+      "一次"
+    ],
+    "explanation": "x += y 类似于 x = x + y。区别是复合赋值只求值左侧一次。"
+  },
+  "reference": "https://go.dev/ref/spec#Declarations_and_scope"
+}

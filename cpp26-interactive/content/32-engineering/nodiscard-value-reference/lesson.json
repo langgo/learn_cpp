@@ -1,0 +1,22 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "nodiscard-value-reference",
+  "title": "nodiscard：类型标注与返回引用的诊断边界",
+  "intro": "Report 类型标了 nodiscard，返回 Report 与 Report& 的函数都应有相同警告吗？先运行无警告的原例，再单独验证丢弃结果的诊断。",
+  "steps": [
+    {"title": "给按值结果类型标注 nodiscard", "body": "Report 的类型属性针对按值返回这类对象的调用。produce 返回 Report，直接丢弃结果是标准建议给出诊断的场景。原例显式转为 void，表达已经决定忽略结果，避免把预期警告混入默认验证。", "focus": ["struct [[nodiscard]] Report", "Report produce()", "(void)produce()"]},
+    {"title": "区分类型属性和引用返回", "body": "inspect 返回 Report&，没有自身的 nodiscard 属性。该调用不会仅因 Report 类型上的属性成为这条推荐诊断的对象；引用返回与按值返回不同。函数仍执行，把 calls 加一。", "focus": ["Report &inspect()", "inspect();"]},
+    {"title": "需要检查引用结果时标注函数", "body": "required_reference 自身标了 nodiscard，直接丢弃其调用结果时，推荐诊断规则也适用于引用返回。原例显式转为 void，仍调用内部 inspect。", "focus": ["[[nodiscard]] Report &required_reference()", "(void)required_reference()"]},
+    {"title": "用输出确认丢弃不等于不执行", "body": "produce 一次、inspect 一次、required_reference 内的 inspect 一次，最终 calls 3。void 转换不取消调用或副作用。nodiscard 是推荐诊断，不要求该程序编译失败；构建系统可另外用 Werror 把警告升级为失败，但那不是属性本身的语言规则。", "focus": ["++calls", "\"calls \" << calls"]}
+  ],
+  "trap": "标准建议对相应丢弃调用给出诊断，不规定必须编译失败。不要把编译器某次没有警告当成结果已检查，也不要把显式 void 转换当成删除调用。",
+  "experiment": "只去掉 (void)produce() 前的 (void)，形成 produce()。开启常见警告应观察 nodiscard 诊断；程序仍执行这次调用，输出保持 calls 3。把该预期警告作为独立变体验证，不加入默认源。",
+  "experimentGuide": {"focus": "(void)produce();", "prediction": "会改变调用次数，还是只改变对丢弃结果的诊断？", "observation": "预期出现 nodiscard 警告，输出仍为 calls 3；未使用 Werror 时不因此要求编译失败。"},
+  "quiz": {"question": "Status 类型标注 nodiscard。lookup 返回 Status& 且函数未标注，verify 返回 Status& 且函数自身标注 nodiscard。直接丢弃两次调用时，哪个符合该属性的推荐诊断规则？", "options": ["verify；lookup 的引用返回不因类型属性得到同样规则", "两者都必须导致编译失败", "两者都不执行函数体"], "correct": 0, "explanation": "类型属性对应按值返回；函数属性可直接约束其调用结果，包括引用返回。诊断不改变函数是否执行，也不是标准要求的编译失败。"},
+  "refs": [{"label": "C++ 工作草案 · nodiscard 的诊断与 void 转换", "url": "https://eel.is/c++draft/dcl.attr.nodiscard"}],
+  "standard": 17,
+  "flags": "",
+  "level": "advanced",
+  "prerequisites": ["tool-02", "ch06-01", "ch04-04"],
+  "outputNote": "GCC 16.2 与本机 C++17 原例无警告，输出 calls 3。去掉 produce 调用的 void 转换时，两者均给出 nodiscard 警告且仍输出 calls 3；函数自身标注的引用返回警告另以 GCC 16.2 验证。预期警告仅在独立变体中记录。"
+}

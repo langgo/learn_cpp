@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "make-incremental-dependencies",
+  "title": "Make 增量构建：改了哪些输入才应重建？",
+  "intro": "用配套工程观察选默认目标、创建输出目录、删除头文件和失败后重试。每次只改一份产物或一项依赖。",
+  "steps": [
+    {
+      "title": "先确认默认目标与目录准备",
+      "body": "Make 未指定命令行目标时，通常选第一条有效的普通目标。若 -include app.d 写在 all 前，首次还没有依赖文件，默认仍是 all；第二次读入 app.d 后，首先出现 app.o 的规则，可能只检查 app.o。显式设置 .DEFAULT_GOAL := all，可使删除可执行文件后仍会使用现有目标文件重新链接。\n\nMake 的产物目录通常需先创建。写 out/app: main.cpp out 会同时使用目录的修改时间，向 out 新增日志可能引起 app 重编。写 out/app: main.cpp | out 时，竖线后的目录只约束构建前的准备顺序，不因改时间而使 app 过期。配套 Make 工程对照两次构建。",
+      "focus": [
+        "const int previous = 5;"
+      ]
+    },
+    {
+      "title": "处理依赖文件记录的旧头",
+      "body": "编译时用 -MMD 生成的 .d 若仍提到已删除的头文件，Make 会在重新编译之前处理旧依赖。-include 只在被包含的 .d 文件缺失时容许继续，不忽略它列出的缺失前置项。可清理当前陈旧 .d 后重新编译，或提前用 -MMD -MP 为各头文件生成空目标规则，使下一次删头时能继续更新。",
+      "focus": [
+        "const int current = 8;"
+      ]
+    },
+    {
+      "title": "复跑后核对新程序输出",
+      "body": "若 Make 配方先写目标文件再因检查失败而退出，默认可能留下失败产物。下一次调用未观察到文件依赖变化时，会继续认为该目标最新，命令行变量变化不会自行成为文件依赖。加 .DELETE_ON_ERROR: 可令变化过的目标在配方失败时删除，下次会重新构建它。\n\n网页中的数字只用来区分新旧结果。验证增量构建须按配套工程查看编译和链接的实际命令，再执行本轮的二进制。",
+      "focus": [
+        "std::cout << previous"
+      ]
+    }
+  ],
+  "trap": "旧目标文件可能留下并仍能成功启动。结合重建日志和启动结果判断本次是否采用了变更。",
+  "experiment": "只把 current 改成 9，再运行。",
+  "experimentGuide": {
+    "focus": "const int current = 8;",
+    "prediction": "本次运行是否已经读到改后的代码？",
+    "observation": "输出 5 9。增量构建本身要按配套命令另行核对。"
+  },
+  "quiz": {
+    "question": "目录只要求在编译前存在，其修改时间无需触发重编，怎样写依赖？",
+    "options": [
+      "用竖线后的 order-only 依赖",
+      "把该目录写在普通前置依赖中"
+    ],
+    "correct": 0,
+    "explanation": "order-only 保证准备顺序，不用目录的修改时间判断过期。"
+  },
+  "refs": [
+    {
+      "label": "GNU Make · Goals",
+      "url": "https://www.gnu.org/software/make/manual/html_node/Goals.html"
+    },
+    {
+      "label": "GNU Make · Types of Prerequisites",
+      "url": "https://www.gnu.org/software/make/manual/html_node/Prerequisite-Types.html"
+    },
+    {
+      "label": "GNU Make · Errors",
+      "url": "https://www.gnu.org/software/make/manual/html_node/Errors.html"
+    },
+    {
+      "label": "GCC · -MP",
+      "url": "https://gcc.gnu.org/onlinedocs/gcc/Preprocessor-Options.html#index-MP"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "make-launch-and-link"
+  ],
+  "outputNote": "网页运行界面的数字是代码结果。文件依赖和时间戳用真实 Make 项目验证。",
+  "relatedExample": "examples/make-launch-target/README.md"
+}

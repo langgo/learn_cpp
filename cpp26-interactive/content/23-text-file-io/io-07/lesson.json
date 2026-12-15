@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "io-07",
+  "title": "二进制 I/O：存字节与设计格式",
+  "intro": "保存 A、零、B、换行，怎样让内嵌零也参与文件读写？用明确长度的四项数组写入二进制流，再检查读回长度和内容，不直接转储 C++ 对象。",
+  "steps": [
+    {
+      "title": "二进制模式保留字节",
+      "body": "write 用长度四传送 A、零、B、换行，binary 模式不会按文本规则转换换行。内嵌零不让带长度的写入提前停止。",
+      "focus": [
+        "std::ios::binary"
+      ]
+    },
+    {
+      "title": "先读入有效字节缓冲区",
+      "body": "loaded 已有四项存储，read 必须完整读到四项。检查流状态、gcount 和内容一致，短文件不能成为成功结果。",
+      "focus": [
+        "input.read(loaded.data()"
+      ]
+    },
+    {
+      "title": "对象表示不等于持久协议",
+      "body": "最后输出 4 true B，分别核对长度、内嵌零和第三项。二进制模式只管字节传送，不自动序列化任意对象的指针、所有权或跨平台表示。",
+      "focus": [
+        "loaded != bytes"
+      ]
+    }
+  ],
+  "trap": "认为 binary 模式能把任意对象的内存表示安全地序列化。",
+  "experiment": "只把 output.write 的长度从 bytes.size() 改为 bytes.size() - 1，仍读取四项。应返回 1，stderr 为 read failed；文件中的三项无法满足四项完整读取。",
+  "quiz": {
+    "question": "要跨平台保存含 string 的记录，应采用什么方案？",
+    "options": [
+      "逐字段编码长度和字符，定义字节序并校验读取",
+      "直接 write(&record, sizeof record)",
+      "只加 binary，自动保存指针目标"
+    ],
+    "correct": 0,
+    "explanation": "binary 不会序列化对象所有权，也不定义跨平台表示。显式协议保存字段内容，读回需检查长度、范围和格式。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/io/basic_ostream/write.html"
+    },
+    {
+      "label": "C++ 标准草案 [ostream.unformatted]",
+      "url": "https://eel.is/c++draft/ostream.unformatted"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "沿用上一节的 POSIX 临时文件做法，每次运行独立创建。短读、写入或清理失败均返回非零。",
+  "pitfalls": [
+    {
+      "mistake": "认为 binary 模式能把任意对象的内存表示安全地序列化。",
+      "reason": "binary 不会序列化对象所有权，也不定义跨平台表示。显式协议保存字段内容，读回需检查长度、范围和格式。",
+      "prevention": "使用已存在的字节缓冲区和显式长度；持久数据逐字段设计格式，读取校验大小与内容，禁止任意对象内存 dump。"
+    }
+  ],
+  "followup": {
+    "question": "trivially copyable 是否自动等于跨平台文件格式？",
+    "answer": "不等于。它提供某些对象表示复制保证，仍不统一不同平台的字节序、填充、尺寸和字段版本，外部协议要单独定义。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "io-02",
+    "io-06",
+    "array-01"
+  ]
+}

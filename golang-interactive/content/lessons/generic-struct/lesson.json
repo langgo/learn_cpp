@@ -1,0 +1,33 @@
+{
+  "title": "泛型结构体",
+  "intro": "声明类型参数后，结构体字段可使用它。",
+  "prerequisites": [
+    "functions",
+    "slices",
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tb := Box[int]{Value: 1}",
+      "text": "泛型类型作为复合字面量的类型时，必须显式实例化，例如 Box[int]{Value: 1}。这里字段 Value 的类型就是 int。即使字段值明显是整数，写 Box{Value: 1} 也不会从字段值推导类型实参。泛型函数调用才有从实参推导类型实参的规则。 Box[int] 和 Box[any] 是不同的类型，其 Value 字段类型分别为 int 与 any。int 可单独赋给 any，但不能据此整体转换 Box[int] 为 Box[any]，应重新用 Box[any]{Value: x.Value} 构造。"
+    }
+  ],
+  "experiment": {
+    "before": "b := Box[int]{Value: 1}",
+    "after": "b := Box{Value: 1}",
+    "prompt": "去掉类型实参，观察编译器怎样检查这个复合字面量。",
+    "diagnostic": "cannot use generic type Box[T any] without instantiation"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "Box[int] 和 Box[string] 是同一个实例化类型吗？",
+    "correct": 1,
+    "options": [
+      "是",
+      "不是"
+    ],
+    "explanation": "声明类型参数后，结构体字段可使用它。实例化 Box[int] 时字段类型就是 int。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_parameter_declarations"
+}

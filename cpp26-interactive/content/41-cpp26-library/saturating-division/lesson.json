@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "saturating-division",
+  "title": "饱和除法：最小整数和零分母分别怎样处理？",
+  "intro": "带符号的最小整数除以负一得到不可表示的正值。观察饱和结果，再改一个输入，检查分母为零时的处理。",
+  "steps": [
+    {
+      "title": "先拒绝零分母",
+      "body": "divisor 默认是 -1。把它改为 0 后，程序在 guard 处分支并打印 zero divisor，提前结束。saturating_div 的分母也必须非零。",
+      "focus": [
+        "const int divisor = -1;",
+        "if (divisor == 0)"
+      ]
+    },
+    {
+      "title": "检查极限结果是否为类型上限",
+      "body": "对最小 int 和 -1 调用 saturating_div，结果夹紧到 int 最大值。比较结果是否等于上限，第一列为 1，避免绑定 int 的具体宽度。",
+      "focus": [
+        "std::saturating_div(minimum, divisor)"
+      ]
+    },
+    {
+      "title": "普通商仍向零截断",
+      "body": "流的第二列为 saturating_div(-7, 2) 的 -3。合法且可表示的结果仍使用普通整数除法。",
+      "focus": [
+        "std::saturating_div(-7, 2)"
+      ]
+    }
+  ],
+  "trap": "不要把饱和除法用于替代输入校验。零分母应按业务约定先处理。",
+  "experiment": "只把 divisor 改为 0，再运行。",
+  "experimentGuide": {
+    "focus": "const int divisor = -1;",
+    "prediction": "会执行饱和接口还是先输出错误？",
+    "observation": "输出 zero divisor，函数提前返回。"
+  },
+  "quiz": {
+    "question": "saturating_div 会把零分母转成最大值吗？",
+    "options": [
+      "不会，必须先检查分母非零",
+      "会，所有无法计算的情况都饱和"
+    ],
+    "correct": 0,
+    "explanation": "饱和处理可表示范围，除数为零违反前置条件。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [numeric.sat.func]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/numeric.sat.func"
+    },
+    {
+      "label": "C++ 工作草案 [expr.mul]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.mul"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "checked-saturating-add",
+    "expr-07"
+  ],
+  "outputNote": "所列结果来自支持当前 C++26 饱和接口的工具链。缺少接口时仅执行检测提示。"
+}

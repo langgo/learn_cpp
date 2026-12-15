@@ -1,0 +1,44 @@
+{
+  "title": "嵌入接口与接口指针",
+  "intro": "接口类型可以直接嵌入；指向接口的指针只能作为有名字的普通字段，不能匿名嵌入。",
+  "prerequisites": [
+    "embedded-field",
+    "pointer-nil",
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "直接嵌入接口",
+      "anchor": "\tGetter\n",
+      "text": "Getter 是接口类型。直接写类型名会声明名为 Getter 的嵌入字段，这是合法的。"
+    },
+    {
+      "title": "接口指针作为普通字段",
+      "anchor": "\tsetter *Setter\n",
+      "text": "setter 是显式字段名，因此这是有名字的普通字段，字段类型可以是 *Setter。若删除字段名并只写 *Setter，它就变成指针形式的嵌入字段；这种形式要求 Setter 不是接口类型，否则编译失败。"
+    },
+    {
+      "title": "观察零值",
+      "anchor": "\tfmt.Println(b.Getter == nil, b.setter == nil)\n",
+      "text": "Box 的两个字段都未初始化。接口字段的零值是 nil 接口，指针字段的零值也是 nil。"
+    }
+  ],
+  "experiment": {
+    "before": "\tsetter *Setter\n",
+    "after": "\t*Setter\n",
+    "prompt": "删除普通字段名，观察匿名嵌入接口指针的编译诊断。",
+    "diagnostic": "embedded field type cannot be a pointer to an interface"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "接口类型 I 的字段声明中，哪一种非法？",
+    "correct": 2,
+    "options": [
+      "I",
+      "value *I",
+      "*I"
+    ],
+    "explanation": "I 可以直接嵌入，value *I 是有名字的普通字段。匿名的 *I 是指针形式的嵌入字段，但它不能指向接口类型。"
+  },
+  "reference": "https://go.dev/ref/spec#Struct_types"
+}

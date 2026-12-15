@@ -1,0 +1,75 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch05-05",
+  "title": "span 写入元素，会改到原数组吗？",
+  "intro": "拥有连续元素后，可以只借用它们吗？span<int> 不复制 data，把 view[1] 写成 9 后，直接读 data[1] 也得到 9，长度仍是 3。",
+  "steps": [
+    {
+      "focus": [
+        "std::array"
+      ],
+      "title": "拥有实际元素",
+      "body": "data 负责存放三个 int。它的生命周期必须覆盖 view 的使用过程。"
+    },
+    {
+      "focus": [
+        "std::span<int>"
+      ],
+      "title": "创建带长度的借用视图",
+      "body": "view 借用 data 的连续存储。创建 span 不复制元素，也不接管容器的所有权。\n\n指针数组也可以借用。如果 ports 的元素是 int*，std::span<const int* const>{ports, count} 同时禁止经视图改写指针槽和所指的整数。std::span<const int*>{ports, count} 不满足限定转换要求，因为它仍允许改写槽位。这里的 count 是原数组中可借用的元素数。通过原数组或原变量修改整数后，只读视图仍能读到新值。"
+    },
+    {
+      "focus": [
+        "view[1]"
+      ],
+      "title": "通过视图修改原数据",
+      "body": "span<int> 允许修改元素，所以 data[1] 变为 9。size 为 3，表示视图当前覆盖三个元素。"
+    }
+  ],
+  "trap": "span 不自动延长底层对象生命周期。C++26 的硬化也不能把悬空视图变成有效视图。",
+  "experiment": "只把 view[1] = 9 改为 view[1] = 11。输出变为 11 3；位置和底层对象都未改变，写入继续落在 data 的第二项。",
+  "quiz": {
+    "question": "保持本例 array<int,3> data 与 span view。在 view[1]=9 后只执行 view = view.first(2)，不改 data。两者 size 分别是多少？",
+    "options": [
+      "data 和 view 都变为 2",
+      "data 变为 2，view 仍为 3",
+      "data 为 3，view 为 2，数组元素没有被删除"
+    ],
+    "correct": 2,
+    "explanation": "缩短的是 span 这个范围句柄，array 仍有三个元素。所有元素存活，first(2) 的长度在合法范围内；借用范围变化不改变所有者大小。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · span：借用连续的一段数据",
+      "url": "https://en.cppreference.com/w/cpp/container/span.html"
+    },
+    {
+      "label": "C++ 工作草案 [span.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/span.cons"
+    },
+    {
+      "label": "C++ 工作草案 [conv.qual]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.qual"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为span有长度就自动保持底层存储存活",
+      "reason": "span保存范围但不拥有元素，原数组销毁或容器重分配都可能使访问无效。",
+      "prevention": "在所有使用期间维持底层所有者，并在修改后重新取得有效视图。"
+    }
+  ],
+  "followup": {
+    "question": "把 view 复制给另一个变量会复制三个整数吗？",
+    "answer": "复制的是视图。两个视图仍访问 data 中的同一段元素，也都要求 data 在使用期间存活。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "array-01",
+    "ch05-02"
+  ]
+}

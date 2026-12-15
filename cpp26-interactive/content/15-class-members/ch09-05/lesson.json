@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch09-05",
+  "title": "默认比较：按成员生成一致关系",
+  "intro": "默认比较为何先看 x，忽略本次更大的 y？先让横坐标不同，再只改成相同横坐标，观察决定次序的成员如何变化。",
+  "steps": [
+    {
+      "focus": [
+        "operator<=>"
+      ],
+      "title": "要求生成成员比较",
+      "body": "默认 <=> 按成员声明顺序逐一比较，也能支持相应关系运算。这里同时得到默认的相等比较。"
+    },
+    {
+      "focus": [
+        "Point left"
+      ],
+      "title": "准备两个值对象",
+      "body": "left.x 为 1，right.x 为 2。比较首先看 x，而不是先求两点到原点的距离。"
+    },
+    {
+      "focus": [
+        "left < right"
+      ],
+      "title": "第一个不同成员决定次序",
+      "body": "x 已经区分了大小，所以 left < right 为 true，不需要靠 y 决定次序；相等比较为 false。"
+    }
+  ],
+  "trap": "成员顺序比较不一定符合业务含义。坐标的字典序不等于几何距离顺序。",
+  "experiment": "只把 Point right{2, 0}; 改成 Point right{1, 0};。输出由 true false 变为 false false：x 相同后由 y 的 9 与 0 决定次序。",
+  "quiz": {
+    "question": "默认比较首先看哪个成员？",
+    "options": [
+      "声明在前的 x",
+      "数值更大的成员"
+    ],
+    "correct": 0,
+    "explanation": "默认比较按成员声明顺序进行。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 默认比较：按成员生成一致关系",
+      "url": "https://en.cppreference.com/w/cpp/language/default_comparisons.html"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "ch07-06",
+    "ch07-03"
+  ],
+  "followup": {
+    "question": "想按距原点的长度排序，默认 <=> 合适吗？",
+    "answer": "通常不合适。默认比较按成员声明顺序建立关系，不会自动替换成几何长度等业务规则。"
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "io-11",
+  "title": "regex：整段匹配、局部搜索与替换",
+  "intro": "id=42; 含有数字，但整段都是数字吗？用同一模式分别整段匹配、局部搜索，再看替换如何生成新的文本。",
+  "steps": [
+    {
+      "title": "模式还受字符串语法影响",
+      "body": "原始字符串保留正则所需的反斜杠，digits 匹配一段数字。模式文法与 C++ 字符串写法要分别理解。\n\n在默认 ECMAScript 文法中，组外的量词可以让同一捕获组反复匹配，组号依声明位置确定。例如匹配 samples=11,22,33 时，模式 samples=([0-9]+)(?:,([0-9]+))* 的第 1 组是 11，第 2 组是最后一次捕获的 33。组内各次捕获没有被追加为新结果。需要逐项读取时，应对各数字分别做匹配。",
+      "focus": [
+        "std::regex digits"
+      ]
+    },
+    {
+      "title": "整段验证与局部发现不同",
+      "body": "id=42; 整段不匹配，局部搜索能找到 42，所以第一行为 false true。result.str() 返回拥有字符串；匹配位置仍借用原文本。\n\n重复使用同一个 smatch 时，每次 regex_search 都给出自己的结果。若搜索返回 false，match.ready() 仍为 true，但 size() 为 0；对这个已就绪的结果查询 match[1] 会得到 matched 为 false 的子项。需要保留上次成功捕获的文本时，重用前调用 str() 保存独立字符串。\n\nregex_match 成功后仍须按组判断。m[1].matched 表示第一个捕获组是否参与匹配。对可选字段，省略时 matched 为 false；字段出现但捕获零字符时为 true。此时两种 str() 都为空，可先看 matched 再区分保留旧值和清空。\n\n正向先行断言可能得到零长度匹配，其结束位置也就是开始位置。若重复 regex_search 并把下次起点设置为该结束位置，搜索可能一直停在原坐标。使用 sregex_iterator 遍历原区间时，它按零长度匹配规则推进；在 ababa 中匹配 (?=aba) 会得到原区间中的位置 0、2。",
+      "focus": [
+        "std::regex_match(text, digits)"
+      ]
+    },
+    {
+      "title": "替换结果拥有文本",
+      "body": "替换数字得到 id=#;，用捕获组替换键值对得到 42:id;。两次都生成新字符串，没有修改 text；动态模式仍需处理构造失败。\n\nregex_replace 默认替换所有匹配，并复制匹配之间的原文本。默认格式中的 $1 表示第一个捕获组。传 format_no_copy 会去掉未匹配的文字，只输出匹配处构造的替换文本。要保留 user、retry 等字段时可去掉该标志。\n\n用 std::sregex_token_iterator 的子匹配索引 -1 可遍历匹配之间未命中的片段。用逗号模式处理 A,,B, 时依次取得 A、空片段、B。相邻逗号之间的空片段仍是一项，最后一次匹配之后若只剩空后缀，则没有额外一项。",
+      "focus": [
+        "std::regex_replace(text, pair"
+      ]
+    }
+  ],
+  "trap": "用 regex_search 验证整个输入，导致非法前后缀被忽略。",
+  "experiment": "只把 text 的初值 \"id=42;\" 改为 \"42\"。四行应为 true true、42、#、42；整段匹配现在成功，键值对模式不匹配这段文本。",
+  "quiz": {
+    "question": "字段要求整段只能是十进制数字，应使用哪项？",
+    "options": [
+      "regex_search，只要含数字就合法",
+      "regex_replace，替换后非空就合法",
+      "regex_match，检查完整范围"
+    ],
+    "correct": 2,
+    "explanation": "match 验证完整输入，search 只发现某个子串。动态模式需处理 regex_error；匹配结果里的迭代器仍受原文本寿命和修改限制。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/regex/regex_match.html"
+    },
+    {
+      "label": "C++ 标准草案 [re.alg]",
+      "url": "https://eel.is/c++draft/re.alg"
+    },
+    {
+      "label": "C++ 工作草案 [re.alg.search]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/re.alg.search"
+    },
+    {
+      "label": "C++ 工作草案 [re.submatch.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/re.submatch.members"
+    },
+    {
+      "label": "C++ 工作草案 [re.alg.match]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/re.alg.match"
+    },
+    {
+      "label": "C++ 工作草案 [re.regiter.incr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/re.regiter.incr"
+    },
+    {
+      "label": "C++ 工作草案 [re.results.acc]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/re.results.acc"
+    },
+    {
+      "label": "C++ 工作草案 [re.alg.replace]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/re.alg.replace"
+    },
+    {
+      "label": "C++ 工作草案 [re.matchflag]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/re.matchflag"
+    },
+    {
+      "label": "C++ 工作草案 [re.tokiter]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/re.tokiter"
+    },
+    {
+      "label": "C++ 工作草案 [re.tokiter.incr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/re.tokiter.incr"
+    },
+    {
+      "label": "C++ 工作草案 [re.grammar]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/re.grammar"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用 regex_search 验证整个输入，导致非法前后缀被忽略。",
+      "reason": "match 验证完整输入，search 只发现某个子串。动态模式需处理 regex_error；匹配结果里的迭代器仍受原文本寿命和修改限制。",
+      "prevention": "整段规则用 regex_match，局部提取用 search；先检查成功再读捕获，跨文本修改前复制捕获字符串。"
+    }
+  ],
+  "followup": {
+    "question": "smatch 的 result.str() 也是借用吗？",
+    "answer": "不是。str 返回 string 副本，但 smatch 内部保存的匹配迭代器仍借用输入，两者寿命关系不同。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "expr-04",
+    "io-01"
+  ]
+}

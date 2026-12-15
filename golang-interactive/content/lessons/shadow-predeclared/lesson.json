@@ -1,0 +1,31 @@
+{
+  "title": "遮蔽预声明标识符",
+  "intro": "len 是预声明的名字。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tlen := 2",
+      "text": "局部声明可以遮蔽它，遮蔽期间 len 指向局部变量。"
+    }
+  ],
+  "experiment": {
+    "before": "\tlen := 2\n",
+    "after": "\tlen := 3\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "3\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "声明 len := 2 后能直接在该块调用 len(s) 吗？",
+    "correct": 0,
+    "options": [
+      "不能，len 指向 int 值",
+      "能"
+    ],
+    "explanation": "len 是预声明的名字。局部声明可以遮蔽它，遮蔽期间 len 指向局部变量。"
+  },
+  "reference": "https://go.dev/ref/spec#Declarations_and_scope"
+}

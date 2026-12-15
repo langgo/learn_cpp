@@ -1,0 +1,55 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "coroutine-lambda-capture",
+  "title": "协程 lambda 按值捕获：闭包销毁后，生成器还拥有数据吗？",
+  "intro": "按值捕获确实创建了容器副本，但副本归闭包所有。比较具名 generator 函数的值参数与捕获型协程 lambda，确定惰性生成器恢复时该由谁保持数据存活。",
+  "steps": [
+    {
+      "title": "默认让值参数随协程帧存活",
+      "body": "默认选择 numbers(std::vector<int>{1,2})。values 是按值形参，参数对象由协程帧保存；调用语句的临时容器结束后，后续恢复仍能读取独立的参数并产出 1、2。这是返回惰性生成器时推荐的拥有型接口。",
+      "focus": ["std::generator<int> numbers(std::vector<int> values)", "auto sequence = use_closure ? producer() : numbers(std::vector<int>{1, 2});"]
+    },
+    {
+      "title": "把按值捕获与按值形参分开",
+      "body": "producer 的 values 是闭包的数据成员，初始化捕获时得到容器。调用 producer() 不会自动把这些捕获成员变成帧中的值参数或转移闭包所有权。std::generator 先停在初始暂停点，后续执行协程体时，读取捕获仍依赖这个闭包对象存活。即使按值捕获，也不能忽略 producer 的寿命。",
+      "focus": ["auto producer = [values = std::vector<int>{1, 2}]()", "for (int value : values)"]
+    },
+    {
+      "title": "让闭包活过整次遍历，才安全使用捕获",
+      "body": "本例的 producer 在 sequence 之前创建，并且整个遍历都发生在 main 内。切换 use_closure 为 true 时，闭包及其容器仍活着，所以这条合法对照也输出 1 2。若把 producer 放在一个工厂函数的局部作用域，只返回 producer() 产生的生成器，工厂退出就销毁闭包；恢复后再访问捕获是未定义行为。",
+      "focus": ["const bool use_closure{false};", "for (int value : sequence)"]
+    },
+    {
+      "title": "无捕获时仍按实际数据依赖判断",
+      "body": "危险来自恢复后访问已经销毁的闭包或外部对象，不是协程 lambda 这个语法本身。如果无捕获 lambda 只读取按值容器形参，数据仍由帧中的参数拥有；不依赖闭包成员时，可以采用同样的参数寿命分析。为使拥有关系清楚，本节主要接口采用具名函数。",
+      "focus": ["std::generator<int> numbers(std::vector<int> values)"]
+    }
+  ],
+  "trap": "未定义行为：工厂内创建局部捕获型 lambda producer，return producer();，随后遍历返回的惰性 generator 并访问 producer 的捕获。工厂返回时闭包已经销毁，按值捕获也不会自动迁移到协程帧。这个危险变体只检查编译，不执行；编译成功不能证明寿命安全。",
+  "experiment": "只把 const bool use_closure{false}; 改成 const bool use_closure{true};。先预测输出并说明哪个对象拥有容器。输出仍为 1 2；原例由 numbers 的值参数拥有容器，对照由仍存活的 producer 闭包拥有容器。不要把 producer 提前移到已经结束的局部作用域。",
+  "experimentGuide": {
+    "focus": "const bool use_closure{false};",
+    "prediction": "选择捕获型协程 lambda 后，输出会改变吗？本例的闭包是否活过了第一次恢复和完整遍历？",
+    "observation": "核对两次都是 1 2，并沿 producer 与 sequence 的作用域检查寿命。相同输出只验证这两条合法路径，不说明返回已销毁闭包的生成器也安全。"
+  },
+  "quiz": {
+    "question": "一个无捕获的临时 lambda 按值接收 vector<int>{3,4}，返回 std::generator<int>，协程体只遍历这个值形参。调用语句结束后临时闭包销毁，再遍历生成器是否仅因闭包销毁而不安全？",
+    "options": [
+      "不会；读取的是帧中按值容器形参，可产出 3、4",
+      "会；所有协程 lambda 都需要闭包活到遍历结束",
+      "不会；因为任何 lambda 捕获都会被自动复制到帧中"
+    ],
+    "correct": 0,
+    "explanation": "题面明确无捕获且只使用按值形参，没有恢复后读取闭包成员的依赖。参数对象由协程帧持有，临时闭包销毁不影响这份容器。不能把这个结论推广到访问捕获或悬空引用的协程体。"
+  },
+  "refs": [
+    {"label": "C++ 标准草案 · lambda 捕获属于闭包成员", "url": "https://eel.is/c++draft/expr.prim.lambda.capture"},
+    {"label": "C++ 标准草案 · 协程参数副本与暂停", "url": "https://eel.is/c++draft/dcl.fct.def.coroutine"},
+    {"label": "C++ Core Guidelines CP.51 · 捕获型协程 lambda 的寿命", "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rcoro-capture"}
+  ],
+  "standard": 23,
+  "level": "advanced",
+  "prerequisites": ["ch18-06", "coro-02", "deduce-10"],
+  "fallbackOutputs": ["generator unavailable: standard branch not executed"],
+  "outputNote": "需要支持 <generator> 与 __cpp_lib_generator >= 202207L 的 C++23 标准库。generator unavailable 只表示执行了特性检测分支，未运行具名函数或闭包对照。"
+}

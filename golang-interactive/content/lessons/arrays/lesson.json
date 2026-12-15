@@ -1,0 +1,40 @@
+{
+  "title": "数组长度与值复制",
+  "intro": "数组的长度属于类型。赋值会复制数组元素。",
+  "prerequisites": [
+    "variables",
+    "var-explicit",
+    "zero-values"
+  ],
+  "steps": [
+    {
+      "title": "从类型读出数组长度",
+      "anchor": "[2]int",
+      "text": "[2]int 是两个 int 组成的数组，长度是类型的一部分。[2]int 和 [3]int 是不同类型。方括号内的长度必须是可由 int 表示的非负整数常量。有效索引从 0 到 1，常量索引越界会编译失败。var a [2]int 声明两个元素均为零值的数组。int 的零值是 0，所以 a[0] 和 a[1] 都是 0。"
+    },
+    {
+      "title": "给副本元素赋值",
+      "anchor": "copy[0] = 300",
+      "text": "赋值把数组的每个元素复制一份。此处元素是 int，改副本的第一个值不会影响源数组。"
+    }
+  ],
+  "experiment": {
+    "before": "copy[0] = 300",
+    "after": "copy[1] = 300",
+    "prompt": "只改赋值使用的索引。分别预测源数组和副本。",
+    "output": "[100 250] [100 300]\n"
+  },
+  "quiz": {
+    "revision": 3,
+    "question": "var a [2]int 声明之后，a[1] 的值是什么？",
+    "options": [
+      "nil",
+      "0",
+      "数组还没有元素"
+    ],
+    "correct": 1,
+    "explanation": "数组各元素以元素类型的零值初始化，int 的零值为 0。"
+  },
+  "reference": "https://go.dev/ref/spec#Array_types",
+    "sourceRevision": 3
+}

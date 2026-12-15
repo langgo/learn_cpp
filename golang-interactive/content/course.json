@@ -1,0 +1,478 @@
+{
+  "themes": [
+    {
+      "title": "程序、声明与作用域",
+      "categories": [
+        {
+          "title": "程序结构",
+          "lessons": [
+            "hello",
+            "line-comment",
+            "block-comment",
+            "automatic-semicolons",
+            "unicode-identifier",
+            "trailing-comma",
+            "import-qualified",
+            "import-alias",
+            "package-init"
+          ]
+        },
+        {
+          "title": "声明、赋值与作用域",
+          "lessons": [
+            "variables",
+            "var-explicit",
+            "var-infer",
+            "zero-values",
+            "short-redeclare",
+            "scope",
+            "scope-start",
+            "blank-identifier",
+            "unused-declarations",
+            "shadow-predeclared",
+            "swap-assignment",
+            "assignment-evaluation",
+            "compound-assignment",
+            "type-definition",
+            "type-alias",
+            "typed-constant",
+            "constant-default",
+            "constant-overflow",
+            "iota-enum"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "控制流",
+      "categories": [
+        {
+          "title": "条件与 switch",
+          "lessons": [
+            "branches",
+            "switch",
+            "if-init",
+            "if-init-scope",
+            "expressionless-switch",
+            "switch-first",
+            "switch-exit",
+            "switch-fallthrough"
+          ]
+        },
+        {
+          "title": "循环与跳转",
+          "lessons": [
+            "loops",
+            "condition-for",
+            "loop-break",
+            "loop-continue",
+            "label-break",
+            "label-continue",
+            "goto-label",
+            "goto-scope",
+            "range-integer",
+            "loop-variable",
+            "for-clause-variables"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "基本类型与表达式",
+      "categories": [
+        {
+          "title": "数值、字面量与运算",
+          "lessons": [
+            "numbers",
+            "constant-rounding",
+            "integer-remainder",
+            "integer-literal",
+            "hex-float",
+            "complex-values",
+            "complex-build",
+            "unsigned-overflow",
+            "signed-overflow",
+            "signed-min-division",
+            "int-conversion",
+            "float-to-integer",
+            "float-round-ties",
+            "bit-clear",
+            "bit-operations",
+            "bit-complement",
+            "shift-width",
+            "shift-untyped",
+            "shift-right",
+            "short-circuit",
+            "bool-results",
+            "precedence",
+            "increment-statement",
+            "builtin-minmax",
+            "nan-comparison",
+            "constant-len",
+            "evaluation-order"
+          ]
+        },
+        {
+          "title": "字符串与字符",
+          "lessons": [
+            "strings",
+            "string-escapes",
+            "raw-string",
+            "rune-literal",
+            "byte-index",
+            "invalid-utf8",
+            "text-to-bytes",
+            "string-compare",
+            "text-to-runes",
+            "int-to-text"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "函数与错误",
+      "categories": [
+        {
+          "title": "参数和返回值",
+          "lessons": [
+            "functions",
+            "multi-results",
+            "forward-results",
+            "named-results",
+            "result-signature",
+            "shadow-named-result",
+            "return-paths",
+            "recursion",
+            "function-value",
+            "call-statement",
+            "closure-capture",
+            "closure-instances",
+            "parameter-copy",
+            "variadic-params",
+            "variadic-expand"
+          ]
+        },
+        {
+          "title": "defer、error 与 panic",
+          "lessons": [
+            "errors",
+            "error-wrap",
+            "defer",
+            "defer-argument",
+            "defer-result",
+            "defer-loop",
+            "error-as",
+            "error-join",
+            "panic-recover",
+            "recover-indirect"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "集合",
+      "categories": [
+        {
+          "title": "数组",
+          "lessons": [
+            "arrays",
+            "array-inferred",
+            "array-keys",
+            "array-comparison",
+            "array-range-copy"
+          ]
+        },
+        {
+          "title": "切片",
+          "lessons": [
+            "slices",
+            "array-slice-share",
+            "slice-alias",
+            "slice-clone-nested",
+            "slice-element-conversion",
+            "slice-zero",
+            "slice-make",
+            "slice-reslice",
+            "slice-full",
+            "append-nil",
+            "append-copy",
+            "append-string",
+            "copy-overlap",
+            "slice-clear",
+            "slice-to-array",
+            "slice-to-array-pointer",
+            "range-copy-value",
+            "range-assign-existing",
+            "slices-delete",
+            "slices-compact",
+            "slice-stable-sort",
+            "slice-search-insert",
+            "slice-index-sentinel",
+            "slice-repeat",
+            "slice-lexicographic"
+          ]
+        },
+        {
+          "title": "map",
+          "lessons": [
+            "maps",
+            "map-literal",
+            "map-nil",
+            "map-delete",
+            "map-clear",
+            "map-nan-key",
+            "map-equal-values",
+            "map-clone-shallow",
+            "map-order"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "自定义类型与接口",
+      "categories": [
+        {
+          "title": "结构体和字段",
+          "lessons": [
+            "structs",
+            "struct-literal-form",
+            "struct-tags-type",
+            "struct-comparable",
+            "composite-literal-control",
+            "struct-convert-tags",
+            "embedded-field",
+            "selector-depth",
+            "selector-ambiguous",
+            "promoted-field-literal"
+          ]
+        },
+        {
+          "title": "指针与方法",
+          "lessons": [
+            "pointers",
+            "array-range-index",
+            "range-pointer-operand",
+            "new-value",
+            "pointer-nil",
+            "methods",
+            "promoted-method",
+            "promoted-method-conflict",
+            "method-expression",
+            "method-capture",
+            "map-element-addressability"
+          ]
+        },
+        {
+          "title": "接口与断言",
+          "lessons": [
+            "interfaces",
+            "interface-embedding",
+            "embedded-interface-pointer",
+            "any-interface",
+            "dynamic-dispatch",
+            "typed-nil",
+            "interface-comparison",
+            "map-interface-key",
+            "type-assertion",
+            "interface-assertion",
+            "type-switch",
+            "type-switch-first-match",
+            "assert-interface-static",
+            "function-type-method"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "泛型与迭代器",
+      "categories": [
+        {
+          "title": "类型参数与约束",
+          "lessons": [
+            "generics",
+            "explicit-instantiation",
+            "infer-type-argument",
+            "generic-untyped-nil",
+            "partial-type-argument",
+            "generic-call-result",
+            "generic-struct",
+            "generic-alias",
+            "approximation-constraint",
+            "union-constraint",
+            "constraint-operators",
+            "generic-index",
+            "pointer-type-parameter",
+            "type-argument-assertion",
+            "comparable-constraint",
+            "constraint-interface-only",
+            "generic-receiver",
+            "generic-method",
+            "generic-function-context"
+          ]
+        },
+        {
+          "title": "迭代函数",
+          "lessons": [
+            "range-function",
+            "slice-iterators",
+            "slice-backward",
+            "iterator-early-stop",
+            "iter-pull",
+            "iterator-collect",
+            "slice-chunk"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "并发",
+      "categories": [
+        {
+          "title": "goroutine 与通道",
+          "lessons": [
+            "channels",
+            "go-arguments",
+            "channel-buffer",
+            "channel-directions",
+            "channel-close",
+            "close-broadcast",
+            "range-channel",
+            "send-closed",
+            "close-nil"
+          ]
+        },
+        {
+          "title": "select 与同步",
+          "lessons": [
+            "select-default",
+            "select-nil",
+            "select-evaluation",
+            "select-receive-assignment",
+            "select-ready",
+            "waitgroup-go",
+            "waitgroup-counter",
+            "mutex-protection",
+            "mutex-try-lock",
+            "sync-map-load-or-store",
+            "cond-wait",
+            "rwmutex-try",
+            "sync-once",
+            "once-func-panic",
+            "once-value",
+            "atomic-add",
+            "atomic-cas",
+            "atomic-value-type",
+            "atomic-pointer",
+            "happens-before-channel"
+          ]
+        },
+        {
+          "title": "取消与退出",
+          "lessons": [
+            "cancel",
+            "context-cancel-cause",
+            "context-without-cancel",
+            "context-value-scope",
+            "context-after-func",
+            "context-deadline",
+            "timer-reset",
+            "cancelable-send",
+            "ownership"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "输入输出与测试",
+      "categories": [
+        {
+          "title": "格式化与文本读写",
+          "lessons": [
+            "format-verbs",
+            "format-stringer",
+            "quoted-text",
+            "print-spacing",
+            "format-string",
+            "parse-int",
+            "parse-int-width",
+            "parse-bool",
+            "hex-decode-result",
+            "base64-padding",
+            "scan",
+            "scan-line-boundary",
+            "scan-format-whitespace",
+            "scanner",
+            "scanner-line-bytes",
+            "io-reader",
+            "strings-reader-size",
+            "io-eof",
+            "multi-reader",
+            "read-full",
+            "read-limit",
+            "read-at",
+            "section-reader-seek",
+            "read-string-delimiter",
+            "peek-byte",
+            "discard-bytes",
+            "unread-byte",
+            "strings-cut",
+            "strings-cut-suffix",
+            "strings-replace-order",
+            "strings-map",
+            "strings-fields",
+            "strings-lines",
+            "contains-text-field",
+            "join-split-empty",
+            "parse-trim-space",
+            "regexp-match",
+            "regexp-empty-group",
+            "regexp-replacement-group",
+            "io-writer",
+            "io-copy-n",
+            "buffer-view",
+            "string-builder",
+            "tee-reader",
+            "writer-fan-out",
+            "buffer-flush",
+            "csv",
+            "csv-write-quote",
+            "csv-record-width",
+            "input-fold"
+          ]
+        },
+        {
+          "title": "JSON 与 HTTP",
+          "lessons": [
+            "json",
+            "json-strict",
+            "json-number",
+            "json-string-tag",
+            "json-map-merge",
+            "json-output",
+            "json-string-escape",
+            "json-byte-encoding",
+            "json-omit-empty",
+            "http",
+            "http-route",
+            "http-header-values",
+            "http-form-values",
+            "url-query-presence",
+            "url-escape",
+            "url-relative-path",
+            "path-base",
+            "time-equal-offset",
+            "time-duration-units",
+            "endpoint"
+          ]
+        },
+        {
+          "title": "测试",
+          "lessons": [
+            "testing",
+            "test-names"
+          ]
+        }
+      ]
+    }
+  ]
+}

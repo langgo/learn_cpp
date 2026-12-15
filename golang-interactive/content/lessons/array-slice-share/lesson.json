@@ -1,0 +1,32 @@
+{
+  "title": "从数组切片时共享元素",
+  "intro": "从可取地址的数组切片，得到指向原数组元素的切片，改元素会改变数组。",
+  "prerequisites": [
+    "arrays",
+    "slices"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ts := a[:]",
+      "text": "对数组做切片要求数组可取地址，因此可以切片局部数组变量，却不能直接写 values()[1:] 对函数返回的数组值切片。读取 values()[1] 不需要创建共享存储的切片，可以直接索引。若需要独立元素，可以复制到新切片。"
+    }
+  ],
+  "experiment": {
+    "before": "\ts := a[:]\n",
+    "after": "\ts := append([]int(nil), a[:]...)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[1 2] [9 2]\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "b := a 与 s := a[:] 后修改索引，哪个会改 a？",
+    "correct": 0,
+    "options": [
+      "改 s 的元素",
+      "改 b 的元素"
+    ],
+    "explanation": "从可取地址的数组切片，得到指向原数组元素的切片，改元素会改变数组。若需要独立元素，可以复制到新切片。"
+  },
+  "reference": "https://go.dev/ref/spec#Slice_expressions"
+}

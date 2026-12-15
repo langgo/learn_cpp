@@ -1,0 +1,92 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "algorithm-subrange",
+  "title": "算法处理范围：为什么只排中间三项？",
+  "intro": "标准算法必须接收整个容器吗？从五项中只选 [begin()+1, end()-1)，先数出三项，再观察两端是否保持原值。",
+  "steps": [
+    {
+      "title": "用两个位置描述子范围",
+      "body": "first 指向 3，last 指向末项 8；传统算法采用左闭右开范围 [first,last)，包含 first，不包含 last。distance 为 3。last 是停止位置，不能作为本次范围中的元素解引用。",
+      "focus": [
+        "auto first = values.begin() + 1",
+        "auto last = values.end() - 1"
+      ]
+    },
+    {
+      "title": "算法立即修改选中的原元素",
+      "body": "sort 只重排 3、1、2，得到 1、2、3；容器两端的 9 和 8 没有进入范围，完整输出为 9 1 2 3 8。算法没有创建另一份容器。\n\nstd::sort 要求随机访问迭代器，普通 vector 满足这个要求，list 的双向迭代器应交给 list::sort。若 N = last - first，std::sort 保证 O(N log N) 次比较。本例的 N 是 3，复杂度按子范围长度计算。比较次数的保证也适用于最坏输入，具体用时还取决于单次比较和元素移动的成本。",
+      "focus": [
+        "std::sort(first, last)"
+      ]
+    },
+    {
+      "title": "相同起点和终点表达空范围",
+      "body": "[first,first) 的距离为零。空范围是否可用仍要查看具体算法契约，不能由这一表示法推断所有算法都能在空范围上产生可解引用结果。",
+      "focus": [
+        "std::distance(first, first)"
+      ]
+    }
+  ],
+  "trap": "范围必须有效：能从 first 通过有限次合法递增到达 last，且位置属于兼容的序列。不能混用两个容器的迭代器，也不能解引用尾后位置。",
+  "experiment": "只把 first 改成 values.begin()，last 保持 end()-1。count 变为 4，排序结果为 1 2 3 9 8；末项 8 仍不参与。",
+  "quiz": {
+    "question": "原例的 last 指向值 8，它会参与 sort 吗？",
+    "options": [
+      "不会，左闭右开范围不包含 last",
+      "会，因为 last 指向有效元素",
+      "只有 debug 模式不参与"
+    ],
+    "correct": 0,
+    "explanation": "位置本身可指向有效元素，不代表该元素属于当前 [first,last) 范围。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · sort",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/sort.html"
+    },
+    {
+      "label": "C++ 标准草案 [sort]",
+      "url": "https://eel.is/c++draft/sort"
+    }
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": [
+    "ch13-05",
+    "iterator-navigation"
+  ],
+  "ruleTable": {
+    "caption": "调用传统算法前先检查六件事",
+    "headers": [
+      "检查项",
+      "要确认的内容"
+    ],
+    "rows": [
+      [
+        "范围",
+        "first、last 形成有效左闭右开范围，位置来自兼容序列"
+      ],
+      [
+        "能力",
+        "迭代器满足读取、写入、多遍或随机访问等具体要求"
+      ],
+      [
+        "输出",
+        "目标已有足够可写元素，或使用能插入元素的输出迭代器"
+      ],
+      [
+        "排列与重叠",
+        "二分前满足分区条件；输入输出重叠方式符合具体算法契约"
+      ],
+      [
+        "回调",
+        "谓词、投影和比较器满足算法要求，不依赖调用次数或顺序"
+      ],
+      [
+        "结果",
+        "检查 end、逻辑终点或结果成员，并保证底层范围仍有效"
+      ]
+    ]
+  }
+}
+

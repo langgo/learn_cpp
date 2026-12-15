@@ -1,0 +1,74 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch11-03",
+  "title": "if constexpr：按类型选择实现",
+  "intro": "模板给整数和带 size() 的对象提供两种实现，整数为什么不用拥有 size()？先跑出两行结果，再把编译期丢弃分支与普通运行期判断区别开。",
+  "steps": [
+    {
+      "title": "按实参类型选择分支",
+      "body": "std::is_integral_v<T> 是编译期的类型查询。show(7) 中 T 为 int，整数条件为 true。",
+      "focus": [
+        "if constexpr (std::is_integral_v<T>)"
+      ]
+    },
+    {
+      "title": "整数实例丢弃要求 size 的分支",
+      "body": "整数路径直接输出 value。另一分支的 value.size() 依赖 T；在这个 int 实例里它属于被丢弃的语句，所以编译器无需实例化这条成员访问。\n\n采纳 CWG 2518 后，模板定义上下文里的 static_assert(false, \"unsupported\") 不在定义处失败。放进 if constexpr 的 else 时，选中整数分支的实例丢弃 else；实例化选择 else 的类型时才会触发断言。旧实现若尚未应用这项缺陷修正，可用依赖模板参数的 false 值作诊断。",
+      "focus": [
+        "\"integer: \"",
+        "value.size()"
+      ]
+    },
+    {
+      "title": "非整数实例使用自己的实现",
+      "body": "Sized 声明了一个返回 5 的成员。在该实例中整型分支被丢弃，运行时实际调用 size() 并输出 length: 5。\n\n普通函数中的 if constexpr (false) 仍会检查分支中的类型。若只声明 void report(int);，在该分支调用 report(7) 可以通过编译和链接，因为仅从丢弃语句 ODR 使用的函数无需定义。换成 report(\"7\") 会在类型检查阶段被拒绝。把合法调用放到普通 if (false) 内不能沿用这条定义豁免。",
+      "focus": [
+        "Sized{}",
+        "\"length: \""
+      ]
+    }
+  ],
+  "trap": "若函数返回 auto，被 if constexpr 丢弃的 return 不参与该实例的返回类型推导。普通 if 两边的 return 都参与，例如分别返回 int 和 int* 时会产生推导冲突。被丢弃分支仍需能按 C++ 语法解析。只有像 value.size() 这样依赖模板参数的操作，才可能因该实例丢弃分支而跳过实例化。",
+  "experiment": "只把 if constexpr 改成 if，保留 show(7)。编译应报告 int 没有 size 成员，因为普通 if 的两条分支仍要为该实例合法。 还原后在 main 中单独加 if constexpr (false) { int number = \"text\"; }，检查仍拒绝模板外的非法初始化；丢弃分支不等于无条件忽略所有错误。",
+  "quiz": {
+    "question": "原例的 show(7) 为什么能编译，尽管 int 没有 size()？",
+    "options": [
+      "value.size() 所在分支为该模板实例丢弃",
+      "普通整数有一个不可见的 size() 成员",
+      "缺失成员会自动返回 0"
+    ],
+    "correct": 0,
+    "explanation": "整数实例选中整数分支，依赖 T 的另一个分支不被实例化。改用普通 if 后，两个分支仍要对该实例合法。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · if constexpr：按类型选择实现",
+      "url": "https://en.cppreference.com/w/cpp/language/if.html"
+    },
+    {
+      "label": "CWG 2518 · 模板中的 static_assert",
+      "url": "https://cplusplus.github.io/CWG/issues/2518.html"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.if]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.if"
+    },
+    {
+      "label": "C++ 工作草案 [basic.def.odr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.def.odr"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "level": "advanced",
+  "prerequisites": [
+    "ch11-02",
+    "ch11-06"
+  ],
+  "quizRevision": 2,
+  "followup": {
+    "question": "把一个没有 size() 的非整数对象传给 show，能靠这条规则通过吗？",
+    "answer": "此时选中的就是 size() 分支。该成员访问仍需合法；不支持该操作的类型会在实例化时报错。"
+  }
+}

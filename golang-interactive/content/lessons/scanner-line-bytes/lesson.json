@@ -1,0 +1,33 @@
+{
+  "title": "Scanner 逐行保留的字节",
+  "intro": "Scanner 的默认切分函数是 ScanLines。",
+  "prerequisites": [
+    "scanner",
+    "string-escapes",
+    "quoted-text"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tinput := \"a\\r\\n\\nb\\rc\\nz\"",
+      "text": "它去掉每行末尾的 LF 和紧邻 LF 的 CR。空行得到空字符串，行内 CR 保留。最后一行没有换行也会返回，末尾孤立的 CR 会在 EOF 时去掉。 LF 对应 \\n，CR 对应 \\r。%q 用带双引号的形式显示文本和转义，便于看到空串和保留的回车。"
+    }
+  ],
+  "experiment": {
+    "before": "\tinput := \"a\\r\\n\\nb\\rc\\nz\"\n",
+    "after": "\tinput := \"a\\r\\n\\nb\\rc\\nz\\r\"\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "\"a\"\n\"\"\n\"b\\rc\"\n\"z\"\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "输入里相邻两个 LF，中间有没有一条空行？",
+    "correct": 1,
+    "options": [
+      "没有，扫描会跳过它",
+      "有，扫描返回一个空 token"
+    ],
+    "explanation": "Scanner 的默认切分函数是 ScanLines。它去掉每行末尾的 LF 和紧邻 LF 的 CR。空行得到空字符串，行内 CR 保留。最后一行没有换行也会返回，末尾孤立的 CR 会在 EOF 时去掉。"
+  },
+  "reference": "https://pkg.go.dev/bufio#ScanLines"
+}

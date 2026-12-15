@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "container-05",
+  "title": "set：重复插入一个键，会增加数量吗？",
+  "intro": "前几节按位置存取元素，现在改为按键查找。把 3、1、3 放进 set，再插入已有的 1，为何得到 false？接着用 multiset 保留重复项，比较删一个位置与删全部同键项。",
+  "steps": [
+    {
+      "title": "先看已有键的插入结果",
+      "body": "set 初始化时两个 3 合并成一个键；再插入 1 返回已有元素的位置和 false。重复依据是比较器两方向都返回 false，并非必须用 operator==。默认 less 在整数上与本例的数值相等判断一致。",
+      "focus": [
+        "unique.insert(1)"
+      ]
+    },
+    {
+      "title": "顺序由比较器维持",
+      "body": "遍历得到 1、3，顺序由比较器决定。set 没有 operator[] 或 at，迭代器只支持双向移动。若从零计数，先确认序号 i 非负且小于 size()，再用 std::next(unique.begin(), i) 逐步前进，成本随 i 线性增长。本例的 i 为 1 时找到第二项 3。\n\n键通过迭代器是只读的，原地更改会破坏查找前提。需要更改键时可删除再插入，或使用 C++17 节点提取，在容器外改键后重新插入。",
+      "focus": [
+        "for (int value : unique)"
+      ]
+    },
+    {
+      "title": "重复键作为一段范围",
+      "body": "multiset 的 equal_range 返回所有等价键的半开范围，本例有两个 2。按迭代器 erase 只删除其中一个；erase(2) 会删除所有等价键。参数形式改变删除范围，不能只按函数名判断效果。\n\n按键 erase(key) 返回实际删除的元素数量。multiset 有重复键时可能返回大于 1；使用 removed != 0 判断是否删过至少一个。按迭代器 erase 的返回值是下一位置，返回含义随重载不同。",
+      "focus": [
+        "repeated.equal_range"
+      ]
+    }
+  ],
+  "trap": "把 multiset::erase(key) 当成只删除一个，或通过迭代器改键。",
+  "experiment": "只把 repeated.erase(first) 改为 repeated.erase(2)。最后一行从 2 1 变成 2 0，前面的 set 输出不变。按键删除会删去全部等价键，按位置删除只删一项。",
+  "quiz": {
+    "question": "计数系统需要从 multiset 的三个相同键中删一个，应该调用哪种形式？",
+    "options": [
+      "先 find，检查不等于 end 后 erase(iterator)",
+      "erase(key)",
+      "把 *begin() 改成其他键"
+    ],
+    "correct": 0,
+    "explanation": "按迭代器删除单一节点；按键删除全部等价键。find 可能返回 end，要先检查，键在容器内不可通过迭代器更改。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/multiset/erase.html"
+    },
+    {
+      "label": "C++ 标准草案 [associative.reqmts]",
+      "url": "https://eel.is/c++draft/associative.reqmts"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 multiset::erase(key) 当成只删除一个，或通过迭代器改键。",
+      "reason": "按迭代器删除单一节点；按键删除全部等价键。find 可能返回 end，要先检查，键在容器内不可通过迭代器更改。",
+      "prevention": "单项删除先查找并检查 end，再传迭代器；更改键采用节点提取或删除重插，保持比较器的严格弱序。"
+    }
+  ],
+  "followup": {
+    "question": "自定义比较器为什么不能写 <=？",
+    "answer": "严格弱序要求 comp(x,x) 为 false；使用 <= 会对相同值返回 true，违反这一要求。不要运行不满足比较器契约的容器程序来推断正常规则。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch13-03",
+    "ch06-03"
+  ]
+}

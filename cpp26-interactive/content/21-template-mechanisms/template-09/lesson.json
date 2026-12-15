@@ -1,0 +1,103 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-09",
+  "title": "requires 表达式：四类要求分别检查什么",
+  "intro": "一个类型有 clear 和 size，就够用作整数缓冲区吗？分别检查成员表达式、嵌套类型、返回类型和元素约束，再看三个概念结果。",
+  "steps": [
+    {
+      "title": "先检查成员和类型能否形成",
+      "body": "简单要求检查 clear() 合法，类型要求检查 value_type 存在。Probe 只有成员声明也能参加检查，不需要执行成员函数。\n\n类型要求的限定作用域也受推导结果影响。用 used_bytes(Buffer&& buffer) 接受左值 vector 时，Buffer 是 vector 的左值引用，typename Buffer::value_type 不能直接从引用类型找成员，要求为 false。若要查询容器本身的元素类型，可写 typename std::remove_cvref_t<Buffer>::value_type。函数实际访问 buffer 的方式仍由原参数类型决定。\n\nrequires(T candidate) { candidate.read(); } 中的 candidate 是描述要求的局部形参，没有存储、链接或生命期。它无需实际构造 T。如果改成 requires { T{}.read(); }，写出的表达式包含 T{}，还会检查这种初始化是否合法。没有默认构造的读数器可以只通过第一项检查。\n\nrequires { T::limit; } 中的表达式不求值。它能命名静态成员，也能命名不带对象表达式的非静态数据成员。若本例只允许静态数据成员，可进一步检查 decltype(&T::limit) 是否为普通数据指针。对非静态数据成员，取地址得到的是指向成员的指针。",
+      "focus": [
+        "value.clear();"
+      ]
+    },
+    {
+      "title": "再检查调用规范和结果类型",
+      "body": "这里的 noexcept 要求 size() 不抛异常。箭头后的约束将 decltype((value.size())) 作为第一个模板实参。若 size() 返回 const std::size_t&，same_as<std::size_t> 会失败。若调用方只需要能转换成该值类型，可用 convertible_to<std::size_t>。\n\nis_invocable_r_v<void, F&, int> 表示能用给定实参调用，并允许丢弃非 void 的返回值。它也会接受返回 bool 的审计回调。若接口要求回调本身返回 void，可写 requires(F& f) { { f(42) } -> std::same_as<void>; }，直接检查调用表达式的类型。",
+      "focus": [
+        "{ value.size() } noexcept"
+      ]
+    },
+    {
+      "title": "最后要求条件真的成立",
+      "body": "嵌套 requires 要求元素类型满足 integral。Probe<int> 得到 true，Probe<double> 被排除，int 因缺少前面的成员也得到 false。",
+      "focus": [
+        "requires std::integral"
+      ]
+    }
+  ],
+  "trap": "requires { expression; } 不检查表达式结果真假，也不会执行操作；写成简单 sizeof 表达式不会自动要求大小超过某个值。",
+  "experiment": "只把嵌套要求 requires std::integral<typename T::value_type>; 改成简单要求 std::integral<typename T::value_type>;。输出应变为 true true false：合法的 false 表达式不等于要求其值为 true。",
+  "quiz": {
+    "question": "想要求 sizeof(T) > 4 为真，requires 表达式中应写哪项？",
+    "options": [
+      "sizeof(T) > 4;",
+      "typename T;",
+      "requires (sizeof(T) > 4);"
+    ],
+    "correct": 2,
+    "explanation": "嵌套要求检查约束条件为真；简单要求只检查 sizeof(T)>4 表达式能否合法形成，false 本身仍是合法表达式。typename 用于检查类型，不表达数值条件。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/requires.html"
+    },
+    {
+      "label": "C++ 标准草案 [expr.prim.req]",
+      "url": "https://eel.is/c++draft/expr.prim.req"
+    },
+    {
+      "label": "C++ 工作草案 [func.require]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/func.require"
+    },
+    {
+      "label": "C++ 工作草案 [expr.prim.req.compound]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.req.compound"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
+    },
+    {
+      "label": "C++ 工作草案 [expr.prim.req]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.req"
+    },
+    {
+      "label": "C++ 工作草案 [basic.lookup.qual]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.lookup.qual"
+    },
+    {
+      "label": "C++ 工作草案 [expr.prim.req.simple]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.req.simple"
+    },
+    {
+      "label": "C++ 工作草案 [expr.prim.id.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.id.general"
+    },
+    {
+      "label": "C++ 工作草案 [expr.unary.op]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.unary.op"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用简单要求书写条件，误认为条件必须为 true",
+      "reason": "简单要求只检查语法与表达式有效性，不读取该表达式的真值。",
+      "prevention": "布尔条件写成嵌套 requires；表达式类型和 noexcept 用复合要求。"
+    }
+  ],
+  "followup": {
+    "question": "requires(int x) 中的 x 会真的在运行时构造吗？",
+    "answer": "不会。这些局部参数只用于表达检查所需的类型和名字，没有存储、链接或运行时寿命。requires 中的检查也不会执行 x 的操作。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "ch11-02",
+    "template-06",
+    "ch09-06"
+  ]
+}

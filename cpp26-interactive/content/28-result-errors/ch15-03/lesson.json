@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch15-03",
+  "title": "and_then：前一步失败时，倍增函数真的没调用吗？",
+  "intro": "已经能区分值与错误，再把成功值交给一次可能失败的倍增。回调入口会打印 double step：3、-1 和过大的数会进入，已有 missing 错误却没有这行。按输出核对跳过、成功和新错误三条路径。",
+  "steps": [
+    {
+      "title": "先确认倍增操作自己的成功条件",
+      "body": "double_nonnegative 拒绝负数和大于 max()/2 的数。检查通过后才乘二，返回 Result。文本错误都来自字符串字面量，所以 string_view 有可借用的存储。",
+      "focus": [
+        "using Result",
+        "number > std::numeric_limits<int>::max() / 2"
+      ]
+    },
+    {
+      "title": "前一步失败时保留原错误",
+      "body": "每次进入 double_nonnegative 会先打印 double step。第一项 3 有成功值，进入并得到 6；第二项已有 missing 错误，直接保留它，前面没有入口标记。and_then 只把成功值交给回调。\n\nand_then 会沿失败分支返回既有错误。若调用到的回调自身抛出异常，异常照常向外传播，调用方需要在适合的边界捕获。要将某个可预期的失败表示为 Error，可由回调返回 std::unexpected(error)。",
+      "focus": [
+        "input.and_then(double_nonnegative)",
+        "std::string_view{\"missing\"}",
+        "std::cout << \"double step"
+      ]
+    },
+    {
+      "title": "统一处理链条的最终状态",
+      "body": "-1 与最大的 int 都是前一步的成功值，所以先出现 double step；它们随后被倍增函数拒绝，分别输出 negative 与 too large。跳过回调与进入后失败可从输出区分，最后仍按状态读取值或错误。\n\nstd::expected<T, E> 可与普通值比较。比如有值的 expected<unsigned, unsigned>{0u} 等于 0u，而由 std::unexpected{0u} 初始化的同类型对象比较结果为 false。只有成功状态下才比较存储的值。0 可能是有效结果，判断成功应使用 has_value() 或布尔检查。",
+      "focus": [
+        "if (result)",
+        "result.error()"
+      ]
+    }
+  ],
+  "trap": "and_then 的回调返回 expected<U, E>，错误类型 E 与前一步一致。返回普通新值的映射使用 transform。若 transform 的回调本身返回 expected<int, Error>，结果会嵌套成 expected<expected<int, Error>, Error>。回调返回的错误此时位于外层成功值内部。",
+  "experiment": "只把第一行 print_doubled(3) 改为 print_doubled(std::unexpected(std::string_view{\"missing\"}))。开头变成连续两行 missing，之前紧邻 6 的 double step 消失；后两次输入仍先打印 double step 再报告错误。",
+  "quiz": {
+    "question": "前一步已经失败时 and_then 还会调用回调吗？",
+    "options": [
+      "会",
+      "不会"
+    ],
+    "correct": 1,
+    "explanation": "失败直接传递到结果，不执行成功分支回调。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [expected.object.monadic]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expected.object.monadic"
+    },
+    {
+      "label": "cppreference · expected 链式处理：成功才继续",
+      "url": "https://en.cppreference.com/w/cpp/utility/expected/and_then.html"
+    },
+    {
+      "label": "C++ 工作草案 [expected.object.eq]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expected.object.eq"
+    }
+  ],
+  "standard": 23,
+  "flags": "",
+  "outputNote": "本节需要实现了 C++23 expected 链式操作的标准库。",
+  "level": "reference",
+  "prerequisites": [
+    "ch15-02",
+    "ch05-06"
+  ]
+}

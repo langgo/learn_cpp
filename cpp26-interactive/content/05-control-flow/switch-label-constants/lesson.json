@@ -1,0 +1,55 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "switch-label-constants",
+  "title": "switch 的 case：为什么必须写编译时已知的值？",
+  "intro": "菜单标签可以改用有名字的 2 吗？先用 constexpr，再只把标签用到的名字改为普通变量，看看失败发生在什么时候。",
+  "steps": [
+    {
+      "title": "分清运行值与标签值",
+      "body": "command 是运行时要匹配的普通整数。case 中的 stop 是编译期常量，当前值为 2，因此 command 为 2 时输出 stop。",
+      "focus": [
+        "int command = 2;",
+        "case stop:"
+      ]
+    },
+    {
+      "title": "只改标签所依赖的声明",
+      "body": "将 constexpr int stop = 2; 换成 int stop = 2;，标签需要的常量表达式条件将不再成立。点检查语法可见诊断。",
+      "focus": [
+        "constexpr int stop = 2;"
+      ]
+    },
+    {
+      "title": "按转换后的值区分标签",
+      "body": "同一个 switch 内的两个标签不能具有相同值。额外加入 case 1 + 1: 会与值为 2 的 stop 重复。常见选择值是整数或枚举，字符串比较可以使用 if。",
+      "focus": [
+        "case 1:",
+        "case stop:"
+      ]
+    }
+  ],
+  "trap": "case 标签要求在编译时可确定的值。判断重复标签时比较其转换后的值。",
+  "experiment": "只把 constexpr int stop = 2; 改成 int stop = 2;，观察常量表达式诊断。还原后，在 case stop: 前单独加入 case 1 + 1:，核对重复标签诊断。",
+  "quiz": {
+    "question": "哪一项必须作为常量表达式提供？",
+    "options": [
+      "switch 正在读取的 command",
+      "case 标签使用的 stop",
+      "std::cout 输出的 stop 文字"
+    ],
+    "correct": 1,
+    "explanation": "case 定义编译时已知的标签。switch 在运行时用 command 选择入口。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/stmt.switch"
+    }
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": [
+    "ch03-06",
+    "ch02-04"
+  ]
+}

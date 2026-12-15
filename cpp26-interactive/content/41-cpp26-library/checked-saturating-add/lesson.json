@@ -1,0 +1,78 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "checked-saturating-add",
+  "title": "整数加法越界时，报告失败还是取上限？",
+  "intro": "以 int 能保存的最大值为界。检查加法让调用者决定如何处理，饱和加法直接返回上限。",
+  "steps": [
+    {
+      "title": "值可表示时读取检查结果",
+      "body": "ckd_add 在 <stdckdint.h> 中可用。它把结果写到传入地址，返回 false 表示结果可表示。先计算最大值减 1。",
+      "focus": [
+        "ckd_add(&result, limit, -1)"
+      ]
+    },
+    {
+      "title": "越界时看返回状态",
+      "body": "再试最大值加 delta，其中 delta 为 1。返回 true 表示结果无法由目标类型表示，此处业务分支跳过该结果。\n\nckd_add 即使返回 true 也会写入结果对象。以 uint32_t 输出计算 2 + (-3) 时，数学结果为 -1，不能由 uint32_t 表示，返回 true 并把转换后的最大值 4294967295 写入输出参数。要保留原计数，用独立 candidate 接收，再在返回 false 时才提交。\n\n同一头文件中的 ckd_mul 用于检查乘法。用数学乘积判断它能否存入输出类型。例如 65536 × 65536 写入 uint64_t 得 4294967296 并返回 false，写入 uint32_t 得 0 并返回 true。若一个很大的操作数乘零，即使它本身超出输出类型范围，乘积 0 仍能写入并返回 false。直接传入两个因子，避免先用普通乘法计算可能溢出的结果。",
+      "focus": [
+        "ckd_add(&result, limit, delta)",
+        "overflow ? \"overflow\" : \"fits\""
+      ]
+    },
+    {
+      "title": "需要夹紧值时用饱和加法",
+      "body": "std::saturating_add 在 <numeric> 中声明。正向越界时返回类型最大值。两个接口均可避免执行普通 int 的溢出表达式。\n\n两个实参的类型决定 std::saturating_add 推导出的 T，接收结果的变量类型不参与推导。例如两项都是 int 的 std::saturating_add(10, 250) 得到 int 260，再存入 std::uint8_t 得 4。显式写 std::saturating_add<std::uint8_t>(10, 260) 时，第二项先转为 4，函数再加到 14。若读到 unsigned 增量，先用 std::saturating_cast<std::uint8_t>(delta) 夹紧，再用两个 std::uint8_t 相加。例如增量 260 先变成 255，饱和加法仍得到 255。",
+      "focus": [
+        "std::saturating_add(limit, delta)"
+      ]
+    }
+  ],
+  "trap": "检查返回 true 时应按错误处理结果。饱和加法适用于计数或像素等明确允许夹紧的场景。",
+  "experiment": "只把 delta 从 1 改成 -1。第二行由 overflow true 变为 fits false。结果在范围内，饱和加法也无须取上限。",
+  "quiz": {
+    "question": "业务需要准确区分加法是否越界，哪种接口直接提供状态？",
+    "options": [
+      "ckd_add",
+      "std::saturating_add",
+      "普通有符号加法"
+    ],
+    "correct": 0,
+    "explanation": "ckd_add 的布尔结果表示数学结果是否不能由目标类型表示。饱和加法只返回夹紧后的值。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 检查式整数运算",
+      "url": "https://eel.is/c++draft/numerics.c.ckdint"
+    },
+    {
+      "label": "C++ 工作草案 · 饱和运算",
+      "url": "https://eel.is/c++draft/numeric.sat"
+    },
+    {
+      "label": "C++ 标准草案 [numeric.sat.func]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/numeric.sat.func"
+    },
+    {
+      "label": "C++ 标准草案 [numeric.sat.cast]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/numeric.sat.cast"
+    },
+    {
+      "label": "C++ 工作草案 [stdckdint.h.syn]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stdckdint.h.syn"
+    },
+    {
+      "label": "C++ 工作草案 [numerics.c.ckdint]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/numerics.c.ckdint"
+    }
+  ],
+  "standard": 26,
+  "level": "frontier",
+  "prerequisites": [
+    "safe-midpoint",
+    "signed-division"
+  ],
+  "fallbackOutputs": [
+    "integer arithmetic unavailable: standard branch not executed"
+  ],
+  "outputNote": "GCC 16.2 已执行两种标准接口。较早实现可能使用早期提案名 add_sat，示例以最终的 saturating_add 拼写及特性宏为准。"
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "promise-publication",
+  "title": "promise 就绪：怎样发布此前对普通对象的写入？",
+  "intro": "生产者把普通 int 写成 7，再交付一个无返回值的就绪通知。主线程先 wait 并读取 payload，最后才 join。读取为何安全？",
+  "steps": [
+    {
+      "title": "用 promise<void> 交付就绪状态",
+      "body": "void 表示没有待取出的值，future 仍关联共享状态。payload 是独立的普通 int，并没有变成原子对象。promise 和 payload 都活到线程结束。",
+      "focus": ["int payload = 0", "std::promise<void> produced", "produced.get_future()"]
+    },
+    {
+      "title": "先写数据，再设置共享状态",
+      "body": "工作线程先写 payload，再调用 set_value。成功存储结果使状态就绪；该操作与等待此状态的 wait/get 成功返回同步。此前的写入因而发生在返回后的读取之前。",
+      "focus": ["payload = 7", "produced.set_value()"]
+    },
+    {
+      "title": "wait 返回后读到发布的值",
+      "body": "ready.wait() 返回后读取 payload，第一行必为 published 7。此时尚未调用 join，安全性来自结果发布的同步关系。wait 不消费 future，随后 void get 仍能成功，并使普通 future 不再 valid。",
+      "focus": ["ready.wait()", "\"published \" << payload", "ready.get()", "ready.valid()"]
+    },
+    {
+      "title": "分别完成结果等待和线程回收",
+      "body": "set_value 后工作线程可能还在执行。join 等待线程终止，并建立线程完成到 join 返回的另一条同步关系；它也回收线程关联状态。本例在 set_value 后不再改 payload，所以 join 之前的读取没有并发写入。",
+      "focus": ["producer.join()", "producer.joinable()"]
+    }
+  ],
+  "trap": "未定义行为：若工作线程在 set_value 后继续无同步写 payload，同时主线程在 wait/get 返回后读取它，就可能发生数据竞争。就绪通知只发布此前的操作；不要运行这个危险变体来证明规则。",
+  "experiment": "只把 payload = 7 改成 payload = 9。先预测第一行是否仍可能读到 0，再运行。第一行应是 published 9，后两行不变；读取之前仍由 set_value 与 wait 返回建立同步。",
+  "experimentGuide": {
+    "focus": "payload = 7;",
+    "prediction": "wait 返回后能否读到初始值 0？后两行是否改变？",
+    "observation": "第一行是 published 9；future valid false 和 joinable false 不变。"
+  },
+  "quiz": {
+    "question": "工作线程先把共享字符串写为 done，再 set_value。主线程成功 get 后、join 前读取字符串；工作线程此后不再访问字符串。这次读取有什么保证？",
+    "options": ["此前的写入已通过共享状态发布，可以安全读取；仍需单独处理线程结束", "必须先 join，get 对普通对象没有同步作用", "promise 会把字符串变为原子对象"],
+    "correct": 0,
+    "explanation": "set_value 的结果存储与等待该状态的成功返回同步。先写、再发布、成功等待后读形成先发生关系。此后的并发修改需要新的同步，get 也不等于工作线程结束。"
+  },
+  "ruleTable": {
+    "caption": "等待结果与等待线程的不同边界",
+    "headers": ["操作", "保证"],
+    "rows": [
+      ["set_value → 成功 wait/get", "发布结果设置之前的写入，不要求线程已终止"],
+      ["wait_for 返回 timeout", "尚未成功发现就绪，不能据此读取待发布数据"],
+      ["线程完成 → join 返回", "等待线程结束；返回后可观察它结束前的写入"],
+      ["set_value 之后继续修改", "不由已有就绪状态保护，需要锁、原子或另一条同步关系"]
+    ]
+  },
+  "followup": {
+    "question": "只有一个主线程读取 payload，如果生产者在 set_value 后还要改它，如何保留安全性？",
+    "answer": "把读取移到 join 成功返回之后，并确保没有其他线程同时访问；或为后续读写建立新的锁、原子或消息协议。仅重复等待已经就绪的 future 不会发布后续写入。"
+  },
+  "refs": [
+    {"label": "C++ 工作草案 · futures.state 同步保证", "url": "https://eel.is/c++draft/futures.state"},
+    {"label": "C++ 工作草案 · promise::set_value", "url": "https://eel.is/c++draft/futures.promise"},
+    {"label": "C++ 工作草案 · thread::join", "url": "https://eel.is/c++draft/thread.thread.member"}
+  ],
+  "standard": 11,
+  "flags": "-pthread",
+  "level": "advanced",
+  "prerequisites": ["sync-09", "sync-01"],
+  "outputNote": "验收稳定值与状态，不观察线程结束时刻或调度顺序。"
+}

@@ -33,7 +33,7 @@ foreach(example_source IN LISTS EXAMPLE_SOURCES)
         continue()
     endif()
     file(READ "${example_source}" example_text)
-    # 模块程序由下方按真实 BMI 依赖构建，不作为普通翻译单元处理。
+    # 含模块导入的程序按下方步骤构建，要先生成它们需要的 BMI。
     if(example_text MATCHES "(^|\n)[ \t]*import[ \t]+")
         if(example_text MATCHES "(^|\n)[ \t]*import[ \t]+std[ \t]*;"
            AND NOT example_name MATCHES "^20_0[12]_")
@@ -44,16 +44,16 @@ foreach(example_source IN LISTS EXAMPLE_SOURCES)
     add_tour_example("${example_name}" "${example_source}")
     if(example_text MATCHES "#include[ \t]*<(execution|syncstream)>"
        AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-        # 当前 libc++ 的并行算法与同步流需要官方实验开关。
+        # 当前 libc++ 使用并行算法和同步流时，需要开启实验库选项。
         target_compile_options("${example_name}" PRIVATE -fexperimental-library)
         target_link_options("${example_name}" PRIVATE -fexperimental-library)
     endif()
 endforeach()
 
-# 兼容源码在配置期生成；原文件内容改变时也必须重新生成。
+# CMake 配置时生成兼容副本；原源码改动后，也要重新配置来更新副本。
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${STD_IMPORT_SOURCES})
 
-# 真正的多翻译单元例子：实现文件只参与链接，不独立注册程序。
+# 这组源码一起编译成一个程序；实现文件不单独作为可执行示例。
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/examples/03_modularity/header_units/user.cpp")
     add_tour_example(03_02_01_separate_translation_units
         examples/03_modularity/header_units/user.cpp
@@ -77,7 +77,7 @@ option(TOUR_BUILD_STD_MODULES "Build import std examples using installed officia
 option(TOUR_HEADER_COMPATIBILITY
     "Explicitly compile ordinary std-import examples through generated standard headers" OFF)
 
-# 兼容源码只在构建目录生成，正式示例保留原书的 import std。
+# 兼容副本放在构建目录，正式源码仍使用原书的 import std。
 set(compatibility_dir "${CMAKE_CURRENT_BINARY_DIR}/compatibility")
 file(MAKE_DIRECTORY "${compatibility_dir}")
 set(compatibility_headers
@@ -145,7 +145,17 @@ function(tour_object_stage_flags result)
 endfunction()
 tour_object_stage_flags(module_object_flags ${module_strict_flags})
 
-function(add_module_program example_name compiler source)
+if(TOUR_BUILD_MODULES OR TOUR_BUILD_STD_MODULES)
+    add_custom_target(tour_module_interfaces)
+endif()
+
+# 同组程序共用一个接口构建目标；单独构建某个程序时，只先生成它需要的接口。
+function(add_module_interface target_name)
+    add_custom_target("${target_name}" DEPENDS ${ARGN})
+    add_dependencies(tour_module_interfaces "${target_name}")
+endfunction()
+
+function(add_module_program example_name interface_target compiler source)
     set(program "${module_build_dir}/bin/${example_name}${CMAKE_EXECUTABLE_SUFFIX}")
     add_custom_command(OUTPUT "${program}"
         COMMAND "${compiler}" ${ARGN} -MD -MF "${program}.d" -MT "${program}"
@@ -154,7 +164,7 @@ function(add_module_program example_name compiler source)
         DEPFILE "${program}.d"
         WORKING_DIRECTORY "${module_build_dir}" VERBATIM)
     add_custom_target("${example_name}" ALL DEPENDS "${program}")
-    set_property(GLOBAL APPEND PROPERTY TOUR_MODULE_PROGRAMS "${example_name}")
+    add_dependencies("${example_name}" "${interface_target}")
     file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/work/${example_name}")
     add_test(NAME "${example_name}" COMMAND "${program}")
     set_tests_properties("${example_name}" PROPERTIES
@@ -170,7 +180,7 @@ function(build_named_interface module_name interface)
         DEPENDS "${interface}" ${module_dependencies}
         DEPFILE "${pcm}.d"
         WORKING_DIRECTORY "${module_build_dir}" VERBATIM)
-    # PCM 已完成预处理；此阶段不传 -UNDEBUG，避免无效参数警告。
+    # PCM 已处理过头文件和宏；转成对象文件时不再传 -UNDEBUG，避免无效选项警告。
     add_custom_command(OUTPUT "${object}"
         COMMAND "${CMAKE_CXX_COMPILER}" ${module_object_flags} ${ARGN}
             -c "${pcm}" -o "${object}"
@@ -197,8 +207,9 @@ if(TOUR_BUILD_MODULES)
     endif()
     set(module_dependencies)
     build_named_interface(tour_facilities "${appendix_sources}/tour_facilities.cppm")
+    add_module_interface(tour_facilities_interface "${module_build_dir}/tour_facilities.o")
     set(module_dependencies "${module_build_dir}/tour_facilities.pcm" "${module_build_dir}/tour_facilities.o")
-    add_module_program(20_04_named_library_exports "${CMAKE_CXX_COMPILER}"
+    add_module_program(20_04_named_library_exports tour_facilities_interface "${CMAKE_CXX_COMPILER}"
         "${appendix_sources}/20_04_named_library_exports.cpp"
         ${module_source_flags} -fmodule-file=tour_facilities=${module_build_dir}/tour_facilities.pcm
         "${module_build_dir}/tour_facilities.o")
@@ -208,24 +219,27 @@ if(TOUR_BUILD_MODULES)
     set(module_dependencies "${module_build_dir}/header_values.pcm")
     build_named_interface(tour_header "${appendix_sources}/tour_header.cppm"
         -Wno-experimental-header-units -fmodule-file=${module_build_dir}/header_values.pcm)
+    add_module_interface(tour_header_interface "${module_build_dir}/tour_header.o")
     list(APPEND module_dependencies "${module_build_dir}/tour_header.pcm" "${module_build_dir}/tour_header.o")
-    add_module_program(20_04_header_unit_reexport "${CMAKE_CXX_COMPILER}"
+    add_module_program(20_04_header_unit_reexport tour_header_interface "${CMAKE_CXX_COMPILER}"
         "${appendix_sources}/20_04_header_unit_reexport.cpp" ${module_source_flags}
         -Wno-experimental-header-units -fmodule-file=${module_build_dir}/header_values.pcm
         -fmodule-file=tour_header=${module_build_dir}/tour_header.pcm "${module_build_dir}/tour_header.o")
 
     set(module_dependencies)
     build_header_unit(advice_values "${appendix_sources}/advice_values.hpp")
+    add_module_interface(tour_advice_header_unit "${module_build_dir}/advice_values.pcm")
     set(module_dependencies "${module_build_dir}/advice_values.pcm")
-    add_module_program(20_05_header_unit_macro_visibility "${CMAKE_CXX_COMPILER}"
+    add_module_program(20_05_header_unit_macro_visibility tour_advice_header_unit "${CMAKE_CXX_COMPILER}"
         "${appendix_sources}/20_05_header_unit_macro_visibility.cpp" ${module_source_flags}
         -Wno-experimental-header-units -fmodule-file=${module_build_dir}/advice_values.pcm)
 
     set(module_dependencies)
     set(samples_sources "${CMAKE_CURRENT_SOURCE_DIR}/examples/03_modularity/named_module")
     build_named_interface(tour_samples "${samples_sources}/tour_samples.cppm")
+    add_module_interface(tour_samples_interface "${module_build_dir}/tour_samples.o")
     set(module_dependencies "${module_build_dir}/tour_samples.pcm" "${module_build_dir}/tour_samples.o")
-    add_module_program(03_02_02_named_module_interface_user "${CMAKE_CXX_COMPILER}"
+    add_module_program(03_02_02_named_module_interface_user tour_samples_interface "${CMAKE_CXX_COMPILER}"
         "${samples_sources}/user.cpp" ${module_source_flags}
         -fmodule-file=tour_samples=${module_build_dir}/tour_samples.pcm "${module_build_dir}/tour_samples.o")
 else()
@@ -269,14 +283,17 @@ if(TOUR_BUILD_STD_MODULES)
         COMMAND "${std_compiler}" ${std_object_flags} -fmodule-file=std=${module_build_dir}/std.pcm
             -c "${module_build_dir}/std.compat.pcm" -o "${module_build_dir}/std.compat.o"
         DEPENDS "${module_build_dir}/std.compat.pcm" "${module_build_dir}/std.pcm" VERBATIM)
+    add_module_interface(tour_std_interface "${module_build_dir}/std.o")
+    add_module_interface(tour_std_compat_interface "${module_build_dir}/std.compat.o")
+    add_dependencies(tour_std_compat_interface tour_std_interface)
     set(module_dependencies "${module_build_dir}/std.pcm" "${module_build_dir}/std.o")
     foreach(example_name IN ITEMS 20_01_import_std_without_macros 20_01_headers_and_named_module)
-        add_module_program("${example_name}" "${std_compiler}" "${appendix_sources}/${example_name}.cpp"
+        add_module_program("${example_name}" tour_std_interface "${std_compiler}" "${appendix_sources}/${example_name}.cpp"
             ${std_source_flags} -fmodule-file=std=${module_build_dir}/std.pcm
             "${module_build_dir}/std.o" ${std_link_flags})
     endforeach()
     list(APPEND module_dependencies "${module_build_dir}/std.compat.pcm" "${module_build_dir}/std.compat.o")
-    add_module_program(20_02_std_compat_global_c_names "${std_compiler}"
+    add_module_program(20_02_std_compat_global_c_names tour_std_compat_interface "${std_compiler}"
         "${appendix_sources}/20_02_std_compat_global_c_names.cpp" ${std_source_flags}
         -fmodule-file=std=${module_build_dir}/std.pcm
         -fmodule-file=std.compat=${module_build_dir}/std.compat.pcm
@@ -289,7 +306,7 @@ if(TOUR_BUILD_STD_MODULES)
             add_header_compatibility_program("${example_name}" "${source}" "requested with TOUR_HEADER_COMPATIBILITY")
         else()
             set(module_dependencies "${module_build_dir}/std.pcm" "${module_build_dir}/std.o")
-            add_module_program("${example_name}" "${std_compiler}" "${source}"
+            add_module_program("${example_name}" tour_std_interface "${std_compiler}" "${source}"
                 ${std_source_flags} -fmodule-file=std=${module_build_dir}/std.pcm
                 "${module_build_dir}/std.o" ${std_link_flags})
         endif()
@@ -302,22 +319,4 @@ else()
             add_header_compatibility_program("${example_name}" "${source}" "requested without std-module backend")
         endforeach()
     endif()
-endif()
-
-# 共用 BMI 只由一个目标生成，防止并行构建重复写入相同文件。
-set(module_artifacts)
-if(TOUR_BUILD_MODULES)
-    foreach(artifact IN ITEMS tour_facilities.o tour_header.o tour_samples.o advice_values.pcm)
-        list(APPEND module_artifacts "${module_build_dir}/${artifact}")
-    endforeach()
-endif()
-if(TOUR_BUILD_STD_MODULES)
-    list(APPEND module_artifacts "${module_build_dir}/std.o" "${module_build_dir}/std.compat.o")
-endif()
-if(module_artifacts)
-    add_custom_target(tour_module_interfaces DEPENDS ${module_artifacts})
-    get_property(module_programs GLOBAL PROPERTY TOUR_MODULE_PROGRAMS)
-    foreach(module_program IN LISTS module_programs)
-        add_dependencies("${module_program}" tour_module_interfaces)
-    endforeach()
 endif()

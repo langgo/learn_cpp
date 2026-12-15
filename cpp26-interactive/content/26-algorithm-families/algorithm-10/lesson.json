@@ -1,0 +1,82 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "algorithm-10",
+  "title": "reduce：没有并行策略，也能改变求和分组吗？",
+  "intro": "上一节确认初值决定累加器类型，本节再确认运算次序。相同的 1、2、3、4 分别用 accumulate 与 reduce 求和，再按固定顺序做减法；相同结果不代表两种算法承诺相同顺序。",
+  "steps": [
+    {
+      "title": "先核对固定顺序的累计结果",
+      "body": "用 long long 累加器从 0 开始逐项加 1、2、3、4，总和为 10。",
+      "focus": [
+        "auto ordered = std::accumulate"
+      ]
+    },
+    {
+      "title": "允许算法选择分组",
+      "body": "reduce 即使不带执行策略，也能分组并重排。这里所有可能的小整数和都在可表示范围内，加法满足结合与交换，结果仍为 10。\n\naccumulate 逐项用累加值和当前元素调用二元操作。reduce 还要求 op(init, *first)、op(*first, init)、op(init, init) 和 op(*first, *first) 都有效且返回可转为累加类型的结果。只提供 (long, const Reading&) 的操作可用于 accumulate，不能满足 reduce 的接口要求。这与是否传执行策略无关。",
+      "focus": [
+        "std::reduce(values"
+      ]
+    },
+    {
+      "title": "用减法观察顺序的意义",
+      "body": "accumulate 依次计算 (((0 - 1) - 2) - 3) - 4，结果为 -10。减法换分组或顺序就可能改变结果。浮点加法也可能因舍入对顺序敏感。\n\nC++20 起，accumulate 调用二元操作时，把累计值以 std::move(acc) 交给第一个形参。若回调以前用非常量 string& 接收累计值，改用按值接收并返回更新的字符串。这样仍保持从左到右的处理顺序，并允许累计字符串移动到本次回调。",
+      "focus": [
+        "return result - value"
+      ]
+    }
+  ],
+  "trap": "以为没有执行策略的 reduce 必然从左到右，或认为浮点加法可以任意重排且结果精确相同。",
+  "experiment": "只把 values 初值改为 {1,2,3}。输出应为 6 6 -6。两次小整数加法允许分组且不溢出；顺序减法是 ((0-1)-2)-3，不能据此要求 reduce 的减法也有同一结果。",
+  "quiz": {
+    "question": "金额小数要按输入顺序累计，哪项更能表达这个要求？",
+    "options": [
+      "reduce 默认保证逐项顺序",
+      "accumulate 配合正确的累加器类型",
+      "accumulate 用 0，自动按元素类型升级"
+    ],
+    "correct": 1,
+    "explanation": "accumulate 规定顺序，初值决定累加器类型；reduce 可重排，初值不会自动升级为元素类型。金额还需另选适合业务精度的表示。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/reduce.html"
+    },
+    {
+      "label": "C++ 标准草案 [reduce]",
+      "url": "https://eel.is/c++draft/reduce"
+    },
+    {
+      "label": "C++ 工作草案 [accumulate]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/accumulate"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.init.ref]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init.ref"
+    },
+    {
+      "label": "C++ 工作草案 [reduce]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/reduce"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用整数零累计小数，或认为没有执行策略的 reduce 必然严格从左到右。",
+      "reason": "accumulate 规定顺序，初值决定累加器类型；reduce 可重排，初值不会自动升级为元素类型。金额还需另选适合业务精度的表示。",
+      "prevention": "先确定累计类型与范围；顺序敏感用 accumulate，reduce 的操作必须能接受重排，并避免把浮点精确相等当通用保证。"
+    }
+  ],
+  "followup": {
+    "question": "long long 初值能保证所有求和都安全吗？",
+    "answer": "不能。它只选择累加器类型，超过该类型可表示范围仍有风险。需按输入边界选择表示和检查策略。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch14-06",
+    "ch04-06"
+  ]
+}

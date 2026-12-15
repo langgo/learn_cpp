@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "charconv-result-bool",
+  "title": "字符转换结果：if(result) 能判断成功吗？",
+  "intro": "已经会用 to_chars 的错误码和结束指针，现在把 123 写入四字符缓冲区。C++26 的结果对象能直接放进 if 吗？再用结构化绑定条件处理一个容量不足的转换。",
+  "steps": [
+    {
+      "title": "把整个结果显式转换为 bool",
+      "body": "C++26 为 std::to_chars_result 和 std::from_chars_result 增加 explicit operator bool()，结果等价于 ec == std::errc{}。第一行两个 true 分别来自 static_cast<bool>(result) 与错误码比较。if(result) 是条件语境，允许显式转换；普通 bool ok = result 的隐式复制初始化仍不允许。接口本身从 C++17 提供，新的布尔转换需要 C++26，__cpp_lib_to_chars >= 202306L 用于检测这项库增量。",
+      "focus": ["static_cast<bool>(result)", "if (result)"]
+    },
+    {
+      "title": "成功后只读取报告的字符范围",
+      "body": "123 需要三个字符，四字符缓冲区足够。成功分支按 [buffer.data(), result.ptr) 输出 text 123。to_chars 不自动追加零字符。结果转 bool 只判断错误码，不替代结束指针；对 from_chars，还必须单独用 ptr == last 判断是否读完全部输入。",
+      "focus": ["std::cout.write(buffer.data(), result.ptr - buffer.data())"]
+    },
+    {
+      "title": "结构化绑定条件仍判断原结果对象",
+      "body": "if(auto [ptr, ec] = to_chars(...)) 是 C++26 的结构化绑定条件，判断承载整个 to_chars_result 的隐藏对象的 bool 转换，不是拆出的 ptr。42 需要两字符，一字符缓冲失败，ec 为 value_too_large，条件为 false；ptr 即使非空也不能说明转换成功。本例 else 只打印错误码与指针是否非空，不读取失败缓冲区的内容。绑定名字在成功与失败分支都可用。",
+      "focus": ["std::array<char, 1> small{}", "if (auto [ptr, ec]", "ec == std::errc::value_too_large"]
+    }
+  ],
+  "trap": "转换成功、指针非空和完整消费是三种不同判断。不要把 ptr 当作成功标记，不要把 from_chars 的 true 当作无尾部输入；to_chars 失败时也不能把缓冲区当作完整转换结果。",
+  "experiment": "只把 small 的长度从 1 改为 2。先预测结构化绑定条件将进入哪个分支，以及两字符是否足够，再运行。",
+  "experimentGuide": {
+    "focus": "std::array<char, 1> small{};",
+    "prediction": "42 的十进制表示需要两字符。容量改为 2 后，整个 to_chars_result 的 bool 是什么，最后一行如何变化？",
+    "observation": "前两行仍是 success true true 与 text 123，最后一行变成 small wrote 2。成功不要求另有零终止字符的容量。若只显示 unsupported，本次只执行了检测分支。"
+  },
+  "quiz": {
+    "question": "C++26 中，对字符范围 \"27x\" 用 from_chars 解析整数。结构化绑定条件进入成功分支，解析值为 27，ptr 指向 x。能否据此接受整个字段是整数？",
+    "options": [
+      "能，结果的 bool 为 true 就说明所有字符都被消费",
+      "不能，bool 只表示 ec 成功，还需 ptr 等于输入末尾才完整消费",
+      "不能，if 判断的是 x 的地址是否为空"
+    ],
+    "correct": 1,
+    "explanation": "from_chars 可成功转换合法前缀。C++26 的 bool 转换等价于 ec == errc{}，不检查 ptr。结构化绑定条件判断整个 from_chars_result；对 27x，成功但 ptr != last，应拒绝完整整数校验。"
+  },
+  "refs": [
+    {"label": "C++ 工作草案 [charconv.syn]：两种结果对象的 explicit operator bool", "url": "https://eel.is/c++draft/charconv.syn"},
+    {"label": "C++ 工作草案 [charconv.to.chars]：成功与容量不足", "url": "https://eel.is/c++draft/charconv.to.chars"},
+    {"label": "C++ 工作草案 [charconv.from.chars]：前缀转换及停止位置", "url": "https://eel.is/c++draft/charconv.from.chars"},
+    {"label": "C++ 工作草案 [dcl.struct.bind]：条件的决定变量", "url": "https://eel.is/c++draft/dcl.struct.bind"},
+    {"label": "WG21 P2497R0：Testing for success or failure of charconv functions", "url": "https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2023/p2497r0.html"}
+  ],
+  "standard": 26,
+  "compiler": "g162",
+  "level": "frontier",
+  "prerequisites": ["to-chars-buffer", "io-12", "binding-condition"],
+  "fallbackOutputs": ["charconv result bool unsupported"],
+  "outputNote": "正常输出来自 GCC 16.2 的 C++26 标准接口与结构化绑定条件。旧标准或未实现该结果转换的库只报告 unsupported；本例没有自制替代接口。"
+}

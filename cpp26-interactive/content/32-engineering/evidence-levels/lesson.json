@@ -1,0 +1,40 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "evidence-levels",
+  "title": "验证结论分层：标准保证与当前输出有何不同？",
+  "intro": "程序同时输出一个可移植关系、当前类型大小和 char 符号性。三行都是真实结果，但结论强度不同。",
+  "steps": [
+    {"title": "标准保证可以写成关系断言", "body": "long 的最小表示能力不弱于 int，sizeof(long)>=sizeof(int) 可作为关系检查。本例不把 long 固定成某个字节数。", "focus": ["static_assert(sizeof(long) >= sizeof(int)"]},
+    {"title": "具体大小只是当前实现观察", "body": "网页当前输出 int 4、long 8、CHAR_BIT 8。另一合法实现可能给出不同数值；实验报告应同时记录编译器、目标平台和选项。", "focus": ["sizeof(int)", "sizeof(long)", "CHAR_BIT"]},
+    {"title": "实现定义属性应查实现并保留分支", "body": "plain char 的有无符号由实现选择，当前输出 true。代码需要稳定语义时应写 signed char 或 unsigned char，而不是把本次观察提升为标准规则。", "focus": ["std::numeric_limits<char>::is_signed"]}
+  ],
+  "trap": "多个编译器都给出同一结果也不是形式证明；没有警告不证明无未定义行为。未定义行为更不能用一次运行结果建立预期。",
+  "experiment": "保持源码不变，换另一目标平台或编译器记录 current 与 implementation 行。只要 guaranteed 仍为 true，其他差异应标为实现结果，不改写标准结论。",
+  "quiz": {"question": "网页显示 sizeof(long)==8，能否断言所有 C++ 实现都如此？", "options": ["不能，这是当前实现结果", "能，这是标准固定值", "只有模板中能"], "correct": 0, "explanation": "标准给出范围与关系要求，不统一固定所有基础类型的字节数。"},
+  "refs": [{"label": "cppreference · implementation-defined behavior", "url": "https://en.cppreference.com/w/cpp/language/ub.html"}],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": ["types-07", "tool-04"],
+  "fallbackOutputs": [
+    "guaranteed true\ncurrent 4 4 8\nimplementation true",
+    "guaranteed true\ncurrent 4 8 8\nimplementation false",
+    "guaranteed true\ncurrent 4 4 8\nimplementation false"
+  ],
+  "minimumFallbackOutputs": [
+    "guaranteed true\ncurrent 4 4 8\nimplementation true",
+    "guaranteed true\ncurrent 4 8 8\nimplementation false",
+    "guaranteed true\ncurrent 4 4 8\nimplementation false"
+  ],
+  "ruleTable": {
+    "caption": "工程实验先标明结论层级",
+    "headers": ["层级", "能得出的结论"],
+    "rows": [
+      ["标准保证", "所有符合相应标准前提的实现都必须满足"],
+      ["实现定义", "实现从允许选项中选择并应记录；代码可查询或按文档处理"],
+      ["未指定", "实现可在允许集合中选择，不承诺固定选择"],
+      ["当前观察", "仅记录当前工具链、平台、选项和输入的结果"],
+      ["未定义行为", "前提已破坏，不能预测或把任何一次输出写成参考答案"]
+    ]
+  }
+}
+

@@ -1,0 +1,32 @@
+{
+  "title": "将切片展开为可变参数",
+  "intro": "把已有切片作为可变实参传入。观察函数写入一个元素后调用者的切片。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "update(s...)",
+      "text": "切片后加 ... 时，将已有切片直接传给可变形参，不为其元素再分配新切片。修改形参中的元素可以写入同一底层数组。不加 ...，[]int 不能作为此处单个 int 实参。 同一个可变参数段可以列出单个元素，也可以展开一个切片，两种方式不能混用。只有可变形参时，f(1, rest...) 无效。若声明了固定的 first int，则 1 可填这个固定参数，rest... 专供可变段。"
+    }
+  ],
+  "experiment": {
+    "before": "update(s...)",
+    "after": "update(s)",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "cannot use s"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "count(s...) 需要 s 的元素类型与参数一致吗？",
+    "correct": 0,
+    "options": [
+      "需要",
+      "不需要"
+    ],
+    "explanation": "调用可变参数函数时，在切片实参后加 ... 会传入该切片的元素。"
+  },
+  "reference": "https://go.dev/ref/spec#Function_declarations",
+  "sourceRevision": 2
+}

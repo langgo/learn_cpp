@@ -1,0 +1,31 @@
+{
+  "title": "用基准 URL 解析相对路径",
+  "intro": "对 note 这样的非空相对路径，base.Parse 保留基准路径到最后一个斜线，再拼接引用。",
+  "prerequisites": [
+    "url-escape"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tbase, err := url.Parse(\"https://example.test/a/b\")",
+      "text": "基准 /a/b 没有结尾斜线，最后一段 b 会被替换；/a/b/ 会保留到最后一个斜线。引用改为 /note 时会替换整个路径，仍沿用基准的协议和主机。"
+    }
+  ],
+  "experiment": {
+    "before": "\tbase, err := url.Parse(\"https://example.test/a/b\")\n",
+    "after": "\tbase, err := url.Parse(\"https://example.test/a/b/\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "https://example.test/a/b/note\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "要用 note 指向 /a/b/ 下的内容，基准路径应怎样写？",
+    "correct": 0,
+    "options": [
+      "/a/b/",
+      "/a/b"
+    ],
+    "explanation": "对 note 这样的非空相对路径，base.Parse 保留基准路径到最后一个斜线，再拼接引用。基准 /a/b 没有结尾斜线，最后一段 b 会被替换；/a/b/ 会保留到最后一个斜线。引用改为 /note 时会替换整个路径，仍沿用基准的协议和主机。"
+  },
+  "reference": "https://pkg.go.dev/net/url#URL.Parse"
+}

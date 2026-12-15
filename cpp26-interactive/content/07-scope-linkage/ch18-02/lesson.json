@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch18-02",
+  "title": "调用前只有声明，为什么仍能检查参数？",
+  "intro": "限定名说明名字归属，函数声明则说明调用接口。本例先给出 add 的声明，再定义函数体：调用方凭什么知道可以传两个 int？",
+  "steps": [
+    {
+      "focus": [
+        "int add(int"
+      ],
+      "title": "先给出函数接口",
+      "body": "第一条带分号的 add 声明了参数与返回类型，没有函数体。调用方能据此做类型检查。"
+    },
+    {
+      "focus": [
+        "return left +"
+      ],
+      "title": "定义提供完整实现",
+      "body": "带花括号的 add 给出实现。声明与定义要一致，不能让参数类型偷偷不同。"
+    },
+    {
+      "focus": [
+        "add(20, 22)"
+      ],
+      "title": "调用依赖可用定义",
+      "body": "main 调用经过类型检查，运行时执行实现得到 42。分文件工程中缺少定义可能在链接阶段失败。"
+    }
+  ],
+  "trap": "头文件中的普通非 inline 函数定义可能引起多重定义问题。声明、inline 与模块边界需要分别处理。",
+  "experiment": "只删除带函数体的 add 定义，保留声明和 main。编译调用方的语法仍可检查，但生成可执行程序时会报告缺少定义的链接错误；恢复定义后输出 42。",
+  "quiz": {
+    "question": "删除 add 的定义，保留声明及原调用，构建可执行程序时会怎样？",
+    "options": [
+      "调用可以按声明检查，但链接缺少 add 的定义",
+      "声明也立即失效，无法判断任何参数类型",
+      "运行时自动返回 0"
+    ],
+    "correct": 0,
+    "explanation": "声明足以提供编译时的调用接口，却不提供函数体。实际使用的非 inline 函数还需要定义参与链接；缺失时不能凭声明运行。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 声明与定义：接口先告诉调用方",
+      "url": "https://en.cppreference.com/w/cpp/language/definition.html"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "ch04-01"
+  ],
+  "relatedExample": "examples/translation-units/README.md",
+  "quizRevision": 2,
+  "pitfalls": [
+    {
+      "mistake": "只保留函数声明，却把编译检查通过当成程序已可运行",
+      "reason": "声明提供接口，不提供需要参与链接的函数定义。",
+      "prevention": "保留类型一致的定义，并确认相应源文件参加最终链接。"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "缓存一次计算结果",
+  "intro": "OnceValue 返回只执行一次计算并缓存结果的包装函数。",
+  "prerequisites": ["sync-once", "once-func-panic"],
+  "steps": [
+    {
+      "title": "重复取得同一结果",
+      "anchor": "\tfirst := sync.OnceValue(makeValue)\n",
+      "text": "同一个包装函数只在首次调用时执行 makeValue，后续调用返回缓存。"
+    },
+    {
+      "title": "区分包装函数实例",
+      "anchor": "\tsecond := first\n",
+      "text": "赋值复制同一个函数值，仍共享缓存。再次调用 OnceValue 会创建另一个包装函数和独立缓存，即使输入函数相同。"
+    }
+  ],
+  "experiment": {
+    "before": "\tsecond := first\n",
+    "after": "\tsecond := sync.OnceValue(makeValue)\n",
+    "prompt": "创建第二个包装函数，观察两个独立缓存。",
+    "output": "1 2 1 2 2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "两次调用 OnceValue(f) 得到的包装函数共享缓存吗？",
+    "correct": 0,
+    "options": ["不共享", "共享"],
+    "explanation": "每次 OnceValue 调用创建独立状态。"
+  },
+  "reference": "https://pkg.go.dev/sync#OnceValue"
+}

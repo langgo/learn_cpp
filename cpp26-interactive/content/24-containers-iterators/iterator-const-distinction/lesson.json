@@ -1,0 +1,54 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "iterator-const-distinction",
+  "title": "两种 const：固定位置，还是禁止修改元素？",
+  "intro": "迭代器变量写了 const，为什么仍能修改容器里的整数？将 const iterator 与 const_iterator 分开，用一次写入和一次移动观察。",
+  "steps": [
+    {
+      "title": "const iterator 固定迭代器本身",
+      "body": "fixed 的类型是加了 const 的 vector<int>::iterator，它不能被递增或赋成另一个位置，但其解引用接口仍可返回 int&。",
+      "focus": [
+        "const auto fixed = values.begin();"
+      ]
+    },
+    {
+      "title": "通过普通元素引用完成写入",
+      "body": "*fixed = 11 改的是首元素，不是迭代器变量本身。此时 values.front() 为 11。",
+      "focus": [
+        "*fixed = 11;"
+      ]
+    },
+    {
+      "title": "const_iterator 限制元素访问路径",
+      "body": "cbegin 返回 const_iterator，解引用是只读元素访问；read_only 变量本身没有 const，因此能 ++ 移到第二项并读到 20。",
+      "focus": [
+        "auto read_only = values.cbegin();",
+        "++read_only;"
+      ]
+    }
+  ],
+  "trap": "const_iterator 不会冻结整个容器；其他合法访问路径仍可能修改元素，结构修改也仍可能使只读迭代器失效。",
+  "experiment": "先在输出前只加 ++fixed;，检查修改 const 迭代器对象被拒绝。还原后另加 *read_only = 21;，检查通过只读元素访问路径写入被拒绝。最后可改用 values[1] = 21;，输出会合法变为 11 21。",
+  "quiz": {
+    "question": "原例为什么允许 ++read_only，却不允许 ++fixed？",
+    "options": [
+      "前者变量可修改，后者迭代器变量本身为 const",
+      "只读元素一定允许任意修改",
+      "cbegin 返回值始终指向同一个元素"
+    ],
+    "correct": 0,
+    "explanation": "迭代器自身的可修改性和解引用后元素的可修改性是两个维度。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/vector/begin.html"
+    }
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": [
+    "ch13-05",
+    "ch05-02"
+  ]
+}

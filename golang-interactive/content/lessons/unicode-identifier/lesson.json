@@ -1,0 +1,31 @@
+{
+  "title": "Unicode 标识符",
+  "intro": "标识符可用 Unicode 字母。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t数 := 3",
+      "text": "首字符也可以是下划线，数字只能出现在后面。"
+    }
+  ],
+  "experiment": {
+    "before": "\t数 := 3\n",
+    "after": "\t数 := 4\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "4\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "能否把 2数 作为变量名？",
+    "correct": 1,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "标识符可用 Unicode 字母。首字符也可以是下划线，数字只能出现在后面。"
+  },
+  "reference": "https://go.dev/ref/spec#Lexical_elements"
+}

@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch06-06",
+  "title": "别名模板：给一组固定长度的数组类型命名",
+  "intro": "每次都写 std::array<T, 3> 很重复，能否只保留一个名字并选择元素类型？用别名模板固定长度，再用类型查询和输出检查它仍是原来的数组类型。",
+  "steps": [
+    {
+      "title": "先固定重复的数组长度",
+      "body": "Triple 的右侧是 std::array<T, 3>。模板参数 T 代表元素类型，每次使用时仍保留长度 3。",
+      "focus": [
+        "template <typename T>",
+        "using Triple"
+      ]
+    },
+    {
+      "title": "用不同元素类型复用同一个名字",
+      "body": "Triple<int> 得到三项整数数组，Triple<double> 得到三项双精度浮点数组。两者共用命名方式，元素类型各自确定。",
+      "focus": [
+        "Triple<int> counts",
+        "Triple<double> weights"
+      ]
+    },
+    {
+      "title": "核对实际类型与数据",
+      "body": "is_same_v 验证 Triple<int> 与直接写 std::array<int, 3> 得到完全相同的类型。再打印两个变量的数据，确认它们是普通数组对象。",
+      "focus": [
+        "std::is_same_v<Triple<int>"
+      ]
+    }
+  ],
+  "trap": "省略 Triple 的模板实参时，不应期待编译器从任意使用方式推导出元素类型。在本例里直接写 Triple<int> 或 Triple<double> 最清楚。",
+  "experiment": "只把 Triple 右侧的长度 3 改为 4，保留其余代码。输出应为 false 4 0.5：类型查询仍在和三项数组比较，而别名现在表示四项数组。",
+  "quiz": {
+    "question": "保持原例定义，Triple<double> 表示什么类型？",
+    "options": [
+      "std::array<double, 3>",
+      "std::array<int, 3>",
+      "一个新定义的类"
+    ],
+    "correct": 0,
+    "explanation": "用 double 替换别名右侧的 T，长度仍是 3。别名得到的就是这个具体的 std::array 类型。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/type_alias.html"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "pp-10",
+    "ch10-02",
+    "ch10-03",
+    "array-01"
+  ],
+  "quizRevision": 2,
+  "pitfalls": [
+    {
+      "mistake": "把别名模板实例当成新创建的包装类型",
+      "reason": "给定实参后，别名仍表示右侧替换得到的类型。",
+      "prevention": "展开右侧类型来判断接口和类型身份。"
+    }
+  ],
+  "followup": {
+    "question": "Triple<int> 能直接作为 std::array<int, 3> 的实参吗？",
+    "answer": "能，两种写法的类型相同。是否复制对象只取决于函数形参采用值、引用还是其他传递方式。"
+  }
+}

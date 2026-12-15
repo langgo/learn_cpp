@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch08-06",
+  "title": "异常展开：已构造的所有者仍会释放",
+  "intro": "两个资源已经构造成功，异常发生后先释放谁？用编号 1、2 的取得和释放日志，观察清理完成之后才进入 catch。",
+  "steps": [
+    {
+      "title": "依次建立两份独占所有权",
+      "body": "first 先取得编号 1，second 再取得编号 2，依次输出 acquire 1、acquire 2。每个 unique_ptr 独立负责自己所管对象，两个资源都已构造完成。",
+      "focus": [
+        "std::make_unique<Resource>(1)",
+        "std::make_unique<Resource>(2)"
+      ]
+    },
+    {
+      "title": "异常沿调用栈返回时逆序清理",
+      "body": "throw 使控制流离开 do_work。两个自动局部所有者按完成构造的逆序销毁：second 先释放编号 2，first 再释放编号 1。于是先看到 release 2，再看到 release 1。这个过程称为栈展开（stack unwinding）。",
+      "focus": [
+        "throw std::runtime_error",
+        "~Resource()"
+      ]
+    },
+    {
+      "title": "进入处理器时局部资源已释放",
+      "body": "main 中的 catch 最后输出 failed。把 throw 改为 return 后，两个 release 的顺序保持不变，只是不进入 catch。正常离开和异常离开都清理这些已完成构造的局部所有者。\n\n旧接口若用 setjmp 宏与 std::longjmp 转移控制，也要检查自动对象的清理。把跳转想成相应位置的 throw 和 catch，如果这样会执行自动对象的非平凡析构，则原 longjmp 的行为未定义。C++ 中需要跨越资源守卫返回处理器时，可用本课的异常展开，或让调用层按正常返回值逐层传递错误。",
+      "focus": [
+        "catch (const std::runtime_error"
+      ]
+    }
+  ],
+  "trap": "异常不会替你 delete 无所有者管理的裸指针。不要把抛异常前的裸 new 当作 RAII。",
+  "experiment": "只把 throw std::runtime_error(\"failed\"); 改成 return;。仍依次输出 acquire 1、acquire 2、release 2、release 1，但不再输出 failed。再删除 return，观察正常执行到函数末尾的结果相同。",
+  "quiz": {
+    "question": "原例中 first、second 都构造成功后抛出异常，释放和处理的顺序是什么？",
+    "options": [
+      "release 1、release 2、failed",
+      "release 2、release 1、failed",
+      "failed、release 2、release 1"
+    ],
+    "correct": 1,
+    "explanation": "两个局部所有者按完成构造的逆序销毁，清理都先于进入 main 的处理器。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 异常展开：已构造的所有者仍会释放",
+      "url": "https://en.cppreference.com/w/cpp/language/throw.html"
+    },
+    {
+      "label": "C++ 工作草案 [csetjmp.syn]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/csetjmp.syn"
+    },
+    {
+      "label": "C++ 工作草案 [except.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/except.ctor"
+    }
+  ],
+  "standard": 14,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch08-02",
+    "ch15-05"
+  ],
+  "followup": {
+    "question": "如果资源构造本身抛出，失败对象会执行 Resource 析构吗？",
+    "answer": "未完成构造的完整对象不执行自身析构；已经完成构造的基类和成员按规则清理。本例的异常发生在资源构造成功之后。"
+  },
+  "quizRevision": 3
+}

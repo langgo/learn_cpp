@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "macos-dylib-runpath",
+  "title": "macOS 动态库：链接成功后，启动时到哪里找库？",
+  "intro": "将查找报表库分成链接时和程序启动时两步。配套工程从不同工作目录启动。",
+  "steps": [
+    {
+      "title": "先让链接器找到库",
+      "body": "配套工程将 read_report 编译为 libreport.dylib，并设置安装名 @rpath/libreport.dylib。链接程序时，-L 指定链接器搜索目录，-lreport 选中库并记录它的安装名。此时链接可以成功。\n\n在本例的 Apple 链接器中，同一搜索目录同时含 libreport.dylib 和 libreport.a 时，-lreport 默认选择动态库。若明确传入归档文件路径，链接器从该归档提取定义。otool -L 可核对最终程序是否有对应动态依赖。配套工程对照两次构建及实际返回值。",
+      "focus": [
+        "int read_report()"
+      ]
+    },
+    {
+      "title": "再让启动时加载器解析安装名",
+      "body": "当程序启动，dyld 根据运行路径解析 @rpath。若程序只有 -L，没有可用的 LC_RPATH，题设布局下 dyld 在进入 main 之前就会报找不到库。用 otool -L 查看记录的库名，用 otool -l 查看运行路径。",
+      "focus": [
+        "const int report = read_report()"
+      ]
+    },
+    {
+      "title": "把目录绑定到程序位置",
+      "body": "链接主程序时加 -Wl,-rpath,@executable_path/lib，以主可执行文件的位置定位 lib。改变当前工作目录后仍可加载库，输出 42。网页把定义和调用放在同一文件，只验证读取接口和输出。",
+      "focus": [
+        "std::cout << report"
+      ]
+    },
+    {
+      "title": "替换库后核对实际导出",
+      "body": "用导出 read_report 的动态库构建并启动程序，输出 42。只把同一路径的库替换成旧版，保持安装名一致。旧库仅导出 read_summary。本机 dyld 在打印 main 的入口标记前报告 Symbol not found，Expected in 一行指向实际找到的库。用 otool -L 核对安装名，再用 nm -gU 检查这份库的导出。把匹配的库装回原路径，同一份可执行文件恢复输出 42。\n\n若安装名使用 @loader_path/libquota.dylib，dyld 以包含这条装载命令的二进制所在目录为起点。这个例子中装载命令在 app 里，所以匹配的库放在 app 同目录。只把库实现中的返回值从 7 改为 9，同时保持安装名和调用接口，再普通启动旧 app，就会从新库读到 9。用 otool -L 核对记录的依赖，用两次摘要确认 app 未重新生成。",
+      "focus": [
+        "const int report = read_report()"
+      ]
+    }
+  ],
+  "trap": "库目录写进 -L 会帮助本次链接，但不会自动成为 dyld 的运行路径。分别查看构建与启动结果。",
+  "experiment": "按配套项目先比较没有 LC_RPATH 的启动诊断，再从其他目录运行修复版。保持修复版可执行文件不动，只替换为相同安装名的旧库，核对 dyld 报告的实际库路径和缺少的符号。网页只将 return 42 改为 return 43，确认输出取自接口返回值。",
+  "experimentGuide": {
+    "focus": "return 42",
+    "prediction": "接口改为返回 43 后网页输出什么？",
+    "observation": "网页输出 43。动态库加载请在配套项目核对。"
+  },
+  "quiz": {
+    "question": "在 macOS 用 @executable_path/lib 添加运行路径，改变工作目录后会怎样？",
+    "options": [
+      "仍以可执行文件位置为准查找库",
+      "总改成从当前工作目录查找",
+      "运行时忽略此路径，只读 -L"
+    ],
+    "correct": 0,
+    "explanation": "@executable_path 与启动者的工作目录无关。"
+  },
+  "refs": [
+    {
+      "label": "Apple · Run-Path Dependent Libraries",
+      "url": "https://developer.apple.com/library/archive/documentation/DeveloperTools/Conceptual/DynamicLibraries/100-Articles/RunpathDependentLibraries.html"
+    },
+    {
+      "label": "dyld 手册 · @loader_path",
+      "url": "https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man1/dyld.1.html"
+    }
+  ],
+  "standard": 98,
+  "level": "advanced",
+  "prerequisites": [
+    "static-archive-member-selection"
+  ],
+  "relatedExample": "examples/macos-dylib-runpath/README.md",
+  "outputNote": "网页只验证单文件调用。macOS 本机配套工程另核对动态库加载成功与失败。"
+}

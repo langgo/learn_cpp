@@ -1,0 +1,77 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "stringstream-reset-state",
+  "title": "str 已换成 34，为什么下一次读取还留下 7？",
+  "intro": "把 istringstream 的输入从 12 换成 34。分别观察字符缓冲区和流状态，验证替换内容是否也会恢复一次已经到达末尾的读取。",
+  "steps": [
+    {
+      "title": "成功提取最后一个整数并到达末尾",
+      "body": "从 12 成功提取 first，值为 12，同时到达缓冲区末尾并设置 eofbit。此时没有 failbit，第一次提取成功；eof() 输出 1。不能仅凭 eofbit 就把这次已读出的 12 判为失败。\n\n双向 stringstream 分别维护输入位置与输出位置。seekg 定位读端，seekp 定位写端。先写 00abc 再 seekg(0)，下一次输出 03 仍追加在当前写位置，缓冲成为 00abc03；改用 seekp(0) 后输出会覆盖原有前两项，成为 03abc。还需读回时，再单独定位输入端。\n\nseekg 在尝试定位之前会清掉 eofbit，不会清掉 failbit。若只成功读完最后一项，随后 seekg(0) 可以定位并重读。若已经再尝试提取并额外置了 failbit，seekg 仍跳过定位，需先 clear()，再 seekg(0)。",
+      "focus": [
+        "input >> first;",
+        "input.eof()"
+      ]
+    },
+    {
+      "title": "替换缓冲区，保留原有状态",
+      "body": "input.str(\"34\") 替换字符序列，不清除原来的 eofbit。格式化提取先创建 sentry，即检查流能否进入提取过程的辅助对象。它发现流状态不是 good，设置失败状态，不进入数字转换，next 因而仍为 7，34 也没有被消费。",
+      "focus": [
+        "input.str(\"34\");",
+        "int next{7};",
+        "std::cout << next << ' ';"
+      ]
+    },
+    {
+      "title": "清状态后再提取相同的字符",
+      "body": "clear() 默认把流状态恢复为 goodbit，不读取或移走字符。第二次提取仍从 34 的开头开始，成功得到 34；因此完整输出是 12 1 7 34。读到 34 的末尾还可以再次设置 eofbit，下一次读取仍须检查结果。",
+      "focus": [
+        "input.clear();",
+        "std::cout << next << '\\n';"
+      ]
+    }
+  ],
+  "trap": "目标保持旧值来自 sentry 阻止了数字转换，不能推广成所有提取失败都不改目标。进入数字转换后遇到非数字，C++11 起的整数提取可能把目标置为 0 并设置 failbit，超范围还有边界值规则。str、clear 与提取是三个独立操作；clear 不负责消费坏字符。",
+  "experiment": "只把 input.clear(); 移到 input.str(\"34\"); 的下一行。先预测两次 next 的值。第一次读取新缓冲区已恢复状态，得到 34；随后再次到末尾，第二次提取被 sentry 阻止，仍留下 34，输出改为 12 1 34 34。",
+  "experimentGuide": {
+    "focus": "input.clear();",
+    "prediction": "如果先清状态再做第一次读取，新缓冲区会被哪次提取消费？第二次被末尾状态阻止时会留下什么值？",
+    "observation": "比较 12 1 7 34 与 12 1 34 34。移动的是状态恢复的时点，没有直接移动缓冲区的读取位置。"
+  },
+  "quiz": {
+    "question": "另一个 istringstream 因非数字输入设置了 failbit。调用 str(\"8\") 后，把目标重新赋为 9，再立即提取整数但没有 clear。目标会怎样？随后 clear 再提取会怎样？",
+    "options": [
+      "先保持 9，clear 后才读取尚未消费的 8",
+      "立刻得到 8，因为 str 同时清状态",
+      "先变成 0，因为所有失败都会进入数字转换"
+    ],
+    "correct": 0,
+    "explanation": "原有 failbit 没有因 str 消失，sentry 阻止这次数字转换，所以重新设置的 9 保持。clear 之后才能从新缓冲区读取 8。"
+  },
+  "refs": [
+    {
+      "label": "C++ 标准草案 · istringstream::str",
+      "url": "https://eel.is/c++draft/istringstream.members"
+    },
+    {
+      "label": "C++ 标准草案 · basic_ios::clear",
+      "url": "https://eel.is/c++draft/basic.ios.members"
+    },
+    {
+      "label": "C++ 标准草案 · 输入流 sentry",
+      "url": "https://eel.is/c++draft/istream.sentry"
+    },
+    {
+      "label": "C++ 标准草案 · 整数格式化提取",
+      "url": "https://eel.is/c++draft/istream.formatted.arithmetic"
+    },
+    {
+      "label": "C++ 工作草案 [istream.seeks]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/istream.seeks"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "io-05"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "title": "自定义值的字符串格式",
+  "intro": "使用 %s 格式化实现 fmt.Stringer 的值时，fmt 可以调用它的 String 方法。",
+  "prerequisites": [
+    "format-verbs",
+    "methods",
+    "type-definition"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Printf(\"%s\\n\", t)",
+      "text": "把值显式转成预声明的 string 后，得到普通字符串，格式化直接使用其内容。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Printf(\"%s\\n\", t)\n",
+    "after": "\tfmt.Printf(\"%s\\n\", string(t))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "x\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "把 Text(\"x\") 转为 string 还会调用 Text.String 吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "使用 %s 格式化实现 fmt.Stringer 的值时，fmt 可以调用它的 String 方法。把值显式转成预声明的 string 后，得到普通字符串，格式化直接使用其内容。"
+  },
+  "reference": "https://pkg.go.dev/fmt#hdr-Printing"
+}

@@ -1,0 +1,32 @@
+{
+  "title": "逐项转换切片元素",
+  "intro": "Word 和 string 是不同类型，[]Word 与 []string 的元素类型也不同。",
+  "prerequisites": [
+    "slice-clone-nested",
+    "type-definition"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t\tout[i] = string(w)",
+      "text": "不能直接赋值，也不能用 []string(words) 自动转换元素。分配目标切片，逐项用 string(w) 显式转换。"
+    }
+  ],
+  "experiment": {
+    "before": "\t\tout[i] = string(w)\n",
+    "after": "\t\tout[i] = w\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "cannot use w"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "[]Word 可以用一个类型转换变成 []string 吗？",
+    "correct": 0,
+    "options": [
+      "不能，应逐项转换",
+      "可以，元素类型底层都是 string"
+    ],
+    "explanation": "Word 和 string 是不同类型，[]Word 与 []string 的元素类型也不同。不能直接赋值，也不能用 []string(words) 自动转换元素。分配目标切片，逐项用 string(w) 显式转换。"
+  },
+  "reference": "https://go.dev/ref/spec#Conversions"
+}

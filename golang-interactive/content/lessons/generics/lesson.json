@@ -1,0 +1,39 @@
+{
+  "title": "用类型参数复用同一算法",
+  "intro": "类型参数用于复用函数。观察从实参推断的返回类型。",
+  "prerequisites": [
+    "slices",
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "指出输入与返回值共用的类型",
+      "anchor": "first[T any]",
+      "text": "T 是类型参数，表示类型，不是运行时的值或常量。any 约束允许任意类型。T 可以写在 [2]T 的元素类型位置，却不能充当 [T]T 中的数组长度；数组长度仍须写常量。参数 []T 的元素类型决定返回值 T。调用 first([]int{...}) 时编译器可推断 T 为 int，也可显式写 first[int](...)。具名函数声明可以定义类型参数。函数字面量不能声明自己的类型参数；泛型函数体内的字面量可以使用外围已声明的类型参数。"
+    },
+    {
+      "title": "空切片给出可检查的结果",
+      "anchor": "var zero T",
+      "text": "长度为零时不能读索引 0。var zero T 得到 T 的零值，bool 标明是否存在首项。any 不保证元素能用 == 比较，泛型需要比较任意两个 T 时要选 comparable 或更窄的约束。 nil 只能赋给允许 nil 的类型。any 同时允许 int 等非 nil 类型，不能用 nil 充当通用的 T 零值。"
+    }
+  ],
+  "experiment": {
+    "before": "[]int{250, 300}",
+    "after": "[]int{}",
+    "prompt": "只把乘积切片改为空，预测数值、类型和存在标志。",
+    "output": "int 0 false\nstring 语 true\n"
+  },
+  "quiz": {
+    "revision": 3,
+    "question": "调用 first([]string{\"\"}) 返回什么？",
+    "options": [
+      "空字符串、true",
+      "空字符串、false",
+      "nil、false"
+    ],
+    "correct": 0,
+    "explanation": "切片中确实有首项，即使其内容等于 string 的零值。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_parameter_declarations",
+    "sourceRevision": 3
+}

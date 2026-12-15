@@ -1,0 +1,32 @@
+{
+  "title": "Writer 与内存缓冲区",
+  "intro": "Writer 接收要写入的字节。",
+  "prerequisites": [
+    "strings",
+    "errors"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn, err := fmt.Fprint(&b, \"ab\")",
+      "text": "bytes.Buffer 和 strings.Builder 的指针都实现 Writer，写入后可读取内容。fmt.Fprintf 按格式向 Writer 写入文本，返回成功写入的字节数和错误。 bytes.Buffer.Write 接收 []byte，WriteString 接收 string。两者都报告接受的字节数和错误。 Writer.Write 的 n 小于输入字节数时必须返回非 nil 错误。io.Copy 成功读到 EOF 时，返回复制字节数和 nil 错误。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn, err := fmt.Fprint(&b, \"ab\")\n",
+    "after": "\tn, err := fmt.Fprint(&b, \"c\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1 <nil> c\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "这里 Fprint 的第一个参数就是数据文本吗？",
+    "correct": 0,
+    "options": [
+      "不是，是接收数据的 Writer",
+      "是"
+    ],
+    "explanation": "Writer 接收要写入的字节。bytes.Buffer 实现 Writer，写入后可读取缓冲内容。"
+  },
+  "reference": "https://pkg.go.dev/fmt"
+}

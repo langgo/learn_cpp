@@ -1,0 +1,32 @@
+{
+  "title": "区分查询空值和缺键",
+  "intro": "url.ParseQuery 保留同名参数的各个值。",
+  "prerequisites": [
+    "http-form-values",
+    "maps"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfields, err := url.ParseQuery(\"a=&a=x\")",
+      "text": "Values.Get 只取第一个值，键不存在也返回空字符串。用 Has 判断键是否存在，用索引 fields[\"a\"] 取得按输入保留的值列表。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfields, err := url.ParseQuery(\"a=&a=x\")\n",
+    "after": "\tfields, err := url.ParseQuery(\"b=x\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "\"\" false []\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "Get(\"a\") 返回空串时，能确定键 a 不存在吗？",
+    "correct": 0,
+    "options": [
+      "不能，再检查 Has",
+      "能"
+    ],
+    "explanation": "url.ParseQuery 保留同名参数的各个值。Values.Get 只取第一个值，键不存在也返回空字符串。用 Has 判断键是否存在，用索引 fields[\"a\"] 取得按输入保留的值列表。"
+  },
+  "reference": "https://pkg.go.dev/net/url#Values.Get"
+}

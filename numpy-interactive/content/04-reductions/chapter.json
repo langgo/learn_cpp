@@ -1,0 +1,1261 @@
+{
+  "title": "逐元素计算与聚合",
+  "summary": "用两站三天的配送量练习逐元素计算、按轴汇总、累计和查询最大值的位置。",
+  "lessons": [
+    {
+      "id": "ufunc-elementwise",
+      "title": "逐项取较大的值",
+      "question": "为两个站点制定下一轮的配送目标。每天至少配送 10 单，历史配送量超过 10 单的日子沿用原值。怎样一次得到整张目标表？",
+      "steps": [
+        {
+          "title": "读懂配送表",
+          "explanation": "每一行对应一个站点，每一列对应一天。第一站第二天配送了 8 单。",
+          "focus": "deliveries = np.array"
+        },
+        {
+          "title": "逐个位置比较",
+          "explanation": "maximum 是通用函数（ufunc）。它把每个历史值和目标下限 10 比较，取较大的一个。第一站第二天补到 10，另外两天保留 12。",
+          "focus": "np.maximum(deliveries, 10)"
+        },
+        {
+          "title": "核对输出形状",
+          "explanation": "两站三天的每个位置各得到一个目标值，因此结果仍为 (2, 3)。",
+          "focus": "print(target.shape)"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测把下限调到 13 后还有哪些位置保留原值，再运行核对目标表和形状。",
+        "from": "np.maximum(deliveries, 10)",
+        "to": "np.maximum(deliveries, 13)"
+      },
+      "quiz": {
+        "question": "历史配送量为 [6, 20]，要求每天至多 15 单。np.minimum(deliveries, 15) 的结果是什么？",
+        "choices": [
+          "[6, 20]",
+          "[15, 15]",
+          "[6, 15]"
+        ],
+        "answer": 2,
+        "explanation": "minimum 也逐个位置比较。6 与 15 取 6，20 与 15 取 15。"
+      },
+      "references": [
+        {
+          "label": "NumPy maximum",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.maximum.html"
+        },
+        {
+          "label": "NumPy minimum",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.minimum.html"
+        },
+        {
+          "label": "NumPy 通用函数",
+          "url": "https://numpy.org/doc/2.4/reference/ufuncs.html"
+        }
+      ],
+      "prerequisites": [
+        "shape",
+        "broadcast-scalar"
+      ]
+    },
+    {
+      "id": "sum-axis",
+      "title": "用 axis 选择合计方向",
+      "question": "配送表有两行三列。怎样分别得到每站三天的总量，以及每天两站的总量？",
+      "steps": [
+        {
+          "title": "找出要合并的轴",
+          "explanation": "轴 0 对应站点，轴 1 对应天数。axis=1 将每行的 3 个日值合成 1 个数，所以留下 2 个站点总量。 负的轴索引从末尾数，axis=-1 表示最后一条轴。",
+          "focus": "np.sum(deliveries, axis=1)"
+        },
+        {
+          "title": "用形状核对分组个数",
+          "explanation": "两个站点的合计依次为 32 和 31，形状为 (2,)。省略 axis 时，sum 将所有元素合成一个总量。",
+          "focus": "print(totals.shape)"
+        }
+      ],
+      "experiment": {
+        "prompt": "先手算第一天两个站点的合计，再改成 axis=0。运行后看第一项是否符合预测，并核对结果中有几项。",
+        "from": "np.sum(deliveries, axis=1)",
+        "to": "np.sum(deliveries, axis=0)"
+      },
+      "quiz": {
+        "question": "一张配送表有 4 个站点、5 天，形状为 (4, 5)。np.sum(deliveries, axis=0) 的结果应怎样解释？",
+        "choices": [
+          "4 个数，每站五天的合计",
+          "5 个数，每天四站的合计",
+          "1 个数，所有站点与日期的总量"
+        ],
+        "answer": 1,
+        "explanation": "axis=0 合并站点轴，留下长度为 5 的日期轴。"
+      },
+      "references": [
+        {
+          "label": "NumPy sum",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.sum.html"
+        }
+      ],
+      "prerequisites": [
+        "ufunc-elementwise"
+      ]
+    },
+    {
+      "id": "min-empty",
+      "title": "没有元素的最小值与没有输出位置不同",
+      "question": "shape=(2,0)的空表，分别沿两条轴求最小值，为什么只有一种会报错？",
+      "steps": [
+        {
+          "title": "先确定有多少个输出位置",
+          "explanation": "axis=0合并两行，但原列数为0，结果没有需要计算的列，得到shape=(0,)的空数组。",
+          "focus": "values.min(axis=0)"
+        },
+        {
+          "title": "空范围没有默认最小值",
+          "explanation": "axis=1需要给每行的零个元素找最小值，默认min无合适单位元而抛ValueError。sum则用加法单位元0，两行各得到0。空筛选正常，可先查size再按业务返回None。",
+          "focus": "print(values.sum(axis=1).tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "values.min(axis=0)",
+        "to": "values.min(axis=1)",
+        "prompt": "改成需要为两行各求一个最小值，预测是否报错。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "空数组sum为0，能证明观察到过一个值0吗？",
+        "choices": [
+          "不能，空范围也返回0",
+          "能，必须存在0才能求和"
+        ],
+        "answer": 0,
+        "explanation": "单位元结果与真实观测需分开解释。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.min.html"
+        }
+      ],
+      "prerequisites": [
+        "sum-axis",
+        "filled-arrays"
+      ]
+    },
+    {
+      "id": "masked-max",
+      "title": "带条件求最大值时怎样选 initial",
+      "question": "每行只看有效值，完全没有有效值时会得到什么？",
+      "steps": [
+        {
+          "title": "按行保留满足条件的值",
+          "explanation": "where 指定哪些位置进入归约，axis=1 让每行分别计算。首行使用 -5 和 -2，次行没有选中任何值。这里的掩码用于归约内部，因此仍有两项结果。",
+          "focus": "where=valid"
+        },
+        {
+          "title": "把初值一起比较",
+          "explanation": "initial 也是每组比较的候选值。首行比较 -9、-5、-2，次行只有 -9。若初值是 0，首行最大值也会被抬到 0。max 没有通用单位元，传入本例这样的 where 掩码时要提供 initial，否则抛出 ValueError。",
+          "focus": "initial=-9"
+        }
+      ],
+      "experiment": {
+        "from": "initial=-9",
+        "to": "initial=0",
+        "prompt": "预测首行最大值会不会变化，再看空行结果。"
+      },
+      "quiz": {
+        "question": "全是负数的有效数据使用 initial=0 时，首行结果可能是多少？",
+        "choices": [
+          "0",
+          "必然是原数组中的负数"
+        ],
+        "answer": 0,
+        "explanation": "初始值和有效数据一起比较。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.max.html"
+        }
+      ],
+      "prerequisites": [
+        "min-empty",
+        "mask-select"
+      ]
+    },
+    {
+      "id": "reduce-initial",
+      "title": "初值对每个归约结果应用一次",
+      "question": "按账户汇总时，每个账户的期初值会被计入几次？",
+      "steps": [
+        {
+          "title": "让列掩码广播到每一行",
+          "explanation": "valid 在末轴上对齐，每行都跳过中间一列。两个账户的有效变化合计 48。",
+          "focus": "where=valid"
+        },
+        {
+          "title": "按输出数量计入初值",
+          "explanation": "axis=1 给每行一个结果，因此 initial=10 对每行加一次，再汇总为 68。axis=None 将所有有效值归为一组，初值只加一次，得到 58。",
+          "focus": "initial=10"
+        }
+      ],
+      "experiment": {
+        "from": "axis = 1",
+        "to": "axis = None",
+        "prompt": "将归约改为全表一次，预测初值计入几次。"
+      },
+      "quiz": {
+        "question": "三行数据沿列归约，每组初值是 2。再求三个结果的和时，初值一共贡献多少？",
+        "choices": [
+          "6",
+          "2"
+        ],
+        "answer": 0,
+        "explanation": "三个输出各加入一次 2。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ufunc.reduce.html"
+        }
+      ],
+      "prerequisites": [
+        "masked-max",
+        "sum-axis"
+      ]
+    },
+    {
+      "id": "sum-accumulator",
+      "title": "用小整数存储时，求和在哪种类型中累计",
+      "question": "两个 int8 读数都是 120。数组元素的类型是 int8，求和能得到 240 吗？",
+      "steps": [
+        {
+          "title": "把输入 dtype 与累加 dtype 分开",
+          "explanation": "对比平台默认整数类型更窄的有符号整数，sum 默认使用平台整数类型累计。本例结果是 240。np.intp 表示 NumPy 2 的平台默认有符号整数，具体宽度可能随平台而变。",
+          "focus": "automatic = x.sum()"
+        },
+        {
+          "title": "显式指定 int8 会限制结果范围",
+          "explanation": "int8 可表示 -128 到 127。dtype=np.int8 让累加与结果都使用 int8；240 超出范围，按 256 回绕为 240 - 256，即 -16。扩大累加类型要在计算前指定。",
+          "focus": "x.sum(dtype=np.int8)"
+        }
+      ],
+      "experiment": {
+        "from": "x.sum(dtype=np.int8)",
+        "to": "x.sum(dtype=np.int16)",
+        "prompt": "只把第二个累加类型改成 int16。预测结果数值和类型。"
+      },
+      "quiz": {
+        "question": "能否直接用数组元素的 dtype 预测 sum 的结果 dtype？",
+        "choices": [
+          "需考虑默认累加规则或调用时指定的 dtype",
+          "可以，sum 总是沿用输入类型"
+        ],
+        "answer": 0,
+        "explanation": "默认规则同时看输入的位宽和符号：较窄的有符号整数用平台默认整数累计，较窄的无符号整数用同宽的无符号类型累计。显式指定 dtype 时按选定类型累计。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.sum.html"
+        }
+      ],
+      "prerequisites": [
+        "sum-axis",
+        "array-dtype"
+      ]
+    },
+    {
+      "id": "mean-std-ddof",
+      "title": "计算平均值和标准差",
+      "question": "第一站的三天配送量分别为 12、8、12。怎样算出日均配送量，并用标准差衡量这几天的波动？",
+      "steps": [
+        {
+          "title": "算日均配送量",
+          "explanation": "mean 将总量除以观测数。这里是 32 ÷ 3，打印时保留两位小数。",
+          "focus": "np.mean(daily)"
+        },
+        {
+          "title": "查看标准差的分母",
+          "explanation": "std 先算各值与均值之差的平方和，再除以 N - ddof，最后开平方。N 是观测数，这里是 3。ddof=0 将三天作为完整总体，分母取 3。",
+          "focus": "np.std(daily, ddof=0)"
+        },
+        {
+          "title": "对照样本用法",
+          "explanation": "用样本估计总体方差时，常取 ddof=1，把平方和除以 N - 1，再开平方得到标准差。本例在同一组数上缩小分母，标准差会变大。计算时要保证 N - ddof 大于 0。",
+          "focus": "round(float(spread), 2)"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测把 ddof 从 0 改成 1 后标准差会如何变化，再运行核对均值和标准差。",
+        "from": "np.std(daily, ddof=0)",
+        "to": "np.std(daily, ddof=1)"
+      },
+      "quiz": {
+        "question": "某站四天的配送量全是 10。把 ddof 从 0 改成 1，标准差会怎样变化？",
+        "choices": [
+          "变大",
+          "变小",
+          "仍是 0"
+        ],
+        "answer": 2,
+        "explanation": "每一天与均值之差都是 0。平方和为 0，除以 4 或 3 后开平方仍为 0。"
+      },
+      "references": [
+        {
+          "label": "NumPy mean",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.mean.html"
+        },
+        {
+          "label": "NumPy std",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.std.html"
+        }
+      ],
+      "prerequisites": [
+        "sum-axis"
+      ]
+    },
+    {
+      "id": "mean-dtype",
+      "title": "整数输入的平均值默认用什么类型",
+      "question": "三个整数的平均值不是整数。NumPy会截断吗，默认结果是哪种浮点类型？",
+      "steps": [
+        {
+          "title": "mean 不把平均值截断成输入整数",
+          "explanation": "整数和布尔输入的mean默认用float64计算并返回。本例是7/3，打印为2.333。dtype表示计算与结果类型。 本例average是NumPy的float64标量，不是Python int或零维ndarray。",
+          "focus": "average = values.mean()"
+        },
+        {
+          "title": "浮点输入通常沿用自己的精度",
+          "explanation": "float32输入默认用float32，float64输入用float64；需要更宽的计算精度可显式传dtype=np.float64。输入的存储类型与调用时要求的计算类型应分别检查。",
+          "focus": "print(average.dtype.name)"
+        }
+      ],
+      "experiment": {
+        "from": "dtype=np.int16",
+        "to": "dtype=np.float32",
+        "prompt": "把输入改成float32，预测类型名与保留三位小数的值。"
+      },
+      "quiz": {
+        "question": "int8输入mean默认返回哪一种？",
+        "choices": [
+          "float64",
+          "int8"
+        ],
+        "answer": 0,
+        "explanation": "平均结果不受整型输入的截断规则约束。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.mean.html"
+        }
+      ],
+      "prerequisites": [
+        "mean-std-ddof",
+        "array-dtype"
+      ]
+    },
+    {
+      "id": "masked-mean",
+      "title": "用广播后的掩码计算样本数",
+      "question": "每行只有一个有效标记，为什么试样数能是这一行的列数？",
+      "steps": [
+        {
+          "title": "按实际参与的数据计算分母",
+          "explanation": "where 将 (2, 1) 的标记广播到 (2, 3)。第一行的一个 True 代表三个参与值。直接对原掩码求和只得到 [1, 0]，对广播后的掩码求和才得到 [3, 0]。",
+          "focus": "np.broadcast_to(wanted, readings.shape)"
+        },
+        {
+          "title": "识别没有样本的一行",
+          "explanation": "mean 用每行的数据和除以有效个数。第二行没有有效数据，返回 NaN 并发出空切片警告。若需要自行用 sum 和 divide 构造，应使用同一份广播掩码计算和及个数。",
+          "focus": "readings.mean(axis=1, where=wanted)"
+        }
+      ],
+      "experiment": {
+        "from": "[[True], [False]]",
+        "to": "[[True], [True]]",
+        "prompt": "让第二行也参加计算，观察有效计数、均值和警告。"
+      },
+      "quiz": {
+        "question": "一个长度为 1 的 True 标记广播到 4 个位置后，有几个参与值？",
+        "choices": [
+          "4",
+          "1"
+        ],
+        "answer": 0,
+        "explanation": "有效个数要对展开后的掩码计数。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.mean.html"
+        }
+      ],
+      "prerequisites": [
+        "mean-dtype",
+        "broadcast-rows"
+      ]
+    },
+    {
+      "id": "variance",
+      "title": "直接计算方差并核对分母",
+      "question": "两个读数1、3的方差是多少？样本方差为什么比总体方差大？",
+      "steps": [
+        {
+          "title": "方差先累加离均差平方",
+          "explanation": "均值是2，两个离均差平方都是1，总和2。var默认ddof=0，用N=2作分母，结果1；std是同参数方差的平方根。",
+          "focus": "np.var(values, ddof=adjustment)"
+        },
+        {
+          "title": "ddof 改变分母",
+          "explanation": "ddof=1时用N-1=1，方差2。沿指定axis计算时，N是被归约范围的观测数，要求N-ddof>0；不能把更大的样本方差当作数据发生了变化。 当 N-ddof 不为正时，方差估计无定义。比如只有一个有效观测且 ddof=1，np.var 返回 NaN，并在默认情形发出 RuntimeWarning。需要主动拦截时应先检查用于此次归约的元素数。",
+          "focus": "adjustment = 0"
+        }
+      ],
+      "experiment": {
+        "from": "adjustment = 0",
+        "to": "adjustment = 1",
+        "prompt": "只改变分母调整，预测方差和最后的关系检查。"
+      },
+      "quiz": {
+        "question": "[1,3]的var(ddof=1)是多少？",
+        "choices": [
+          "2",
+          "1"
+        ],
+        "answer": 0,
+        "explanation": "平方和2除以2-1。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.var.html"
+        }
+      ],
+      "prerequisites": [
+        "mean-dtype",
+        "mean-std-ddof"
+      ]
+    },
+    {
+      "id": "weighted-average",
+      "title": "沿一个轴给观测分配权重",
+      "question": "两行观测的可信度分别为1和3。怎样为每列算加权平均，并核对权重对应哪条轴？",
+      "steps": [
+        {
+          "title": "为被归约的轴分配权重",
+          "explanation": "axis=0 将两行合并，每行分别用权重1、3。一维 weights 的长度必须与这一条轴一致。",
+          "focus": "axis=0"
+        },
+        {
+          "title": "加权和除以权重总和",
+          "explanation": "第一列为(2+3*10)/4=8，第二列为(8+3*4)/4=5。average 用权重总和作分母；总和为0时抛 ZeroDivisionError。",
+          "focus": "np.average(values, axis=0, weights=weights)"
+        }
+      ],
+      "experiment": {
+        "from": "axis=0",
+        "to": "axis=1",
+        "prompt": "把归约轴改成1，权重长度仍相容。预测现在是给行还是给列分配权重。"
+      },
+      "quiz": {
+        "question": "权重从[1,3]同时放大为[2,6]，平均数怎样变化？",
+        "choices": [
+          "保持相同",
+          "放大两倍"
+        ],
+        "answer": 0,
+        "explanation": "分子和分母同时放大两倍。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.average.html"
+        }
+      ],
+      "prerequisites": [
+        "mean-std-ddof"
+      ]
+    },
+    {
+      "id": "keepdims",
+      "title": "保留聚合后的轴",
+      "question": "怎样让每个日值减去本站的日均配送量，得到偏离均值的配送表？",
+      "steps": [
+        {
+          "title": "为每站留下一个均值",
+          "explanation": "axis=1 把每天的观测聚合为站点均值。keepdims=True 把被聚合轴的长度保留为 1，所以均值表的形状为 (2, 1)。",
+          "focus": "keepdims=True"
+        },
+        {
+          "title": "沿天数方向广播",
+          "explanation": "从末轴看，日值表的 3 列与均值表的 1 列相容。每一行的三天各自减去同一站的均值。",
+          "focus": "deliveries - station_means"
+        },
+        {
+          "title": "查看每个日值的偏差",
+          "explanation": "输出保留两个站点和三天的排布。负数表示低于本站均值，正数表示高于均值。",
+          "focus": "deviations.round(2).tolist()"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测去掉长度为 1 的轴后均值表是什么形状，再把 keepdims 改为 False。运行后核对打印的形状和减法报错。",
+        "from": "keepdims=True",
+        "to": "keepdims=False",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "数组 shape 是 (4, 5, 6)，沿 axis=1 求平均并指定 keepdims=True。结果形状是什么？",
+        "choices": [
+          "(4, 1, 6)",
+          "(4, 6, 1)",
+          "(4, 6)"
+        ],
+        "answer": 0,
+        "explanation": "keepdims=True 把被聚合的轴留在原处，长度设为 1。其余轴的长度保持不变。"
+      },
+      "references": [
+        {
+          "label": "NumPy mean",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.mean.html"
+        },
+        {
+          "label": "NumPy 广播规则",
+          "url": "https://numpy.org/doc/2.4/user/basics.broadcasting.html"
+        }
+      ],
+      "prerequisites": [
+        "mean-std-ddof",
+        "broadcast-rows"
+      ]
+    },
+    {
+      "id": "average-weight-totals",
+      "title": "用返回的权重和合并加权均值",
+      "question": "分批计算后，只保留各批均值还够吗？",
+      "steps": [
+        {
+          "title": "让库返回各行的权重总和",
+          "explanation": "returned=True 额外返回每个归约切片的权重和。keepdims=True 保留列轴，因此两项形状都是 (2, 1)。任一行权重和为 0 时，这次加权求均值会抛 ZeroDivisionError。 省略 axis 或指定 axis=None 时，权重必须与输入同形。二维输入搭配逐列的一维权重时，应指定 axis=1，否则抛 TypeError。",
+          "focus": "returned=True"
+        },
+        {
+          "title": "把组权重用于下一次聚合",
+          "explanation": "每批均值乘本批权重和，得到该批加权总和。再除以所有批的权重和，结果和直接对所有观测求加权平均相同。",
+          "focus": "np.average(means, weights=totals)"
+        }
+      ],
+      "experiment": {
+        "from": "keepdims=True",
+        "to": "keepdims=False",
+        "prompt": "去掉长度为 1 的列轴，预测形状和最终平均值。"
+      },
+      "quiz": {
+        "question": "两组都只有三个读数，但使用的权重不同，合并时组均值应各乘什么？",
+        "choices": [
+          "本组权重和",
+          "每组读数个数"
+        ],
+        "answer": 0,
+        "explanation": "组权重和反映实际贡献。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.average.html"
+        }
+      ],
+      "prerequisites": [
+        "weighted-average",
+        "keepdims"
+      ]
+    },
+    {
+      "id": "sum-axis-tuple",
+      "title": "一次归约多个轴",
+      "question": "三维数组把两家店两天的数据各记三项。只想保留每天的合计，应当压掉哪些轴？",
+      "steps": [
+        {
+          "title": "先列出轴各表示什么",
+          "explanation": "三个轴依次为店、日和记录位置。要保留日，就归约第 0 轴与第 2 轴。",
+          "focus": "data.sum(axis=(0, 2))"
+        },
+        {
+          "title": "核对保留下来的维数",
+          "explanation": "两条被归约轴都被去掉。只保留原轴 1，得到长度为 2 的一维数组。",
+          "focus": "print(daily_total.shape)"
+        }
+      ],
+      "experiment": {
+        "from": "axis=(0, 2)",
+        "to": "axis=(1, 2)",
+        "prompt": "换成归约日和记录位置。先判断得到的是各店合计还是每日合计，再算数。"
+      },
+      "quiz": {
+        "question": "在上述归约中再传 keepdims=True，得到什么形状？",
+        "choices": [
+          "(1, 2, 1)",
+          "(2, 1, 1)"
+        ],
+        "answer": 0,
+        "explanation": "每个受归约的轴都保留为长度 1，未归约轴长度保持。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.sum.html"
+        }
+      ],
+      "prerequisites": [
+        "sum-axis",
+        "reshape",
+        "keepdims"
+      ]
+    },
+    {
+      "id": "ufunc-reduce-order",
+      "title": "用 reduce 观察减法归约的次序",
+      "question": "同一行连续相减，NumPy 按哪一种次序计算？",
+      "steps": [
+        {
+          "title": "选中需要折叠的轴",
+          "explanation": "reduce 是许多 NumPy 逐元素函数提供的方法。它沿指定轴合并元素。这里 axis=1 让每行分别相减，保留两个行结果。",
+          "focus": "axis=1"
+        },
+        {
+          "title": "逐项减去下一项",
+          "explanation": "第一行计算 (14 - 6) - 3，第二行计算 (20 - 4) - 2。减法对次序敏感；subtract.reduce 不允许用轴元组同时归约多个轴，会抛出 ValueError。 减法没有能用作空归约的单位元，所以带 where 的 subtract.reduce 必须显式传 initial，否则会抛 ValueError。initial=10 从10开始顺序扣除命中项，整行未命中时保持10。",
+          "focus": "np.subtract.reduce"
+        }
+      ],
+      "experiment": {
+        "from": "axis=1",
+        "to": "axis=(0, 1)",
+        "prompt": "尝试同时归约两个轴，检查这个 ufunc 的限制。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "subtract.reduce([8, 5, 1]) 的值是多少？",
+        "choices": [
+          "2",
+          "4"
+        ],
+        "answer": 0,
+        "explanation": "先算 8 - 5，再减 1。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ufunc.reduce.html"
+        }
+      ],
+      "prerequisites": [
+        "sum-axis-tuple",
+        "ufunc-elementwise"
+      ]
+    },
+    {
+      "id": "adjacent-comparison",
+      "title": "先比较相邻项，再归约判断整行顺序",
+      "question": "怎样确认每台设备的时间戳严格递增？",
+      "steps": [
+        {
+          "title": "将每条数据与后一项对齐",
+          "explanation": "左切片略去末项，右切片略去首项。np.less 逐对检查左值是否小于右值，返回布尔数组。换用 less_equal 可以允许相邻值相等。",
+          "focus": "np.less(left, right)"
+        },
+        {
+          "title": "只对布尔结果执行归约",
+          "explanation": "logical_and.reduce 逐组检查是否全部为 True，与这里的 all(axis=1) 等价。直接对该 int64 时间表执行 less.reduce 会抛 TypeError，比较后返回的布尔值无法作为这里持续累积的整数结果。",
+          "focus": "np.logical_and.reduce(ordered, axis=1)"
+        }
+      ],
+      "experiment": {
+        "from": "np.less(left, right)",
+        "to": "np.less_equal(left, right)",
+        "prompt": "改为允许相等，预测哪些行的结果变化。"
+      },
+      "quiz": {
+        "question": "检查相邻时间是否递增，先计算哪一步？",
+        "choices": [
+          "逐对比较相邻时间",
+          "将整行用 less.reduce 合并"
+        ],
+        "answer": 0,
+        "explanation": "需要保留每对相邻时间的比较关系。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ufunc.reduce.html"
+        }
+      ],
+      "prerequisites": [
+        "ufunc-reduce-order",
+        "slicing",
+        "ufunc-elementwise"
+      ]
+    },
+    {
+      "id": "bool-add-reduce",
+      "title": "布尔加法怎样得到整数计数",
+      "question": "有两项为 True，为什么逐元素相加仍得到布尔值？",
+      "steps": [
+        {
+          "title": "查看逐元素相加的类型",
+          "explanation": "两个布尔数组传给 np.add 时输出仍是 bool。两个 True 逐项相加，本项结果是 True。",
+          "focus": "pairwise = np.add"
+        },
+        {
+          "title": "归约时区分默认和显式 dtype",
+          "explanation": "add.reduce 对布尔数组默认按平台整数累计，True 在加总时贡献 1，得到 2。dtype=np.bool_ 明确要求按布尔加法归约，最终只得到 True。",
+          "focus": "collapsed = np.add.reduce"
+        }
+      ],
+      "experiment": {
+        "from": "dtype=np.bool_",
+        "to": "dtype=np.int64",
+        "prompt": "让第三次运算显式使用 int64，比较第三行的类型和数值。"
+      },
+      "quiz": {
+        "question": "需要统计 True 的个数时，默认 add.reduce 的结果类型是什么？",
+        "choices": [
+          "平台默认整数",
+          "bool"
+        ],
+        "answer": 0,
+        "explanation": "布尔数组走默认加法归约时先按整数累加。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ufunc.reduce.html"
+        }
+      ],
+      "prerequisites": [
+        "ufunc-reduce-order",
+        "sum-accumulator",
+        "bool-numeric"
+      ]
+    },
+    {
+      "id": "bitwise-reduction",
+      "title": "用按位归约检查所有有效状态",
+      "question": "如何找到同一设备所有有效读数都带有的状态位？",
+      "steps": [
+        {
+          "title": "只有同为 1 的位才能保留",
+          "explanation": "bitwise_and 对对应二进制位做与。对一行归约时，它留下所有有效字节共同为 1 的位。第一行的 10 与 14 分别是 1010、1110，结果仍为 1010。",
+          "focus": "np.bitwise_and.reduce"
+        },
+        {
+          "title": "另外检查这一行有没有输入",
+          "explanation": "空归约返回按位与的单位元。uint8 的八位全为 1 时是 255，任何一个标志位检查都会通过。valid.any(axis=1) 标出有输入的行。",
+          "focus": "valid.any(axis=1)"
+        }
+      ],
+      "experiment": {
+        "from": "[False, False]",
+        "to": "[True, False]",
+        "prompt": "让第三行有一条有效数据，预测共同位和最终检查。"
+      },
+      "quiz": {
+        "question": "带掩码的按位与归约对空的 uint8 行返回什么？",
+        "choices": [
+          "255",
+          "0"
+        ],
+        "answer": 0,
+        "explanation": "255 的每一位均为 1，与任何字节做与都保留原值。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.bitwise_and.html"
+        }
+      ],
+      "prerequisites": [
+        "bool-add-reduce",
+        "ufunc-reduce-order"
+      ]
+    },
+    {
+      "id": "cumsum-axis",
+      "title": "查看每天的累计值",
+      "question": "除了三天的合计，还想知道每站截至第一天、第二天和第三天分别配送了多少单。怎样得到中途的合计？",
+      "steps": [
+        {
+          "title": "沿日期轴累计",
+          "explanation": "cumsum 沿指定的轴依次相加，并在每个位置保留截至该位置的和。第一站第二天的累计量为 12 + 8 = 20。",
+          "focus": "np.cumsum(deliveries, axis=1)"
+        },
+        {
+          "title": "保留每个累计位置",
+          "explanation": "这里指定了 axis，因此累计表仍为 (2, 3)。每一行的最后一个数就是这一站三天的合计。省略 axis 或指定 axis=None 时，cumsum 会把数组按行展开，再对整个序列累计。",
+          "focus": "cumulative.shape"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测 axis=None 时第一站的最后一个累计值和第二站的第一个累计值，再运行核对一维输出中相邻的两项。",
+        "from": "np.cumsum(deliveries, axis=1)",
+        "to": "np.cumsum(deliveries, axis=None)"
+      },
+      "quiz": {
+        "question": "每天累计充值量，输入为 [0, 4, 0, 3]。np.cumsum 的结果是什么？",
+        "choices": [
+          "[0, 4, 0, 3]",
+          "[0, 4, 4, 7]",
+          "[7]"
+        ],
+        "answer": 1,
+        "explanation": "第三天增加 0，沿用前一天的累计 4。第四天再加 3，得到 7。"
+      },
+      "references": [
+        {
+          "label": "NumPy cumsum",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.cumsum.html"
+        }
+      ],
+      "prerequisites": [
+        "sum-axis"
+      ]
+    },
+    {
+      "id": "cumsum-dtype",
+      "title": "累计值也需要足够宽的类型",
+      "question": "读数存成 uint8，但几天累计会超过255。怎样让每一步累计都保持正确？",
+      "steps": [
+        {
+          "title": "在累计开始前指定类型",
+          "explanation": "cumsum 的 dtype 同时决定累加器和结果数组的类型。本例在 uint16 中累计，依次得到250、260、263。",
+          "focus": "dtype=np.uint16"
+        },
+        {
+          "title": "分清输入与累加器",
+          "explanation": "未指定 dtype 时，较窄整数按与 sum 类似的规则使用平台整数类型，输入仍为 uint8。显式选 uint8 则每一步按模256回绕，第二项变为4，第三项为7。",
+          "focus": "print(totals.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "dtype=np.uint16",
+        "to": "dtype=np.uint8",
+        "prompt": "只缩小累计类型，预测是哪一步开始丢失正确累计值。"
+      },
+      "quiz": {
+        "question": "先用 uint8 累计再转换结果为 uint16，会恢复260吗？",
+        "choices": [
+          "不会，转换只保留已回绕的4",
+          "会，输出类型够宽就能恢复"
+        ],
+        "answer": 0,
+        "explanation": "需要在累计之前选足够宽的 dtype。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.cumsum.html"
+        }
+      ],
+      "prerequisites": [
+        "cumsum-axis",
+        "sum-accumulator"
+      ]
+    },
+    {
+      "id": "moving-average",
+      "title": "组合应用 · 用累计和计算窗口均值",
+      "question": "五个读数按三个一组滑动，怎样避免每个窗口重新求和？",
+      "steps": [
+        {
+          "title": "用0表示前零项的和",
+          "explanation": "cumsum返回到每个位置的累计值，前面补0后，prefix[k]是前k项之和。prefix长度比输入多1。",
+          "focus": "prefix = np.concatenate(([0.0], np.cumsum(values)))"
+        },
+        {
+          "title": "两个前缀之差就是区间和",
+          "explanation": "窗口i到i+width前的和为prefix[i+width]-prefix[i]。切片两段逐项相减得到12、18、24，再除3得到4、6、8。",
+          "focus": "totals = prefix[width:] - prefix[:-width]"
+        },
+        {
+          "title": "只保留完整窗口",
+          "explanation": "对于长度n和1<=width<=n，窗口数为n-width+1。本例5-3+1=3，不补额外观测。width应在调用前检查。",
+          "focus": "print(averages.shape, averages.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "width = 3",
+        "to": "width = 2",
+        "prompt": "只改窗口长度，预测结果数目与每个均值。"
+      },
+      "quiz": {
+        "question": "长度7、窗口4，会有几个完整窗口？",
+        "choices": [
+          "4",
+          "3"
+        ],
+        "answer": 0,
+        "explanation": "7-4+1=4。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.cumsum.html"
+        }
+      ],
+      "prerequisites": [
+        "cumsum-dtype",
+        "concatenate",
+        "slicing"
+      ]
+    },
+    {
+      "id": "diff-axis",
+      "title": "沿指定轴计算相邻记录的变化",
+      "question": "每行是一个时刻，每列是一台仪器。怎样看出相邻时刻的变化，而不是同一时刻仪器间的差？",
+      "steps": [
+        {
+          "title": "用后一个值减前一个值",
+          "explanation": "diff 沿 axis=0 计算后一行减前一行。3个时刻只有2次相邻变化，结果为 (2, 2)。",
+          "focus": "np.diff(readings, axis=0)"
+        },
+        {
+          "title": "对比默认的末轴与补首值",
+          "explanation": "省略 axis 时默认沿最后一条轴差分。本表会变成 (3, 1)。传 prepend=readings[:1] 可在差分前补一份首行，第一行变化为0，结果保留3个时刻。 n 指定重复差分次数。prepend 在第一次差分前拼入一次。对 [2,5,9,14] 做二阶差分，prepend=0 只补一项，输出长 3；prepend=[0,0] 补两项，输出长 4。每次差分都沿同一个轴。",
+          "focus": "print(changes.shape)"
+        }
+      ],
+      "experiment": {
+        "from": "np.diff(readings, axis=0)",
+        "to": "np.diff(readings, axis=0, prepend=readings[:1])",
+        "prompt": "补一份首行。预测结果形状与第一行的两个差值。"
+      },
+      "quiz": {
+        "question": "对 shape=(4, 3) 的表调用 np.diff(a) 得到什么形状？",
+        "choices": [
+          "(4, 2)",
+          "(3, 3)"
+        ],
+        "answer": 0,
+        "explanation": "默认末轴长度从3减为2，其他轴长度保持。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.diff.html"
+        }
+      ],
+      "prerequisites": [
+        "slicing",
+        "sum-axis"
+      ]
+    },
+    {
+      "id": "diff-bool",
+      "title": "用布尔差分找相邻状态的变化",
+      "question": "一组开关状态里，哪些相邻位置发生了变化？",
+      "steps": [
+        {
+          "title": "看布尔输入的差分含义",
+          "explanation": "输入是布尔数组时，diff 的输出仍是布尔值。相邻两项不同时输出 True，相同时输出 False。输出的第 i 项描述输入 i 到 i+1 的变化。",
+          "focus": "changed = np.diff(active)"
+        },
+        {
+          "title": "区分变化和变化方向",
+          "explanation": "关变开和开变关都得到 True。想区分方向，可先转成有符号整数，再差分得到 1 或 -1。",
+          "focus": "print(changed.dtype.name, changed.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "np.diff(active)",
+        "to": "np.diff(active.astype(np.int8))",
+        "prompt": "先转成有符号整数，观察切换方向如何体现在结果里。"
+      },
+      "quiz": {
+        "question": "布尔差分得到 [True, True]，能说明原序列连续两次由关变开吗？",
+        "choices": [
+          "只能说明两处相邻状态都变了",
+          "可以，True 表示由关变开",
+          "可以，True 表示由开变关"
+        ],
+        "answer": 0,
+        "explanation": "布尔差分只保留相邻值是否不同，每次切换的方向需要另外判断。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.diff.html"
+        }
+      ],
+      "prerequisites": [
+        "diff-axis",
+        "bool-numeric"
+      ]
+    },
+    {
+      "id": "reduceat-segments",
+      "title": "区间起点重复时检查 reduceat 的结果",
+      "question": "两段共用一个边界，怎样正确得到空段总和？",
+      "steps": [
+        {
+          "title": "沿相邻起点做区间归约",
+          "explanation": "reduceat 通常将相邻起点当作半开区间的边界。当前起点大于或等于下一起点时，直接取当前起点上的元素。最后一段自动延伸到数组末尾。因此两个 2 之间会取到 values[2]。",
+          "focus": "np.add.reduceat(values, edges[:-1])"
+        },
+        {
+          "title": "使用前缀差表示真正的空区间",
+          "explanation": "prefix[i] 表示索引 i 之前的总和，区间 [lo, hi) 的和是 prefix[hi] - prefix[lo]。相同边界取到同一个累计值，差为零。 可用 np.cumulative_sum(values, include_initial=True) 生成同一份前缀和。对一维输入，它在首位放加法单位元 0，输出比原轴长 1。",
+          "focus": "np.diff(prefix[edges])"
+        }
+      ],
+      "experiment": {
+        "from": "[0, 2, 2, 4]",
+        "to": "[0, 1, 2, 4]",
+        "prompt": "把中间的空区间改成非空，再核对两种方法是否一致。"
+      },
+      "quiz": {
+        "question": "reduceat 的两个相邻起点相等，对应输出是什么？",
+        "choices": [
+          "直接取起点上的值",
+          "得到加法单位元 0"
+        ],
+        "answer": 0,
+        "explanation": "这是 reduceat 的特殊边界约定。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ufunc.reduceat.html"
+        }
+      ],
+      "prerequisites": [
+        "moving-average",
+        "diff-axis",
+        "ufunc-reduce-order"
+      ]
+    },
+    {
+      "id": "argmax-axis",
+      "title": "查询最大值的位置",
+      "question": "每个站点哪一天配送量最大？如果有两天同为最大值，会返回哪一天？",
+      "steps": [
+        {
+          "title": "沿日期轴找位置",
+          "explanation": "argmax 返回最大值的索引，索引从 0 开始。沿 axis=1 找的是各站点的日期位置。遇到并列最大值，返回最先出现的位置。",
+          "focus": "np.argmax(deliveries, axis=1, keepdims=True)"
+        },
+        {
+          "title": "让每个站点留下一个日期索引",
+          "explanation": "keepdims=True 让每行保留一个索引，形状为 (2, 1)。第一站的 12 在日期索引 0 和 2 并列，返回 0；第二站的最大值 15 在索引 1。输出 [[0], [1]] 是位置，不是配送量。后面的按行取值课再用这些位置读取对应数值。",
+          "focus": "print(peak_days.shape)"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测第一站第三天从 12 增至 13 后，argmax 会返回哪个日期索引。运行后核对这个位置和取回的值。",
+        "from": "[12, 8, 12]",
+        "to": "[12, 8, 13]"
+      },
+      "quiz": {
+        "question": "某个站点四天的配送量为 [3, 7, 7, 2]。np.argmax 返回多少？",
+        "choices": [
+          "1",
+          "2",
+          "7"
+        ],
+        "answer": 0,
+        "explanation": "位置从 0 数起。两个 7 的位置为 1 和 2，argmax 选择先出现的 1。"
+      },
+      "references": [
+        {
+          "label": "NumPy argmax",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.argmax.html"
+        },
+        {
+          "label": "NumPy take_along_axis",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.take_along_axis.html"
+        }
+      ],
+      "prerequisites": [
+        "keepdims",
+        "index-first"
+      ]
+    },
+    {
+      "id": "any-all-axis",
+      "title": "分别检查一行是否有一项或全部达标",
+      "question": "一张布尔表记下每个读数是否达标。怎样为每行分别判断至少一个达标与全部达标？",
+      "steps": [
+        {
+          "title": "至少一个 True 就通过 any",
+          "explanation": "沿列轴计算时，每行最后只有一个布尔值。第一行有两个 True，所以 any 为 True。 any和all省略axis时归约全部元素为一个布尔值；要分别检查每列，应显式指定axis=0。",
+          "focus": "np.any(passed, axis=1)"
+        },
+        {
+          "title": "每个位置都要符合才通过 all",
+          "explanation": "第一行包括 False，all 为 False。第二行每个都为 True。空范围上的 any 为 False，all 为 True。",
+          "focus": "np.all(passed, axis=1)"
+        }
+      ],
+      "experiment": {
+        "from": "any_passed = np.any(passed, axis=1)",
+        "to": "any_passed = np.any(passed, axis=0)",
+        "prompt": "只把 any 的轴改成 0，预测第一行输出是在按行还是按列检查。"
+      },
+      "quiz": {
+        "question": "布尔数组 b 每行是一次采样，怎样挑选所有字段都达标的行？",
+        "choices": [
+          "b[np.all(b, axis=1)]",
+          "b[np.any(b, axis=1)]"
+        ],
+        "answer": 0,
+        "explanation": "all 沿该行检查每一个字段，再用每行的结果做掩码。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.all.html"
+        }
+      ],
+      "prerequisites": [
+        "mask-axes",
+        "sum-axis"
+      ]
+    },
+    {
+      "id": "logical-prefix",
+      "title": "沿时间轴保留每个前缀的布尔状态",
+      "question": "要找出首次失败和累计告警，怎样保留中间过程？",
+      "steps": [
+        {
+          "title": "每个时刻保留一次前缀结果",
+          "explanation": "ufunc.accumulate 沿指定轴从开头逐项更新结果，并把每一步都留下。逻辑与在第一次False之后保持False。逻辑或从第一次True开始保持True。两者都与输入同形。",
+          "focus": "np.logical_or.accumulate(~passed, axis=1)"
+        },
+        {
+          "title": "从累计状态推导失败位置",
+          "explanation": "连续通过的数量等于首次失败的零基下标。若数量等于全行长度，就写入-1。any(axis=1)把时间轴直接归约掉，只能回答该行是否有过失败。",
+          "focus": "prefix_count = all_until.sum(axis=1)"
+        }
+      ],
+      "experiment": {
+        "from": "[False, True, True, True]",
+        "to": "[True, False, True, True]",
+        "prompt": "把第二行首次失败推迟，检查状态及起点。"
+      },
+      "quiz": {
+        "question": "需要查看每一时刻之前有没有告警，应保留哪种结果？",
+        "choices": [
+          "logical_or.accumulate",
+          "只保留any(axis=1)"
+        ],
+        "answer": 0,
+        "explanation": "前缀累计保留时刻轴。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ufunc.accumulate.html"
+        }
+      ],
+      "prerequisites": [
+        "any-all-axis",
+        "sum-axis"
+      ]
+    },
+    {
+      "id": "first-hit",
+      "title": "用 argmax 找命中位置时先确认存在命中",
+      "question": "每行是一天的读数。怎样找首次达到7的列，并避免把全未达标行的0误认成命中？",
+      "steps": [
+        {
+          "title": "在布尔值中找第一个最大值",
+          "explanation": "布尔值作大小比较时，True 对应1，False对应0。argmax遇到多个最大值会取首个位置，因此含True的行返回第一个True的列号。",
+          "focus": "positions = hit.argmax(axis=1)"
+        },
+        {
+          "title": "用 any 排除没有命中的行",
+          "explanation": "全False的行所有位置并列，argmax也返回0。只有 exists 为True时，positions才可解释为首次命中。这里中间行没有命中。",
+          "focus": "exists = hit.any(axis=1)"
+        }
+      ],
+      "experiment": {
+        "from": "[1, 4, 5]",
+        "to": "[1, 7, 5]",
+        "prompt": "让中间行出现一个命中，预测两个数组的第二项。"
+      },
+      "quiz": {
+        "question": "一行全为False，argmax是0。这能证明第一项达标吗？",
+        "choices": [
+          "不能，需先检查any",
+          "能，0就是首个达标位置"
+        ],
+        "answer": 0,
+        "explanation": "argmax总要返回某个最大值位置，全False时最大值仍为False。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.argmax.html"
+        }
+      ],
+      "prerequisites": [
+        "argmax-axis",
+        "any-all-axis"
+      ]
+    },
+    {
+      "id": "ufunc-where",
+      "title": "只在指定位置做除法",
+      "question": "要计算每天的计划完成率，但有一天没有安排配送，计划量为 0。怎样跳过那一天的除法，并为它保留一个约定值？",
+      "steps": [
+        {
+          "title": "确定哪些位置可计算",
+          "explanation": "比较会得到一组布尔值。计划量大于 0 的位置为 True，可以做除法。",
+          "focus": "valid = planned > 0"
+        },
+        {
+          "title": "准备输出数组",
+          "explanation": "本例用 -1.0 表示未安排配送。先把三个位置都填为这个值，再用实际完成率覆盖其中一部分。",
+          "focus": "np.full(done.shape, -1.0)"
+        },
+        {
+          "title": "把掩码和输出交给除法",
+          "explanation": "where 指定哪些位置参与计算，out 指定写入哪个数组。掩码为 False 的位置保留 out 原有的值。只传 where 时，跳过的位置可能未经初始化。",
+          "focus": "np.divide(done, planned, out=ratios, where=valid)"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测把第二天的计划量改成 10 后，掩码和完成率的哪一项会变。运行后核对该项。",
+        "from": "planned = np.array([10, 0, 15])",
+        "to": "planned = np.array([10, 10, 15])"
+      },
+      "quiz": {
+        "question": "一个除法调用指定 out=np.array([30.0, 40.0]) 和 where=[False, True]。输出的第一项是什么？",
+        "choices": [
+          "0.0",
+          "30.0",
+          "第一个除法结果"
+        ],
+        "answer": 1,
+        "explanation": "where 的第一项为 False，除法跳过那个位置，输出数组原来的 30.0 得以保留。"
+      },
+      "references": [
+        {
+          "label": "NumPy divide",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.divide.html"
+        },
+        {
+          "label": "NumPy full",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.full.html"
+        },
+        {
+          "label": "NumPy 通用函数",
+          "url": "https://numpy.org/doc/2.4/reference/ufuncs.html"
+        }
+      ],
+      "prerequisites": [
+        "ufunc-elementwise",
+        "mask-select",
+        "filled-arrays"
+      ]
+    }
+  ]
+}

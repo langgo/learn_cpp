@@ -1,0 +1,32 @@
+{
+  "title": "select 先接收再求值左侧",
+  "intro": "选中接收分支后，select 先完成通道接收，再求值赋值左侧。",
+  "prerequisites": [
+    "select-evaluation",
+    "channel-buffer"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tcase a[len(ch)] = <-ch:",
+      "text": "此时缓冲里的唯一元素已经取走，len(ch) 得到 0，赋值落在 a[0]。未选中的接收分支不求值其左侧。 此处唯一的接收分支已经就绪，因为缓冲里有一个值可取。[2]int{} 的两个位置初始为 0，Println 按下标顺序显示数组元素。"
+    }
+  ],
+  "experiment": {
+    "before": "\tcase a[len(ch)] = <-ch:\n",
+    "after": "\tcase a[1] = <-ch:\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[0 7]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "赋给 a[len(ch)] 时，len(ch) 能看到刚被接收的元素吗？",
+    "correct": 0,
+    "options": [
+      "不能，该元素已经取走",
+      "能，先算数组下标"
+    ],
+    "explanation": "选中接收分支后，select 先完成通道接收，再求值赋值左侧。此时缓冲里的唯一元素已经取走，len(ch) 得到 0，赋值落在 a[0]。未选中的接收分支不求值其左侧。"
+  },
+  "reference": "https://go.dev/ref/spec#Select_statements"
+}

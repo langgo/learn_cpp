@@ -1,0 +1,32 @@
+{
+  "title": "检查 io.EOF",
+  "intro": "io.EOF 表示没有更多输入。",
+  "prerequisites": [
+    "strings",
+    "errors"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tr := strings.NewReader(\"\")",
+      "text": "通用 Reader 可能同时返回 n>0 和一个错误，应先处理这 n 个字节。 io.ReadAll 把正常 EOF 当作成功，返回累计字节和 nil。遇到其他错误时，已读的字节仍随非 nil 错误返回。 strings.NewReader(\"ab\") 在两字节缓冲区内一次成功读完时会给 n=2 和 nil，随后的 Read 才返回 EOF。通用读取循环不依赖某个 Reader 的这个顺序。"
+    }
+  ],
+  "experiment": {
+    "before": "\tr := strings.NewReader(\"\")\n",
+    "after": "\tr := strings.NewReader(\"a\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1 false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "n>0 时能仅因 err 不为 nil 就忽略数据吗？",
+    "correct": 1,
+    "options": [
+      "能",
+      "不能，应先处理实际读到的字节"
+    ],
+    "explanation": "io.EOF 表示没有更多输入。通用 Reader 可能同时返回 n>0 和一个错误，应先处理这 n 个字节。"
+  },
+  "reference": "https://pkg.go.dev/fmt"
+}

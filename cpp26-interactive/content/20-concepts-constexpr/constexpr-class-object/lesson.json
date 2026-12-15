@@ -1,0 +1,54 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "constexpr-class-object",
+  "title": "constexpr 对象：构造与成员调用也能参与计算",
+  "intro": "常量表达式只能处理内建整数吗？给 Point 提供 constexpr 构造和只读成员函数，在编译期创建对象并读取坐标。",
+  "steps": [
+    {
+      "title": "构造函数也提供常量求值能力",
+      "body": "constexpr 构造函数用实参初始化两个整数成员。这个简单类型满足相关字面类型条件，fixed{2, 3} 可以成为 constexpr 对象。",
+      "focus": [
+        "constexpr Point(int x, int y)"
+      ]
+    },
+    {
+      "title": "在常量对象上调用只读接口",
+      "body": "sum 同时声明 constexpr 和 const。前者使调用可参与常量求值，后者允许通过 const Point 调用。C++14 起 constexpr 成员函数不会自动因此成为 const 成员函数。",
+      "focus": [
+        "constexpr int sum() const"
+      ]
+    },
+    {
+      "title": "同一类型仍可创建普通对象",
+      "body": "ordinary 是普通对象，沿用相同的构造和成员函数接口。输出 5 9；constexpr 能力没有把这个类限制为只能在编译期使用。",
+      "focus": [
+        "Point ordinary{4, 5};",
+        "fixed.sum()"
+      ]
+    }
+  ],
+  "trap": "一个类能否参与常量求值，需要分别检查类型、构造、成员操作及具体求值路径，不能只给类名附近加上 constexpr。",
+  "experiment": "在 C++14 或之后，只删除 sum 声明末尾的 const，保留 constexpr。fixed 是 const Point，调用将被拒绝。还原后只删除构造函数的 constexpr，fixed 的 constexpr 对象定义又会因不满足相应类型/初始化条件而失败。",
+  "quiz": {
+    "question": "sum 上的 constexpr 与 const 各控制什么？",
+    "options": [
+      "一个允许常量求值，一个允许只读对象调用",
+      "二者是重复关键字",
+      "constexpr 自动保证所有成员函数都是 const"
+    ],
+    "correct": 0,
+    "explanation": "常量求值能力和隐含对象参数的只读限定需要分别声明与判断。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/constexpr.html"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "ch11-04",
+    "ch07-03"
+  ]
+}

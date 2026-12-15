@@ -1,0 +1,76 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "numeric-01",
+  "title": "gcd 与 lcm：能求出公约数，就一定能求公倍数吗？",
+  "intro": "本章先从两个整数的确定结果开始。12 与 18 得到 6 和 36；但无符号最大值与 2 的公倍数为什么要先拒绝？依次确认中间运算、结果范围和零值路径，再把同样的检查思路用于点积与浮点。",
+  "steps": [
+    {
+      "title": "先求这两个数的最大公约数",
+      "body": "12 与 18 的 gcd 是 6。对于非零右操作数，gcd 至少为 1。",
+      "focus": [
+        "std::gcd(left, right)"
+      ]
+    },
+    {
+      "title": "在相乘前检查上限",
+      "body": "最小公倍数是 (left / gcd) × right。先比较 left / gcd 与 max() / right，确认乘积可表示后才调用 lcm。无符号最大值是奇数，与 2 的 lcm 越界，程序会提前拒绝。",
+      "focus": [
+        "right != 0 && left / common",
+        "std::lcm(left, right)"
+      ]
+    },
+    {
+      "title": "零值路径绕过除法",
+      "body": "右操作数是 0 时，短路条件跳过检查中的除法。gcd(0, 0) 和 lcm(0, 0) 都返回 0。\n\n只有一项是零时，gcd(x, 0) 得到可表示的 |x|，因为任意整数都整除零。lcm 只要有一项为零就返回 0。对 12 和 0，两个结果分别为 12 和 0。\n\n绝对值须能用两参数的公共类型表示，lcm 的零结果也服从这一前置条件。假设实现提供 int32_t 和 int64_t，若 x 是 int32_t 的最小值，先把它扩到 int64_t，再传给 gcd(std::int64_t{x}, std::int64_t{0})，可得到 2147483648。直接对这两个 int32_t 参数调用 gcd 或 lcm 会违反绝对值的前置条件。在 int32_t 中先计算最小值的相反数同样超出范围。",
+      "focus": [
+        "print_gcd_lcm(0, 0)"
+      ]
+    }
+  ],
+  "trap": "对有符号输入，还要检查绝对值能否在公共类型中表示。检查结果上限要发生在乘法或 lcm 调用之前。",
+  "experiment": "只把第一组 print_gcd_lcm(12, 18) 改为 print_gcd_lcm(21, 6)。第一行变为 3 42，越界和零值两行保持原样。检查仍在 lcm 调用之前。",
+  "quiz": {
+    "question": "gcd/lcm会自动提供无限精度吗？",
+    "options": [
+      "不会，仍有类型与范围条件",
+      "会，标准库自动扩成任意大整数",
+      "只有const变量才会"
+    ],
+    "correct": 0,
+    "explanation": "算法表达运算，不代替数值表示和范围校验。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/numeric/gcd.html"
+    },
+    {
+      "label": "C++ 工作草案 [numeric.ops.gcd]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/numeric.ops.gcd"
+    },
+    {
+      "label": "C++ 工作草案 [numeric.ops.lcm]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/numeric.ops.lcm"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为标准数值算法自动消除溢出风险",
+      "reason": "把整数最小负值当成普通可取绝对值的输入，或让lcm结果超出类型范围，都需要先按接口前提处理。",
+      "prevention": "按对应接口检查绝对值和结果范围，必要时使用更适合的表示。"
+    }
+  ],
+  "followup": {
+    "question": "为什么改成更宽的返回变量仍可能来不及？",
+    "answer": "表达式先按参与运算的类型执行；溢出若已在中间结果发生，之后转换不能恢复。扩大类型要在运算之前并仍确认范围。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "types-04",
+    "types-07",
+    "ch03-03"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "收集迭代器与复用状态",
+  "intro": "Collect 调用序列并收集产出的值。",
+  "prerequisites": [
+    "iter-pull",
+    "closure-instances"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn := 1",
+      "text": "空序列得到 nil 切片。把计数器放在迭代函数之外会保留上一次状态；放到迭代函数里面，每次运行会重新初始化。 slices.Collect 只依据元素类型 E 返回 []E。要把序列写入原有的命名切片类型，可以传该切片作为 slices.AppendSeq 的第一个参数，返回值保留它的类型。 键值序列可交给 maps.Collect 创建新 map。它按序读取键值对，重复键按最后一次产出的值保留。三对数据中若有一个键重复，结果只有两个键。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn := 1\n\treturn func(yield func(int) bool) {\n",
+    "after": "\treturn func(yield func(int) bool) {\n\t\tn := 1\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[1 2]\nfalse\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "在迭代函数外声明计数器，调用第二次一定从头吗？",
+    "correct": 1,
+    "options": [
+      "一定",
+      "不一定，取决于保留的状态"
+    ],
+    "explanation": "Collect 调用序列并收集产出的值。空序列得到 nil 切片。把计数器放在迭代函数之外会保留上一次状态；放到迭代函数里面，每次运行会重新初始化。"
+  },
+  "reference": "https://pkg.go.dev/slices#Collect"
+}

@@ -1,0 +1,89 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "macro-class-odr",
+  "title": "公共类里的宏配置，为什么必须在所有翻译单元一致？",
+  "intro": "一个公共 Config 类根据宏决定是否含 extra 字段。网页先验证一致配置；配套工程把类放进公共头，再分别编译主文件与实现文件，检查普通多翻译单元中的定义要求。",
+  "steps": [
+    {
+      "title": "先看宏怎样改变实际类定义",
+      "body": "FEATURE_EXTRA 为 0 时，预处理后的 Config 只有 value；为 1 时还含 extra。网页类定义和 library_value 都在同一个翻译单元，始终采用同一配置，默认输出 extra 0 7，打开后输出 extra 1 9。",
+      "focus": [
+        "#define FEATURE_EXTRA 0",
+        "struct Config",
+        "int extra{9};"
+      ]
+    },
+    {
+      "title": "普通公共类的多份定义必须满足 ODR",
+      "body": "配套工程的 main.cpp 与 library.cpp 都包含 config.hpp，普通类允许在这些翻译单元中各有一份满足条件的定义。定义必须有相同的预处理后记号序列（tokens），其中名字查找也须满足相应一致性要求。一个文件开宏、另一个关宏，会看到不同的 Config 定义，违反单一定义规则（ODR）。",
+      "focus": [
+        "#if FEATURE_EXTRA",
+        "return config.extra;",
+        "return config.value;"
+      ]
+    },
+    {
+      "title": "分开头保护、链接成功与程序有效性",
+      "body": "头保护只防同一翻译单元重复展开，不会在两次编译间同步 FEATURE_EXTRA。不同类定义可能仍编译和链接成功，但这种普通跨翻译单元 ODR 违反是非良构且不要求诊断（IFNDR），不能把链接成功或某次输出当成合法证明。网页单文件不能验收这个跨文件条件。",
+      "focus": [
+        "#ifndef FEATURE_EXTRA",
+        "library_value(config)"
+      ]
+    },
+    {
+      "title": "修正配置后重编所有受影响目标文件",
+      "body": "配套工程分别以 0 和 1 编译两份源文件，并在每组内部使用同一宏值。配置改变后，两个目标文件都必须重新生成，再链接。只重编 library.o 而保留旧配置的 main.o，仍可能把不一致的公共类定义带进程序；实际工程要重编所有依赖这个公共定义的翻译单元。\n\n采用配套 CMake 配置时，让定义公共类型的库使用 target_compile_definitions(config PUBLIC FEATURE_EXTRA=...)。这样库及其客户均继承宏值。改为 PRIVATE 时，只给库编译定义，客户可能读到公共头的另一个版本。配置切换后查看两份编译命令并确认两份目标都重新生成。\n\n配套 CMake 的 option(CONFIG_EXTRA ... OFF) 在首次配置时建立布尔缓存值。之后即使把源码里的默认 OFF 改成 ON，原有构建目录仍保留已经缓存的 OFF。需要使用相同目录切换配置时，重新运行 cmake -S ... -B ... -DCONFIG_EXTRA=ON，再构建并核对命令。",
+      "focus": [
+        "Config config;",
+        "library_value(config)"
+      ]
+    }
+  ],
+  "trap": "非良构且不要求诊断：同一公共类在普通不同翻译单元中因宏不同而具有不同定义。不要用运行违规程序来证明标准结果。即使记号相同，名字查找指向不同类型或实体也可能违反 ODR；本课讨论普通头文件工程，不把命名模块的定义规则混入。",
+  "experiment": "网页只把 #define FEATURE_EXTRA 0 改成 #define FEATURE_EXTRA 1。预测输出 extra 1 9，运行后核对。再按配套 README 分别构建一致关闭与一致开启的两组目标文件；切换配置时两份对象都重编，违规混合配置不执行。",
+  "experimentGuide": {
+    "focus": "#define FEATURE_EXTRA 0",
+    "prediction": "本单文件同时改变类与函数所见配置，会读 value 还是 extra？这能证明其他翻译单元也采用了同一配置吗？",
+    "observation": "核对 extra 1 9。跨文件一致性要另看各自的编译配置和实际公共定义，网页的一次运行不能替代该检查。"
+  },
+  "quiz": {
+    "question": "两个翻译单元看到完全相同的类记号 struct Item { Value value; };，但 Value 分别查找到 int 和 long 的别名。能只凭类文本相同就认定 ODR 一致吗？",
+    "options": [
+      "不能，名字查找结果也必须满足一致性要求",
+      "能，ODR 只比较源文件里类的文字",
+      "能，只要头文件用了保护宏"
+    ],
+    "correct": 0,
+    "explanation": "同一记号序列只是必要条件之一。字段类型查找不同不能仅凭文本一致或保护宏认定合法，链接器也不负责完整证明这些条件。"
+  },
+  "refs": [
+    {
+      "label": "C++ 标准草案 · 单一定义规则",
+      "url": "https://eel.is/c++draft/basic.def.odr"
+    },
+    {
+      "label": "C++ 标准草案 · 条件包含",
+      "url": "https://eel.is/c++draft/cpp.cond"
+    },
+    {
+      "label": "C++ 标准草案 · 诊断要求",
+      "url": "https://eel.is/c++draft/intro.compliance"
+    },
+    {
+      "label": "CMake · target_compile_definitions",
+      "url": "https://cmake.org/cmake/help/latest/command/target_compile_definitions.html"
+    },
+    {
+      "label": "CMake · option",
+      "url": "https://cmake.org/cmake/help/latest/command/option.html"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "tool-01",
+    "tool-02",
+    "pp-07"
+  ],
+  "relatedExample": "examples/macro-class-odr/index.html"
+}

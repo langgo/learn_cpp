@@ -1,0 +1,81 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "tool-06",
+  "title": "把约定放进接口：类型帮助但不包办安全",
+  "intro": "来源容器已经销毁，返回的第一个整数还能使用吗？",
+  "steps": [
+    {
+      "title": "借用范围，返回整数副本",
+      "body": "第一条调用在 lambda 内借用 owner，得到独立整数 7，所以 lambda 结束后仍能读取它。第二条调用传入空范围，得到 empty。",
+      "focus": [
+        "return first_value(owner)"
+      ]
+    },
+    {
+      "title": "让参数表达只读借用",
+      "body": "span 携带范围长度。接口要求底层存储在调用期间有效，const 限制通过该范围修改元素。",
+      "focus": [
+        "span<const int> values"
+      ]
+    },
+    {
+      "title": "把可检查的失败变成结果",
+      "body": "长度为 0 时返回 empty 错误，只有非空时才访问 front()。调用方按 expected 的状态处理结果。",
+      "focus": [
+        "if (values.empty())",
+        "if (!empty)"
+      ]
+    },
+    {
+      "title": "复制结果以脱离来源",
+      "body": "lambda 内创建 owner 并调用 first_value。返回值是整数副本，owner 析构后仍能读取 good 中的 7。",
+      "focus": [
+        "const std::vector<int> owner",
+        "return first_value(owner)",
+        "if (good)"
+      ]
+    }
+  ],
+  "trap": "现代接口改善约束表达，不代表编译通过即完整安全。返回借用、修改容器后旧引用、异步捕获和并发访问仍要单独分析。",
+  "experiment": "只把 owner{7} 改成 owner{9}，预测两行由 7、empty 变为 9、empty。第一条结果在 owner 销毁后仍是拥有的整数副本，空范围的错误路径保持不变。",
+  "quiz": {
+    "question": "这个接口是否证明传入span从未悬空？",
+    "options": [
+      "不能，仍要求底层存储有效",
+      "能，因为它有size",
+      "能，因为参数是const"
+    ],
+    "correct": 0,
+    "explanation": "边界信息、只读能力与生命期保证不同。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/span.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/expected.html"
+    }
+  ],
+  "standard": 23,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把有类型、有长度或const误当完整安全保证",
+      "reason": "现代接口改善约束表达，不代表编译通过即完整安全。返回借用、修改容器后旧引用、异步捕获和并发访问仍要单独分析。",
+      "prevention": "分别确定所有权、有效期、边界、输入和同步关系，并使用适合的接口表达。"
+    }
+  ],
+  "followup": {
+    "question": "先通过at取得元素引用，再让vector重新分配，旧引用为什么仍失效？",
+    "answer": "at只检查取得时的下标。引用借用旧存储，后续重新分配结束该位置的元素生命；容器自己仍有效不代表旧借用持续有效。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch05-05",
+    "ch15-02",
+    "ch04-06"
+  ]
+}

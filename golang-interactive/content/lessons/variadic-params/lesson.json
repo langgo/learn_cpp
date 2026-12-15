@@ -1,0 +1,31 @@
+{
+  "title": "可变参数",
+  "intro": "最后一个参数可声明为 ...T。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(count(1, 2))",
+      "text": "最后一个参数可声明为 ...T。函数体把它当作 []T。调用时没有可变实参，就传入 nil 切片；列出一个或多个实参，则使用包含这些值的新切片。 可变参数是否存在属于函数类型的一部分。func(...string) int 不能直接当 func([]string) int 使用。用普通切片参数的闭包适配，在闭包内写 f(items...)。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(count(1, 2))\n",
+    "after": "\tfmt.Println(count(1, 2, 3))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "3\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "count() 没传实参时，len(ns) 是多少？",
+    "correct": 0,
+    "options": [
+      "0",
+      "1"
+    ],
+    "explanation": "最后一个参数可声明为 ...T。函数体中以 []T 使用它。"
+  },
+  "reference": "https://go.dev/ref/spec#Function_declarations"
+}

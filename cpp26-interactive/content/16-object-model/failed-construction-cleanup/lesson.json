@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "failed-construction-cleanup",
+  "title": "构造中抛出：谁已经存在，谁需要析构？",
+  "intro": "两个成员已构造完成，但整个对象的构造函数抛出了异常。会先调用完整对象的析构，还是只清理成员？给每个阶段加输出，逐项看清。",
+  "steps": [
+    {
+      "title": "进入构造体前成员已完成初始化",
+      "body": "first、second 按声明顺序初始化，依次输出 part 1+、part 2+，然后进入 Whole 构造体输出 whole body。",
+      "focus": [
+        "Part first{1};",
+        "Part second{2};"
+      ]
+    },
+    {
+      "title": "完整对象的构造没有成功结束",
+      "body": "true 选择抛出异常，Whole 的构造未完成。因此 main 不会输出 ready，也不会对这个失败的 Whole 调用 ~Whole。",
+      "focus": [
+        "Whole value{true};",
+        "throw std::runtime_error"
+      ]
+    },
+    {
+      "title": "清理已经完成构造的成员",
+      "body": "second、first 已经构造完成，栈展开依次调用它们的析构，得到 part 2-、part 1-，然后才输出 caught。若构造函数体还有局部守卫，它会先析构，已完成构造的成员和基类子对象随后按逆序清理。",
+      "focus": [
+        "~Part()",
+        "catch (const std::runtime_error &)"
+      ]
+    }
+  ],
+  "trap": "把清理职责只放进 Whole 的析构函数，无法照顾自身构造失败这条路径。资源应尽早交给已建立的 RAII 成员；本例各成员都能独立析构。",
+  "experiment": "只把 Whole value{true}; 改成 Whole value{false};。前三行相同，随后输出 ready、whole-、part 2-、part 1-。还原后在 throw 前增加 Part guard{3};，确认 part 3- 先于 part 2- 和 part 1-。",
+  "quiz": {
+    "question": "原例没有 whole-，为什么仍有两条成员析构日志？",
+    "options": [
+      "失败对象会漏掉所有清理",
+      "Whole 未完成构造，但两个 Part 已完成构造",
+      "catch 手动调用了 Part 析构"
+    ],
+    "correct": 1,
+    "explanation": "本例由非委托构造函数抛出，已完成构造的成员会被清理。委托构造的目标函数若已正常返回，之后由委托构造函数体抛出，则会调用完整对象的析构函数。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/except.ctor"
+    }
+  ],
+  "standard": 11,
+  "quizRevision": 2,
+  "level": "reference",
+  "prerequisites": [
+    "class-01",
+    "constructor-rejection",
+    "ch08-06"
+  ]
+}

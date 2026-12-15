@@ -1,0 +1,90 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "resource-05",
+  "title": "shared_ptr 别名构造：管理对象与访问对象不同",
+  "intro": "shared_ptr<int> 访问 Record 的成员，为什么 owner.reset 后 Record 还活着？让子对象借用共享原控制块，再用析构输出确认真正被销毁的是谁。",
+  "steps": [
+    {
+      "focus": [
+        "std::make_shared<Record>(7)"
+      ],
+      "title": "先有真正受管对象",
+      "body": "控制块管理完整 Record，value 是其中的 int 子对象，不能单独 delete。构造不再创建额外临时 Record，析构输出 record destroyed 对应这一份真实受管对象。"
+    },
+    {
+      "focus": [
+        "std::shared_ptr<int> member"
+      ],
+      "title": "别名访问仍共享完整寿命",
+      "body": "member 的访问类型为 int，却共享 owner 的 Record 控制块。owner.reset 后 member 仍保活 Record，输出 7 1；这是管理对象与访问地址分离的一次具体例子。\n\nC++20 的右值别名构造 shared_ptr<int> member(std::move(owner), address) 接过 owner 的共享所有权，同时把 address 作为访问地址。构造完成后原 owner 为空。只剩 member 一份强所有权时，member.reset() 直接销毁控制块原来管理的完整对象。"
+    },
+    {
+      "focus": [
+        "owner.reset()"
+      ],
+      "title": "最后所有者释放才析构",
+      "body": "main 结束释放 member，随后看到 record destroyed。只去掉 owner.reset 后输出 7 2，两个所有者仍共同管理同一 Record；不是从 int 类型猜测另一个独立整数的寿命。\n\n用 shared_ptr<Meter>(cabinet, &cabinet->meter) 取得成员别名，控制块仍管理完整机柜。若 Meter 公开继承 enable_shared_from_this<Meter>，成员本身的内部弱指针在这条别名路径中仍为空。经别名读取成员正常，调用其 shared_from_this() 会抛 bad_weak_ptr。直接创建 std::make_shared<Meter>() 时，共享构造会为符合条件的对象建立关联。\n\n已有 weak_ptr 的复制构造保留两个弱观察，移动构造则把原观察交给目标并使来源为空。只要共享所有者仍存活，复制后两边 lock 都可成功。改用 std::move 构造目标时，来源 lock 得到空共享指针，目标仍可锁定。"
+    }
+  ],
+  "trap": "别名指针必须保持与所管理对象生命周期相容。共享一个控制块不自动让任意外部地址变得有效。",
+  "experiment": "只删去 owner.reset();。读值一行从 7 1 变为 7 2，随后仍输出 record destroyed；两个所有者共享的是完整 Record 的生命，不是独立创建的 int。",
+  "quiz": {
+    "question": "member在本例维持谁的生命？",
+    "options": [
+      "原Record对象",
+      "一个独立new的int",
+      "只维持自己的指针对象"
+    ],
+    "correct": 0,
+    "explanation": "控制块所有权和访问地址是两层信息。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/memory/shared_ptr/shared_ptr.html"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.shared.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.shared.const"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.shared.mod]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.shared.mod"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.shared.create]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.shared.create"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.enab]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.enab"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.weak.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.weak.const"
+    },
+    {
+      "label": "C++ 工作草案 [util.smartptr.weak.obs]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.weak.obs"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "根据shared_ptr元素类型猜测实际受管理对象",
+      "reason": "别名指针必须保持与所管理对象生命周期相容。共享一个控制块不自动让任意外部地址变得有效。",
+      "prevention": "用复制或别名构造共享同一控制块，不从同一裸指针另造控制块。"
+    }
+  ],
+  "followup": {
+    "question": "member 的删除器会单独 delete Record::value 吗？",
+    "answer": "不会。别名构造保留原控制块管理的完整 Record，访问指针只是指向其子对象；不能把这个成员地址当独立资源删除。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch08-04",
+    "ch06-01"
+  ]
+}

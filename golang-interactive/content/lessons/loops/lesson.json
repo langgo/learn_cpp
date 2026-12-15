@@ -1,0 +1,38 @@
+{
+  "title": "for 的三个组成部分",
+  "intro": "for 依次执行初始化、条件判断、循环体和后置语句。观察条件如何控制循环次数。",
+  "prerequisites": [
+    "branches"
+  ],
+  "steps": [
+    {
+      "title": "读出循环的三个部分",
+      "anchor": "for i :=",
+      "text": "初始化 i := 1 只执行一次，此处可以使用短变量声明。每次进入循环体前检查 i <= 3。循环体结束后执行后置语句 i++。后置位置可用赋值或自增等简单语句，禁止使用 := 声明变量。"
+    },
+    {
+      "title": "累加每次迭代的值",
+      "anchor": "total +=",
+      "text": "total += i 相当于 total = total + i。total 声明在循环外，下一次迭代和循环之后仍能读到。"
+    }
+  ],
+  "experiment": {
+    "before": "i++ {",
+    "after": "i := i + 1 {",
+    "prompt": "把后置语句换成短声明，观察编译器怎样检查。",
+    "diagnostic": "cannot declare in post statement"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "从 i := 1 开始且 i < 1 才循环，循环体运行几次？",
+    "options": [
+      "0",
+      "1",
+      "无限次"
+    ],
+    "correct": 0,
+    "explanation": "Go 在第一次进入循环体前就检查条件，1 < 1 为假。"
+  },
+  "reference": "https://go.dev/ref/spec#For_statements",
+  "sourceRevision": 3
+}

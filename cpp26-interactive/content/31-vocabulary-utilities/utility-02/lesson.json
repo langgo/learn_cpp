@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "utility-02",
+  "title": "reference_wrapper：复制一个包装，为什么仍改到同一个 int？",
+  "intro": "结构化绑定已说明副本中也可能保存引用，本节把这种借用单独包装。wrapped 与 copy 都引用 7，copy 写入 9 后两边为何都读到 9？再重新绑定 copy，观察只有它转向另一个对象。",
+  "steps": [
+    {
+      "title": "先包装已经存在的整数",
+      "body": "std::ref(value) 创建保存对 value 引用的包装。原整数负责自己的存储与寿命。\n\nstd::ref 和 std::cref 借用已有对象，拒绝直接传入右值，例如 std::ref(7) 会选中被删除的重载。可先保存为有足够寿命的具名对象再建立包装，或者直接按值保存结果。具名对象若很快离开作用域，返回其引用包装仍会悬垂。\n\nstd::cref(std::ref(cfg)) 调用接收 reference_wrapper 的重载，结果继续借用 cfg，只通过 const 引用访问。临时包装器在句尾销毁不影响原对象。直接写 std::cref(Config{3}) 则选择已删除的右值重载。",
+      "focus": [
+        "std::ref(value)"
+      ]
+    },
+    {
+      "title": "复制后读取同一对象",
+      "body": "copy 和 wrapped 都借用 value。通过 copy 写入 9 后，直接读 value 和通过 wrapped 读取都得到 9。",
+      "focus": [
+        "auto copy = wrapped",
+        "copy.get() = 9"
+      ]
+    },
+    {
+      "title": "重新绑定只影响目标包装",
+      "body": "把 copy 赋成对 other 的包装，再通过它写 12。wrapped 仍读到原 value 的 9，other 变成 12。 reference_wrapper<T> 还能隐式转换为 T&，像 get() 一样访问被包装对象。若 int& alias 一直引用 value，执行 alias = std::ref(other) 会读取 other 的整数值并写入 value，不会让 alias 改绑。对包装器 copy 本身赋值才替换引用关系。",
+      "focus": [
+        "copy = std::ref(other)",
+        "copy.get() = 12"
+      ]
+    }
+  ],
+  "trap": "包装对象的使用范围要包含在所引用对象的有效期内。std::cref 限制通过这条路径写入。",
+  "experiment": "只删掉 copy = std::ref(other) 这一行。第二行变为 12 4：copy 仍引用原 value，赋 12 改的是它；other 没被修改。第一行仍是 9 9。",
+  "quiz": {
+    "question": "复制reference_wrapper会复制被引用的int吗？",
+    "options": [
+      "不会，仍借用原对象",
+      "会，两个值独立",
+      "会，并接管释放责任"
+    ],
+    "correct": 0,
+    "explanation": "包装值语义不等于被引用对象的值拷贝。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/functional/reference_wrapper.html"
+    },
+    {
+      "label": "C++ 工作草案 [refwrap.helpers]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/refwrap.helpers"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "以为可复制借用包装自动延长生命",
+      "reason": "可复制的引用包装不是共享所有权，也不是生命周期延长器。std::cref只限制该路径修改，不解决并发或悬空。",
+      "prevention": "按原对象生命设计使用范围，需要长期拥有结果就复制值或明确共享所有权。"
+    }
+  ],
+  "followup": {
+    "question": "能用 std::ref(7) 保存对临时整数的引用吗？",
+    "answer": "这条调用会被拒绝，接受临时值的重载已删除。改用有名字的对象后，仍由调用方保证对象存活到最后一次访问。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch05-01"
+  ]
+}

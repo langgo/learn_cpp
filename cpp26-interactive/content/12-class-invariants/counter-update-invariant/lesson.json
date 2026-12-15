@@ -1,0 +1,61 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "counter-update-invariant",
+  "title": "受控更新：失败时怎样仍保住对象的不变量？",
+  "intro": "计数器最高只能到 3。成功更新到 3 后，再加 1 或负数会回到旧值、发生越界，还是由接口拒绝？先观察返回状态，再观察同一个对象的值。",
+  "steps": [
+    {
+      "title": "确认已有对象的有效范围",
+      "body": "本例计数器建立后从零开始，有效状态一直在 0 至 3 之间。value() 对外按值提供读取。",
+      "focus": [
+        "int value_{};",
+        "int value() const"
+      ]
+    },
+    {
+      "title": "只在检查通过时修改",
+      "body": "先判断 amount 是否为负，再检查剩余空间 3 - value_。通过检查后才做加法。第一次加入 3 成功，变为 true 3。",
+      "focus": [
+        "amount > 3 - value_",
+        "value_ += amount;"
+      ]
+    },
+    {
+      "title": "用输出核对失败是否保留状态",
+      "body": "第二次超出上限，第三次增量为负。两次都在写入成员之前返回 false，读取接口仍得到 3。",
+      "focus": [
+        "return false;",
+        "counter.try_add(1)",
+        "counter.try_add(-1)"
+      ]
+    }
+  ],
+  "trap": "状态有效是类的不变量。失败时值保持不变是这个 try_add 另行提供的保证。",
+  "experiment": "只把第一次的 try_add(3) 改成 try_add(2)。第一行成为 true 2，第二次加入 1 也成功，第二行为 true 3。第三行仍为 false 3。",
+  "quiz": {
+    "question": "第二次加一被拒绝后，原例的值是多少？",
+    "options": [
+      "3",
+      "4",
+      "0"
+    ],
+    "correct": 0,
+    "explanation": "检查在赋值之前执行，失败返回时对象没有被修改。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/class.access"
+    }
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": [
+    "ch07-01",
+    "ch07-02"
+  ],
+  "followup": {
+    "question": "把读取接口改为可写引用会怎样？",
+    "answer": "直接在输出前尝试 counter.value() = 99;，原接口返回的是 int 值，这条赋值编译失败。若先把 value() 改成 int& value()，同时去掉末尾 const，外部赋值会绕过 try_add，能把对象改成不符合约定的 99。实验只打印这个失效状态，随后恢复原接口。"
+  }
+}

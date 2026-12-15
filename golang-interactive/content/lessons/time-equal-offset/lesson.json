@@ -1,0 +1,31 @@
+{
+  "title": "比较不同偏移表示的同一时刻",
+  "intro": "time.Parse 可解析带时区偏移的 RFC 3339 时间。",
+  "prerequisites": [
+    "strings"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ta := parse(\"2025-01-01T09:00:00+08:00\")",
+      "text": "+08:00 表示当地时间比 UTC 快八小时，所以 09:00+08:00 等于 01:00Z。Equal 比较表示的时刻，同一时刻可带不同偏移。"
+    }
+  ],
+  "experiment": {
+    "before": "\ta := parse(\"2025-01-01T09:00:00+08:00\")\n",
+    "after": "\ta := parse(\"2025-01-01T09:00:00Z\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "09:00+08:00 和同日的 09:00Z 表示同一时刻吗？",
+    "correct": 0,
+    "options": [
+      "不表示，两者相差八小时",
+      "表示，时间都是 09:00"
+    ],
+    "explanation": "time.Parse 可解析带时区偏移的 RFC 3339 时间。+08:00 表示当地时间比 UTC 快八小时，所以 09:00+08:00 等于 01:00Z。Equal 比较表示的时刻，同一时刻可带不同偏移。"
+  },
+  "reference": "https://pkg.go.dev/time#Time.Equal"
+}

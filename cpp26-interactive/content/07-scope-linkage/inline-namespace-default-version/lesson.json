@@ -1,0 +1,68 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "inline-namespace-default-version",
+  "title": "内联命名空间：默认 API 版本怎样选择？",
+  "intro": "保留旧版本的限定调用，并让外层名字默认选用新版。检查同时给两个版本加 inline 时的查找结果。",
+  "steps": [
+    {
+      "title": "保留稳定的版本名字",
+      "body": "api::v1::quota 仍可直接调用，返回 10。旧版本在普通子命名空间，保留 v1 限定后不会因为更换默认版而改用新版。",
+      "focus": [
+        "namespace v1",
+        "api::v1::quota()"
+      ]
+    },
+    {
+      "title": "让外层调用找到内联版本",
+      "body": "v2 是 api 的 inline namespace。外层限定查找会纳入它的成员，所以 api::quota() 执行 v2，输出第一列 20；第二列显式调用 v1，输出 10。\n\n切换内联版本后，调用处仍可写 api::quota()，所指函数则会从 api::v1::quota 改为 api::v2::quota。另用 quota::limit() 做 Clang 分文件对照，nm -C 显示旧目标文件定义 quota::v1::limit，而新调用方引用 quota::v2::limit，链接因此失败。按新头文件重编实现后才能链接并调用新版。",
+      "focus": [
+        "inline namespace v2",
+        "api::quota()"
+      ]
+    },
+    {
+      "title": "只让一个相同接口成为默认",
+      "body": "若同时把 v1 也标成 inline，外层查找同时找到两份同签名 quota，重载无法选出唯一最佳函数，编译失败。明确写 api::v1::quota() 仍能避免该歧义。",
+      "focus": [
+        "std::cout << api::quota()"
+      ]
+    }
+  ],
+  "trap": "用一个默认版本给外层提供同名接口；需要指定旧行为时使用版本限定名。",
+  "experiment": "只将第一列的 api::quota() 改成 api::v1::quota()，再运行。",
+  "experimentGuide": {
+    "focus": "std::cout << api::quota()",
+    "prediction": "两列还会调用不同版本吗？",
+    "observation": "输出 10 10。两个调用都明确限定到 v1。"
+  },
+  "quiz": {
+    "question": "两个版本都标 inline 且有同签名 quota，外层调用会选择声明较晚的一个吗？",
+    "options": [
+      "不会，两个同等候选造成歧义",
+      "会，后一个声明覆盖前一个版本"
+    ],
+    "correct": 0,
+    "explanation": "外层限定查找会纳入两个内联版本，选择失败发生在重载决议。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [namespace.def]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/namespace.def"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.best.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.best.general"
+    },
+    {
+      "label": "C++ 工作草案 [basic.def.odr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.def.odr"
+    }
+  ],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": [
+    "ch18-01",
+    "scope-07"
+  ],
+  "outputNote": "第一列使用默认版本，第二列由完整限定名指定旧版本。"
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch03-02",
+  "title": "if：根据条件选择一条路径",
+  "intro": "成绩正好六十，会进入哪个分支？从七十五开始，只改 score，观察条件边界与实际执行的输出语句。",
+  "steps": [
+    {
+      "title": "先固定一份判定数据",
+      "body": "score 初值七十五，暂时不涉及读取输入。每次实验只改这一个初值，避免把比较边界和读取成功混成同一个问题。",
+      "focus": [
+        "int score"
+      ]
+    },
+    {
+      "title": "在条件处决定路径",
+      "body": "语言的 >= 得到 bool，等于六十也为真。if 根据这个结果执行一侧的块；条件检查不修改 score，也不会先把两侧输出都运行再选择一份。",
+      "focus": [
+        "score >= 60"
+      ]
+    },
+    {
+      "title": "在实际输出行验证分支",
+      "body": "当前只输出 pass。换成五十九才输出 retry；花括号表示每个分支的语句范围。std::cout 负责显示，真正的选择由语言 if 完成。",
+      "focus": [
+        "std::cout << \"pass\\n\";",
+        "std::cout << \"retry\\n\";"
+      ]
+    }
+  ],
+  "trap": "= 是赋值，== 才是相等比较。条件中误写赋值可能仍然编译通过。",
+  "experiment": "只把 score{75} 改成 score{60}，仍输出 pass。再只把六十改成五十九，输出 retry；恢复七十五后核对原例。 另一次还原，只把条件 score >= 60 改成 score = 0。网页会输出 retry，并可能警告条件里出现赋值。这次赋值先把 score 更新为 0，再把它用于判断。",
+  "quiz": {
+    "question": "score 等于 60 时输出什么？",
+    "options": [
+      "pass",
+      "retry"
+    ],
+    "correct": 0,
+    "explanation": ">= 包含等于。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · if：根据条件选择一条路径",
+      "url": "https://en.cppreference.com/w/cpp/language/if.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch02-01",
+    "types-05"
+  ],
+  "followup": {
+    "question": "如果只想根据成绩选择一个字符串，可以怎样写？",
+    "answer": "可以在原例中用 std::cout << (score >= 60 ? \"pass\" : \"retry\") << \"\\n\"; 替换整个 if。?: 先判断条件，再计算所选的一侧，整个表达式给出要输出的字符串。需要执行多条语句时，仍用 if 的分支块。"
+  }
+}

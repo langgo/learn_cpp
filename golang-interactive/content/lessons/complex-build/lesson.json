@@ -1,0 +1,32 @@
+{
+  "title": "构造复数时的结果类型",
+  "intro": "complex 用两个实数构造复数。",
+  "prerequisites": [
+    "complex-values",
+    "constant-default"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tz := complex(2, 3)",
+      "text": "两个参数都未定型时得到未定型复数，短声明采用 complex128。一个参数为 float32、另一个常量可表示时，两者按 float32 处理，结果是 complex64。两个已定型的浮点参数需类型一致。"
+    }
+  ],
+  "experiment": {
+    "before": "\tz := complex(2, 3)\n",
+    "after": "\tz := complex(float32(2), 3)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "complex64 (2+3i)\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "complex(float32(1), 2) 的类型是什么？",
+    "correct": 1,
+    "options": [
+      "complex128",
+      "complex64"
+    ],
+    "explanation": "complex 用两个实数构造复数。两个参数都未定型时得到未定型复数，短声明采用 complex128。一个参数为 float32、另一个常量可表示时，两者按 float32 处理，结果是 complex64。两个已定型的浮点参数需类型一致。"
+  },
+  "reference": "https://go.dev/ref/spec#Complex_numbers"
+}

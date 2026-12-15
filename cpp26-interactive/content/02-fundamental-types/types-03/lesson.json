@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "types-03",
+  "title": "short、int、long、long long 的最低范围",
+  "intro": "long 一定比 int 多占字节吗？先逐行查询四种整数的实际范围，再用单独的大小查询检验这个猜想；区分最低要求与当前实现。",
+  "steps": [
+    {
+      "title": "先读 short 的范围",
+      "body": "第一行给出 short 的最小值和最大值。min()、max() 是 <limits> 提供的查询，不进行越界运算；当前为 -32768 到 32767。C++26 的 short 和 int 最低均为十六位。",
+      "focus": [
+        "std::numeric_limits<short>::min()"
+      ]
+    },
+    {
+      "title": "保持同一查询，换目标类型",
+      "body": "第二、三行只改变查询类型为 int 和 long。当前网页 int 为三十二位、long 为六十四位；最低要求分别是十六和三十二位。Windows 等实现可以给出不同的 long 范围。",
+      "focus": [
+        "std::numeric_limits<int>::min()",
+        "std::numeric_limits<long>::min()"
+      ]
+    },
+    {
+      "title": "看最后一行并限定结论",
+      "body": "long long 从 C++11 起提供，最低六十四位。C++26 的 N 位有符号范围为 -2^(N-1) 到 2^(N-1)-1；当前 long 与 long long 范围相同，仍不意味着它们是同一类型。",
+      "focus": [
+        "std::numeric_limits<long long>::min()"
+      ]
+    }
+  ],
+  "trap": "long 的等级高于 int，不保证比 int 占更多字节；地址宽度也不能直接推出 long 的宽度。",
+  "experiment": "只在末尾加 std::cout << sizeof(int) << \" \" << sizeof(long) << \"\\n\";，当前网页多输出 4 8。前四行不变；把这行当作当前实现结果。",
+  "quiz": {
+    "question": "哪一项是 C++26 保证？",
+    "options": [
+      "int 一定四字节",
+      "long 一定八字节",
+      "long long 至少具有 64 位宽度"
+    ],
+    "correct": 2,
+    "explanation": "标准保证最低位宽，实际字节数还受 CHAR_BIT 和数据模型影响。若改为跨 C++20 之前的表示讨论，最低负值需考虑历史规则；不能把当代二进制补码规则静默推广到旧标准。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/types.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/types/numeric_limits.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "四行范围来自当前网页 GCC16.1 x86/Linux；long 在其他 ABI 中可能只有三十二位。最低位宽与当前实际范围须分开判断。",
+  "pitfalls": [
+    {
+      "mistake": "用 int 的常见大小定义文件格式",
+      "reason": "整数布局、字节数和字节序不由一个类型名完全固定。",
+      "prevention": "协议先规定位宽和编码，使用范围查询并明确序列化过程。"
+    }
+  ],
+  "followup": {
+    "question": "sizeof(long) 等于 sizeof(int)，它们是否为同一类型？",
+    "answer": "不是。short、int、long、long long 是不同类型，转换等级也不同；同样的对象大小不能替代类型判断。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "types-07"
+  ]
+}

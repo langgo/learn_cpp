@@ -1,0 +1,31 @@
+{
+  "title": "包级初始化的先后",
+  "intro": "包级名称的作用域覆盖整个包。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "var b = 4",
+        "text": "每个 Go 源文件先写 package 子句，再写导入和其他声明；变量声明不能放在 package 子句之前。 初始化依赖 b 的 a 时先初始化 b，再执行 a 的初始表达式。所有包级变量之后执行 init，最后进入 main。已得到的 int 值不会随另一变量后续赋值重新计算。 同一个文件可声明多个 init，按书写顺序自动执行。init 属于特殊声明，必须写成 func init()，不能有参数或结果；源代码也不能显式调用 init()。 初始化依赖包括通过引用到的函数体访问的同包变量。例如 a = read() 且 read 的函数体返回 b，仍须先初始化 b。 包级的 var _ = announce() 也会计算初始值，先于 main 调用 announce，再丢弃返回值。写成 var _ = announce 只取得并丢弃函数值。"
+    }
+  ],
+  "experiment": {
+    "before": "var b = 4\n",
+    "after": "var b = 6\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "7 6\n7 9\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "如果只在 init 中把 b 改成 3，main 中的 a 会重新计算吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "包级名称的作用域覆盖整个包。初始化依赖 b 的 a 时先初始化 b，再执行 a 的初始表达式。所有包级变量之后执行 init，最后进入 main。已得到的 int 值不会随另一变量后续赋值重新计算。"
+  },
+  "reference": "https://go.dev/ref/spec#Package_initialization"
+}

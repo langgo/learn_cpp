@@ -1,0 +1,6 @@
+#ifndef CMAKE_GENERATED_HEADER_READ_HPP
+#define CMAKE_GENERATED_HEADER_READ_HPP
+
+int read_quota();
+
+#endif

@@ -1,0 +1,31 @@
+{
+  "title": "有返回值函数的结束路径",
+  "intro": "有返回值的函数需要以终止语句结束。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\treturn 0",
+      "text": "只有 if 分支返回、其余路径没有 return 时会报错。 省略条件、不含 range 且没有退出该循环的 break 的 for，属于终止语句。条件写成 true 也属于有条件的循环，不能用这一条规则替代 return。 调用内建 panic 也是终止语句。同名自定义函数的调用不具有这一规则。"
+    }
+  ],
+  "experiment": {
+    "before": "\treturn 0\n",
+    "after": "",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "missing return"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "缺少 else 的 if 能覆盖全部返回路径吗？",
+    "correct": 1,
+    "options": [
+      "总能",
+      "通常不能"
+    ],
+    "explanation": "有返回值的函数需要以终止语句结束。只有 if 分支返回、其余路径没有 return 时会报错。"
+  },
+  "reference": "https://go.dev/ref/spec#Function_declarations"
+}

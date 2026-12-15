@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "pp-05",
+  "title": "字符串化宏名，为什么不是它的数值？",
+  "intro": "已经区分宏替换与运行期求值。STRINGIZE 和多包一层的 EXPAND_STRING 都接收 COURSE_VALUE：为什么一项是名字，另一项是 7？",
+  "steps": [
+    {
+      "title": "直接字符串化参数记号",
+      "body": "参数用于 # 时不会先按普通参数替换规则展开。因此 STRINGIZE(COURSE_VALUE) 得到名字本身的字符串，而不是数值 7。",
+      "focus": [
+        "#define STRINGIZE"
+      ]
+    },
+    {
+      "title": "多一层让参数先展开",
+      "body": "外层参数没有直接受到 # 或 ##，先展开 COURSE_VALUE 成 7，再交给内层字符串化，得到字符串 7。两层不是装饰，而是不同展开时机。",
+      "focus": [
+        "#define EXPAND_STRING"
+      ]
+    },
+    {
+      "title": "输出两个不同结果",
+      "body": "同一个名字在两种宏机制下形成 COURSE_VALUE 和 7。普通变量的值不能通过这种预处理机制变成运行期字符串；运行期格式化应使用标准文本接口。",
+      "focus": [
+        "EXPAND_STRING(COURSE_VALUE)"
+      ]
+    }
+  ],
+  "trap": "字符串化处理的是源代码记号，不会读取运行期变量值。不要把它当成通用序列化。",
+  "experiment": "只把 COURSE_VALUE 的替换值 7 改为 42。输出变为 COURSE_VALUE 42，前一项不变，后一项先展开再字符串化。",
+  "quiz": {
+    "question": "STRINGIZE(COURSE_VALUE) 为什么不输出 7？",
+    "options": [
+      "# 直接使用参数记号，不先展开该宏",
+      "宏值只能是字符串",
+      "数值 7 还没在运行时初始化"
+    ],
+    "correct": 0,
+    "explanation": "预处理阶段已经知道替换列表，但字符串化规则刻意保留原参数记号。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/preprocessor/replace.html"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "期待字符串化读取运行期值",
+      "reason": "字符串化处理的是源代码记号，不会读取运行期变量值。不要把它当成通用序列化。",
+      "prevention": "源码记号使用字符串化；运行期数据使用 format、print 等文本接口。"
+    }
+  ],
+  "followup": {
+    "question": "写 STRINGIZE(a + b) 会计算加法吗？",
+    "answer": "不会。它把记号形成字符串，空白按字符串化规则处理。表达式不会执行，也不需要 a 和 b 是可求值变量。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "pp-03"
+  ]
+}

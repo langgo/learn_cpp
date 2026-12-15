@@ -1,0 +1,32 @@
+{
+  "title": "缓冲区字节视图会共享存储",
+  "intro": "Buffer.Bytes 返回尚未读出的字节切片，和缓冲区共享存储。",
+  "prerequisites": [
+    "io-writer",
+    "slice-alias"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tv := b.Bytes()",
+      "text": "这个切片只在缓冲区下次修改前有效。bytes.Clone 建独立副本。String 返回当前未读部分的字符串，Len 也只统计未读字节。Buffer.Read 和 Buffer.Next 都会从未读前缀取数据并推进读取位置；Buffer.Next 请求超过剩余长度时返回并消费全部剩余字节。之后写入会追加到缓冲区末尾。"
+    }
+  ],
+  "experiment": {
+    "before": "\tv := b.Bytes()\n",
+    "after": "\tv := bytes.Clone(b.Bytes())\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "abc abc 3\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "把 Bytes 的首字节换掉，会增加 Buffer.Len 吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "Buffer.Bytes 返回尚未读出的字节切片，和缓冲区共享存储。这个切片只在缓冲区下次修改前有效。bytes.Clone 建独立副本。String 返回字符串，之后改写视图不改变先前得到的字符串。"
+  },
+  "reference": "https://pkg.go.dev/bytes#Buffer.Bytes"
+}

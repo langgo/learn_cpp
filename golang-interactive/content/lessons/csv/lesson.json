@@ -1,0 +1,41 @@
+{
+  "title": "从 CSV 读取带引号的字段",
+  "intro": "CSV 字段内可以有逗号。用 encoding/csv 读取带引号的字段。",
+  "prerequisites": [
+    "scan",
+    "parse-int",
+    "map-order"
+  ],
+  "steps": [
+    {
+      "title": "让 CSV 读取器识别列和引号",
+      "anchor": "csv.NewReader(",
+        "text": "csv.Reader 按 CSV 规则解出一条记录。引号包围字段内容，字段内部的逗号不会分列。引号字段也可以跨物理行包含换行；Reader.Read 返回一条完整逻辑记录，而不是简单读取一行文本。Reader 会忽略真正的空白行，不把它返回为零字段记录；含空格的行不是空白行。FieldsPerRecord = 3 要求每条记录恰好三列。首条是题面给定的表头。 CSV 默认把字段的空白当作内容。TrimLeadingSpace 为 true 时会去掉字段开头的空白，引号内和非空字段末尾的空白仍保留。 设置 Comment 后，只有该行开头直接是指定符号才会被略过。有前导空白的行仍是记录，即使 TrimLeadingSpace 已开启；该选项仅用于字段的解析。"
+    },
+    {
+      "title": "按解析状态决定是否使用记录",
+      "anchor": "row, err := reader.Read()",
+      "text": "Read 返回一条记录和错误。io.EOF 表示读完，其他错误需要在取索引前处理。第三列用 Atoi 转成 int。"
+    }
+  ],
+  "experiment": {
+    "target": "input",
+    "before": "001,\"x,y\",2",
+    "after": "001,x,y,2",
+    "prompt": "删除 x,y 外面的引号，预测这一行会被分成几列。",
+    "output": "CSV 格式错误\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "第三列写成 two，三列结构仍正确，哪一步会报告错误？",
+    "options": [
+      "按 CSV 解列",
+      "Atoi 转换整数",
+      "对键排序"
+    ],
+    "correct": 1,
+    "explanation": "CSV 读取的是字符串字段。把文本解析为整数由 strconv.Atoi 完成。"
+  },
+  "reference": "https://pkg.go.dev/encoding/csv#Reader",
+  "sourceRevision": 2
+}

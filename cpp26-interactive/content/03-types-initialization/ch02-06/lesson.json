@@ -1,0 +1,83 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch02-06",
+  "title": "显式转换：把转换意图写出来",
+  "intro": "把 3.75 转成 int，原来的 double 会一起变成 3 吗？先输出转换前状态，执行一次 static_cast，再同时读原值和新值。",
+  "steps": [
+    {
+      "title": "先记录原值",
+      "body": "第一行输出 before: 3.75，此时 value 仍是 double。这个初值及截去小数后的值都在 int 范围内，所以本节可以观察合法的浮点到整数转换。",
+      "focus": [
+        "std::cout << \"before:"
+      ]
+    },
+    {
+      "title": "明确语言的转换动作",
+      "body": "static_cast<int> 是语言转换语法，生成整数结果三，小数部分向零截去。转换表达式初始化 whole，不会把 value 重新声明为 int，也不会四舍五入为四。\n\n如 int units = 5，执行 units *= 1.5 时，乘法先把整数转换为 double，随后复合赋值将结果转回 int 写入 units。两次乘法各写回一次，先得 7 再得 10。用 5 * 1.5 * 1.5 并只在末尾转回 int，则得到 11。\n\n内建赋值从右向左结合，结果仍是指向左边对象的左值。例如 double requested; int effective; 执行 requested = effective = 2.75，先把 2.75 截成 2 写给 effective，再将这个 2 转成 double 写给 requested。若写 effective = requested = 2.75，内层保留 2.75，外层才截断。",
+      "focus": [
+        "static_cast<int>(value)"
+      ]
+    },
+    {
+      "title": "在转换后同时核对两项",
+      "body": "第二行输出 after: 3.75 3，分别来自原来的 value 和新变量 whole。原值保持不变。显式语法也不负责运行时范围检查；不能拿任意大数或 NaN 做这个转换实验。\n\n把旧代码的 (Base*)derived 机械换成 static_cast<Base*>(derived) 可能改变编译结果。C 风格转换在特定的基类转换中允许忽略访问性，因此可以转到无歧义的私有基类子对象。命名的 static_cast 仍做通常的访问检查。需要向调用方公开基类时，用明确的 public 继承或提供公开接口。\n\n从 uint64_t 返回到 uint32_t 时，目标值按 2 的 32 次幂取模，例如 4294967299 转换为 3。Clang 的 -Werror=shorten-64-to-32 可拒绝示例中的隐式转换。若协议明确要求低 32 位，用 static_cast<std::uint32_t>(value) 表达该动作；若要求原值可表示，先检查范围。",
+      "focus": [
+        "std::cout << \"after:"
+      ]
+    }
+  ],
+  "trap": "先判断向零截断后的整数值能否由目标类型表示。超出范围时，转换行为未定义。",
+  "experiment": "只把 value{3.75} 改成 value{-3.75}，输出应为 before: -3.75 和 after: -3.75 -3。与正值对照，确认截断方向朝零而不是朝负无穷。",
+  "quiz": {
+    "question": "将本例 double value 的初值改成 -3.75，仍用 static_cast<int>(value)。该值在 int 范围内，whole 为多少？",
+    "options": [
+      "-3，向零截断",
+      "-4，向负无穷取整",
+      "转换一定拒绝所有负小数"
+    ],
+    "correct": 0,
+    "explanation": "该转换向零截断，正负两侧都不能当作四舍五入或 floor。此例转换值可表示；cast 语法不自动检查其他输入的范围。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 显式转换：把转换意图写出来",
+      "url": "https://en.cppreference.com/w/cpp/language/static_cast.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.assign]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.assign"
+    },
+    {
+      "label": "C++ 工作草案 [expr.cast]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.cast"
+    },
+    {
+      "label": "C++ 工作草案 [expr.static.cast]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.static.cast"
+    },
+    {
+      "label": "C++ 工作草案 [class.access.base]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.access.base"
+    },
+    {
+      "label": "C++ 工作草案 [conv.integral]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.integral"
+    },
+    {
+      "label": "Clang · 64 到 32 位隐式缩窄诊断",
+      "url": "https://clang.llvm.org/docs/DiagnosticsReference.html#wshorten-64-to-32"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "把 int whole = static_cast<int>(value) 改成 int whole{value}，还能运行吗？",
+    "answer": "会编译失败，因为列表初始化拒绝从 double 到 int 的窄化转换。写成 int whole{static_cast<int>(value)} 则先显式得到一个 int，再用这个 int 初始化 whole。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "ch02-02"
+  ]
+}

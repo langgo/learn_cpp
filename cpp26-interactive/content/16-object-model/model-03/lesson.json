@@ -1,0 +1,78 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "model-03",
+  "title": "虚函数默认实参：参数按静态类型选，函数按动态类型选",
+  "intro": "view 和 object 指向同一完整对象，为什么 show() 却传入不同默认值？让输出分别显示“选了哪个实现”和“传了什么参数”。",
+  "steps": [
+    {
+      "title": "默认值由声明提供",
+      "body": "Base 和 Derived 的 show 签名匹配，默认值 1 与 2 不属于函数类型，也不改变覆盖关系。省略参数时，调用处先根据静态可见声明补入具体实参，再完成普通调用步骤。",
+      "focus": [
+        "virtual void show(int value = 1)"
+      ]
+    },
+    {
+      "title": "同次调用包含两种选择",
+      "body": "view 静态类型是 const Base&，因此默认实参为 1；完整对象是 Derived，虚分派执行 Derived::show。得到 derived 1，不能把函数覆盖理解成整份默认声明也被覆盖。\n\n虚函数还要先通过访问检查。若 Reader::read 是公开的，Concrete::read 是私有的 override，用 Reader& 调用仍可执行实际 Concrete 的私有覆写。直接用 Concrete 对象调用 read 会在访问检查时失败。调用所见的声明决定可访问性，最派生对象决定最终覆写。",
+      "focus": [
+        "view.show()"
+      ]
+    },
+    {
+      "title": "明确参数消除默认差异",
+      "body": "object 的直接调用看到 Derived 默认值，所以得到 derived 2。view.show(7) 不使用任何默认值，仍调用派生函数并打印 7；接口最好避免在各层覆盖中设置不同默认值。",
+      "focus": [
+        "object.show()"
+      ]
+    }
+  ],
+  "trap": "在各层虚函数覆盖中改默认值，会让同一对象经不同静态类型调用时获得不同参数。默认实参不是动态绑定属性。",
+  "experiment": "只把 Derived::show 的默认值 2 改成 4。三行变为 derived 1、derived 4、derived 7；经 Base 引用省略参数的那次调用仍使用 Base 的 1。",
+  "quiz": {
+    "question": "view.show() 最终调用 Derived::show，实际传入多少？",
+    "options": [
+      "1，来自 Base 声明",
+      "2，来自 Derived 覆盖",
+      "不传任何参数，进入函数后再决定"
+    ],
+    "correct": 0,
+    "explanation": "默认实参在编译期按 Base 引用可见声明补齐，动态分派只选择函数体，不重新选择默认参数。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/default_arguments.html"
+    },
+    {
+      "label": "C++ 标准草案 [dcl.fct.default]",
+      "url": "https://eel.is/c++draft/dcl.fct.default"
+    },
+    {
+      "label": "C++ 工作草案 [class.access.virt]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.access.virt"
+    },
+    {
+      "label": "C++ 工作草案 [expr.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.call"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "认为虚函数覆盖也会覆盖基类调用点的默认参数",
+      "reason": "默认实参不参与虚分派，在调用点由静态可见声明确定。",
+      "prevention": "只在统一的公开接口声明默认值，虚实现接收明确参数。"
+    }
+  ],
+  "followup": {
+    "question": "默认值会随虚函数的最终覆盖函数动态重新选择吗？",
+    "answer": "不会。调用点按静态可见声明补实参；虚分派只决定函数体。可以在 Base 提供公开非虚入口 write(int retries = 1)，由它调用不带默认实参的虚函数 write_impl(retries)。派生类只覆盖 write_impl，默认值始终来自同一入口。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch07-05",
+    "func-02"
+  ]
+}

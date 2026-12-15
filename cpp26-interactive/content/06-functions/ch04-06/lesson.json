@@ -1,0 +1,83 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch04-06",
+  "title": "lambda 保存的是原变量，还是当时的值？",
+  "intro": "具名函数已经能封装计算。把短操作写在 main 中，并捕获 offset 后，再把原变量从 5 改为 10：结果为何仍是 8？",
+  "steps": [
+    {
+      "focus": [
+        "int offset"
+      ],
+      "title": "准备外部数据",
+      "body": "offset 先保存 5。lambda 定义在同一个作用域中，但要明确说明如何使用这个外部变量。"
+    },
+    {
+      "focus": [
+        "[offset]"
+      ],
+      "title": "按值捕获当前值",
+      "body": "[offset] 在创建 lambda 时保存 offset 的副本。之后原变量改成 10，捕获的值仍为 5。\n\nC++11 的 [=] 默认按值捕获所需的外层局部变量，[&] 默认按引用捕获，也可为个别变量指定不同方式。例如 [=, &offset] 借用 offset，其余隐式捕获按值；[&, offset] 保存 offset 的当前值。引用捕获不会延长对象寿命。C++14 的初始化捕获可用 [part = std::move(owner)] 把资源移入闭包。\n\n成员函数中，使用成员时隐式捕获 this 不会复制当前对象。[=] 隐式捕获 this 的写法从 C++20 起弃用。仍需要借用对象时可明确写 [this]，C++20 也可在 [=] 后加 this。C++17 起可用 [*this] 保存当前对象的副本，副本里的指针等借用成员仍要遵守各自的寿命。"
+    },
+    {
+      "focus": [
+        "add_offset(3)"
+      ],
+      "title": "调用对象执行计算",
+      "body": "add_offset(3) 调用 lambda 的函数调用运算符，计算 3 + 5，输出 8。它使用捕获值而不是后来修改的原值。\n\nlambda 有自己的函数体。在循环里调用它时，lambda 中的 return; 只结束这次调用，调用者随后继续执行。若此处改写成 continue;，lambda 内没有包围它的循环，编译会失败。需要跳过外层循环剩余语句时，让回调返回状态，在外层循环根据它执行 continue。"
+    }
+  ],
+  "trap": "按值捕获发生在创建 lambda 时。外层变量后续改变，已经捕获的值保持原样。",
+  "experiment": "只把捕获 [offset] 改为 [&offset]。原变量在调用期间仍存活，结果从 8 变为 13；其余代码保持不变。 选做：从原例把 [offset] 改成 [=]，仍输出 8。再把 [=] 改成 [&]，输出 13。两种默认方式分别按值或按引用捕获此处使用到的 offset。",
+  "quiz": {
+    "question": "把本例捕获 [offset] 改成 [&offset]，仍在同一作用域把 offset 从 5 改成 10 后调用 add_offset(3)。输出什么？",
+    "options": [
+      "8，因为所有 lambda 固定创建时的值",
+      "13，因为引用访问当前 offset，且它仍存活",
+      "编译失败，lambda 不允许引用捕获 int"
+    ],
+    "correct": 1,
+    "explanation": "引用捕获不复制整数，调用看到原对象的 10。该题保留原作用域，增量结果可表示，不把异步或悬空混入这个有效变体。"
+  },
+  "refs": [
+    {
+      "label": "C++ [expr.prim.lambda.capture]",
+      "url": "https://eel.is/c++draft/expr.prim.lambda.capture"
+    },
+    {
+      "label": "cppreference · lambda：在使用处定义小函数",
+      "url": "https://en.cppreference.com/w/cpp/language/lambda.html"
+    },
+    {
+      "label": "C++ 工作草案 [expr.prim.lambda.closure]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.lambda.closure"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.return]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.return"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.cont]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.cont"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "以为 [offset] 在每次调用时重新读取外层 offset",
+      "reason": "按值捕获在创建 lambda 时保存外层变量当时的值。",
+      "prevention": "先确认捕获发生的时机。当前例子的原变量在调用期间存活，用 [&offset] 时才会读取它后来改成的值。"
+    }
+  ],
+  "followup": {
+    "question": "把外层 offset 先改为 10，再创建 [offset] 的 lambda，调用结果是多少？",
+    "answer": "结果为 13。创建时复制到 lambda 内的是当时的 10，调用时参数 3 加上这个副本。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "ch04-01",
+    "ch02-03"
+  ]
+}

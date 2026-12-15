@@ -1,0 +1,31 @@
+{
+  "title": "常量组与 iota",
+  "intro": "iota 是当前 const 组中常量说明行的索引，从 0 开始。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ta = iota + 10",
+      "text": "省略表达式时重复上一行的表达式。"
+    }
+  ],
+  "experiment": {
+    "before": "\ta = iota + 10\n",
+    "after": "\ta = iota + 0\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0 1 2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "新 const 组里的 iota 从哪里开始？",
+    "correct": 1,
+    "options": [
+      "沿用上一组的最后一个值",
+      "0"
+    ],
+    "explanation": "iota 是当前 const 组中常量说明行的索引，从 0 开始。省略表达式时重复上一行的表达式。"
+  },
+  "reference": "https://go.dev/ref/spec#Declarations_and_scope"
+}

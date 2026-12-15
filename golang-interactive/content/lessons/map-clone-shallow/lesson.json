@@ -1,0 +1,32 @@
+{
+  "title": "复制映射时值按赋值复制",
+  "intro": "maps.Clone 创建新 map，复制每个键和值。",
+  "prerequisites": [
+    "maps",
+    "slice-alias"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tb := maps.Clone(a)",
+      "text": "给副本增加新键不改变原 map。切片值复制后还共享底层数组，修改共享元素两边均可见。要让切片元素也独立，逐个复制对应切片。"
+    }
+  ],
+  "experiment": {
+    "before": "target := b",
+    "after": "target := a",
+    "prompt": "把修改对象从副本换成原 map，预测两边的长度和共享元素。",
+    "output": "2 1 2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "Clone 后给副本添加键，原 map 也出现该键吗？",
+    "correct": 1,
+    "options": [
+      "会，因为切片元素共享",
+      "不会，两个 map 各存自己的键"
+    ],
+    "explanation": "maps.Clone 创建新 map，复制每个键和值。给副本增加新键不改变原 map。切片值复制后还共享底层数组，修改共享元素两边均可见。要让切片元素也独立，逐个复制对应切片。"
+  },
+  "reference": "https://pkg.go.dev/maps#Clone"
+}

@@ -1,0 +1,66 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "destroying-delete-order",
+  "title": "销毁式 delete：谁负责调用析构？",
+  "intro": "同一个类提供普通释放函数和销毁式释放函数。用日志观察，删除表达式选中不同重载时哪段代码负责析构。",
+  "steps": [
+    {
+      "title": "看删除表达式选择哪个重载",
+      "body": "C++20 的销毁式释放重载接收类类型的指针和 std::destroying_delete_t。候选中存在销毁式释放函数时，删除表达式排除普通释放函数。",
+      "focus": [
+        "std::destroying_delete_t",
+        "delete new Ticket"
+      ]
+    },
+    {
+      "title": "在销毁式释放函数中执行析构",
+      "body": "选中这一重载后，删除表达式不再先调用析构。函数先打印 destroying delete，再调用 Ticket 的析构输出 close，最后归还存储。",
+      "focus": [
+        "p->~Ticket()"
+      ]
+    },
+    {
+      "title": "和普通释放路径对照",
+      "body": "用宏 OMIT_DESTROYING_DELETE 关闭销毁式重载。普通删除路径先析构，输出 close，再由普通释放函数输出 ordinary delete。\n\n对普通的单对象 delete，选定的非销毁式释放函数在析构后调用。即使析构抛出异常，也仍须调用释放函数，再把异常传给处理器。例如正常执行 delete 时，noexcept(false) 析构可按顺序记录 close、release、catch。不要拿这条路径去测试栈展开期间的第二个异常。\n\n普通类同时提供可用的 operator delete(void*) 和 operator delete(void*, std::size_t) 时，类作用域查找得到的这组释放函数选择无大小形参的版本。去掉无大小版本后，才会调用带大小的版本。两条路径都先析构对象，再归还存储。\n\n对本节的非虚析构类型，delete p 可以查找类专属 operator delete。写 ::delete p 时，只在全局作用域查找释放函数。两种普通非销毁式删除都会先析构对象一次。如果准备比较两种释放路径，分配必须与实际选中的释放函数匹配。",
+      "focus": [
+        "static void operator delete(void* p)"
+      ]
+    }
+  ],
+  "trap": "销毁式函数必须按对象寿命和分配方式完成清理。只归还存储会跳过析构。",
+  "experiment": "在代码最前面增加一行 #define OMIT_DESTROYING_DELETE，其他源码不变。",
+  "experimentGuide": {
+    "focus": "delete new Ticket;",
+    "prediction": "析构日志会在释放函数日志之前还是之后出现？",
+    "observation": "依次输出 close、ordinary delete。"
+  },
+  "quiz": {
+    "question": "选中销毁式 delete 后，编译器会在它进入前自动析构 Ticket 吗？",
+    "options": [
+      "不会，销毁式函数负责调用析构",
+      "会，该函数只归还存储"
+    ],
+    "correct": 0,
+    "explanation": "两类释放重载分配到不同的析构责任。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [expr.delete]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.delete"
+    },
+    {
+      "label": "C++ 工作草案 [class.free]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.free"
+    },
+    {
+      "label": "C++ 工作草案 [except.spec]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/except.spec"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "resource-11"
+  ],
+  "outputNote": "C++20 的 Clang 20.1.8 以及默认 GCC 验证普通与销毁式删除的真实日志顺序。"
+}

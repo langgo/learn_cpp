@@ -1,0 +1,80 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "generator-delegation-errors",
+  "title": "委托子生成器：先产出 1 再抛异常，外层还能补发 9 吗？",
+  "intro": "把子生成器的全部整数交给外层产出。子调用先给出 1，再在下次恢复时失败；观察异常如何回到外层委托位置，以及怎样在 catch 之后合法补发一个值。",
+  "steps": [
+    {
+      "title": "用 elements_of 委托一个生成器的元素",
+      "body": "outer 产出的类型是 int，child() 返回的却是 generator<int>，不能直接写 co_yield child()。C++23 的 std::ranges::elements_of 把范围标为逐个产出的委托对象。这里 std::move(nested) 把子生成器移入委托的拥有关系，由委托操作恢复子生成器，不是把 generator 对象变成一个整数。\n\n若被委托的子生成器不产出任何项，恢复它时可以直接到最终挂起。子句柄从活动栈弹出，父生成器在同一次迭代器递增中继续恢复。于是父协程两条固定产出之间的空委托不会制造一个空的迭代元素。\n\n用 elements_of 委托另一个生成器时，直接的生成器委托重载要求父子 yielded 类型相同。普通输入范围的委托重载还要求其 range_reference_t 能转换为父生成器的 yielded。std::generator<int&> 给出 int&，不能按普通委托直接转换成 std::generator<int> 所需的 int&&。保留两个生成器接口时，可逐个读取 int code，再让父协程 co_yield code。",
+      "focus": [
+        "auto nested = child();",
+        "co_yield std::ranges::elements_of{std::move(nested)};"
+      ]
+    },
+    {
+      "title": "在后续恢复时把子异常传回外层",
+      "body": "第一次恢复子生成器先产出 1，main 已经读到它。循环继续推进后，子协程执行 throw。标准 generator 的嵌套委托会保存子异常，并在委托等待恢复的 await_resume 路径重新抛出，让异常回到 outer 的 co_yield elements_of 位置。本例的 catch 因而执行，不会撤回已经读到的 1。",
+      "focus": [
+        "co_yield 1;",
+        "throw std::runtime_error{\"child failed\"};",
+        "catch (const std::runtime_error &)"
+      ]
+    },
+    {
+      "title": "离开 handler 后再产出备用值",
+      "body": "C++ 不允许在 catch handler 中使用 co_yield 或 co_await。本例在 catch 里只把 failed 置为 true，退出 handler 后由 if(failed) 产出 9，所以标准路径输出 1 9。允许把委托放在 try 的受保护部分；禁止的是 handler 内的等待或产出。",
+      "focus": [
+        "failed = true;",
+        "if (failed)",
+        "co_yield 9;"
+      ]
+    }
+  ],
+  "trap": "编译错误：co_yield child(); 把 generator<int> 当成了一个 int。编译错误：在 catch 内 co_yield 9 或 co_await 等待器。这里的子异常传播是 std::generator 委托协议的保证，不能把上一节自定义 Task 的 result() 策略当成所有协程的固定规则。若外层不捕获，异常还会沿外层 generator 的迭代恢复路径传给调用者。",
+  "experiment": "只把 child 中的 throw std::runtime_error{\"child failed\"}; 改成 co_return;。先预测已产出的 1、catch 标志和备用值 9。子生成器正常完成，failed 保持 false，标准路径只输出 1。",
+  "experimentGuide": {
+    "focus": "throw std::runtime_error{\"child failed\"};",
+    "prediction": "子生成器正常结束时，外层委托还会进入 catch 并产出 9 吗？",
+    "observation": "比较 1 9 与单独的 1。第一项属于子生成器已经完成的产出，备用项取决于委托是否收到异常。"
+  },
+  "quiz": {
+    "question": "日志流的子生成器已经产出 4 和 5，下一次恢复时抛 runtime_error。外层用 elements_of 委托，却没有 catch；调用者在推进外层迭代器时捕获异常。调用者此前读到的值是否保留，异常在哪里被观察到？",
+    "options": [
+      "4、5 已经读到并保留，异常在后续推进外层迭代器时被观察到",
+      "整个委托事务撤回，所以此前没有任何值",
+      "异常只能在调用 child() 创建生成器时观察到"
+    ],
+    "correct": 0,
+    "explanation": "generator 的创建与后续恢复分开。子异常先经委托恢复传回外层；外层未处理时，调用者在推进外层生成器的恢复路径收到它。已经产出的值不被回滚。"
+  },
+  "refs": [
+    {
+      "label": "C++ 标准草案 · generator 的委托与异常协议",
+      "url": "https://eel.is/c++draft/coro.generator.promise"
+    },
+    {
+      "label": "C++ 标准草案 · co_yield",
+      "url": "https://eel.is/c++draft/expr.yield"
+    },
+    {
+      "label": "C++ 标准草案 · co_await 禁止位于 handler",
+      "url": "https://eel.is/c++draft/expr.await"
+    },
+    {
+      "label": "C++ 工作草案 [coro.generator.promise]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coro.generator.promise"
+    }
+  ],
+  "standard": 23,
+  "level": "advanced",
+  "prerequisites": [
+    "ch18-06",
+    "coro-02",
+    "coro-exception-result"
+  ],
+  "fallbackOutputs": [
+    "generator unavailable: standard branch not executed"
+  ],
+  "outputNote": "需要支持 <generator> 与 __cpp_lib_generator >= 202207L 的 C++23 标准库。generator unavailable 只表示执行了特性检测分支，未执行委托和异常传播。"
+}

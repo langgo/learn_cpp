@@ -1,0 +1,31 @@
+{
+  "title": "类型别名",
+  "intro": "type A = B 为 B 提供另一个名字。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "type Index = int",
+        "text": "别名和原名指的是同一个类型。Go 1.27 的泛型类型别名也不创建新类型，例如 type Set[T comparable] = map[T]struct{}，Set[string] 与对应 map 类型相同。 用 = 声明的别名和原类型使用同一方法集。写 type Label Tag 会创建新定义类型，Label 不继承绑定到 Tag 的方法。"
+    }
+  ],
+  "experiment": {
+    "before": "type Index = int\n",
+    "after": "type Index = int64\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "int64\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "type Byte = uint8 会定义新的类型吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "type A = B 为 B 提供另一个名字。别名和原名指的是同一个类型。"
+  },
+  "reference": "https://go.dev/ref/spec#Declarations_and_scope"
+}

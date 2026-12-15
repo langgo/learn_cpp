@@ -1,0 +1,90 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "io-01",
+  "title": "string：查找、截取与替换",
+  "intro": "找到 green 后，怎样保留旧片段并把原文本改成 gold？用 find 取得位置，用 string::substr 保存副本，再对比替换后的原文本。",
+  "steps": [
+    {
+      "title": "失败位置不是有效下标",
+      "body": "find 找到 green 的起点 4。先比较 npos，确认找到后才用这个位置截取；失败标记不能当普通下标计算。\n\nfind_first_of(\"::\") 查找候选字符集合中的任意一个字符，重复冒号不会变成必须连续匹配的两个字符。\"zone:east::42\" 会在位置 4 命中。协议以完整的 :: 分隔时用 find(\"::\")，结果为 9。确认不是 npos 后再用 substr(pos + 2) 得到 42。\n\nC++20 起，string 和 string_view 可以用 starts_with 与 ends_with 判断前缀和后缀，直接得到 bool。例如对 red,green,blue 调用 starts_with(\"red,\") 和 ends_with(\",blue\") 都得到 true。空前缀和空后缀总能匹配，候选比原文本长则返回 false。C++23 的 contains(\"green\") 判断任意位置是否包含该片段。需要命中的位置时，继续使用 find。\n\nold_code.compare(new_code) 按字典序比较文字，不修改两个对象。返回值只保证负值、零或正值，分别表示早于、等价和晚于。要判断严格早于，用 compare 的结果 < 0，不能要求它恰好是 -1。",
+      "focus": [
+        "text.find(\"green\")"
+      ]
+    },
+    {
+      "title": "截取结果拥有独立存储",
+      "body": "substr 返回拥有字符的新 string，saved 保存 green。它和原文本的存储独立，长度过大时截到末尾，起点越界则抛异常。\n\nstd::string::copy(buffer, count, pos) 从 pos 起复制不超过 count 个字符，返回实际字符数，不写终止零。例如从只含 12 的字符串复制到有五个问号的缓冲后，返回 2，缓冲为 12???。要把它当作 C 字符串处理，先留一格，再写 buffer[copied] = '\\0'。只有两格时，可按返回的长度读取。",
+      "focus": [
+        "text.substr(position, 5)"
+      ]
+    },
+    {
+      "title": "修改后重新核对借用",
+      "body": "replace 把原文本改为 red,gold,blue，saved 仍为 green。第二行的 true 确认没有 violet；修改前取得的借用还须检查是否失效。 replace(position, count, replacement) 的第二参数是从起点开始替换的字符数，不是终点下标。本例位置 4、数量 5，恰好替换 green。数量超过剩余长度时只替换到末尾；起点超过 size 则抛出 out_of_range。",
+      "focus": [
+        "text.replace(position, 5"
+      ]
+    }
+  ],
+  "trap": "把 npos 当有效下标，或认为 string::substr 返回借用。",
+  "experiment": "只把 replace 的新文本 \"gold\" 改为 \"black\"。第一行应为 green red,black,blue，第二行仍为 true；保存的副本保持 green。",
+  "quiz": {
+    "question": "替换原 string 后仍要保存旧片段，应选择什么？",
+    "options": [
+      "指向旧字符的裸指针",
+      "string_view 子视图，无须考虑失效",
+      "用 string::substr 得到拥有副本"
+    ],
+    "correct": 2,
+    "explanation": "string::substr 创建独立 string；裸指针和 string_view 只借用原存储，修改可能使位置或地址失效。find 失败须先检查 npos。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/string/basic_string/substr.html"
+    },
+    {
+      "label": "C++ 标准草案 [string.substr]",
+      "url": "https://eel.is/c++draft/string.substr"
+    },
+    {
+      "label": "C++ 工作草案 [string.find]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.find"
+    },
+    {
+      "label": "C++ 工作草案 [string.compare]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.compare"
+    },
+    {
+      "label": "C++ 工作草案 [string.copy]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.copy"
+    },
+    {
+      "label": "C++ 工作草案 [string.view.ops]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.view.ops"
+    },
+    {
+      "label": "C++ 工作草案 [string.starts.with]、[string.ends.with]、[string.contains]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.ops"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 npos 当有效下标，或认为 string::substr 返回借用。",
+      "reason": "string::substr 创建独立 string；裸指针和 string_view 只借用原存储，修改可能使位置或地址失效。find 失败须先检查 npos。",
+      "prevention": "查找后先分支处理 npos；需跨修改保存片段时复制为 string，修改后重新获取其他借用。"
+    }
+  ],
+  "followup": {
+    "question": "string 下标能统计 Unicode 字符吗？",
+    "answer": "不能。std::string 以 char 单元计数，UTF-8 多字节字符及字素需另外的编码处理，find/replace 不自动理解字素边界。 位置与数量均按字符代码单元计数。例如 string{\"ABCDE\"}.replace(1, 3, \"xy\")替换 B、C、D，结果为 AxyE。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch12-01",
+    "ch05-06"
+  ]
+}

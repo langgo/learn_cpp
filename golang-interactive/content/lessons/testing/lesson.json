@@ -1,0 +1,42 @@
+{
+  "title": "用 go test 验证函数的可观察结果",
+  "intro": "go test 执行命名测试和子测试。改一条预期，观察失败信息。",
+  "prerequisites": [
+    "functions",
+    "structs",
+    "slices",
+    "endpoint"
+  ],
+  "steps": [
+    {
+      "title": "让 Go 发现测试函数",
+      "anchor": "func TestSubtotal",
+      "text": "go test 发现 _test.go 文件中的 TestXxx 函数（Test 后的第一个字符不能是小写字母），签名为 func(t *testing.T)。在一个新项目里，可用 go mod init example.com/samples 建模块，用 go test ./... 运行当前模块的测试，用 go fmt ./... 整理排版。页面会把本节内容保存为 main_test.go 并编译出测试可执行程序。"
+    },
+    {
+      "title": "按用例命名并比较实际结果",
+      "anchor": "t.Run(tc.name",
+      "text": "cases 是结构体切片，每项约定一个输入和预期。t.Run 运行子测试，func 声明这里传入的函数。Fatalf 标记当前测试失败并停止它，信息会列出实际值和预期值。 Logf 仅记录日志，不会判失败。要把意外的 err 或数值错误计入失败，使用 Errorf 或 Fatalf。 Fatalf 发生在 t.Run 的子测试时只停止那个子测试，父测试仍可继续执行后续子测试，但失败会计入整体结果。断言辅助函数可先调用 t.Helper()，失败位置便报告到调用者。 调用 t.TempDir() 可让本机测试在自身结束后自动删除临时目录。辅助函数如果 defer 删除目录，会在辅助函数返回时就移除文件。需要依赖真实文件的测试在终端运行，网页内的 WASI 程序没有挂载文件目录。 Errorf 标记失败后继续当前测试；Fatalf 标记失败并停止它。Cleanup 注册的函数在测试及其子测试完成后，按后注册先执行的顺序调用。 T.Setenv 设置环境变量，并在对应 T 结束时用 Cleanup 恢复进入该测试前的值；子测试的 T.Setenv 在子测试结束时恢复。直接调用 os.Setenv 不会自动登记测试清理。 Fatal 或 FailNow 应在该测试函数所在的 goroutine 调用。它会执行该 goroutine 已登记的 defer。串行子测试因此失败时，t.Run 返回 false，父测试仍可继续。并行子测试先暂停，等父测试函数返回后继续；父函数的 defer 先执行，父测试的 Cleanup 则等子测试一并结束。"
+    }
+  ],
+  "experiment": {
+    "before": "\"positive input\", 2, 250, 500",
+    "after": "\"positive input\", 2, 250, 501",
+    "prompt": "只改第一个用例的预期。观察失败的子测试名和实际乘积。",
+    "runDiagnostic": "got 500, want 501"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "如果两个用例都没有比较 got 和 want，go test 的 PASS 能证明乘积正确吗？",
+    "options": [
+      "能，Go 自动比较变量名",
+      "不能，测试需要明确断言",
+      "能，只要用了 t.Run"
+    ],
+    "correct": 1,
+    "explanation": "go test 报告它实际执行的检查，乘积比较必须由测试代码写出来。"
+  },
+  "reference": "https://pkg.go.dev/testing",
+  "mode": "test",
+  "sourceRevision": 2
+}

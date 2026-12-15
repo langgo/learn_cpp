@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "pp-12",
+  "title": "typedef 与 using 能命名同一函数指针类型吗？",
+  "intro": "上一节的 Transform 用 using 表达函数签名。旧代码常用 typedef：括号如何说明这是指向函数的指针，true 又证明了哪一种类型关系？",
+  "steps": [
+    {
+      "title": "旧式声明的括号不可随意删",
+      "body": "括号让名字声明为指针，其所指函数接收 int、返回 int。去掉关键括号可能得到返回指针的函数声明，含义不同。",
+      "focus": [
+        "typedef int (*OldCallback)"
+      ]
+    },
+    {
+      "title": "用等号显示完整类型",
+      "body": "using Callback = int(*)(int) 把完整函数指针类型放在右侧，更容易与普通类型别名一致阅读。别名仍不拥有被调用函数对象。",
+      "focus": [
+        "using Callback ="
+      ]
+    },
+    {
+      "title": "通过匹配签名进行调用",
+      "body": "twice 的参数与返回类型匹配，函数指针可以调用它。返回 6，两种别名是同一类型；空函数指针不能调用。",
+      "focus": [
+        "callback(3)"
+      ]
+    }
+  ],
+  "trap": "函数返回指针与指向函数的指针不同。声明中括号决定结构，不能只按词语顺序猜含义。",
+  "experiment": "只把调用 callback(3) 改为 callback(4)。输出从 6 true 变为 8 true，值随实参改变，两个别名的类型关系不变。",
+  "quiz": {
+    "question": "本例的 Callback 和 OldCallback 各能保存什么函数地址？",
+    "options": [
+      "两者都能保存接收 int、返回 int 的函数地址",
+      "Callback 只能指向返回 double 的函数",
+      "OldCallback 接收一个 int* 参数"
+    ],
+    "correct": 0,
+    "explanation": "typedef 的括号把 OldCallback 声明为指针，指向的函数签名是 int(int)。using 右侧写的 int (*)(int) 是同一个指针类型。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/pointer.html"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "忽略函数指针声明中的括号",
+      "reason": "函数返回指针与指向函数的指针不同。声明中括号决定结构，不能只按词语顺序猜含义。",
+      "prevention": "用 using 给完整函数指针类型命名，并核对调用签名。"
+    }
+  ],
+  "followup": {
+    "question": "去掉 typedef int (*OldCallback)(int); 中围绕 *OldCallback 的括号，类型会怎样？",
+    "answer": "写成 typedef int *OldCallback(int); 后，OldCallback 是接收 int、返回 int* 的函数类型。括号的位置决定星号属于函数外的指针还是返回类型。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "pp-10",
+    "func-06"
+  ],
+  "quizRevision": 2
+}

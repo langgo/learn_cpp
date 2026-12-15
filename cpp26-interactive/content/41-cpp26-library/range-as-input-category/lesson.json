@@ -1,0 +1,83 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "range-as-input-category",
+  "title": "as_input：降低迭代能力后，还能修改底层元素吗？",
+  "intro": "让调用代码按输入范围使用向量，观察剩下的迭代能力和元素访问。",
+  "steps": [
+    {
+      "title": "用视图限制迭代方式",
+      "body": "C++26 的 as_input 把这个随机访问范围暴露为输入范围。仍可从 begin 取得迭代器并逐步前进。视图的下标访问要求随机访问范围，这里不能用 input[0]。",
+      "focus": [
+        "std::views::as_input",
+        "input.begin()"
+      ]
+    },
+    {
+      "title": "解引用结果保留引用",
+      "body": "包装迭代器按底层解引用的结果类型返回元素。在本例是 int&，因此赋值会写入原向量。输出第一项为 7。",
+      "focus": [
+        "*first = 7;",
+        "scores.front()"
+      ]
+    },
+    {
+      "title": "长度查询是独立能力",
+      "body": "底层向量有已知长度，as_input 仍提供 size()，原例第二项为 3。只有输入迭代类别不表示必须丢掉长度。",
+      "focus": [
+        "input.size()"
+      ]
+    },
+    {
+      "title": "用大小提示减少构造向量时的再分配",
+      "body": "C++26 的 ranges::reserve_hint(input) 在 size() 可用时取准确长度，本例为 3。支持 approximately_sized_range 的其他范围可以只给近似值。单遍范围的提示可能必须在 begin() 前读取。vector(std::from_range, input) 在范围可给提示且实际项数不超过提示时保证无再分配。提示过小时，可能需要再分配，元素仍全部读入。C++23 可在已知可信估计时先调用 vector::reserve，再遍历一次追加。",
+      "focus": [
+        "input.size()",
+        "input.begin()"
+      ]
+    }
+  ],
+  "trap": "通过本例的迭代器可写，不意味着任意输入范围的迭代器都提供可写引用。",
+  "experiment": "只把 *first = 7 改为 *first = 8，预测原向量的首项与视图长度。",
+  "experimentGuide": {
+    "focus": "*first = 7;",
+    "prediction": "改变写入值会不会改变视图长度？",
+    "observation": "输出 8 3。"
+  },
+  "quiz": {
+    "question": "底层向量支持下标，as_input 得到的本例视图也一定支持吗？",
+    "options": [
+      "不支持，视图下标要求随机访问能力",
+      "支持，底层接口总是透传"
+    ],
+    "correct": 0,
+    "explanation": "这个适配器暴露输入迭代能力，size 与随机访问能力是两回事。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [range.as.input.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.as.input.view"
+    },
+    {
+      "label": "C++ 工作草案 [range.as.input.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.as.input.iterator"
+    },
+    {
+      "label": "N5050 [range.prim.size.hint]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.prim.size.hint"
+    },
+    {
+      "label": "N5050 [range.approximately.sized]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.approximately.sized"
+    },
+    {
+      "label": "N5050 [vector.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/vector.cons"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "view-reference-value"
+  ],
+  "outputNote": "GCC 16.2 执行标准 as_input 路径。默认 GCC 的标准库尚无 reserve_hint，本节实跑只验证 as_input 的元素访问与 size。"
+}

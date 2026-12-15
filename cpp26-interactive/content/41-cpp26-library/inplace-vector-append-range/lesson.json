@@ -1,0 +1,20 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "inplace-vector-append-range",
+  "title": "inplace_vector 批量追加超容量，旧内容会变吗？",
+  "intro": "固定容量只剩一个位置，却传入两项。先观察异常后容器的大小和值，再用一项完成合法追加。",
+  "steps": [
+    {"title": "提交一个完整范围", "body": "append_range 把范围元素追加到 inplace_vector 尾部，返回 void。ready 有两项且容量为三，本次请求添加两项，超过容量。", "focus": ["std::inplace_vector<int, 3> ready", "ready.append_range(std::array{30, 40});"]},
+    {"title": "容量不足抛异常，核对无部分追加", "body": "容量不足引发 bad_alloc。对这里的 std::array<int> 范围，容量异常不改变原容器；catch 输出 rejected 2 10 20，没有留下半批的新项。不要按一般逐项追加的循环推断这条接口的保证。", "focus": ["catch (const std::bad_alloc &)", "std::cout << \"rejected \""]},
+    {"title": "缩短输入后可以重新提交", "body": "在 catch 中改用单项范围，恰好装满。无论默认路径由恢复取得第三项，还是实验路径一次成功，第二行均为 3 10 20 30。库不提供该容器时，只执行支持检测。", "focus": ["ready.append_range(std::array{30});", "std::cout << ready.size()"]}
+  ],
+  "trap": "bad_alloc 在这里表示固定容量不足。插入过程若因元素构造或输入迭代器异常而失败，要核对该异常来源的具体保证，不能外推本例。",
+  "experiment": "只把首次提交的 std::array{30, 40} 改为 std::array{30}。第一行变为 accepted，第二行不变。",
+  "experimentGuide": {"focus": "ready.append_range(std::array{30, 40});", "prediction": "只提交一项时是否仍需要进入恢复路径？", "observation": "首行 accepted，说明首次追加成功，后续仍有三项。"},
+  "quiz": {"question": "当前是两项、容量为三。一次 append_range 的参数含三个 int，容量异常之后是否可按本例保证旧两项完好？", "options": ["可以，此处容量异常不部分提交", "不可以，必有第一项已经追加"], "correct": 0, "explanation": "容量不足属于本例核对的无效果路径。"},
+  "refs": [{"label": "C++ 工作草案 · inplace_vector 范围修改器", "url": "https://eel.is/c++draft/inplace.vector.modifiers"}],
+  "standard": 26,
+  "level": "reference",
+  "prerequisites": ["ch22-01"],
+  "fallbackOutputs": ["inplace append unavailable\n"]
+}

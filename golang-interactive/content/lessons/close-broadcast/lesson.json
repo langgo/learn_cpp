@@ -1,0 +1,31 @@
+{
+  "title": "关闭通知多个接收者",
+  "intro": "关闭后所有等待从已排空通道接收的 goroutine 都可以继续。",
+  "prerequisites": [
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn := 2",
+      "text": "第二返回值为 false。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn := 2\n",
+    "after": "\tn := 1\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "close 是否只通知一个接收者？",
+    "correct": 0,
+    "options": [
+      "不是，已关闭的状态可被所有接收者观察到",
+      "是"
+    ],
+    "explanation": "关闭后所有等待从已排空通道接收的 goroutine 都可以继续。第二返回值为 false。"
+  },
+  "reference": "https://go.dev/ref/spec#Channel_types"
+}

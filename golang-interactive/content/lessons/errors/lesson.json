@@ -1,0 +1,44 @@
+{
+  "title": "用多返回值表示失败",
+  "intro": "函数可以同时返回结果和 error。先检查 error，再使用结果。",
+  "prerequisites": [
+    "functions",
+    "branches"
+  ],
+  "steps": [
+    {
+      "title": "让成功和失败各有返回值",
+      "anchor": "(int, error)",
+      "text": "括号里依次是乘积和错误的类型。errors.New 创建带说明文字的错误。成功时返回 nil。失败时的 0 只是占位，调用方先检查 error 再使用结果。"
+    },
+    {
+      "title": "先判断错误再读结果",
+      "anchor": "if err != nil",
+      "text": "调用方可以同时接收两个结果。这里检查 err，失败就打印并用无返回值的 return 结束 main。返回 bool 和 error 的函数也先查错误。比如 path.Match 的合法模式未匹配时返回 false, nil，非法模式返回 false, path.ErrBadPattern。"
+    },
+    {
+      "title": "比较两次生成的错误值",
+      "anchor": "err == another",
+      "text": "每次调用 errors.New 都返回不同的错误值，即使文字相同。此处两次调用 multiply 各创建了一个错误，所以 err == another 得到 false。若要复用某个可识别的错误，先保存一次创建的值。"
+    }
+  ],
+  "experiment": {
+    "before": "multiply(0, 3)",
+    "after": "multiply(2, 3)",
+    "prompt": "把第一次调用的 n 改成 2，预测是否还执行错误分支。",
+    "output": "6\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "multiply(1, 0) 返回什么？",
+    "options": [
+      "0 和 nil",
+      "0 和错误",
+      "1 和 nil"
+    ],
+    "correct": 0,
+    "explanation": "1 符合 n 的条件。0 是正常结果，err 为 nil。"
+  },
+  "reference": "https://go.dev/ref/spec#Errors",
+  "sourceRevision": 3
+}

@@ -1,0 +1,32 @@
+{
+  "title": "按固定拼法解析布尔值",
+  "intro": "ParseBool 识别固定拼法，例如 true、True、TRUE、t、T、1，以及对应的 false、False、FALSE、f、F、0。",
+  "prerequisites": [
+    "parse-int",
+    "strings"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tv, err := strconv.ParseBool(text)",
+      "text": "TrUe 不在列表内。若输入规则允许任意大小写，可先转成小写。要用错误值区分有效的 false 和解析失败。"
+    }
+  ],
+  "experiment": {
+    "before": "\tv, err := strconv.ParseBool(text)\n",
+    "after": "\tv, err := strconv.ParseBool(strings.ToLower(text))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "true true\ntrue\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "直接给 ParseBool 传 TrUe 会成功吗？",
+    "correct": 0,
+    "options": [
+      "不会，需先处理或拒绝这种拼法",
+      "会，函数忽略大小写"
+    ],
+    "explanation": "ParseBool 识别固定拼法，例如 true、True、TRUE、t、T、1，以及对应的 false、False、FALSE、f、F、0。TrUe 不在列表内。若输入规则允许任意大小写，可先转成小写。要用错误值区分有效的 false 和解析失败。"
+  },
+  "reference": "https://pkg.go.dev/strconv#ParseBool"
+}

@@ -1,0 +1,32 @@
+{
+  "title": "容量不足时 append 分配",
+  "intro": "append 在已有容量不够时分配新数组。",
+  "prerequisites": [
+    "arrays",
+    "loops"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tt := append(s[:1:1], 9)",
+      "text": "容量足够时复用原数组，因此其他切片可能看见写入。 slices.Concat 按顺序拼接多个切片的元素。即使传入的是非 nil 的空切片，只要所有输入都没有元素，结果仍是 nil。若要比较内容，slices.Equal 比较长度和对应元素，不比较容量或是否为 nil，所以 nil 和非 nil 的空切片也相等。"
+    }
+  ],
+  "experiment": {
+    "before": "\tt := append(s[:1:1], 9)\n",
+    "after": "\tt := append(s[:1:2], 9)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[1 9] [1 9]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "比较两个切片只看长度，能判断 append 是否复用吗？",
+    "correct": 0,
+    "options": [
+      "不能，还需要看容量",
+      "能"
+    ],
+    "explanation": "append 在已有容量不够时分配新数组。容量足够时复用原数组，因此其他切片可能看见写入。"
+  },
+  "reference": "https://go.dev/ref/spec#Slice_types"
+}

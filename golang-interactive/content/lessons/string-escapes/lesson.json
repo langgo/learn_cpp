@@ -1,0 +1,31 @@
+{
+  "title": "解释型字符串",
+  "intro": "双引号表示解释型字符串。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Printf(\"%q\\n\", \"a\\nb\")",
+      "text": "反斜线后跟 n 表示一个换行字符。 \\n 是换行符 LF，\\r 是回车符 CR。 在解释型字符串中，\\xff 直接写入一个值为 0xFF 的字节。\\u00ff 代表 U+00FF，按 UTF-8 写入 c3 bf 两个字节。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Printf(\"%q\\n\", \"a\\nb\")\n",
+    "after": "\tfmt.Printf(\"%q\\n\", \"a\\tb\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "\"a\\tb\"\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "双引号字符串里的 \\t 表示什么？",
+    "correct": 0,
+    "options": [
+      "制表符",
+      "两个普通字符"
+    ],
+    "explanation": "双引号表示解释型字符串。反斜线后跟 n 表示一个换行字符。"
+  },
+  "reference": "https://go.dev/ref/spec#String_types"
+}

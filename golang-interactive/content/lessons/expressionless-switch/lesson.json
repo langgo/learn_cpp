@@ -1,0 +1,31 @@
+{
+  "title": "省略 switch 表达式",
+  "intro": "switch 后省略表达式时，相当于 switch true。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn := -1",
+      "text": "这里的 case 是布尔条件。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn := -1\n",
+    "after": "\tn := 1\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "other\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "无表达式 switch 可以直接写 case 2 吗？",
+    "correct": 0,
+    "options": [
+      "不能，case 要能与 true 比较",
+      "能，2 不等于 0"
+    ],
+    "explanation": "switch 后省略表达式时，相当于 switch true。这里的 case 是布尔条件。"
+  },
+  "reference": "https://go.dev/ref/spec#Statements"
+}

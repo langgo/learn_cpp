@@ -1,0 +1,72 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "array-12",
+  "title": "取一个 span 子范围，空范围还能读 front 吗？",
+  "intro": "上一节借用整个数组。subspan(1, 2) 只覆盖后两项：先看 2 2，再把数量缩到零，怎样保持范围合法并避免读取不存在的首项？",
+  "steps": [
+    {
+      "title": "先借用整个三项范围",
+      "body": "whole 是只读 span，借用 values 中的 1、2、3。它记录长度，不复制或拥有元素；数组在 main 中一直存活，覆盖本例所有视图的使用。",
+      "focus": [
+        "std::span<const int> whole"
+      ]
+    },
+    {
+      "title": "按起点和数量选择两项",
+      "body": "subspan(1, 2) 从下标 1 开始借用两项，覆盖 2 和 3，因此长度为 2。第二个参数是数量，不是结束下标；起点和数量必须满足原范围的前置条件。\n\n用两个字节数 offset 与 length 时，先检查 offset <= data.size()，再检查 length <= data.size() - offset，两项都通过才调用 subspan(offset, length)。这样不会用可能回绕的 offset + length 作判断。例如大小为 8 时，(8, 0) 是尾后位置处的合法空切片，(8, 1) 越界。在可空返回类型里，前者返回有值的空 span，后者返回 nullopt。",
+      "focus": [
+        "subspan(1, 2)"
+      ]
+    },
+    {
+      "title": "非空才读取首项",
+      "body": "原例通过 !tail.empty() 后读取 front，打印 2 2。实验数量为 0 时仍是合法子范围，转而打印 empty 0，不执行 front；空值检查不替代对 subspan 参数的边界判断。",
+      "focus": [
+        "if (!tail.empty())",
+        "tail.front()"
+      ]
+    }
+  ],
+  "trap": "先保证 subspan 的起点与数量满足原范围边界；合法空范围没有首项，不能调用 front。empty 检查也不证明底层对象仍存活。",
+  "experiment": "只把 whole.subspan(1, 2) 改为 whole.subspan(1, 0)。输出从 2 2 变为 empty 0；非空检查使这次调用不执行 front，起点仍在合法范围内。",
+  "quiz": {
+    "question": "只把子范围改为 subspan(1, 0)，保留例中的 empty 检查，输出是什么？",
+    "options": [
+      "empty 0，不执行 front",
+      "2 0，front 总能读取原数组第二项",
+      "编译失败，span 不允许空范围"
+    ],
+    "correct": 0,
+    "explanation": "起点 1 仍合法，数量 0 表示空子范围。empty 检查选中空分支，避免调用没有有效首项的 front；底层数组未被删除。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/span/subspan.html"
+    },
+    {
+      "label": "C++ 工作草案 [span.sub]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/span.sub"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "在数量为 0 的合法子范围上直接调用 front",
+      "reason": "范围没有元素，因此不存在可读取的首项；合法子范围不等于非空子范围。",
+      "prevention": "先验证起点与数量，再用 empty 分支保护首项读取，并保持底层数组存活。"
+    }
+  ],
+  "followup": {
+    "question": "返回指向函数局部数组的span，可以因为span保存长度而安全使用吗？",
+    "answer": "不能。局部数组已销毁，长度仍在但所指元素不存在；应返回拥有型容器或借用调用方仍存活的存储。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "ch05-05",
+    "array-02"
+  ],
+  "quizRevision": 2
+}

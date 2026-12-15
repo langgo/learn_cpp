@@ -1,0 +1,81 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "pp-07",
+  "title": "宏定义成 0，为什么 #ifdef 仍成立？",
+  "intro": "已经知道宏会替换记号。条件编译能选择哪些源码保留下来：当 COURSE_FEATURE 存在但值为 0，存在性判断和数值判断各保留哪一行？",
+  "steps": [
+    {
+      "title": "宏存在但值是零",
+      "body": "把宏定义为 0，仍然属于已定义。配置通常用明确数值表达开启和关闭，但存在性检查只关心是否定义。",
+      "focus": [
+        "#define COURSE_FEATURE"
+      ]
+    },
+    {
+      "title": "存在性分支被保留",
+      "body": "ifdef 只检查存在，所以这里输出 defined。没有执行一个运行期 if；另一个未选分支不会成为当前翻译单元的有效代码。",
+      "focus": [
+        "#ifdef COURSE_FEATURE"
+      ]
+    },
+    {
+      "title": "数值条件选择关闭分支",
+      "body": "当前宏替换成 0，因此保留 disabled 分支。删除定义后，#ifdef 对它的检查失败。这个 #if 中未定义的 COURSE_FEATURE 会按 0 处理，因此数值分支仍保留 disabled。\n\n预处理器计算 #if 条件时，宏展开后仍剩余的普通标识符会按 0 处理。C++ 的 constexpr bool audit_enabled 不会定义宏，因此这里选假分支。Clang 加 -Werror=undef 后会拒绝该用法。用 -Daudit_enabled=1 则会展开以后出现的同名记号，连普通变量声明的名字也被替换。要按 C++ 常量选择代码分支，可用 if constexpr。",
+      "focus": [
+        "#if COURSE_FEATURE"
+      ]
+    }
+  ],
+  "trap": "把配置宏定义为 0 后仍用 ifdef，当作关闭判断，会保留错误功能分支。",
+  "experiment": "只把宏值 0 改为 1。第一行仍为 defined，第二行从 disabled 变为 enabled；先分清这两个条件，再另行尝试删除定义。",
+  "quiz": {
+    "question": "一个定义为0的宏通过 ifdef 检查吗？",
+    "options": [
+      "通过，检查存在性",
+      "不通过，0等于未定义",
+      "取决于运行期变量"
+    ],
+    "correct": 0,
+    "explanation": "存在性与值是两个不同条件。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/preprocessor/conditional.html"
+    },
+    {
+      "label": "C++ 工作草案 [cpp.cond]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/cpp.cond"
+    },
+    {
+      "label": "C++ 工作草案 [cpp.replace]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/cpp.replace"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.if]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.if"
+    },
+    {
+      "label": "Clang · 未定义宏的条件诊断",
+      "url": "https://clang.llvm.org/docs/DiagnosticsReference.html#wundef"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用 ifdef 判断数值配置已开启",
+      "reason": "把配置宏定义为 0 后仍用 ifdef，当作关闭判断，会保留错误功能分支。",
+      "prevention": "检查值用 #if；仅检查是否定义才用 #ifdef。"
+    }
+  ],
+  "followup": {
+    "question": "标准特性检测宏为什么通常要比较数值，而不只 ifdef？",
+    "answer": "数值表示特性集的修订日期。存在只能证明实现了某个版本，接口可能需要更晚的修订，应该按对应规范检查所需值。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "pp-02"
+  ]
+}

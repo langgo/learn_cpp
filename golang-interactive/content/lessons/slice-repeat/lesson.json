@@ -1,0 +1,31 @@
+{
+  "title": "按次数重复切片元素",
+  "intro": "slices.Repeat 按顺序连接指定份数的切片。",
+  "prerequisites": [
+    "slices"
+  ],
+  "steps": [
+    {
+      "title": "重复完整片段",
+      "anchor": "slices.Repeat(s, 2)",
+      "text": "重复次数 2 会先放入一整份 s，再放入第二份，不是逐个元素各复制两次。次数为 0 时结果为空；负数或结果大小溢出会 panic。"
+    }
+  ],
+  "experiment": {
+    "before": "slices.Repeat(s, 2)",
+    "after": "slices.Repeat(s, 0)",
+    "prompt": "把重复次数改为零，预测打印的元素。",
+    "output": "[]\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "重复 [1 2] 两次得到什么？",
+    "options": [
+      "[1 2 1 2]",
+      "[1 1 2 2]"
+    ],
+    "correct": 0,
+    "explanation": "Repeat 连接两份完整的输入切片。"
+  },
+  "reference": "https://pkg.go.dev/slices#Repeat"
+}

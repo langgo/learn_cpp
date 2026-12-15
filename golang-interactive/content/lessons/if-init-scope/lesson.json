@@ -1,0 +1,31 @@
+{
+  "title": "if 初始化变量的作用域",
+  "intro": "初始化语句声明的变量到整个 if 语句结束时离开作用域。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(0)",
+      "text": "程序外层不能再用该名字。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(0)\n",
+    "after": "\tfmt.Println(n)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "undefined: n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "if 结束后能用同样的名字声明另一个变量吗？",
+    "correct": 1,
+    "options": [
+      "不能",
+      "能"
+    ],
+    "explanation": "初始化语句声明的变量到整个 if 语句结束时离开作用域。程序外层不能再用该名字。"
+  },
+  "reference": "https://go.dev/ref/spec#Statements"
+}

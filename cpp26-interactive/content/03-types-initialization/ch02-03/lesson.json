@@ -1,0 +1,75 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch02-03",
+  "title": "auto 推导类型，不是动态类型",
+  "intro": "后一次赋小数，auto 会把原变量改成 double 吗？先记录两份初始值，再只更新 count；结合转换诊断区分类型推导与赋值。",
+  "steps": [
+    {
+      "title": "声明时完成类型推导",
+      "body": "auto count = 3 由语言在编译期推导为 int，auto price = 3.5 则为 double。before 行输出 3 3.5，是两个已经创建的变量值；auto 不表示运行时可随时换类型。\n\n一条变量声明含多个声明符时，每次替换 auto 得到的类型必须一样。若 slots 可写而 limit 的类型是 const int*，auto first = slots + 0, last = limit; 分别需要 int* 与 const int*，编译失败。分别声明后，比较 first != last 可以为比较而添加所指对象的 const，不会改变 first 本身的类型。\n\nC++98/03 的 auto 是声明自动存储期的说明符，例如 auto int count = 3;，仍须写明 int。C++11 把 auto 改成类型占位符，用 auto count = 3; 从初值推导，并引入右值引用与移动、lambda 和变参模板等机制。\n\n同一条声明中的初始化声明符依书写顺序完成，各自的初始化是一个完整表达式。例如令 last 初值为 30，写 const int first = ++last, second = ++last;，first、second 和 last 依次为 31、32、32。需要突出取号顺序时，可写成两条声明。",
+      "focus": [
+        "auto count"
+      ]
+    },
+    {
+      "title": "赋值只更新既有对象",
+      "body": "count = 7 更新已有 int，不再次执行 auto 推导。price 没有被赋值；after 行应为 7 3.5。两行比较把声明时的初值与后来的状态分开。\n\nC++14 普通函数可写 auto read() { return 7; }，编译器按 auto 的规则从返回表达式推导 int。decltype(auto) 改用 decltype 规则，可以保留引用。一个函数或函数模板的同一实例中，各未丢弃 return 须推导出相同类型，即使某条运行路径永远不走到。return {1, 2}; 无法用于这种返回类型推导。C++20 的 void log(auto value) 声明缩写函数模板，按各次调用的实参推导形参。",
+      "focus": [
+        "count = 7"
+      ]
+    },
+    {
+      "title": "用一次变体观察转换",
+      "body": "把右侧七改成 7.5，语言按原 int 类型进行向零截断，after 仍为 7 3.5，编译器可报告小数丢失警告。这是赋值转换，不是动态改变类型。",
+      "focus": [
+        "std::cout << \"after:"
+      ]
+    }
+  ],
+  "trap": "变量写成 auto count; 会编译失败，编译器需要初始化表达式来推导它的类型。",
+  "experiment": "只把 count = 7 改成 count = 7.5，检查诊断并核对 after: 7 3.5；before 行不变。本变体故意观察丢失小数的警告，随后还原。",
+  "quiz": {
+    "question": "本例 auto count = 3 之后把赋值改为 count = 7.5；该值在 int 范围内。count 的类型和值分别怎样？",
+    "options": [
+      "变成 double，值为 7.5",
+      "编译器在每次赋值时重新推导类型",
+      "仍是 int，赋值转换后值为 7"
+    ],
+    "correct": 2,
+    "explanation": "初始化表达式 3 已将 count 推导为 int。后续赋值不会重新推导；范围内浮点到整数转换向零截断，编译器可能给丢失精度警告。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · auto 推导类型，不是动态类型",
+      "url": "https://en.cppreference.com/w/cpp/language/auto.html"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.spec.auto]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.spec.auto"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.decl]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.decl"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.dcl]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.dcl"
+    },
+    {
+      "label": "C++ 工作草案 [intro.execution]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intro.execution"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "把 auto count = 3 改成 auto count = 3.0，后面的 count = 7 能改变它的类型吗？",
+    "answer": "3.0 的类型是 double，count 从声明时就是 double。之后给它赋值 7 时，整数 7 转成 double 再存进去。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "ch02-06"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "在字面量中初始化提升字段",
+  "intro": "Go 1.27 起，结构体字面量可直接写无歧义的提升字段名。",
+  "prerequisites": [
+    "arrays"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tx := X{N: 3}",
+      "text": "N 选择嵌入字段 A 中的 N。使用提升字段作为字面量键时，通往该字段的选择路径不能经过指针嵌入字段。若把 X 的嵌入字段声明为 *A，可写 X{A: &A{N: 3}} 显式初始化该指针。"
+    }
+  ],
+  "experiment": {
+    "before": "type X struct{ A }",
+    "after": "type X struct{ *A }",
+    "prompt": "把嵌入字段 A 改为指针，观察字面量使用提升字段时的诊断。",
+    "diagnostic": "invalid implicit pointer indirection"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "N 和 A 同时作为键初始化同一嵌入结构体会怎样？",
+    "correct": 1,
+    "options": [
+      "后面的覆盖前面的",
+      "编译器拒绝重叠初始化"
+    ],
+    "explanation": "Go 1.27 起，结构体字面量可直接写无歧义的提升字段名。这里 N 选择嵌入字段 A 中的 N。"
+  },
+  "reference": "https://go.dev/ref/spec#Composite_literals"
+}

@@ -1,0 +1,31 @@
+{
+  "title": "结构体的可比较性",
+  "intro": "结构体能用 == 比较的前提是所有字段类型都可比较。",
+  "prerequisites": [
+    "arrays"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "type Point struct{ N int }",
+      "text": "含切片字段的结构体不能整体比较。比较两个结构体值时逐项比较非空白字段，名为 _ 的字段不参与比较。"
+    }
+  ],
+  "experiment": {
+    "before": "type Point struct{ N int }\n",
+    "after": "type Point struct{ N []int }\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "cannot be compared"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "含 map 字段的结构体能用 == 吗？",
+    "correct": 0,
+    "options": [
+      "不能",
+      "能"
+    ],
+    "explanation": "结构体能用 == 比较的前提是所有字段类型都可比较。含切片字段的结构体不能整体比较。"
+  },
+  "reference": "https://go.dev/ref/spec#Struct_types"
+}

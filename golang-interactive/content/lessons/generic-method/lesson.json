@@ -1,0 +1,33 @@
+{
+  "title": "方法自身声明类型参数",
+  "intro": "Go 1.27 起，方法可以声明自己的类型参数。",
+  "prerequisites": [
+    "functions",
+    "slices",
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Printf(\"%T\\n\", X{}.Echo(2))",
+      "text": "接口的方法签名仍不能声明类型参数。 可直接调用具体值的泛型方法。它即使能用 string 实例化，也不会因此满足接口中同名的非泛型方法。例如 Is[T ~string](T) bool 不能充当接口中的 Is(string) bool。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Printf(\"%T\\n\", X{}.Echo(2))\n",
+    "after": "\tfmt.Printf(\"%T\\n\", X{}.Echo(\"x\"))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "string\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "接口里能写 Echo[T any](T) T 吗？",
+    "correct": 1,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "Go 1.27 起，方法可以声明自己的类型参数。接口的方法签名仍不能声明类型参数。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_parameter_declarations"
+}

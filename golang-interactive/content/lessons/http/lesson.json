@@ -1,0 +1,40 @@
+{
+  "title": "观察 HTTP 状态、响应头和响应体",
+  "intro": "用内存请求调用 HTTP 处理器，检查状态码、响应头和正文。",
+  "prerequisites": [
+    "json",
+    "interfaces",
+    "branches"
+  ],
+  "steps": [
+    {
+      "title": "让测试替你构造请求和接收响应",
+      "anchor": "httptest.NewRequest",
+      "text": "请求包含方法、路径和请求体。NewRequest 构造传给处理器的请求，nil 表示没有请求体。NewRecorder 实现 ResponseWriter，把处理器写入的数据留在内存，无需监听端口。 请求体是向前读取的流。io.ReadAll 成功后，同一个 body 已经读到 EOF。如果还要解码，可以把已保存的字节交给 json.Unmarshal，或用 bytes.NewReader 创建一个新读取器。读取前应先限制请求体大小。"
+    },
+    {
+      "title": "填写响应头，再写状态或正文",
+      "anchor": "Set(\"Content-Type\"",
+      "text": "HTTP 响应用状态码说明结果，响应头声明数据格式，响应体携带内容。首次写正文前若未显式写状态，会隐式发送 200。头部在写状态或正文前设置，之后修改通常不会进入已提交的响应。"
+    }
+  ],
+  "experiment": {
+    "before": "NewRequest(\"GET\"",
+    "after": "NewRequest(\"POST\"",
+    "prompt": "只把请求方法换成 POST，先预测状态码和内容类型。",
+    "output": "405\ntext/plain; charset=utf-8\nmethod not allowed\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "若要回复 400 且正文是 JSON，应在何时调用 w.WriteHeader(400)？",
+    "options": [
+      "写正文后",
+      "设置 Content-Type 后且写正文前",
+      "先写正文并靠 JSON 通知 Go 返回 400"
+    ],
+    "correct": 1,
+    "explanation": "先设置头，再显式提交状态，最后才写响应体。"
+  },
+  "reference": "https://pkg.go.dev/net/http#ResponseWriter",
+  "sourceRevision": 2
+}

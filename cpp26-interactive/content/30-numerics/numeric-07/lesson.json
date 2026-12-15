@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "numeric-07",
+  "title": "bit_cast：1.0 为什么会读出一个很大的整数？",
+  "intro": "上一节已经区分位集合与数值，本节再区分复制表示和转换数值。在符合检测条件的实现上，1.0F 的表示读为 1065353216，数值转换却是 1；先核对格式条件，再比较同一个值的两种操作。",
+  "steps": [
+    {
+      "title": "先核对源目标大小与浮点格式",
+      "body": "UINT32_MAX 检测可选的 uint32_t。再检查 float 是否符合 IEEE 二进制 32 位格式、两边的存储大小是否匹配，以及标量字节序是否一致。",
+      "focus": [
+        "sizeof(Float) == sizeof(std::uint32_t)",
+        "std::endian::native"
+      ]
+    },
+    {
+      "title": "区分复制表示与数值转换",
+      "body": "受支持时，bit_cast 读取 1.0F 的表示，整数值为 1065353216。static_cast 则按数值转换，结果为 1。这里用的是可表示的固定输入。",
+      "focus": [
+        "std::bit_cast<std::uint32_t>(value)",
+        "static_cast<std::uint32_t>(value)"
+      ]
+    },
+    {
+      "title": "在不具备条件时报告原因",
+      "body": "缺少精确宽度整数时输出 uint32 unavailable。浮点格式或字节序条件不成立时输出 representation unsupported，模板不实例化对应位转换。",
+      "focus": [
+        "if constexpr (binary32 && uniform_endian)",
+        "\"representation unsupported"
+      ]
+    }
+  ],
+  "trap": "不能因reinterpret_cast能写出来就假定可以通过不相容类型读值。位表示工具也有大小、类型和有效表示条件。",
+  "experiment": "只把模板中的固定输入 1.0F 改为 2.0F。支持分支应输出 1073741824 2；不满足表示条件时仍显示检测消息。第一项是表示，第二项才是数值转换。",
+  "quiz": {
+    "question": "bit_cast<float→uint32>是把小数取整吗？",
+    "options": [
+      "不是，是按条件复制表示",
+      "是，等同static_cast",
+      "是，自动检查所有越界"
+    ],
+    "correct": 0,
+    "explanation": "表示操作与数值转换服务不同目的。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/numeric/bit_cast.html"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "参考值对应拥有 uint32_t、IEEE binary32 浮点表示且标量字节序一致的实现。其他实现使用检测分支。",
+  "pitfalls": [
+    {
+      "mistake": "把数值转换和存储表示重解释混用",
+      "reason": "不能因reinterpret_cast能写出来就假定可以通过不相容类型读值。位表示工具也有大小、类型和有效表示条件。",
+      "prevention": "数值转换用适合的cast并检查范围，表示操作使用满足条件的bit_cast。"
+    }
+  ],
+  "followup": {
+    "question": "为什么这里把 if constexpr 放在模板里？",
+    "answer": "源类型取决于模板参数。格式条件不成立时，依赖源类型的 bit_cast 调用不实例化。模板外的 if constexpr 仍会检查与类型无关的错误。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "types-08",
+    "types-12",
+    "numeric-06"
+  ]
+}

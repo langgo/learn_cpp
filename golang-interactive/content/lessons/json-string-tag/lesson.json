@@ -1,0 +1,32 @@
+{
+  "title": "JSON 字段用字符串表示数字",
+  "intro": "字段标签的 string 选项让数值以引号包围的 JSON 文本表示。",
+  "prerequisites": [
+    "json-number",
+    "json"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\terr := json.Unmarshal([]byte(\"{\\\"n\\\":\\\"7\\\"}\"), &v)",
+      "text": "Go 字段 N 仍是 int。解码带 string 选项的本例时，输入应写带引号的 7，直接给 JSON 数字则返回错误。"
+    }
+  ],
+  "experiment": {
+    "before": "\terr := json.Unmarshal([]byte(\"{\\\"n\\\":\\\"7\\\"}\"), &v)\n",
+    "after": "\terr := json.Unmarshal([]byte(\"{\\\"n\\\":7}\"), &v)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0 false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "加入 string 选项以后，Go 的字段类型变了吗？",
+    "correct": 1,
+    "options": [
+      "变成了 string",
+      "没有，字段仍是 int"
+    ],
+    "explanation": "字段标签的 string 选项让数值以引号包围的 JSON 文本表示。Go 字段 N 仍是 int。解码带 string 选项的本例时，输入应写带引号的 7，直接给 JSON 数字则返回错误。"
+  },
+  "reference": "https://pkg.go.dev/encoding/json#Marshal"
+}

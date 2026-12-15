@@ -1,0 +1,19 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "complex-geometry",
+  "title": "复数几何：abs、norm、arg、polar 分别返回什么？",
+  "intro": "3+4i 的模长为 5，norm 却为 25。再取共轭，并从模长和辐角重建，观察浮点结果如何比较。",
+  "steps": [
+    {"title": "abs 是模长，norm 是模长平方", "body": "对 3+4i，abs 返回 5，norm 返回 25。norm 不是另一种模长接口，也可能在极大值上更早上溢。", "focus": ["std::abs(value)", "std::norm(value)"]},
+    {"title": "conj 翻转虚部符号", "body": "共轭保持实部 3，把虚部 4 改为 -4。复数没有自然全序，不能按普通大小关系排序。", "focus": ["std::conj(value)"]},
+    {"title": "polar 按极坐标重建并使用容差", "body": "arg 给辐角，polar 用模长和辐角重建。浮点三角运算存在舍入，程序检查差值模长小于 1e-12，而不是强求精确相等。", "focus": ["std::polar(std::abs(value), std::arg(value))", "std::abs(rebuilt - value) < 1e-12"]}
+  ],
+  "trap": "复数仍遵守浮点误差和特殊值边界。log、sqrt 等复函数存在主值与分支切割，带符号零也可能影响边界结果。",
+  "experiment": "只把 value 改成 5.0 + 12.0i。前两行变为 13 169 与 5 -12，重建检查仍为 true。",
+  "quiz": {"question": "std::norm(3+4i) 返回什么？", "options": ["25", "5", "7"], "correct": 0, "explanation": "norm 返回模长平方，abs 才返回模长。"},
+  "refs": [{"label": "cppreference · complex", "url": "https://en.cppreference.com/w/cpp/numeric/complex.html"}],
+  "standard": 14,
+  "level": "reference",
+  "prerequisites": ["numeric-04", "floating-precision"]
+}
+

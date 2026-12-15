@@ -1,0 +1,74 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "non-deduced-pointer-overload",
+  "title": "先推导 T，再判断指针实参能否转换",
+  "intro": "三个同名函数分别接收同类型的值、由第一项决定类型的指针，以及省略号。对照四次调用，判断每一步留下哪些候选。",
+  "steps": [
+    {
+      "title": "按值推导忽略实参顶层 const",
+      "body": "choose(n, c) 中 c 是 const int。两个按值 T 形参都推导出 int，第一个模板返回 A。指针模板要求第二项可以传给 int*，变量 c 不满足。",
+      "focus": [
+        "char choose(T, T)",
+        "choose(n, c)"
+      ]
+    },
+    {
+      "title": "非推导位置仍需要合法转换",
+      "body": "第二个模板只靠第一个实参推导 T 为 int。第二形参随后成为 int*。&n 已是 int*，返回 B。&c 是 const int*，隐式转换不能去掉所指对象的 const，第一个模板也无法从 int 和 const int* 推导同一 T，所以只剩省略号版本，返回 C。\n\n若第二实参给出普通函数的重载集，且各个成功匹配产生不同的模板实参，则这个参数不用于推导。对 publish(T, void (*)(T))，encode(int) 与 encode(double) 产生不同结果，T 由第一实参决定。传 int 后，函数指针目标是 void(int)，成功取得 encode(int)。传 float 时目标是 void(float)，没有相应重载。若确实要调用 double 版本，就显式写 publish<double>(value, &encode)。\n\n若一个普通重载给出唯一成功的试探推导，它可提供 T。重载集中只要出现函数模板，对应的函数指针形参便是非推导上下文，即使该函数模板最终不匹配目标类型。没有其他来源可推导时，显式指定 T 后再按确定的指针类型选择重载。",
+      "focus": [
+        "std::type_identity_t<T> *",
+        "choose(n, &n)",
+        "choose(n, &c)"
+      ]
+    },
+    {
+      "title": "空指针转换优先于省略号",
+      "body": "nullptr 的类型是 std::nullptr_t，与 int 不同，因此第一个模板推导冲突。第二个模板已从 n 得到 int，nullptr 可进行标准空指针转换成为 int*。普通标准转换优于省略号转换，所以返回 B。",
+      "focus": [
+        "choose(n, nullptr)",
+        "char choose(...)"
+      ]
+    }
+  ],
+  "trap": "非推导上下文只决定该参数不为 T 提供推导信息。T 确定后，实参仍须能隐式转换到具体形参的类型。",
+  "experiment": "只把第二个模板的 std::type_identity_t<T>* 形参改成 T*。第四行从 B 变成 C，因为 nullptr 无法匹配 T* 以完成推导。还原后再把指针形参加为 const std::type_identity_t<T>*，第三行从 C 变成 B。",
+  "quiz": {
+    "question": "为什么主例可以把 nullptr 传入指针重载？",
+    "options": [
+      "T 从第一实参确定，nullptr 可以转换为确定的指针类型",
+      "nullptr 会直接推导出 T = int",
+      "省略号候选会替模板补出类型"
+    ],
+    "correct": 0,
+    "explanation": "推导先由 n 确定 T；非推导位置随后检查空指针转换。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 从函数调用推导",
+      "url": "https://eel.is/c++draft/temp.deduct.call"
+    },
+    {
+      "label": "C++ 工作草案 · 指针转换",
+      "url": "https://eel.is/c++draft/conv.ptr"
+    },
+    {
+      "label": "C++ 工作草案 · 转换顺序排名",
+      "url": "https://eel.is/c++draft/over.ics.rank"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
+    },
+    {
+      "label": "C++ 工作草案 [over.over]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.over"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "template-05",
+    "func-03",
+    "ch05-03"
+  ]
+}

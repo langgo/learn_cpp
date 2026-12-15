@@ -1,0 +1,63 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "explicit-result-propagation",
+  "title": "显式传播错误：下一步为何没有执行？",
+  "intro": "把端口文本解析后再组成地址。解析失败时，是继续拼字符串还是原样返回错误？先手写一次检查，再理解 and_then 等组合操作的短路来源。",
+  "steps": [
+    {
+      "title": "解析函数返回值或稳定错误类别",
+      "body": "parse_port 用 from_chars 检查完整消费。8080 返回整数，bad 返回 PortError::invalid。nodiscard 降低调用方直接丢弃结果的概率，但通常只是诊断。",
+      "focus": [
+        "std::expected<int, PortError> parse_port",
+        "nodiscard"
+      ]
+    },
+    {
+      "title": "失败时原样传播，不执行成功构造",
+      "body": "endpoint 先检查 port。错误状态直接 return unexpected(port.error())，不会执行后面的 to_string 或拼接；成功状态才构造 localhost:8080。",
+      "focus": [
+        "if (!port)",
+        "return std::unexpected(port.error())"
+      ]
+    },
+    {
+      "title": "组合成员只是封装相同的控制流",
+      "body": "当前显式写法展示短路。and_then 适合回调也返回 expected，transform 只变换成功值，or_else 处理错误，transform_error 变换错误。\n\ntransform_error 改变错误类型，但结果仍使用原来的成功值类型，也要从旧结果构造它。若 expected<std::unique_ptr<int>, Error> 是左值，直接调用时无法复制成功值。允许交接所有权时，可写 std::move(result).transform_error(map_error)，让右值重载移动成功值。仅在确有错误时才调用 map_error。",
+      "focus": [
+        "return std::string{\"localhost:\"}"
+      ]
+    }
+  ],
+  "trap": "结果传播是普通返回控制流，不会自动附加上下文或累积全部错误。错误对象还必须拥有其需要长期保存的数据。",
+  "experiment": "只在 main 开头增加 parse_port(\"9\"); 并丢弃结果。启用常见警告时应得到 nodiscard 诊断；改成 static_cast<void>(parse_port(\"9\")); 后显式表示忽略。",
+  "quiz": {
+    "question": "parse_port 返回错误后，endpoint 会执行 to_string 吗？",
+    "options": [
+      "不会，错误分支已提前返回",
+      "会，但结果被 expected 丢弃",
+      "只在优化构建中不会"
+    ],
+    "correct": 0,
+    "explanation": "显式检查把成功路径和错误传播路径分开。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · expected",
+      "url": "https://en.cppreference.com/w/cpp/utility/expected.html"
+    },
+    {
+      "label": "C++ 工作草案 [expected.object.monadic]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expected.object.monadic"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.single.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.single.ctor"
+    }
+  ],
+  "standard": 23,
+  "level": "core",
+  "prerequisites": [
+    "ch15-02",
+    "io-12"
+  ]
+}

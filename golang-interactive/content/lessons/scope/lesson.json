@@ -1,0 +1,38 @@
+{
+  "title": "区分局部声明和外层赋值",
+  "intro": "相同的名字可以在不同块中声明。观察内层声明和外层赋值各自的作用。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "识别花括号形成的块",
+      "anchor": "\t{\n\t\tn := 8",
+      "text": "花括号形成一个内层块。内层 := 声明自己的 n，同名时遮蔽外层的 n。同一块中的普通声明不能重复绑定同一个标识符，即使两次声明的种类不同。比如包级 type Label string 与 const Label = \"go\" 会冲突。"
+    },
+    {
+      "title": "改成对已有变量赋值",
+      "anchor": "n := 8",
+      "text": "= 不声明变量。此处把 := 换成 = 会给作用域内可见的外层变量赋值。同一块里使用 := 时，左边至少要有一个新的非空白变量。"
+    }
+  ],
+  "experiment": {
+    "before": "n := 8",
+    "after": "n = 8",
+    "prompt": "把内层块里的 := 改成 =，预测两次输出。",
+    "output": "内层 8\n外层 8\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "同一个块里已有 x，下一行只有 x := 9，会怎样？",
+    "options": [
+      "用新变量遮蔽旧变量",
+      "改写 x",
+      "编译错误"
+    ],
+    "correct": 2,
+    "explanation": "这一行没有新的变量，不能使用 :=。给现有变量赋值用 =。"
+  },
+  "reference": "https://go.dev/ref/spec#Declarations_and_scope",
+  "sourceRevision": 2
+}

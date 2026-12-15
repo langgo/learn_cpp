@@ -1,0 +1,61 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "check-pointer-alignment",
+  "title": "指针对齐检查：跳过一个元素后还能走对齐路径吗？",
+  "intro": "数组起点已对齐。比较从起点读取和跳过一个元素后读取的地址条件。",
+  "steps": [
+    {
+      "title": "建立已对齐的数组",
+      "body": "alignas(32) 让起始地址满足 32 字节对齐。C++26 的 is_sufficiently_aligned 查询活对象地址是否满足指定对齐，32 是合法的 2 的幂。",
+      "focus": [
+        "alignas(32) float row",
+        "std::is_sufficiently_aligned<32>(row)"
+      ]
+    },
+    {
+      "title": "检查实际读取地址",
+      "body": "本例 float 占四字节。selected 指向第二项，地址比起点多四字节，不再满足 32 字节对齐。输出的前两项分别为 1 和 0。",
+      "focus": [
+        "float* selected = row + offset;",
+        "std::is_sufficiently_aligned<32>(selected)"
+      ]
+    },
+    {
+      "title": "只在检查通过后使用对齐承诺",
+      "body": "assume_aligned 自身要求指针已经满足对齐。只有检查通过才调用它并使用其返回值，否则使用原指针。原例从普通路径读出 9。",
+      "focus": [
+        "std::assume_aligned<32>(selected)",
+        "std::cout << base_ok"
+      ]
+    }
+  ],
+  "trap": "不要把 assume_aligned 当成运行时检测，也不要在其前置条件不成立时执行它。",
+  "experiment": "只把 offset 从 1u 改成 0u，观察是否满足对齐以及读出的元素。",
+  "experimentGuide": {
+    "focus": "const auto offset = 1u;",
+    "prediction": "不偏移时，检查与读取值怎样变化？",
+    "observation": "输出 1 1 8。"
+  },
+  "quiz": {
+    "question": "数组起点对齐，能直接对偏移的指针调用 assume_aligned 吗？",
+    "options": [
+      "先检查实际偏移地址",
+      "无条件调用，数组元素跟随起点对齐"
+    ],
+    "correct": 0,
+    "explanation": "实际地址必须满足所承诺的对齐。偏移可能改变这个条件。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [ptr.align]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/ptr.align"
+    }
+  ],
+  "standard": 26,
+  "level": "advanced",
+  "prerequisites": [
+    "model-01",
+    "array-06"
+  ],
+  "outputNote": "GCC 16.2 运行标准的指针对齐接口。示例编译期检查 float 的大小。"
+}

@@ -1,0 +1,32 @@
+{
+  "title": "字符串逐字节比较",
+  "intro": "字符串相等要求字节序列相同，关系比较按字节字典序。",
+  "prerequisites": [
+    "strings",
+    "text-to-bytes"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tb := \"e\\u0301\"",
+      "text": "Go 的比较不做 Unicode 归一化。strings.EqualFold 按 Unicode 简单大小写折叠比较，不限于 ASCII，但不会把一个字符展开成多个字符，例如 ß 不等于 ss。% x 把每个字节显示为两位十六进制并以空格分隔。 字符串用 + 拼接。若一边是定义类型 Text，未定型字符串常量可直接在该运算中转换为 Text，运算结果也是 Text。若另一边是已定型的 string 变量，需要先显式把两边转成相同类型。"
+    }
+  ],
+  "experiment": {
+    "before": "\tb := \"e\\u0301\"\n",
+    "after": "\tb := \"\\u00e9\"\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "true false\nc3 a9\nc3 a9\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "视觉上相同的 Unicode 文本，Go 比较一定相等吗？",
+    "correct": 1,
+    "options": [
+      "一定",
+      "不一定"
+    ],
+    "explanation": "字符串相等要求字节序列相同，关系比较按字节字典序。Go 的比较不做 Unicode 归一化。% x 把每个字节显示为两位十六进制并以空格分隔。"
+  },
+  "reference": "https://go.dev/ref/spec#Comparison_operators"
+}

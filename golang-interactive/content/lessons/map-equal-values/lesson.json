@@ -1,0 +1,32 @@
+{
+  "title": "比较映射中的切片值",
+  "intro": "maps.EqualFunc 检查两张 map 的键是否对应，再用指定函数比较每对值。",
+  "prerequisites": [
+    "maps",
+    "slices"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(maps.EqualFunc(a, b, sameLength))",
+      "text": "按长度比较时两个切片相等，slices.Equal 还会逐项比较。maps.Equal 则直接用 == 比较值，要求值类型满足 comparable，不能用它比较 map[string][]int。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(maps.EqualFunc(a, b, sameLength))\n",
+    "after": "\tfmt.Println(maps.EqualFunc(a, b, sameValues))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "false\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "待比较的值是 []int，需要逐项判断，用什么？",
+    "correct": 0,
+    "options": [
+      "maps.EqualFunc 配合逐项比较",
+      "直接用 maps.Equal"
+    ],
+    "explanation": "maps.EqualFunc 检查两张 map 的键是否对应，再用指定函数比较每对值。按长度比较时两个切片相等，slices.Equal 还会逐项比较。maps.Equal 则直接用 == 比较值，要求值类型满足 comparable，不能用它比较 map[string][]int。"
+  },
+  "reference": "https://pkg.go.dev/maps#EqualFunc"
+}

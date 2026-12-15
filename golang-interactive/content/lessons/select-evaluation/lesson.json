@@ -1,0 +1,32 @@
+{
+  "title": "进入 select 时的操作数求值",
+  "intro": "进入 select 时先求值通道和发送值。",
+  "prerequisites": [
+    "channels",
+    "channel-close"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tcase ch <- value():",
+      "text": "即使该发送分支最后没有执行，求值仍会发生。 进入 select 时，各通道操作数和发送右值按源码顺序求值一次。接收分支若有赋值左侧（如 a[index()]），只有选中该分支才求值左侧。"
+    }
+  ],
+  "experiment": {
+    "before": "\tcase ch <- value():\n",
+    "after": "\tcase ch <- 1:\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "default\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "发送值里的函数会等到成功发送之后才调用吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "进入 select 时先求值通道和发送值。即使该发送分支最后没有执行，求值仍会发生。"
+  },
+  "reference": "https://go.dev/ref/spec#Select_statements"
+}

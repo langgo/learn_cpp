@@ -1,0 +1,33 @@
+{
+  "title": "Reader 的读取字节数",
+  "intro": "Read 返回实际读取的字节数和错误。",
+  "prerequisites": [
+    "strings",
+    "errors",
+    "slice-make"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tbuf := make([]byte, 2)",
+      "text": "使用 buf[:n] 取得本次实际读到的数据。Read 不保证一次填满缓冲区；n 小于 len(buf) 且 err 为 nil 是合法结果，不能据此判定输入结束。返回 0 和 nil 只表示本次没有读到数据，也不表示 EOF。"
+    }
+  ],
+  "experiment": {
+    "before": "\tbuf := make([]byte, 2)\n",
+    "after": "\tbuf := make([]byte, 4)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "3 \"abc\" <nil>\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "缓冲区长 4，读取 3 字节后，应使用哪个范围？",
+    "correct": 0,
+    "options": [
+      "buf[:3]",
+      "整个 buf"
+    ],
+    "explanation": "Read 返回实际读取的字节数和错误。使用 buf[:n] 取得本次实际读到的数据。"
+  },
+  "reference": "https://pkg.go.dev/io#Reader"
+}

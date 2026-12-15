@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "map-heterogeneous-at",
+  "title": "C++26 的 map::at：用带长度的视图查键",
+  "intro": "按视图的内容读取端口。缺失键抛异常，容器大小保持不变。",
+  "steps": [
+    {
+      "title": "保持键的实际长度",
+      "body": "prefix 借用字面量的前五个字符 green。若用 prefix.data() 重新构造视图，会按零终止规则读到 green,blue。本例将原视图传进 lookup，让比较使用它的实际长度。",
+      "focus": [
+        "std::string_view prefix{\"green,blue\", 5}",
+        "show(ports, prefix)"
+      ]
+    },
+    {
+      "title": "沿透明比较器执行 at",
+      "body": "C++26 增加透明比较器参与的异构 map::at。此处用 std::less<> 支持在 string 与 string_view 间比较。对 const map 命中后得到 const int&，找不到键时抛 out_of_range，不插入元素。\n\n非 const 的 map 在 C++26 也可用透明比较器支持的异构 operator[]。与 at 不同，若 std::string_view 键缺失，operator[] 会构造 string 键并插入值初始化的 int。对只有 read=7 的表，先读取 read 得 7、大小 1，再读取 write 得 0、大小 2。旧模式可显式构造 string 键。\n\nC++26 还增加 map::try_emplace 的异构重载。std::map<std::string, Report, std::less<>> 可用 string_view 查询是否已有等价键。新增时直接从视图构造拥有文本的 string 键；等价键存在时不构造新的映射值。默认 std::less<std::string> 没有透明标记，该重载不参与。C++23 下或使用默认比较器时，调用方须显式构造 string 才能把视图用作 try_emplace 的键。",
+      "focus": [
+        "using Ports =",
+        "return ports.at(key);"
+      ]
+    },
+    {
+      "title": "在旧标准用 find 检查端点",
+      "body": "兼容路径使用透明 find。返回 end 时显式抛出同类异常，否则返回 second 的引用。第一行区分实际运行路径，其余三行在这两条路径上都为 7、missing、1。",
+      "focus": [
+        "ports.find(key)",
+        "ports.size()"
+      ]
+    }
+  ],
+  "trap": "string_view::data() 只交出地址，不携带视图长度。仅当字符存储确实零终止并且范围符合需求时，才按 C 字符串解释。",
+  "experiment": "只把 prefix 的长度 5 改成 10，再运行，确认哪个键命中和容器是否增项。",
+  "experimentGuide": {
+    "focus": "std::string_view prefix{\"green,blue\", 5}",
+    "prediction": "变成含逗号的完整视图后，第一处还是同一个键吗？",
+    "observation": "两项查找都输出 missing，容器仍只有一项。"
+  },
+  "quiz": {
+    "question": "const map 用透明 at 查询一个不存在的键会怎样？",
+    "options": [
+      "抛 out_of_range，未新增元素",
+      "插入值为0的新元素",
+      "返回指向 end 的迭代器"
+    ],
+    "correct": 0,
+    "explanation": "at 的缺键契约是抛异常。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [map.access]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/map.access"
+    },
+    {
+      "label": "C++ 工作草案 [map.access]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/map.access"
+    },
+    {
+      "label": "C++ 工作草案 [map.modifiers]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/map.modifiers"
+    }
+  ],
+  "standard": 17,
+  "level": "advanced",
+  "prerequisites": [
+    "map-transparent-query",
+    "span-checked-access"
+  ],
+  "outputNote": "GCC 16.2 默认实际执行异构 at。旧标准模式执行透明 find 的兼容路径。",
+  "fallbackOutputs": [
+    "compat find\n7\nmissing\n1"
+  ]
+}

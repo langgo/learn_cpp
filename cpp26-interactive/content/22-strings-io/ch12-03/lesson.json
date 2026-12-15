@@ -1,0 +1,53 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch12-03",
+  "title": "字符串流：从文本解析数据",
+  "intro": "已经拿到文本 42 Ada，能否沿用整数和字符串的流提取规则？用 istringstream 解析两项，先检查状态再输出，看看它和标准输入的区别。",
+  "steps": [
+    {
+      "focus": [
+        "istringstream input"
+      ],
+      "title": "创建文本输入来源",
+      "body": "流从字符串 42 Ada 读取，而不是浏览器标准输入。原有解析操作可以直接复用。"
+    },
+    {
+      "focus": [
+        "int age"
+      ],
+      "title": "给结果变量确定初值",
+      "body": "age 为整数，name 为 string。两项依次解析，前一项成功后才有可能继续得到完整结果。"
+    },
+    {
+      "focus": [
+        "input >> age >> name"
+      ],
+      "title": "检查整个解析链是否成功",
+      "body": "最终流状态用于 if 条件。两项都成功才输出；非法整数会使流失败。这里只检查前两项是否读出，源字符串后面仍可能有额外内容。"
+    }
+  ],
+  "trap": "流提取 string 时按空白拆词。把源文本改成 42 Ada Lovelace，提取照样成功，但 name 只有 Ada；如果姓名允许空格，须按协议读取剩余一行或按约定的分隔符切分。",
+  "experiment": "只把源文本 \"42 Ada\" 改为 \"42 Ada Lovelace\"。输出仍为 42 Ada，说明两项提取成功没有证明所有文本都已消费。 另把原输入改成 \"42x Ada\"，输出变成 42 x。整数只消费合法前缀 42，随后的字符串提取读到 x，没有自动验证整条记录。",
+  "quiz": {
+    "question": "这份 input 从哪里读取？",
+    "options": [
+      "已有字符串",
+      "网页标准输入"
+    ],
+    "correct": 0,
+    "explanation": "istringstream 的数据源是字符串。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 字符串流：从文本解析数据",
+      "url": "https://en.cppreference.com/w/cpp/io/basic_istringstream.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "ch12-02"
+  ]
+}

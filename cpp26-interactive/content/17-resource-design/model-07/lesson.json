@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "model-07",
+  "title": "Rule of Five：深复制与安全移动维护唯一所有权",
+  "intro": "裸拥有指针的 Box 怎样复制成独立值，又不在自赋值时误删自己？先改副本验证深复制，再用 self 与 move 两行观察赋值和转移结果。",
+  "steps": [
+    {
+      "focus": [
+        "copied.set(9)"
+      ],
+      "title": "先验证复制有独立资源",
+      "body": "copy: 7 9 来自把副本改成 9，原 first 保持 7。复制构造分配独立整数，移动构造则移交拥有地址并把来源置空；value() 对空状态明确返回 -1。"
+    },
+    {
+      "focus": [
+        "Box temporary(other)"
+      ],
+      "title": "自赋值也先准备后提交",
+      "body": "first 通过 alias 自复制与自移动后输出 self: 7。复制赋值先创建 temporary，再用不抛出的 swap 提交，准备失败不会改目标；移动赋值另有自别名检查，避免先误删自己。"
+    },
+    {
+      "focus": [
+        "target = std::move(moved)"
+      ],
+      "title": "追踪目标和来源的最终状态",
+      "body": "move 行依次读 first、copied、assigned、moved、target，得到 7 -1 9 -1 9。assigned 复制保留 9，target 再接管 moved 的资源；两个来源为空仍可安全析构。"
+    }
+  ],
+  "trap": "先 delete 自身资源再从来源复制，会在自赋值或分配失败时破坏状态；只复制裸指针还会形成重复释放。",
+  "experiment": "只把 copied.set(9); 改成 copied.set(4);。copy 行变为 7 4，self 仍是 7，move 行变为 7 -1 4 -1 4；目标沿用副本的新值，原 first 不受影响。",
+  "quiz": {
+    "question": "若复制赋值中的 new 分配失败，怎样才能保持目标原值？",
+    "options": [
+      "先释放目标再分配",
+      "先构造独立临时，再用不抛异常的 swap 提交",
+      "只复制来源指针，避免分配"
+    ],
+    "correct": 1,
+    "explanation": "先准备再提交能在准备失败时保留目标。先释放会丢失旧值，复制拥有指针会破坏独占释放责任。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/rule_of_three.html"
+    },
+    {
+      "label": "C++ 标准草案 [class.copy.assign]",
+      "url": "https://eel.is/c++draft/class.copy.assign"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "复制裸拥有指针，或在准备新资源前先删除目标资源",
+      "reason": "浅复制产生多个释放者；过早删除使自赋值和异常失败丢失原状态。",
+      "prevention": "复制建立独立资源，赋值先准备再提交；移动后让来源满足析构和允许操作的约定。"
+    }
+  ],
+  "followup": {
+    "question": "复制赋值为何先创建 temporary 再 swap？",
+    "answer": "先准备独立资源，失败时目标未改；成功后不抛异常的交换提交新值，临时对象清理旧资源，且自复制赋值也成立。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "model-05",
+    "resource-01",
+    "ch09-06"
+  ]
+}

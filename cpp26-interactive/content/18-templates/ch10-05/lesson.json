@@ -1,0 +1,108 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch10-05",
+  "title": "参数包与折叠表达式",
+  "intro": "求和函数要接受三项，也要接受零项，如何不用逐项重写参数？先核对 6 0，再用带初值的折叠表达式解释空调用为什么也有结果。",
+  "steps": [
+    {
+      "focus": [
+        "class... Ts"
+      ],
+      "title": "声明可变数量类型",
+      "body": "Ts 是类型参数包，对应 values 函数参数包。调用可以带多个值，也可以不带值。\n\n函数形参包放在 Retry 这类普通形参后面且位于列表末尾时，可以从余下各个实参推导类型。形如 f(Values..., Retry opt = {false}) 的非尾部函数包属于非推导上下文：无处推导且没有显式实参时，尾部模板包可为空。默认函数实参只补 opt，不能替包推导元素；写 f<int, int>(1, 2, Retry{true}) 则明确指定了非空包。\n\n一次展开可以同时使用两个参数包。比如 std::pair<K, V>... 逐位置取 K 和 V 的元素。要求这次被同时展开的包等长。若 K 有两个元素、V 只有一个，编译器会拒绝，不会自动在较短的一端截断。\n\n对 template<class... T> auto pack(T... values)，显式给出 pack<std::string_view>(\"id\", \"port\") 只指定第一个 T。后面的实参可继续扩大包。按值形参的第二个字面量推导为 const char*。若所有字段必须使用同一类型，单独声明固定的 Element 类型形参，再用另一个参数包接收各来源，逐项转换。"
+    },
+    {
+      "focus": [
+        "(0 + ..."
+      ],
+      "title": "用初值做折叠",
+      "body": "这是以 0 为初值的二元左折叠。三项实参让表达式按 (((0 + 1) + 2) + 3) 分组。空参数包时，结果是初值 0。\n\n检验一组条件时，可以在 C++17 中用一元折叠 (... && static_cast<bool>(values))。显式转换使每项操作数都是 bool，内建 && 从左到右检查，遇到 false 就跳过后续转换。调用函数之前求值的实参仍照常求值。空包整式为 true。"
+    },
+    {
+      "focus": [
+        "sum(1, 2, 3)"
+      ],
+      "title": "查看两个调用的结果",
+      "body": "三项相加得到 6。sum() 没有参数，初值保证表达式仍有确定结果。\n\n若工作项返回类类型，(work(), ...) 的逗号可能选中该类型的重载。三个调用的右折叠先形成内层的第二、三项，再把内层结果与第一项结合；逗号记法下仍按左操作数、右操作数的顺序求值。只需要工作项的副作用时，写 (static_cast<void>(work()), ...)，令逗号使用内建规则，每项运行一次且不合并回执。\n\n继承一组函数对象时，可写 template<class... Rules> struct Router : Rules... { using Rules::operator()...; };。using 的包展开为每个直接基类引入一组成员调用。若 Router 自己声明同名的省略号兜底，删掉 using 后普通查找只找到派生类成员；保留 using 时，适用的普通转换比省略号转换优先。\n\n若组合类自己没有声明 operator()，两个互不派生的基类各提供不同的同名声明，成员查找会先报歧义。即使实参原本只匹配其中一个，重载决议也无法先介入。用 using Rules::operator()...; 将每个基类的声明引入组合类的同一作用域，再按实参选择重载。"
+    },
+    {
+      "focus": [
+        "class... Ts"
+      ],
+      "title": "把类型包拆成首项和剩余项",
+      "body": "教学用 MiniTuple 先声明 template<class... Ts> struct MiniTuple;。用 template<class Head, class... Tail> 定义偏特化 MiniTuple<Head, Tail...>，存两个成员 Head head 和 MiniTuple<Tail...> tail。用 template<> struct MiniTuple<> {}; 定义空包终止。实例化 MiniTuple<int, double> 时，成员类型依次需要 MiniTuple<double> 和 MiniTuple<>。\n\n只考虑非 const 左值时，可以写 template<std::size_t I, class Head, class... Tail> decltype(auto) get(MiniTuple<Head, Tail...>& values)。函数用 if constexpr (I == 0) 返回 (values.head)，括号让 decltype(auto) 保留引用。否则返回 get<I - 1>(values.tail)。例如 get<1> 进入 tail 一次，get<0> 返回 double 成员。索引越界会递归到 MiniTuple<>，此时没有可匹配的 get。std::tuple 的内部表示由实现决定。"
+    }
+  ],
+  "trap": "对 10、3、2 做一元左折叠 (... - values) 得 (10 - 3) - 2，即 5。右折叠 (values - ...) 得 10 - (3 - 2)，即 9。空包的一元折叠只支持三种运算符：&& 得到 true，|| 得到 false，逗号得到 void()。一元 + 或 - 都会编译失败。折叠 (... && static_cast<bool>(tests())) 用内置短路，带初值的二元折叠在空包时返回该初值。",
+  "experiment": "只把折叠中的初值 0 改成 10，保留两个调用。输出应为 16 10；空参数包返回显式初值，不是自动补零。",
+  "quiz": {
+    "question": "sum() 的结果为什么是 0？",
+    "options": [
+      "折叠有显式初值 0",
+      "空包总会自动变成 0"
+    ],
+    "correct": 0,
+    "explanation": "这里的二元折叠使用了明确初值。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 参数包与折叠表达式",
+      "url": "https://en.cppreference.com/w/cpp/language/fold.html"
+    },
+    {
+      "label": "C++ 工作草案 [temp.variadic]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.variadic"
+    },
+    {
+      "label": "C++ 工作草案 [temp.spec.partial]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.spec.partial"
+    },
+    {
+      "label": "C++ 工作草案 [temp.arg.explicit]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.arg.explicit"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
+    },
+    {
+      "label": "C++ 工作草案 [expr.prim.fold]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.fold"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.oper]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.oper"
+    },
+    {
+      "label": "C++ 工作草案 [expr.comma]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.comma"
+    },
+    {
+      "label": "C++ 工作草案 [namespace.udecl]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/namespace.udecl"
+    },
+    {
+      "label": "C++ 工作草案 [class.member.lookup]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.member.lookup"
+    },
+    {
+      "label": "C++ 工作草案 [over.ics.rank]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.ics.rank"
+    },
+    {
+      "label": "C++ 工作草案 [expr.log.and]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.log.and"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "level": "advanced",
+  "prerequisites": [
+    "ch10-04"
+  ],
+  "followup": {
+    "question": "给 sum 传入两个 double，会先强制转成 int 吗？",
+    "answer": "Ts 为各实参独立推导类型。折叠中的 + 按各次运算的类型规则执行，0 是初值，不是给所有形参指定的类型。"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "coro-await-transform",
+  "title": "await_transform：没有等待器成员的 Token 怎样被 co_await？",
+  "intro": "沿用即时执行的 ImmediateTask。Token 只有一个整数，没有 await_ready 等成员。让本次协程的 promise 先把它转成 Adapter，再观察真正的等待器怎样给 co_await 表达式提供 int。",
+  "steps": [
+    {
+      "title": "先由 promise 适配普通 co_await 的操作数",
+      "body": "编译器为 run 找到 ImmediateTask::promise_type。普通显式 co_await 处理操作数时，若在 promise 中找到 await_transform，就调用它。本例把 Token{6} 传入，先输出 transform 6，再得到保存 7 的 Adapter。Token 自己不需要三个等待器成员；await_transform 是本例自定义 promise 的成员，不是 std 库函数。",
+      "focus": [
+        "auto value = co_await Token{6};",
+        "Adapter await_transform(Token token)",
+        "return Adapter{token.number + 1};"
+      ]
+    },
+    {
+      "title": "在适配得到的实际等待器上执行协议",
+      "body": "本例 Adapter 自身已经提供 await_ready、await_suspend、await_resume，直接作为等待器。它的 await_ready 返回 true，所以输出 ready 后跳过 await_suspend，不会出现 suspend；随后仍调用 await_resume 并输出 resume。这里不挂起，不需要保存句柄或安排额外恢复。",
+      "focus": [
+        "bool await_ready() const noexcept",
+        "return true;",
+        "void await_suspend(std::coroutine_handle<>)",
+        "int await_resume() const noexcept"
+      ]
+    },
+    {
+      "title": "用 await_resume 的结果确定表达式类型",
+      "body": "Adapter::await_resume 返回 int 7，所以 co_await 表达式产生 int，auto value 得到整数 7，类型断言也通过。类型来自实际等待器的 await_resume；不是 Token 的类型，也不是 await_transform 返回的 Adapter 类型。一般等待对象还可能用 operator co_await 取得实际等待器，本例没有这层重载。 co_await表达式与实际await_resume的表达式有相同类型和值类别；若await_resume返回int&，等待表达式是int左值。auto接收会复制，auto&接收保留引用，仍须保证外部整数的寿命。",
+      "focus": [
+        "return number;",
+        "static_assert(std::is_same_v<decltype(value), int>);",
+        "std::cout << \"value \""
+      ]
+    },
+    {
+      "title": "分开普通等待与协程生成的等待",
+      "body": "initial_suspend 和 final_suspend 仍分别返回 std::suspend_never。它们生成的等待不调用普通 await_transform，所以本例只需支持 Token，且日志中只出现一次 transform。co_yield 会等待 promise.yield_value 的结果，那次生成的等待也跳过普通 await_transform；后续生成器课会使用 yield_value。",
+      "focus": [
+        "std::suspend_never initial_suspend()",
+        "std::suspend_never final_suspend()",
+        "co_return;"
+      ]
+    }
+  ],
+  "trap": "编译错误：删除本例的 await_transform 后，Token 没有 await_ready 等等待器接口，不能直接被等待。若 promise 中存在 await_transform，普通 co_await 的操作数必须满足它的调用要求，不会因重载不匹配而自动跳过转换。编译错误：把 Adapter::await_resume 改成只执行日志的 void 函数后，co_await 也产生 void，不能再用 auto value 接收；语句形式 co_await Token{6}; 仍可合法执行。",
+  "experiment": "只把 await_transform 中的 return Adapter{token.number + 1}; 改成 return Adapter{token.number + 10};。先预测 transform 的日志、value 和表达式类型。transform 仍输出 6，value 改成 16，类型仍是 int，其他日志顺序不变。",
+  "experimentGuide": {
+    "focus": "return Adapter{token.number + 1};",
+    "prediction": "原 Token 没变，映射出的 Adapter 改为保存 16。await_resume 会交出哪个整数，表达式类型会改变吗？",
+    "observation": "对照 transform 6 与 value 16，并确认类型断言仍通过。映射决定等待器的数据，await_resume 的签名决定表达式结果类型。"
+  },
+  "quiz": {
+    "question": "另一种协程把 Ticket{} 经 promise.await_transform 映射成 TextAwaiter。TextAwaiter::await_ready 返回 true，await_resume 按值返回 std::string{\"done\"}。auto text = co_await Ticket{}; 得到什么类型和值？",
+    "options": [
+      "std::string，值为 done，来自 TextAwaiter::await_resume",
+      "Ticket，因为 co_await 保留原操作数类型",
+      "TextAwaiter，因为 await_transform 返回了它"
+    ],
+    "correct": 0,
+    "explanation": "ready 为 true 只跳过 await_suspend，不跳过 await_resume。转换得到的实际等待器返回 std::string，co_await 表达式据此产生字符串值，接收端 auto 得到 std::string。"
+  },
+  "refs": [
+    {
+      "label": "C++ 标准草案 · co_await 转换、等待器与结果",
+      "url": "https://eel.is/c++draft/expr.await"
+    },
+    {
+      "label": "C++ 标准草案 · 初始及最终等待",
+      "url": "https://eel.is/c++draft/dcl.fct.def.coroutine"
+    },
+    {
+      "label": "C++ 标准草案 · co_yield 与 yield_value",
+      "url": "https://eel.is/c++draft/expr.yield"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "coro-promise",
+    "coro-01"
+  ]
+}

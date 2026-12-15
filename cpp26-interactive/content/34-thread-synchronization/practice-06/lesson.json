@@ -1,0 +1,139 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "practice-06",
+  "title": "阶段练习：分段计算与完成发布",
+  "intro": "把一组数交给两个线程，怎样分段而不共享一个总和？",
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "成功输出以前置线程创建与资源分配成功为条件。未模拟资源耗尽；jthread使部分创建失败时已有有限任务可完成并等待回收，不执行数据竞争或死锁路径。",
+  "level": "core",
+  "prerequisites": [
+    "sync-01",
+    "sync-02",
+    "array-01",
+    "container-01",
+    "ch01-05"
+  ],
+  "steps": [
+    {
+      "title": "先在纸上把五个数分成两段",
+      "body": "默认数据是 1、2、3、4、5。分界 size()/2 为 2，左段和为 3，右段和为 12。再核对两个线程各写哪个结果槽，以及主线程何时能输出 left=3 right=12 sum=15。",
+      "focus": [
+        "const std::size_t middle"
+      ]
+    },
+    {
+      "title": "校验输入后再启动任务",
+      "body": "字段用一个或多个空白字符分隔，可以有前后空白。每个字段是十进制整数，可带一个前导 + 或 -，符号后至少有一位数字。 第一项是数量，后面恰好跟这么多个整数字段。全部字段的格式与值域通过检查后，才把 values 交给任务读取。按 size()/2 分界，数量为 0 时两段循环都不执行。",
+      "focus": [
+        "return (fields >> value) && fields.eof()",
+        "const auto &input = values",
+        "const std::size_t middle"
+      ]
+    },
+    {
+      "title": "让任务各写独立位置",
+      "body": "first 和 second 只读同一输入，各自写 array 中一个不同的整数槽。工作有限，jthread 可在另一个线程创建失败时自动等已有任务完成。\n\n普通 for 和范围 for 的语法没有请求并行执行。C++17 起，支持执行策略的标准算法可以请求并行。包含 <algorithm> 和 <execution> 后，可以对本例范围已校验的 values 写 std::for_each(std::execution::par, values.begin(), values.end(), [](int& value) { value *= 2; });。每次调用只修改当前元素。回调不能无同步地向同一个普通累加器写入，也不能依赖访问顺序或等待另一次回调先运行。par 允许并行，库也可以选择串行执行。使用这个写法需要标准库提供对应的执行策略重载。",
+      "focus": [
+        "partial[0] += input[index]",
+        "partial[1] += input[index]"
+      ]
+    },
+    {
+      "title": "等待两个任务再聚合",
+      "body": "join 让写入先于主线程随后读取两槽。聚合使用完成后的普通结果，不依赖执行或输出顺序。",
+      "focus": [
+        "first.join()",
+        "second.join()"
+      ]
+    }
+  ],
+  "trap": "在join之前读普通结果槽，或两个线程无锁写同一个普通总和。",
+  "experiment": "只把默认输入 5 1 2 3 4 5 的末项改成 6，预测 left=3 right=13 sum=16。再用三项数据 3 1 2 3，先画出按 size()/2 划分的边界，预测 left=1 right=5 sum=6。保留独立结果槽与两次 join，再运行练习用例。",
+  "quiz": {
+    "question": "各线程写不同array槽，主线程何时可以读取并聚合？",
+    "options": [
+      "看到任一线程打印后",
+      "睡眠大致足够长后",
+      "两个join完成之后"
+    ],
+    "correct": 2,
+    "explanation": "join提供实际完成与写入可见性；输出和睡眠不建立这个保证。两个独立槽避免共享增量竞争，所有者仍须保持到任务退出。"
+  },
+  "quizRevision": 1,
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/thread/jthread.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/thread/thread/join.html"
+    },
+    {"label": "C++ 工作草案 [algorithms.parallel.exec]", "url": "https://eel.is/c++draft/algorithms.parallel.exec"}
+  ],
+  "pitfalls": [
+    {
+      "mistake": "在join之前读普通结果槽，或两个线程无锁写同一个普通总和。",
+      "reason": "join提供实际完成与写入可见性；输出和睡眠不建立这个保证。两个独立槽避免共享增量竞争，所有者仍须保持到任务退出。",
+      "prevention": "任务只读存活的输入，每个线程独占普通结果槽；主线程完成join后再读取，采用jthread和有限工作处理部分创建失败。"
+    }
+  ],
+  "followup": {
+    "question": "用atomic总和是否就能省略线程寿命等待？",
+    "answer": "不能。原子保护单次访问，但被引用的数据和计数器仍须存活，输出最终结果也需任务完成边界。"
+  },
+  "challenge": {
+    "objective": "验证最多8个、每项-100到100的整数，将有限范围分为两段。两个jthread只读输入，各写独立结果槽；join后聚合并输出两段和与总和，空数据也完成。",
+    "requirements": [
+      "读一个 0..8 的数量字段，后接指定数量的元素字段。每项是空白分隔的完整十进制整数，可带前导 + 或 -。元素范围为 -100..100，拒绝粘连、缺项和多余字段。全部校验后才创建线程。",
+      "两个有限任务只读values，各写一个array槽",
+      "使用jthread管理创建失败路径，不设依赖缺失参与者的屏障",
+      "join后再读取并输出left/right/sum，空数据得到三个零"
+    ],
+    "hints": [
+      "先提取 string 字段，再用 istringstream 完整解析每个字段。",
+      "按size/2确定两段边界",
+      "普通array不同元素可分别写，不能套到vector<bool>",
+      "先明确所有者寿命，再检查任务完成同步"
+    ],
+    "starterFile": "starter.cpp",
+    "cases": [
+      {
+        "label": "奇数分段",
+        "input": "cases/01.stdin",
+        "output": "cases/01.stdout"
+      },
+      {
+        "label": "空任务",
+        "input": "cases/02.stdin",
+        "output": "cases/02.stdout"
+      },
+      {
+        "label": "正负分段",
+        "input": "cases/03.stdin",
+        "output": "cases/03.stdout"
+      },
+      {
+        "label": "拒绝数量",
+        "input": "cases/04.stdin",
+        "output": "cases/04.stdout"
+      },
+      {
+        "label": "拒绝尾随额外非空白数据",
+        "input": "cases/05.stdin",
+        "output": "cases/05.stdout"
+      },
+      {
+        "label": "拒绝粘连整数",
+        "input": "cases/06.stdin",
+        "output": "cases/06.stdout"
+      },
+      {
+        "label": "空白分隔与显式符号",
+        "input": "cases/07.stdin",
+        "output": "cases/07.stdout"
+      }
+    ]
+  }
+}

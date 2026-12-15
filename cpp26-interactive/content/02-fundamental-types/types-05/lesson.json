@@ -1,0 +1,69 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "types-05",
+  "title": "bool 转换看零值，不看正负",
+  "intro": "余额为 -2，转换成 bool 后会是假吗？先输出原整数，再输出转换结果；只改这个初值，观察零与非零的区别。",
+  "steps": [
+    {
+      "title": "先保存并打印一个整数",
+      "body": "int 是整数类型，balance 是变量名，花括号里的 -2 是它的初值。第一条输出显示 balance: -2，后面的转换不会修改这个整数。",
+      "focus": [
+        "int balance"
+      ]
+    },
+    {
+      "title": "再做一次真假转换",
+      "body": "bool 是布尔类型，只能保存 false 或 true。用整数 balance 初始化 bool 变量 present 时，0 变成 false，其他整数变成 true。-2 非零，所以 present 为 true。",
+      "focus": [
+        "bool present = balance"
+      ]
+    },
+    {
+      "title": "在输出行核对结果",
+      "body": "第二行输出 present: true。std::boolalpha 是标准库的流格式设置，只把真假显示成单词；删掉它会显示 1，但不会改变 present 保存的值。",
+      "focus": [
+        "std::boolalpha"
+      ]
+    }
+  ],
+  "trap": "bool flag{-2} 会因窄化转换被拒绝；bool flag = -2 的普通转换与花括号初始化的检查不同。",
+  "experiment": "只把 balance{-2} 改成 balance{0}，两行应成为 balance: 0、present: false。还原后只改成 2，第二行仍为 true。",
+  "quiz": {
+    "question": "把 -2 转成 bool 得到什么？",
+    "options": [
+      "false，因为它为负",
+      "true，因为它非零",
+      "bool 保存原值 -2"
+    ],
+    "correct": 1,
+    "explanation": "普通数值转换只区分零与非零。若表达式改成 balance > 0，负数就得到 false；若改用 bool{-2}，还会触发列表初始化的窄化检查。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/implicit_conversion.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/list_initialization.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用 if(balance) 判断余额为正",
+      "reason": "隐式 bool 转换只排除零，负数同样满足条件。",
+      "prevention": "业务要求正数时明确写 balance > 0。"
+    }
+  ],
+  "followup": {
+    "question": "false + true 的类型还是 bool 吗？",
+    "answer": "不是。内建加法先对 bool 进行整数提升，因此结果为 int，一而不是 true；后续再赋给 bool 时才再次进行真假转换。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "ch01-02"
+  ]
+}

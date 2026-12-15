@@ -1,0 +1,32 @@
+{
+  "title": "发送时同时等待取消",
+  "intro": "将发送和取消放入同一个 select。",
+  "prerequisites": [
+    "channels",
+    "defer"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t\tfmt.Println(ctx.Err())",
+      "text": "没有接收者时，仍可从取消分支结束。"
+    }
+  ],
+  "experiment": {
+    "before": "\t\tfmt.Println(ctx.Err())\n",
+    "after": "\t\tfmt.Println(\"stopped\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "stopped\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "阻塞在普通 out<-1 时，Context 取消会自动解除阻塞吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "将发送和取消放入同一个 select。没有接收者时，仍可从取消分支结束。"
+  },
+  "reference": "https://pkg.go.dev/context"
+}

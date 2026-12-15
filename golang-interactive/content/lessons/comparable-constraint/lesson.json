@@ -1,0 +1,33 @@
+{
+  "title": "约束排除切片类型",
+  "intro": "comparable 约束用于支持比较的类型。",
+  "prerequisites": [
+    "functions",
+    "slices",
+    "interfaces"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tfmt.Println(same(1, 1))",
+      "text": "切片自身不能用 == 比较两个一般值。 从 Go 1.20 起，普通接口类型也可满足 comparable。若传入的动态值不可比较，比较仍可能在运行时 panic。"
+    }
+  ],
+  "experiment": {
+    "before": "\tfmt.Println(same(1, 1))\n",
+    "after": "\tfmt.Println(same([]int{1}, []int{1}))\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "does not satisfy comparable"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "普通 []int 能作为这里的 T 吗？",
+    "correct": 0,
+    "options": [
+      "不能",
+      "能"
+    ],
+    "explanation": "comparable 约束用于支持比较的类型。切片自身不能用 == 比较两个一般值。"
+  },
+  "reference": "https://go.dev/ref/spec#Type_parameter_declarations"
+}

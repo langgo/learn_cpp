@@ -1,0 +1,81 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "sync-11",
+  "title": "可停止条件等待：谓词与 stop_token",
+  "intro": "等待时同时收到停止请求，返回 true 一定表示任务被停止了吗？",
+  "steps": [
+    {
+      "title": "同样收到停止请求，比较两种返回值",
+      "body": "两次都在等待开始前提出停止请求。ready 未满足时返回 false，已满足时返回 true。这个返回值表示谓词是否达成。",
+      "focus": [
+        "wait_with_stop(false)"
+      ]
+    },
+    {
+      "title": "用同一把锁建立等待起点",
+      "body": "创建任务时主线程持有 gate。任务须拿到同一把锁才能检查 ready。这里请求方在释放 gate 前提出停止，确保进入 wait 时请求已存在。",
+      "focus": [
+        "std::lock_guard gate(mutex)",
+        "worker.request_stop()"
+      ]
+    },
+    {
+      "title": "根据谓词决定返回结果",
+      "body": "wait(lock, token, pred) 响应停止，并返回当前谓词结果。如果确实需要等待，它会先释放锁，返回前重新取得锁。",
+      "focus": [
+        "changed.wait(lock, token",
+        "return ready"
+      ]
+    },
+    {
+      "title": "等待结束后对照两种状态",
+      "body": "两次都曾请求停止。first_ready 来自初始 ready=false 的调用，得到 false。second_ready 来自初始 ready=true 的调用，得到 true。变量保存的是等待返回时的谓词结果，两次都在 join 后读取。",
+      "focus": [
+        "worker.join()",
+        "wait_with_stop(false)",
+        "wait_with_stop(true)"
+      ]
+    }
+  ],
+  "trap": "给普通条件变量等待调用 request_stop 后就认为会醒，或把停止返回当作数据已准备好。",
+  "experiment": "只交换 main 中两次 wait_with_stop 的 false 与 true，预测输出由 false true 变成 true false。两次仍先设置停止请求；返回值对应谓词，而非是否曾请求停止。",
+  "quiz": {
+    "question": "C++20 工作线程需等待数据或停止请求，应怎样实现？",
+    "options": [
+      "普通 wait，request_stop 自然替代 notify",
+      "不断 sleep 然后无锁读标志",
+      "condition_variable_any 的 stop_token wait，并检查谓词结果"
+    ],
+    "correct": 2,
+    "explanation": "可停止等待明确响应 token，返回谓词是否达成。普通等待需额外停止谓词与通知协议，所有共享状态按同一锁保护。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/thread/condition_variable_any/wait.html"
+    },
+    {
+      "label": "C++ 标准草案 [thread.condvarany.intwait]",
+      "url": "https://eel.is/c++draft/thread.condvarany.intwait"
+    }
+  ],
+  "standard": 20,
+  "flags": "-pthread",
+  "outputNote": "两次调用都确保请求先于进入 wait。两个布尔值依次对应谓词未满足和谓词已满足。",
+  "pitfalls": [
+    {
+      "mistake": "给普通条件变量等待调用 request_stop 后就认为会醒，或把停止返回当作数据已准备好。",
+      "reason": "可停止等待明确响应 token，返回谓词是否达成。普通等待需额外停止谓词与通知协议，所有共享状态按同一锁保护。",
+      "prevention": "使用可停止 wait 和同锁谓词；区分停止与数据就绪，普通条件变量自行构建停止状态与通知协议。"
+    }
+  ],
+  "followup": {
+    "question": "notify 能替代给 ready 写入加锁吗？",
+    "answer": "不能。通知只是唤醒机制，ready 的读写要在同一互斥锁或其他正确同步协议下，才能没有数据竞争并防止丢失状态。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "sync-01",
+    "ch17-03"
+  ]
+}

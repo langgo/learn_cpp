@@ -1,0 +1,54 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "bitwise-and-logical",
+  "title": "按位和逻辑：一个 & 与两个 & 有什么区别？",
+  "intro": "给 5 和 3 做一次按位与、异或和逻辑与，会得到相同的结果吗？保持操作数不变，让输出同时显示位结果和真假。",
+  "steps": [
+    {
+      "title": "按位对齐两个无符号数",
+      "body": "5 的低三位是 101，3 是 011。& 保留两边同时为 1 的位，结果是 001。^ 在两个对应位不同处留下 1，结果是 110。",
+      "focus": [
+        "left & right",
+        "left ^ right"
+      ]
+    },
+    {
+      "title": "再把左侧的位右移一格",
+      "body": "对无符号 5，右移一位得到 2。原来的低位移出，较高位置填零。原例的移位位数为 1，处于类型宽度范围内。",
+      "focus": [
+        "left >> 1U"
+      ]
+    },
+    {
+      "title": "逻辑与只检查真假",
+      "body": "两个无符号数都非零，作为布尔条件时都为 true。&& 的结果是 true，boolalpha 把它显示成文字。",
+      "focus": [
+        "left && right"
+      ]
+    }
+  ],
+  "trap": "单个 & 处理整数表示中的位。判断两个条件同时成立时使用 &&。内建 && 还具备短路规则。",
+  "experiment": "只把 right 从 3U 改为 2U。and 变为 0，xor 变为 7，shift 仍是 2，logical 仍为 true。",
+  "quiz": {
+    "question": "把 right 设成 2U 后，and 为什么为 0 而 logical 仍为 true？",
+    "options": [
+      "按位没有共同的 1，两个值却都非零",
+      "逻辑与使用按位结果取反",
+      "右移把所有位都清零"
+    ],
+    "correct": 0,
+    "explanation": "二进制 101 与 010 没有共同的 1，两边作为布尔条件却都为真。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/expr.log.and"
+    }
+  ],
+  "standard": 98,
+  "level": "core",
+  "prerequisites": [
+    "expr-10",
+    "types-05"
+  ]
+}

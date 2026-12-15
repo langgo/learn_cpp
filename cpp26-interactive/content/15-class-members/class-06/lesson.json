@@ -1,0 +1,84 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "class-06",
+  "title": "运算符对称接口：复合赋值与非成员加法",
+  "intro": "amount + 2 与 2 + amount 怎样都得到 7？先用非成员加法保持参数地位对称，再看复合赋值如何只修改局部结果副本。",
+  "steps": [
+    {
+      "title": "把修改规则放在复合赋值",
+      "body": "operator+= 直接改变当前对象，并返回自身引用以支持连续操作。它负责相加的实际语义；本例使用范围内的小整数，不让溢出问题混入接口对称性的主题。",
+      "focus": [
+        "Amount& operator+="
+      ]
+    },
+    {
+      "title": "用值参数保存独立左操作数",
+      "body": "operator+ 的 left 是独立副本，复用 += 后返回结果。amount + 2 允许右侧从 int 转成 Amount；2 + amount 中左侧同样能转，因为非成员函数的两个普通参数地位对称。",
+      "focus": [
+        "friend Amount operator+"
+      ]
+    },
+    {
+      "title": "结果对象不修改原操作数",
+      "body": "两个加法均得到 7，原 amount 仍为 5。如果只写成员 operator+，左侧 int 不能先转换再查找 Amount 的成员，这会破坏本例想提供的对称接口。",
+      "focus": [
+        "amount.value()"
+      ]
+    },
+    {
+      "title": "按操作数和结果的角色选签名",
+      "body": "在原例首行加上 #define COURSE_TRACE_AMOUNT_OPERATORS 后，amount++ 调用带占位 int 的后置版本。它保存旧值，再复用前置 ++，最后按值返回原来的 5。随后 ++amount 再次增加金额，返回当前对象的引用，current 与 amount 都读到 7。这里的返回类型符合通常用法，由重载函数的声明决定。\n\n流插入使用非成员 operator<<(std::ostream&, const Amount&)，因为左操作数是流。它收到原流和只读的 Amount 引用，写出值并返回同一流的引用，使下一次 << 还能写入它。\n\n只需一个 Amount 操作数的负号可以定义为成员 operator-() const，或单参数非成员 operator-(const Amount&)。普通赋值 operator= 必须是非静态成员。",
+      "focus": [
+        "Amount operator++(int)",
+        "std::ostream &operator<<"
+      ]
+    }
+  ],
+  "trap": "对称重载不表示一定应该开放所有隐式转换。单位或范围有歧义时应保留 explicit，并写清双方需要的转换。",
+  "experiment": "① 只给 Amount(int) 加 explicit，保留原来的 amount + 2 和 2 + amount，检查会拒绝这两处隐式转换。② 保留刚加的 explicit，将两处操作数分别改成 amount + Amount{2} 与 Amount{2} + amount，运行恢复输出 7 7 5。这里同时限制类型的隐式转换，并在调用点明确构造；不要先还原成非 explicit 构造。",
+  "experimentGuide": {
+    "focus": "Amount old = amount++",
+    "prediction": "还原原例并在首行加上 #define COURSE_TRACE_AMOUNT_OPERATORS。先执行后置，再执行前置，三个 Amount 分别是多少？",
+    "observation": "第一行仍为 7 7 5，多出第二行 increment: 5 7 7。old 是后置保存的旧值，current 引用经过第二次累加的 amount。"
+  },
+  "quiz": {
+    "question": "希望 2 + amount 与 amount + 2 都能使用同一隐式构造，该怎样定义加法？",
+    "options": [
+      "使用两参数非成员 operator+",
+      "只使用 Amount 的成员 operator+",
+      "修改 int 的成员 operator+"
+    ],
+    "correct": 0,
+    "explanation": "非成员参数都参与普通参数转换。成员调用的对象一侧不会先靠用户转换变成 Amount，再查找该成员。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/operators.html"
+    },
+    {
+      "label": "C++ 标准草案 [over.oper]",
+      "url": "https://eel.is/c++draft/over.oper"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "只实现成员加法，却期望内置整数左操作数自动转成类再调用成员",
+      "reason": "成员查找的隐含对象侧不按普通参数方式执行这种用户转换。",
+      "prevention": "对称二元运算使用非成员接口；将修改逻辑集中在复合赋值。"
+    }
+  ],
+  "followup": {
+    "question": "+ 为什么返回值，而 += 返回 Amount&？",
+    "answer": "+ 构造独立结果，不修改原操作数；+= 修改现有对象并返回自身引用，支持连续操作。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch07-06",
+    "class-05",
+    "ch07-04"
+  ]
+}

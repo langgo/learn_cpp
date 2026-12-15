@@ -1,0 +1,422 @@
+{
+  "title": "认识张量",
+  "summary": "把一组数放进张量，接着读出形状、元素类型和计算设备。",
+  "lessons": [
+    {
+      "id": "tensor-first",
+      "title": "从列表创建第一个张量",
+      "question": "记录了三次读数 2、4、6。怎样把它们交给 PyTorch，确认它们已经成为一个可计算的对象？",
+      "prerequisites": [],
+      "steps": [
+        {
+          "title": "把三个值放进张量",
+          "explanation": "import torch 让我们能使用 PyTorch 的接口。torch.tensor 读取列表里的值，构造 Tensor（张量）。张量是 PyTorch 存放一组同类型数据并对它们做计算的对象。这里暂时只放一排数字。",
+          "focus": "torch.tensor([2, 4, 6])"
+        },
+        {
+          "title": "分别核对类型和值",
+          "explanation": "type(readings).__name__ 读取对象的类型名，结果是 Tensor。下一行 print(readings) 显示张量及其中的值。tensor(...) 是打印格式，第一行里的 Tensor 是类名。",
+          "focus": "print(type(readings).__name__)"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把中间的 4 改成 9。先预测两行输出中哪一行会变，再运行。",
+        "from": "torch.tensor([2, 4, 6])",
+        "to": "torch.tensor([2, 9, 6])",
+        "output": "Tensor\ntensor([2, 9, 6])\n"
+      },
+      "quiz": {
+        "question": "把输入改为 [5, 7] 时，type(readings).__name__ 会打印什么？",
+        "choices": [
+          "list",
+          "Tensor"
+        ],
+        "answer": 1,
+        "explanation": "torch.tensor 每次都从传入的值构造张量。值的个数变化，构造出的对象仍属于 Tensor。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.tensor",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.tensor.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-shape",
+      "title": "用形状记录每个轴的长度",
+      "question": "两天各记录三次读数。怎样区分三行两列和两行三列？",
+      "prerequisites": [
+        "tensor-first"
+      ],
+      "steps": [
+        {
+          "title": "先把一天写成一行",
+          "focus": "[[2, 4, 6], [3, 5, 7]]",
+          "explanation": "形状描述数据的组织。这里外层对应天数，内层对应每天的测量位置。每个这样的方向叫一个轴，从轴 0 开始编号。"
+        },
+        {
+          "title": "把轴数和元素总数分开",
+          "focus": "print(readings.ndim, readings.numel())",
+          "explanation": "shape 给各轴长度 (2, 3)。ndim 只数轴，结果是 2。numel() 数元素，结果是 6。如果只有一个轴且长度为 3，tuple(shape) 打印 (3,)。逗号是 Python 的单项元组写法，里面仍只有一个长度。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只加上第三天的记录，先预测三项数值的变化。",
+        "from": "[[2, 4, 6], [3, 5, 7]]",
+        "to": "[[2, 4, 6], [3, 5, 7], [1, 8, 9]]",
+        "output": "(3, 3)\n2 9\n"
+      },
+      "quiz": {
+        "question": "形状 (1, 3) 和 (3,) 的元素数一样，ndim 各是多少？",
+        "choices": [
+          "2 和 1",
+          "都等于 3"
+        ],
+        "answer": 0,
+        "explanation": "第一个形状有两个轴，第一个轴长度只有 1。第二个形状只有一个轴。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.size",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.size.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-dtype",
+      "title": "用 dtype 指定元素类型",
+      "question": "需要把 2 和 4 当成浮点读数参与后续计算，怎么明确指定？",
+      "prerequisites": [
+        "tensor-first"
+      ],
+      "steps": [
+        {
+          "title": "指定一组值共用的类型",
+          "focus": "dtype=torch.float32",
+          "explanation": "dtype 指定每个元素的表示方式。float32 表示 32 位浮点数。省略 dtype 时，torch.tensor 会从输入推断类型。纯 Python 整数列表通常推为 torch.int64，默认的 Python 浮点推为 torch.float32，后者可由 torch.set_default_dtype 设置。 建议使用 torch.tensor(data, dtype=...) 表明构造意图。实测 torch.tensor([1,2]) 推断 int64，旧式 torch.Tensor([1,2]) 使用默认浮点类型。torch.FloatTensor 是旧式 float32 CPU 类型入口，改默认浮点类型后它仍创建 float32。"
+        },
+        {
+          "title": "观察转换后的值",
+          "focus": "print(readings.tolist())",
+          "explanation": "tolist() 把此处的一维张量转回 Python 列表，里面是浮点值。dtype 打印的是张量自己的元素类型，比单看小数点更可靠。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 float32 换成 int64。先预测类型和值的显示方式。",
+        "from": "dtype=torch.float32",
+        "to": "dtype=torch.int64",
+        "output": "torch.int64\n[2, 4]\n"
+      },
+      "quiz": {
+        "question": "一维张量的 shape 是 (2,)，能据此判断两个值的 dtype 吗？",
+        "choices": [
+          "可以，整数",
+          "不可以，需看 dtype"
+        ],
+        "answer": 1,
+        "explanation": "shape 只给出轴长度。两种张量可以有相同的 shape 和不同的 dtype。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor attributes",
+          "url": "https://docs.pytorch.org/docs/2.15/tensor_attributes.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-factories",
+      "title": "按目标形状直接创建张量",
+      "question": "只知道有两天、每天三次测量，怎样先准备全是零的表？",
+      "prerequisites": [
+        "tensor-shape",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "用两个长度分配读数表",
+          "focus": "torch.zeros((2, 3), dtype=torch.int64)",
+          "explanation": "zeros 接收形状，把每个元素设为零。ones 按相同形状规则设为一。empty 分配但不保证其中原有值，必须先写入再读取。"
+        },
+        {
+          "title": "按间隔生成编号",
+          "focus": "torch.arange(2, 7, 2)",
+          "explanation": "arange 从 start 开始，每次加 step，到 end 之前停止。这里的编号依次为 2、4、6。linspace 则按给定步数在两端之间取值，默认包含两端。"
+        }
+      ],
+      "experiment": {
+        "prompt": "将零初始化换成一初始化。先预测表里的值和编号是否变化。",
+        "from": "torch.zeros",
+        "to": "torch.ones",
+        "output": "[[1, 1, 1], [1, 1, 1]]\n[2, 4, 6]\n"
+      },
+      "quiz": {
+        "question": "torch.arange(1, 5, 2) 包含 5 吗？",
+        "choices": [
+          "包含",
+          "不包含"
+        ],
+        "answer": 1,
+        "explanation": "结束值 5 不在 arange 的取值区间内。结果为 1 和 3。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor creation",
+          "url": "https://docs.pytorch.org/docs/2.15/torch.html#creation-ops"
+        }
+      ]
+    },
+    {
+      "id": "tensor-default-inferred-dtypes",
+      "title": "设置默认浮点精度后核对新张量的 dtype",
+      "question": "把默认浮点类型切到 float64，新建的浮点、复数和整数张量会分别用什么类型？",
+      "prerequisites": [
+        "tensor-dtype",
+        "tensor-factories"
+      ],
+      "steps": [
+        {
+          "title": "观察按 Python 值推断的新类型",
+          "focus": "complex_sample = torch.tensor([1. + 2.j])",
+          "explanation": "本例将默认浮点改为 float64，浮点列表因此推断为 float64，对应的 Python 复数推断为 complex128。普通整数列表仍推断为 int64。"
+        },
+        {
+          "title": "结束后恢复默认值",
+          "focus": "torch.set_default_dtype(saved)",
+          "explanation": "更改默认类型只影响之后依赖默认值的构造与运算，不会改已有张量的 dtype。只需要一处新张量用双精度时，可直接传 dtype=torch.float64。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把 requested 改为 torch.float32，预测新建复数张量的 dtype。",
+        "from": "requested = torch.float64",
+        "to": "requested = torch.float32",
+        "output": "推断类型 torch.float32 torch.complex64 torch.int64\n原张量和当前默认 torch.float32 torch.float32\n"
+      },
+      "quiz": {
+        "question": "已有的整型计数表会因更改浮点默认值变成 float64 吗？",
+        "choices": [
+          "会自动改变",
+          "已有张量的 dtype 保持原值"
+        ],
+        "answer": 1,
+        "explanation": "默认配置参与后续推断。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · set_default_dtype",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.set_default_dtype.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-scalar",
+      "title": "区分标量张量和 Python 数字",
+      "question": "整张表求出一个结果后，还能像张量一样读它的形状吗？",
+      "prerequisites": [
+        "tensor-shape",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "创建没有轴的张量",
+          "focus": "torch.tensor(7)",
+          "explanation": "直接传一个 Python 数字会得到零维张量，也叫标量张量。形状为 ()，元素数为 1。写成 torch.tensor([7]) 就多出一个长度为 1 的轴。 单元素张量可用 bool 或 torch.is_nonzero 读一个布尔值。直接在 if 中判断含多个元素的 Tensor 会因真值含义不明确而报 RuntimeError。应按业务先用 any 表示至少一个满足，或用 all 表示全部满足，再读该标量。"
+        },
+        {
+          "title": "只在需要 Python 值时取出",
+          "focus": "count.item()",
+          "explanation": "item() 要求张量恰好有一个元素，结果是 Python 数字。返回的数字不携带张量的 dtype、设备或自动求导记录。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把 7 包进列表，先预测形状和 item() 的结果类型。",
+        "from": "torch.tensor(7)",
+        "to": "torch.tensor([7])",
+        "output": "(1,) 1\nint\n"
+      },
+      "quiz": {
+        "question": "torch.tensor([2, 4]).item() 会返回哪一个？",
+        "choices": [
+          "第一个值 2",
+          "抛出错误"
+        ],
+        "answer": 1,
+        "explanation": "item() 的前提是恰好一个元素。两个元素必须先选择或归约为一个。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor.item",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.item.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-index",
+      "title": "沿轴选择一个值或一段值",
+      "question": "如何只看第二天的记录，或者保留所有天数但跳过每行的第一条？",
+      "prerequisites": [
+        "tensor-shape"
+      ],
+      "steps": [
+        {
+          "title": "用整数选中一行",
+          "focus": "readings[1]",
+          "explanation": "从 0 开始，整数 1 选择第 2 行，选择完少一个轴，留下长度为 3 的轴。Python 的负索引也适用，-1 表示最后一项。"
+        },
+        {
+          "title": "用切片保留轴",
+          "focus": "readings[:, 1:]",
+          "explanation": "逗号前的 : 保留轴 0 的所有位置。逗号后的 1: 从列索引 1 取到末尾。切片保留对应轴，结束位置写出来时不包含该位置。"
+        }
+      ],
+      "experiment": {
+        "prompt": "只把这一行的整数索引改为长度为一的切片。先预测 row 的形状。",
+        "from": "row = readings[1]",
+        "to": "row = readings[1:2]",
+        "output": "[[3, 5, 7]] (1, 3)\n[[4, 6], [5, 7]] (2, 2)\n"
+      },
+      "quiz": {
+        "question": "readings[:, 0] 与 readings[:, :1] 分别得到什么形状？",
+        "choices": [
+          "(2,) 与 (2, 1)",
+          "都为 (2, 1)"
+        ],
+        "answer": 0,
+        "explanation": "整数 0 会去掉列轴。切片 :1 选出一列并保留列轴。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · Tensor views",
+          "url": "https://docs.pytorch.org/docs/2.15/tensor_view.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-mask",
+      "title": "按条件取出符合要求的值",
+      "question": "想找出所有大于 4 的记录，怎样用张量本身表达筛选条件？",
+      "prerequisites": [
+        "tensor-index",
+        "tensor-dtype"
+      ],
+      "steps": [
+        {
+          "title": "逐个位置判断",
+          "focus": "readings > 4",
+          "explanation": "比较会对每个元素执行，产生相同形状的布尔张量。这个张量可以作为选择条件，通常称为掩码（mask）。"
+        },
+        {
+          "title": "用 True 位置取值",
+          "focus": "readings[selected]",
+          "explanation": "用与原张量同形状的布尔张量索引，读出所有 True 位置的值，形成一维结果。本例按行扫过，依次得到 6、5、7。要保留原表格位置，可用 torch.where 根据掩码选择原值或填充值。"
+        }
+      ],
+      "experiment": {
+        "prompt": "把阈值改为 7。先预测会不会报错，选中多少值。",
+        "from": "selected = readings > 4",
+        "to": "selected = readings > 7",
+        "output": "[[False, False, False], [False, False, False]]\n[]\n"
+      },
+      "quiz": {
+        "question": "要标出原表中不合格的记录且保留两行三列，优先用哪个？",
+        "choices": [
+          "相同形状的布尔索引直接取值",
+          "torch.where(mask, readings, 填充值)"
+        ],
+        "answer": 1,
+        "explanation": "布尔索引会收集匹配值。torch.where 按位置选择，结果可保留表格形状。"
+      },
+      "references": [
+        {
+          "label": "PyTorch 2.15 · torch.masked_select",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.masked_select.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-integer-and-flags",
+      "title": "先明确真假再合并整数状态标记",
+      "question": "两个来源都用非零表示通过，为什么按位与后这一行成了假？",
+      "prerequisites": [
+        "tensor-mask",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "用原列的数值生成各自的条件",
+          "focus": "keep = (checked != 0) & (approved != 0)",
+          "explanation": "两个业务字段都把非零值视为真。先分别与 0 比较，便得到两个 bool 张量。此时 & 是对两个布尔条件逐元素求与，通过行号是 0、3、4。"
+        },
+        {
+          "title": "区别整数上逐位使用同一个运算符",
+          "focus": "keep = (checked & approved).bool()",
+          "explanation": "整数 & 对每个二进制位分别做与。2 和 1 都非零却没有共同为 1 的位，结果为 0；4 和 8 同样失败。如果需求按真假解释整数，也可以直接使用 torch.logical_and。"
+        }
+      ],
+      "experiment": {
+        "prompt": "关闭 convert_before，比较第 0、3 行发生了什么。",
+        "from": "convert_before = True",
+        "to": "convert_before = False",
+        "output": "通过条件 [False, False, False, False, True]\n行号 [4]\n"
+      },
+      "quiz": {
+        "question": "两列整数各自非零才放行，如何计算？",
+        "choices": [
+          "各列先与 0 比较，再对 bool 求与",
+          "先整数 & 后转 bool",
+          "逐项相加后判断非零"
+        ],
+        "answer": 0,
+        "explanation": "分清业务真假条件和数值的二进制位。"
+      },
+      "references": [
+        {
+          "label": "torch.logical_and",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.logical_and.html"
+        }
+      ]
+    },
+    {
+      "id": "tensor-is-in-repeated-query",
+      "title": "使用 isin 时核对两侧的唯一性约定",
+      "question": "允许名单没有重复，为什么打开快速选项后两次查询同一编号反而结果不一致？",
+      "prerequisites": [
+        "tensor-mask",
+        "tensor-index"
+      ],
+      "steps": [
+        {
+          "title": "输出位置与查询一一对应",
+          "focus": "matched = torch.isin(queries, allow, assume_unique=assume_unique)",
+          "explanation": "允许名单由 20 到 39 的整数和一个 7 拼成。默认 isin 对每个查询值判断它是否在名单里。相同的查询 3 各返回一次 False，7 返回 True，长度仍为 3。"
+        },
+        {
+          "title": "确认优化开关的两个输入前提",
+          "focus": "assume_unique = False",
+          "explanation": "设为 True 时，要求查询张量和名单各自无重复。查询一侧的两个 3 已经违反前提。本机指定版本和示例会得到 [True,True,False]，这种误判结果取决于输入及实现。"
+        }
+      ],
+      "experiment": {
+        "prompt": "开启 assume_unique，观察同一个编号的两次判断。",
+        "from": "assume_unique = False",
+        "to": "assume_unique = True",
+        "output": "是否命中 [True, True, False]\n"
+      },
+      "quiz": {
+        "question": "只有名单确认去重，查询仍可能重复，应该怎样调用 isin？",
+        "choices": [
+          "维持默认的 assume_unique=False",
+          "总是开启 assume_unique",
+          "删除其中一次查询再返回较短结果"
+        ],
+        "answer": 0,
+        "explanation": "保留同一个编号在原查询中的每个位置。"
+      },
+      "references": [
+        {
+          "label": "torch.isin",
+          "url": "https://docs.pytorch.org/docs/2.15/generated/torch.isin.html"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": "行注释",
+  "intro": "// 使这一行的余下内容成为注释。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t// fmt.Println(\"b\")",
+      "text": "下一行恢复为普通源码。"
+    }
+  ],
+  "experiment": {
+    "before": "\t// fmt.Println(\"b\")\n",
+    "after": "\tfmt.Println(\"b\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "a\nb\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "// 后面的同一行代码会执行吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "// 使这一行的余下内容成为注释。下一行恢复为普通源码。"
+  },
+  "reference": "https://go.dev/ref/spec#Lexical_elements"
+}

@@ -1,0 +1,69 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "container-03",
+  "title": "deque：两端增长后，原元素和下标怎样变化？",
+  "intro": "vector 已让我们分清对象和保存的位置。若经常在两端加元素，可换成 deque：在 2、3 前后加入 1、4 后，原来引用的 2 仍是 2，但下标已经改变。先看这次操作，再区分引用与迭代器的保证。",
+  "steps": [
+    {
+      "title": "先看端部插入保留了哪个对象",
+      "body": "deque 可在两端增长，并以常数复杂度随机访问元素。它通常分段存储，标准不保证整个范围连续。因此能写 values[2]，却不能把首元素地址和 size 当成一段连续数组交给需要连续存储的接口。",
+      "focus": [
+        "std::deque<int>"
+      ]
+    },
+    {
+      "title": "区分引用和迭代器",
+      "body": "两次端部插入保留原元素的引用，saved 仍引用值为 2 的对象。旧迭代器失效，遍历要重新取得 begin 和 end。中间插入则使所有旧迭代器和元素引用失效。\n\n任一端插入单个元素是常数时间。一般插入的复杂度随插入元素数与插入点到较近一端的距离之和线性增长。",
+      "focus": [
+        "values.push_front(1)"
+      ]
+    },
+    {
+      "title": "删除仍受对象寿命约束",
+      "body": "pop_front 删除新增的 1，保留 saved 所借用的 2，所以最终遍历得到 2、3、4。非空时，pop_front 和 pop_back 各删除一项，成本为常数。擦除区间时，每个被删元素析构一次，元素赋值次数最多等于区间两侧剩余元素数的较小值。\n\n删首项且它不是最后一项时，旧 end() 仍有效。删除末项时，旧 end() 同被删元素的迭代器一并失效，其余元素的迭代器和引用保持有效。删中间位置时，所有迭代器与引用失效，末尾迭代器也要重取。",
+      "focus": [
+        "values.pop_front()"
+      ]
+    }
+  ],
+  "trap": "以为支持下标就必然连续，或认为两端操作保留所有迭代器。",
+  "experiment": "只把 values.pop_front() 改成 values.pop_back()。第一行仍是 2 3 4，第二行变为 1 2 3。改变删除端不会改变前面插入的结果；本例仍没有读取被删除元素的旧借用。",
+  "quiz": {
+    "question": "deque 在尾部插入后，要继续遍历，应该怎样做？",
+    "options": [
+      "复用旧 end，引用稳定就代表 end 稳定",
+      "重新取得迭代器；现有元素引用可按保证继续用",
+      "按 &front()+size 遍历连续内存"
+    ],
+    "correct": 1,
+    "explanation": "deque 两端插入保留元素引用但使迭代器失效，且不保证连续存储。遍历应重新获取位置，连续接口应选择 vector 或显式复制。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/deque.html"
+    },
+    {
+      "label": "C++ 标准草案 [deque.modifiers]",
+      "url": "https://eel.is/c++draft/deque.modifiers"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "以为支持下标就必然连续，或认为两端操作保留所有迭代器。",
+      "reason": "deque 两端插入保留元素引用但使迭代器失效，且不保证连续存储。遍历应重新获取位置，连续接口应选择 vector 或显式复制。",
+      "prevention": "需要连续范围时使用 vector；deque 结构修改后重新获取迭代器，并把引用限定在所指元素未被删除的期间。"
+    }
+  ],
+  "followup": {
+    "question": "中间插入能否保留 saved？",
+    "answer": "不能保证。deque 中间插入使全部元素引用和迭代器失效，引用稳定的结论只适用于规定的端部插入。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "container-02"
+  ]
+}

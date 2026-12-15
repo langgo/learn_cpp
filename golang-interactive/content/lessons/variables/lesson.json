@@ -1,0 +1,38 @@
+{
+  "title": "常量、短变量声明和赋值",
+  "intro": "const 声明常量。:= 在函数内声明变量，由初始值推断类型。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "声明 int 常量",
+      "anchor": "const factor",
+      "text": "const 声明常量。这里显式指定类型为 int。后续不能给这个常量赋值。"
+    },
+    {
+      "title": "根据右边的值声明变量",
+      "anchor": "n :=",
+      "text": ":= 在函数体内声明变量。右边的 3 让编译器推断 n 是 int。乘号 * 计算乘积，结果存入 total。后续可用 n = 4 给已有变量赋值。"
+    }
+  ],
+  "experiment": {
+    "before": "n := 3",
+    "after": "n := 4",
+    "prompt": "把 n 的初始值改为 4，预测乘积。",
+    "output": "1000\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "如果先执行 n = 0，再计算 factor * n，结果是多少？",
+    "options": [
+      "250",
+      "0",
+      "无法编译"
+    ],
+    "correct": 1,
+    "explanation": "n 是变量，已有变量使用 = 赋值。0 乘以 250 得到 0。"
+  },
+  "reference": "https://go.dev/ref/spec#Short_variable_declarations",
+  "sourceRevision": 2
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-value-fixed",
+  "title": "固定类型的值参数：用 int 和 bool 配置一次计算",
+  "intro": "输入总是整数，怎样把加减多少和加减方向写进模板调用？让同一个 adjust 使用两组 <偏移量, 是否相加>，再用同一个输入 10 比较结果。",
+  "steps": [
+    {
+      "title": "先看尖括号里传入什么",
+      "body": "Offset 的声明类型是 int，Add 的声明类型是 bool。这里把值 3 和 true 作为模板实参传入。这类形参也叫非类型模板参数。",
+      "focus": [
+        "template <int Offset, bool Add>",
+        "adjust<3, true>(10)"
+      ]
+    },
+    {
+      "title": "保留数值，只改变方向",
+      "body": "两次调用都使用偏移 3 和普通实参 10。第一次 Add 为 true，选择加法得到 13。第二次 Add 为 false，选择减法得到 7。",
+      "focus": [
+        "return Add ? value + Offset : value - Offset;",
+        "adjust<3, false>(10)"
+      ]
+    },
+    {
+      "title": "分清两组括号的职责",
+      "body": "尖括号选择模板的实参。小括号里的 10 传给函数形参 value。运行时读到的变量也可以作为这里的 value 使用。",
+      "focus": [
+        "int adjust(int value)",
+        "adjust<3, true>(10)"
+      ]
+    }
+  ],
+  "trap": "Offset 和 Add 是编译时确定的模板实参。要在程序运行时选择偏移量或方向，可以把它们写成普通函数参数。",
+  "experiment": "只把第二次调用的 3 改成 -3，保留 false。第一行仍是 13，第二行变成 13，因为减去负三等于加三。",
+  "quiz": {
+    "question": "对 adjust<3, false>(10)，哪个值是普通函数实参？",
+    "options": [
+      "3",
+      "false",
+      "10"
+    ],
+    "correct": 2,
+    "explanation": "小括号里的 10 初始化 value，前两个值选择模板的具体实例。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 模板形参",
+      "url": "https://eel.is/c++draft/temp.param"
+    },
+    {
+      "label": "C++ 工作草案 · 常量模板实参",
+      "url": "https://eel.is/c++draft/temp.arg.nontype"
+    }
+  ],
+  "standard": 98,
+  "level": "core",
+  "prerequisites": [
+    "ch10-01"
+  ]
+}

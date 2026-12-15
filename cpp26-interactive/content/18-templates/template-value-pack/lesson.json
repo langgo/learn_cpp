@@ -1,0 +1,62 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "template-value-pack",
+  "title": "值参数包：把一组整数写进尖括号",
+  "intro": "前面的 sum 能接收多个函数实参。如果这组整数在编译时就已确定，能否把它们写进尖括号？沿用折叠表达式，把类型参数包换成 int 值参数包。",
+  "steps": [
+    {
+      "title": "读 int... Ns 的元素类型",
+      "body": "Ns 包含零个或多个类型为 int 的值模板实参。第一处调用的三个值写在尖括号里，函数的小括号为空。",
+      "focus": [
+        "template <int... Ns>",
+        "sum_values<2, 3, 5>()"
+      ]
+    },
+    {
+      "title": "复用有初值的折叠",
+      "body": "0 + ... + Ns 将这些值逐个加进总和，得到 10。前面类型参数包示例的 sum 折叠的是普通函数实参对应的形参，这里折叠的是编译时传入的模板实参值。",
+      "focus": [
+        "return (0 + ... + Ns);"
+      ]
+    },
+    {
+      "title": "用空包检查初值",
+      "body": "sum_values<>() 不给包提供元素。这个二元折叠表达式在空包时直接得到初值 0。",
+      "focus": [
+        "sum_values<>()"
+      ]
+    }
+  ],
+  "trap": "int... Ns 是值包。class... Ts 是类型包。两种包都可以展开，各项分别是值和类型。",
+  "experiment": "只在第一组尖括号中加上 -2。第一行变成 8，空包的第二行仍是 0。",
+  "quiz": {
+    "question": "sum_values<>() 的 0 来自哪里？",
+    "options": [
+      "二元折叠里显式写的 0",
+      "所有空包都自带整数零",
+      "int... 会创建一个零值元素"
+    ],
+    "correct": 0,
+    "explanation": "这里的初值是代码显式提供的。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 模板形参",
+      "url": "https://eel.is/c++draft/temp.param"
+    },
+    {
+      "label": "C++ 工作草案 · 参数包",
+      "url": "https://eel.is/c++draft/temp.variadic"
+    },
+    {
+      "label": "C++ 工作草案 · 折叠表达式",
+      "url": "https://eel.is/c++draft/expr.fold"
+    }
+  ],
+  "standard": 17,
+  "level": "advanced",
+  "prerequisites": [
+    "template-value-fixed",
+    "ch10-05"
+  ]
+}

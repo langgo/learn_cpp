@@ -1,0 +1,80 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "tool-05",
+  "title": "source_location：把调用位置带进诊断",
+  "intro": "同一个诊断函数，怎样知道是谁调用了它？",
+  "steps": [
+    {
+      "title": "比较调用点和函数体内的行号",
+      "body": "当实现提供行号时，第一项 true 表示两处都有行号，第二项 true 表示两处不同。比较的是相对位置，插入代码行也不需要重写预期行号。",
+      "focus": [
+        "report();"
+      ]
+    },
+    {
+      "title": "默认实参记录调用位置",
+      "body": "调用 report() 时，由默认实参取得与调用相关的来源信息。",
+      "focus": [
+        "source_location location",
+        "report()"
+      ]
+    },
+    {
+      "title": "在函数内部再采集一次",
+      "body": "here 是在函数体内调用 current() 得到的位置。本例用它和默认实参提供的位置作比较。",
+      "focus": [
+        "const auto here = std::source_location::current()"
+      ]
+    },
+    {
+      "title": "检验行号可用性和相对差异",
+      "body": "第一项说明两处都提供了行号，第二项说明行号不同。这样可比较两种写法而不用依赖固定行号。\n\n需要比较两份构建的文件名记录时，先看它是何时产生的。__FILE__ 在预处理时展开成当前文件名的字符串。启动程序的目录不会改变已生成的字符串。Clang 可用 -fmacro-prefix-map=旧前缀=新前缀 统一记录。例如把两个绝对源码根分别映射为 .，让各自的 src/check.cpp 都记录为 src/check.cpp。",
+      "focus": [
+        "const bool has_lines",
+        "location.line() != here.line()"
+      ]
+    }
+  ],
+  "trap": "文件名、函数名和行号受构建环境与实现影响。不要把来源信息当成源码生命周期、安全性或业务状态证明。",
+  "experiment": "只把 const auto here = std::source_location::current(); 改为 const auto here = location;。当前实现提供行号时，预测输出由 true true 变为 true false：两份记录现在来自同一位置。",
+  "quiz": {
+    "question": "在记录函数体里取current与默认实参相同吗？",
+    "options": [
+      "不相同，前者主要记录函数体位置",
+      "完全相同",
+      "前者一定得main第一行"
+    ],
+    "correct": 0,
+    "explanation": "要让接口记录调用来源，需按适用的调用位置机制设计。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/source_location.html"
+    },
+    {
+      "label": "Clang · 编译命令参考",
+      "url": "https://clang.llvm.org/docs/ClangCommandLineReference.html"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "true true 表示当前编译器为两处提供不同的行号。缺少可表示位置时，行号可以为 0。",
+  "pitfalls": [
+    {
+      "mistake": "把诊断位置文本当跨实现固定语义",
+      "reason": "文件名、函数名和行号受构建环境与实现影响。不要把来源信息当成源码生命周期、安全性或业务状态证明。",
+      "prevention": "使用位置帮助排查，验证业务结果仍用对象状态与语言规则。"
+    }
+  ],
+  "followup": {
+    "question": "在源码前增加注释会改变程序业务值吗？",
+    "answer": "普通逻辑通常不变，但观察source_location或__LINE__时来源行号可能变化；这类位置输出应明确为示意，不能与业务结果混用。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "func-02",
+    "tool-04"
+  ],
+  "relatedExample": "examples/clang-diagnostics/README.md"
+}

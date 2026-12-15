@@ -1,0 +1,77 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "numeric-03",
+  "title": "sqrt：输入 9 和 -1，应该在哪一步分开处理？",
+  "intro": "上一节学会识别非有限值，本节要求平方根输入必须有限且非负。9 得到 3，-1 在调用 sqrt 前就显示 invalid input；先确定函数接受的输入，再决定如何报告失败。",
+  "steps": [
+    {
+      "title": "先明确接受有限非负输入",
+      "body": "print_root 接收 double，函数自己决定允许有限且非负的值。先用 isfinite 排除 NaN 和无穷大，再检查是否为负。",
+      "focus": [
+        "void print_root(double value)",
+        "!std::isfinite(value) || value < 0.0"
+      ]
+    },
+    {
+      "title": "合法输入才调用 sqrt",
+      "body": "9.0 通过两个检查，平方根是 3。其他输入的浮点结果可能有舍入。",
+      "focus": [
+        "std::sqrt(value)",
+        "print_root(9.0)"
+      ]
+    },
+    {
+      "title": "直接报告拒绝的值",
+      "body": "-1.0 在调用 sqrt 之前返回，输出 invalid input。C++ 数学函数的错误报告可以涉及 errno 或浮点环境，由具体接口规定。\n\n按 N5050，std::sqrt 可用于满足条件的常量求值。constexpr double radius = std::sqrt(9.0); 得到 3。改用 -1.0 时出现数学域错误，不能完成常量初始化。GCC 16.2 在 C++26 模式下接受前者并拒绝后者，较旧模式接受正例属于该实现的支持行为。",
+      "focus": [
+        "\"invalid input",
+        "print_root(-1.0)"
+      ]
+    }
+  ],
+  "trap": "只检查 value < 0.0 会漏掉 NaN。需要有限值时先检查 isfinite，再处理业务定义域。",
+  "experiment": "只把 print_root(9.0) 改为 print_root(16.0)。第一行变为 4，第二行仍是 invalid input。函数自己的校验没有改变，不通过危险运算来制造特殊值。",
+  "quiz": {
+    "question": "sqrt遇到不合适输入一定抛runtime_error吗？",
+    "options": [
+      "不能这样假定，需核对数学错误约定",
+      "一定会",
+      "只在C++26会"
+    ],
+    "correct": 0,
+    "explanation": "定义域、数学错误、业务错误和异常传播属于不同层次。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/numeric/math/sqrt.html"
+    },
+    {
+      "label": "C++ 工作草案 [c.math]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/c.math"
+    },
+    {
+      "label": "C++ 工作草案 [expr.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.const"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用try/catch代替所有数学定义域校验",
+      "reason": "数值类型并不保证定义域有效。数学错误与C++异常机制不能混称，非有限值还须按业务要求校验。",
+      "prevention": "先明确输入域和非有限值策略，再按数学库约定检查结果。"
+    }
+  ],
+  "followup": {
+    "question": "为什么sqrt(-1)不能简单当作“编译错误”？",
+    "answer": "表达式类型通常合法，问题在运行期数学输入域。编译检查不执行这项业务校验，类型正确不等于数值适用。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "types-12",
+    "ch03-03"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "clear 清零切片元素",
+  "intro": "clear 将切片范围内的元素设成零值。",
+  "prerequisites": [
+    "arrays",
+    "loops"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tclear(s[1:])",
+      "text": "它不改变切片长度。"
+    }
+  ],
+  "experiment": {
+    "before": "\tclear(s[1:])\n",
+    "after": "\tclear(s[2:])\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "[1 2 0] 3\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "clear 后 len(s) 会变成 0 吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "clear 将切片范围内的元素设成零值。它不改变切片长度。"
+  },
+  "reference": "https://go.dev/ref/spec#Slice_types"
+}

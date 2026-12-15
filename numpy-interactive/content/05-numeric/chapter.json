@@ -1,0 +1,2148 @@
+{
+  "title": "数据类型与数值误差",
+  "summary": "用小数组观察类型转换、整数溢出、近似比较和非有限值，最后改写一个会在中途溢出的计算。",
+  "lessons": [
+    {
+      "id": "astype-range",
+      "title": "转换类型并核对取值范围",
+      "question": "要把传感器小数读数存成 int8。转换后小数部分如何处理？int8 能存多大的整数？",
+      "steps": [
+        {
+          "title": "转换元素类型",
+          "explanation": "astype 将元素转换成指定的 dtype，返回转换后的数组。在整数类型可表示的范围内，有限浮点数转为整数时向零截断。 这个默认转换返回结果数组，原 readings 仍然保存原来的浮点值。 astype(copy=False) 允许在类型或布局要求不能满足时建立新结果；相同 dtype 且能满足其余要求时可直接复用。NumPy 2 的 np.asarray(..., copy=False) 则禁止复制，转换需要新存储时会报 ValueError。 astype(..., casting='safe') 按源和目标的 dtype 判断能否无损转换。float64 到 int64 会被拒绝并报 TypeError，即使当前浮点值正好没有小数部分。需要转换时应先检查有限性、是否为整数值和目标范围，再显式转换已确认的元素。",
+          "focus": "readings.astype(np.int8)"
+        },
+        {
+          "title": "查看类型上下限",
+          "explanation": "np.iinfo 根据整数 dtype 提供可表示的最小值和最大值。这里的 int8 可以表示 -128 到 127。",
+          "focus": "np.iinfo(stored.dtype)"
+        },
+        {
+          "title": "核对转换结果",
+          "explanation": "12.9 变成 12，8.1 变成 8。存储前可以先根据取值需求选好类型。",
+          "focus": "stored.tolist()"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测把第一个读数从 12.9 改为 -12.9 后会存成 -12 还是 -13，再运行看第一项。",
+        "from": "12.9, 8.1",
+        "to": "-12.9, 8.1"
+      },
+      "quiz": {
+        "question": "要保存从 0 到 200 的每一个整数。选择 int8 或 int16，哪一种能覆盖这个范围？",
+        "choices": [
+          "int8 就够",
+          "int16 可以覆盖",
+          "两种都要用小数存储"
+        ],
+        "answer": 1,
+        "explanation": "int8 的最大值是 127。int16 的范围是 -32768 到 32767，可以表示 200。"
+      },
+      "references": [
+        {
+          "label": "NumPy ndarray.astype",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ndarray.astype.html"
+        },
+        {
+          "label": "NumPy iinfo",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.iinfo.html"
+        }
+      ],
+      "prerequisites": [
+        "array-dtype"
+      ]
+    },
+    {
+      "id": "astype-same-value",
+      "title": "允许保值的窄类型转换",
+      "question": "同样从 float64 转 int16，如何只拒绝有损转换？",
+      "steps": [
+        {
+          "title": "按实际值逐项核对",
+          "explanation": "NumPy 2.4 的 same_value 检查转换能否保留数组的实际数值。2.0 和两个边界都能原样存进 int16。",
+          "focus": "casting=\"same_value\""
+        },
+        {
+          "title": "区分类型能否普遍转换",
+          "explanation": "safe 按源、目标 dtype 判断，float64 的范围含有目标类型无法保存的小数与大数，因此 safe 对这对类型直接报 TypeError。same_value 遇到小数、越界值或 NaN 会抛 ValueError。",
+          "focus": "print(result.dtype.name, result.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "2.0, -32768.0",
+        "to": "2.5, -32768.0",
+        "prompt": "将第一项改成小数，预测保值转换会怎样。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "实际值都可用 int16 表示，哪个模式可允许由 float64 原样转入？",
+        "choices": [
+          "same_value",
+          "safe",
+          "no"
+        ],
+        "answer": 0,
+        "explanation": "same_value 按实际值核对。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ndarray.astype.html"
+        }
+      ],
+      "prerequisites": [
+        "astype-range"
+      ]
+    },
+    {
+      "id": "signbit-zero",
+      "title": "比较数值时另外检查零的符号位",
+      "question": "转成 float32 再转回 float64，怎样确认负零也按原样保留？",
+      "steps": [
+        {
+          "title": "比较转型后的数值",
+          "explanation": "第一项和零都能精确窄化。16777217 在 float32 中会舍入，转回 float64 后也无法恢复。浮点比较把 +0.0 与 -0.0 视作相等。",
+          "focus": "print((source == restored).tolist())"
+        },
+        {
+          "title": "直接检查符号位",
+          "explanation": "np.signbit 对每项返回布尔值，负零也返回 True。分别比较两侧的数值和符号位，才能按要求核对保值和零的符号。处理更大范围的原始数据时，可先用 isfinite 和 finfo(np.float32).max 排除无法转换的值。",
+          "focus": "print(np.signbit(restored).tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "restored = narrow.astype(np.float64)",
+        "to": "restored = np.abs(narrow.astype(np.float64))",
+        "prompt": "取绝对值后，比较第二个位置的数值相等和符号位。"
+      },
+      "quiz": {
+        "question": "负零改成正零，哪个检查能发现变化？",
+        "choices": [
+          "比较 signbit",
+          "仅使用 ==",
+          "仅检查 shape"
+        ],
+        "answer": 0,
+        "explanation": "两个零的数值比较相等，但符号位不同。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.signbit.html"
+        }
+      ],
+      "prerequisites": [
+        "astype-same-value"
+      ]
+    },
+    {
+      "id": "min-scalar-type",
+      "title": "按标量的值选择较窄的整数类型",
+      "question": "同一份无符号计数从 255 增到 256，至少要换成什么类型？",
+      "steps": [
+        {
+          "title": "取出本批决定容量的最大值",
+          "explanation": "已知计数非负，最大值可用于选择足够宽的无符号类型。min_scalar_type 对非负整数标量选择可表示该值的最小无符号整数类型。",
+          "focus": "np.min_scalar_type(int(counts.max()))"
+        },
+        {
+          "title": "区分标量和一维数组",
+          "explanation": "直接传一维数组时，min_scalar_type 返回它已有的 dtype。这个调用不会逐项检查数组。",
+          "focus": "np.min_scalar_type(counts).name"
+        }
+      ],
+      "experiment": {
+        "from": "[4, 255, 0]",
+        "to": "[4, 256, 0]",
+        "prompt": "把最大值加一，判断原候选类型是否还够。"
+      },
+      "quiz": {
+        "question": "如何用 min_scalar_type 为一批非负整数选共同类型？",
+        "choices": [
+          "先取最大标量",
+          "直接传原数组",
+          "先取最小标量"
+        ],
+        "answer": 0,
+        "explanation": "最大值足以确定非负数组的目标范围。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.min_scalar_type.html"
+        }
+      ],
+      "prerequisites": [
+        "astype-same-value"
+      ]
+    },
+    {
+      "id": "floor-truncate",
+      "title": "向下取整与转换为整数的方向不同",
+      "question": "负数 -1.8 去掉小数应是 -1 还是 -2？先确定需要哪一种取整规则。",
+      "steps": [
+        {
+          "title": "floor 取不大于输入的最大整数值",
+          "explanation": "floor 向负无穷方向取整，-1.8变为-2.0，1.8变为1.0。本例结果仍用float64保存，数值无小数不代表整型dtype。",
+          "focus": "lower = np.floor(readings)"
+        },
+        {
+          "title": "类型转换在可表示范围内向零截断",
+          "explanation": "astype(np.int64) 对本例有限且在范围内的浮点值向零截断，得到-1、1。需要向下取整并保存整型时，先floor再astype。",
+          "focus": "integers = readings.astype(np.int64)"
+        }
+      ],
+      "experiment": {
+        "from": "np.floor(readings)",
+        "to": "np.trunc(readings)",
+        "prompt": "trunc按向零方向取整，仍返回浮点结果。预测第一行与第二行数值是否一致。"
+      },
+      "quiz": {
+        "question": "-2.9先floor再转整数，结果是多少？",
+        "choices": [
+          "-3",
+          "-2"
+        ],
+        "answer": 0,
+        "explanation": "floor先得到-3.0，之后转换为整数-3。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.floor.html"
+        }
+      ],
+      "prerequisites": [
+        "astype-range"
+      ]
+    },
+    {
+      "id": "floor-modulo",
+      "title": "负数整除与余数的方向",
+      "question": "数组里的-7除以3，整数商是-2还是-3？余数怎样与商保持一致？",
+      "steps": [
+        {
+          "title": "整数整除向负无穷取整",
+          "explanation": "对于非零除数，//将数学商向负无穷方向取整，-7/3约-2.333，商-3；7/3商2。它不同于浮点转整数的向零截断。",
+          "focus": "quotient = values // divisor"
+        },
+        {
+          "title": "余数补足原值",
+          "explanation": "a=q*b+r，非零余数与除数同号。这里除数3，余数2、1。除数为负时非零余数也为负。",
+          "focus": "remainder = values % divisor"
+        }
+      ],
+      "experiment": {
+        "from": "divisor = 3",
+        "to": "divisor = -3",
+        "prompt": "改变除数符号，预测商与余数，重建关系还成立吗？"
+      },
+      "quiz": {
+        "question": "-1%3的结果是什么？",
+        "choices": [
+          "2",
+          "-1"
+        ],
+        "answer": 0,
+        "explanation": "-1=(-1)*3+2。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.floor_divide.html"
+        }
+      ],
+      "prerequisites": [
+        "floor-truncate",
+        "vector-arithmetic"
+      ]
+    },
+    {
+      "id": "divmod-out",
+      "title": "同时要商和余数时怎样提供输出",
+      "question": "只想复用保存商的缓冲，余数让 NumPy 分配，out 要怎么写？",
+      "steps": [
+        {
+          "title": "同时计算整数商和余数",
+          "explanation": "divmod 与分别计算 floor_divide 和 remainder 对应。这里两个输入都是 int32，商与余数也都是 int32。",
+          "focus": "np.divmod"
+        },
+        {
+          "title": "按顺序提供输出位置",
+          "explanation": "out 元组的第一项接收商，第二项接收余数。None 表示该位置由 NumPy 分配，quotient 返回传入的 buffer 对象。只给单个数组作为 out 会抛出 TypeError。",
+          "focus": "out=(buffer, None)"
+        }
+      ],
+      "experiment": {
+        "from": "out=(buffer, None)",
+        "to": "out=(None, buffer)",
+        "prompt": "把缓冲改用于余数，预测最后一行对象身份比较。"
+      },
+      "quiz": {
+        "question": "只给余数指定输出数组时，应使用哪个 out？",
+        "choices": [
+          "(None, buffer)",
+          "(buffer, None)"
+        ],
+        "answer": 0,
+        "explanation": "divmod 的第二个结果是余数。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.divmod.html"
+        }
+      ],
+      "prerequisites": [
+        "floor-modulo"
+      ]
+    },
+    {
+      "id": "modf-where",
+      "title": "拆分小数时给两个分量分别指定缓冲",
+      "question": "只拆分有效读数时，两个缓冲的未选位置会变吗？",
+      "steps": [
+        {
+          "title": "按顺序接收小数部分和整数部分",
+          "explanation": "modf 返回小数部分，再返回整数部分。两项都以浮点数组保存。对 -1.25，结果是 -0.25 和 -1.0，两部分保留输入的符号。",
+          "focus": "np.modf(data, out=(fraction, whole), where=keep)"
+        },
+        {
+          "title": "分别保留两个缓冲的旧值",
+          "explanation": "where 为 False 时，本次 ufunc 跳过该位置的两个输出。第二项保留各缓冲事先填入的 NaN、-99。返回元组的两项分别就是传入的缓冲。",
+          "focus": "print(result[0] is fraction, result[1] is whole)"
+        }
+      ],
+      "experiment": {
+        "from": "[True, False, True]",
+        "to": "[True, True, True]",
+        "prompt": "让中间项也参与运算，预测两个缓冲的第二项。"
+      },
+      "quiz": {
+        "question": "np.modf(-2.5) 的第一个结果是什么？",
+        "choices": [
+          "-0.5",
+          "-2.0"
+        ],
+        "answer": 0,
+        "explanation": "第一个是小数部分，第二个是整数部分。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.modf.html"
+        }
+      ],
+      "prerequisites": [
+        "divmod-out",
+        "ufunc-where"
+      ]
+    },
+    {
+      "id": "round-ties",
+      "title": "取最近整数时，中点取偶数",
+      "question": "1.5与2.5都靠近整数2。如何先取最近整数，再决定保存为整数类型？",
+      "steps": [
+        {
+          "title": "rint 在中点选择偶数",
+          "explanation": "rint取最近整数值，恰好在中间时取偶数。这里结果为[-2,-2,2,2]。np.round在decimals=0时也使用这条中点规则；不是一概远离零。",
+          "focus": "rounded = np.rint(values)"
+        },
+        {
+          "title": "数值舍入与类型转换分开",
+          "explanation": "rint对这里float64输入仍返回float64。需要整型时再astype；直接astype向零截断，得到[-2,-1,1,2]。本例的.5能精确二进制表示，其他十进制小数可能先有表示误差。 对本例float64输入，np.round的结果也保持float64。",
+          "focus": "rounded.astype(np.int64)"
+        }
+      ],
+      "experiment": {
+        "from": "np.rint(values)",
+        "to": "np.trunc(values)",
+        "prompt": "改为向零取整，预测两行中哪些值改变。"
+      },
+      "quiz": {
+        "question": "np.round(np.array([2.5,3.5]))得到什么浮点值？",
+        "choices": [
+          "[2.0,4.0]",
+          "[3.0,4.0]"
+        ],
+        "answer": 0,
+        "explanation": "恰好位于中间时，分别选偶数2与4。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.rint.html"
+        }
+      ],
+      "prerequisites": [
+        "floor-truncate"
+      ]
+    },
+    {
+      "id": "numpy2-promotion",
+      "title": "预测 NumPy 2 的运算类型",
+      "question": "给 float32 数组加 0.5，结果会用哪种 dtype？如果把 0.5 写成 NumPy 的 float64 标量呢？",
+      "steps": [
+        {
+          "title": "给数组指定精度",
+          "explanation": "输入数组是 float32。运算需要为数组和标量选一个共同 dtype，这个过程叫类型提升（promotion）。",
+          "focus": "dtype=np.float32"
+        },
+        {
+          "title": "观察 Python 标量的影响",
+          "explanation": "在 NumPy 2 中，和数组混合运算时，Python 标量只提供种类，例如浮点数。同为浮点时，写成 Python 的 0.5 会保留 float32 数组的精度。",
+          "focus": "readings + 0.5"
+        },
+        {
+          "title": "打印 dtype 与数值",
+          "explanation": "这一组输入无论用 float32 还是 float64 都能精确表示。可以看 dtype 一项来区分两种运算。",
+          "focus": "print(result.dtype)"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测把 Python 的 0.5 替换成显式的 np.float64(0.5) 后结果的 dtype，再运行核对 dtype 和数值。",
+        "from": "readings + 0.5",
+        "to": "readings + np.float64(0.5)"
+      },
+      "quiz": {
+        "question": "在 NumPy 2 中，一个 float32 数组加上 float64 数组，和加上 Python 的 1.0 相比，结果分别采用什么 dtype？",
+        "choices": [
+          "分别是 float32 和 float64",
+          "分别是 float64 和 float32",
+          "都是 float32"
+        ],
+        "answer": 1,
+        "explanation": "两个 NumPy 数组的浮点精度都会参与提升，float64 会被保留。Python 的 1.0 只提供浮点种类，结果保留 float32。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 迁移指南中的类型提升",
+          "url": "https://numpy.org/doc/2.4/numpy_2_0_migration_guide.html#changes-to-numpy-data-type-promotion"
+        },
+        {
+          "label": "NumPy result_type",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.result_type.html"
+        }
+      ],
+      "prerequisites": [
+        "astype-range",
+        "ufunc-elementwise"
+      ]
+    },
+    {
+      "id": "common-type",
+      "title": "选择浮点缓冲的共同计算类型",
+      "question": "混合 int16 和 float32 时，两个类型查询会选出一样的精度吗？",
+      "steps": [
+        {
+          "title": "查询浮点或复数计算类型",
+          "explanation": "common_type 返回 NumPy 的浮点或复数标量类型。整数数组参与时，实数结果至少用 float64。",
+          "focus": "np.common_type(counts, rates)"
+        },
+        {
+          "title": "查询一般的公共 dtype",
+          "explanation": "result_type 返回按一般提升规则得到的 dtype。本例 int16 可以由 float32 精确容纳，因此返回 float32。",
+          "focus": "np.result_type(counts, rates)"
+        }
+      ],
+      "experiment": {
+        "from": "dtype=np.int16",
+        "to": "dtype=np.float32",
+        "prompt": "改成两个 float32 输入，比较查询结果。"
+      },
+      "quiz": {
+        "question": "若固定要求有整数参与时实数计算至少使用 float64，该用哪个查询？",
+        "choices": [
+          "common_type",
+          "result_type",
+          "ndim"
+        ],
+        "answer": 0,
+        "explanation": "common_type 对整数参与的实数输入有浮点精度下限。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.common_type.html"
+        }
+      ],
+      "prerequisites": [
+        "numpy2-promotion"
+      ]
+    },
+    {
+      "id": "mixed-int64",
+      "title": "混用 int64 和 uint64 时查看实际精度",
+      "question": "两个整数数组相加，为什么结果可以是浮点数组？",
+      "steps": [
+        {
+          "title": "检查两种输入的完整取值范围",
+          "explanation": "int64 需要容纳负数，uint64 上界超出 int64。此组合没有同时容纳两种值域的常规整数 dtype，NumPy 将运算提升为 float64。",
+          "focus": "result = unsigned + signed"
+        },
+        {
+          "title": "把浮点结果与精确整数计算比较",
+          "explanation": "这里把输入元素各自变为 Python 整数，用精确整数运算得到 2**63 - 1。float64 在这个量级不能精确表示该整数，舍入为 2**63，因此差是 1。",
+          "focus": "exact = int(unsigned[0]) + int(signed[0])"
+        }
+      ],
+      "experiment": {
+        "from": "[2**63]",
+        "to": "[16]",
+        "prompt": "用较小的整数重做加法，保持输入 dtype，比较输出类型和误差。"
+      },
+      "quiz": {
+        "question": "当两个输入数组的值恰好很小时，此 int64 与 uint64 组合会保留整数 dtype 吗？",
+        "choices": [
+          "仍会选择 float64",
+          "会按实际数值自动选择 int64"
+        ],
+        "answer": 0,
+        "explanation": "类型提升依赖输入 dtype，不由每个元素的实际数值选择。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/arrays.promotion.html"
+        }
+      ],
+      "prerequisites": [
+        "numpy2-promotion"
+      ]
+    },
+    {
+      "id": "concatenate-dtype",
+      "title": "为拼接指定能保留整数编号的类型",
+      "question": "两个来源的 ID 类型不同，为什么去重后只剩一个编号？",
+      "steps": [
+        {
+          "title": "注意拼接也会统一元素类型",
+          "explanation": "concatenate 默认按类型提升为输入选择共同 dtype。int64 与 uint64 拼接得到 float64，其中 2**53+1 会舍入到 2**53。此后即使再转整数，也只会看到两个相同的值。 可用 dtype 显式指定拼接结果类型，用 casting 决定允许的转换。例如 int16 到 float32 可以安全表示，casting='safe' 放行。int32 到 float32 的 safe 路径会报 TypeError；casting='same_kind' 放行，但 16777217 存为 float32 时会变成 16777216。",
+          "focus": "np.concatenate((signed, unsigned))"
+        },
+        {
+          "title": "先检查约定，再转换并拼接",
+          "explanation": "本例所有 ID 都应非负，所以先检查 signed，再把它转换成 uint64。两边 dtype 相同，拼接即可保留原始的两个整数。将两列合成一个普通数组时，column_stack 也会选择共同 dtype。",
+          "focus": "np.concatenate((signed.astype(np.uint64), unsigned))"
+        }
+      ],
+      "experiment": {
+        "from": "[2**53], dtype=np.int64",
+        "to": "[-1], dtype=np.int64",
+        "prompt": "模拟一个不合约定的ID，检查转换前是否能拦截。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "超过float64连续整数精度的大编号合并后才转回整数，能恢复吗？",
+        "choices": [
+          "不能，先合并可能已经舍入",
+          "能，只要目标是int64"
+        ],
+        "answer": 0,
+        "explanation": "转换不能补回原值没有保存的位。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.concatenate.html"
+        }
+      ],
+      "prerequisites": [
+        "mixed-int64",
+        "concatenate"
+      ]
+    },
+    {
+      "id": "integer-overflow",
+      "title": "在整数运算前扩大范围",
+      "question": "传感器用 int8 存了读数 120、8、12。要给每项补上 10，应该在哪一步改用更宽的整数类型？",
+      "steps": [
+        {
+          "title": "先检查范围",
+          "explanation": "120 可以存在 int8 里，但加 10 后得到的 130 超过 int8 的最大值 127。",
+          "focus": "dtype=np.int8"
+        },
+        {
+          "title": "先转换，再相加",
+          "explanation": "astype 先把数组改成 int16，加法在 int16 的范围内完成，第一项为 130。",
+          "focus": "readings.astype(np.int16) + 10"
+        },
+        {
+          "title": "观察结果的类型和值",
+          "explanation": "若先用 int8 完成加法，第一项会按 8 位宽回绕到 -126。随后转换为 int16，只会保留已经算出的 -126。 同样的加减乘也可能在定宽整型数组中溢出。例如int16的[200,300]相乘平方得到[-25536,24464]，再用int64求和只得到-1072；归约的dtype不会改变之前乘法的类型，必须先转换再乘。",
+          "focus": "print(corrected.tolist())"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测把转换移到加法之后时，第一项和输出 dtype 会怎样变化，再运行核对。",
+        "from": "readings.astype(np.int16) + 10",
+        "to": "(readings + 10).astype(np.int16)"
+      },
+      "quiz": {
+        "question": "np.array([127], dtype=np.int8) + 1 的第一项会是多少？",
+        "choices": [
+          "128",
+          "-128",
+          "127"
+        ],
+        "answer": 1,
+        "explanation": "加法保留 int8。整数 128 超过最大值 127，按 int8 的 256 个可表示值回绕，结果为 -128。"
+      },
+      "references": [
+        {
+          "label": "NumPy 整数溢出说明",
+          "url": "https://numpy.org/doc/2.4/user/basics.types.html#overflow-errors"
+        },
+        {
+          "label": "NumPy iinfo",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.iinfo.html"
+        }
+      ],
+      "prerequisites": [
+        "numpy2-promotion"
+      ]
+    },
+    {
+      "id": "diff-dtype",
+      "title": "无符号读数的差值为何变成正数",
+      "question": "像素从250变成5，应该是负变化。怎样先准备合适的类型再做差？",
+      "steps": [
+        {
+          "title": "在减法前拓宽并改为有符号类型",
+          "explanation": "diff在输入的数值类型中做相邻减法。uint8不表示负数，5-250按模256回绕为11。先转int16能保存本例的负差。",
+          "focus": "light.astype(np.int16)"
+        },
+        {
+          "title": "核对三个相邻变化",
+          "explanation": "四次读数有三次变化：-245、10、-15。差值范围要考虑两个输入相减，不只是原读数大小。",
+          "focus": "print(changes.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "np.diff(light.astype(np.int16))",
+        "to": "np.diff(light).astype(np.int16)",
+        "prompt": "把转换移到差分之后。预测负变化能否恢复。"
+      },
+      "quiz": {
+        "question": "uint8的0减去255，再转int16会得到什么？",
+        "choices": [
+          "1",
+          "-255"
+        ],
+        "answer": 0,
+        "explanation": "uint8先回绕成1，事后转型不会恢复负数。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.diff.html"
+        }
+      ],
+      "prerequisites": [
+        "diff-axis",
+        "integer-overflow"
+      ]
+    },
+    {
+      "id": "ptp-integer",
+      "title": "极差计算沿用整数 dtype",
+      "question": "正数减负数的极差，怎么会得到负值？",
+      "steps": [
+        {
+          "title": "先找组内最大最小值",
+          "explanation": "ptp 沿指定轴计算最大值减最小值，并保留输入 dtype。第一行数学极差为 210，超出 int8，产生回绕。",
+          "focus": "np.ptp(data, axis=1)"
+        },
+        {
+          "title": "验证同一字节的两种解释",
+          "explanation": "本例第一项存为八位结果。从 int8 读取是 -46，用 view(np.uint8) 重解释同一位模式得到 210。如果需要跨类型的通用做法，可在求极差前显式转换到足够宽的类型。",
+          "focus": "print(spread.dtype.name, spread.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "np.ptp(data, axis=1)",
+        "to": "np.ptp(data, axis=1).view(np.uint8)",
+        "prompt": "重解释返回值，比较两个极差与 dtype。"
+      },
+      "quiz": {
+        "question": "给 int8 数组求极差，ptp 会自动扩大到 int64 吗？",
+        "choices": [
+          "保持 int8",
+          "总是扩到 int64",
+          "只有存在负数时会扩大"
+        ],
+        "answer": 0,
+        "explanation": "ptp 的输出类型沿用输入。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ptp.html"
+        }
+      ],
+      "prerequisites": [
+        "diff-dtype"
+      ]
+    },
+    {
+      "id": "gradient-edge-order",
+      "title": "改变梯度估计的边界规则",
+      "question": "用同一批采样估计变化率时，edge_order 会改动哪些结果？",
+      "steps": [
+        {
+          "title": "在内部用两侧样本",
+          "explanation": "gradient 保留当前轴长度。这里采样间隔是 1，内部点用两侧的中心差分，结果为 2 和 4。",
+          "focus": "np.gradient(position, 1.0, edge_order=1)"
+        },
+        {
+          "title": "边界改用单侧规则",
+          "explanation": "边界只有一侧邻居，edge_order=1 使用一阶精度的单侧差分，edge_order=2 使用二阶精度。此例只会改动开头和末尾两项。",
+          "focus": "print(speed.shape, speed.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "edge_order=1",
+        "to": "edge_order=2",
+        "prompt": "换成二阶边界规则，比较内部和边界值。"
+      },
+      "quiz": {
+        "question": "给同一输入改用 edge_order=2，内部速度会变吗？",
+        "choices": [
+          "保持不变",
+          "全部翻倍",
+          "输出会去掉边界"
+        ],
+        "answer": 0,
+        "explanation": "参数只选择边界的单侧差分。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.gradient.html"
+        }
+      ],
+      "prerequisites": [
+        "ptp-integer"
+      ]
+    },
+    {
+      "id": "rfft-length",
+      "title": "改变实数 FFT 的变换长度",
+      "question": "三项样本传给 rfft，设置变换长度 2 或 4 时哪些值参与？",
+      "steps": [
+        {
+          "title": "识别实际参与变换的样本",
+          "explanation": "rfft 接收实数输入。n 比输入轴短时从末尾裁剪，n 比输入轴长时在末尾补零。n=2 只使用 1 和 2，改成 4 则使用 [1,2,3,0]。",
+          "focus": "np.fft.rfft(samples, n=2)"
+        },
+        {
+          "title": "读取零频位置和输出长度",
+          "explanation": "长度为 n 的实数变换返回 n//2+1 个频点，首项是零频。保持默认归一化时，零频等于参与变换的样本之和。",
+          "focus": "float(bins[0].real)"
+        }
+      ],
+      "experiment": {
+        "from": "n=2",
+        "to": "n=4",
+        "prompt": "把变换长度改成 4，预测输出长度和零频。"
+      },
+      "quiz": {
+        "question": "rfft 的 n=6 时输出有几项？",
+        "choices": [
+          "4",
+          "6",
+          "3"
+        ],
+        "answer": 0,
+        "explanation": "长度计算为 6//2+1。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.fft.rfft.html"
+        }
+      ],
+      "prerequisites": [
+        "gradient-edge-order"
+      ]
+    },
+    {
+      "id": "integer-scalar-range",
+      "title": "先区分标量超范围与计算回绕",
+      "question": "uint8 数组中的 250 加 10 回绕，为什么加一个 Python 整数 300 却直接报错？",
+      "steps": [
+        {
+          "title": "转换成功后才进行运算",
+          "explanation": "这里的 Python 整数 10 可先转成 uint8。250 加 10 在 uint8 中回绕为 4。换成 300 时，标量本身无法转成 uint8，会在相加前抛 OverflowError。",
+          "focus": "counts + 10"
+        },
+        {
+          "title": "让 NumPy 标量的类型参与提升",
+          "explanation": "np.int16(300) 是带精度的 NumPy 标量。uint8 与 int16 在本例使用共同的 int16，结果 550 可以表示。",
+          "focus": "counts + np.int16(300)"
+        }
+      ],
+      "experiment": {
+        "from": "counts + 10",
+        "to": "counts + 300",
+        "prompt": "只把第一个 Python 整数换成 300。先预测报错发生在类型转换还是加完以后。",
+        "error": "OverflowError"
+      },
+      "quiz": {
+        "question": "给 uint8 数组加 Python 的 -1，结果是什么？",
+        "choices": [
+          "在相加前抛 OverflowError",
+          "先将 -1 回绕成 255 再相加"
+        ],
+        "answer": 0,
+        "explanation": "NumPy 2 会拒绝不能表示为 uint8 的 Python 整数。此处与运算结果溢出属于不同阶段。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/arrays.promotion.html"
+        }
+      ],
+      "prerequisites": [
+        "numpy2-promotion",
+        "integer-overflow"
+      ]
+    },
+    {
+      "id": "inplace-casting",
+      "title": "原地运算为何拒绝浮点写回整数数组",
+      "question": "给整型数组的读数加 0.5。普通加法能保留小数，为什么 += 会报错？",
+      "steps": [
+        {
+          "title": "普通运算可选浮点结果类型",
+          "explanation": "Python 浮点标量提供浮点类别，当前运算生成浮点结果，原整型数组继续保存整数。",
+          "focus": "updated = readings + 0.5"
+        },
+        {
+          "title": "原地更新的输出类型已经固定",
+          "explanation": "readings += 0.5 要把浮点计算结果写回 int32，默认转换规则拒绝这个写入。若需要原地保存小数，先显式建立浮点数组。 try 中的实验可触发真实错误。用公开的 TypeError 捕获，具体的 NumPy 子类在诊断和回溯中的名称可能不同。",
+          "focus": "except TypeError as error:"
+        }
+      ],
+      "experiment": {
+        "from": "updated = readings + 0.5",
+        "to": "readings += 0.5\n    updated = readings",
+        "prompt": "只把普通运算改成原地更新。try 捕获转换失败，预测会输出正常结果还是 TypeError，并核对诊断。"
+      },
+      "quiz": {
+        "question": "需要逐步更新并保留小数时，怎样准备数组？",
+        "choices": [
+          "先转换成浮点数组再做原地运算",
+          "直接对整数数组做 +=，它会自动扩展 dtype"
+        ],
+        "answer": 0,
+        "explanation": "原地运算复用同一缓冲区，结果需能按规则写入其 dtype。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/ufuncs.html"
+        }
+      ],
+      "prerequisites": [
+        "numpy2-promotion",
+        "inplace-broadcast"
+      ]
+    },
+    {
+      "id": "float-isclose",
+      "title": "按容差比较浮点数",
+      "question": "两笔读数 0.1 和 0.2 相加后，为什么直接与记录值 0.3 比较会失败？怎样按允许的误差判断？",
+      "steps": [
+        {
+          "title": "查看精确比较",
+          "explanation": "0.1 和 0.2 用二进制浮点数近似存储。相加所得的二进制值与直接存入的 0.3 有一点差异，因此 == 的第一项为 False。",
+          "focus": "(totals == recorded).tolist()"
+        },
+        {
+          "title": "给每项指定容差",
+          "explanation": "对有限值，isclose 检查 |计算值 - 参考值| 是否不超过 atol + rtol × |参考值|。第二个参数是参考值。这里 rtol=0，只允许固定的绝对误差 atol。 默认atol=1e-8、rtol=1e-5。参考值为0时相对项为0，因此默认isclose(1e-9,0)为True，显式atol=0则为False。数据接近0时应按问题尺度选择绝对容差。",
+          "focus": "np.isclose(totals, recorded, rtol=0, atol=tolerance)"
+        },
+        {
+          "title": "判断整组是否都符合",
+          "explanation": "isclose 返回每个位置的布尔值。allclose 用相同的容差规则，返回一个布尔值，表示所有位置是否都符合。 两个值同为 NaN 时，只有显式设置 equal_nan=True 才把这对值视为接近。只有一侧是 NaN 的比较仍为 False。allclose 同样支持 equal_nan。",
+          "focus": "np.allclose(totals, recorded, rtol=0, atol=tolerance)"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测把允许的绝对误差设成 0 时，逐项结果和整组判断会怎样变化，再运行对照三行输出。",
+        "from": "tolerance = 1e-12",
+        "to": "tolerance = 0.0"
+      },
+      "quiz": {
+        "question": "用 rtol=0、atol=0.05 比较 [4.02, 9.2] 和参考值 [4, 9]。isclose 的结果是什么？",
+        "choices": [
+          "[True, True]",
+          "[False, False]",
+          "[True, False]"
+        ],
+        "answer": 2,
+        "explanation": "第一项相差约 0.02，在允许范围内。第二项相差约 0.2，超过 0.05。"
+      },
+      "references": [
+        {
+          "label": "NumPy isclose",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.isclose.html"
+        },
+        {
+          "label": "NumPy allclose",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.allclose.html"
+        }
+      ],
+      "prerequisites": [
+        "array-dtype",
+        "ufunc-elementwise"
+      ]
+    },
+    {
+      "id": "float32-spacing",
+      "title": "数值变大后，加一可能被舍入掉",
+      "question": "float32精度有限。在2的24次方附近，加1再减回原值为什么可能是0？",
+      "steps": [
+        {
+          "title": "观察相邻可表示数的间隔",
+          "explanation": "spacing在本例给出向上相邻可表示数之间的距离2。float32不能表示2**24+1，它正好落在两数中间。",
+          "focus": "np.spacing(value)"
+        },
+        {
+          "title": "中间值按最近值及偶数规则舍入",
+          "explanation": "默认舍入到最近的可表示值；恰好位于中间时，选择最低有效位为偶数的表示。本例加1舍入回2**24，所以差为0。先转float64再算，本例能保留差1。",
+          "focus": "difference = (value + 1) - value"
+        }
+      ],
+      "experiment": {
+        "from": "dtype=np.float32",
+        "to": "dtype=np.float64",
+        "prompt": "只把存储类型变为float64，预测间隔是否仍为2，以及差值。"
+      },
+      "quiz": {
+        "question": "浮点数加一个非零值，结果是否一定改变？",
+        "choices": [
+          "不一定，增量可能被舍入掉",
+          "一定，数学上非零增量必改变"
+        ],
+        "answer": 0,
+        "explanation": "计算结果需要舍入到该类型可表示的值。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.spacing.html"
+        }
+      ],
+      "prerequisites": [
+        "float-isclose",
+        "numpy2-promotion"
+      ]
+    },
+    {
+      "id": "nextafter-difference",
+      "title": "用 nextafter 确认降精度后的相邻点",
+      "question": "时间戳能转成 float32，但短时间差还能保留吗？",
+      "steps": [
+        {
+          "title": "沿指定方向找下一个可表示值",
+          "explanation": "nextafter(first,toward) 从 first 向第二个参数的方向移动一个浮点表示位置。两个输入都用 float32，向正无穷的下一点为 16777218。",
+          "focus": "np.nextafter(first, toward)"
+        },
+        {
+          "title": "缩小数值后再交给窄类型",
+          "explanation": "时间戳先变为 float32 时，中间的 16777217 与首项合并，差分变 [0,2]。先在 int64 中相减，两个 1 都能精确地转为 float32。",
+          "focus": "np.diff(timestamps).astype(np.float32)"
+        }
+      ],
+      "experiment": {
+        "from": "toward = np.float32(np.inf)",
+        "to": "toward = np.float32(-np.inf)",
+        "prompt": "查往下的一点，并比较此处上下两个方向的间距。"
+      },
+      "quiz": {
+        "question": "只要求输出时长为 float32 时，怎样保留这个例子中的两个 1？",
+        "choices": [
+          "先用int64作差",
+          "先把时间戳存成float32"
+        ],
+        "answer": 0,
+        "explanation": "避免在相减前合并相邻时间戳。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.nextafter.html"
+        }
+      ],
+      "prerequisites": [
+        "float32-spacing",
+        "diff-axis"
+      ]
+    },
+    {
+      "id": "ufunc-dtype-out",
+      "title": "同时检查 ufunc 的计算类型和输出存储类型",
+      "question": "把结果放进 float64 缓冲，浮点加法会自动用 float64 做吗？",
+      "steps": [
+        {
+          "title": "先确定计算精度",
+          "explanation": "这两个输入都是 float32。只提供 out=wide 时，加法仍在 float32 中计算并舍入，然后把结果写为 float64。dtype=np.float64 显式选择 float64 计算。",
+          "focus": "by_input = np.add(sample, increment, out=wide)"
+        },
+        {
+          "title": "再确保结果能按要求存下",
+          "explanation": "16777217 可以用 float64 保留。写到 float32 的 narrow 中时会舍入到 16777216，所以计算类型和缓冲类型都要检查。",
+          "focus": "np.add(sample, increment, dtype=calc_type, out=narrow)"
+        }
+      ],
+      "experiment": {
+        "from": "calc_type = np.float64",
+        "to": "calc_type = np.float32",
+        "prompt": "把计算类型改回 float32，观察第二行两个结果。"
+      },
+      "quiz": {
+        "question": "计算 float64，输出缓冲 float32，会保留 float64 的全部精度吗？",
+        "choices": [
+          "取决于结果能否由 float32 精确表示",
+          "总能保留"
+        ],
+        "answer": 0,
+        "explanation": "写回缓冲可能再次进行类型转换。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/ufuncs.html"
+        }
+      ],
+      "prerequisites": [
+        "float32-spacing",
+        "ufunc-elementwise"
+      ]
+    },
+    {
+      "id": "nan-finite-mask",
+      "title": "筛选可用的有限读数",
+      "question": "传感器记录中，NaN 表示缺失，正无穷表示超量程。怎样只对有效读数求均值？",
+      "steps": [
+        {
+          "title": "找到缺失值",
+          "explanation": "NaN（Not a Number）是特殊浮点值，本例用它表示缺失。NaN 与任何值做 == 比较都为 False，包括与自己比较，所以 readings == np.nan 不能找出缺失位置。isnan 只在 NaN 的位置返回 True。",
+          "focus": "np.isnan(readings)"
+        },
+        {
+          "title": "筛出有限值",
+          "explanation": "isfinite 在有限值处返回 True。NaN、正无穷和负无穷处均为 False。用这个掩码可以选出 12.0 和 8.0。",
+          "focus": "np.isfinite(readings)"
+        },
+        {
+          "title": "比较两种均值",
+          "explanation": "nanmean 计算均值时只跳过 NaN。正无穷仍参与本次计算，因此结果为 inf。用有限值掩码筛选后，均值为 10.0。",
+          "focus": "np.nanmean(readings)"
+        },
+        {
+          "title": "明确空输入的边界",
+          "explanation": "当筛出的数组为空时，应先按任务约定处理无数据的情况。nanmean 遇到全为 NaN 的切片时会返回 NaN 并发出 RuntimeWarning。",
+          "focus": "readings[finite].mean()"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测将超量程记录替换为有限的 16.0 后，两组掩码和两个均值会如何变化，再运行核对。",
+        "from": "np.nan, np.inf",
+        "to": "np.nan, 16.0"
+      },
+      "quiz": {
+        "question": "读数为 [np.nan, -np.inf, 5.0, 7.0]。如果只对有限数值求平均，应得到多少？",
+        "choices": [
+          "6.0",
+          "-inf",
+          "NaN"
+        ],
+        "answer": 0,
+        "explanation": "有限值掩码选中 5.0 和 7.0，平均值是 6.0。"
+      },
+      "references": [
+        {
+          "label": "NumPy isnan",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.isnan.html"
+        },
+        {
+          "label": "NumPy isfinite",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.isfinite.html"
+        },
+        {
+          "label": "NumPy nanmean",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.nanmean.html"
+        }
+      ],
+      "prerequisites": [
+        "mask-select",
+        "mean-std-ddof"
+      ]
+    },
+    {
+      "id": "asarray-finite",
+      "title": "先转换 dtype 再检查有限值",
+      "question": "一个有限的 float64 数值变成 float32 后溢出，哪一步能发现它？",
+      "steps": [
+        {
+          "title": "先看输入是否有限",
+          "explanation": "原数组采用 float64。1e40 能以有限值表示，两项都通过 isfinite。",
+          "focus": "np.isfinite(readings).tolist()"
+        },
+        {
+          "title": "检查转换后的数组",
+          "explanation": "asarray_chkfinite 先构造指定类型的数组，再检查其中有无 NaN 或正负无穷。保留 float64 时两项都有效。实验改用 float32，1e40 会变成 inf 并触发 ValueError。局部忽略转换本身的警告，以便观察函数的报错。",
+          "focus": "np.asarray_chkfinite(readings, dtype=target)"
+        }
+      ],
+      "experiment": {
+        "from": "target = np.float64",
+        "to": "target = np.float32",
+        "prompt": "换成较窄的浮点类型，预测第一行输出和转换结果。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "原数组没有 NaN 或无穷，asarray_chkfinite(..., dtype=np.float32) 一定成功吗？",
+        "choices": [
+          "仍可能因转换后出现无穷而报错",
+          "一定成功，检查发生在转换前",
+          "一定成功，转换会截到浮点上界"
+        ],
+        "answer": 0,
+        "explanation": "有限性是按转换后的数组判断的。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.asarray_chkfinite.html"
+        }
+      ],
+      "prerequisites": [
+        "nan-finite-mask",
+        "astype-range"
+      ]
+    },
+    {
+      "id": "nanmin-rows",
+      "title": "跳过 NaN 求每行最小值",
+      "question": "一行部分缺测能求出最小值，全行缺测时会怎样？",
+      "steps": [
+        {
+          "title": "让每行有一个最小值",
+          "explanation": "nanmin 沿指定轴归约，跳过 NaN。第一行有一个有效值，所以这一行的最小值为 2.0。",
+          "focus": "np.nanmin(readings, axis=1)"
+        },
+        {
+          "title": "观察全缺测切片",
+          "explanation": "第二行没有可比较的值。NumPy 给这一行留下 NaN，同时发出 RuntimeWarning。用 warnings 捕获诊断可以同时看到返回数组和警告类型。",
+          "focus": "print([notice.category.__name__ for notice in notices])"
+        }
+      ],
+      "experiment": {
+        "from": "[np.nan, np.nan]",
+        "to": "[3.0, np.nan]",
+        "prompt": "给第二行补一个值，观察该行结果以及警告。"
+      },
+      "quiz": {
+        "question": "np.nanmin([np.nan, 8.0, -1.0]) 会返回什么？",
+        "choices": [
+          "-1.0",
+          "8.0",
+          "nan"
+        ],
+        "answer": 0,
+        "explanation": "归约比较可用的 8.0 与 -1.0。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.nanmin.html"
+        }
+      ],
+      "prerequisites": [
+        "nan-finite-mask",
+        "sum-axis"
+      ]
+    },
+    {
+      "id": "nanstd-ddof",
+      "title": "标准差按每行的有效计数计算",
+      "question": "两行一样长，缺测数量不同，ddof 应该从哪个计数里扣？",
+      "steps": [
+        {
+          "title": "按每组统计有效元素",
+          "explanation": "两行形状一致，但跳过 NaN 后分别有 2 和 1 个值。np.nanstd 用每组的非 NaN 数量 N 求均值和偏差，分母取 N-ddof。",
+          "focus": "np.sum(~np.isnan(readings), axis=1)"
+        },
+        {
+          "title": "检查分母是否仍为正",
+          "explanation": "ddof=1 时第一行分母为 1，标准差约为 1.414214。第二行分母为 0，输出 NaN，同时发出 RuntimeWarning。",
+          "focus": "np.nanstd(readings, axis=1, ddof=1)"
+        }
+      ],
+      "experiment": {
+        "from": "ddof=1",
+        "to": "ddof=0",
+        "prompt": "把 ddof 改为 0，观察仅有一个有效值的分组。"
+      },
+      "quiz": {
+        "question": "一行有 5 项，其中两项 NaN。使用 ddof=1 时，该行方差的分母是多少？",
+        "choices": [
+          "2",
+          "4",
+          "3"
+        ],
+        "answer": 0,
+        "explanation": "该行只有 3 个非 NaN 元素，减去 1 得 2。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.nanstd.html"
+        }
+      ],
+      "prerequisites": [
+        "nanmin-rows",
+        "variance"
+      ]
+    },
+    {
+      "id": "nanmedian-axis",
+      "title": "沿一条轴取有效数的中位数",
+      "question": "按日统计与按站点统计，哪种会遇到全缺测的一组？",
+      "steps": [
+        {
+          "title": "确定每个统计对象",
+          "explanation": "nanmedian 跳过 NaN 后计算中位数。axis=0 让每天跨站点独立算，三天都至少有一个有效值。",
+          "focus": "np.nanmedian(data, axis=0)"
+        },
+        {
+          "title": "观察全缺测的站点",
+          "explanation": "axis=1 改为每站跨天统计。第二座站点整行都是 NaN，因此返回 NaN 并发出 RuntimeWarning。",
+          "focus": "print([notice.category.__name__ for notice in notices])"
+        }
+      ],
+      "experiment": {
+        "from": "axis=0",
+        "to": "axis=1",
+        "prompt": "改按站点计算，观察结果与警告。"
+      },
+      "quiz": {
+        "question": "整条切片的读数都是 NaN 时，nanmedian 返回什么？",
+        "choices": [
+          "NaN 并发出警告",
+          "默认返回 0",
+          "自动略去整个输出位置"
+        ],
+        "answer": 0,
+        "explanation": "归约保留这个输出位置并标为缺失。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.nanmedian.html"
+        }
+      ],
+      "prerequisites": [
+        "nanstd-ddof"
+      ]
+    },
+    {
+      "id": "nan-comparisons",
+      "title": "有 NaN 时不能按实数逻辑交换条件",
+      "question": "“不是负数”和“非负数”在包含NaN的数组上还是同一条件吗？",
+      "steps": [
+        {
+          "title": "NaN 的大小比较都为False",
+          "explanation": "NaN与数值做<、<=、>、>=或==比较都为False，!=为True。NaN既不是已知负数，也不是已知非负数。",
+          "focus": "nonnegative = values >= 0"
+        },
+        {
+          "title": "取反会保留不成立的比较",
+          "explanation": "NaN<0为False，反转后为True，因此~negative中间项True，而nonnegative中间项False。需要有效非负值时组合isfinite与>=0。",
+          "focus": "print((~negative).tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "np.nan",
+        "to": "0.0",
+        "prompt": "把未知值换成真实的0，预测后两行会不会相同。"
+      },
+      "quiz": {
+        "question": "~(values<0)能独自证明选中的值是有限非负数吗？",
+        "choices": [
+          "不能，应检查有效性",
+          "能，非负就是不是负"
+        ],
+        "answer": 0,
+        "explanation": "NaN的比较与取反不符合普通实数逻辑；inf也需另外处理。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.isnan.html"
+        }
+      ],
+      "prerequisites": [
+        "nan-finite-mask",
+        "mask-combine"
+      ]
+    },
+    {
+      "id": "array-equal-complex",
+      "title": "逐个复数比较与逐分量比较的区别",
+      "question": "实部和虚部分别表示两组读数时，怎样避免把不同位置的缺测当成相等？",
+      "steps": [
+        {
+          "title": "核对整体相等条件",
+          "explanation": "array_equal 要求双方形状完全相同，不做广播。equal_nan=True 时，在一对复数中每个复数都至少有一个 NaN 分量即可作 NaN 匹配。NaN 落在不同分量也能匹配。",
+          "focus": "np.array_equal(before, after, equal_nan=True)"
+        },
+        {
+          "title": "分别比较两类读数",
+          "explanation": "如果规则要求实部、虚部各自相等，分别取 real 和 imag，再做两次允许成对 NaN 的比较。",
+          "focus": "print(bool(parts))"
+        }
+      ],
+      "experiment": {
+        "from": "complex(9, np.nan)",
+        "to": "complex(np.nan, 1)",
+        "prompt": "让两个复数在同一分量缺测，核对两种判断。"
+      },
+      "quiz": {
+        "question": "(2,) 和 (2, 1) 的数组有相同元素，array_equal 会先广播再比较吗？",
+        "choices": [
+          "要求形状完全相同",
+          "会广播",
+          "会自动展平"
+        ],
+        "answer": 0,
+        "explanation": "array_equal 的相等条件包含形状。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.array_equal.html"
+        }
+      ],
+      "prerequisites": [
+        "nan-comparisons"
+      ]
+    },
+    {
+      "id": "nanargmax-rows",
+      "title": "先筛出有输入的行，再找最大有效值",
+      "question": "整行都是 NaN 时怎样给列号填 -1？",
+      "steps": [
+        {
+          "title": "识别可以执行归约的行",
+          "explanation": "nanargmax沿轴忽略NaN，但任意一个需要计算的切片全为NaN时会抛ValueError。先用any识别含非NaN元素的行。",
+          "focus": "present = (~np.isnan(scores)).any(axis=1)"
+        },
+        {
+          "title": "只为有效行填入下标",
+          "explanation": "把命中位置写回原行槽位。最大值相同的有效候选取最先出现的一项，第一行结果为1，第二行仍为-1。",
+          "focus": "np.nanargmax(scores[present], axis=1)"
+        }
+      ],
+      "experiment": {
+        "from": "[np.nan, np.nan, np.nan]",
+        "to": "[np.nan, 4., np.nan]",
+        "prompt": "给第二行补一个真实读数，预测列号。"
+      },
+      "quiz": {
+        "question": "全是NaN的行可以直接参加nanargmax吗？",
+        "choices": [
+          "不能，应先排除或单独处理",
+          "可以，默认返回-1"
+        ],
+        "answer": 0,
+        "explanation": "-1是示例的业务约定。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.nanargmax.html"
+        }
+      ],
+      "prerequisites": [
+        "argmax-axis",
+        "nan-comparisons",
+        "any-all-axis"
+      ]
+    },
+    {
+      "id": "nan-maximum",
+      "title": "逐项选较大值时怎样处理 NaN",
+      "question": "两次读数有一边缺失时，应该保留另一边，还是留下缺失？",
+      "steps": [
+        {
+          "title": "传播任何一侧的 NaN",
+          "explanation": "maximum 对应位置比较两个值。只要任一侧是 NaN，本项就返回 NaN。这个选择适合要求两份数据都有效的操作。",
+          "focus": "strict = np.maximum(left, right)"
+        },
+        {
+          "title": "单边有效时保留这一侧",
+          "explanation": "fmax 只有一侧为 NaN 时选择另一侧；两侧都为 NaN 时仍返回 NaN。两侧都是普通数时，两个函数都取较大值。",
+          "focus": "fallback = np.fmax(left, right)"
+        }
+      ],
+      "experiment": {
+        "from": "right = np.array([2.0, np.nan, np.nan])",
+        "to": "right = np.array([2.0, 8.0, np.nan])",
+        "prompt": "第二项变为两侧都有值，比较两个函数的第二项。"
+      },
+      "quiz": {
+        "question": "fmax(np.nan, np.nan) 返回什么？",
+        "choices": [
+          "NaN",
+          "0"
+        ],
+        "answer": 0,
+        "explanation": "两侧都缺失时没有有效的候选值。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.fmax.html"
+        }
+      ],
+      "prerequisites": [
+        "nan-comparisons"
+      ]
+    },
+    {
+      "id": "fmax-prefix",
+      "title": "从含缺测数据的前缀取峰值",
+      "question": "漏采出现后，能否继续保留之前的最高有效读数？",
+      "steps": [
+        {
+          "title": "前缀累计将上一步的结果带到下一步",
+          "explanation": "accumulate沿指定轴逐项更新。maximum会传播NaN，一次缺测造成前缀峰值NaN后，后面继续受到影响。",
+          "focus": "np.maximum.accumulate(readings, axis=1)"
+        },
+        {
+          "title": "让单侧缺测不覆盖已有峰值",
+          "explanation": "fmax在只有一侧NaN时选另一项。前缀全是NaN时仍为NaN，一旦出现有效点，就能保留峰值直到遇到更大的读数。",
+          "focus": "np.fmax.accumulate(readings, axis=1)"
+        }
+      ],
+      "experiment": {
+        "from": "np.fmax.accumulate(readings, axis=1)",
+        "to": "np.maximum.accumulate(readings, axis=1)",
+        "prompt": "让两条路径都传播NaN，核对漏采之后的结果。"
+      },
+      "quiz": {
+        "question": "首次有效读数之后遇到NaN，fmax累计峰值会丢掉此前峰值吗？",
+        "choices": [
+          "不会",
+          "会"
+        ],
+        "answer": 0,
+        "explanation": "fmax保留单侧有效值。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.ufunc.accumulate.html"
+        }
+      ],
+      "prerequisites": [
+        "nan-maximum",
+        "logical-prefix"
+      ]
+    },
+    {
+      "id": "nansum-missing",
+      "title": "NaN 求和与缺失值的计数需要分开",
+      "question": "一列全部缺失。忽略NaN求和得到0，能否说明这一列真实读数为0？",
+      "steps": [
+        {
+          "title": "nansum 把 NaN 当作零贡献",
+          "explanation": "普通sum传播NaN。本例nansum得到[2.0,0.0]，全NaN列也返回0；空范围同样得到0。它不会同时告诉你有多少观测。",
+          "focus": "totals = np.nansum(readings, axis=0)"
+        },
+        {
+          "title": "另外保存有效观测数",
+          "explanation": "isnan检查缺失，~反转得到非NaN位置；布尔求和统计数量。第二列计数0，不能把总和0解释为已观测到零。inf仍参与nansum，需要排除非有限值时另用isfinite。",
+          "focus": "present = (~np.isnan(readings)).sum(axis=0)"
+        }
+      ],
+      "experiment": {
+        "from": "np.nansum(readings, axis=0)",
+        "to": "np.sum(readings, axis=0)",
+        "prompt": "换普通sum，预测两列的结果，计数会改变吗？"
+      },
+      "quiz": {
+        "question": "nansum为0、非NaN计数为0，这列可以直接除以固定观测数求平均吗？",
+        "choices": [
+          "不可以，应先按无数据策略处理",
+          "可以，均值就是0"
+        ],
+        "answer": 0,
+        "explanation": "全缺失与真实的零值观测应区分。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.nansum.html"
+        }
+      ],
+      "prerequisites": [
+        "nan-finite-mask",
+        "sum-axis",
+        "mask-combine"
+      ]
+    },
+    {
+      "id": "masked-sum",
+      "title": "对有限值求和时直接使用 where",
+      "question": "把不需要的元素乘以零，能过滤掉无穷和 NaN 吗？",
+      "steps": [
+        {
+          "title": "查看先乘掩码的结果",
+          "explanation": "False 在乘法中转为 0，但 NaN 乘零仍为 NaN，无穷乘零也产生 NaN。此处 errstate 只控制诊断，计算产生的 NaN 仍参与 sum。",
+          "focus": "readings * valid"
+        },
+        {
+          "title": "让归约只使用选中项",
+          "explanation": "sum 的 where 让 False 位置的值不进入归约。本例只剩 4.0。三参数 np.where 也能先构造 [4.0, 0.0, 0.0]，再求和。两种写法都让非有限值不参与求和。",
+          "focus": "selected = np.sum(readings, where=valid)"
+        }
+      ],
+      "experiment": {
+        "from": "[4.0, np.nan, np.inf]",
+        "to": "[4.0, -1.0, 5.0]",
+        "prompt": "使所有数据都是有限值，比较三种方法的结果。"
+      },
+      "quiz": {
+        "question": "只把 np.inf 乘以布尔 False 会得到什么？",
+        "choices": [
+          "NaN，原生 NumPy 默认还可能警告",
+          "0"
+        ],
+        "answer": 0,
+        "explanation": "浮点无穷乘零属于无效运算。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.sum.html"
+        }
+      ],
+      "prerequisites": [
+        "nansum-missing",
+        "nan-finite-mask",
+        "ufunc-where"
+      ]
+    },
+    {
+      "id": "nan-to-num",
+      "title": "分别替换 NaN 与正负无穷",
+      "question": "需要保留数组每个位置，并分别替换缺失和超量程值。怎样明确替换策略？",
+      "steps": [
+        {
+          "title": "指定两种替换值",
+          "explanation": "nan_to_num保持形状，有限值原样保留。本例NaN换-1、正无穷换9；默认生成副本，不改values。",
+          "focus": "np.nan_to_num(values, nan=-1, posinf=9)"
+        },
+        {
+          "title": "省略无穷替换值仍有默认规则",
+          "explanation": "默认nan=0；未指定posinf或neginf时，分别用输入浮点类型的最大或最小有限值。finfo查询浮点范围，所以末项等于float32的min。可显式传neginf指定自己的值。",
+          "focus": "np.finfo(np.float32).min"
+        }
+      ],
+      "experiment": {
+        "from": "np.nan_to_num(values, nan=-1, posinf=9)",
+        "to": "np.nan_to_num(values, nan=-1, posinf=9, neginf=-9)",
+        "prompt": "明确指定负无穷替换值。预测第二行的比较。"
+      },
+      "quiz": {
+        "question": "将NaN替换成0后直接mean，与忽略NaN求均值总相同吗？",
+        "choices": [
+          "不同，填0仍参与分母",
+          "相同，填0不会改变均值"
+        ],
+        "answer": 0,
+        "explanation": "填零保留原观测位置，分母未减少；nanmean使用非NaN观测数。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.nan_to_num.html"
+        }
+      ],
+      "prerequisites": [
+        "nan-finite-mask",
+        "float-isclose"
+      ]
+    },
+    {
+      "id": "nan-to-num-view",
+      "title": "用可写读数视图就地替换非有限值",
+      "question": "copy=False 会影响原始二维表吗？",
+      "steps": [
+        {
+          "title": "选中共享原表的读数列",
+          "explanation": "基本切片得到列视图。当前输入已经是可写浮点数组，copy=False允许直接修改它。结果对象与readings相同，替换后的值也在原表上可见。若转换需要复制，仍可能创建新数组。",
+          "focus": "copy=False"
+        },
+        {
+          "title": "各类非有限值使用独立替换规则",
+          "explanation": "本例NaN、正无穷与负无穷分别换成-999、100、-100。120是有限值，保持原样。copy=True可留下原表，并返回独立的修正结果。",
+          "focus": "posinf=100."
+        }
+      ],
+      "experiment": {
+        "from": "copy=False",
+        "to": "copy=True",
+        "prompt": "要求复制，核对原二维表是否保持非有限值。"
+      },
+      "quiz": {
+        "question": "对可写列视图进行这次原地修正，原表的哪一列会改变？",
+        "choices": [
+          "读数列",
+          "编号列"
+        ],
+        "answer": 0,
+        "explanation": "视图只覆盖第二列。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.nan_to_num.html"
+        }
+      ],
+      "prerequisites": [
+        "nan-to-num",
+        "view-copy"
+      ]
+    },
+    {
+      "id": "datetime-duration",
+      "title": "分清经过时间与跨过的日期",
+      "question": "只经过十分钟，为什么转为日期再相减会得到一天？",
+      "steps": [
+        {
+          "title": "用统一的时间单位做减法",
+          "explanation": "datetime64[m] 表示精度为分钟的时间点。两个时间点相减得到 timedelta64[m]。转为 datetime64[D] 时先去掉日内时间，再作差得到跨过了几个日期边界。 整数构造 timedelta64[m] 时，每个整数是分钟数。astype('timedelta64[s]') 换算到秒，再 astype(np.int64) 取当前单位的计数。例如 1 分钟得到整数 60，-1 分钟得到 -60。 要得知实际日历月长度，可将当月和下月的月初各转为 datetime64[D] 再相减，例如 2024-02 得 29 天，2024-03 得 31 天。若先得出 timedelta64[M] 的一个月，再用 astype 强制转换成固定日单位，NumPy 会按 400 年平均周期换算并取整，结果均为 30 天。",
+          "focus": "days = end.astype(\"datetime64[D]\") - start.astype(\"datetime64[D]\")"
+        },
+        {
+          "title": "把缺失和未达阈值分开",
+          "explanation": "有一个时间点缺失时差值为 NaT。np.isnat 找出这些位置。使用明确单位的 timedelta64 做阈值比较，并保留独立的缺失掩码。",
+          "focus": "missing = np.isnat(elapsed)"
+        }
+      ],
+      "experiment": {
+        "from": "np.timedelta64(30, \"m\")",
+        "to": "np.timedelta64(5, \"m\")",
+        "prompt": "缩短阈值，观察第一项是否也达到条件。"
+      },
+      "quiz": {
+        "question": "23:55 到次日 00:05，按分钟作差与先转日期再作差各是多少？",
+        "choices": [
+          "10 分钟、1 天",
+          "1 天、10 分钟"
+        ],
+        "answer": 0,
+        "explanation": "转为日期会先去掉日内时刻。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/arrays.datetime.html"
+        }
+      ],
+      "prerequisites": [
+        "astype-range",
+        "mask-combine"
+      ]
+    },
+    {
+      "id": "datetime-offset-add",
+      "title": "时间点加偏移时保留实际精度",
+      "question": "以分钟记下的起点，能否加精确到秒的偏移量？",
+      "steps": [
+        {
+          "title": "先把原始整数解释为明确单位的时长",
+          "explanation": "指定timedelta64[s]表示原整数是秒数。datetime64是时间点，与这组时长相加得到时间点数组。分钟精度的起点可按秒表示，输出使用较细刻度以保留秒偏移。",
+          "focus": "timestamps = start + offsets"
+        },
+        {
+          "title": "用较粗单位生成分组标签",
+          "explanation": "转回datetime64[m]按包含该时间点的分钟分组。23:58:59归到23:58。跨月的75秒偏移会得到次日00:00:15，分钟标签为次日00:00。",
+          "focus": "timestamps.astype(\"datetime64[m]\")"
+        }
+      ],
+      "experiment": {
+        "from": "[-1, 30, 75]",
+        "to": "[-60, 0, 60]",
+        "prompt": "换成正好整分钟的偏移，观察秒和分钟输出。"
+      },
+      "quiz": {
+        "question": "分钟的时间点加秒级偏移，结果采用哪个刻度？",
+        "choices": [
+          "秒",
+          "分钟"
+        ],
+        "answer": 0,
+        "explanation": "较细刻度能保留偏移。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/arrays.datetime.html"
+        }
+      ],
+      "prerequisites": [
+        "datetime-duration",
+        "astype-range"
+      ]
+    },
+    {
+      "id": "datetime-common-unit",
+      "title": "让两种时间刻度能精确合并",
+      "question": "一批按2小时计数，一批按90分钟计数，合并后一个刻度有多长？",
+      "steps": [
+        {
+          "title": "以能表示两种固定长度刻度的公约数为单位",
+          "explanation": "result_type可以用dtype对象，也可用dtype描述字符串。两种固定时间刻度120分钟、90分钟的最大公约数是30分钟，共同类型为datetime64[30m]。这里不涉及长度可变的年月单位。",
+          "focus": "np.result_type(first.dtype, second.dtype)"
+        },
+        {
+          "title": "按统一刻度解释整数",
+          "explanation": "合并后时间点的顺序由两批输入决定。astype(int64)给相对1970-01-01T00:00的刻度数，原值1小时30分在30分钟单位下对应3。",
+          "focus": "merged.astype(np.int64)"
+        }
+      ],
+      "experiment": {
+        "from": "datetime64[90m]",
+        "to": "datetime64[60m]",
+        "prompt": "换成60分钟的第二批，先预测共同单位和整数值。"
+      },
+      "quiz": {
+        "question": "两个刻度分别为120和90分钟，哪种共同刻度能准确保留二者？",
+        "choices": [
+          "30分钟",
+          "90分钟"
+        ],
+        "answer": 0,
+        "explanation": "以二者能整除的最大固定刻度表示。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.result_type.html"
+        }
+      ],
+      "prerequisites": [
+        "datetime-offset-add",
+        "concatenate-dtype"
+      ]
+    },
+    {
+      "id": "errstate",
+      "title": "局部设置浮点异常处理",
+      "question": "把两个 int8 标量 120 和 10 相加。怎样只为这一次计算调整溢出诊断，退出后继续使用原来的设置？",
+      "steps": [
+        {
+          "title": "临时配置溢出处理",
+          "explanation": "with np.errstate(over=\"ignore\") 临时忽略溢出诊断。over=\"raise\" 会把检测到的溢出报告为 FloatingPointError。 浮点错误分不同类别。以原生 NumPy 为例，有限非零数除以零属于 divide，0/0 属于 invalid；忽略 divide 不会屏蔽 invalid='raise'。这里的 over 负责结果溢出。",
+          "focus": "np.errstate(over=\"ignore\")"
+        },
+        {
+          "title": "对两个整数标量相加",
+          "explanation": "NumPy 的诊断也覆盖这里的 int8 标量加法。ignore 只影响诊断，结果仍回绕到 -126。同样的整数数组加法发生回绕时不会报告溢出。",
+          "focus": "np.int8(120) + np.int8(10)"
+        },
+        {
+          "title": "确认配置已恢复",
+          "explanation": "退出 with 后，NumPy 恢复进入前的配置。最后一行比较 with 前后的溢出设置。课程内置的 WebAssembly 运行时支持这里的标量溢出诊断，对 np.divide 的数组浮点除零则仍会输出 inf，即使把 divide 设为 raise。",
+          "focus": "np.geterr()[\"over\"] == previous"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测把 over 从 ignore 改成 raise 后能否打印结果，再运行并查看异常类别。",
+        "from": "over=\"ignore\"",
+        "to": "over=\"raise\"",
+        "error": "FloatingPointError"
+      },
+      "quiz": {
+        "question": "进入 with 前的 over 设置是 warn。外层 with 临时设为 raise，内层另一个 with 设为 ignore。退出内层后、退出外层后，over 分别是什么？",
+        "choices": [
+          "ignore、raise",
+          "raise、warn",
+          "warn、warn"
+        ],
+        "answer": 1,
+        "explanation": "每一层 with 在退出时恢复进入该层前的设置。内层恢复外层的 raise，外层恢复原来的 warn。"
+      },
+      "references": [
+        {
+          "label": "NumPy errstate",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.errstate.html"
+        },
+        {
+          "label": "NumPy seterr",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.seterr.html"
+        }
+      ],
+      "prerequisites": [
+        "integer-overflow"
+      ]
+    },
+    {
+      "id": "complex-sqrt",
+      "title": "负数平方根需要显式选择复数类型",
+      "question": "对-1求平方根，NumPy会自动把实数数组变成复数吗？",
+      "steps": [
+        {
+          "title": "实数计算域不自动切换",
+          "explanation": "实数sqrt对负值返回NaN，不会因一个负数而将整个数组升级为复数。原生默认设置会发RuntimeWarning；本例暂时忽略诊断来观察数值。",
+          "focus": "roots = np.sqrt(values)"
+        },
+        {
+          "title": "复数类型可以表示虚部",
+          "explanation": "complex128保存复数，j是Python的虚数单位，j²=-1。显式选择complex128后，sqrt(-1+0j)主值为1j，其他项为0j、2+0j。",
+          "focus": "dtype=np.float64"
+        }
+      ],
+      "experiment": {
+        "from": "dtype=np.float64",
+        "to": "dtype=np.complex128",
+        "prompt": "只改输入计算域，预测类型名和三个平方根。"
+      },
+      "quiz": {
+        "question": "希望得到-1的复数平方根，应怎样准备输入？",
+        "choices": [
+          "先明确使用复数dtype",
+          "让sqrt自动识别并改类型"
+        ],
+        "answer": 0,
+        "explanation": "计算使用的类型决定可表示的结果域。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.sqrt.html"
+        }
+      ],
+      "prerequisites": [
+        "nan-comparisons",
+        "array-dtype",
+        "errstate"
+      ]
+    },
+    {
+      "id": "sqrt-output-type",
+      "title": "数学结果是整数也不能决定输出 dtype",
+      "question": "整数1、4、9的平方根都是整数，为什么sqrt仍拒绝写入整型out？",
+      "steps": [
+        {
+          "title": "ufunc 先按类型规则选择结果类型",
+          "explanation": "对本例int64输入，sqrt计算并输出float64。不能只看结果1、2、3恰好是整数，就推断运算类型是int64。",
+          "focus": "np.sqrt(values, out=output)"
+        },
+        {
+          "title": "out 还需要允许对应的写入转换",
+          "explanation": "浮点out可以接收结果。若out为int64，默认输出转换规则拒绝float64写回整数，抛TypeError。zeros_like默认沿用输入dtype，需明确覆盖。",
+          "focus": "dtype=np.float64"
+        }
+      ],
+      "experiment": {
+        "from": "dtype=np.float64",
+        "to": "dtype=np.int64",
+        "prompt": "只改变输出缓冲类型，预测是否进入异常处理，以及消息里指出的两种类型。"
+      },
+      "quiz": {
+        "question": "结果数值恰好是整数，就一定能把浮点ufunc结果写回整型out吗？",
+        "choices": [
+          "不能，先检查运算类型与转换规则",
+          "可以，ufunc会逐个看数值是否整除"
+        ],
+        "answer": 0,
+        "explanation": "类型规则不由某个样本结果值决定。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.sqrt.html"
+        }
+      ],
+      "prerequisites": [
+        "complex-sqrt",
+        "array-like-initialization",
+        "inplace-casting"
+      ]
+    },
+    {
+      "id": "negative-power",
+      "title": "用浮点幂计算整数数组的倒数",
+      "question": "底数数组是整数，为什么负整数指数需要另一种写法？",
+      "steps": [
+        {
+          "title": "让幂运算使用浮点类型",
+          "explanation": "float_power 对整数底数和整数指数选择浮点运算，本例返回 float64。指数 -1 表示做倒数，所以输出 0.5 和 0.2。",
+          "focus": "np.float_power"
+        },
+        {
+          "title": "核对整数路径的限制",
+          "explanation": "np.power 对整数底数与负整数指数会抛 ValueError。可以使用 float_power，或先将底数显式转成浮点类型，再用 power。",
+          "focus": "print(reciprocal.dtype, reciprocal.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "np.float_power(base, -1)",
+        "to": "np.power(base, -1)",
+        "prompt": "用整数底数尝试普通 power，观察异常。",
+        "error": "ValueError"
+      },
+      "quiz": {
+        "question": "把底数先转为 float64 再传给 power，指数 -1 是否有效？",
+        "choices": [
+          "有效",
+          "仍拒绝负指数"
+        ],
+        "answer": 0,
+        "explanation": "浮点幂能够表示倒数。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.float_power.html"
+        }
+      ],
+      "prerequisites": [
+        "sqrt-output-type",
+        "astype-range"
+      ]
+    },
+    {
+      "id": "reciprocal-dtype",
+      "title": "先确定 dtype 再逐项取倒数",
+      "question": "输入是整数数组时，reciprocal 能保留 1/4 的小数部分吗？",
+      "steps": [
+        {
+          "title": "按当前 dtype 算倒数",
+          "explanation": "reciprocal 逐项计算倒数。对这里的 int16 输入，结果还是 int16，分数部分向零截断，因此 -1/4 和 1/2 都变成 0。",
+          "focus": "np.reciprocal(values)"
+        },
+        {
+          "title": "先转换再运算",
+          "explanation": "若需要小数，可以在运算之前使用 float32。此时输出采用 float32，分别保留 -0.25、-1.0、1.0 和 0.5。",
+          "focus": "print(inverse.dtype.name, inverse.tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "dtype=np.int16",
+        "to": "dtype=np.float32",
+        "prompt": "给相同的值换成浮点类型，预测输出类型和各项。"
+      },
+      "quiz": {
+        "question": "int16 输入 -2、2 的倒数结果是什么？",
+        "choices": [
+          "[0, 0]",
+          "[-1, 0]",
+          "[-0.5, 0.5]"
+        ],
+        "answer": 0,
+        "explanation": "有符号整数路径的分数部分向零截断。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.reciprocal.html"
+        }
+      ],
+      "prerequisites": [
+        "negative-power",
+        "astype-range"
+      ]
+    },
+    {
+      "id": "stable-hypot",
+      "title": "避免中间平方溢出",
+      "question": "已知两条互相垂直的边长，怎样计算斜边？如果边长是 3e200 和 4e200，直接先平方会发生什么？",
+      "steps": [
+        {
+          "title": "准备两个量级的输入",
+          "explanation": "每一组 dx、dy 是两条直角边。普通的一组是 3 和 4，另一组同时乘以 1e200。",
+          "focus": "dx = np.array([3.0, 3e200])"
+        },
+        {
+          "title": "用稳定公式计算",
+          "explanation": "hypot 求的是 √(dx² + dy²)。它避免了大数直接平方造成的中间溢出。with 块让改写公式的实验只用数值结果呈现溢出。",
+          "focus": "np.hypot(dx, dy)"
+        },
+        {
+          "title": "核对有限性和结果",
+          "explanation": "两条斜边的期望长度分别为 5 和 5e200，都在 float64 范围内。用掩码检测有限性，再用相对容差确认长度。若最终长度超过类型可表示的范围，hypot 也会溢出。",
+          "focus": "np.allclose(lengths, [5.0, 5e200], rtol=1e-12, atol=0)"
+        }
+      ],
+      "experiment": {
+        "prompt": "先预测改成先平方、加和再开平方后，哪组长度会变成非有限值。再运行核对有限值掩码和近似比较。",
+        "from": "np.hypot(dx, dy)",
+        "to": "np.sqrt(dx**2 + dy**2)"
+      },
+      "quiz": {
+        "question": "float64 最大的有限值约为 1.8e308。如果两条直角边长都是 1.5e308，np.hypot 能给出有限结果吗？",
+        "choices": [
+          "能，结果约为 2.1e308",
+          "能，结果会限制在 1.8e308",
+          "不能，斜边长度超过了 float64 范围"
+        ],
+        "answer": 2,
+        "explanation": "斜边长度约为 1.5e308 × √2，超过最大有限值。hypot 可以避开中间平方溢出，最终结果仍受输出类型范围限制。"
+      },
+      "references": [
+        {
+          "label": "NumPy hypot",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.hypot.html"
+        },
+        {
+          "label": "NumPy finfo",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.finfo.html"
+        }
+      ],
+      "prerequisites": [
+        "errstate",
+        "float-isclose"
+      ]
+    },
+    {
+      "id": "frexp-ldexp",
+      "title": "拆开和还原浮点数的二进制尺度",
+      "question": "怎样分别取得一个浮点数组的尾数与二进制指数？",
+      "steps": [
+        {
+          "title": "得到两组同形的数组",
+          "explanation": "frexp 把非零 x 分解成 m×2**e，其中 0.5 <= abs(m) < 1。零得到尾数 0 和指数 0。e 使用整型。",
+          "focus": "np.frexp(values)"
+        },
+        {
+          "title": "用同一表示规则还原",
+          "explanation": "ldexp 逐元素计算 m×2**e，所以本例精确还原原值。",
+          "focus": "np.ldexp(mantissa, exponent)"
+        }
+      ],
+      "experiment": {
+        "from": "np.ldexp(mantissa, exponent)",
+        "to": "np.ldexp(mantissa, exponent + 1)",
+        "prompt": "把指数都加 1，预测还原的数值。"
+      },
+      "quiz": {
+        "question": "12 的尾数和指数是哪一对？",
+        "choices": [
+          "0.75 和 4",
+          "1.5 和 3",
+          "0.375 和 5"
+        ],
+        "answer": 0,
+        "explanation": "0.75 在定义的半开区间内，乘以 16 得 12。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.frexp.html"
+        }
+      ],
+      "prerequisites": [
+        "stable-hypot"
+      ]
+    },
+    {
+      "id": "stable-exponential",
+      "title": "指数归一化先减去最大值",
+      "question": "两个有限分数1000、1001要按指数比例归一化，直接exp为什么会失败？",
+      "steps": [
+        {
+          "title": "exp 计算自然指数",
+          "explanation": "exp(x)是e的x次方，e约2.718。scores.max()得到数组最大值1001。直接exp(1000)在float64中溢出为inf，之后inf/inf为NaN。",
+          "focus": "weights = np.exp(scores - scores.max())"
+        },
+        {
+          "title": "共同的指数因子在归一化中抵消",
+          "explanation": "先减同一最大值等于让所有指数权重乘共同因子，比例不变。本例只计算exp(-1)和exp(0)，得到约.268941、.731059的概率。",
+          "focus": "probabilities = weights / weights.sum()"
+        },
+        {
+          "title": "先定义输入的有效范围",
+          "explanation": "本节输入须非空且全部有限，平移后最大指数为0，至少有一个权重1。非有限输入需另定策略。with只控制诊断，不会修复不稳定的数值公式。",
+          "focus": "print(np.isfinite(probabilities).tolist())"
+        }
+      ],
+      "experiment": {
+        "from": "np.exp(scores - scores.max())",
+        "to": "np.exp(scores)",
+        "prompt": "改回直接求指数，预测有限性检查和归一化结果。"
+      },
+      "quiz": {
+        "question": "两个相同有限分数用指数归一化得到什么？",
+        "choices": [
+          "[0.5,0.5]",
+          "都等于原分数"
+        ],
+        "answer": 0,
+        "explanation": "两个相同权重分别占总和的一半。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.exp.html"
+        }
+      ],
+      "prerequisites": [
+        "stable-hypot",
+        "sum-axis",
+        "float-isclose"
+      ]
+    },
+    {
+      "id": "log1p-small",
+      "title": "保留极小输入的对数增量",
+      "question": "为什么直接求 log(1+x) 看不见 x 的正负？",
+      "steps": [
+        {
+          "title": "检查1和微小量相加时的舍入",
+          "explanation": "这两个增量都小于1附近相邻float64之间的间距。先计算1+x会在两处都舍入为1，随后取log只能得到0。",
+          "focus": "np.log(1 + delta)"
+        },
+        {
+          "title": "把增量直接交给适用接口",
+          "explanation": "log1p直接计算log(1+x)，不需要先把1+x存成浮点数。这里两个结果约为-1e-20和1e-20，可以用sign检查仍保留正负。",
+          "focus": "np.log1p(delta)"
+        }
+      ],
+      "experiment": {
+        "from": "np.log1p(delta)",
+        "to": "np.log(1 + delta)",
+        "prompt": "让第二条路径也先算1+x，观察符号是否保留。"
+      },
+      "quiz": {
+        "question": "在x非常接近0时，哪个接口直接处理x以保留增量？",
+        "choices": [
+          "log1p(x)",
+          "log(1+x)"
+        ],
+        "answer": 0,
+        "explanation": "显式加1可能先抹掉增量。"
+      },
+      "references": [
+        {
+          "label": "NumPy 2.4 官方文档",
+          "url": "https://numpy.org/doc/2.4/reference/generated/numpy.log1p.html"
+        }
+      ],
+      "prerequisites": [
+        "float32-spacing",
+        "stable-exponential"
+      ]
+    }
+  ]
+}

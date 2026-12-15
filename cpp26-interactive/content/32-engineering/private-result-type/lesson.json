@@ -1,0 +1,20 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "private-result-type",
+  "title": "公开工厂返回私有类型，客户端怎样接收？",
+  "intro": "工厂返回一个完整的票据对象。客户端能通过 auto 接收它，却不能写出私有嵌套类型的名字。对照两种声明的编译结果。",
+  "steps": [
+    {"title": "区分类型名和对象内的成员", "body": "Ticket 是 Store 的私有嵌套类型，类外不能直接写 Store::Ticket。Ticket 自己是 struct，其中的 code 是公开成员；两项访问权限各自在对应的类内确定。这里头部已给出 Ticket 的完整定义。", "focus": ["struct Ticket {", "int code;"]},
+    {"title": "通过公开接口得到完整对象", "body": "issue 是公开静态成员。auto 从调用表达式推导完整结果类型，声明处没有使用私有名字。ticket.code 随后访问公开成员，原例输出 7。Store 的成员定义可以命名自己的私有 Ticket。", "focus": ["static Ticket issue();", "Store::Ticket Store::issue()", "auto ticket = Store::issue();"]},
+    {"title": "编译阶段检查客户端用到的名字", "body": "配套工程把 Store 的完整定义放在公共头文件，成员函数体和客户端分别编译。客户端改写 Store::Ticket 时，编译阶段就会检查其访问权限。提供额外目标文件不会改变该权限。只有前置声明导致的不完整类型，是另一项编译检查。", "focus": ["auto ticket = Store::issue();", "ticket.code"]}
+  ],
+  "trap": "auto 可以接收此处的公开返回值，不能让直接使用的其他私有成员名变得可访问。返回对象按值创建仍需完整类型。",
+  "experiment": "只把 auto ticket 改成 Store::Ticket ticket，点语法检查。保持工厂公开，客户端仍应在私有类型名字处收到诊断。",
+  "experimentGuide": {"focus": "auto ticket = Store::issue();", "prediction": "把推导类型换成写出同一类型的名字后，哪一次访问检查会失败？", "observation": "客户端在 Store::Ticket 名称处报告访问错误，尚未进入链接。还原后可打印 7。"},
+  "quiz": {"question": "若再把返回对象的 code 声明为它自己的私有成员，auto 接收后还能直接读 ticket.code 吗？", "options": ["能，工厂公开让所有后续访问都公开", "不能，读取 code 要单独通过 Ticket 自身的访问检查"], "correct": 1, "explanation": "推导返回类型和访问这个对象的某个成员是两项检查。"},
+  "refs": [{"label": "C++ 工作草案 · 成员和嵌套类型名称的访问控制", "url": "https://eel.is/c++draft/class.access.general"}],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": ["incomplete-type-boundary", "ch07-01", "ch02-03"],
+  "relatedExample": "examples/private-result-type/index.html"
+}

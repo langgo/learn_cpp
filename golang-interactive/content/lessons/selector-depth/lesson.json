@@ -1,0 +1,31 @@
+{
+  "title": "选择器优先最浅的字段",
+  "intro": "直接声明的字段深度为零，会遮蔽嵌入层同名的字段。",
+  "prerequisites": [
+    "arrays"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tx := Outer{Inner: Inner{2}, N: 3}",
+      "text": "通过显式路径仍可访问深层字段。"
+    }
+  ],
+  "experiment": {
+    "before": "\tx := Outer{Inner: Inner{2}, N: 3}\n",
+    "after": "\tx := Outer{Inner: Inner{2}, N: 4}\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "4 2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "x.N 会自动选择值较大的 N 吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会，按嵌入深度决定"
+    ],
+    "explanation": "直接声明的字段深度为零，会遮蔽嵌入层同名的字段。通过显式路径仍可访问深层字段。"
+  },
+  "reference": "https://go.dev/ref/spec#Struct_types"
+}

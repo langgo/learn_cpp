@@ -1,0 +1,117 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "practice-03",
+  "title": "阶段练习：受约束的整数统计",
+  "intro": "同一份统计函数能处理 int 和 short，并在坏输入时拒绝执行吗？先用默认三项得到相同的数量与总和，再把类型约束和运行期范围检查各自放到正确位置。",
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "practice-01",
+    "ch11-01",
+    "array-12",
+    "ch06-01"
+  ],
+  "steps": [
+    {
+      "title": "先约束函数可以接受的类型",
+      "body": "StatInteger 接受整数并排除 bool。这个接口只检查 T，不检查输入有几项、每项多大；调用前仍须完成运行期验证。",
+      "focus": [
+        "concept StatInteger"
+      ]
+    },
+    {
+      "title": "验证后才填数组并建立视图",
+      "body": "数量只允许 0 到 8，每项只允许 -100 到 100。通过后再转换到 int 和 short，只把前 count 项交给 span；剩余数组位置不参与计算。",
+      "focus": [
+        "std::array<short, 8> narrow",
+        "narrow[index] = static_cast<short>(candidate)",
+        "wide.data(), size"
+      ]
+    },
+    {
+      "title": "按值返回并对比两个实例",
+      "body": "默认三项的总和为 6，两种类型都输出 count=3 sum=6。Stats 是独立结果；零项范围返回数量和总和都为零，不需要访问第一项。",
+      "focus": [
+        "return Stats{values.size(), sum}"
+      ]
+    }
+  ],
+  "trap": "concept通过就直接累计任意大整数，或返回局部累计变量的引用。",
+  "experiment": "只把默认输入中的第一个元素 1 改成 -1，保留数量 3 和另两项 2、3。两行都应为 count=3 sum=4；修改的是一个数值，两种整数类型仍使用同一份算法。",
+  "quiz": {
+    "question": "StatInteger<int>通过后能否省略输入数量和值域检查？",
+    "options": [
+      "能，concept会检查实际每个值",
+      "不能，concept约束类型，运行时范围仍由调用合同检查",
+      "只需检查非空，其余都由模板保证"
+    ],
+    "correct": 1,
+    "explanation": "concept不检查运行时值、累计边界或所有者寿命。输入先按合同验证，结果按值返回，才能避免越界累计或悬空引用。"
+  },
+  "quizRevision": 1,
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/concepts/integral.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/constraints.html"
+    }
+  ],
+  "pitfalls": [
+    {
+      "mistake": "concept通过就直接累计任意大整数，或返回局部累计变量的引用。",
+      "reason": "concept不检查运行时值、累计边界或所有者寿命。输入先按合同验证，结果按值返回，才能避免越界累计或悬空引用。",
+      "prevention": "把类型要求写进concept，把数量/值域要求写进调用前验证；累计结果按值返回，窄化前证明目标类型可表示所有输入。"
+    }
+  ],
+  "followup": {
+    "question": "为什么不用T作为累计类型？",
+    "answer": "较小整数类型未必容纳总和，且逐步赋回可能丢失结果。此合同下long long容纳-800到800，但扩大输入范围后还需重新证明。"
+  },
+  "challenge": {
+    "objective": "实现concept约束的统计函数，同一算法处理int和short，按值返回数量与总和。调用前验证数量0..8、元素-100..100和完整输入；类型约束不代替数值检查。",
+    "requirements": [
+      "定义排除bool的整数concept和按值Stats结果",
+      "调用前检查输入限制和完整性，证明转换及总和范围",
+      "分别实际调用int和short版本，输出数量与总和",
+      "不返回指向局部统计变量的引用或指针"
+    ],
+    "hints": [
+      "std::integral包含bool，可与same_as组合排除",
+      "使用span<const T>接收借用，返回值不借用输入",
+      "累计到long long之前说明已验证值范围"
+    ],
+    "starterFile": "starter.cpp",
+    "cases": [
+      {
+        "label": "两种整数",
+        "input": "cases/01.stdin",
+        "output": "cases/01.stdout"
+      },
+      {
+        "label": "空输入",
+        "input": "cases/02.stdin",
+        "output": "cases/02.stdout"
+      },
+      {
+        "label": "负数累计",
+        "input": "cases/03.stdin",
+        "output": "cases/03.stdout"
+      },
+      {
+        "label": "拒绝越界",
+        "input": "cases/04.stdin",
+        "output": "cases/04.stdout"
+      },
+      {
+        "label": "拒绝尾随额外非空白数据",
+        "input": "cases/05.stdin",
+        "output": "cases/05.stdout"
+      }
+    ]
+  }
+}

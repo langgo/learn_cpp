@@ -1,0 +1,31 @@
+{
+  "title": "delete 删除键",
+  "intro": "delete 删除指定的键。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tdelete(m, \"a\")",
+      "text": "键不存在或 map 为 nil 时不做修改。 range 尚未访问到的键如果被删除，该次遍历不会再产出这个键。 批量按条件删键可用 maps.DeleteFunc(m, predicate)。predicate 接收一对键和值，返回 true 时从 m 删除该键，false 时保留它。"
+    }
+  ],
+  "experiment": {
+    "before": "\tdelete(m, \"a\")\n",
+    "after": "\tdelete(m, \"b\")\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "1\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "删除缺失键会返回 error 吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "delete 删除指定的键。键不存在或 map 为 nil 时不做修改。"
+  },
+  "reference": "https://go.dev/ref/spec#Map_types"
+}

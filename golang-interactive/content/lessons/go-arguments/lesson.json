@@ -1,0 +1,31 @@
+{
+  "title": "go 调用的实参求值",
+  "intro": "go 语句先在调用者中求出函数和参数。",
+  "prerequisites": [
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvalue := 2",
+      "text": "实际函数调用在新 goroutine 中执行。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvalue := 2\n",
+    "after": "\tvalue := 3\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "3 9\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "go publish(out, value) 后赋值给 value，已求值的 int 参数会改变吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "go 语句先在调用者中求出函数和参数。实际函数调用在新 goroutine 中执行。"
+  },
+  "reference": "https://go.dev/ref/spec#Channel_types"
+}

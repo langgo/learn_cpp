@@ -1,0 +1,69 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch07-02",
+  "title": "构造函数：创建时建立不变量",
+  "intro": "如果创建温度对象时传入 -300，调用方最终会读到 -300 还是下限 -273？用构造函数在对象交付前统一处理这个边界。",
+  "steps": [
+    {
+      "title": "先接收构造实参",
+      "body": "Temperature value{-300} 调用构造函数。value_(value) 在构造函数体之前把传入整数初始化到成员；此时得到 -300，并不表示它已是公开接口最终允许观察的值。\n\n若成员同时写了类内默认初值和构造函数的显式成员初始化式，这次构造只执行显式初始化式。改成进入构造函数体后赋值，成员在进入函数体前仍会执行类内默认初值。例如默认创建备用 unique_ptr 会话，再在函数体接管正式会话，会额外创建并关闭一次备用会话。\n\n构造函数不能声明为 virtual。定义对象或写 new 表达式时，先确定要构造的类型，再按实参选择构造函数。构造过程中调用已有虚函数时，才按当前构造阶段的类选择实现。",
+      "focus": [
+        "explicit Temperature(int value) : value_(value)"
+      ]
+    },
+    {
+      "title": "在构造体中建立范围规则",
+      "body": "if 检查是否低于教学下限 -273；若低于，就把成员改为 -273。原例采用限幅策略，不是报错或拒绝构造，其他类型也可以根据自己的接口约定选择不同策略。",
+      "focus": [
+        "if (value_ < -273)",
+        "value_ = -273"
+      ]
+    },
+    {
+      "title": "读构造完成后的对象",
+      "body": "value.value() 在构造完成后执行，所以得到 -273。成员是私有的，公开接口只读，调用方不能在构造后直接重新写入 -300，从而绕过本例的下限条件。\n\n需要把创建集中到具名工厂时，可以提供私有构造函数。类的成员或友元能在自己的上下文中调用它。例如成员工厂内写 new T(args) 可访问私有构造，但 C++14 的 std::make_unique<T>(args) 在库函数内执行构造，无法使用调用方的访问权限。\n\n限制外部创建时，检查所有可用入口，包括从已有对象复制或移动。仅删除 T() 仍可通过可用的 T(int) 创建对象。若接口应当禁止任何完整的基类实例，可以声明纯虚函数使这个类保持抽象。",
+      "focus": [
+        "Temperature value{-300}",
+        "value.value()"
+      ]
+    }
+  ],
+  "trap": "限幅是这个类型规定的接口行为。面对无效输入时应先明确领域要求，避免把限幅误当成所有构造函数都会执行的规则。",
+  "experiment": "只把构造实参 -300 改成 20。预测输出 20 并运行；再单独改为 -273，输出仍为 -273，此时不经过限幅分支。",
+  "quiz": {
+    "question": "按原例规则，Temperature value{-300} 构造完成后，value.value() 返回什么？",
+    "options": [
+      "-273，构造函数将低于下限的值调整到下限",
+      "-300，初始化列表决定最终值",
+      "0，任何低于下限的输入都变成零"
+    ],
+    "correct": 0,
+    "explanation": "初始化列表先取得传入值，构造函数体再按规则限幅。调用方读到的是构造结束后的有效状态。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/constructor.html"
+    },
+    {
+      "label": "C++ 工作草案 [class.base.init]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.base.init"
+    },
+    {
+      "label": "C++ 工作草案 [class.ctor.general]",
+      "url": "https://eel.is/c++draft/class.ctor.general"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch07-01"
+  ],
+  "quizRevision": 2,
+  "followup": {
+    "question": "只删掉构造函数中的 value_(value)，保留 if (value_ < -273)，会怎样？",
+    "answer": "条件表达式本身就会读取尚未初始化的 value_，在选择分支前已经违反有效值的使用要求，不能运行它来判断结果。即使改为检查实参 value，也必须让每条成功路径初始化成员。推荐保留初始化列表；C++26 还区分 indeterminate 与 erroneous 情况，不把所有未初始化读取统一称为未定义行为。"
+  }
+}

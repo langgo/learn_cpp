@@ -1,0 +1,103 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "enum-scoped-versus-plain",
+  "title": "enum 与 enum class：名字在哪里，值怎样转换？",
+  "intro": "两种枚举都给就绪状态指定数值 1。用旧式 enum 可以直接把值赋给 int，换成 enum class 后为何要写一次显式转换？",
+  "steps": [
+    {
+      "title": "先看无作用域枚举的名字和初始化",
+      "body": "LegacyState 是无作用域枚举。legacy_ready 被引入声明外围，可以直接使用。把它赋给 int 时产生隐式整数转换，legacy 一行打印 1。\n\n同一个无作用域枚举的两个枚举值可经整数提升后做位或。若位或两端来自不同的无作用域枚举，C++23 仍允许这项通常算术转换，但已弃用。C++26 判为不合式。协议有意混合多组位掩码时，先确认位分配，再把两项显式转换为共同的无符号整数类型。\n\n无固定底层类型的无作用域枚举按能表示所有枚举值的首个合适类型进行整数提升。小值枚举在常见情形提升为 int。固定底层为 unsigned char 的无作用域枚举可提升到底层类型，也可在适用时提升成底层类型的提升结果；重载排序在这两者之间优先直接使用底层类型的匹配。",
+      "focus": [
+        "enum LegacyState",
+        "int legacy_value = legacy_ready;"
+      ]
+    },
+    {
+      "title": "用作用域选中 enum class 的枚举项",
+      "body": "enum class 的枚举项在枚举作用域内。用 State::ready 指明所选状态。本例要显示整数值，写出 static_cast<int> 后 scoped 一行同样为 1。\n\n公共头文件也可只写 enum class State : unsigned;。这个固定底层类型的不透明枚举声明已经给出完整类型，客户端可接收和保存其值。声明中尚无枚举项，State::ready 需要客户端编译时看到枚举定义。要让客户端按该枚举项分支，应把完整定义放入公共头文件。\n\n向固定底层类型的枚举做整数 static_cast 时，先把整数转换为底层类型，再作为该枚举值。enum class Mode : std::uint8_t { idle=0, run=2 }; 中，258 先对 256 取模得到 2，转换结果就是 run。1 能成为可表示的 Mode 值，但没有同值枚举项。解码协议应先检查原始整数是否为 0 或 2，通过后才转换。\n\nC++20 的 using enum State; 把该枚举的各个枚举项引入当前作用域。若在同一块中也引入另一个带 ready 的枚举，会因同名声明冲突而编译失败，即使不使用 ready。直接保留 State::ready 等限定写法可同时访问两个枚举。\n\nsend({37}) 的裸列表实参是复制列表初始化，不能使用固定底层枚举的单值显式构造规则。send(Opcode{37}) 先调用直接列表初始化。若常量 37 可由底层类型表示而不窄化，这种写法在 C++17 起可用。\n\n省略底层类型的有作用域不透明枚举，如 enum class Channel;，默认确定为 int，已可用于 sizeof。后续定义不能改成 unsigned char。需要固定较窄的底层类型时，从前置声明开始就写 enum class Channel : unsigned char;，后续定义必须仍采用相同类型。",
+      "focus": [
+        "enum class State",
+        "static_cast<int>(State::ready)"
+      ]
+    },
+    {
+      "title": "只去掉显式转换",
+      "body": "把第二个初始化器改成 State::ready。编译器会拒绝把有作用域枚举隐式用于这个 int；状态本身依然可以用 State 类型保存。\n\n泛型接口可用 is_enum_v<T> 接收普通枚举和有作用域枚举。只接收 enum class 类型时，C++23 可以用 is_scoped_enum_v<T>。普通枚举也可以显式写固定底层类型，不能拿有没有固定底层类型代替这个判断。",
+      "focus": [
+        "int scoped_value =",
+        "std::cout << \"scoped: \""
+      ]
+    }
+  ],
+  "trap": "底层类型不改变枚举的类型规则。即使声明 enum class State : unsigned int，unsigned int code = State::ready; 和 State state = 1u; 也都无法编译。需要整数时用 static_cast；C++17 起，对固定底层类型的枚举也可用 State{1u} 直接列表初始化，前提是转换到其底层类型不会窄化。",
+  "experiment": "只把 static_cast<int>(State::ready) 改成 State::ready，观察无法隐式转换为 int 的诊断。还原后重新运行，两行都显示 1。",
+  "quiz": {
+    "question": "为什么 int scoped_value = State::ready; 会失败？",
+    "options": [
+      "enum class 没有这条隐式到 int 的转换",
+      "State::ready 的值小于 0",
+      "枚举项必须在运行时先赋值"
+    ],
+    "correct": 0,
+    "explanation": "有作用域枚举保留类型限制。需要整数时可以显式转换。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 枚举",
+      "url": "https://eel.is/c++draft/dcl.enum"
+    },
+    {
+      "label": "C++ 工作草案 [expr.static.cast]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.static.cast"
+    },
+    {
+      "label": "C++ 工作草案 [enum.udecl]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/enum.udecl"
+    },
+    {
+      "label": "C++ 工作草案 [expr.or]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.or"
+    },
+    {
+      "label": "C++ 工作草案 [expr.arith.conv]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.arith.conv"
+    },
+    {
+      "label": "C++23 工作草案 [depr.arith.conv.enum]",
+      "url": "https://timsong-cpp.github.io/cppwp/n4950/depr.arith.conv.enum"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.init.list]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init.list"
+    },
+    {
+      "label": "C++ 工作草案 [expr.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.call"
+    },
+    {
+      "label": "C++ 工作草案 [meta.unary.cat]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.unary.cat"
+    },
+    {
+      "label": "C++ 工作草案 [meta.unary.prop]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.unary.prop"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.enum]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.enum"
+    },
+    {
+      "label": "C++ 工作草案 [conv.prom]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.prom"
+    },
+    {
+      "label": "C++ 工作草案 [over.ics.rank]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.ics.rank"
+    }
+  ],
+  "standard": 11,
+  "level": "core",
+  "prerequisites": [
+    "ch06-02"
+  ]
+}

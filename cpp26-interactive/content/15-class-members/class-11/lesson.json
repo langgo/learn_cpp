@@ -1,0 +1,71 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "class-11",
+  "title": "对象切片：基类值参数只保存基类部分",
+  "intro": "同一个 Circle 传给两个函数，为什么一个说 circle、一个说 shape？只比较参数是引用还是基类值，再改一个参数形式验证切片。",
+  "steps": [
+    {
+      "title": "引用保留原对象身份",
+      "body": "observe 的形参引用仍指向 circle 的基类子对象，完整对象的动态类型保持 Circle。通过虚 name 调用会得到 circle，并没有为形参另构造一个 Shape 值。",
+      "focus": [
+        "observe(const Shape& value)"
+      ]
+    },
+    {
+      "title": "值参数形成独立基类对象",
+      "body": "sliced 接收 Shape 值，只复制基类部分。形参自身是完整 Shape，所以虚调用得到 shape；不是虚分派失效，而是参数已经不再代表原 Circle 的完整身份。",
+      "focus": [
+        "sliced(Shape value)"
+      ]
+    },
+    {
+      "title": "原派生对象仍然存在",
+      "body": "切片产生的独立 Shape 不会把原 circle 的 radius 删除，最后仍为 5。需要异构多态集合时应保存适当所有者，不能期望 vector<Shape> 自动保存每个派生部分。",
+      "focus": [
+        "circle.radius"
+      ]
+    }
+  ],
+  "trap": "基类有虚函数也不能阻止按值切片；复制基类对象与借用派生对象的基类视图有不同语义。",
+  "experiment": "只把 void sliced(Shape value) 改成 void sliced(const Shape& value)。输出从 circle、shape、5 变为 circle、circle、5，原对象仍保留 radius。",
+  "quiz": {
+    "question": "要让函数观察 Circle 的虚行为且不获得所有权，应该用什么参数？",
+    "options": [
+      "Shape 值",
+      "const Shape 值",
+      "const Shape&"
+    ],
+    "correct": 2,
+    "explanation": "引用保留完整对象的身份和动态类型。顶层 const 的值参数仍会构造独立 Shape，不能避免切片。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/derived_class.html"
+    },
+    {
+      "label": "C++ 标准草案 [class.copy.ctor]",
+      "url": "https://eel.is/c++draft/class.copy.ctor"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用 vector<Base> 保存不同派生对象，并期望保留派生虚行为",
+      "reason": "容器元素实际是 Base 值，派生部分在入容器时被切片。",
+      "prevention": "借用时传引用；拥有多态对象时保存适当智能指针，设计必要的 clone 接口。"
+    }
+  ],
+  "followup": {
+    "question": "给 Shape 值形参加顶层 const，能避免切片吗？",
+    "answer": "不能。const Shape 值仍构造独立基类对象，const 只限制参数内的修改。保留原派生身份需要引用或指针等接口。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch07-05",
+    "ch04-02",
+    "ch09-01"
+  ]
+}

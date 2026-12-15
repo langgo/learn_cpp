@@ -1,0 +1,86 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "io-09",
+  "title": "换行与刷新：newline、endl、flush",
+  "intro": "两次都换行，是否就都请求了刷新？用一个只计数 sync() 的标准字符串缓冲区，分别写换行、endl 和 flush，把字符结果与刷新调用数分开观察。",
+  "steps": [
+    {
+      "title": "只记录流的同步请求",
+      "body": "TrackingBuffer 继承标准字符串缓冲区，只在 sync() 被调用时增加计数。把它交给 ostream 后，写入 first 和换行不会调用 flush，因此第一项计数为 0。",
+      "focus": [
+        "int sync() override",
+        "output << \"first\\n\"",
+        "\"newline sync=\""
+      ]
+    },
+    {
+      "title": "endl 写换行并请求同步",
+      "body": "second 后面的 endl 插入换行，再刷新这个输出流，调用缓冲区的同步操作一次。因此总计数变成 1。",
+      "focus": [
+        "output << \"second\" << std::endl",
+        "\"endl sync=\""
+      ]
+    },
+    {
+      "title": "flush 只同步，不写换行",
+      "body": "third 后面的 flush 再请求一次同步，总计数变成 2，但不追加字符。最后单独输出缓冲区文本，看到 first、second、third 三行；第三行的换行由最后的 cout 添加。\n\n标准窄字符流有 cin、cout、cerr 和 clog。cerr 与 clog 都关联标准错误输出，cerr 默认设置 unitbuf。在正常输出完成时，即使没写换行，unitbuf 也会请求缓冲区同步。clog 默认未设置此标志，可在需要立即交付输出的位置显式 flush。宽字符对应 wcin、wcout、wcerr、wclog，其中 wcerr 默认也设置 unitbuf。缓冲区同步只表示流请求交付数据，数据何时持久化取决于目标。\n\n在标准流首次读写前调用 std::ios::sync_with_stdio(false)，允许 C++ 标准流与对应的 C 标准流独立缓冲。cin 与 cout 的绑定仍由 tie() 管理。解除 C 与 C++ 流的同步后，混用 cout 和 printf 时不能凭调用顺序推断合并后的输出顺序。在标准流已读写后再切换，效果由实现定义。",
+      "focus": [
+        "output << \"third\" << std::flush",
+        "\"flush sync=\"",
+        "buffer.str()"
+      ]
+    }
+  ],
+  "trap": "本例计数的是这条 C++ 输出流调用缓冲区 sync() 的次数。换行字符、请求流同步和外部设备完成写入是不同性质；该计数不证明数据已经持久到磁盘。",
+  "experiment": "只把第二次输出里的 std::endl 改为字符串 \"\\n\"。三次计数应为 0、0、1，最终文本仍为 first、second、third 三行；同样的换行文本没有同样的刷新调用。",
+  "quiz": {
+    "question": "要显示不带换行的输入提示，并请求流刷新，应使用什么？",
+    "options": [
+      "cout << prompt << flush",
+      "cout << prompt << endl，且不会换行",
+      "只写 newline，它保证持久化"
+    ],
+    "correct": 0,
+    "explanation": "flush 请求刷新而不写换行；endl 同时换行。流刷新不能直接推出操作系统或硬件已完成持久化。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/io/manip/endl.html"
+    },
+    {
+      "label": "C++ 标准草案 [ostream.manip]",
+      "url": "https://eel.is/c++draft/ostream.manip"
+    },
+    {
+      "label": "C++ 工作草案 [istream.sentry]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/istream.sentry"
+    },
+    {
+      "label": "C++ 工作草案 [narrow.stream.objects]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/narrow.stream.objects"
+    },
+    {
+      "label": "C++ 工作草案 [ios.members.static]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/ios.members.static"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "前三行是本例计数缓冲区收到的同步请求数，后三行是缓冲区实际保存的字符。",
+  "pitfalls": [
+    {
+      "mistake": "认为所有换行都会强制刷新，或认为 flush 等于数据已经持久化到磁盘。",
+      "reason": "flush 请求刷新而不写换行；endl 同时换行。流刷新不能直接推出操作系统或硬件已完成持久化。",
+      "prevention": "普通行输出用 newline；无换行交互提示或明确边界用 flush，关键输出检查状态，持久化按文件系统接口需求另行设计。"
+    }
+  ],
+  "followup": {
+    "question": "cin 前 cout 为什么有时自动显示？",
+    "answer": "cin 默认与 cout 绑定，输入 sentry 可先刷新绑定的输出流。cin.tie(nullptr) 解除这条绑定，交互提示可用 cout << prompt << std::flush 明确刷新。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch12-03"
+  ]
+}

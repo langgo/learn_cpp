@@ -1,0 +1,33 @@
+{
+  "title": "泛型索引的元素类型",
+  "intro": "对类型参数做索引时，类型集合的每个成员都须支持该索引，且元素类型必须相同。",
+  "prerequisites": [
+    "constraint-operators",
+    "union-constraint",
+    "byte-index"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "func first[S ~string | ~[]byte](s S) byte { return s[0] }",
+      "text": "string 的下标结果按 byte 算，所以可以与 []byte 一起索引，与 []rune 一起则不行。"
+    }
+  ],
+  "experiment": {
+    "before": "func first[S ~string | ~[]byte](s S) byte { return s[0] }\n",
+    "after": "func first[S ~string | ~[]rune](s S) byte { return s[0] }\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "cannot index s"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "只要每种类型都能索引，就能在这段泛型代码中索引吗？",
+    "correct": 0,
+    "options": [
+      "还要求元素类型一致",
+      "能"
+    ],
+    "explanation": "对类型参数做索引时，类型集合的每个成员都须支持该索引，且元素类型必须相同。string 的下标结果按 byte 算，所以可以与 []byte 一起索引，与 []rune 一起则不行。"
+  },
+  "reference": "https://go.dev/ref/spec#Index_expressions"
+}

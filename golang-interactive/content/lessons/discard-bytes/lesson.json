@@ -1,0 +1,37 @@
+{
+  "title": "丢弃字节后的读取位置",
+  "intro": "Reader.Discard 丢弃接下来的字节，并返回实际丢弃数量。",
+  "prerequisites": [
+    "io-eof",
+    "read-string-delimiter"
+  ],
+  "steps": [
+    {
+      "title": "丢弃指定数量",
+      "anchor": "\tn, discardErr := reader.Discard(2)\n",
+      "text": "可用字节足够时，Discard(n) 返回 n 和 nil，后续读取从被丢弃内容之后开始。若输入不足 n 个字节，返回实际丢弃数量和读到的错误，通常是 io.EOF；已经丢弃的字节不会恢复。"
+    },
+    {
+      "title": "从新位置继续读取",
+      "anchor": "\ttext, readErr := reader.ReadString('e')\n",
+      "text": "丢弃 ab 后，从 c 开始读取。ReadString 找到 e 时把分隔字节包含在结果中。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn, discardErr := reader.Discard(2)\n",
+    "after": "\tn, discardErr := reader.Discard(10)\n",
+    "prompt": "请求丢弃超过输入长度的字节，观察数量、EOF 和后续读取。",
+    "output": "6 EOF \"\" EOF\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "只有 6 个字节时调用 Discard(10)，返回的数量是什么？",
+    "correct": 1,
+    "options": [
+      "10",
+      "6"
+    ],
+    "explanation": "Discard 返回实际丢弃数量；输入不足时同时返回错误。"
+  },
+  "reference": "https://pkg.go.dev/bufio#Reader.Discard"
+}

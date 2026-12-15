@@ -1,0 +1,81 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "types-02",
+  "title": "plain、signed、unsigned char 是三个类型",
+  "intro": "char 有符号时就等于 signed char 吗？先用类型比较得到答案，再单独查询 char 的符号性，把类型身份和实现选择分开观察。",
+  "steps": [
+    {
+      "title": "先按数值看两种 char",
+      "body": "signed_value 为负一，unsigned_value 为一。一元 + 触发语言的整数提升，让 cout 按整数而非字符显示，第一行是 -1 1；提升不表示原变量的类型被改写。",
+      "focus": [
+        "std::cout << +signed_value"
+      ]
+    },
+    {
+      "title": "用库查询验证类型身份",
+      "body": "std::is_same_v 来自 <type_traits>，只在两个类型相同的时候为 true。代码再用语言的 ! 取反，因此第二行两个 true 表示 char 与另外两种 char 都是不同类型。",
+      "focus": [
+        "std::is_same_v"
+      ]
+    },
+    {
+      "title": "最后观察实现的符号选择",
+      "body": "numeric_limits<char>::is_signed 是标准库对 char 的属性查询。当前网页显示 true；另一实现可能显示 false，但第二行的类型区别不变，不能从符号性推出类型相同。\n\n同一份源在 Clang 上可分别用 -fsigned-char 或 -funsigned-char 构建。在 CHAR_BIT 为 8 的目标上，static_cast<char>(225) 在这两种模式下分别得到 -31 和 225，随后转 int 保留该值。C++20 起整数转换按目标位宽取模同余，225 与 -31 相差 256。协议要求数值为 0 到 255 时可使用 unsigned char 或可用的 std::uint8_t。",
+      "focus": [
+        "std::numeric_limits<char>::is_signed"
+      ]
+    }
+  ],
+  "trap": "不要用 plain char 存放必须为负的数；不同编译选项也可能改变 char 的有无符号性。",
+  "experiment": "只把最后一行查询中的 char 改成 unsigned char，最后一项应为 false，前两行不变。还原后只改成 signed char，应为 true。",
+  "quiz": {
+    "question": "如果 char 在某实现中有符号，它与 signed char 的关系是什么？",
+    "options": [
+      "它们成为同一类型",
+      "表示可以相同，类型仍不同",
+      "char 不再能保存普通字符"
+    ],
+    "correct": 1,
+    "explanation": "有无符号性影响范围，不能消除类型区别。换到 char 无符号的平台，char 也仍与 unsigned char 不同；模板匹配和重载会保留这种区别。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/types.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/types/is_same.html"
+    },
+    {
+      "label": "C++ 工作草案 [basic.fundamental]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.fundamental"
+    },
+    {
+      "label": "C++ 工作草案 [conv.integral]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.integral"
+    },
+    {
+      "label": "Clang · 普通 char 选项",
+      "url": "https://clang.llvm.org/docs/ClangCommandLineReference.html#cmdoption-clang-fsigned-char"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "前两行由语言规则确定；最后一行是 plain char 有符号实现的示意。无符号实现会显示 char signed: false。",
+  "pitfalls": [
+    {
+      "mistake": "假定 char 总有符号",
+      "reason": "标准允许实现选择 char 的有无符号性。",
+      "prevention": "数值语义需要明确时写 signed char 或 unsigned char，平台信息用 numeric_limits 查询。"
+    }
+  ],
+  "followup": {
+    "question": "unsigned char 保存 255 时，一元加号一定得到 int 吗？",
+    "answer": "只有 int 能表示 unsigned char 的所有值时才提升为 int，否则提升为 unsigned int。常见平台提升为 int，但应依据范围而非存入的当前值判断。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "types-07"
+  ]
+}

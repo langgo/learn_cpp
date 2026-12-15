@@ -1,0 +1,32 @@
+{
+  "title": "Sprintf 返回字符串",
+  "intro": "Sprintf 按格式生成字符串。",
+  "prerequisites": [
+    "strings",
+    "errors"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\ts := fmt.Sprintf(\"n=%d\", 2)",
+      "text": "它将字符串返回给你，可继续拼接或打印。"
+    }
+  ],
+  "experiment": {
+    "before": "\ts := fmt.Sprintf(\"n=%d\", 2)\n",
+    "after": "\ts := fmt.Sprintf(\"n=%d\", 3)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "n=3\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "Sprintf 会自动把输出写进终端吗？",
+    "correct": 1,
+    "options": [
+      "会",
+      "不会"
+    ],
+    "explanation": "Sprintf 按格式生成字符串。它将字符串返回给你，可继续拼接或打印。"
+  },
+  "reference": "https://pkg.go.dev/fmt"
+}

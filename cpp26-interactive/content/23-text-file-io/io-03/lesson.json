@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "io-03",
+  "title": "字符分类：unsigned char 前提与 locale",
+  "intro": "读取一个 char 后，怎样安全判断它是大写字母或数字？分别使用 cctype 和指定 locale 的接口，检查参数前提和输出，而不把字节分类当成 Unicode 分析。",
+  "steps": [
+    {
+      "title": "分类参数有值域前提",
+      "body": "cctype 的整数参数要求能用 unsigned char 表示，或是 EOF。先转换再调用，避免负 char 违反前提；A 和空格分别得到 true。",
+      "focus": [
+        "std::isupper(static_cast<unsigned char>"
+      ]
+    },
+    {
+      "title": "区分两个分类接口",
+      "body": "带 locale 的重载使用指定 facet，本例传 char 并采用 classic。A 是字母而非数字，第二行为 true false，不能照搬另一接口的 unsigned char 参数。",
+      "focus": [
+        "std::locale::classic()"
+      ]
+    },
+    {
+      "title": "字节分类不等于 Unicode",
+      "body": "这些接口分类的是字符单元，不会自动组合 UTF-8 字节。要处理 Unicode 码点或字素，还需明确编码与相应的文本处理规则。",
+      "focus": [
+        "std::isalpha(letter, classic)"
+      ]
+    }
+  ],
+  "trap": "直接给 cctype 传负 char，或把逐字节分类当成 Unicode 字符分析。",
+  "experiment": "只把 letter 的初值 'A' 改成 '7'。第一行应为 false true，第二行为 false true；空格分类不变，字母分类变为数字分类。",
+  "quiz": {
+    "question": "从字节缓冲区逐项调用 std::isalpha(int)，参数应怎样准备？",
+    "options": [
+      "先将 char 转为 unsigned char，再传入",
+      "任何 char 都合法，无需处理",
+      "把 char 转成 signed char 更安全"
+    ],
+    "correct": 0,
+    "explanation": "cctype 要求 unsigned char 可表示值或 EOF，负 char 通常不满足。带 locale 的模板重载则应按其 facet 类型使用 char，二者不能机械套用相同转换。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/string/byte/isalpha.html"
+    },
+    {
+      "label": "C++ 标准草案 [cctype.syn]",
+      "url": "https://eel.is/c++draft/cctype.syn"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "直接给 cctype 传负 char，或把逐字节分类当成 Unicode 字符分析。",
+      "reason": "cctype 要求 unsigned char 可表示值或 EOF，负 char 通常不满足。带 locale 的模板重载则应按其 facet 类型使用 char，二者不能机械套用相同转换。",
+      "prevention": "cctype 调用集中封装 unsigned char 转换；明确使用的 locale，UTF-8 字符判断交给真正的编码和 Unicode 处理流程。"
+    }
+  ],
+  "followup": {
+    "question": "toupper 的返回值为何是 int？",
+    "answer": "它沿用 EOF 与 unsigned char 值域的 C 接口；返回整数应按需要转换回字符，并先保证调用参数符合前提。它不承诺 Unicode 大小写映射。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "types-01",
+    "types-04"
+  ]
+}

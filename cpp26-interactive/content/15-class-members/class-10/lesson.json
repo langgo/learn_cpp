@@ -1,0 +1,79 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "class-10",
+  "title": "override、final 与隐藏：先查名字再选函数",
+  "intro": "整数为什么选择 Base::show(int)，虚 code 却选择 Derived？先把名字查找、重载匹配与虚分派分清，再只删掉 using。",
+  "steps": [
+    {
+      "title": "覆盖签名必须匹配",
+      "body": "override 要求此函数确实覆盖基类虚函数，漏掉 const 等签名差异会得到编译错误。final 禁止后续派生类再次覆盖；Derived 的类级 final 还直接禁止从该类派生。",
+      "focus": [
+        "int code() const override final"
+      ]
+    },
+    {
+      "title": "恢复被同名声明隐藏的重载",
+      "body": "Derived 声明 show(double) 后，普通成员名字查找会隐藏基类 show(int)。using 将基类重载带回候选集，因此整数选择 int，浮点参数选择 double；这不是虚函数覆盖问题。",
+      "focus": [
+        "using Base::show"
+      ]
+    },
+    {
+      "title": "静态查找之后再进行虚分派",
+      "body": "Base 引用能找到虚 code，运行时使用 Derived 的最终覆盖函数，结果为 2。重载选择依赖编译期参数和可见声明，虚调用才依据对象的动态类型，两阶段不能混为一谈。\n\n派生类成员函数模板即使能实例化成相同的参数类型，也不会覆盖基类虚函数。直接对派生对象调用时，可找到这个同名成员模板。通过基类引用调用仍走原来的最终覆盖函数。提供匹配签名的普通成员函数并写 override，才改变虚分派结果。",
+      "focus": [
+        "base.code()"
+      ]
+    }
+  ],
+  "trap": "没有 override 时，拼错签名可能只新增一个函数；同名新函数也可能隐藏原有重载，而不是覆盖它们。",
+  "experiment": "只删除 using Base::show;。原输出 int、double、2 变成 double、double、2：整数重载被隐藏，虚 code 的覆盖没有变化。",
+  "quiz": {
+    "question": "删除 using 后 object.show(3) 会怎样？",
+    "options": [
+      "自动找到 Base::show(int)，没有变化",
+      "转换成 double 调用 Derived::show",
+      "由虚函数运行时随机决定"
+    ],
+    "correct": 1,
+    "explanation": "派生同名声明隐藏基类重载，名字查找先限制候选集；只剩 show(double) 时整数可转换成 double。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/virtual.html"
+    },
+    {
+      "label": "C++ 标准草案 [class.virtual]",
+      "url": "https://eel.is/c++draft/class.virtual"
+    },
+    {
+      "label": "C++ 工作草案 [temp.mem]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.mem"
+    },
+    {
+      "label": "C++ 工作草案 [class.virtual]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.virtual"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "漏写 const 却认为虚函数已覆盖，同时忽略同名重载被隐藏",
+      "reason": "覆盖签名和普通名字查找分别判断，函数名相同不能保证覆盖。",
+      "prevention": "覆盖统一使用 override；确实需要继承重载时显式 using，并验证整数与浮点调用。"
+    }
+  ],
+  "followup": {
+    "question": "override 与 final 各检查什么？",
+    "answer": "override 要求确实覆盖基类虚函数；函数上的 final 禁止继续覆盖，类上的 final 禁止继续派生。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch07-05",
+    "ch04-05",
+    "scope-07"
+  ]
+}

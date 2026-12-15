@@ -1,0 +1,31 @@
+{
+  "title": "函数类型的变量",
+  "intro": "函数值可以赋给变量。",
+  "prerequisites": [
+    "variables"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvar f func(int) int = func(n int) int { return n * 2 }",
+      "text": "函数类型由显式写出的参数和返回值类型决定。函数字面量不会从 return 表达式推断结果类型；写 func() 表示没有结果，若要 return 4，签名须写 func() int。函数字面量后可直接跟实参列表立即调用，并用结果初始化变量。函数变量的零值是 nil。函数值只能与 nil 比较，不能用 == 互相比较，即使两个函数值实际都是 nil。调用 nil 函数值会 panic。函数体内可用函数字面量取得函数值，再赋给局部变量。局部函数字面量需要递归时，先用 var 声明函数变量，再赋值；直接用 := 时，新名字在右侧尚不可见。普通具名函数声明写在包级，不能嵌在另一个函数体内。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvar f func(int) int = func(n int) int { return n * 2 }\n",
+    "after": "\tvar f func(int) int = func(n int) int { return n * 3 }\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "9\n"
+  },
+  "quiz": {
+    "revision": 2,
+    "question": "func(int) int 能赋给 func(int) string 变量吗？",
+    "correct": 0,
+    "options": [
+      "不能",
+      "能"
+    ],
+    "explanation": "函数值可以赋给变量。函数类型由参数和返回值的类型决定。"
+  },
+  "reference": "https://go.dev/ref/spec#Function_declarations"
+}

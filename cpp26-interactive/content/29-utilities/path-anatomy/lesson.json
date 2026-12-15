@@ -1,0 +1,92 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "path-anatomy",
+  "title": "path 组件：/ 与 += 为什么得到不同路径？",
+  "intro": "base / filename 按路径组件连接，base += suffix 只追加文本。用双扩展名观察 filename、stem、extension，再求纯词法相对路径。",
+  "steps": [
+    {
+      "title": "斜杠按路径规则连接组件",
+      "body": "base / archive.tar.gz 得到 docs/archive.tar.gz。它操作 path 组件，不需要文件存在。\n\n采用 POSIX 路径语义时，若 /= 右侧是 /archive/daily.csv 这样的绝对路径，结果直接采用右侧。相对路径 ../daily.csv 先按组件拼接，再由 lexically_normal 消去可匹配的普通组件和 ..。这不访问文件系统，也不能代替真实路径和权限检查。\n\nfilesystem::canonical(p) 解析现有路径，返回指向同一文件系统对象的绝对路径，并消除符号链接、点和点点分量。在 POSIX 中，current 若链接到 ../archive/run，current/../config.txt 会先到 archive/run，再回 archive 读配置。先 lexically_normal() 会消去 current/..，可能读到当前目录另一份配置。需要保留原目标时对原路径调用 canonical。配套实验执行两次打开并核对结果。\n\nlexically_relative(base) 只按路径组件计算，无需访问文件系统。路径和基准完全相同则结果为路径 \".\"，表示基准本身。若一端是绝对路径、另一端是相对路径，则返回空路径表示无法算出词法相对结果。",
+      "focus": [
+        "fs::path joined = base / \"archive.tar.gz\""
+      ]
+    },
+    {
+      "title": "filename、stem、extension 分别取一层",
+      "body": "filename 是 archive.tar.gz，extension 只取最后的 .gz，stem 是 archive.tar；不会把 tar.gz 自动视为一个完整扩展名。\n\nextension 查询的是最后一段扩展名，区分前导点和末尾点：.env 的扩展名为空，logs. 的扩展名是一个点，backup.tar.gz 和 .tar.gz 都是 .gz。若要接收具有 .tar.gz 后缀且前面仍有正文的文件名，先检查文件名比后缀长，再比较尾段。C++20 的 string_view::ends_with 可以做第二个检查。\n\nreplace_extension 会修改当前 path，并返回指向同一对象的 path&。例如 input 为 log/report.tar.gz，const auto checksum = input.replace_extension(\".sha256\"); 使 input 变为 .sha256 结尾，checksum 保存这次结果的独立副本。随后把 input 改为 .txt 不会影响 checksum。要保留源路径，先分别创建两个 path 副本，再替换各自的扩展名。\n\nPOSIX 示例中，staging/archive/ 的尾分隔符形成空末项。filename() 返回空路径，parent_path().filename() 返回 archive。去掉尾斜杠后，filename() 变为 archive，父路径最后一项变为 staging。",
+      "focus": [
+        "joined.filename()",
+        "joined.stem()",
+        "joined.extension()"
+      ]
+    },
+    {
+      "title": "+= 追加文本，relative 做词法计算",
+      "body": "appended += .bak 得到 docs.bak，而不是 docs/.bak。joined 相对 base 的词法结果为 archive.tar.gz，不访问文件系统或解析符号链接。\n\ncreate_symlink(target, link) 把 target 存成链接内容，read_symlink 读出这段路径。相对目标以链接所在目录为基准。若 publish/current 应指向 catalog/quota.txt，且 publish 与 catalog 同级，应存入 ../catalog/quota.txt。只存 catalog/quota.txt 会尝试读取 publish/catalog/quota.txt；即使链接存在，exists(link) 也可能因目标缺失返回 false。\n\nrecursive_directory_iterator::disable_recursion_pending() 只清除当前递归标记，当前位置仍指向这条目录项。下一次递增不会进入其子树。要连目录项本身也不记录，在该分支中 continue，跳过记录操作但仍由 for 循环执行递增。比较清单内容时可先排序，不假定文件系统遍历顺序。",
+      "focus": [
+        "appended += \".bak\"",
+        "joined.lexically_relative(base)"
+      ]
+    }
+  ],
+  "trap": "纯词法操作不证明真实路径等价、存在或可访问。绝对右操作数、根路径和平台本地表示还会影响 / 的结果。",
+  "experiment": "只把文件名改成 clock.md。前两行相应变为 docs/clock.md 与 clock.md clock .md；相对路径也变为 clock.md。",
+  "quiz": {
+    "question": "archive.tar.gz 的 extension() 通常是什么？",
+    "options": [
+      ".gz",
+      ".tar.gz",
+      "archive"
+    ],
+    "correct": 0,
+    "explanation": "extension 取最后一层扩展名，stem 保留 archive.tar。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · filesystem::path",
+      "url": "https://en.cppreference.com/w/cpp/filesystem/path.html"
+    },
+    {
+      "label": "C++ 工作草案 [fs.path.member]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.path.member"
+    },
+    {
+      "label": "C++ 工作草案 [fs.op.canonical]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.op.canonical"
+    },
+    {
+      "label": "C++ 工作草案 [fs.path.decompose]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.path.decompose"
+    },
+    {
+      "label": "C++ 工作草案 [fs.path.gen]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.path.gen"
+    },
+    {
+      "label": "C++ 工作草案 [fs.op.create.symlink]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.op.create.symlink"
+    },
+    {
+      "label": "C++ 工作草案 [fs.op.read.symlink]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.op.read.symlink"
+    },
+    {
+      "label": "C++ 工作草案 [fs.op.exists]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.op.exists"
+    },
+    {
+      "label": "POSIX · symlink",
+      "url": "https://pubs.opengroup.org/onlinepubs/9799919799/functions/symlink.html"
+    },
+    {
+      "label": "C++ 工作草案 [fs.rec.dir.itr.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/fs.rec.dir.itr.members"
+    }
+  ],
+  "standard": 17,
+  "level": "core",
+  "prerequisites": [
+    "ch16-02"
+  ],
+  "relatedExample": "examples/filesystem-paths/README.md"
+}

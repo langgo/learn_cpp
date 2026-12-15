@@ -1,0 +1,31 @@
+{
+  "title": "recover 的直接调用条件",
+  "intro": "recover 必须由延迟执行的函数直接调用。",
+  "prerequisites": [
+    "functions"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tdefer func() { fmt.Println(recover()) }()",
+      "text": "隔着普通辅助函数调用不能恢复。"
+    }
+  ],
+  "experiment": {
+    "before": "\tdefer func() { fmt.Println(recover()) }()\n",
+    "after": "\tdefer func() { fmt.Println(helper()) }()\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "runDiagnostic": "panic: x"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "在另一个 goroutine 调用 recover 能接住这里的 panic 吗？",
+    "correct": 1,
+    "options": [
+      "能",
+      "不能"
+    ],
+    "explanation": "recover 必须由延迟执行的函数直接调用。隔着普通辅助函数调用不能恢复。"
+  },
+  "reference": "https://go.dev/ref/spec#Handling_panics"
+}

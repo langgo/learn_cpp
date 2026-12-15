@@ -1,0 +1,31 @@
+{
+  "title": "整数余数的符号",
+  "intro": "整数商向零截断，余数满足 n = q*m + r。",
+  "prerequisites": [
+    "numbers"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tn := -8",
+      "text": "r 的绝对值小于除数的绝对值，非零余数与被除数同号。正除数 m 下，负余数加 m 可归一到 0 至 m-1。 % 的操作数必须是整数。浮点变量求除法余数可以用 math.Mod，例如 math.Mod(5.5, 2) 得到 1.5。"
+    }
+  ],
+  "experiment": {
+    "before": "\tn := -8\n",
+    "after": "\tn := 8\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "2 2 2\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "-7 % 3 是多少？",
+    "correct": 0,
+    "options": [
+      "-1",
+      "2"
+    ],
+    "explanation": "整数商向零截断，余数满足 n = q*m + r。r 的绝对值小于除数的绝对值，非零余数与被除数同号。正除数 m 下，负余数加 m 可归一到 0 至 m-1。"
+  },
+  "reference": "https://go.dev/ref/spec#Arithmetic_operators"
+}

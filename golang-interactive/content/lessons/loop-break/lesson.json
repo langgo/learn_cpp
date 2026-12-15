@@ -1,0 +1,31 @@
+{
+  "title": "break 退出循环",
+  "intro": "break 离开最内层的 for、switch 或 select。",
+  "prerequisites": [
+    "branches"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\t\tif i == 2 {",
+      "text": "循环中的后续语句不再执行。 break 只能结束同一函数内包含它的 for、switch 或 select。即使匿名函数写在外层循环体里，其中的 break 也不能跳出那个外层 for。可以从匿名函数返回一个 bool，再在外层根据结果执行 break。"
+    }
+  ],
+  "experiment": {
+    "before": "\t\tif i == 2 {\n",
+    "after": "\t\tif i == 1 {\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "0\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "执行 break 时，本轮后面的打印会执行吗？",
+    "correct": 0,
+    "options": [
+      "不会",
+      "会"
+    ],
+    "explanation": "break 离开最内层的 for、switch 或 select。循环中的后续语句不再执行。"
+  },
+  "reference": "https://go.dev/ref/spec#For_statements"
+}

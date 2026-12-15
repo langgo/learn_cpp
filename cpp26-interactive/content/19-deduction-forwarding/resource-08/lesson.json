@@ -1,0 +1,68 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "resource-08",
+  "title": "练习：std::move 后只绑定引用",
+  "intro": "写了 std::move 就一定产生一个新对象吗？这里只用 auto&& 接收转换结果，通过地址相等和两个长度查询验证它仍是同一数组。",
+  "steps": [
+    {
+      "title": "先有一个定长数组",
+      "body": "source 是包含两个整数的 std::array。下一条声明之前，只存在这一份数组存储。",
+      "focus": [
+        "std::array<int, 2> source"
+      ]
+    },
+    {
+      "title": "把转换结果绑定到引用",
+      "body": "std::move 改变表达式类别，auto&& 只把引用绑定到原数组，没有构造第二份数组。",
+      "focus": [
+        "auto &&reference = std::move(source)"
+      ]
+    },
+    {
+      "title": "比较对象地址并读取长度",
+      "body": "两个名字取地址后比较为 true，长度都为 2，得到 true 2 2。改为按值接收才会创建另一个数组对象。",
+      "focus": [
+        "&source == &reference",
+        "reference.size()"
+      ]
+    }
+  ],
+  "trap": "只有在后续代码真正构造对象或赋值时，才会执行相应的拷贝或移动。绑定引用保留原对象身份。",
+  "experiment": "只把 auto&& reference 改成 auto reference，保留变量名和所有输出。结果应从 true 2 2 变为 false 2 2：按值接收创建新数组，按引用接收没有。",
+  "quiz": {
+    "question": "原例中的 &source == &reference 为什么是 true？",
+    "options": [
+      "reference 绑定原来的数组对象",
+      "移动后两个独立数组的地址必定相同",
+      "数组元素相同会让地址比较相等"
+    ],
+    "correct": 0,
+    "explanation": "auto&& 声明创建的是引用。两个名字访问同一个对象，所以取地址相等。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/move.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "看到 std::move 就认为已经产生一个新所有者",
+      "reason": "这条声明只绑定引用，没有执行新对象的构造。",
+      "prevention": "先检查结果用于引用绑定、初始化还是赋值，再判断是否实际发生拷贝或移动。"
+    }
+  ],
+  "followup": {
+    "question": "reference作为名字再传给函数时是右值吗？",
+    "answer": "具名引用表达式是左值。需要按类型和意图使用forward或move，不能据声明中的&&判断每次表达式类别。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "deduce-06",
+    "array-01"
+  ],
+  "quizRevision": 2
+}

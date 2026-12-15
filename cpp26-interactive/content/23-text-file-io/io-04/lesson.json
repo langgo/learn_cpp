@@ -1,0 +1,82 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "io-04",
+  "title": "getline 与 >>：明确分隔符消费",
+  "intro": "刚用 >> 读完数字，下一次 getline 为什么得到空行？对比自然消费换行和按协议 ignore 剩余数字行，再看姓名中的空格是否保留。",
+  "steps": [
+    {
+      "title": "数字读取没有消耗换行",
+      "body": ">> 取到 7 后，换行仍在输入中。第一次 getline 消耗该换行，成功得到空字符串，因此先输出 []。",
+      "focus": [
+        "input >> number"
+      ]
+    },
+    {
+      "title": "整行读取保留内部空格",
+      "body": "第二次 getline 读取姓名并保留内部空格，输出 7 [Ada Lovelace]。每次都检查成功状态，不把失败当空行。 若用 std::quoted(name) 显示日志（C++14，<iomanip>），输出会用双引号包住字符串，必要时转义其中的引号和反斜杠，保留原有空白；空字符串显示为两个引号。quoted 只改变这里的显示方式，不改变 getline 的提取规则。 getline 在没有末尾换行的最后一行中已经读取字符时，遇到 EOF 可以只设置 eofbit，本次仍成功。流的 bool 转换检查 failbit/badbit，不能把 eof() 为真当作本次失败。下一次读取时，已有 eofbit 会使输入 sentry 设置 failbit；没有读到新字符的那次不进入循环。",
+      "focus": [
+        "std::getline(input, line)"
+      ]
+    },
+    {
+      "title": "按格式丢弃剩余这一行",
+      "body": "第二份输入先 ignore 到数字行的换行，再读下一行，得到 [Ada Lovelace]。ws 会跳过下一行的前导空白，与这里的协议不同。 std::streamsize 是表示流中字符数量的标准有符号整数类型。numeric_limits<streamsize>::max() 返回该类型可表示的最大值，来自 <limits>。ignore(n, '\\n') 丢弃最多 n 个字符，或到换行、文件结束为止，遇到的换行也被消费。传入这个 max 值时，ignore 特意取消数量限制，按换行或文件结束停止；不会把下一行的开头空格一起丢弃。\n\n在此前状态良好的流上，ws 消耗到 EOF 时设置 eofbit 而不设置 failbit。因此只有空白的输入此时 eof 为真、fail 为假，流的 bool 转换仍为真。随后格式化整数提取的 sentry 因为流已不 good 而设置 failbit，读取被跳过，原整数保持。",
+      "focus": [
+        "deliberate.ignore"
+      ]
+    }
+  ],
+  "trap": "混用 >> 与 getline 后机械多读一行，可能跳过有效数据。istream::sync() 调用缓冲区的同步接口，标准没有赋予它丢弃当前行的语义。按本例格式应使用 ignore 消费到换行。",
+  "experiment": "只在第二份 deliberate 输入的 Ada 前加两个空格，保留第一份 input。第三行应为 [  Ada Lovelace]，前两行不变；ignore 只跳过数字行，没有跳过姓名前的空格。 在这个带缩进的第二份输入上，再把 deliberate.ignore(...) 整条语句换成 deliberate >> std::ws;，末行恢复为 [Ada Lovelace]：ws 会继续吞掉下一行开头的空格，不能无条件替代按协议丢弃一行。",
+  "quiz": {
+    "question": "姓名必须保留开头空格，读完独立数字行后应怎样衔接？",
+    "options": [
+      "总是用 ws，所有空白都无意义",
+      "再读取两次并丢弃其中一次，忽略输入格式",
+      "按格式 ignore 到本行换行，再 getline"
+    ],
+    "correct": 2,
+    "explanation": "ignore 只丢弃数字行剩余部分，下一行前导空格可保留；ws 会跳过所有前导空白。衔接策略须由输入格式决定。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/string/basic_string/getline.html"
+    },
+    {
+      "label": "C++ 标准草案 [string.io]",
+      "url": "https://eel.is/c++draft/string.io"
+    },
+    {
+      "label": "C++ 工作草案 [istream.unformatted] · ignore 与 sync",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/istream.unformatted"
+    },
+    {
+      "label": "cppreference · streamsize",
+      "url": "https://en.cppreference.com/w/cpp/io/streamsize.html"
+    },
+    {
+      "label": "C++ 工作草案 [istream.manip]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/istream.manip"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "混用 >> 与 getline 后机械多读一行，导致有效数据被跳过。",
+      "reason": "ignore 只丢弃数字行剩余部分，下一行前导空格可保留；ws 会跳过所有前导空白。衔接策略须由输入格式决定。",
+      "prevention": "为每个字段明确分隔规则；先检查 >> 成功，再按格式处理行尾，之后检查 getline 状态。"
+    }
+  ],
+  "followup": {
+    "question": "getline 返回空字符串一定是 eof 吗？",
+    "answer": "不是。成功消费一个换行也可得到空行，需以流状态区分空内容与读取失败，不能仅看 string::empty。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "ch12-03",
+    "types-07"
+  ]
+}

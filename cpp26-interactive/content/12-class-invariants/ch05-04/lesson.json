@@ -1,0 +1,58 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch05-04",
+  "title": "作用域结束时，对象会被销毁",
+  "intro": "内层花括号结束之后，Trace 会一直活到 main 结束吗？用 created、destroyed 和外层 after 三个位置观察局部对象何时消失。",
+  "steps": [
+    {
+      "focus": [
+        "\"before\\n\""
+      ],
+      "title": "先到达创建之前的位置",
+      "body": "before 在内层花括号之前输出，此时尚未创建 trace。只有执行 Trace trace{1} 时才调用构造函数，编号让输出与具体对象对应。"
+    },
+    {
+      "focus": [
+        "Trace trace{1}"
+      ],
+      "title": "在块内使用已经存在的对象",
+      "body": "构造先输出 created 1，接着 main 输出 inside。trace 在整个内层块中存活；离开块既可以是正常走到右花括号，也可以是适用的提前退出路径。"
+    },
+    {
+      "focus": [
+        "\"after\\n\""
+      ],
+      "title": "比较析构和后续语句",
+      "body": "内层块结束先输出 destroyed 1，然后才执行外层 after。位置证明析构发生在离开该块时；追加另一个局部对象，会按照完成构造的逆序清理。"
+    }
+  ],
+  "trap": "名字的可见范围与对象生命周期相关，但不是所有对象都只活到名字所在作用域结束。动态对象要看所有者。",
+  "experiment": "只在 Trace trace{1}; 后追加 Trace second{2};。输出增加 created 2；离开块时应先 destroyed 2，再 destroyed 1，最后仍是 after。",
+  "quiz": {
+    "question": "destroyed 在 after 之前还是之后？",
+    "options": [
+      "之前",
+      "之后"
+    ],
+    "correct": 0,
+    "explanation": "离开内层作用域先销毁对象，再执行后面的外层语句。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 作用域结束时，对象会被销毁",
+      "url": "https://en.cppreference.com/w/cpp/language/lifetime.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch07-02",
+    "scope-01"
+  ],
+  "followup": {
+    "question": "把 after 移进内层块的末尾，输出顺序会怎样？",
+    "answer": "after 会出现在 destroyed 1 之前，因为那条语句执行时仍未离开 trace 所属的块。"
+  }
+}

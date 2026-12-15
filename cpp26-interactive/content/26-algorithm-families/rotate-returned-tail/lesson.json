@@ -1,0 +1,68 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "rotate-returned-tail",
+  "title": "ranges::rotate：轮转后用返回区间读出尾段",
+  "intro": "前两条任务已经完成。让待处理项移到前面，再通过算法返回的位置找出已完成的尾段。",
+  "steps": [
+    {
+      "title": "用 middle 划分两段",
+      "body": "tasks.begin() + 2 指向第一条待处理任务。rotate 让从 middle 开始的后段移到前面，原前段随之移到末尾；两段内部次序保留。",
+      "focus": [
+        "std::ranges::rotate(tasks, tasks.begin() + 2)"
+      ]
+    },
+    {
+      "title": "尾段从原首项的新位置开始",
+      "body": "范围重载返回子区间 [first + (last - middle), last)，这里从下标 3 到旧的 end。起点前是三条待处理任务，起点到末尾依次是 41、42。经典 std::rotate 则只返回该起点。",
+      "focus": [
+        "finished.begin() - tasks.begin()",
+        "for (int id : finished)"
+      ]
+    },
+    {
+      "title": "没有已完成项时仍可查询边界",
+      "body": "middle 等于 begin 时无需轮转，返回 [end,end)。起点到数组开头的距离等于总长度，遍历尾段不访问任何元素。反过来 middle 等于 end 时，旧前段是整个范围，返回 [begin,end)。\n\n若还要保留原列表，可用 C++20 的 std::ranges::rotate_copy(tasks, middle, out.begin())。把 10、20、30、40 从下标 2 开始轮转复制，独立输出依次得到 30、40、10、20，原首项仍是 10。输出范围须有足够的可写位置并与输入不重叠，也可以用 std::back_inserter 向独立容器追加。",
+      "focus": [
+        "std::array tasks",
+        "std::cout << \"finished\""
+      ]
+    }
+  ],
+  "trap": "分界点必须位于当前任务范围内，允许恰好等于两端。返回的子区间借用 tasks，不能在容器销毁或位置失效后使用。",
+  "experiment": "只把 tasks.begin() + 2 改为 tasks.begin()。输出 pending 5 和空的 finished 尾段。",
+  "experimentGuide": {
+    "focus": "std::ranges::rotate(tasks, tasks.begin() + 2)",
+    "prediction": "没有已完成任务时，返回的区间从哪个位置开始？",
+    "observation": "从 end 开始，尾段为空，待处理数量变为 5。"
+  },
+  "quiz": {
+    "question": "所有任务均已完成，令 middle 为 tasks.end()。返回区间包含几项？",
+    "options": [
+      "五项",
+      "零项",
+      "不能使用 end 作分界"
+    ],
+    "correct": 0,
+    "explanation": "原前段涵盖整个范围，轮转不改变顺序，已完成尾段从 begin 开始。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · rotate 与范围重载",
+      "url": "https://eel.is/c++draft/alg.rotate"
+    },
+    {
+      "label": "C++ 工作草案 [alg.rotate]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.rotate"
+    },
+    {
+      "label": "C++ 工作草案 [back.insert.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/back.insert.iterator"
+    }
+  ],
+  "standard": 20,
+  "level": "reference",
+  "prerequisites": [
+    "algorithm-subrange",
+    "algorithm-01"
+  ]
+}

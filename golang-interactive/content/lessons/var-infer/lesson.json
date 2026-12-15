@@ -1,0 +1,31 @@
+{
+  "title": "var 的类型推断",
+  "intro": "var 带初值时可以省略类型。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "\tvar n = 2",
+      "text": "无类型数值常量作为初值时使用默认类型。 包级不能写短变量声明。可写 var n = 3，在顶层创建由初值推断类型的变量。 nil 没有默认类型，不能写 var xs = nil。若声明 var xs []int = nil，切片类型已经确定。也可写 var xs []int，初值自动取 nil。"
+    }
+  ],
+  "experiment": {
+    "before": "\tvar n = 2\n",
+    "after": "\tvar n = 2.0\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "output": "float64\n"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "var x = true 中 x 的类型是什么？",
+    "correct": 0,
+    "options": [
+      "bool",
+      "int"
+    ],
+    "explanation": "var 带初值时可以省略类型。无类型数值常量作为初值时使用默认类型。"
+  },
+  "reference": "https://go.dev/ref/spec#Declarations_and_scope"
+}

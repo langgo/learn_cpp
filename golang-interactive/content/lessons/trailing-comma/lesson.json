@@ -1,0 +1,31 @@
+{
+  "title": "多行字面量的尾随逗号",
+  "intro": "多行复合字面量的最后一个元素后也需要逗号。",
+  "prerequisites": [
+    "hello"
+  ],
+  "steps": [
+    {
+      "title": "核对代码",
+      "anchor": "import (",
+      "text": "逗号阻止该行被自动结束。 函数调用的实参也如此。fmt.Println 的右括号另起一行时，最后一个实参末尾加逗号。"
+    }
+  ],
+  "experiment": {
+    "before": "import (\n\t\"fmt\"\n)\n\nfunc main() {\n\tx := []int{\n\t\t1,\n\t}\n\tfmt.Println(x)\n",
+    "after": "import (\"fmt\")\n\nfunc main() {\nx := []int{\n1\n}\nfmt.Println(x)\n",
+    "prompt": "先预测改动后的结果，再应用修改并运行。",
+    "diagnostic": "unexpected newline"
+  },
+  "quiz": {
+    "revision": 1,
+    "question": "单行的 []int{1} 必须有尾随逗号吗？",
+    "correct": 0,
+    "options": [
+      "不需要",
+      "必须"
+    ],
+    "explanation": "多行复合字面量的最后一个元素后也需要逗号。逗号阻止该行被自动结束。"
+  },
+  "reference": "https://go.dev/ref/spec#Lexical_elements"
+}

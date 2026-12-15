@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "container-09",
+  "title": "queue：把同样的任务改成先来先处理，怎么取出？",
+  "intro": "上一节 stack 先取最后加入的任务。现在用 queue 先加入 10、再加入 20，比较首尾值和处理顺序。取值与 pop 仍分开执行，但删除的是头部。",
+  "steps": [
+    {
+      "title": "先看入队后的首尾任务",
+      "body": "queue 默认基于 deque，push 向尾部添加，pop 从头部删除，先入的 10 先处理。front 和 back 分别返回首尾元素引用；适配器没有随机下标和普通迭代接口，用途是明确先进先出的访问方式。",
+      "focus": [
+        "jobs.push(20)"
+      ]
+    },
+    {
+      "title": "保存任务值而非旧借用",
+      "body": "取出时把 front 的整数复制到 job，之后删除原节点不影响独立整数。若任务对象较大或不可复制，可按类型约定移动再 pop，但仍需确认移动后的结果拥有需要的数据，不能只保存指针而忽略所有者。\n\n若写 const auto& message = outbox.front()，message 引用的是队首元素。pop() 返回 void 并调用底层容器的 pop_front()。队首被销毁后，读取旧引用会导致未定义行为。改成 auto message = outbox.front()，出队后仍可读取这份独立的 string。",
+      "focus": [
+        "int job = jobs.front()"
+      ]
+    },
+    {
+      "title": "空队列没有可取的任务",
+      "body": "每次循环先验证队列非空，处理顺序为 10、20。空队列不能调用 front、back 或 pop。检查与操作之间若存在其他线程的修改，非空前提可能被破坏，必须用同步保证整组操作不可被打断。",
+      "focus": [
+        "while (!jobs.empty())"
+      ]
+    }
+  ],
+  "trap": "以为 queue::pop 返回最早任务，或在空队列上调用 front。",
+  "experiment": "只把 jobs.push(20) 改成 jobs.push(30)。第一行应是 10 30，处理顺序也是 10、30。新任务在尾部，先加入的 10 仍先处理。",
+  "quiz": {
+    "question": "事件要按到达顺序处理，正确的取出流程是什么？",
+    "options": [
+      "取 back 后 pop，得到最新事件",
+      "判空后复制或移动 front，再 pop",
+      "直接接收 pop 的返回值"
+    ],
+    "correct": 1,
+    "explanation": "queue 的 pop 删除 front 且不返回值；读取 front 后先保存拥有结果再删除，能维持先进先出及正确寿命。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [queue.defn]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/queue.defn"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/queue.html"
+    },
+    {
+      "label": "C++ 标准草案 [queue]",
+      "url": "https://eel.is/c++draft/queue"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "以为 queue::pop 返回最早任务，或在空队列上调用 front。",
+      "reason": "queue 的 pop 删除 front 且不返回值；读取 front 后先保存拥有结果再删除，能维持先进先出及正确寿命。",
+      "prevention": "将判空、取 front、保存拥有值和 pop 放在同一清晰流程；共享队列时将整组流程放入同一锁保护范围。"
+    }
+  ],
+  "followup": {
+    "question": "为什么 queue 没有 begin/end？",
+    "answer": "它是限制访问方式的适配器，表达先进先出任务处理。需要任意遍历时直接用合适的容器，避免为遍历破坏队列。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "container-03"
+  ]
+}

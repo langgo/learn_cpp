@@ -1,0 +1,19 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "constructor-handler-rethrow",
+  "title": "构造函数捕获了异常，对象会继续创建吗？",
+  "intro": "会话成员先取得名额，读取额度时抛出异常。记录最终名额、构造函数内的日志次数和调用方的捕获次数。",
+  "steps": [
+    {"title": "用函数级 try 覆盖成员初始化", "body": "构造函数的 try 放在初始化列表之前，是 function-try-block。它能捕获初始化 lease 或 limit 时抛出的异常。这里先构造 lease、增加活跃计数，然后 load_limit 抛出 OpenError。", "focus": ["Client(Trace &trace, bool fail) try", "lease(trace)", "throw OpenError{}"]},
+    {"title": "先清理成员，再进入处理器", "body": "进入构造函数的处理器前，已完整构造的 lease 已析构并释放名额。这里访问的是参数 trace 引用的外部记录。不能在这种处理器里访问失败对象的成员或基类。", "focus": ["~Lease()", "++trace.logged"]},
+    {"title": "处理器正常走到末尾仍会重抛", "body": "构造函数的 function-try-block 在处理器正常走到末尾时会重新抛出当前异常。调用端也捕获一次，得到 0 1 1。若希望异常时继续构造，请在为 limit 求值的辅助函数内捕获并返回 8，使成员初始化正常完成。", "focus": ["++trace.logged", "++trace.caught", "trace.alive"]}
+  ],
+  "trap": "普通成员函数体里的 try 无法覆盖此前的成员初始化。构造失败的处理器可记录或转换错误，不能用 return 让失败对象变成已完成对象。",
+  "experiment": "只把 Client client{trace, true} 改成 Client client{trace, false}。预测额度和三项计数，再运行。",
+  "experimentGuide": {"focus": "Client client{trace, true};", "prediction": "初始化成功时，调用端能读到额度吗？退出 try 后名额是否仍占用？", "observation": "输出 limit 8 和 0 0 0，成功对象也会在正常离开作用域时释放名额。"},
+  "quiz": {"question": "去掉构造函数处理器中的日志语句，保留空的 catch。load_limit 仍抛出时，调用者会得到完整 Client 吗？", "options": ["不会，空处理器到末尾也重抛", "会，空处理器把失败吞掉", "只在额度为 8 时会"], "correct": 0, "explanation": "构造处理器正常到末尾的隐式重抛与日志无关。"},
+  "refs": [{"label": "C++ 工作草案 · 异常处理器", "url": "https://eel.is/c++draft/except.handle"}, {"label": "C++ 工作草案 · 构造期间的清理", "url": "https://eel.is/c++draft/except.ctor"}],
+  "standard": 11,
+  "level": "advanced",
+  "prerequisites": ["class-01", "ch15-05"]
+}

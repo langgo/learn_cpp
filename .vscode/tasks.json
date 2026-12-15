@@ -9,7 +9,7 @@
                 "-S",
                 "${workspaceFolder}/a-tour-of-cpp-1st-edition",
                 "-B",
-                "${workspaceFolder}/a-tour-of-cpp-1st-edition/.agents/vscode/build",
+                "${workspaceFolder}/a-tour-of-cpp-1st-edition/build",
                 "-DCMAKE_BUILD_TYPE=Debug",
                 "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
                 "-DCMAKE_CXX_COMPILER=/usr/bin/clang++"
@@ -26,7 +26,7 @@
                 "-S",
                 "${workspaceFolder}/a-tour-of-cpp-3rd-edition",
                 "-B",
-                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/.agents/vscode/build",
+                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/build",
                 "-DCMAKE_BUILD_TYPE=Debug",
                 "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
                 "-DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm@20/bin/clang++",
@@ -47,9 +47,9 @@
                 "--project-root",
                 "${workspaceFolder}/a-tour-of-cpp-3rd-edition",
                 "--build-dir",
-                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/.agents/vscode/build",
+                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/build",
                 "--output-dir",
-                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/.agents/vscode/clangd",
+                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/build/clangd",
                 "--llvm-root",
                 "/opt/homebrew/opt/llvm@20",
                 "--sdk",
@@ -66,7 +66,7 @@
             "command": "cmake",
             "args": [
                 "--build",
-                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/.agents/vscode/build",
+                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/build",
                 "--target",
                 "tour_module_interfaces",
                 "--parallel",
@@ -92,7 +92,7 @@
             "command": "cmake",
             "args": [
                 "--build",
-                "${workspaceFolder}/a-tour-of-cpp-1st-edition/.agents/vscode/build",
+                "${workspaceFolder}/a-tour-of-cpp-1st-edition/build",
                 "--parallel",
                 "6"
             ],
@@ -108,7 +108,7 @@
             "command": "cmake",
             "args": [
                 "--build",
-                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/.agents/vscode/build",
+                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/build",
                 "--parallel",
                 "6"
             ],
@@ -119,6 +119,27 @@
             "group": "build"
         },
         {
+            "label": "C++: build active example",
+            "type": "cppbuild",
+            "command": "/usr/bin/python3",
+            "args": [
+                "${workspaceFolder}/.vscode/run_active_example.py",
+                "--source",
+                "${file}",
+                "--workspace",
+                "${workspaceFolder}",
+                "--prepare-launch"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": ["$gcc"],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        },
+        {
             "label": "C++: build all editions",
             "dependsOrder": "sequence",
             "dependsOn": [
@@ -126,10 +147,7 @@
                 "C++: build third edition"
             ],
             "problemMatcher": [],
-            "group": {
-                "kind": "build",
-                "isDefault": true
-            }
+            "group": "build"
         },
         {
             "label": "C++: test first edition",
@@ -137,7 +155,7 @@
             "command": "ctest",
             "args": [
                 "--test-dir",
-                "${workspaceFolder}/a-tour-of-cpp-1st-edition/.agents/vscode/build",
+                "${workspaceFolder}/a-tour-of-cpp-1st-edition/build",
                 "--output-on-failure",
                 "--parallel",
                 "6"
@@ -152,7 +170,7 @@
             "command": "ctest",
             "args": [
                 "--test-dir",
-                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/.agents/vscode/build",
+                "${workspaceFolder}/a-tour-of-cpp-3rd-edition/build",
                 "--output-on-failure",
                 "--parallel",
                 "6"
