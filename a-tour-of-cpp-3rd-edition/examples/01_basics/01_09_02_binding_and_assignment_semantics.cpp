@@ -38,7 +38,7 @@ int main()
     int& equal_form = source;
     equal_form = 10;
 
-    // 这个局部 int 还没有确定的值；直接赋值不读取旧值，所以合法。
+    // 这个局部 int 尚未初始化；直接赋值不读取旧值，所以合法。
     int written_later;
     written_later = 99;
     const int returned{increment_copy(source)};

@@ -22,7 +22,7 @@ struct Record {
     std::vector<int> values;
 };
 
-// 返回一个 Record 对象，字符串和数组数据由它的成员保存，不返回已经离开函数的局部对象引用。
+// 返回一个 Record 对象，字符串和数组数据由它的成员保存，不返回指向函数内局部对象的引用。
 Record make_record() { return {"sample", {1, 2, 3}}; }
 
 int main() {
@@ -30,7 +30,7 @@ int main() {
     Record copy = original; // 初始化新对象，逐个拷贝成员。
     copy.values[0] = 9;
 
-    // 先创建一个空 Record，再把 copy 的成员移动赋给它；这里调用移动赋值，不是移动构造。
+    // 先创建一个空的 Record，再把 copy 的成员移动赋值给它；这里调用移动赋值，不是移动构造。
     Record target;
     target = std::move(copy); // 已有对象使用移动赋值。
 
@@ -39,7 +39,7 @@ int main() {
     std::cout << original.name << ": original=" << original.values[0]
               << ", target=" << target.values[0] << '\n';
 
-    copy = make_record(); // 移动后的标准容器仍可重新赋值。
+    copy = make_record(); // 移动后的 Record 仍可重新赋值。
 
     assert(copy.values.size() == 3);
 }

@@ -4,7 +4,7 @@
 作用：模拟一次六面骰，抽取 200 个零到九的整数绘制十桶直方图，再比较默认种子和两次重置为 999 的抽样。
 知识点：
   - 引擎生成下一批伪随机值，分布把它们转换成指定区间内的整数，包含两端。
-  - 每次抽样都更新同一个引擎；lambda 使用引擎和分布时，两者必须还在。
+  - 每次抽样都更新同一个引擎；lambda 使用引擎和分布时，两者必须仍然存在。
   - 重新设置相同种子并重置分布，可以在同一个库里复现结果；换一个库不保证得到相同序列。
   - 可以检查样本是否在范围内、总共是否有 200 项；每个桶的数量不一定相等。
 背景与标准：
@@ -27,7 +27,7 @@ public:
     // 返回设定区间内的下一个整数，并更新内部状态。
     int operator()() { return distribution_(engine_); }
 
-    // 重设状态用于可重复调试；新种子并不保证所有结果都不同。
+    // 重设状态用于可重复调试；不同种子不保证得到不同的序列。
     void seed(unsigned int value) { engine_.seed(value); distribution_.reset(); }
 
 private:
@@ -55,7 +55,7 @@ int main()
     Engine engine{};
     Distribution distribution{1, 6};
 
-    // lambda 直接使用同一个引擎和分布；每次调用都会更新它们，使用期间两者必须还在。
+    // lambda 直接使用同一个引擎和分布；每次调用都会更新它们，使用期间两者必须仍然存在。
     auto die = [&engine, &distribution] { return distribution(engine); };
     const int roll = die();
 
@@ -66,7 +66,7 @@ int main()
     constexpr int kMaximum = 9;
     RandInt random{0, kMaximum};
 
-    // 十个整数元素值初始化为零，桶索引直接对应闭区间 [0,9] 的样本值。
+    // 十个整数元素都值初始化为零，桶索引直接对应闭区间 [0,9] 的样本值。
     std::vector<int> histogram(static_cast<std::size_t>(kMaximum + 1));
     for (int index = 0; index < 200; ++index) {
         const int value = random();

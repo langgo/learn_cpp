@@ -1,7 +1,7 @@
 /*
 文件：examples/06_essential_operations/06_05_01_spaceship_default_custom_and_partial_order.cpp
 示例：默认、手写与浮点部分序的三路比较
-作用：验证键的逐项比较、自定义等级比较、字符串前缀排序和 NaN 的无序结果。
+作用：验证键的逐项比较、自定义等级比较、字符串前缀比较和 NaN 的无序结果。
 知识点：
   - 默认 <=> 先比较 group，再比较 item；编译器还会声明对应的 ==。
   - 手写 <=> 可以供 <、> 等关系比较使用，但不会自动补出 ==。
@@ -28,7 +28,7 @@ struct Rank {
     int value;
 
     std::strong_ordering operator<=>(const Rank& other) const noexcept {
-        return value <=> other.value; // 左操作数与右操作数比较，方向不能颠倒。
+        return value <=> other.value; // 比较本对象的 value 与 other.value，方向不能颠倒。
     }
 
     // 手写的 <=> 不会自动生成 ==，因此 Rank 单独定义相等规则。
@@ -39,7 +39,7 @@ int main() {
     const Key first{1, 9};
     const Key copy = first;
 
-    // 先比较 group；它已有差异时 item 不会改变排序结果。
+    // 先比较 group；group 不同时，item 不会改变比较结果。
     const Key later{2, 0};
 
     assert(first == copy && first <= copy && first < later && later > first);

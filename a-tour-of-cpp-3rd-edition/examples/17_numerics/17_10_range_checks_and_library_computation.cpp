@@ -25,10 +25,10 @@ int main()
 
     const std::vector<Total> samples{100, 100, 100};
 
-    // Total{0} 保持宽整数累积；若改为 int 的 0，累积器不会因为输入元素较宽而自动变宽。
+    // Total{0} 让累加保持宽整数；若改为 int 的 0，累加器不会因为输入元素较宽而自动变宽。
     const Total total = std::accumulate(samples.begin(), samples.end(), Total{0});
 
-    // 标准复数库承担模长计算，不自行重写实部、虚部运算。
+    // 模长由标准复数库计算，不自己展开实部、虚部的运算。
     const std::complex<double> displacement{3.0, 4.0};
     const double length = std::abs(displacement);
 

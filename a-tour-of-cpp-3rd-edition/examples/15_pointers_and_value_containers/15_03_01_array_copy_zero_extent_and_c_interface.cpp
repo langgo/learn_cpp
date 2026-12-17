@@ -1,7 +1,7 @@
 /*
 文件：examples/15_pointers_and_value_containers/15_03_01_array_copy_zero_extent_and_c_interface.cpp
 示例：复制固定长度数组，并把首地址和长度传给函数
-作用：用指针加长度接口填充三项 array，复制后修改并赋回，查找 5，同时核对零长度和类型推导。
+作用：用指针加长度接口填充三个元素的 array，复制后修改并赋回，查找 5，同时核对零长度和类型推导。
 知识点：
   - array 的元素个数写在类型里；复制或赋值整个 array 会处理每个元素。
   - data() 返回首元素地址；array 本身不会自动变成普通指针。
@@ -16,7 +16,7 @@
 import std;
 
 // 把已有元素依次写成 1 到 size；size 不能超过 int 的最大值。
-// data 后面要有 size 个能修改的 int，调用期间它们必须还在；size 为零时不读取或写入 data。
+// data 指向的位置要有 size 个可修改的 int，调用期间这些 int 必须有效；size 为零时不读取或写入 data。
 void fill_raw(int* data, std::size_t size)
 {
     for (std::size_t i = 0; i < size; ++i) data[i] = static_cast<int>(i + 1);
@@ -41,7 +41,7 @@ int main()
     std::array<int, 0> empty{}; // 标准允许零长度 array。
     std::array deduced{7, 8, 9}; // C++17 起可推导元素类型及长度。
 
-    // array<Circle,3> 不会自动转成 Shape*；也不能用 Shape* 的下标去逐个访问 Circle 数组。
+    // array<Circle,3> 不会自动转成 Shape*；也不能用 Shape* 的下标逐个访问 Circle 数组。
     static_assert(!std::is_convertible_v<std::array<Circle, 3>, Shape*>);
     assert(found != values.end() && empty.empty() && deduced.size() == 3);
 

@@ -44,7 +44,7 @@ Matrix operator+(const Matrix& left, const Matrix& right) {
         values.at(i) = left[i] + right[i];
     Matrix result{std::move(values)};
 
-    return result; // 编译器可把 result 直接做成返回结果（NRVO），否则可移动它；这里没有返回局部引用。
+    return result; // 编译器可直接在返回位置构造 result（NRVO），否则可以移动它；这里没有返回局部对象的引用。
 }
 
 int main() {
@@ -53,7 +53,7 @@ int main() {
     Matrix result = left + right;
     int& element = result[1]; // element 直接访问 result 的第二项，使用时 result 必须还在。
 
-    // result 还在且数组没有失效，通过 element 写入就会改变 result 的第二项。
+    // result 还在且元素存储没有失效，通过 element 写入就会改变 result 的第二项。
     element = 70;
 
     assert(result[0] == 5 && result[1] == 70 && result[2] == 9);

@@ -15,7 +15,7 @@
 
 import std;
 
-// 遍历元素值类型为 int 的范围，函数返回后不保存它的引用。
+// 遍历元素值类型为 int 的范围；函数返回后不再持有这个范围的引用。
 // 从零开始相加，每一步结果都不能超出 int 范围；类型条件不会检查这一点。
 template<std::ranges::input_range Range>
 requires std::same_as<std::ranges::range_value_t<Range>, int>
@@ -35,12 +35,12 @@ int main()
     static_assert(std::same_as<std::ranges::range_value_t<Range>, int>);
     static_assert(std::same_as<std::iter_value_t<Iterator>, int>);
 
-    // vector<bool> 的访问是代理，value type 仍然是 bool。
+    // vector<bool> 通过代理对象访问元素，value type 仍然是 bool。
     static_assert(std::same_as<std::ranges::range_value_t<std::vector<bool>>, bool>);
 
     Range values{2, 3, 5};
 
-    // 传入这个 vector 时直接使用原容器，遍历读取，不复制 vector。
+    // 传入这个 vector 时直接使用原容器遍历读取，不复制。
     const int result = total(values);
 
     assert(result == 10);

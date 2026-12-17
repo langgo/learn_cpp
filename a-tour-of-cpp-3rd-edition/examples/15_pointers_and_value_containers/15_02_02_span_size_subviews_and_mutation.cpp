@@ -19,7 +19,7 @@ import std;
 // 调用期间原数据必须还在，地址也不能失效；没有元素时不写入。
 void clear_values(std::span<int> values)
 {
-    for (int& value : values) value = 0; // 长度与指针一起传递。
+    for (int& value : values) value = 0; // span 把长度和指针一起传递。
 }
 
 // 把第 2、3 个元素改为零；values 至少要有三个能修改的元素。

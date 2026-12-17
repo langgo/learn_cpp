@@ -21,7 +21,7 @@ concept Number = std::integral<T> || std::floating_point<T>;
 // 返回 value+value 的结果，类型也由这条加法确定；有符号加法不能溢出，Number 不会检查具体数值。
 auto twice(Number auto value) { return value + value; }
 
-// auto 参数使它成为函数模板；虽然没有写概念，传入具体类型后仍会检查两次 + 能不能用。
+// auto 参数使它成为函数模板；虽然没有写概念，传入具体类型后仍会检查该类型能否连续做两次 + 运算。
 auto thrice(auto value) { return value + value + value; }
 
 // 先从 return 确定返回类型，再检查 Number；传入整数时，翻倍的有符号加法仍不能溢出。

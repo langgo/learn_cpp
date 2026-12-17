@@ -1,7 +1,7 @@
 /*
 文件：examples/15_pointers_and_value_containers/15_04_alternative_sets_and_empty_states.cpp
-示例：对比 variant 保存的类型，以及 optional 和 any 没有值时的状态
-作用：让 variant 保存字符串，让 optional 保持无值，让 any 保存 double，并分别检查活动类型和有值状态。
+示例：对比 variant 保存的类型与 optional、any 没有值时的状态
+作用：variant 保存字符串，optional 保持无值，any 保存 double，并分别检查活动类型和有值状态。
 知识点：
   - variant 提前列出可保存的类型，并记住现在保存的是哪一种。
   - optional<T> 可以保存一个 T，也可以没有值。

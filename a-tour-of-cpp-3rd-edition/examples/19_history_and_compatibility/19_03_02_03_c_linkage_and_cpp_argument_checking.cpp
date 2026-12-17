@@ -3,7 +3,7 @@
 示例：指定 C 链接，再按 C++ 规则检查调用
 作用：调用 C 链接的 add_values 得到 5，再根据 int 实参选择 twice 的 int 重载，得到 10。
 知识点：
-  - extern C 指定函数的语言链接，函数体仍按 C++ 编译。
+  - extern "C" 指定函数的语言链接，函数体仍按 C++ 编译。
   - C 链接不关闭类型检查，调用仍要满足声明中的参数类型。
   - C++ 链接允许同名重载；实参是 int 时，本例选择 int 版本。
 背景与标准：
@@ -19,7 +19,7 @@ import std;
 extern "C" int add_values(int first, int second);
 extern "C" int add_values(int first, int second) { return first + second; }
 
-// twice 使用 C++ 链接，所以可以分别定义接收 int 和 double 的两个同名函数。
+// twice 使用 C++ 链接，所以可以定义两个同名函数，分别接收 int 和 double。
 int twice(int value) { return value * 2; }
 
 double twice(double value) { return value * 2; }

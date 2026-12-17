@@ -38,7 +38,7 @@ std::generator<long long> fib()
 int main()
 {
 #if defined(__cpp_lib_generator) && __cpp_lib_generator >= 202207L
-    auto sequence = fib(); // 只创建一次 sequence，循环每次都继续同一个协程。
+    auto sequence = fib(); // 只创建一次 sequence，每次循环都继续同一个协程。
     const long long expected[]{1, 2, 3, 5, 8, 13};
     int index = 0;
     for (long long value : sequence) {

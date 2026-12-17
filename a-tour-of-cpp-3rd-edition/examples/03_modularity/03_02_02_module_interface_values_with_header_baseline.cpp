@@ -9,7 +9,7 @@
 背景与标准：
   对应《A Tour of C++》第三版 §3.2.2；书内第 33 页。
   教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
-  最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11。
+  最低标准：C++23（标准库模块）；不使用模块导入的运行补充版本为 C++11。
 */
 
 #include <cassert>
@@ -43,7 +43,7 @@ int main() {
     const Samples samples{{{4, 9, 16}}};
     const Samples same{{{4, 9, 16}}};
 
-    // 每个 Samples 都有自己的数组，这组数据不同不会改到另外两组。
+    // 每个 Samples 对象都有自己的数组；different 的取值不同，不会影响另外两个对象。
     const Samples different{{{4, 9, 25}}};
 
     assert(samples == same);

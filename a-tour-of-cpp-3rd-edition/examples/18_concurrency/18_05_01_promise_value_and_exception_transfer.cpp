@@ -1,7 +1,7 @@
 /*
 文件：examples/18_concurrency/18_05_01_promise_value_and_exception_transfer.cpp
 示例：通过 promise 传回计算结果或异常
-作用：分别启动成功和失败的计算，两个 future 分别得到 42 和异常文本；检查 get 后 future 已无效。
+作用：启动一次成功和一次失败的计算，两个 future 分别得到 42 和异常文本；检查 get 后 future 已无效。
 知识点：
   - promise 把值或异常写入共享状态，future 等待并读取它。
   - 工作线程要先捕获异常，再用 set_exception 保存；不能让异常跑出线程入口。
@@ -15,7 +15,7 @@
 
 import std;
 
-// 把 42 或计算异常写入 promise；它必须有效、还没存过结果，调用结束前不能销毁，也不能有其他线程同时写结果。
+// 把 42 或计算异常写入 promise；promise 必须有效且尚未存入结果，调用结束前不能销毁，也不能有其他线程同时写入结果。
 // 计算失败时保存异常；接收方调用 future::get 时会重新收到这个异常。
 void compute(std::promise<int>& result, bool fail)
 {

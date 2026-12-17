@@ -1,7 +1,7 @@
 /*
 文件：examples/13_algorithms/13_05_algorithm_inventory_and_sequence_mutation.cpp
 示例：组合计数、筛选、合并和移动算法
-作用：先把 0 到 5 平方，再还原前三项；接着统计 2、筛出偶数、合并升序序列、移动字符串并检查降序排序。
+作用：先把 0 到 5 平方，再还原前三项；接着统计 2 的个数、筛出偶数、合并升序序列、移动字符串并检查降序排序。
 知识点：
   - [begin, begin+3) 只处理前三项，不包含第四项。
   - merge 的两个输入要按同一规则排好；equal_range 也依赖对应的排列条件。
@@ -48,7 +48,7 @@ int main()
     std::vector<int> merged;
     const std::vector<int> more{0, 2, 5};
 
-    // 两份输入都已升序排列；merge 合并后仍是升序，也保留重复的 2，后面才能按这个顺序查找。
+    // 两份输入都已升序排列；merge 合并后仍是升序，重复的 2 也保留下来，后面的 equal_range 才能找到它们。
     std::ranges::merge(input, more, std::back_inserter(merged));
     const auto equal = std::ranges::equal_range(merged, 2);
 

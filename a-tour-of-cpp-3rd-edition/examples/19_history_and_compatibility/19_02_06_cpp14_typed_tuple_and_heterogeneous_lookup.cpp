@@ -4,7 +4,7 @@
 作用：在 string 键的 map 中直接用字符串字面量查 answer，按类型读取 tuple，并取得 shared_timed_mutex 的共享锁。
 知识点：
   - std::get<T> 取出类型为 T 的元素；该类型在 tuple 中只能出现一次。
-  - less<> 能比较不同的键类型，这让 find 不必先构造 string，称为异构查找。
+  - less<> 能比较不同的键类型，这让 find 不必先构造 string；这种查找称为异构查找。
   - C++14 提供 shared_timed_mutex 和 shared_lock，多个读者可以同时持有共享锁。
 背景与标准：
   对应《A Tour of C++》第 3 版 §19.2.6（C++14 Standard-Library Components）；原书第 266 页。

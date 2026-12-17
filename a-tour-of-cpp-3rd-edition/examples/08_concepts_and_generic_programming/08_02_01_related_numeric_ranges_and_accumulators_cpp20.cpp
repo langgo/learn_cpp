@@ -45,7 +45,7 @@ concept Summable = std::ranges::input_range<const Seq> && std::movable<Num>
         { result += *position } -> std::same_as<Num&>;
     };
 
-// 从传入的 result 开始累加，返回 Num 结果；序列必须能安全遍历到终点，累加时还要避免所用数值类型不允许的溢出等情况。
+// 从传入的 result 开始累加，返回 Num 结果；序列必须能安全遍历到终点，累加时还要避免溢出等所用数值类型不允许的情况。
 template<typename Seq, typename Num> requires Summable<Seq, Num>
 Num sum(const Seq& sequence, Num result)
 {

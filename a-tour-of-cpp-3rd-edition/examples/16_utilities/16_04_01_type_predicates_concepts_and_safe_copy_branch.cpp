@@ -32,7 +32,7 @@ void copy_values(const std::array<T, Size>& source, std::array<T, Size>& target)
         // 没有元素时不调用 memcpy，不把空数组的数据地址交给它。
         if constexpr (Size != 0) std::memcpy(target.data(), source.data(), Size * sizeof(T));
     } else {
-        // 本例的字符串通过赋值维护内部资源，不能直接覆盖对象表示。
+        // 本例的字符串通过赋值管理内部资源，不能直接覆盖对象表示。
         for (std::size_t i = 0; i < Size; ++i) target[i] = source[i];
     }
 }

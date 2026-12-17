@@ -13,7 +13,7 @@
 
 import tour_facilities;
 
-// 把 tour 中的输出运算符引到当前作用域，让下面的输出表达式能找到它。
+// 把 tour 中的输出运算符引入当前作用域，让下面的输出表达式能找到它。
 using tour::operator<<;
 
 int main()

@@ -1,10 +1,10 @@
 /*
 文件：examples/09_standard_library/09_03_01_scoped_literals_and_namespaces.cpp
 示例：在需要的作用域中启用字面量后缀
-作用：用 s、sv、i 和时间后缀创建值，再输出数学常量判断和使用指定内存资源的字符串。
+作用：用 s、sv、i 和时间后缀创建值，再输出数学常量的比较结果和使用指定内存资源的字符串。
 知识点：
   - s、sv、i 和时间后缀各有对应的命名空间，使用前要引入。
-  - Dog 的字符串字面量会一直存在，因此 sv 创建的视图可以一直读取它。
+  - 字符串字面量 "Dog" 会一直存在，因此 sv 创建的视图可以一直读取它。
   - pmr::string 使用指定的 memory_resource 分配和释放存储；资源对象必须比字符串晚销毁。
 背景与标准：
   对应《A Tour of C++》第三版 §9.3.1；原书第 121—122 页。
@@ -25,7 +25,7 @@ int main()
     // 使用 s 等后缀前先引入对应命名空间，后缀本身不能写成 std::s。
     const auto text = "Cat"s;
 
-    // sv 直接读取 Dog 的字面量字符，不复制；这些字符会一直存在到程序结束。
+    // sv 直接读取字面量 "Dog" 的字符，不复制；这些字符会一直存在到程序结束。
     const auto view = "Dog"sv;
     const auto number = 2.0 + 3i;
     const auto delay = 2s;

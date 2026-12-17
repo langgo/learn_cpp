@@ -33,7 +33,7 @@ int main()
 
     assert(std::popcount(bits) == 3 && std::bit_width(bits) == 4);
 
-    // 旋转按 uint32_t 的 32 位宽度把移出位移回另一端，不像普通移位那样丢弃高位。
+    // 旋转按 uint32_t 的 32 位宽度把移出的位补回另一端，不像普通移位那样丢弃高位。
     const auto rotated = std::rotl(std::uint32_t{1}, 8);
 
     assert(rotated == 256 && std::rotr(rotated, 8) == 1);

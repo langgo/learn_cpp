@@ -4,7 +4,7 @@
 作用：用 double 的 pi 和 float 的 pi_v 分别计算半径 1.25 的面积，显示常量清单，再输出自定义两倍圆周率。
 知识点：
   - numbers::pi 使用 double，pi_v<T> 可以选择 float、double 或 long double。
-  - 常量用什么类型，会影响参加运算的值如何转换，以及计算精度。
+  - 常量用什么类型，会影响参与运算的值如何转换，以及计算精度。
   - 可以在自己的命名空间定义 constexpr 常量模板；多打印几位不提高已有值的精度。
 背景与标准：
   最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20。
@@ -30,18 +30,18 @@ int main()
     // pi 的类型是 double，因此浮点半径在乘法中提升为 double。
     const double wide_area = std::numbers::pi * radius * radius;
 
-    // 这里常量和两个半径均为 float；将结果之后转为 double 也不能恢复此阶段的精度。
+    // 这里的常量和两次出现的 radius 均为 float；结果之后再转为 double 也不能恢复此阶段的精度。
     const float narrow_area = std::numbers::pi_v<float> * radius * radius;
 
     static_assert(std::is_same_v<decltype(std::numbers::pi), const double>);
     static_assert(std::is_same_v<decltype(std::numbers::pi_v<float>), const float>);
     assert(std::abs(wide_area - static_cast<double>(narrow_area)) < 1e-5);
 
-    // 更多显示位数可观察已存储值的差异，不把单精度结果重新计算成双精度。
+    // 多显示几位可以观察已存储值的差异，但不会把单精度结果重新计算成双精度。
     std::cout << std::setprecision(16) << "double area=" << wide_area
               << " float area=" << narrow_area << '\n';
 
-    // 两种名称都在 std::numbers，下面完整展示原书的常量清单。
+    // pi 和 pi_v 都在 std::numbers，下面完整展示原书的常量清单。
     using namespace std::numbers;
 
     std::cout << std::fixed << std::setprecision(6);

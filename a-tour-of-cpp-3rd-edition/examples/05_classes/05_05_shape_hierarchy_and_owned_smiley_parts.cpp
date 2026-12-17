@@ -6,7 +6,7 @@
   - Circle 和 Triangle 各自保存位置，通过 Shape 的虚函数让使用者执行相同操作。
   - Smiley 用 unique_ptr 管理部件，笑脸销毁时会删除全部眼睛和嘴部。
   - 移动会把部件平移相同距离；旋转只调用部件自身的函数，不改变部件中心位置。
-  - 绘制先明确调用 Circle 的轮廓函数，再调用各部件的虚函数。
+  - 绘制先显式调用 Circle 的轮廓函数，再调用各部件的虚函数。
 背景与标准：
   对应《A Tour of C++》第三版 §5.5；书内第 63 页。
   教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
@@ -77,10 +77,10 @@ public:
     // 先创建 Circle 部分，再创建 eyes_ 和 mouth_；中途失败会清理已经创建好的部分。
     Smiley(Point center, int radius) : Circle{center, radius} {}
 
-    // 接收负责删除眼睛的 unique_ptr；空指针抛出 invalid_argument，追加失败时参数仍会删除传入的眼睛。
+    // 接收负责删除眼睛的 unique_ptr；空指针抛出 invalid_argument。追加失败时，形参仍持有这只眼睛，并负责删除它。
     void add_eye(std::unique_ptr<Shape> eye) {
         if (!eye) { throw std::invalid_argument{"eye"}; }
-        eyes_.push_back(std::move(eye)); // 成功时移动所有者到容器，形参不再拥有眼睛。
+        eyes_.push_back(std::move(eye)); // 成功时把所有权移入容器，形参不再拥有这只眼睛。
     }
 
     // 接收管理新嘴部的 unique_ptr，替换时删除旧嘴部；空指针抛出 invalid_argument。

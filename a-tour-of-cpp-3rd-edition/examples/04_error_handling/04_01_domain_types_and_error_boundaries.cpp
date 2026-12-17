@@ -19,7 +19,7 @@ import std;
 // SeatCount 创建成功后一定非负，排数函数可以依赖这个条件。
 class SeatCount {
 public:
-    // value 为负时抛出 invalid_argument，创建失败，调用者拿不到 SeatCount。
+    // value 为负时抛出 invalid_argument，调用者拿不到 SeatCount。
     explicit SeatCount(int value) : value_{value} {
         if (value < 0) throw std::invalid_argument{"negative seat count"};
     }
@@ -30,7 +30,7 @@ private:
     int value_;
 };
 
-// 余数是否非零用于补足一排，避免先加 3 导致大整数溢出的写法。
+// 余数非零就补足一排；避免先加 3 再除的写法，大整数下会溢出。
 int required_rows(SeatCount seats) { return seats.value() / 4 + (seats.value() % 4 != 0); }
 
 int main() {

@@ -1,9 +1,9 @@
 /*
 文件：examples/10_strings_and_regex/10_04_01_line_search_and_capture_lifetime.cpp
 示例：逐行查找邮编，并保存需要留下的结果
-作用：在两行地址中找到邮编并复制保存，再检查模式销毁后和输入销毁后哪些结果仍能读取。
+作用：在两行地址中找到邮编并复制保存，再检查模式和输入销毁后哪些结果仍能读取。
 知识点：
-  - regex_search 查找文本中的一段；matches[0] 是整段找到的内容。
+  - regex_search 查找文本中的一段；matches[0] 是整个匹配的内容。
   - 可选括号组没有参与匹配时，matched 为 false，要先检查再使用。
   - smatch 保存指向原输入的迭代器；str() 才把字符复制成独立的字符串。
   - 已有 smatch 的字符来自输入；模式可以先销毁，但输入存储必须继续有效。
@@ -20,7 +20,7 @@ int main()
 {
     std::istringstream input{"Address TX77845\nAddress DC 20500-0001\nno code\n"};
 
-    // 括号保存可选的 -四位数字；没有这个后缀时，组还在，但 matched 是 false。
+    // 括号保存可选的“-四位数字”；没有这个后缀时，组还在，但 matched 是 false。
     const std::regex pattern{R"(\w{2}\s*\d{5}(-\d{4})?)"};
     int line_number = 0;
     std::vector<std::string> saved;

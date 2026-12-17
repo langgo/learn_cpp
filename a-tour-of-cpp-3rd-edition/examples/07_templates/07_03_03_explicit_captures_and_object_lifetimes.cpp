@@ -29,7 +29,7 @@ int main()
 {
     int limit = 10;
 
-    // 这个 Lambda 直接使用原来的 limit；最后一次调用结束前，limit 必须一直存在。
+    // 这个 Lambda 引用外部的 limit；最后一次调用结束前，limit 必须一直存在。
     auto reference = [&limit](int value) { return value < limit; };
     auto copy = [limit](int value) { return value < limit; };
     auto no_capture = [](int value) { return value * 2; };

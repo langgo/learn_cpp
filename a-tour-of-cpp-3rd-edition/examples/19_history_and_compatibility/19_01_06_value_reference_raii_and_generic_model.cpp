@@ -15,7 +15,7 @@
 
 import std;
 
-// 只接受整型元素，直接读取原容器；计算期间其他线程不能修改这些元素。
+// 只接受整型元素，直接读取传入的容器；计算期间其他线程不能修改这些元素。
 // 返回元素的和，每一步相加都不能超出 T 的范围；本例 T 是 int。
 template<std::integral T>
 constexpr T sum(const std::vector<T>& values)
@@ -33,7 +33,7 @@ int main()
     reference.push_back(4);
     copy.push_back(10);
 
-    // sum 直接只读这两份容器，不复制它们，也不修改元素。
+    // sum 只读取这两份容器，不复制也不修改元素。
     const int first = sum(original);
     const int second = sum(copy);
 

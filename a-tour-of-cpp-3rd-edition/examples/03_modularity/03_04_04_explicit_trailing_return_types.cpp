@@ -3,7 +3,7 @@
 示例：后置返回类型与依赖实参的模板结果
 作用：把返回类型写在参数列表后，声明乘法、泛型加法、元素指针和输出函数，并检查加法结果类型。
 知识点：
-  - 箭头后已经给出返回类型，前面的 auto 不让函数体另行推导它。
+  - 箭头后给出了返回类型，前面的 auto 不再从函数体推导返回类型。
   - 形参名已在箭头前声明，decltype(left + right) 可以用它们判断加法结果类型。
   - next_element 返回已有元素的地址，不创建或释放元素，原元素必须继续存活。
 背景与标准：
@@ -24,7 +24,7 @@ auto add(Left left, Right right) -> decltype(left + right) { return left + right
 
 struct Element { int value; };
 
-// 返回原 element 的地址，不创建或删除对象；用指针时 element 必须还在。
+// 返回原元素的地址，不创建或删除对象；用指针时 element 必须还在。
 auto next_element(Element& element) -> Element* { return &element; }
 
 auto show(int value) -> void { std::cout << "element=" << value << '\n'; }

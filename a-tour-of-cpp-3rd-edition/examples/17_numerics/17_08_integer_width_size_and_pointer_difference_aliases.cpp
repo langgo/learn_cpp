@@ -1,7 +1,7 @@
 /*
 文件：examples/17_numerics/17_08_integer_width_size_and_pointer_difference_aliases.cpp
 示例：区分整数至少多少位或恰好多少位，再算数组大小和指针差
-作用：使用至少 64 位的计数器，计算四元素数组长度和反向指针差，再按精确宽度类型可用性展示 int32_t。
+作用：使用至少 64 位的计数器，计算四元素数组长度和反向指针差，再根据精确宽度类型是否可用展示 int32_t。
 知识点：
   - least 类型保证至少有指定的位数；精确宽度类型要等实现有合适类型时才提供。
   - size_t 用于对象大小，为无符号整数类型。
@@ -19,7 +19,7 @@ import std;
 
 int main()
 {
-    // 至少宽度类型有标准要求，不假定它恰为 64 位。
+    // 至少宽度类型只保证位数下限，不假定它恰为 64 位。
     std::uint_least64_t counter = 100000;
 
     static_assert(std::numeric_limits<std::uint_least64_t>::digits >= 64,

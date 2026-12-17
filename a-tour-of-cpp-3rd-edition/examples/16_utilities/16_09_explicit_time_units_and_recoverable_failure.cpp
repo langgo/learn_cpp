@@ -1,6 +1,6 @@
 /*
 文件：examples/16_utilities/16_09_explicit_time_units_and_recoverable_failure.cpp
-示例：返回可选毫秒时长并把非法输入交给调用者
+示例：返回可选毫秒时长，把非法输入交给调用者处理
 作用：将 2300 微秒截断为 2 毫秒，将负数返回为空，检查两种结果并显示单位。
 知识点：
   - chrono 类型直接写明时间单位，调用者不会把微秒和毫秒混在一起。
@@ -16,12 +16,12 @@
 import std;
 
 // 输入按微秒计算；负数返回 nullopt，非负数换成整数毫秒，不足一毫秒的部分丢掉。
-// 返回值自己保存时长；调用者要先检查有没有值。
+// 返回值按值保存这个时长；调用者要先检查有没有值。
 std::optional<std::chrono::milliseconds> delay(int microseconds)
 {
     if (microseconds < 0) return std::nullopt;
 
-    // 先排除负数，再换算刻度；不足一毫秒的部分不进入结果。
+    // 先排除负数，再换算成毫秒；不足一毫秒的部分不进入结果。
     return std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::microseconds{microseconds});
 }

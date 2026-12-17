@@ -24,10 +24,10 @@ void change(std::vector<int> copy, std::vector<int>& shared) {
     std::cout << "local=" << copy.at(1) << '\n';
 }
 
-// 按 base 进制输出 value 的各个数位，value 要非负、base 至少为 2；默认用十进制。
-// assert 只帮忙在调试时检查，定义 NDEBUG 后调用者也要满足这些要求。
+// 按 base 指定的进制输出 value 的各个数位，value 要非负、base 至少为 2；默认用十进制。
+// assert 只在调试时检查，定义 NDEBUG 后调用者也要满足这些要求。
 void print(int value, int base = 10) {
-    // 用商和余数求出任意基数下的各个数位；base=60 无需自定义字符表。
+    // 用商和余数求出任意进制下的各个数位；base=60 无需自定义字符表。
     assert(value >= 0 && base >= 2);
 
     std::cout << value << " base " << base << " digits=";

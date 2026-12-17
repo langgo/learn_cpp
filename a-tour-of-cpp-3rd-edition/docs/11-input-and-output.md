@@ -9,8 +9,7 @@
 本教程保留原书的章节编号和全部建议；后来加入标准的内容会单独注明。
 
 完整示例保留 `import std;`，由 CMake 准备标准库模块接口。
-本章模块程序使用 LLVM 20 的官方 libc++ 模块，
-按 C++23 及所列最低标准编译运行，启用常见警告、将警告视为错误，并开启断言。
+本章模块程序使用 LLVM 20 的官方 libc++ 模块，按 C++23 及所列最低标准编译运行，启用常见警告、将警告视为错误，并开启断言。
 
 支持条件：同步流示例使用官方 `-fexperimental-library` 开关。
 format、print、日历、文件系统及同步流均实际执行。
@@ -42,8 +41,7 @@ ctest --test-dir build --output-on-failure -R "^(11_01_stream_typed_value_roundt
 
 把值交给输出流，可以写成文本；把文本交给输入流，可以按目标类型读出值。
 流通过缓冲区连接数据，也支持直接读写字符的非格式化操作。
-流会按值的类型选择读写操作，检查支持的类型，也允许为自定义类型添加操作，
-所以自己定义的类型也能使用与 int、string 相似的 << 和 >> 接口。
+流会按值的类型选择读写操作，检查支持的类型，也允许为自定义类型添加操作，所以自己定义的类型也能使用与 int、string 相似的 << 和 >> 接口。
 
 | 方向 | 转换关系 | 连接介质 |
 |---|---|---|
@@ -151,7 +149,7 @@ int main()
     // code 是 int，输出编码数值；letter 是 char，输出字符 c。
     std::cout << 'a' << code << letter << '\n';
 
-    // b 的编码数值由实现决定；这里只检查它转成 int 后与 code 相同。
+    // b 的编码数值由实现决定；这里只检查 'b' 转成 int 后与 code 相等。
     assert(code == static_cast<int>('b'));
 
     std::cout << "decimal text: " << 10 << '\n';
@@ -179,8 +177,7 @@ decimal text: 10
 
 用 >> 读取 string 时，一次读取一个由空白分隔的词。
 因此输入 Eric Bloodaxe 时，只读取 Eric。
-原书先输出 `Please enter your name`，再读取并输出 `Hello, Eric!`；
-换用 getline 后，同样输入得到 `Hello, Eric Bloodaxe!`。
+原书先输出 `Please enter your name`，再读取并输出 `Hello, Eric!`；换用 getline 后，同样输入得到 `Hello, Eric Bloodaxe!`。
 完整例固定内存输入，以便无需交互即可核对同一行为。
 
 getline 读取一整行，保留行内空格，取走行尾换行但不把它放进结果。
@@ -262,7 +259,7 @@ grown string length: 4096
 
 ## 11.4 I/O 状态（I/O State）
 
-来源：书中第 141—141 页；PDF 第 154—154 页。
+来源：书中第 141 页；PDF 第 154 页。
 
 **原书片段与必要补全**（书第141页）。
 
@@ -305,7 +302,7 @@ clear 不会删掉错误字符，也不会修好设备；有 badbit 时，不能
 完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_04_stream_fail_recovery_and_eof.cpp)。完整模块补充：C++23；不含模块导入：C++11。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §11.4；原书第 141—141 页。
+// 对应《A Tour of C++》第三版 §11.4；原书第 141 页。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；宏所需头文件与模块共存。
 
 #include <cassert>
@@ -320,10 +317,10 @@ std::vector<int> read_ints(std::istream& input, const std::string& terminator)
     std::vector<int> result;
     for (int value = 0; input >> value;) result.push_back(value);
 
-    // badbit 说明底层读写出了严重错误；不能只清掉状态，把它当成输入了错误的词。
+    // badbit 说明底层读写出了严重错误；不能只清掉状态，把这种情况当成读到了错误的词。
     if (input.bad() || input.eof()) return result;
     if (input.fail()) {
-        // clear 先允许流再次读取；它不删字符，刚才没读出的词还留在输入中。
+        // clear 让流可以再次读取；它不删字符，刚才没读出的词还留在输入中。
         input.clear();
         std::string token;
         if (input >> token && token == terminator) return result;
@@ -524,7 +521,7 @@ escaped roundtrip: true
 
 ## 11.6 输出格式化（Output Formatting）
 
-来源：书中第 143—143 页；PDF 第 156—156 页。
+来源：书中第 143 页；PDF 第 156 页。
 
 iostream 和 format 都能决定一个值输出成什么样的文本。
 流使用保存下来的格式设置，控制后面数值怎样输出。
@@ -537,7 +534,7 @@ C++20 的 format 用格式字符串组合多个值。
 完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_06_stream_and_format_local_controls.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §11.6；原书第 143—143 页。
+// 对应《A Tour of C++》第三版 §11.6；原书第 143 页。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；宏所需头文件与模块共存。
 
 #include <cassert>
@@ -666,7 +663,7 @@ int main()
 
     using namespace std::chrono_literals;
 
-    // 组合年月日不代表日期一定有效，先用 ok() 检查 2021 年 11 月 28 日是否合法。
+    // 组合年月日不保证日期有效，先用 ok() 检查 2021 年 11 月 28 日是否合法。
     const auto birthday = std::chrono::November / 28 / 2021;
 
     assert(birthday.ok());
@@ -892,7 +889,7 @@ C++23 print: 23
 
 import std;
 
-// 把整数写入调用者提供的流，可以是字符串流或文件流；调用时这个流必须还在。
+// 把整数写入调用者提供的流，可以是字符串流或文件流；调用期间该流必须仍然存活。
 void write_value(std::ostream& output, int value)
 {
     output << value;
@@ -906,10 +903,10 @@ int main()
     std::ostringstream original;
     write_value(original, 42);
 
-    // 可以把这个字符串流移动给另一个对象；不能用同样方式把标准 cout 按值移走。
+    // 可以把这个字符串流移动给另一个对象；标准 cout 不能用同样方式按值移动。
     std::ostringstream moved{std::move(original)};
 
-    // 只检查 moved 取得了 42，不假定 original 移动后还保存哪些字符。
+    // 只检查 moved 中的内容是 42，不假定 original 移动后还保存哪些字符。
     assert(moved.str() == "42");
 
     std::cout << "moved concrete stream: " << moved.str() << '\n';
@@ -933,7 +930,7 @@ wide family: true
 
 ### 11.7.1 标准流（Standard Streams）
 
-来源：书中第 147—147 页；PDF 第 160—160 页。
+来源：书中第 147 页；PDF 第 160 页。
 
 | 标准流 | 用途与默认行为 |
 |---|---|
@@ -949,7 +946,7 @@ wide family: true
 完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_07_01_standard_stream_roles_and_flags.cpp)。完整模块补充：C++23；不含模块导入：C++11。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §11.7.1；原书第 147—147 页。
+// 对应《A Tour of C++》第三版 §11.7.1；原书第 147 页。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；宏所需头文件与模块共存。
 
 #include <cassert>
@@ -982,7 +979,7 @@ roles: cout=output cerr=errors clog=logs cin=input
 
 ### 11.7.2 文件流（File Streams）
 
-来源：书中第 147—147 页；PDF 第 160—160 页。
+来源：书中第 147 页；PDF 第 160 页。
 
 **原书片段与必要补全**（书第147页）。
 
@@ -1008,13 +1005,12 @@ if (!ifs) throw runtime_error{"couldn't open 'source' for reading"};
 本例把临时目录交给 TaskDirectory 管理，它不能复制或移动，避免多个对象都负责删除同一目录。
 只有新建目录成功后，它才负责清理；销毁时尝试删除自己的目录，清理失败也不会抛出异常。
 
-程序在系统临时根目录下创建自己的运行目录，结束时尝试清理，
-因此不会在源目录中留下生成的文件。
+程序在系统临时根目录下创建自己的运行目录，结束时尝试清理，因此不会在源目录中留下生成的文件。
 
 完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_07_02_file_stream_raii_and_open_checks.cpp)。完整模块补充：C++23；不含模块导入：C++17。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §11.7.2；原书第 147—147 页。
+// 对应《A Tour of C++》第三版 §11.7.2；原书第 147 页。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；宏所需头文件与模块共存。
 
 #include <cassert>
@@ -1024,7 +1020,7 @@ import std;
 // 负责清理自己创建的临时目录；不能复制或移动，避免多个对象负责删除同一目录。
 class TaskDirectory {
     std::filesystem::path path_;
-    // 只有创建目录成功后才设为 true；销毁时只有 true 才尝试清理这个目录。
+    // 创建目录成功后才设为 true；销毁时仅当它为 true 才尝试清理这个目录。
     bool owned_ = false;
 
 public:
@@ -1156,8 +1152,7 @@ Target to(Source arg)
 | `ostringstream` |
 | `stringstream` |
 
-它们分别用于读取、写入和双向访问内部字符串，
-适合先在内存里拼出文本，或把值写成文本后再按目标类型读回。
+它们分别用于读取、写入和双向访问内部字符串，适合先在内存里拼出文本，或把值写成文本后再按目标类型读回。
 
 ostringstream 的 str 把缓冲内容复制成 string，副本自己保存字符。
 C++20 的 view 返回 string_view，直接读取流内字符，不复制也不负责释放。
@@ -1355,7 +1350,7 @@ public:
 
 int main()
 {
-    // 先创建数组，后创建流；流会先销毁，因此使用数组字符时数组仍在。
+    // 先创建数组，后创建流；流会先销毁，因此使用数组中的字符时，数组仍然存在。
     std::array<char, 128> buffer{};
 #if defined(__cpp_lib_spanstream) && __cpp_lib_spanstream >= 202106L
     // C++23 接口的 span() 只给出已写入的字符，不会自动在后面加零。
@@ -1443,7 +1438,7 @@ fixed capacity overflow: failbit
 
 ### 11.7.5 同步流（Synchronized Streams）
 
-来源：书中第 149—149 页；PDF 第 162—162 页。
+来源：书中第 149 页；PDF 第 162 页。
 
 **原书片段与必要补全**（书第149页）。
 
@@ -1477,7 +1472,7 @@ osyncstream 只协调输出；多个线程读写同一个字符串等用户数�
 完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_07_05_osyncstream_atomic_messages.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §11.7.5；原书第 149—149 页。
+// 对应《A Tour of C++》第三版 §11.7.5；原书第 149 页。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；宏所需头文件与模块共存。
 
 #include <cassert>
@@ -1488,7 +1483,7 @@ int main()
 {
     std::ostringstream target;
     // 每次调用把一条完整消息写入 target；所有调用结束前，target 必须还在。
-    // 所有同时写入这个缓冲区的操作都要经过 osyncstream，才能保证消息不会互相拆开。
+    // 所有同时写入这个缓冲区的操作都要经过 osyncstream，才能保证消息不会被其他写入拆开。
     const auto write_message = [&target](int number) {
         // 每次调用有自己的 output，先保存本条消息，函数返回时销毁 output 并一起写出。
         std::osyncstream output{target};
@@ -1546,8 +1541,7 @@ printf("an int %g and a string '%s'\n",123,"Hello!");
 输出整数应使用 `%d`，也可以改用 format 的 `{}`。
 本例执行类型匹配的 printf，并对照 format、print。
 
-仅使用 C++ 标准流且关注性能时，可在首次 I/O 前调用 `sync_with_stdio(false)`，
-关闭 C 与 C++ 标准流的同步；是否更快、快多少，需要实际测量。
+仅使用 C++ 标准流且关注性能时，可在首次 I/O 前调用 `sync_with_stdio(false)`，关闭 C 与 C++ 标准流的同步；是否更快、快多少，需要实际测量。
 关闭同步后再混用 printf 和 cout，不能继续假定两者会按原来的相对顺序输出。
 
 本例混用两类 I/O，因此保留默认同步。
@@ -1568,13 +1562,13 @@ int main()
     // 这里同时用 printf 和 C++ 输出，保留默认同步设置来保持相对输出顺序。
     const int result = std::printf("C printf: an int %d and a string '%s'\n", 123, "Hello!");
 
-    // printf 返回写出的字符数，出错时返回负数；它不是返回参数 123。
+    // printf 返回写出的字符数，出错时返回负数；返回值不是参数 123。
     if (result < 0) return 1;
 
     std::cout << std::format("format: an int {} and a string '{}'\n", 123, "Hello!");
     std::println("print: an int {} and a string '{}'", 123, "Hello!");
 
-    // %g 需要 double，不能传 int；这个错误组合会产生未定义行为，这里不执行它。
+    // %g 需要 double，不能传 int；这个错误组合会产生未定义行为，这里不实际执行。
     assert(result > 0);
 }
 ```
@@ -1589,7 +1583,7 @@ print: an int 123 and a string 'Hello!'
 
 ## 11.9 文件系统（File System）
 
-来源：书中第 150—150 页；PDF 第 163—163 页。
+来源：书中第 150 页；PDF 第 163 页。
 
 filesystem 用来操作路径、文件和目录，例如复制文件、查询属性和遍历目录。读取文件内容可以使用 ifstream 等文件流。
 各系统的路径、属性与操作差异较大。
@@ -1607,7 +1601,7 @@ Unicode 路径处理需要结合系统的本机编码约定。
 完整补充示例：[实现文件](../examples/11_io_and_filesystem/11_09_portable_filesystem_path_navigation.cpp)。完整模块补充：C++23；不含模块导入：C++17。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §11.9；原书第 150—150 页。
+// 对应《A Tour of C++》第三版 §11.9；原书第 150 页。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；宏所需头文件与模块共存。
 
 #include <cassert>
@@ -1747,7 +1741,7 @@ int main(int argc, char* argv[])
     std::cout << "filename/stem/extension: " << path.filename().generic_string() << '/'
               << path.stem().generic_string() << '/' << path.extension().generic_string() << '\n';
 
-    // 遍历时分别得到目录名和文件名，不是一个个字符；转成 string 时还要遵守平台编码。
+    // 遍历时分别得到目录名和文件名，不是一个个字符；转成 string 时还要按平台编码处理。
     for (const auto& component : path) std::cout << "component: " << component.generic_string() << '\n';
 
     const fs::path spaced{"dir/file name.cpp"};
@@ -1855,7 +1849,7 @@ import std;
 // 负责清理自己创建的临时目录；不能复制或移动，避免多个对象负责删除同一目录。
 class TaskDirectory {
     std::filesystem::path path_;
-    // 只有创建目录成功后才设为 true；销毁时只有 true 才尝试清理这个目录。
+    // 创建目录成功后才设为 true；销毁时仅当它为 true 才尝试清理这个目录。
     bool owned_ = false;
 
 public:
@@ -1914,14 +1908,14 @@ int main()
 
     const auto nested = directory.path() / "nested" / "child";
 
-    // true 表示新建了目录；如果这些目录本来就都有了，可以返回 false 而不报错。
+    // true 表示新建了目录；如果这些目录本来都已存在，可以返回 false 而不报错。
     const bool made = fs::create_directories(nested);
 
     assert(made && fs::is_directory(nested));
 
     const auto copy = directory.path() / "copy.cxx";
 
-    // 默认不覆盖已有目标；这里把副本放进自己刚创建的目录，目标还不存在。
+    // 默认不覆盖已有目标；这里把副本放进刚创建的任务目录，目标还不存在。
     const bool copied = fs::copy_file(source, copy);
 
     assert(copied && fs::file_size(copy) == fs::file_size(source));
@@ -1972,7 +1966,7 @@ int main()
 
     std::cout << "absent path: false; error: false\n";
 
-    // 文件不存在时先检查错误码，不能把返回的错误值当成文件大小。
+    // 文件不存在时先检查错误码，不能把出错时的返回值当成文件大小。
     const auto invalid_size = fs::file_size(directory.path() / "missing", error);
     (void)invalid_size;
 

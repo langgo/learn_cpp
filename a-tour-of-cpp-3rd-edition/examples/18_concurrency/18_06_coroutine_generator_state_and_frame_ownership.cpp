@@ -1,11 +1,11 @@
 /*
 文件：examples/18_concurrency/18_06_coroutine_generator_state_and_frame_ownership.cpp
 示例：继续同一个生成器，保存局部变量并释放协程帧
-作用：重复调用 next 生成斐波那契数，检查前六项 1、2、3、5、8、13；再读到下一次加法将溢出前结束。
+作用：重复调用 next 生成斐波那契数，检查前六项 1、2、3、5、8、13；然后继续读取，直到下一次加法将要溢出时结束。
 知识点：
   - 协程暂停后，局部变量仍保存在协程帧里，下次继续使用原来的值。
   - yield_value 保存当前值并暂停；next 返回 true 后才能读取 value。
-  - Generator 只能移动；最后保存帧的对象在析构时用 destroy 释放它。
+  - Generator 只能移动；最终持有帧的对象在析构时用 destroy 释放它。
   - 先检查整数范围，再相加；有符号整数已经溢出后再检查来不及。
 背景与标准：
   对应《A Tour of C++》第 3 版 §18.6（Coroutines）；原书第 250 页。
@@ -49,7 +49,7 @@ public:
 
     ~Generator() { if (handle_) handle_.destroy(); }
 
-    // 在当前线程继续执行一次；得到新值返回 true，没有句柄或已结束返回 false，协程异常继续交给调用者。
+    // 在当前线程继续执行一次；得到新值返回 true，没有句柄或已结束返回 false，协程异常交给调用者。
     bool next()
     {
         if (!handle_ || handle_.done()) return false;
@@ -66,7 +66,7 @@ private:
     Handle handle_;
 };
 
-// 返回管理斐波那契协程的 Generator；下一次和将超出 long long 范围时结束，不执行溢出加法。
+// 返回管理斐波那契协程的 Generator；下一次求和将超出 long long 范围时结束，不执行溢出加法。
 Generator<long long> fibonacci()
 {
     long long first = 0;
@@ -95,7 +95,7 @@ int main()
 
     std::cout << '\n';
 
-    // 继续读取剩余项，检查下一次加法会溢出前协程能正常结束。
+    // 继续读取剩余项，检查协程能否在下一次加法将要溢出前正常结束。
     while (sequence.next()) {}
     const bool after_end = sequence.next();
 

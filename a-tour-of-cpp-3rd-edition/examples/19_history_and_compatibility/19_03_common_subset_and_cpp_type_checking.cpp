@@ -16,7 +16,7 @@
 import std;
 
 // 指针、元素数量和 int 返回值这套参数写法，C 与 C++ 都支持。
-// 读取前 count 个元素，不负责释放；count 不能为负，数组必须有这些元素且调用结束前还在，每一步和不能超出 int 范围。
+// 读取前 count 个元素，不负责释放；count 不能为负，数组必须有这些元素且调用结束前还在，累加过程中的中间和不能超出 int 范围。
 int sum_values(const int* values, int count)
 {
     int total = 0;

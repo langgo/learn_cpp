@@ -16,7 +16,7 @@
 
 import std;
 
-// Task 负责释放这个协程帧，只能移动，不能复制；继续执行、移动和销毁不能在多个线程同时进行。
+// Task 负责释放所持有的协程帧，只能移动，不能复制；继续执行、移动和销毁不能在多个线程同时进行。
 class Task {
 public:
     struct Promise;
@@ -46,7 +46,7 @@ public:
 
     ~Task() { if (handle_) handle_.destroy(); }
 
-    // 在当前线程继续执行到下一次暂停或结束；没有句柄或已经结束就不执行，协程异常继续交给调用者。
+    // 在当前线程继续执行到下一次暂停或结束；没有句柄或已经结束就不执行，协程中的异常会重新抛给调用者。
     void operator()()
     {
         if (!handle_ || handle_.done()) return;
@@ -117,5 +117,5 @@ int main()
 
     events.clear(); // 销毁两个事件；其中的 Task 也随之析构并释放各自的协程帧。
 
-    // unique_ptr 负责销毁 Event，Event 中的 Task 负责释放协程帧，避免漏掉动态分配的资源。
+    // unique_ptr 负责销毁 Event，Event 中的 Task 负责释放协程帧，避免泄漏动态分配的资源。
 }

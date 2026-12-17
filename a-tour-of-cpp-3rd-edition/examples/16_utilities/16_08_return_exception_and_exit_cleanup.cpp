@@ -1,11 +1,11 @@
 /*
 文件：examples/16_utilities/16_08_return_exception_and_exit_cleanup.cpp
 示例：比较正常返回、异常处理与不同退出入口的清理
-作用：默认捕获错误后正常返回；可按参数进入 exit、quick_exit、terminate 或 abort，观察对应处理函数和自动对象清理。
+作用：默认捕获错误后正常返回；可按参数改为 exit、quick_exit、terminate 或 abort，观察对应处理函数和自动对象清理。
 知识点：
   - main 正常返回时先析构局部对象，再执行正常退出时注册的处理函数。
   - exit 不析构正在执行的函数里的局部对象；quick_exit 只执行专门注册的处理函数。
-  - terminate 调用终止处理函数；本例在里面调用 _Exit(3) 立即结束进程。
+  - terminate 调用终止处理函数；本例在该处理函数里调用 _Exit(3) 立即结束进程。
 背景与标准：
   对应《A Tour of C++》第 3 版 §16.8（Exiting a Program）；书页 225。
   最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11。
@@ -27,7 +27,7 @@ void registered_cleanup() { std::cout << "atexit cleanup\n"; }
 // 注册给 at_quick_exit，在快速退出时调用；输出后立即刷新流。
 void quick_cleanup() { std::cout << "quick cleanup\n" << std::flush; }
 
-// 有效时返回 0，否则返回错误码 1，由调用者决定是否继续。
+// 参数有效时返回 0，否则返回错误码 1，由调用者决定是否继续。
 int recoverable(bool valid) { return valid ? 0 : 1; }
 
 // valid 为 false 时抛 runtime_error，true 时正常返回。
@@ -59,14 +59,14 @@ int main(int argc, char* argv[])
     if (argc > 1 && std::string{argv[1]} == "terminate") {
         std::set_terminate([] {
             std::cout << "terminate handler\n" << std::flush;
-            std::_Exit(3); // 演示处理函数，不触发默认 abort。
+            std::_Exit(3); // 本例的终止处理函数，不触发默认 abort。
         });
         std::terminate();
     }
 
     if (argc > 1 && std::string{argv[1]} == "abort") std::abort();
 
-    // 默认路径让调用者处理返回码，再捕获异常，因此可继续到正常返回。
+    // 默认路径由调用方检查返回码，再捕获异常，因此可继续到正常返回。
     assert(recoverable(false) == 1);
 
     try {

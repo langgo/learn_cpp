@@ -27,7 +27,7 @@ Dataset make_dataset() { return {"values", {1, 2, 3}}; }
 int main() {
     const Dataset original = make_dataset();
 
-    // 复制两个拥有资源的成员，随后修改副本的元素不会修改 original。
+    // 复制两个拥有资源的成员；随后修改副本的元素不会影响 original。
     Dataset copy = original;
     copy.values[0] = 9;
 

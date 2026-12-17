@@ -1,11 +1,11 @@
 /*
 文件：examples/11_io_and_filesystem/11_04_stream_fail_recovery_and_eof.cpp
 示例：识别停止词，并检查读取失败的原因
-作用：读到 stop 后继续读取 9，检查错误词会留下失败状态，再观察末尾整数成功读入时的状态。
+作用：读到 stop 后继续读取 9，检查读到错误词时留下的失败状态，再观察末尾整数成功读入时的状态。
 知识点：
   - badbit 记录底层严重错误，failbit 记录格式提取等操作失败。
   - clear() 只重设状态，不删输入字符，也不修复设备。
-  - 匹配停止词后保留词提取后的状态；不认识的词会设置 failbit。
+  - 匹配停止词后保留读词后的状态；不认识的词会设置 failbit。
   - 读到输入末尾时可以成功取得最后一个值；只有 eofbit 时，流转为 bool 仍是 true。
 背景与标准：
   对应《A Tour of C++》第三版 §11.4；原书第 141—141 页。
@@ -24,10 +24,10 @@ std::vector<int> read_ints(std::istream& input, const std::string& terminator)
     std::vector<int> result;
     for (int value = 0; input >> value;) result.push_back(value);
 
-    // badbit 说明底层读写出了严重错误；不能只清掉状态，把它当成输入了错误的词。
+    // badbit 说明底层读写出了严重错误；不能只清掉状态，把这种情况当成读到了错误的词。
     if (input.bad() || input.eof()) return result;
     if (input.fail()) {
-        // clear 先允许流再次读取；它不删字符，刚才没读出的词还留在输入中。
+        // clear 让流可以再次读取；它不删字符，刚才没读出的词还留在输入中。
         input.clear();
         std::string token;
         if (input >> token && token == terminator) return result;

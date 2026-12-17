@@ -19,7 +19,7 @@ import std;
 namespace measurement {
 struct Complex { double real; double imag; };
 
-// 复制传入的复数，只给副本的实部加数，调用者的原对象不变。
+// 复制传入的复数，只增加副本的实部，调用者的原对象不变。
 Complex add_real(Complex value, double amount) { return {value.real + amount, value.imag}; }
 
 int run();
@@ -44,7 +44,7 @@ int main() {
     using std::swap; // using 声明只引入一个名字，作用域限制在本函数。
     swap(first, second);
 
-    // 明确写 alternate::swap 选中另一函数，再交换一次，把两数恢复到原顺序。
+    // 显式写出 alternate::swap，选中另一个函数，再交换一次，把两数恢复到原顺序。
     alternate::swap(first, second);
 
     assert(first == 1 && second == 2);

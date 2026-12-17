@@ -23,7 +23,7 @@ public:
 
     int x() const noexcept { return x_; }
 
-    // 给当前横坐标加上 distance，结果不能超出 int 的范围。
+    // 给当前横坐标加上 distance；调用方需保证结果不超出 int 的范围。
     void move_x(int distance) noexcept { x_ += distance; }
 
 private:
@@ -34,12 +34,12 @@ public:
     int y() const noexcept { return y_; }
 };
 
-// 直接保存一个 Point 副本，原点对象销毁后这里的坐标仍可用。
+// 直接保存一个 Point 副本，原 Point 对象销毁后这里的坐标仍可用。
 struct Marker {
     Point position;
 };
 
-// kOrigin 具有静态存储期，不随 main 内部的局部块退出而销毁。
+// kOrigin 具有静态存储期，不随 main 返回而销毁。
 static const Point kOrigin{0, 0};
 
 int main() {

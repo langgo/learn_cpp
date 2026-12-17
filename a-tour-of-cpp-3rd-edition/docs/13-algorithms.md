@@ -7,7 +7,7 @@
 本章对应原书第 173—184 页；PDF 第 186—197 页。
 
 正文保留原书 C++20 主线；后续补充明确标记版本。
-完整示例保留 import std，按 C++23 标准库模块编译运行。宏仍用对应头文件；头文件兼容方式需要在构建配置中另行开启。
+完整示例保留 `import std`，按 C++23 标准库模块编译运行。宏仍用对应头文件；头文件兼容方式需要在构建配置中另行开启。
 输出为本机实际结果；源文件与代码块内容一致。
 
 原书片段保留类型、任务和数据；省略的应用接口在相邻文字中说明。
@@ -47,14 +47,12 @@ list<Entry> f(vector<Entry>& vec)
 这些操作不必每次都自己写循环，标准库提供了通用算法。
 
 传统算法从 first 开始处理，到 last 之前停止，不处理 last。这个范围叫半开区间 `[first,last)`。
-last 不属于本次处理范围，算法到它之前就停止。只有 last 是容器 end 等尾后位置时，那里才没有元素可读。空范围的 first 和 last 相同。
+last 不属于本次处理范围。只有 last 是容器 end 等尾后位置时，那里才没有元素可读。空范围的 first 和 last 相同。
 
 原书先按姓名排列电话簿，再把每个相邻重复组的一条记录复制到链表。
 `sort` 用 < 决定谁在前面，`unique_copy` 默认用 == 判断谁重复，所以 Entry 要提供对应的比较。
 
-原书只按姓名定义排序，并省略 `==` 的实现。
-本例明确补为按姓名判等；同名条目去重后只输出姓名。
-同名条目中的号码由哪一项保留不固定，不应编造固定输出。
+原书省略 `==` 的实现，本例补为按姓名判等。
 按姓名和号码整体去重需要另一种排序与相等规则，属于不同任务。
 
 `unique_copy` 只跳过相邻重复项。
@@ -72,8 +70,7 @@ last 不属于本次处理范围，算法到它之前就停止。只有 last 是
 原书的教学 `Checked_iter` 在到末尾后继续写时抛异常。
 它说明怎样检查写入位置，不是可以直接替代标准库迭代器的完整实现。
 补充例让默认构造得到安全的空状态，并先检查两个位置是否属于同一个容器。
-PDF 第187页的默认构造函数虽然写成抛 Missing_container，
-却先以 `p=pc->begin()` 初始化成员，而 pc 为空指针，已经触发未定义行为。
+PDF 第 187 页的默认构造函数虽然写成抛 `Missing_container`，却先以 `p=pc->begin()` 初始化成员，而 pc 为空指针，已经触发未定义行为。
 因此原默认构造片段不可执行；补充版本先建立合法空状态。
 
 原书的二参数 `copy(v,out)` 应写成 `ranges::copy(v,out)`。
@@ -97,7 +94,7 @@ struct Entry {
     bool operator==(const Entry& other) const { return name == other.name; }
 };
 
-// 这里只按姓名决定先后，不再比较号码。
+// 这里只按姓名决定先后，不比较号码。
 bool operator<(const Entry& left, const Entry& right)
 {
     return left.name < right.name;
@@ -216,7 +213,7 @@ int main()
 {
     const std::vector<int> source{1, 2, 3};
 
-    // target(2) 创建了两个可写整数；仅 reserve(2) 只是准备空间，没有可写元素。
+    // target(2) 创建了两个可写整数；reserve(2) 只是准备空间，没有可写元素。
     std::vector<int> target(2);
     bool caught = false;
     try {
@@ -273,7 +270,7 @@ auto find_all_ptr(C& c, V v)
 ```
 
 这里给指针版本加 _ptr 后缀，便于与迭代器版本并列；原书都叫 find_all。
-PDF 第189页的字符串版本声明返回 vector<string::iterator>，局部变量却是 vector<char*>，不能保证两种类型相同。可以统一保存迭代器并 push_back(p)，或者把返回类型也改成 vector<char*>。
+PDF 第 189 页的字符串版本声明返回 vector<string::iterator>，局部变量却是 vector<char*>，不能保证两种类型相同。可以统一保存迭代器并 push_back(p)，或者把返回类型也改成 vector<char*>。
 完整例保留 Mary、链表数据和把 green 改成 vert 的任务。保存指针时，访问结果必须真正引用元素对象。
 
 
@@ -359,7 +356,7 @@ int main()
 
     std::vector<std::ranges::range_value_t<std::string>*> pointers;
 
-    // 保存字符地址以后不再改变 text 的长度，避免换一块字符串存储后旧地址不能再用。
+    // 保存字符地址以后不再改变 text 的长度，避免字符串换用另一块存储后旧地址不能再用。
     for (char& character : text)
         if (character == 'a') pointers.push_back(std::addressof(character));
     assert(pointers.size() == positions.size());
@@ -430,7 +427,7 @@ int main()
     static_assert(std::bidirectional_iterator<decltype(linked.begin())>);
     static_assert(!std::random_access_iterator<decltype(linked.begin())>);
 
-    // 数组没有名为 iterator 的成员类型；iterator_t 仍能得到它用于遍历的 int*。
+    // 数组没有名为 iterator 的成员类型；iterator_t 仍能得到遍历数组所用的 int*。
     using ArrayIterator = std::ranges::iterator_t<int[3]>;
 
     static_assert(std::same_as<ArrayIterator, int*>);
@@ -438,7 +435,7 @@ int main()
     auto vector_position = contiguous.begin() + 2;
     auto list_position = linked.begin();
 
-    // list 的 advance 要走两步；vector 的 +2 能直接到达目标位置，这就是随机访问。
+    // 对 list 迭代器调用 advance 要走两步；vector 迭代器用 +2 能直接到达目标位置，这就是随机访问。
     std::advance(list_position, 2);
 
     assert(*vector_position == 'e' && *list_position == 'e');
@@ -502,7 +499,7 @@ int main()
 
 原书还给出 `set<string> b{ii,eos}; ranges::copy(b,oo);`，以及把流迭代器直接写在构造或调用处的短版本。下面用固定输入的内存流和自清理文件程序，对照两种收集算法。
 
-PDF 第193页的 `using ranges::copy(v,oo);` 不能编译。using 声明只引入名称，应写成 `using ranges::copy;`。
+PDF 第 193 页的 `using ranges::copy(v,oo);` 不能编译。`using` 声明只引入名称，应写成 `using ranges::copy;`。
 
 
 算法处理的值不一定先放在容器里。
@@ -515,14 +512,11 @@ PDF 第193页的 `using ranges::copy(v,oo);` 不能编译。using 声明只引�
 `istream_iterator<T>{input}` 用 >> 从流里读 T。
 不关联流的默认迭代器代表结束。
 每前进一步就读走新数据，不能回头重读同一批值，所以它是单遍输入迭代器。
-原书还把 `vector<string>{"Hello", ", ", "World!\n"}` 交给输出迭代器，
-用 `ranges::copy(v,oo)` 输出；这是直接赋值输出后的算法用法。
+原书还把 `vector<string>{"Hello", ", ", "World!\n"}` 交给输出迭代器，用 `ranges::copy(v,oo)` 输出；这是直接赋值输出后的算法用法。
 
-原书的文件程序先读取源文件名和目标文件名，
-再从 `ifstream` 收集单词，排序、去重后写入 `ofstream`。
+原书的文件程序先读取源文件名和目标文件名，再从 `ifstream` 收集单词，排序、去重后写入 `ofstream`。
 应检查打开失败、输入非正常结束和输出失败。
 
-本例使用固定输入的内存流，展示同样的算法组合。
 完整文件变体见补充例；它在临时目录中清理自己创建的文件。
 确认输出成功之前，不能仅凭流对象存在就认定写入成功。
 
@@ -657,7 +651,7 @@ try {
                                   std::istream_iterator<std::string>{}};
     if (!input.eof() || input.bad()) throw std::runtime_error{"input failed"};
 
-    // 先把所有单词存进 vector 再排序；读取流的迭代器不能直接跳到任意单词，不能交给 sort。
+    // 先把所有单词存进 vector 再排序；输入流迭代器不支持随机访问，不能交给 sort。
     std::ranges::sort(words);
     std::ofstream output{target};
     if (!output) throw std::runtime_error{"output open failed"};
@@ -699,7 +693,7 @@ ctest --test-dir build --output-on-failure -R "^(13_03_01_cpp20_file_word_sort_a
 
 ## 13.4 谓词的使用（Use of Predicates）
 
-原书第 181—181 页；PDF 第 194—194 页。
+原书第 181 页；PDF 第 194 页。
 
 **原书片段与必要补全**（书第181页）。
 
@@ -737,16 +731,16 @@ find 查指定值，find_if 则逐个调用检查，返回第一个得到 true �
 
 ```cpp
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20。
-// 对应《A Tour of C++》第三版 §13.4，原书第 181—181 页。
+// 对应《A Tour of C++》第三版 §13.4，原书第 181 页。
 #include <cassert>
 
 import std;
 
-// 保存 threshold，用它检查条目的值是否更大；不修改条目的姓名或整数。
+// 保存 threshold，用它判断条目的值是否大于阈值；不修改条目的键或值。
 struct GreaterThan {
     int threshold;
 
-    // 参数类型和 map 的实际条目一致；用引用读取，不复制姓名字符串。
+    // 参数类型和 map 的条目类型一致；用引用读取，不复制键字符串。
     bool operator()(const std::pair<const std::string, int>& entry) const
     {
         return entry.second > threshold;
@@ -885,7 +879,7 @@ int main()
     std::vector<int> merged;
     const std::vector<int> more{0, 2, 5};
 
-    // 两份输入都已升序排列；merge 合并后仍是升序，也保留重复的 2，后面才能按这个顺序查找。
+    // 两份输入都已升序排列；merge 合并后仍是升序，重复的 2 也保留下来，后面的 equal_range 才能找到它们。
     std::ranges::merge(input, more, std::back_inserter(merged));
     const auto equal = std::ranges::equal_range(merged, 2);
 
@@ -927,7 +921,7 @@ ctest --test-dir build --output-on-failure -R "^(13_05_algorithm_inventory_and_s
 
 ## 13.6 并行算法（Parallel Algorithms）
 
-原书第 183—183 页；PDF 第 196—196 页。
+原书第 183 页；PDF 第 196 页。
 
 **原书片段与必要补全**（书第183页）。
 
@@ -995,7 +989,7 @@ C++23 的标准范围算法还不能直接接收执行策略。
 
 ```cpp
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20。
-// 对应《A Tour of C++》第三版 §13.6，原书第 183—183 页。
+// 对应《A Tour of C++》第三版 §13.6，原书第 183 页。
 #include <cassert>
 
 import std;
@@ -1026,7 +1020,7 @@ int main()
     assert(std::ranges::is_sorted(sequential));
     assert(parallel == sequential && unsequenced == sequential && both == sequential);
 
-    // 四种结果应该一致；结果一致不说明实现真的用了多个线程。
+    // 四种结果应该一致；一致并不说明实现用了多个线程。
     for (std::size_t index = 0; index < parallel.size(); ++index)
         std::cout << (index == 0 ? "" : " ") << parallel[index];
     std::cout << "\nall four policy results agree\n";
@@ -1083,7 +1077,7 @@ int main()
         return value % 2 == 0;
     });
 
-    // 找不到 9 时返回 end；后面只检查这个结果，不能用 *missing 读取元素。
+    // 找不到 9 时返回 end；后面只比较返回值和 end，不能用 *missing 读取元素。
     const auto missing = std::ranges::find(values, 9);
 
     assert(missing == values.end() && selected == std::vector<int>({2, 4}));

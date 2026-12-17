@@ -1,6 +1,6 @@
 /*
 文件：examples/20_standard_library_modules/20_05_header_unit_macro_visibility.cpp
-示例：检查直接导入头文件单元时的宏
+示例：检查直接导入头文件单元时的宏可见性
 作用：直接导入 advice_values.hpp，读取值为 42 的宏，并与 constexpr 常量比较。
 知识点：
   - 直接导入头文件单元时，其中的宏会变得可见。

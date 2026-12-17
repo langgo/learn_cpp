@@ -33,7 +33,7 @@ int main()
     // code 是 int，输出编码数值；letter 是 char，输出字符 c。
     std::cout << 'a' << code << letter << '\n';
 
-    // b 的编码数值由实现决定；这里只检查它转成 int 后与 code 相同。
+    // b 的编码数值由实现决定；这里只检查 'b' 转成 int 后与 code 相等。
     assert(code == static_cast<int>('b'));
 
     std::cout << "decimal text: " << 10 << '\n';

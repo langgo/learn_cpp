@@ -29,7 +29,7 @@ int main()
     std::span<int> view{values};
     std::string text = "hello";
 
-    // suffix 直接使用 text 中的字符；text 被销毁或更换字符存储后，这段访问可能失效。
+    // suffix 直接使用 text 中的字符；text 被销毁或更换字符存储后，suffix 可能失效。
     std::string_view suffix{text.data() + 1, text.size() - 1};
     auto shared = std::make_shared<int>(5);
     std::weak_ptr<int> observer = shared; // 即使 weak_ptr 还在，对象也可能已经被删除。
@@ -37,7 +37,7 @@ int main()
         std::cout << "shared=" << *locked << '\n';
     }
 
-    // locked 已在 if 结束时销毁，所以这里 reset() 会放弃最后一份 shared_ptr，并删除对象。
+    // locked 已在 if 结束时销毁，所以这里 reset() 会释放最后一份共享所有权，并删除对象。
     shared.reset();
 
     assert(observer.expired() && *pointer == 9 && view.size() == 3);

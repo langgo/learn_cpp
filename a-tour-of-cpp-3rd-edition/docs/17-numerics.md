@@ -29,8 +29,7 @@ C++ 的首要设计目标并非数值计算。
 图形、仿真和金融分析也需要处理数值。
 
 数值任务常是更大系统的一部分，C++ 也能处理系统中的其他工作。
-数值方法不只是对浮点向量执行循环，
-复杂计算还可能需要复杂的数据结构。
+数值方法不只是对浮点向量执行循环，复杂计算还可能需要复杂的数据结构。
 
 因此，数值程序也可以用类和容器组织数据，用模板等工具重复使用计算代码。
 科学、工程、金融等领域已积累相应的库与技术。
@@ -52,15 +51,15 @@ import std;
 
 int main()
 {
-    // vector 保存测量值，算法只读取元素，不需要知道数据从哪里来。
+    // vector 保存测量值，算法只读取元素。
     const std::vector<double> components{3.0, 4.0};
 
     // 第二范围与第一范围同长；点积得到长度的平方。
-    // 从 0.0 开始，中间结果用 double 保存，不会每次都转回整数。
+    // 从 0.0 开始，中间结果用 double 保存，不会在每步转成整数。
     const double squared_length = std::inner_product(
         components.begin(), components.end(), components.begin(), 0.0);
 
-    // 本例的点积得到一个非负有限数，可以交给实数 sqrt 求平方根。
+    // 本例的点积为非负有限数，可以用实数域的 sqrt 求平方根。
     const double length = std::sqrt(squared_length);
 
     // 这里按本例的数据大小选择允许误差，不能直接用于所有计算。
@@ -191,7 +190,7 @@ int main()
     errno = 0;
     std::feclearexcept(FE_ALL_EXCEPT);
 
-    // 实数 sqrt 不能对负数求平方根；这里检查定义域错误，不假定返回值有固定的 NaN 写法。
+    // 实数 sqrt 不接受负数参数；这里检查定义域错误，不假定返回值有固定的 NaN 写法。
     const double domain_result = call_sqrt(-1.0);
     static_cast<void>(domain_result);
 
@@ -203,7 +202,7 @@ int main()
     errno = 0;
     std::feclearexcept(FE_ALL_EXCEPT);
 
-    // 最大有限 double 的平方太大；这里只检查溢出报告，不检查返回值的具体形式。
+    // 最大有限 double 的平方会溢出；这里只检查溢出报告，不检查返回值的具体形式。
     const double range_result = call_pow(std::numeric_limits<double>::max(), 2.0);
     static_cast<void>(range_result);
 
@@ -250,7 +249,7 @@ special math functions: unavailable in this library
 算法用迭代器逐项读取数据，也能接收函数来决定每一步怎么算。
 常用运算也有无需指定操作的默认重载。
 
-下表读取 `[b,e)`：包含 b，不包含 e；out 后面要有足够多的可写元素。
+下表读取 `[b,e)`：包含 `b`，不包含 `e`；`out` 后面要有足够多的可写元素。
 `b2` 指向的第二输入范围至少与第一范围同长。
 
 | 原书接口 | 行为 |
@@ -302,7 +301,7 @@ special math functions: unavailable in this library
 
 import std;
 
-// 打印标签和传入的序列，不保存参数；label 的字符要在调用期间还在，并以空字符结尾。
+// 打印标签和传入的序列，不保存参数；label 的字符要在调用期间有效，并以空字符结尾。
 void print_values(const char* label, const std::vector<int>& values)
 {
     std::cout << label;
@@ -325,7 +324,7 @@ int main()
     // 连乘要从 1 开始；如果从 0 开始，不管乘什么都还是零。
     const int product = std::accumulate(left.begin(), left.end(), 1, std::multiplies<int>{});
 
-    // 第二组数据要够长；先计算每一对元素，再把各组结果合起来。
+    // 第二组数据要够长；先计算每一对元素，再把这些结果合起来。
     const int dot = std::inner_product(left.begin(), left.end(), right.begin(), 0);
     const int pair_sum = std::inner_product(left.begin(), left.end(), right.begin(), 0,
         std::plus<int>{}, std::plus<int>{});
@@ -407,7 +406,7 @@ void user()
 }
 ```
 
-重排后浮点结果可能不同；空 large 的求和结果为零，但不代表性能场景。
+重排后浮点结果可能不同；空 `large` 的求和结果为零，但不代表性能场景。
 下方小整数例用于检查算法接口与扫描结果，不替换原浮点输入。
 
 `<numeric>` 还能把整组数据合成一个结果，称为归约；也能逐项输出从开头算到这里的结果，称为扫描。
@@ -426,7 +425,7 @@ void user()
 这里采用标准名称 `seq`、`unseq`、`par_unseq`。
 
 下表保留原书的九行接口，并补齐必要参数。
-add 把两个结果合成一个，f 单独处理每个元素，i 是开始计算时的初值。
+`add` 把两个结果合成一个，`f` 单独处理每个元素，`i` 是开始计算时的初值。
 表中的返回值是值或输出尾后迭代器。
 
 | 可编译的标准接口形式 | 行为 |
@@ -491,7 +490,7 @@ add 把两个结果合成一个，f 单独处理每个元素，i 是开始计算
 
 import std;
 
-// 打印标签和传入的序列，不保存参数；label 的字符要在调用期间还在，并以空字符结尾。
+// 打印标签和传入的序列，不保存参数；label 的字符要在调用期间有效，并以空字符结尾。
 void print_values(const char* label, const std::vector<int>& values)
 {
     std::cout << label;
@@ -511,7 +510,7 @@ int main()
     const int sequenced = std::reduce(std::execution::seq, values.begin(), values.end(), 0);
     const int unsequenced = std::reduce(std::execution::unseq, values.begin(), values.end(), 0);
 
-    // par 允许并行，也允许库按条件顺序执行；结果相同不能说明用了多少线程。
+    // par 允许并行，也允许库视情况按顺序执行；结果相同不能说明用了多少线程。
     const int parallel = std::reduce(std::execution::par, values.begin(), values.end());
     const int combined = std::reduce(std::execution::par_unseq, values.begin(), values.end(), 0);
 
@@ -542,7 +541,7 @@ int main()
     print_values("exclusive:", exclusive);
     print_values("inclusive:", inclusive);
 
-    // 每次平方只使用自己的输入，没有共同修改的数据，也不加锁或输出。
+    // 每次平方只使用自己的输入，没有共同修改的数据，也不加锁、不输出。
     const auto square = [](int value) { return value * value; };
     const int squared_sum = std::transform_reduce(std::execution::par,
         values.begin(), values.end(), 0, std::plus<int>{}, square);
@@ -651,7 +650,7 @@ void f(complex<float> fl, complex<double> db)
 随后通过复合加法加上三倍增量，再计算倒数的平方。
 
 **同型运算约束：**以下说明适用于 C++11—23。
-这些非成员算术模板通常要求两边使用相同的 float、double 或 long double 类型。
+这些非成员算术模板通常要求两边使用相同的 `float`、`double` 或 `long double` 类型。
 
 模板推导不会先将 `complex<float>` 与 `complex<double>` 转为同一类型。
 整数标量 `3`、`1` 也会造成类型推导冲突。
@@ -699,7 +698,7 @@ int main()
     // 非零复数才能作分母；1.0F 匹配 complex<float>。
     narrow = std::pow(1.0F / narrow, 2);
 
-    // 负实数在复数域有平方根；标准函数选择主值分支，本例不套用实数 sqrt 的负数限制。
+    // 负实数在复数域有平方根；标准函数选择主值分支，实数 sqrt 不接受负数的限制在这里不适用。
     const auto root = std::sqrt(std::complex<double>{-1.0, 0.0});
 
     assert(std::abs(root * root + std::complex<double>{1.0, 0.0}) < 1e-12);
@@ -748,9 +747,9 @@ private:
 };
 ```
 
-构造要求 low<=high。原例还先调用 `Rand_int rnd{1,10}; rnd();`。
+构造要求 `low<=high`。原例还先调用 `Rand_int rnd{1,10}; rnd();`。
 直方图随后使用 `[0,9]` 抽样 200 次，种子对照使用 `[10,20]` 与 999。
-下方 RandInt 保留这些任务；额外的 distribution.reset() 用于显式重设分布状态。
+下方 RandInt 保留这些任务；额外的 `distribution.reset()` 用于显式重设分布状态。
 
 随机数用于测试、游戏、仿真和安全等领域。
 用途不同，分布和随机质量要求也不同。
@@ -831,7 +830,7 @@ public:
     // 返回设定区间内的下一个整数，并更新内部状态。
     int operator()() { return distribution_(engine_); }
 
-    // 重设状态用于可重复调试；新种子并不保证所有结果都不同。
+    // 重设状态用于可重复调试；不同种子不保证得到不同的序列。
     void seed(unsigned int value) { engine_.seed(value); distribution_.reset(); }
 
 private:
@@ -859,7 +858,7 @@ int main()
     Engine engine{};
     Distribution distribution{1, 6};
 
-    // lambda 直接使用同一个引擎和分布；每次调用都会更新它们，使用期间两者必须还在。
+    // lambda 直接使用同一个引擎和分布；每次调用都会更新它们，使用期间两者必须仍然存在。
     auto die = [&engine, &distribution] { return distribution(engine); };
     const int roll = die();
 
@@ -870,7 +869,7 @@ int main()
     constexpr int kMaximum = 9;
     RandInt random{0, kMaximum};
 
-    // 十个整数元素值初始化为零，桶索引直接对应闭区间 [0,9] 的样本值。
+    // 十个整数元素都值初始化为零，桶索引直接对应闭区间 [0,9] 的样本值。
     std::vector<int> histogram(static_cast<std::size_t>(kMaximum + 1));
     for (int index = 0; index < 200; ++index) {
         const int value = random();
@@ -955,7 +954,7 @@ void f(valarray<double>& a1, valarray<double>& a2)
 }
 ```
 
-a2 被修改，a1 保持不变。下方提供实际八项数据，并增加 slice 跨步对照。
+`a2` 被修改，`a1` 保持不变。下方提供实际八项数据，并增加 `slice` 跨步对照。
 
 §12.2 的 `vector` 是通用值容器。
 它用来保存并遍历元素，没有内置数组之间的数学加减乘除。
@@ -1001,12 +1000,12 @@ int main()
     std::valarray<double> left{1, 2, 3, 4, 5, 6, 7, 8};
     std::valarray<double> right{2, 4, 6, 8, 10, 12, 14, 16};
 
-    // 库可能先返回描述计算的临时对象；这里把结果保存到独立的 valarray 中。
+    // 标准库可能先返回一个描述计算的临时对象；这里把结果保存到独立的 valarray 中。
     std::valarray<double> result = left * 3.14 + right / left;
     right += left * 3.14;
     result = std::abs(result);
 
-    // 下标从零开始，因此 7 对应第八项；这里数组有八项，访问满足范围前提。
+    // 下标从零开始，因此 7 对应第八项；数组共八项，这个下标在有效范围内。
     const double eighth = right[7];
 
     assert(result.size() == 8 && std::abs(eighth - 41.12) < 1e-12);
@@ -1025,8 +1024,7 @@ int main()
 
     std::cout << "column=" << column[0] << ' ' << column[1] << '\n';
 
-    // 切片赋值修改源数组，独立的 column 快照不随之改变。
-    // 这里直接把 left 的第 2、6 项改为零；已经复制出的 column 不变。
+    // 切片赋值修改源数组：这里把 left 的第 2、6 项改为零；之前复制出的 column 不受影响。
     left[std::slice{1, 2, 4}] = 0.0;
 
     std::cout << "after slice assignment:";
@@ -1094,7 +1092,7 @@ C++11 起，`max()` 等函数也可在编译期求值。
 
 可为自定义数值类型提供 `numeric_limits` 特化。
 特化要正确说明这个类型实际能保存的数值范围和精度，也要符合标准允许用户特化的条件。
-只写一个类，numeric_limits 不会自动知道它能保存多大的数。
+只写一个类，`numeric_limits` 不会自动知道它能保存多大的数。
 
 本例查询原书的两项条件，再断言标准保证的小范围。
 选类型时不仅要看输入大小，还要看每一步计算的结果会不会超出范围。
@@ -1119,7 +1117,7 @@ int main()
 
     static_assert(std::numeric_limits<int>::max() >= 32767, "required int range");
 
-    // max() 可以在编译时求值，因此能用 static_assert 检查程序所需的最大值。
+    // max() 可以在编译时求值，因此能用 static_assert 检查 int 的最大值是否满足程序要求。
     static_assert(std::numeric_limits<int>::max() >= 10000, "input range required");
 
     // 浮点 min() 查询最小的正正规数；要查询最小有限值，用 lowest()。
@@ -1199,7 +1197,7 @@ import std;
 
 int main()
 {
-    // 至少宽度类型有标准要求，不假定它恰为 64 位。
+    // 至少宽度类型只保证位数下限，不假定它恰为 64 位。
     std::uint_least64_t counter = 100000;
 
     static_assert(std::numeric_limits<std::uint_least64_t>::digits >= 64,
@@ -1306,18 +1304,18 @@ int main()
     // pi 的类型是 double，因此浮点半径在乘法中提升为 double。
     const double wide_area = std::numbers::pi * radius * radius;
 
-    // 这里常量和两个半径均为 float；将结果之后转为 double 也不能恢复此阶段的精度。
+    // 这里的常量和两次出现的 radius 均为 float；结果之后再转为 double 也不能恢复此阶段的精度。
     const float narrow_area = std::numbers::pi_v<float> * radius * radius;
 
     static_assert(std::is_same_v<decltype(std::numbers::pi), const double>);
     static_assert(std::is_same_v<decltype(std::numbers::pi_v<float>), const float>);
     assert(std::abs(wide_area - static_cast<double>(narrow_area)) < 1e-5);
 
-    // 更多显示位数可观察已存储值的差异，不把单精度结果重新计算成双精度。
+    // 多显示几位可以观察已存储值的差异，但不会把单精度结果重新计算成双精度。
     std::cout << std::setprecision(16) << "double area=" << wide_area
               << " float area=" << narrow_area << '\n';
 
-    // 两种名称都在 std::numbers，下面完整展示原书的常量清单。
+    // pi 和 pi_v 都在 std::numbers，下面完整展示原书的常量清单。
     using namespace std::numbers;
 
     std::cout << std::fixed << std::setprecision(6);
@@ -1391,10 +1389,10 @@ int main()
 
     const std::vector<Total> samples{100, 100, 100};
 
-    // Total{0} 保持宽整数累积；若改为 int 的 0，累积器不会因为输入元素较宽而自动变宽。
+    // Total{0} 让累加保持宽整数；若改为 int 的 0，累加器不会因为输入元素较宽而自动变宽。
     const Total total = std::accumulate(samples.begin(), samples.end(), Total{0});
 
-    // 标准复数库承担模长计算，不自行重写实部、虚部运算。
+    // 模长由标准复数库计算，不自己展开实部、虚部的运算。
     const std::complex<double> displacement{3.0, 4.0};
     const double length = std::abs(displacement);
 
@@ -1430,7 +1428,7 @@ done
 ```
 
 实际模块工具链：LLVM 20.1.8、SDK26.5、arm64 macOS、libc++；头文件兼容验证使用 Apple Clang 21。
-已逐个严格编译并运行 11 个主程序，并检查声明的最低标准。
+已逐个严格编译并运行 11 个主程序，也检查了声明的最低标准。
 断言开启；程序均以退出码 0 结束。
 
 | 当前未执行接口 | 原因与支持条件 |

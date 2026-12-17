@@ -21,7 +21,7 @@ template<std::ranges::random_access_range R>
     requires std::sortable<std::ranges::iterator_t<R>>
 void my_sort(R& range)
 {
-    // ranges::sort 会取得合适的 begin/end；不要求它们是成员函数，末尾哨兵也可以是不同类型。
+    // ranges::sort 会取得合适的 begin/end；不要求 begin/end 是成员函数，末尾哨兵也可以是不同类型。
     std::ranges::sort(range);
 }
 

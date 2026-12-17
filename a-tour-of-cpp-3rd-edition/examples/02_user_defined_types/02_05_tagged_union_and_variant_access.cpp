@@ -45,7 +45,7 @@ public:
     }
 
 private:
-    // 这个标签记下 value_ 当前保存的是整数还是指针，不能与数据脱节。
+    // 这个标签记录 value_ 当前保存的是整数还是指针，必须与数据保持一致。
     Type tag_;
     Value value_;
 };

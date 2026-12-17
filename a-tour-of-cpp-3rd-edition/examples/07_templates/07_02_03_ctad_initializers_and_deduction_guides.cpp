@@ -1,7 +1,7 @@
 /*
 文件：examples/07_templates/07_02_03_ctad_initializers_and_deduction_guides.cpp
 示例：类模板实参推导与初始化列表的优先级
-作用：推导 pair 和 Vector 类型，比较大小、范围、字符串与迭代器列表的构造结果。
+作用：推导 pair 和 Vector 类型，比较按大小、范围、字符串与迭代器列表构造的结果。
 知识点：
   - C++17 起，可以从构造实参确定类模板类型，例如 pair{1,5.2} 得到 pair<int,double>。
   - 推导指引从迭代器的值类型取出元素类型，再确定要创建哪种 Vector。
@@ -9,7 +9,7 @@
   - 字符串字面量与 string 对象推导出不同元素类型。
 背景与标准：
   对应《A Tour of C++》第三版 §7.2.3，书第 91 页起。
-  最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；主题：模板实参推导。
+  最低标准：C++23（标准库模块）；不使用模块导入时，可运行版本的最低标准为 C++17；主题：模板实参推导。
 */
 
 #include <cassert>
@@ -50,7 +50,7 @@ int main()
     auto owned = std::unique_ptr<Vector<int>>{new Vector{1, 2, 3}};
     Vector<int> sized(1);
 
-    // 字面量在这里推导为 const char* 元素；带 s 后缀的表达式才是拥有字符的 string。
+    // 字面量在这里推导为 const char* 元素；带 s 后缀的表达式才得到拥有字符的 string。
     Vector literal_words{"Hello", "World"};
     Vector words{"Hello"s, "World"s};
     Vector<std::string> mixed{"Hello"s, "World"};

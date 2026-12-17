@@ -32,7 +32,7 @@ concept Accumulation = std::forward_iterator<Iter> && Scalar<std::iter_value_t<I
         { result += *position } -> std::same_as<Val&>;
     };
 
-// first 和 last 必须来自同一段有效区间，类型相同；读取 first 到 last 之前，从 result 开始累加并返回 Val。
+// first 和 last 必须来自同一段有效区间且类型相同；对 [first, last) 从 result 开始累加，返回 Val。
 // 每次加法和转回 Val 都要满足对应类型的数值规则，例如有符号整数不能溢出。
 // 概念检查类型和表达式，不检查实际传入的数值。
 template<typename Iter, typename Val> requires Accumulation<Iter, Val>
@@ -51,7 +51,7 @@ Val accumulate_values(const R& values, Val result)
     auto position = std::ranges::begin(values);
     const auto sentinel = std::ranges::end(values);
 
-    // 实际遍历和约束检查都使用 ranges::begin/end；直接累加 *position，不先把代理临时值改成另一个左值。
+    // 实际遍历和约束检查都使用 ranges::begin/end；直接累加 *position，不先把代理临时值转成另一个左值。
     for (; position != sentinel; ++position) result += *position;
     return result;
 }
@@ -64,7 +64,7 @@ int main()
     const auto iterator_result = accumulate_values(vector.begin(), vector.end(), 0);
     const auto range_result = accumulate_values(vector, 10);
 
-    // 由 double 初值决定 Val 的类型和起点，容器换成 list 不改变累加表达式的任务。
+    // 由 double 初值决定 Val 的类型和起点；容器换成 list，累加逻辑不变。
     const auto continued = accumulate_values(list, concrete);
 
     assert(iterator_result == 6 && range_result == 16);

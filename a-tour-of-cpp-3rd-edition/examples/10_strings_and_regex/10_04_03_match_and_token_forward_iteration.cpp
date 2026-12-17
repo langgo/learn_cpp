@@ -6,7 +6,7 @@
   - 递增 sregex_iterator 会继续搜索；默认构造的迭代器用来判断搜索已结束。
   - 要求前导空白的模式会漏掉开头的 aa；单词模式可以找到它。
   - sregex_token_iterator 使用 -1 时读取没有被模式匹配的部分。
-  - 搜索时输入和模式必须还在；复制得到的 string 可以独立保存结果。
+  - 搜索期间输入和模式必须保持有效；复制得到的 string 不依赖输入，可以独立保存。
 背景与标准：
   对应《A Tour of C++》第三版 §10.4.3；原书第 135—136 页。
   最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；宏所需头文件与模块共存。
@@ -23,13 +23,13 @@ int main()
     const std::regex word{R"((\w+))"};
     std::vector<std::string> all_words;
 
-    // 迭代器继续搜索时需要 input 和模式都还在；已经找到的字符结果直接读取 input。
+    // 迭代器继续搜索时需要 input 和模式都保持有效；已匹配的字符直接引用 input 中的内容。
     for (std::sregex_iterator it{input.begin(), input.end(), preceded}; it != std::sregex_iterator{}; ++it)
         std::cout << "preceded: " << (*it)[1] << '\n';
 
     // word 不要求前面有空白，所以开头的 aa 和标点旁的单词也能找到。
     for (std::sregex_iterator it{input.begin(), input.end(), word}; it != std::sregex_iterator{}; ++it) {
-        // str() 把单词字符复制到 vector，保存的字符串之后可独立使用。
+        // str() 返回单词字符的副本，存入 vector 后可独立使用。
         all_words.push_back((*it)[1].str());
         std::cout << "word: " << all_words.back() << '\n';
     }
@@ -39,7 +39,7 @@ int main()
     const std::string csv{"one,two,three"};
     const std::regex delimiter{","};
 
-    // -1 读取逗号没有匹配的部分，也就是逗号之间的文本。
+    // -1 读取未被逗号匹配的部分，也就是逗号之间的文本。
     for (std::sregex_token_iterator it{csv.begin(), csv.end(), delimiter, -1}; it != std::sregex_token_iterator{}; ++it)
         std::cout << "token: " << *it << '\n';
 

@@ -30,7 +30,7 @@ int main()
     const int sum = std::accumulate(values.begin(), values.end(), 0);
     const int square_sum = squares.get(); // get 等到结果写好再取值；任务的异常会在这里重新抛出。
 
-    // 结果已经取到；不管哪个线程先算完，都检查同样的两个和。
+    // 结果已经取到；不管哪个线程先算完，检查的都是这两个和。
     assert(sum == 10 && square_sum == 30);
 
     std::cout << "sum=" << sum << " squares=" << square_sum << '\n';

@@ -9,7 +9,7 @@
 背景与标准：
   对应《A Tour of C++》第三版 §6.5.5；书内第 84 页。
   教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
-  最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11。
+  最低标准：C++23（标准库模块）；不使用模块导入时，运行补充的最低标准为 C++11。
 */
 
 #include <cassert>
@@ -29,7 +29,7 @@ private:
     std::vector<int> values_;
 };
 
-// 这个自由函数调用成员 swap，算法只调用它就能交换 Buffer，不必知道数组如何保存。
+// 这个自由函数调用成员 swap；算法只需调用它就能交换 Buffer，不必知道数组如何保存。
 void swap(Buffer& left, Buffer& right) noexcept { left.swap(right); }
 }
 
@@ -42,7 +42,7 @@ int main() {
 
     static_assert(noexcept(swap(left, right)), "resource exchange must not throw");
 
-    swap(left, right); // ADL 选择同一命名空间的专用交换。
+    swap(left, right); // ADL 选中 Buffer 所在命名空间的专用 swap。
 
     assert(left.first() == 8 && right.first() == 1);
 

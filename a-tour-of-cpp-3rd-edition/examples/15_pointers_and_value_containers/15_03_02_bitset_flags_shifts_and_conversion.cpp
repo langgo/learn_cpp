@@ -1,7 +1,7 @@
 /*
 文件：examples/15_pointers_and_value_containers/15_03_02_bitset_flags_shifts_and_conversion.cpp
 示例：固定长度位集合的编辑、移位与整数溢出检查
-作用：创建九位标志，比较字符串与整数构造结果，执行取反、移位和逐位编辑，再捕获超宽整数转换异常。
+作用：创建九位标志，比较字符串与整数构造结果，执行取反、移位和逐位编辑，再捕获位集合过宽时的整数转换异常。
 知识点：
   - bitset 的位数固定，字符串右端对应第零位。
   - 位移返回新的位集合，移入零且丢弃移出位。
@@ -40,7 +40,7 @@ int main()
     constexpr auto kDigits = std::numeric_limits<unsigned long long>::digits;
     std::bitset<kDigits + 1> wide;
 
-    // 把 unsigned long long 装不下的高位设为 1，确保接下来的整数转换失败。
+    // 把超出 unsigned long long 范围的高位设为 1，确保接下来的整数转换失败。
     wide.set(kDigits);
     try {
         static_cast<void>(wide.to_ullong());

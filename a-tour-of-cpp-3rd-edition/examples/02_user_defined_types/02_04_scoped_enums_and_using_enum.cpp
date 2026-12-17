@@ -31,7 +31,7 @@ TrafficLight& operator++(TrafficLight& light)
     case red: return light = green;
     }
 
-    // 整数可以生成没有项名的枚举值，这里选择抛出异常来拒绝它。
+    // 用整数可以构造出没有项名的枚举值，这里选择抛出异常来拒绝它。
     throw std::invalid_argument{"unnamed traffic light"};
 }
 
@@ -39,7 +39,7 @@ int main()
 {
     const Color color{Color::red};
 
-    // 直接用花括号初始化可接受范围内的整数；5 没有项名，但语言允许保存这个值。
+    // 直接用花括号，以可接受范围内的整数初始化；5 没有项名，但语言允许保存这个值。
     const Color unnamed{5};
     auto signal = TrafficLight::red;
 

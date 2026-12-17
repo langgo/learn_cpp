@@ -1,7 +1,7 @@
 /*
 文件：examples/20_standard_library_modules/header_values.hpp
 示例：为再导出示例提供函数和宏
-作用：用值为 7 的宏定义 header_value 函数，供 tour_header 模块提供给调用者。
+作用：用值为 7 的宏定义 header_value 函数，由 tour_header 模块提供给调用者。
 知识点：
   - 宏在编译函数体时就已展开，调用函数时不用再看到这个宏。
   - 函数声明可通过具名模块提供，头文件里的宏不会一起提供。

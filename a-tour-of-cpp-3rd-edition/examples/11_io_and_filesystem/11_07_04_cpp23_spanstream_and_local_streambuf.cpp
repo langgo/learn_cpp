@@ -48,7 +48,7 @@ public:
 
 int main()
 {
-    // 先创建数组，后创建流；流会先销毁，因此使用数组字符时数组仍在。
+    // 先创建数组，后创建流；流会先销毁，因此使用数组中的字符时，数组仍然存在。
     std::array<char, 128> buffer{};
 #if defined(__cpp_lib_spanstream) && __cpp_lib_spanstream >= 202106L
     // C++23 接口的 span() 只给出已写入的字符，不会自动在后面加零。

@@ -15,7 +15,7 @@
 
 import std;
 
-// 用已有的 active 登记活动对象；Resource 创建时加一，销毁时减一，抛异常离开时也会减一。计数器必须比 Resource 活得久。
+// Resource 把活动对象登记在已有的 active 上：创建时加一，销毁时减一，抛异常离开时也会减一。计数器必须比 Resource 活得久。
 // 不能复制 Resource，否则两个对象可能对同一次创建都执行减计数。
 class Resource {
 public:

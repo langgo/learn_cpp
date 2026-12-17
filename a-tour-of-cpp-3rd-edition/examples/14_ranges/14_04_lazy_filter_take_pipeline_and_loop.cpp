@@ -24,7 +24,7 @@ int main()
     auto pipeline = input | std::views::filter(odd) | std::views::take(3);
     std::vector<int> selected;
 
-    // 遍历时才检查奇偶；即使只输出三项，前进迭代器也可能继续找下一项，不能据此固定检查次数。
+    // 遍历时才检查奇偶；即使只输出三项，迭代器前进时也可能继续找下一项，检查次数并不固定。
     for (int value : pipeline) selected.push_back(value);
     std::vector<int> conventional;
     for (int value : input) {

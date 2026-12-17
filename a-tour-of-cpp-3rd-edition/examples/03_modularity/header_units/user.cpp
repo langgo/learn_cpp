@@ -1,7 +1,7 @@
 /*
 文件：examples/03_modularity/header_units/user.cpp
 示例：普通头文件接口的分离编译调用端
-作用：重复包含 samples.hpp，把最后一个样本改成 25，再调用 samples.cpp 中的函数，得到平方根和 10。
+作用：重复包含 samples.hpp，把最后一个样本改成 25，再调用 samples.cpp 中的函数，得到平方根之和 10。
 知识点：
   - 本文件读声明，链接时再把另一个源文件中的函数实现接进程序。
   - 重复包含由保护宏处理，调用者不应直接包含 samples.cpp。
@@ -13,7 +13,7 @@
 */
 
 #include "samples.hpp"
-#include "samples.hpp" // 重复包含由 include guard 处理。
+#include "samples.hpp" // 重复包含由保护宏处理。
 #include <cassert>
 #include <cmath>
 #include <iostream>

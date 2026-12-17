@@ -3,12 +3,12 @@
 示例：编译期分支与完整异常处理边界
 作用：更新整数和字符串，在字符串为空时捕获异常，并按类型选择逻辑大小计算。
 知识点：
-  - 编译器根据 T 选择 if constexpr 的一个分支，不会为这个实例生成另一个依赖分支。
+  - 编译器根据 T 选择 if constexpr 的一个分支，不会为这个实例生成另一条依赖分支。
   - 为具体类型生成代码时，不生成被排除的依赖分支，但整段代码仍必须语法正确。
-  - 异常处理必须组成完整语法结构，类型特征不保证被调用函数一定不抛异常。
+  - 异常处理必须构成完整的语法结构，类型特征不保证被调用函数一定不抛异常。
 背景与标准：
   对应《A Tour of C++》第三版 §7.4.3，书第 101 页起。
-  最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；主题：编译期 if。
+  最低标准：C++23（标准库模块）；不使用模块导入时，可运行版本的最低标准为 C++17；主题：编译期 if。
 */
 
 #include <cassert>
@@ -29,18 +29,18 @@ void process(std::string& target)
 template<typename T>
 void update(T& target)
 {
-    // 该特征只决定本例走哪条路径；可平凡复制并不意味着任意 process 操作都不会抛异常。
+    // 该特征只决定本例走哪条路径；可平凡复制并不意味着任意 process 调用都不会抛异常。
     if constexpr (std::is_trivially_copyable_v<T>) {
         process(target);
         std::cout << "direct\n";
     } else {
-        // try/catch 必须完整地属于同一个分支，不能按条件拼接语法。
+        // try/catch 必须完整地属于同一个分支，不能按条件拆开再拼接。
         try { process(target); std::cout << "guarded\n"; }
         catch (const std::runtime_error&) { std::cout << "caught empty string\n"; }
     }
 }
 
-// 整数当作一个值，返回 1；其他类型必须能在 const 对象上调用 size()，并把结果返回为 size_t。
+// 整数按一个值处理，返回 1；其他类型必须能在 const 对象上调用 size()，并把结果以 size_t 返回。
 template<typename T>
 std::size_t logical_size(const T& value)
 {

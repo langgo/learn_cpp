@@ -1,7 +1,7 @@
 /*
 文件：examples/17_numerics/17_02_math_domains_ranges_and_special_functions.cpp
 示例：调用数学函数，检查输入不合法和结果太大时的报错
-作用：计算取整、平方根、三角及对数函数，再触发负数平方根和幂溢出；按库支持情况显示特殊数学函数。
+作用：调用取整、平方根、三角及对数函数，再触发负数平方根和幂溢出；按库支持情况显示特殊数学函数。
 知识点：
   - 传入 float 还是 double 会影响计算精度；设置输出小数位数只改变显示。
   - 输入超出函数允许范围或结果太大时，按 math_errhandling 检查 errno 或浮点错误标志。
@@ -53,7 +53,7 @@ int main()
     errno = 0;
     std::feclearexcept(FE_ALL_EXCEPT);
 
-    // 实数 sqrt 不能对负数求平方根；这里检查定义域错误，不假定返回值有固定的 NaN 写法。
+    // 实数 sqrt 不接受负数参数；这里检查定义域错误，不假定返回值有固定的 NaN 写法。
     const double domain_result = call_sqrt(-1.0);
     static_cast<void>(domain_result);
 
@@ -65,7 +65,7 @@ int main()
     errno = 0;
     std::feclearexcept(FE_ALL_EXCEPT);
 
-    // 最大有限 double 的平方太大；这里只检查溢出报告，不检查返回值的具体形式。
+    // 最大有限 double 的平方会溢出；这里只检查溢出报告，不检查返回值的具体形式。
     const double range_result = call_pow(std::numeric_limits<double>::max(), 2.0);
     static_cast<void>(range_result);
 

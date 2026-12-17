@@ -1,7 +1,7 @@
 /*
 文件：examples/11_io_and_filesystem/11_09_01_path_components_join_and_quoted_io.cpp
 示例：连接路径、追加后缀并读回带空格路径
-作用：组成文件路径，再追加 .bak，拆分组件，并验证带空格路径和可选参数查询。
+作用：拼接文件路径，再追加 .bak，拆分组件，并验证带空格路径的读回和可选参数查询。
 知识点：
   - /= 添加路径组件，+= 直接追加字符，两者结果不同。
   - 路径按组件遍历；stem 和 extension 从文件名文本中拆分。
@@ -33,7 +33,7 @@ int main(int argc, char* argv[])
     std::cout << "filename/stem/extension: " << path.filename().generic_string() << '/'
               << path.stem().generic_string() << '/' << path.extension().generic_string() << '\n';
 
-    // 遍历时分别得到目录名和文件名，不是一个个字符；转成 string 时还要遵守平台编码。
+    // 遍历时分别得到目录名和文件名，不是一个个字符；转成 string 时还要按平台编码处理。
     for (const auto& component : path) std::cout << "component: " << component.generic_string() << '\n';
 
     const fs::path spaced{"dir/file name.cpp"};

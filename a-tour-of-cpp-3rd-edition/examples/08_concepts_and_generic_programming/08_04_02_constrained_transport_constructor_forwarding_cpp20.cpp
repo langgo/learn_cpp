@@ -16,7 +16,7 @@
 
 import std;
 
-// text 自己保存字符串；read 只让调用者使用这个成员，不创建副本，成员销毁后不能继续用返回的引用。
+// text 自己保存字符串；read 返回这个成员的引用，不创建副本，成员销毁后不能继续使用返回的引用。
 struct MemoryTransport {
     std::string text;
     std::string construction;

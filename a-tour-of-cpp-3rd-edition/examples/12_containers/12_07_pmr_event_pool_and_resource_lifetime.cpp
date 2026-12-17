@@ -5,7 +5,7 @@
 知识点：
   - polymorphic_allocator 把申请和释放操作交给传入的 memory_resource。
   - allocate_shared 配置共享对象的分配器；内部 vector 还要单独接收资源指针。
-  - 容器不负责删除内存资源；释放相关存储之前，资源对象必须还在。
+  - 容器不负责删除内存资源；容器释放存储之前，资源对象必须还在。
   - synchronized_pool_resource 只保护资源操作，不保护共享队列或事件数据。
 背景与标准：
   最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17。
@@ -41,7 +41,7 @@ int main()
 
     int sum = 0;
 
-    // 池只保护申请和归还空间的操作；这里由一个线程处理队列，不能据此认为队列能安全并发修改。
+    // 池只保护申请和归还空间的操作；这里由一个线程处理队列，不能据此认为队列可以安全地并发修改。
     while (!queue.empty()) {
         auto event = queue.front();
         queue.pop_front();

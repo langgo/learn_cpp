@@ -28,7 +28,7 @@ struct Point {
 template<std::integral T>
 constexpr T twice(T value) { return value * 2; }
 
-// consteval 要求在编译时算出 extent()；因此 count 可以用这个结果完成静态初始化。
+// consteval 要求 extent() 在编译时求值；count 因此可以用这个结果完成静态初始化。
 consteval int extent() { return 4; }
 
 constinit int count = extent(); // 保证静态初始化，但 count 在运行时仍可修改。

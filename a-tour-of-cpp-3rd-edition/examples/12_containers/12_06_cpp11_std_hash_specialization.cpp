@@ -1,7 +1,7 @@
 /*
 文件：examples/12_containers/12_06_cpp11_std_hash_specialization.cpp
 示例：为自定义记录提供默认哈希
-作用：为 Record 写 std::hash 的特化，然后两次插入同一条 bolt、7。检查容器只留下一个记录。
+作用：为 Record 写 std::hash 的特化，然后两次插入相同的记录（bolt、7），检查容器只留下一个记录。
 知识点：
   - 可以按标准允许的规则，为自己的 Record 类型特化 std::hash。
   - 姓名和编号都相同的记录，必须算出相同的哈希值。
@@ -26,7 +26,7 @@ bool operator==(const Record& left, const Record& right)
 namespace std {
 // 标准允许在规定条件下为自己定义的 Record 特化 hash。
 template<> struct hash<Record> {
-    // 相等记录必须得到相同哈希值；不同记录仍可能撞到同一个值，容器会再用 == 判重。
+    // 相等记录必须得到相同哈希值；不同记录仍可能产生相同的哈希值，容器会再用 == 判断是否重复。
     std::size_t operator()(const Record& record) const
     {
         return hash<std::string>{}(record.name) ^ hash<int>{}(record.product_code);

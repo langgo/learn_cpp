@@ -60,7 +60,7 @@ int main()
 
     std::vector<std::ranges::range_value_t<std::string>*> pointers;
 
-    // 保存字符地址以后不再改变 text 的长度，避免换一块字符串存储后旧地址不能再用。
+    // 保存字符地址以后不再改变 text 的长度，避免字符串换用另一块存储后旧地址不能再用。
     for (char& character : text)
         if (character == 'a') pointers.push_back(std::addressof(character));
     assert(pointers.size() == positions.size());

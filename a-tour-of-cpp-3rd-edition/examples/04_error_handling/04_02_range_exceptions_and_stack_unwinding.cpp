@@ -23,7 +23,7 @@ public:
     // 返回原元素的引用，Samples 销毁后不能再用；越界时抛出异常，元素不变。
     double& operator[](int index) {
         if (index < 0 || static_cast<std::size_t>(index) >= values_.size()) {
-            throw std::out_of_range{"Samples::operator[]"}; // 检测失败后不访问存储。
+            throw std::out_of_range{"Samples::operator[]"}; // 检查失败后不访问存储。
         }
 
         return values_[static_cast<std::size_t>(index)];
@@ -45,7 +45,7 @@ public:
     ScopeNotice& operator=(const ScopeNotice&) = delete;
 
 private:
-    // 只保存名称的地址，不复制或释放原字符串。
+    // 不复制或释放原字符串。
     const char* name_;
 };
 

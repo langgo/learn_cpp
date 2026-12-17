@@ -18,7 +18,7 @@ import std;
 
 class Shape {
 public:
-    // 用原计数器，创建时加一、销毁时减一；计数器必须比图形存活更久。
+    // 使用调用者的计数器，创建时加一、销毁时减一；计数器必须比图形存活更久。
     explicit Shape(int& live) : live_{live} { ++live_; }
 
     Shape(const Shape&) = delete;
@@ -28,7 +28,7 @@ public:
     virtual ~Shape() { --live_; }
 
 private:
-    // 使用 main 中的原计数器，不负责释放它；所有图形销毁后计数器仍在。
+    // 使用 main 中的计数器，不负责释放它；所有图形销毁后计数器仍在。
     int& live_;
 };
 

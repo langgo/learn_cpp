@@ -1,7 +1,7 @@
 /*
 文件：examples/08_concepts_and_generic_programming/08_02_02_iterator_category_overload_selection_cpp20.cpp
 示例：迭代器概念包含关系与重载选择
-作用：为 vector 选择随机访问前进，为 list 选择逐步前进，并验证最终指向的元素。
+作用：为 vector 选用随机访问重载，为 list 选用前向重载，并验证最终指向的元素。
 知识点：
   - 随机访问迭代器也满足前向迭代器要求，所以可以在两个候选中选择更具体的随机访问版本。
   - 同时满足候选约束时，包含关系让更受约束的重载优先。
@@ -21,7 +21,7 @@ void advance_position(Iter& position, std::iter_difference_t<Iter> distance)
 {
     if (distance < 0) throw std::invalid_argument{"negative forward distance"};
 
-    // 前向路径通过反复递增迭代器实现位移。
+    // 前向版本靠反复递增迭代器前进。
     while (distance > 0) { ++position; --distance; }
 
     std::cout << "forward\n";

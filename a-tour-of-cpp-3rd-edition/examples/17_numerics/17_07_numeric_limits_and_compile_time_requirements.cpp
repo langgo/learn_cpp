@@ -25,7 +25,7 @@ int main()
 
     static_assert(std::numeric_limits<int>::max() >= 32767, "required int range");
 
-    // max() 可以在编译时求值，因此能用 static_assert 检查程序所需的最大值。
+    // max() 可以在编译时求值，因此能用 static_assert 检查 int 的最大值是否满足程序要求。
     static_assert(std::numeric_limits<int>::max() >= 10000, "input range required");
 
     // 浮点 min() 查询最小的正正规数；要查询最小有限值，用 lowest()。

@@ -3,7 +3,7 @@
 示例：让两个线程修改各自的容器
 作用：启动两个 jthread，分别把 first 的元素乘二、把 second 的元素加一；等两个线程结束后检查结果。
 知识点：
-  - std::ref 让线程使用原容器，不复制一份容器。
+  - std::ref 让线程使用原容器，不复制容器。
   - 函数对象保存容器引用，只使用容器，不负责释放它。
   - jthread 析构时等待线程结束；被引用的容器在这之前不能销毁。
 背景与标准：
@@ -21,8 +21,8 @@ void double_values(std::vector<int>& values)
     for (int& value : values) value *= 2;
 }
 
-// 这个对象引用已有容器，每次调用给元素加一；复制对象不复制容器，也不让容器多活一段时间。
-// 调用结束前容器必须还在；修改元素时，其他线程不能同时读写这些元素。
+// 这个对象引用已有容器，每次调用给元素加一；复制对象不复制容器，也不会延长容器的生命周期。
+// 调用结束前容器必须仍然存在；修改元素时，其他线程不能同时读写这些元素。
 struct Increment {
     std::vector<int>& values;
 
@@ -34,14 +34,14 @@ int main()
     std::vector<int> first{1, 2, 3};
     std::vector<int> second{10, 11};
     {
-        // 线程默认复制参数；ref 让它直接修改原来的 first。
+        // 线程默认复制参数；std::ref 让它直接修改原来的 first。
         std::jthread worker1{double_values, std::ref(first)};
         std::jthread worker2{Increment{second}};
 
-        // 两个线程各改一个容器；先创建容器，线程结束后才销毁它们。
+        // 两个线程各改一个容器；容器先于线程创建，线程结束后才销毁。
     }
 
-    // 两个 jthread 已经等到线程结束，现在主线程可以读取修改后的容器。
+    // 两个 jthread 都已等待线程结束，现在主线程可以读取修改后的容器。
     assert((first == std::vector<int>{2, 4, 6}));
     assert((second == std::vector<int>{11, 12}));
 

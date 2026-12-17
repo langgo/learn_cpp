@@ -29,14 +29,14 @@ int main()
     // 对象可以保存 0 号这类无效日期；这里只检查 ok()，不把它当作正常日期来计算。
     const auto invalid = January/0/2024;
 
-    assert(!invalid.ok()); // 计算出的日期需要检查；构造本身不拒绝无效日期。
+    assert(!invalid.ok()); // 构造本身不拒绝无效日期；日期计算的结果也需要检查。
 
     std::cout << "January/0 valid=" << invalid.ok() << '\n';
 
     auto point = sys_days{February/25/2022};
-    point += days{7}; // 转为日精度时间点后，跨月计算。
+    point += days{7}; // 转为日精度时间点后，可以跨月计算。
 
-    // 先加七天，再读出年、月、日，结果就会正确进入下一个月。
+    // 先加七天，再读出年、月、日，结果就会正确落在下一个月。
     const year_month_day result{point};
 
     assert(result == year{2022}/March/4);

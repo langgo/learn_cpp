@@ -17,7 +17,7 @@
 
 import std;
 
-// 打印标签和传入的序列，不保存参数；label 的字符要在调用期间还在，并以空字符结尾。
+// 打印标签和传入的序列，不保存参数；label 的字符要在调用期间有效，并以空字符结尾。
 void print_values(const char* label, const std::vector<int>& values)
 {
     std::cout << label;
@@ -37,7 +37,7 @@ int main()
     const int sequenced = std::reduce(std::execution::seq, values.begin(), values.end(), 0);
     const int unsequenced = std::reduce(std::execution::unseq, values.begin(), values.end(), 0);
 
-    // par 允许并行，也允许库按条件顺序执行；结果相同不能说明用了多少线程。
+    // par 允许并行，也允许库视情况按顺序执行；结果相同不能说明用了多少线程。
     const int parallel = std::reduce(std::execution::par, values.begin(), values.end());
     const int combined = std::reduce(std::execution::par_unseq, values.begin(), values.end(), 0);
 
@@ -68,7 +68,7 @@ int main()
     print_values("exclusive:", exclusive);
     print_values("inclusive:", inclusive);
 
-    // 每次平方只使用自己的输入，没有共同修改的数据，也不加锁或输出。
+    // 每次平方只使用自己的输入，没有共同修改的数据，也不加锁、不输出。
     const auto square = [](int value) { return value * value; };
     const int squared_sum = std::transform_reduce(std::execution::par,
         values.begin(), values.end(), 0, std::plus<int>{}, square);

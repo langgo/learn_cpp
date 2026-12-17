@@ -15,7 +15,7 @@
 
 import std;
 
-// 检查能否对 const 对象调用 size()，再把结果转成 size_t；不规定对象内部怎样存储数据。
+// 检查能否对 const 对象调用 size()，以及结果能否转成 size_t；不规定对象内部怎样存储数据。
 template<typename T>
 concept Sized = requires(const T& object) {
     { object.size() } -> std::convertible_to<std::size_t>;

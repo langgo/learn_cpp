@@ -15,7 +15,7 @@
 #include "samples.hpp"
 #include <cmath>
 
-// 这里包含同一接口头文件，定义与声明不一致时编译器会报错。
+// 定义与声明不一致时，编译器会在这里报错。
 Samples::Samples(std::array<double, 3> values) : values_{values} {}
 
 double& Samples::operator[](std::size_t index) { return values_.at(index); }

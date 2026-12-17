@@ -16,12 +16,12 @@
 
 import std;
 
-// 类列出有哪些成员，函数声明说明怎样调用，后面的函数体再写具体做法。
+// 类定义列出有哪些成员，函数声明说明怎样调用，函数体在类外给出具体实现。
 class RootSamples {
 public:
     explicit RootSamples(std::array<double, 3> samples);
 
-    // 返回原元素的只读引用，使用时对象要还在；index 超出三项数组就抛出 out_of_range。
+    // 返回原元素的只读引用，调用者使用期间对象必须仍然存活；index 超出三项数组就抛出 out_of_range。
     const double& operator[](std::size_t index) const;
 
     std::size_t size() const noexcept;
@@ -30,7 +30,7 @@ private:
     std::array<double, 3> samples_;
 };
 
-// 类名限定把这个定义接回 RootSamples，冒号后的列表直接给私有成员赋初值。
+// 类名限定把这个定义关联到 RootSamples，冒号后的列表直接给私有成员赋初值。
 RootSamples::RootSamples(std::array<double, 3> samples) : samples_{samples} {}
 
 const double& RootSamples::operator[](std::size_t index) const {

@@ -24,7 +24,7 @@ static_assert(std::numeric_limits<unsigned>::digits >= 16); // C++17 可省略�
 // T 必须是整数类型，有符号加法不能超出结果类型的范围；本例只检查输入 21。
 template<class T>
 constexpr T twice(T value) {
-    // 编译器生成这个函数模板的具体版本后才检查此处；它不是参与重载筛选的 requires。
+    // 编译器实例化这个函数模板后才检查此处；它不是参与重载决议的 requires。
     static_assert(std::integral<T>, "twice requires an integral type");
 
     return value + value;

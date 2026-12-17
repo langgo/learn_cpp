@@ -19,7 +19,7 @@
 // -E 只预处理，-x c++ 指定语言，-v 显示详细配置；/dev/null 提供空输入。
 // 查看 "#include <...> search starts here:" 与 "End of search list." 之间的目录。
 // libc++ 的标准库头文件通常位于 include/c++/v1。
-// 本项目第三版使用 LLVM 20：/opt/homebrew/opt/llvm@20/bin/clang++ -E -x c++ -v /dev/null
+// 本项目第 3 版使用 LLVM 20：/opt/homebrew/opt/llvm@20/bin/clang++ -E -x c++ -v /dev/null
 // 检查某次构建时，要使用同一个编译器，保留它的 -I、-isystem、SDK 等选项。
 // 这条命令只查询头文件目录；链接标准库文件时使用的路径要另外配置。
 #include <cassert>

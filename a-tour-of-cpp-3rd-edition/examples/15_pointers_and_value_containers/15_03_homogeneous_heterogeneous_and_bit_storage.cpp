@@ -24,7 +24,7 @@ int main()
     std::vector<bool> dynamic_flags(5);
     auto proxy = dynamic_flags[1]; // 这是代理对象，不是 bool&。
 
-    // proxy 仍指向 dynamic_flags 的第二位；给它赋值会改动容器，不是只改一份 bool 副本。
+    // proxy 指向 dynamic_flags 的第二位；给它赋值会改动容器，不是只改一份 bool 副本。
     proxy = true;
     std::valarray<int> numbers{1, 2, 3};
 

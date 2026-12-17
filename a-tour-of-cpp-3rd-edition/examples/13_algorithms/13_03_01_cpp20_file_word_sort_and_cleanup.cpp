@@ -3,7 +3,7 @@
 示例：文件单词排序、相邻去重与目录清理
 作用：创建临时目录并写入四个单词。读出、排序、去掉重复 pear，写回三行文本后读回核对，退出时清理目录。
 知识点：
-  - 流迭代器用 >> 读取单词，读过的输入不能再当成新输入重读。
+  - 流迭代器用 >> 读取单词，读过的输入无法重读。
   - 先排序让重复单词相邻，再用 unique_copy 输出每个单词一次。
   - 打开、读取和关闭文件都可能失败，需要分别检查。
   - TaskDirectory 负责在销毁时清理自己的目录；清理失败不抛出新异常。
@@ -59,7 +59,7 @@ try {
                                   std::istream_iterator<std::string>{}};
     if (!input.eof() || input.bad()) throw std::runtime_error{"input failed"};
 
-    // 先把所有单词存进 vector 再排序；读取流的迭代器不能直接跳到任意单词，不能交给 sort。
+    // 先把所有单词存进 vector 再排序；输入流迭代器不支持随机访问，不能交给 sort。
     std::ranges::sort(words);
     std::ofstream output{target};
     if (!output) throw std::runtime_error{"output open failed"};

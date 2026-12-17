@@ -47,7 +47,7 @@ int Vector::size() { return sz; }
 算法体省略，因为实现已由标准库提供。
 
 下面是补充示例：用固定数组 `RootSamples` 展示类外定义与平方根调用。
-它只保存固定三个元素；原书怎样管理不同长度的数组、谁负责删除，仍看上面的 Vector。
+它只保存固定三个元素；原书怎样管理不同长度的数组、谁负责删除，仍看上面的 `Vector`。
 
 程序包含函数、类、继承关系和模板。
 不同人可以分别写这些部分，但要先约定怎样调用、传什么参数、得到什么结果。
@@ -68,7 +68,7 @@ int Vector::size() { return sz; }
 再定义这些函数的函数体。
 
 下例使用固定数量的平方根数据展示同一关系。
-std::sqrt 和自己写的函数一样，调用前也要让编译器看到声明。
+`std::sqrt` 和自己写的函数一样，调用前也要让编译器看到声明。
 
 示例最低标准：C++11。
 
@@ -93,12 +93,12 @@ std::sqrt 和自己写的函数一样，调用前也要让编译器看到声明�
 
 import std;
 
-// 类列出有哪些成员，函数声明说明怎样调用，后面的函数体再写具体做法。
+// 类定义列出有哪些成员，函数声明说明怎样调用，函数体在类外给出具体实现。
 class RootSamples {
 public:
     explicit RootSamples(std::array<double, 3> samples);
 
-    // 返回原元素的只读引用，使用时对象要还在；index 超出三项数组就抛出 out_of_range。
+    // 返回原元素的只读引用，调用者使用期间对象必须仍然存活；index 超出三项数组就抛出 out_of_range。
     const double& operator[](std::size_t index) const;
 
     std::size_t size() const noexcept;
@@ -107,7 +107,7 @@ private:
     std::array<double, 3> samples_;
 };
 
-// 类名限定把这个定义接回 RootSamples，冒号后的列表直接给私有成员赋初值。
+// 类名限定把这个定义关联到 RootSamples，冒号后的列表直接给私有成员赋初值。
 RootSamples::RootSamples(std::array<double, 3> samples) : samples_{samples} {}
 
 const double& RootSamples::operator[](std::size_t index) const {
@@ -138,10 +138,10 @@ samples=3 root_sum=9
 同一函数可以重复声明。
 同一个普通非 `inline` 函数不能在程序中重复定义。真正调用它时需要提供定义；只声明而不使用的函数可以没有定义。
 
-类、模板和 inline 函数等可以按特定条件在多个翻译单元中出现定义。
+类、模板和 `inline` 函数等可以按特定条件在多个翻译单元中出现定义。
 例如，各处定义要符合相同内容和名称查找等要求；这些限制合称单一定义规则（ODR）。
 
-示例把元素放在标准容器成员里，不必另写 delete。
+示例把元素放在标准容器成员里，不必另写 `delete`。
 这样仍能比较声明和定义，也不会像简化的裸指针版本那样漏掉数组。
 
 ## 3.2 分离编译（Separate Compilation）
@@ -162,7 +162,7 @@ samples=3 root_sum=9
 
 头文件沿用 C 早期的组织方式，仍广泛使用。
 模块提供直接的语言支持，见 §3.2.2。
-模块能带来多少好处，要看各文件的依赖和构建方式，不是换成 import 就一定更快。
+模块能带来多少好处，要看各文件的依赖和构建方式，不是换成 `import` 就一定更快。
 
 下面的基础示例把声明放在调用之前，把定义放在调用之后。
 §3.2.1 进一步展示两个翻译单元分别编译的过程。
@@ -240,7 +240,7 @@ double sqrt_sum(const Vector& v)
 ```
 
 **编译边界：**若 `Vector.h` 完全照 §3.1 的非 `const` 接口，
-这段代码用 const Vector& 调用非 const 成员，编译器会拒绝。
+这段代码用 `const Vector&` 调用非 `const` 成员，编译器会拒绝。
 修正版需补 `int size() const;` 和 `const double& operator[](int) const;`，
 实现也要加对应限定符。
 
@@ -250,7 +250,7 @@ double sqrt_sum(const Vector& v)
 把函数声明和类定义集中到一个头文件，文件名写清用途。
 调用者和实现文件都包含它，编译器就能检查两边使用的签名是否一致。
 
-一个 .cpp 经过预处理，连同包含进来的头文件内容，形成编译器一次处理的代码。
+一个 `.cpp` 经过预处理，连同包含进来的头文件内容，形成编译器一次处理的代码。
 这叫翻译单元（translation unit），可以单独编译；大型程序可能有数千个。
 
 下面按原图的组织方式列出文件依赖关系。
@@ -263,7 +263,7 @@ double sqrt_sum(const Vector& v)
 
 原例的 `sqrt_sum(const Vector&)` 需要只读成员接口。
 原书类中的 `size()` 和下标接口却没有 `const` 限定。
-这里补上 const 版本的成员函数，并让容器成员在销毁时自动清理存储。
+这里补上 `const` 版本的成员函数，并让容器成员在销毁时自动清理存储。
 
 示例最低标准：C++11。
 
@@ -379,7 +379,7 @@ header root_sum=10
   最低所需标准：C++11；头文件自给自足并防止同一翻译单元重复定义。
 */
 
-// 保护宏阻止这个编译单元重复读取正文，其他编译单元仍各读自己的那一份。
+// 保护宏只对同一翻译单元生效；其他翻译单元仍各包含自己的一份。
 #ifndef TOUR_THIRD_SAMPLES_HPP
 #define TOUR_THIRD_SAMPLES_HPP
 #include <array>
@@ -392,7 +392,7 @@ public:
     // 下标函数返回原元素的引用，越界抛出 out_of_range。
     double& operator[](std::size_t index);
 
-    // const 版本只让调用者读元素，不负责释放它；用引用时 Samples 必须还在。
+    // const 版本只让调用者读元素；返回的引用不拥有元素，用引用时 Samples 必须还在。
     const double& operator[](std::size_t index) const;
 
     std::size_t size() const noexcept;
@@ -548,7 +548,7 @@ void print(vector<T>& v)
 
 原书在 §3.2.2 的初版模板混用了 `cout` 与 `std::cout`；
 上面采用 §3.3 已引入 `std` 名字的版本。
-下面的 tour_samples 是另一个补充模块，它改用了固定数组，也使用不同的类名、打印参数和输出格式。
+下面的 `tour_samples` 是另一个补充模块，它改用了固定数组，也使用不同的类名、打印参数和输出格式。
 
 C++20 可以把一组接口放到有名字的模块中，这叫命名模块（named module）。
 export module tour_samples; 声明这个文件提供模块接口。
@@ -607,7 +607,7 @@ int main() {
     const Samples samples{{{4, 9, 16}}};
     const Samples same{{{4, 9, 16}}};
 
-    // 每个 Samples 都有自己的数组，这组数据不同不会改到另外两组。
+    // 每个 Samples 对象都有自己的数组；different 的取值不同，不会影响另外两个对象。
     const Samples different{{{4, 9, 25}}};
 
     assert(samples == same);
@@ -629,9 +629,9 @@ int main() {
 interface equal=true root_sum=9
 ```
 
-真实模块导出 Samples、相等操作和打印模板。
+真实模块导出 `Samples`、相等操作和打印模板。
 帮助函数只在模块内部使用，外部不能直接用它的名字调用。
-打印模板用 T 代表元素类型，编译器据此生成对应类型的打印函数。
+打印模板用 `T` 代表元素类型，编译器据此生成对应类型的打印函数。
 
 | 头文件与模块的差异 | 规则或条件 |
 |---|---|
@@ -687,7 +687,7 @@ interface equal=true root_sum=9
   最低所需标准：C++20；需要编译器的命名模块支持。
 */
 
-// 这里先按传统方式处理头文件，它们的声明不属于后面定义的 tour_samples 模块。
+// 全局模块片段：这里先按传统方式包含头文件，它们的声明不属于后面定义的 tour_samples 模块。
 module;
 #include <array>
 #include <cstddef>
@@ -696,7 +696,7 @@ module;
 
 export module tour_samples;
 
-// export 让导入者能直接使用 Samples；依赖头文件放在前面的全局模块片段。
+// export 让导入者能直接使用 Samples。
 export class Samples {
 public:
     explicit Samples(std::array<double, 3> values) : values_{values} {}
@@ -709,7 +709,7 @@ private:
     std::array<double, 3> values_;
 };
 
-// 这个函数只供模块内部比较元素，未导出，调用者不能直接写它的名字来调用。
+// 这个函数只供模块内部比较元素，未导出，导入者不能直接按名字调用。
 bool equal_elements(const Samples& left, const Samples& right) {
     if (left.size() != right.size()) return false;
     for (std::size_t i = 0; i < left.size(); ++i) if (left[i] != right[i]) return false;
@@ -840,7 +840,7 @@ int main() { return My_code::main(); }
 
 命名空间（namespace）把相关类型和函数的名字放在一起。
 不同库可以各有自己的同名函数，调用时用空间名区分。
-例如，自己的复数类型和 std::complex 可以放在不同命名空间中。
+例如，自己的复数类型和 `std::complex` 可以放在不同命名空间中。
 
 | 写法 | 作用 |
 |---|---|
@@ -878,7 +878,7 @@ import std;
 namespace measurement {
 struct Complex { double real; double imag; };
 
-// 复制传入的复数，只给副本的实部加数，调用者的原对象不变。
+// 复制传入的复数，只增加副本的实部，调用者的原对象不变。
 Complex add_real(Complex value, double amount) { return {value.real + amount, value.imag}; }
 
 int run();
@@ -903,7 +903,7 @@ int main() {
     using std::swap; // using 声明只引入一个名字，作用域限制在本函数。
     swap(first, second);
 
-    // 明确写 alternate::swap 选中另一函数，再交换一次，把两数恢复到原顺序。
+    // 显式写出 alternate::swap，选中另一个函数，再交换一次，把两数恢复到原顺序。
     alternate::swap(first, second);
 
     assert(first == 1 && second == 2);
@@ -1075,10 +1075,10 @@ void change(std::vector<int> copy, std::vector<int>& shared) {
     std::cout << "local=" << copy.at(1) << '\n';
 }
 
-// 按 base 进制输出 value 的各个数位，value 要非负、base 至少为 2；默认用十进制。
-// assert 只帮忙在调试时检查，定义 NDEBUG 后调用者也要满足这些要求。
+// 按 base 指定的进制输出 value 的各个数位，value 要非负、base 至少为 2；默认用十进制。
+// assert 只在调试时检查，定义 NDEBUG 后调用者也要满足这些要求。
 void print(int value, int base = 10) {
-    // 用商和余数求出任意基数下的各个数位；base=60 无需自定义字符表。
+    // 用商和余数求出任意进制下的各个数位；base=60 无需自定义字符表。
     assert(value >= 0 && base >= 2);
 
     std::cout << value << " base " << base << " digits=";
@@ -1238,7 +1238,7 @@ int main() {
     Matrix result = left + right;
     int& element = result[1]; // element 直接访问 result 的第二项，使用时 result 必须还在。
 
-    // result 还在且数组没有失效，通过 element 写入就会改变 result 的第二项。
+    // result 还在且元素存储没有失效，通过 element 写入就会改变 result 的第二项。
     element = 70;
 
     assert(result[0] == 5 && result[1] == 70 && result[2] == 9);
@@ -1263,10 +1263,10 @@ owned result=5,70,9
 | 返回 `new` 得到的裸指针 | 调用者必须记住释放，异常路径更难处理 |
 | 返回成员引用 | 直接使用原元素，不负责释放；要写清原对象何时销毁、引用何时失效 |
 
-return result; 可以让编译器把局部 result 直接做成调用者的结果，省去一次构造，这叫 NRVO。
+`return result;` 可以让编译器把局部 `result` 直接做成调用者的结果，省去一次构造，这叫 NRVO。
 标准不保证每次都采用 NRVO；没有采用时，这个类型可以改用移动构造。
 
-直接返回同类型的纯右值，例如 return Matrix{...};，C++17 起会直接构造目标结果，不先做临时副本。
+直接返回同类型的纯右值，例如 `return Matrix{...};`，C++17 起会直接构造目标结果，不先做临时副本。
 不要为了大对象返回值而倒退到手写 `new` 和 `delete`。
 
 无法完成计算时，可抛出异常，见第 4 章。
@@ -1274,7 +1274,7 @@ return result; 可以让编译器把局部 result 直接做成调用者的结果
 
 ### 3.4.3 返回类型推导（Return Type Deduction）
 
-来源：书内第 40—40 页；PDF 第 53—53 页。
+来源：书内第 40 页；PDF 第 53 页。
 
 原书最小例为：
 
@@ -1420,7 +1420,7 @@ auto add(Left left, Right right) -> decltype(left + right) { return left + right
 
 struct Element { int value; };
 
-// 返回原 element 的地址，不创建或删除对象；用指针时 element 必须还在。
+// 返回原元素的地址，不创建或删除对象；用指针时 element 必须还在。
 auto next_element(Element& element) -> Element* { return &element; }
 
 auto show(int value) -> void { std::cout << "element=" << value << '\n'; }
@@ -1479,7 +1479,7 @@ Entry read_entry(istream& is)
 或用 `auto [n,v] = read_entry(is)` 直接绑定。
 原书两种输出均为 `"{ "`、名字、`" , "`、值、`" }\n"`。
 
-地图原例先用 `for (const auto [key,value] : m)` 输出键值，
+`map` 的原例先用 `for (const auto [key,value] : m)` 输出键值，
 再在 `incr(map<string,int>& m)` 中用 `auto& [key,value]` 递增 `value`。
 前者有隐藏副本，后者直接修改映射值。
 
@@ -1611,12 +1611,12 @@ C++23 的标准复数类型没有该 tuple 协议。
 这里写 `z + 2.0`，使标量与复数元素类型一致。
 这两个问题已分别通过编译验证，不能混为同一个错误。
 
-Entry 这样的名字已经说明结果是什么，保留整个对象往往更容易看懂。
+`Entry` 这样的名字已经说明结果是什么，保留整个对象往往更容易看懂。
 不必每次都把记录拆成几个局部变量。
 
 ## 3.5 建议（Advice）
 
-来源：书内第 42—42 页；PDF 第 55—55 页。
+来源：书内第 42 页；PDF 第 55 页。
 
 | 原序号 | 建议 | 原书关联 |
 |---|---|---|
@@ -1675,7 +1675,7 @@ int main() {
     using scores::summarize; // 只引入所需名称，不污染公共接口。
     const std::vector<int> values{18, 24};
 
-    // summary 自己保存字符串和总分，函数退出后仍能读取它们。
+    // summary 是独立对象，summarize 返回后仍能读取它的标签和总分。
     const scores::Summary summary = summarize(values);
 
     assert(summary.total == 42);

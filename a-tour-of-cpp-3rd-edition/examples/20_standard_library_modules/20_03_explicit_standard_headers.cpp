@@ -28,7 +28,7 @@ int main()
 
     const std::list<int> copied(values.begin(), values.end());
 
-    // 新整数复制的是 list 中的值，有自己的存储，不依赖原元素的地址。
+    // 新整数是 list 中值的副本，有独立存储，不依赖 list 元素的地址。
     const auto owned = std::make_unique<int>(copied.front());
 
     assert((values == std::vector<int>{1, 2, 3}));

@@ -1,6 +1,6 @@
 /*
 文件：examples/11_io_and_filesystem/11_06_01_sticky_precision_bases_and_chrono_output.cpp
-示例：查看流格式设置会影响哪些后续输出
+示例：流格式设置会影响哪些后续输出
 作用：输出整数进制、浮点格式和精度，再显示宽度、填充、日期、时长及其他标准类型。
 知识点：
   - 进制和浮点格式设置会继续生效，切换时要明确设置新格式。
@@ -45,7 +45,7 @@ int main()
 
     using namespace std::chrono_literals;
 
-    // 组合年月日不代表日期一定有效，先用 ok() 检查 2021 年 11 月 28 日是否合法。
+    // 组合年月日不保证日期有效，先用 ok() 检查 2021 年 11 月 28 日是否合法。
     const auto birthday = std::chrono::November / 28 / 2021;
 
     assert(birthday.ok());

@@ -184,7 +184,7 @@ Rick Mascitti 在 1983 年夏提出 C++ 这个名称，作者采用了它。
 | 1985 年商业版 | inline、const、重载、引用、虚函数等；虚函数最受争议。 |
 | 1980 年代后半 | 模板、异常及多重继承逐步加入。 |
 
-作者当时未见其他语言支持多个可执行一般代码的构造函数。
+作者当时未见其他语言支持多个能执行一般代码的构造函数。
 他认为析构是 C++ 创造的新机制；这里保留这一历史判断。
 构造函数准备对象要用的资源，析构函数负责清理；把这两步配对起来，就是后来 RAII 的基础。
 
@@ -194,7 +194,7 @@ Rick Mascitti 在 1983 年夏提出 C++ 这个名称，作者采用了它。
 早期目标有三项：改进 C，让类型隐藏内部细节，以及支持面向对象编程。
 这里的数据抽象不只是继承层次，也包括隐藏信息、独立的类和泛型。最初用宏让同一段代码处理不同参数，后来模板和 concepts 才补齐这种做法的不足。
 
-当时模板难以同时做到用法灵活、执行高效、很早就检查类型。作者先选择前两项，后来的类型检查研究最终促成 C++20 concepts。
+当时模板难以同时做到用法灵活、执行高效、早期检查类型。作者先选择前两项，后来的类型检查研究最终促成 C++20 concepts。
 异常则要能带着错误信息穿过多层函数，把错误交给外层处理，同时在退出各层时调用析构释放资源。
 
 用构造和析构配对管理资源，后来简称 RAII，逐渐成为常用写法。
@@ -219,6 +219,7 @@ Rick Mascitti 在 1983 年夏提出 C++ 这个名称，作者采用了它。
 | Brian Kernighan |
 | Doug McIlroy |
 | Dennis Ritchie |
+
 大量设计讨论发生在同事的黑板前。
 
 作者当时熟悉约 25 种语言，包括 Ada、Algol 68 和 ML。
@@ -319,7 +320,7 @@ C++20 加入模块、concepts、协程和 ranges 等重要功能。原书说它�
 该会议以 79–0 通过 C++20，国家批准票为 22–0。
 人数和票数均对应当时阶段，不是当前状态。
 
-委员会要避免功能越来越多、某种风格被过度强调，或只为短期方便作决定。小扩展、流行写法和少见特例积累起来，也会让语言更难学、更难用。
+委员会要避免功能不断增多、某种风格被过度强调，或只为短期方便作决定。小扩展、流行写法和少见特例积累起来，也会让语言更难学、更难用。
 相关讨论见 [Wong,2020]；简化使用仍需持续改进。
 
 示例：[ISO C++ 标准示例](../examples/19_history_and_compatibility/19_01_03_portable_thread_results_and_standard_epochs.cpp)。完整模块补充：C++23；不含模块导入：C++20。
@@ -410,7 +411,7 @@ ctest --test-dir build --output-on-failure -R "^(19_01_04_resource_safe_style_an
 
 ### 19.1.5 C++ 的使用（C++ Use）
 
-原书第 262—262 页；PDF 第 275—275 页。
+原书第 262 页；PDF 第 275 页。
 
 原书估计用户从 1979 年一人增至 1991 年约 40 万人。
 最初十余年，用户人数约每 7.5 个月翻倍，后来增长率放缓。
@@ -530,7 +531,7 @@ ctest --test-dir build --output-on-failure -R "^(19_01_06_value_reference_raii_a
 
 ## 19.2 C++ 特性演进（C++ Feature Evolution）
 
-原书第 263—263 页；PDF 第 276—276 页。
+原书第 263 页；PDF 第 276 页。
 
 下面按 C++11、14、17、20 列出新增的语言和标准库功能。不要只按清单逐项记语法，要结合已有类型、容器和算法来用。
 原书有版本或名称错误的条目，会在表格中写明修正。
@@ -662,7 +663,7 @@ ctest --test-dir build --output-on-failure -R "^(19_02_01_cpp11_initialization_l
 
 ### 19.2.2 C++14 语言特性（C++14 Language Features）
 
-原书第 264—264 页；PDF 第 277—277 页。
+原书第 264 页；PDF 第 277 页。
 
 C++14 补充 C++11 的常用写法。初始化捕获可以把 unique_ptr 移进 lambda，让 lambda 负责释放；泛型 lambda 让同一小段操作接受不同类型。
 下表保留原书九项，最后一项仍按原书作概括。
@@ -795,7 +796,7 @@ ctest --test-dir build --output-on-failure -R "^(19_02_03_cpp17_structured_bindi
 
 ### 19.2.4 C++20 语言特性（C++20 Language Features）
 
-原书第 265—265 页；PDF 第 278—278 页。
+原书第 265 页；PDF 第 278 页。
 
 C++20 的模块帮助拆分程序，concepts 检查模板输入类型，协程保存暂停后的函数状态。
 本例检查 concepts、按成员名初始化、比较和编译期初始化；协程的完整可运行例子见 §18.6。
@@ -942,7 +943,7 @@ ctest --test-dir build --output-on-failure -R "^(19_02_05_cpp11_library_ownershi
 
 ### 19.2.6 C++14 标准库组件（C++14 Standard-Library Components）
 
-原书第 266—266 页；PDF 第 279—279 页。
+原书第 266 页；PDF 第 279 页。
 
 C++14 主要补充已有标准库。tuple 中某类型只出现一次时，可以按类型取出元素；map 等容器也能用另一种可比较的键类型查找，这叫异构查找。
 下表保留原书五项，并区分两种共享互斥量各从哪个版本加入。
@@ -993,7 +994,7 @@ ctest --test-dir build --output-on-failure -R "^(19_02_06_cpp14_typed_tuple_and_
 
 ### 19.2.7 C++17 标准库组件（C++17 Standard-Library Components）
 
-原书第 266—266 页；PDF 第 279—279 页。
+原书第 266 页；PDF 第 279 页。
 
 C++17 增加文件系统、并行算法，以及保存不同形式结果的类型。
 本例用 `string_view` 读取原文本，用 `from_chars` 解析，再用 `optional` 说明是否成功、用 `variant` 保存 int 结果。
@@ -1217,7 +1218,7 @@ int main() {}
 
 ## 19.3 C/C++ 兼容性（C/C++ Compatibility）
 
-原书第 268—268 页；PDF 第 281—281 页。
+原书第 268 页；PDF 第 281 页。
 
 原书说，除少数例外，C++ 大致覆盖 C11。更准确的说法是：许多写法两者都支持，但不是所有 C11 程序都能按 C++ 编译。
 C++ 的类型检查更严格，两种语言后来的规则变化也会造成差异。
@@ -1280,7 +1281,7 @@ C 和 C++ 后来各自发展，都没有完全保持 Classic C 的所有规则�
 不兼容不全是 C++ 改了旧规则，也可能是 C 后来选择了与 C++ 不同的新规则。
 
 原书举了指针与 `void*` 转换、全局 const 的链接和 inline 等差异，其中不全是 C++ 修改旧 C 规则造成的。
-图中没有列 C++03 和 C17，因为它们主要修正缺陷。
+原书图中没有列 C++03 和 C17，因为它们主要修正缺陷。
 
 | 原书族谱节点 | 主要继承或借用关系 |
 |---|---|
@@ -1350,7 +1351,7 @@ ctest --test-dir build --output-on-failure -R "^(19_03_01_classic_c_heritage_and
 
 ### 19.3.2 兼容问题（Compatibility Problems）
 
-原书第 269—269 页；PDF 第 282—282 页。
+原书第 269 页；PDF 第 282 页。
 
 一些很小的规则差异，也可能让 C 程序无法按 C++ 编译。必要时可以继续用 C 编译旧代码，再通过 C 链接的函数调用它。
 逐行改到能编译，只解决了语法和类型问题，不会自动改善整个程序的设计。
@@ -1490,7 +1491,7 @@ ctest --test-dir build --output-on-failure -R "^(19_03_02_01_containers_spans_an
 
 原书第 270—271 页；PDF 第 283—284 页。
 
-**原书 C 分配入口（第 270—271 页）：**n 是数组元素数量，先保留原语法。
+**原书 C 分配入口：**n 是数组元素数量，先保留原语法。
 
 ```cpp
 // 编译错误：malloc 返回 void*，C++ 不会自动把它转成 int*。
@@ -1501,8 +1502,7 @@ void f(int n)
 ```
 
 C 允许这样把 malloc 结果赋给 int*，但计算分配大小时不能溢出，还要处理分配失败，最后用 free 释放。
-加上 static_cast 只让转换写出来，不会自动解决这些问题，也不会帮你创建任意对象或决定谁释放。
-下方把一个真实 int 的指针转过去再转回来，并让 unique_ptr 用 free 释放 C 分配的存储。
+加上 static_cast 只让转换写出来，不会自动解决这些问题，也不会创建任意对象或决定谁释放。
 
 C 会自动把 `void*` 转成对象指针，C++ 则要明确写出转换，所以一些把 `malloc` 结果直接赋给 `int*` 的旧代码会编译失败。
 写 C++ 时，优先直接创建已知类型的对象，让智能指针或容器负责释放。
@@ -1530,10 +1530,10 @@ int main()
 {
     int value = 42;
     void* erased = &value;
-    // erased 原来指向仍存在的 int，所以转回 int* 后才能读取它。
+    // erased 指向的 int 仍然存在，所以转回 int* 后才能读取它。
     int* restored = static_cast<int*>(erased);
     auto owned = std::unique_ptr<int>{new int{*restored}};
-    // 这里保留 C 接口的 malloc 分配方式；后面给 unique_ptr 设置 free，按原分配方式释放。
+    // 这里用 malloc 按 C 接口分配；后面给 unique_ptr 设置 free，按原分配方式释放。
     auto raw = static_cast<int*>(std::malloc(sizeof(int)));
     if (!raw) return 1;
     std::unique_ptr<int, decltype(&std::free)> legacy{raw, &std::free};
@@ -1582,7 +1582,7 @@ int* pointer = static_cast<int*>(erased);
 
 #### 19.3.2.3 语言链接（Linkage）
 
-原书第 271—271 页；PDF 第 284—284 页。
+原书第 271 页；PDF 第 284 页。
 
 C 和 C++ 生成的函数可能按不同链接约定调用。C++ 又允许同名重载，因此需要区分参数类型。
 `extern "C"` 让声明和定义明确使用 C 语言链接。
@@ -1729,7 +1729,7 @@ std::string_view title_for(std::string_view key)
 }
 int main()
 {
-    // 这个表只帮我们找到原书引用的标题，不检查网址现在能否打开，也不确认历史条目是否仍适用。
+    // 这张表只用于查找原书引用的标题，不检查网址当前能否打开，也不确认历史条目是否仍适用。
     assert(title_for("Stroustrup,1994") == "The Design and Evolution of C++");
     assert(title_for("missing") == "unknown reference");
     std::cout << "D&E: " << title_for("Stroustrup,1994") << '\n';

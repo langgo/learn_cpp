@@ -4,7 +4,7 @@
 作用：在临时目录中创建目录和文件副本，遍历并排序显示，再对照不存在路径的错误码和异常。
 知识点：
   - create_directories 返回是否创建了新目录，remove 返回是否实际删除了对象。
-  - 目录访问顺序不固定，先保存路径再排序，可以固定展示顺序。
+  - 目录遍历顺序不固定，先保存路径再排序，可以固定展示顺序。
   - file_status 只记录查询当时的情况，其他进程之后仍可能改变文件。
   - 带 error_code 的调用用错误码报告操作失败；另一种调用可以抛出 filesystem_error。
 背景与标准：
@@ -78,14 +78,14 @@ int main()
 
     const auto nested = directory.path() / "nested" / "child";
 
-    // true 表示新建了目录；如果这些目录本来就都有了，可以返回 false 而不报错。
+    // true 表示新建了目录；如果这些目录本来都已存在，可以返回 false 而不报错。
     const bool made = fs::create_directories(nested);
 
     assert(made && fs::is_directory(nested));
 
     const auto copy = directory.path() / "copy.cxx";
 
-    // 默认不覆盖已有目标；这里把副本放进自己刚创建的目录，目标还不存在。
+    // 默认不覆盖已有目标；这里把副本放进刚创建的任务目录，目标还不存在。
     const bool copied = fs::copy_file(source, copy);
 
     assert(copied && fs::file_size(copy) == fs::file_size(source));
@@ -136,7 +136,7 @@ int main()
 
     std::cout << "absent path: false; error: false\n";
 
-    // 文件不存在时先检查错误码，不能把返回的错误值当成文件大小。
+    // 文件不存在时先检查错误码，不能把出错时的返回值当成文件大小。
     const auto invalid_size = fs::file_size(directory.path() / "missing", error);
     (void)invalid_size;
 

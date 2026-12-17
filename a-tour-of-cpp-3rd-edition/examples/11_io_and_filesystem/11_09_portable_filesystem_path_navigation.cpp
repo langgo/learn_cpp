@@ -1,7 +1,7 @@
 /*
 文件：examples/11_io_and_filesystem/11_09_portable_filesystem_path_navigation.cpp
 示例：组成路径并取出文件名、父目录和扩展名
-作用：连接 project、src 和 lesson.cpp，检查文件名与扩展名，再输出各部分。
+作用：连接 project、src 和 lesson.cpp，检查文件名与扩展名，再输出路径、父路径和扩展名。
 知识点：
   - 构造和连接 path 只处理路径文本，不创建或查询磁盘文件。
   - operator/ 按路径组件连接，并按路径规则处理分隔符。

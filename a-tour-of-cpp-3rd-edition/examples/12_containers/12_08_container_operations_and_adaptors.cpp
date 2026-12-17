@@ -21,7 +21,7 @@ int main()
     std::vector<std::pair<int, std::string>> entries;
     entries.push_back(std::pair{1, std::string{"copy or move"}});
 
-    // 这里直接用 1 和字符串构造 pair，不用先写一个临时 pair。
+    // 直接传入 1 和字符串构造 pair，不必先创建临时 pair。
     entries.emplace_back(1, "build in place");
 
     for (const auto& [key, value] : entries)

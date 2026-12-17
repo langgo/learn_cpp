@@ -5,7 +5,7 @@
 知识点：
   - vector 成员负责释放元素，编译器生成的析构、复制和移动就能处理它。
   - unique_ptr 删除内层 NumberBuffer，后者的 vector 再释放元素存储。
-  - at 检查范围，返回引用指向原元素，元素销毁后引用不能再用。
+  - at 检查下标范围，返回的引用指向原元素，元素销毁后引用不能再用。
 背景与标准：
   对应《A Tour of C++》第三版 §5.2.2；书内第 57 页。
   教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
@@ -35,12 +35,12 @@ private:
 int main() {
     NumberBuffer outer{3};
     {
-        // inner 负责删除 NumberBuffer，NumberBuffer 中的 vector 再负责释放元素。
+        // inner 负责删除 NumberBuffer，后者的 vector 再释放元素存储。
         auto inner = std::make_unique<NumberBuffer>(2);
         (*inner)[0] = 7;
         assert(inner->size() == 2);
         std::cout << "inner=" << (*inner)[0] << '\n';
-    } // inner 释放 NumberBuffer，再释放它拥有的元素。
+    } // inner 删除 NumberBuffer，后者再释放元素存储。
 
     assert(outer.size() == 3);
 

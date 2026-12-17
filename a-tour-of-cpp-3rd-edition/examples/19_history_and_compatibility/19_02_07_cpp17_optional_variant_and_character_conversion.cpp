@@ -32,7 +32,7 @@ int main()
     const auto invalid = parse("42x");
     if (!value) return 1; // 先确认 optional 有值，才能读取 *value。
 
-    // 这里用 int 创建 variant，它当前保存 int，所以后面可以调用 get<int>。
+    // 这里用 *value 创建 variant，选中的是 int 分支，所以后面可以调用 get<int>。
     std::variant<int, std::string_view> result{*value};
 
     assert(value && *value == 42 && !invalid && std::get<int>(result) == 42);

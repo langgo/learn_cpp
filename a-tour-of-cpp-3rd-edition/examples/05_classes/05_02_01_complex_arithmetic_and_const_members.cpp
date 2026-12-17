@@ -9,7 +9,7 @@
 背景与标准：
   对应《A Tour of C++》第三版 §5.2.1；书内第 55 页。
   教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
-  最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11。
+  最低标准：C++23（标准库模块）；不含模块导入的运行补充，最低标准为 C++11。
 */
 
 #include <cassert>
@@ -45,7 +45,7 @@ public:
         real_ = real; imag_ = imag; return *this;
     }
 
-    // 计算得到的分母为零时抛出 domain_error，当前对象保持原值。
+    // 分母为零时抛出 domain_error，当前对象保持原值。
     Complex& operator/=(Complex other) {
         const double denominator = other.real_ * other.real_ + other.imag_ * other.imag_;
 
@@ -62,7 +62,7 @@ private:
 };
 
 // 这几个运算通过公开成员完成，左边和右边都允许从实数转换成 Complex。
-// left 是副本，+= 改这个副本，外层按值返回结果，不改原输入。
+// left 是副本，+= 改这个副本，函数按值返回结果，不改原输入。
 Complex operator+(Complex left, Complex right) { return left += right; }
 
 Complex operator-(Complex left, Complex right) { return left -= right; }
@@ -73,7 +73,7 @@ Complex operator/(Complex left, Complex right) { return left /= right; }
 
 Complex operator-(Complex value) { return {-value.real(), -value.imag()}; }
 
-// 比较两个分量的精确相等，不作为浮点近似相等判定。
+// 比较两个分量是否精确相等，不做浮点近似判断。
 bool operator==(Complex left, Complex right) {
     return left.real() == right.real() && left.imag() == right.imag();
 }

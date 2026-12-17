@@ -17,7 +17,7 @@ import std;
 
 class Reading {
 public:
-    // explicit 不允许把 int 自动转成 Reading；仍可写 Reading{3} 明确创建对象。
+    // explicit 不允许把 int 自动转成 Reading；仍可写 Reading{3} 显式创建对象。
     explicit Reading(int value) : value_{value} {}
 
     int value() const { return value_; }
@@ -30,7 +30,7 @@ int main()
 {
     std::vector<Reading> readings{Reading{3}, Reading{1}, Reading{2}};
 
-    // 比较函数只读取两个 Reading 的数值，使用满足严格弱序的整数小于关系，sort 就能排序。
+    // 比较函数只读取两个 Reading 的数值，按整数小于关系比较；这个关系满足严格弱序，sort 即可排序。
     std::sort(readings.begin(), readings.end(), [](const Reading& left, const Reading& right) {
         return left.value() < right.value();
     });

@@ -12,7 +12,7 @@
   最低所需标准：C++11；头文件自给自足并防止同一翻译单元重复定义。
 */
 
-// 保护宏阻止这个编译单元重复读取正文，其他编译单元仍各读自己的那一份。
+// 保护宏只对同一翻译单元生效；其他翻译单元仍各包含自己的一份。
 #ifndef TOUR_THIRD_SAMPLES_HPP
 #define TOUR_THIRD_SAMPLES_HPP
 #include <array>
@@ -25,7 +25,7 @@ public:
     // 下标函数返回原元素的引用，越界抛出 out_of_range。
     double& operator[](std::size_t index);
 
-    // const 版本只让调用者读元素，不负责释放它；用引用时 Samples 必须还在。
+    // const 版本只让调用者读元素；返回的引用不拥有元素，用引用时 Samples 必须还在。
     const double& operator[](std::size_t index) const;
 
     std::size_t size() const noexcept;

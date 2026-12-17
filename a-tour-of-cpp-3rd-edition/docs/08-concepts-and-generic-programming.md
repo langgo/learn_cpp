@@ -171,7 +171,7 @@ Arithmetic 要求两个方向都符合这些操作。
 这些要求不只检查 `+=`，还检查 `+` 和赋值，因此以后把累加改成先相加再赋值时，仍有相应检查。
 
 实际求和还检查 const 范围及解引用表达式上的 `+=`。
-程序统一调用 `std::ranges::begin/end`，它们能按规则找到适合范围的遍历接口，这些对象叫定制点对象（CPO）。
+程序统一调用 `std::ranges::begin/end`；这两个定制点对象（CPO）会按规则选择适合该范围的遍历接口。
 约束检查和真正执行时都用它们，避免检查通过的接口与执行的接口不一致。
 
 累加器能移动，因此 `return result` 可以创建返回结果对象。
@@ -193,7 +193,7 @@ C++20 前可用名称、注释表达意图，但不会检查概念。
 
 部分约束有助于逐步设计，未覆盖的操作仍在实例化时检查。
 对外提供的接口要说明实际使用的全部操作；优先使用含义清楚、已有规则的概念。
-本例拒绝字符串、指针数值，并接受适当的复数累加。
+本例拒绝字符串和指针元素，并接受适当的复数累加。
 
 完整补充示例：[源文件](../examples/08_concepts_and_generic_programming/08_02_01_related_numeric_ranges_and_accumulators_cpp20.cpp)。
 完整模块补充：C++23；不含模块导入时的最低标准为 C++20。
@@ -234,7 +234,7 @@ concept Summable = std::ranges::input_range<const Seq> && std::movable<Num>
         { result += *position } -> std::same_as<Num&>;
     };
 
-// 从传入的 result 开始累加，返回 Num 结果；序列必须能安全遍历到终点，累加时还要避免所用数值类型不允许的溢出等情况。
+// 从传入的 result 开始累加，返回 Num 结果；序列必须能安全遍历到终点，累加时还要避免溢出等所用数值类型不允许的情况。
 template<typename Seq, typename Num> requires Summable<Seq, Num>
 Num sum(const Seq& sequence, Num result)
 {
@@ -287,7 +287,7 @@ advance(vip,10);
 advance(lsp,10);
 ```
 
-原书两个重载都按值接收 p，调用者迭代器不变；n=10 必须在有效范围内。forward 版本的 n 应非负；负数会走向无效访问和溢出。完整程序使用引用让位置变化可观察，并拒绝负距离，属于接口补充。list 实际提供双向迭代器，也满足前向要求。
+原书两个重载都按值接收 p，调用者迭代器不变；n=10 必须在有效范围内。forward 版本的 n 应非负；负数会导致无效访问和溢出。完整程序使用引用让位置变化可观察，并拒绝负距离，属于接口补充。list 实际提供双向迭代器，也满足前向要求。
 
 
 同名模板可以写不同约束，让编译器选择适合参数类型的版本。
@@ -306,10 +306,9 @@ advance(lsp,10);
 重复使用同一个具名概念，能保留这些检查项的身份，方便编译器识别包含关系。
 
 多个参数还要结合普通重载规则判断。
-先比较所有参数的转换是否更合适。转换不分高下时，还可能按模板和约束规则选择，不能只看某一个参数。
-不能只凭某一个参数的约束更强就断言最终选择。
+先比较所有参数的转换是否更合适。转换不分高下时，还可能按模板和约束规则选择；不能只凭某一个参数的约束更强就断言最终选择。
 
-本例对 vector 选择随机访问路径，对 list 选择前向路径。
+本例对 `vector` 选择随机访问路径，对 `list` 选择前向路径。
 原书按值传递迭代器，只改变局部副本。
 本例改为引用，调用后可观察新的位置。
 
@@ -333,7 +332,7 @@ void advance_position(Iter& position, std::iter_difference_t<Iter> distance)
 {
     if (distance < 0) throw std::invalid_argument{"negative forward distance"};
 
-    // 前向路径通过反复递增迭代器实现位移。
+    // 前向版本靠反复递增迭代器前进。
     while (distance > 0) { ++position; --distance; }
 
     std::cout << "forward\n";
@@ -503,7 +502,7 @@ concept Sequence = requires(S a) {
 };
 ```
 
-Boolean 的含义是可用于条件，完整例给出实现。Number 原书没有返回类型要求；下方版本的 movable、convertible_to、same_as 是新增要求。原书成员式 Sequence 要求同型首尾，不接受数组或异型哨兵；下方 ranges 定制点版本是扩展对照。原书也给出直接 `concept Sequence = ranges::input_range<S>` 的简化。PDF 第122页另把通用值类型名写为 value_type_t；当前标准名称为 ranges::range_value_t。
+Boolean 的含义是可用于条件，完整例给出实现。Number 原书没有返回类型要求；下方版本的 movable、convertible_to、same_as 是新增要求。原书成员式 Sequence 要求同型首尾，不接受数组或异型哨兵；下方 ranges 定制点版本是扩展对照。原书也给出直接 `concept Sequence = ranges::input_range<S>` 的简化。PDF 第 122 页另把通用值类型名写为 value_type_t；当前标准名称为 ranges::range_value_t。
 
 
 概念在编译时判断类型是否满足一组要求，用来规定这个类型能怎样使用。
@@ -748,12 +747,12 @@ C++20 允许用 `auto` 形参声明简写函数模板。
 
 两个参数都写 `auto`，编译器会分别推导它们，可以得到不同类型。
 如果要求类型相同，就要另加约束，不能只靠两个 `auto`。
-原书把 auto 称为最少约束的概念，这是设计层面的说法。
+原书把 `auto` 称为最少约束的概念，这是设计层面的说法。
 
 `auto` 不是用户定义的 `concept`；即使没有写约束，函数体中用到的操作也必须能编译。
 例如 thrice 的形参虽未约束，仍必须支持所用的加法。
 
-在 auto 前加概念，可以约束形参、变量或推导返回类型。
+在 `auto` 前加概念，可以约束形参、变量或推导返回类型。
 下例的 twice 接受数值，thrice 也接受字符串。
 通道对象应使用 Channel 约束，而非数值约束。
 
@@ -783,7 +782,7 @@ concept Number = std::integral<T> || std::floating_point<T>;
 // 返回 value+value 的结果，类型也由这条加法确定；有符号加法不能溢出，Number 不会检查具体数值。
 auto twice(Number auto value) { return value + value; }
 
-// auto 参数使它成为函数模板；虽然没有写概念，传入具体类型后仍会检查两次 + 能不能用。
+// auto 参数使它成为函数模板；虽然没有写概念，传入具体类型后仍会检查该类型能否连续做两次 + 运算。
 auto thrice(auto value) { return value + value + value; }
 
 // 先从 return 确定返回类型，再检查 Number；传入整数时，翻倍的有符号加法仍不能溢出。
@@ -837,7 +836,7 @@ channel=true
 void sort(Sortable auto&);
 ```
 
-原书对照 `void sort(Sortable&);` 是编译错误；这里要在 auto 前写概念，不能直接把概念名当作类型。下方 Sized 是为运行演示新增的具体接口。
+原书对照 `void sort(Sortable&);` 是编译错误；这里要在 `auto` 前写概念，不能直接把概念名当作类型。下方 Sized 是为运行演示新增的具体接口。
 
 
 类型与概念都能描述可用操作，但作用不同。
@@ -869,7 +868,7 @@ void sort(Sortable auto&);
 
 import std;
 
-// 检查能否对 const 对象调用 size()，再把结果转成 size_t；不规定对象内部怎样存储数据。
+// 检查能否对 const 对象调用 size()，以及结果能否转成 size_t；不规定对象内部怎样存储数据。
 template<typename T>
 concept Sized = requires(const T& object) {
     { object.size() } -> std::convertible_to<std::size_t>;
@@ -986,8 +985,7 @@ vector=6 list=6
 具体容器性质仍受元素类型和实际操作要求约束。
 
 `std::totally_ordered` 还要求 `<`、`<=`、`>`、`>=`。
-原书同时提及 `<=>`；这个概念本身并不要求三路比较。
-不能认为满足 totally_ordered 的类型都提供了 `<=>`。
+原书同时提及 `<=>`；但 `std::totally_ordered` 本身并不要求三路比较，满足它的类型不一定提供 `<=>`。
 
 编译器能检查这些表达式是否有效，但不能证明所有数学或业务规则都被正确实现。
 数值 `+` 不应被实现成除法，否则就不再符合数值加法的含义。
@@ -1066,7 +1064,7 @@ Val accumulate(const R& r, Val res = 0)
 }
 ```
 
-范围值类型使用当前正确名称，原书 PDF 第127页写为 value_type_t<R>。保留默认初值 `=0`，但省略初值通常无法推导 Val。原书调用先对 vector<int> 用 `0.0` 累加，再将结果作为 list<double> 的初值；完整例保留继续累加，也另外演示整数与非零初值。
+范围值类型使用当前正确名称，原书 PDF 第 127 页写为 value_type_t<R>。保留默认初值 `=0`，但省略初值通常无法推导 Val。原书调用先对 `vector<int>` 用 `0.0` 累加，再将结果作为 `list<double>` 的初值；完整例保留继续累加，也另外演示整数与非零初值。
 
 
 先把一个真实例子写对、调试好，并测量性能，再把与算法无关的具体类型改成参数。
@@ -1097,8 +1095,7 @@ Val accumulate(const R& r, Val res = 0)
 本例保留前向要求，并明确输入数值与累加器为内建算术类型。
 如果还要支持复数等更广的数值类型，可以采用 §8.2.1 的 Number、Arithmetic 定义。
 
-编译器从初值确定累加器类型；省略初值时，不会根据默认函数实参去推导这个类型。
-省略初值时需有另外的可推导来源，或显式指定模板实参。
+编译器从初值确定累加器类型；省略初值时，不会根据默认函数实参去推导这个类型，需要另外的可推导来源，或显式指定模板实参。
 标准算法 `accumulate` 一样让调用者提供初值。
 
 原书指出具体与泛化实例可生成同等效率的代码。
@@ -1131,7 +1128,7 @@ concept Accumulation = std::forward_iterator<Iter> && Scalar<std::iter_value_t<I
         { result += *position } -> std::same_as<Val&>;
     };
 
-// first 和 last 必须来自同一段有效区间，类型相同；读取 first 到 last 之前，从 result 开始累加并返回 Val。
+// first 和 last 必须来自同一段有效区间且类型相同；对 [first, last) 从 result 开始累加，返回 Val。
 // 每次加法和转回 Val 都要满足对应类型的数值规则，例如有符号整数不能溢出。
 // 概念检查类型和表达式，不检查实际传入的数值。
 template<typename Iter, typename Val> requires Accumulation<Iter, Val>
@@ -1150,7 +1147,7 @@ Val accumulate_values(const R& values, Val result)
     auto position = std::ranges::begin(values);
     const auto sentinel = std::ranges::end(values);
 
-    // 实际遍历和约束检查都使用 ranges::begin/end；直接累加 *position，不先把代理临时值改成另一个左值。
+    // 实际遍历和约束检查都使用 ranges::begin/end；直接累加 *position，不先把代理临时值转成另一个左值。
     for (; position != sentinel; ++position) result += *position;
     return result;
 }
@@ -1163,7 +1160,7 @@ int main()
     const auto iterator_result = accumulate_values(vector.begin(), vector.end(), 0);
     const auto range_result = accumulate_values(vector, 10);
 
-    // 由 double 初值决定 Val 的类型和起点，容器换成 list 不改变累加表达式的任务。
+    // 由 double 初值决定 Val 的类型和起点；容器换成 list，累加逻辑不变。
     const auto continued = accumulate_values(list, concrete);
 
     assert(iterator_result == 6 && range_result == 16);
@@ -1202,7 +1199,7 @@ print("first: ",1,2.2,"hello\n"s);
 print("\nsecond: ",0.2,'c',"yuck!"s,0,1,2,'\n');
 ```
 
-print 会在每个实参后写空格，包括已有空格或换行的实参；原书行尾注释是内容示意。完整例把换行集中到调用之后，便于核对输出，保留 yuck!；第二个版本以 if constexpr(sizeof...(tail)>0) 终止。
+print 会在每个实参后写空格，包括已有空格或换行的实参；原书行尾注释是内容示意。完整例把换行集中到调用之后，便于核对输出，并保留 yuck! 这个实参；第二个版本以 if constexpr(sizeof...(tail)>0) 终止。
 
 
 可变参数模板（variadic template）接收数量可变的模板实参。
@@ -1257,7 +1254,7 @@ void print_recursive(const Head& head, const Tail&... tail)
     print_recursive(tail...);
 }
 
-// 调用时至少要有一个能输出的实参；内部不再递归调用空参数，但外部仍不能无参调用这个版本。
+// 调用时至少要有一个能输出的实参；内部不会发起无参调用，但外部仍不能无参调用这个版本。
 template<Printable Head, Printable... Tail>
 void print_nonempty(const Head& head, const Tail&... tail)
 {
@@ -1347,7 +1344,7 @@ import std;
 template<typename... Values>
 auto sum(Values... values) { return (values + ... + 0); }
 
-// 三个值时展开为 a - (b - (c - 0))，括号方向不等于从左到右连续减。
+// 三个值时展开为 a - (b - (c - 0))，不是从左到右连续相减。
 template<typename... Values>
 auto subtract_right(Values... values) { return (values - ... - 0); }
 
@@ -1414,7 +1411,7 @@ public:
 };
 ```
 
-PDF 第129页确认这两个包名不一致。可运行更正是另加 `template<typename... Args>` 构造模板，并用 `Args&&...` 与 `forward<Args>(args)...`；完整例展示这种补齐。
+PDF 第 129 页确认这两个包名不一致。可运行的更正是另加 `template<typename... Args>` 构造模板，并用 `Args&&...` 与 `forward<Args>(args)...`；完整例展示这种补齐。
 
 
 包装器需要把调用者传来的参数交给成员的构造函数，但事先不知道会有几个参数、分别是什么类型。
@@ -1449,7 +1446,7 @@ InputTransport 只规定读取接口，构造要求另按本次 Args 检查。
 
 import std;
 
-// text 自己保存字符串；read 只让调用者使用这个成员，不创建副本，成员销毁后不能继续用返回的引用。
+// text 自己保存字符串；read 返回这个成员的引用，不创建副本，成员销毁后不能继续使用返回的引用。
 struct MemoryTransport {
     std::string text;
     std::string construction;
@@ -1553,7 +1550,7 @@ import std;
 template<typename T>
 constexpr T doubled(T value) { return value + value; }
 
-// count 不大于 0 就返回 0；为正时，每次递增和相加的结果都不能超出 int 的范围。
+// count 不大于 0 就返回 0；为正时，循环中的递增和累加不能超出 int 范围。
 constexpr int compile_time_sum(int count)
 {
     int result = 0;
@@ -1561,7 +1558,7 @@ constexpr int compile_time_sum(int count)
     return result;
 }
 
-// 先做整数加法，再把结果转回 T；有符号加法不能溢出，integral 只检查类型。
+// 参数先按整数相加，结果再转回 T；有符号加法不能溢出，std::integral 只约束类型。
 template<std::integral T>
 constexpr T constrained_doubled(T value) { return value + value; }
 
@@ -1573,7 +1570,7 @@ int main()
     static_assert(result == 10);
     static_assert(constrained_doubled(3) == 6);
 
-    // constexpr 函数也可进行普通运行期调用；string 实例的 + 执行连接而非整数加法。
+    // constexpr 函数也可以在运行期按普通函数调用；string 实例的 + 执行连接而非整数加法。
     const auto text = doubled(std::string{"type"});
 
     assert(text == "typetype");

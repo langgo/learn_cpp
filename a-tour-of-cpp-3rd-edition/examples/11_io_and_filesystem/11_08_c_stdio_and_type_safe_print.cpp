@@ -21,12 +21,12 @@ int main()
     // 这里同时用 printf 和 C++ 输出，保留默认同步设置来保持相对输出顺序。
     const int result = std::printf("C printf: an int %d and a string '%s'\n", 123, "Hello!");
 
-    // printf 返回写出的字符数，出错时返回负数；它不是返回参数 123。
+    // printf 返回写出的字符数，出错时返回负数；返回值不是参数 123。
     if (result < 0) return 1;
 
     std::cout << std::format("format: an int {} and a string '{}'\n", 123, "Hello!");
     std::println("print: an int {} and a string '{}'", 123, "Hello!");
 
-    // %g 需要 double，不能传 int；这个错误组合会产生未定义行为，这里不执行它。
+    // %g 需要 double，不能传 int；这个错误组合会产生未定义行为，这里不实际执行。
     assert(result > 0);
 }

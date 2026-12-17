@@ -7,7 +7,7 @@
   - 票据用 ready 和 used 两个项名记录状态。
   - variant 保存票据或字符串；换成字符串时会销毁原票据，原票据的引用随后失效。
 背景与标准：
-  对应《A Tour of C++》第 3 版 §2.6，原书第 28–28 页。
+  对应《A Tour of C++》第 3 版 §2.6，原书第 28 页。
   教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
   最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；教学重点见本节文档。
 */
@@ -18,7 +18,7 @@ import std;
 
 enum class State { ready, used };
 
-// Ticket 保存正编号和使用状态；编号不大于零就创建失败并抛出 invalid_argument。
+// Ticket 保存正数编号和使用状态；编号不大于零就创建失败并抛出 invalid_argument。
 class Ticket {
 public:
     explicit Ticket(int number) : number_{number}
@@ -37,7 +37,7 @@ private:
 
 int main()
 {
-    // Ticket 管编号和状态，variant 记录当前放的是 Ticket 还是错误字符串。
+    // Ticket 管理编号和状态，variant 记录当前放的是 Ticket 还是错误字符串。
     std::variant<Ticket, std::string> result{Ticket{42}};
 
     // get 让 ticket 直接访问 result 中的票据；result 换成字符串后这个引用就不能再用。

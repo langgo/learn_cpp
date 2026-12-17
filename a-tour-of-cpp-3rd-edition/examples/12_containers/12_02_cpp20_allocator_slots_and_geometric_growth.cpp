@@ -36,7 +36,7 @@ public:
     {
         if (requested <= capacity_) return;
 
-        // 先申请新空间；申请失败也不会丢掉本类负责释放的旧空间。
+        // 先申请新空间；申请失败时旧空间仍然有效，仍由本类释放。
         int* replacement = allocator_.allocate(requested);
         for (std::size_t index = 0; index < size_; ++index)
             std::construct_at(replacement + index, elements_[index]);

@@ -8,7 +8,7 @@
   - using 只是给已有类型再起一个名字，原来的操作和规则不变。
 背景与标准：
   对应《A Tour of C++》第三版 §7.4.2，书第 100 页起。
-  最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；主题：别名。
+  最低标准：C++23（标准库模块）；不使用模块导入时，可运行版本的最低标准为 C++11；主题：别名。
 */
 
 #include <cassert>
@@ -27,7 +27,7 @@ int main()
 {
     std::vector<int> input{2, 3};
 
-    // 从 input 的 value_type 取出 int，结果容器就继续保存 int 元素。
+    // 从 input 的 value_type 得到 int，结果容器保存的仍是 int 元素。
     std::vector<ValueType<decltype(input)>> result(input.begin(), input.end());
     StringMap<int> counts{{"templates", 2}};
 

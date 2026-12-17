@@ -16,7 +16,7 @@
 
 import std;
 
-// 读取原来的 values 和 target 查找任意匹配；调用结束前输入不能销毁或被其他线程修改，下标不能超出 int 范围。
+// 读取传入的 values 和 target，查找任意匹配；调用结束前输入不能销毁或被其他线程修改，下标不能超出 int 范围。
 // 返回前等待两个线程结束；没找到或输入为空时返回 -1，有多个匹配时不一定返回最小下标。
 int find_any(const std::vector<std::string>& values, const std::string& target)
 {
@@ -32,7 +32,7 @@ int find_any(const std::vector<std::string>& values, const std::string& target)
                 // 比较 result 仍为 -1 才写入下标；其他线程发现已有结果就不覆盖它。
                 result.compare_exchange_strong(expected, static_cast<int>(index));
 
-                // 请求不会强行中断线程；另一个搜索任务检查到停止状态后才退出。
+                // 请求不会强行中断线程；另一个搜索线程检查到停止状态后才退出。
                 stop.request_stop(); // 两个工作线程的令牌都观察同一个 stop_source。
                 return;
             }

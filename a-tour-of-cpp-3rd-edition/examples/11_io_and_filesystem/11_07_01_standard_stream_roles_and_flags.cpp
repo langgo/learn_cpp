@@ -1,7 +1,7 @@
 /*
 文件：examples/11_io_and_filesystem/11_07_01_standard_stream_roles_and_flags.cpp
 示例：检查标准流的输出用途和刷新设置
-作用：检查 cerr 的 unitbuf 和 cin 绑定的 cout，再输出检查结果和标准流用途。
+作用：检查 cerr 是否设置 unitbuf、cin 是否绑定 cout，再输出检查结果和标准流用途。
 知识点：
   - cout 输出普通信息，cerr 输出错误，clog 输出日志，cin 读取输入。
   - cerr 默认设置 unitbuf，正常输出操作结束时会请求把缓冲内容送出。

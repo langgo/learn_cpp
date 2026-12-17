@@ -4,7 +4,7 @@
 作用：保存 2 到 5 秒的闭区间，把判定封装为函数对象，检验 3 秒被接受而 8 秒被拒绝。
 知识点：
   - chrono::seconds 把单位固定为秒，比较时两边都按秒计算。
-  - lambda 把 limit 复制进自己内部，原 limit 销毁后仍能使用这份副本。
+  - lambda 复制 limit 到内部，原 limit 销毁后仍能使用这份副本。
   - function 固定参数和返回类型，可以把具体类型不同的 lambda 放进去。
 背景与标准：
   对应《A Tour of C++》第 3 版 §16.1（Introduction）；书页 213。

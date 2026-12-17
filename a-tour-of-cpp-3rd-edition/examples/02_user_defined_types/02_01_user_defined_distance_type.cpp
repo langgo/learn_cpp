@@ -18,7 +18,7 @@ import std;
 
 class Distance {
 public:
-    // explicit 阻止整数自动转成 Distance；可以显式写 Distance{12} 或 Distance(12)。
+    // 构造函数标成 explicit，整数不会自动转成 Distance；创建对象要写 Distance{12} 或 Distance(12)。
     explicit constexpr Distance(int metres) : metres_{metres} {}
 
     constexpr int metres() const { return metres_; }
@@ -30,7 +30,7 @@ private:
 // 返回一个新的距离对象，不改输入；米数相加不能超出 int 的范围。
 constexpr Distance operator+(Distance left, Distance right)
 {
-    // 先读出两个米数，再用和值创建 Distance，两个原距离不变。
+    // 先读出两个米数，再用和值创建 Distance。
     return Distance{left.metres() + right.metres()};
 }
 

@@ -5,7 +5,7 @@
 知识点：
   - at 会检查下标；下标不小于 size 时抛出 out_of_range。
   - 非 const 版本可修改元素，const 版本只允许读取元素。
-  - 内层 catch 处理越界后继续执行；外层处理没有在里面处理的异常。
+  - 内层 catch 处理越界后继续执行；外层 catch 处理内层未处理的异常。
 背景与标准：
   最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11。
   对应《A Tour of C++》第三版 §12.2.2，原书第 161—162 页。
@@ -49,7 +49,7 @@ try {
 
     return 0;
 
-// 内层 catch 已处理的异常不会再到这里；外层 catch 处理里面没有处理的异常。
+// 内层 catch 已处理的异常不会到达这里；外层 catch 处理内层未处理的异常。
 } catch (const std::out_of_range&) {
     std::cerr << "unhandled range error\n";
 

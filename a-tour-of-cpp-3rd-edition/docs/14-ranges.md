@@ -79,7 +79,7 @@ template<std::ranges::random_access_range R>
     requires std::sortable<std::ranges::iterator_t<R>>
 void my_sort(R& range)
 {
-    // ranges::sort 会取得合适的 begin/end；不要求它们是成员函数，末尾哨兵也可以是不同类型。
+    // ranges::sort 会取得合适的 begin/end；不要求 begin/end 是成员函数，末尾哨兵也可以是不同类型。
     std::ranges::sort(range);
 }
 
@@ -233,7 +233,7 @@ filter_view 跳过不符合条件的值，take_view 最多产出指定数量。
 把临时容器移动进视图，数据就由视图管理；但这个视图不一定支持复制。
 
 标准对 view 的移动和析构工作量有相应要求。
-如果支持复制，复制要是常数复杂度；也允许视图只能移动、不能复制。
+如果支持复制，复制必须是常数复杂度；也允许视图只能移动、不能复制。
 按值传视图前要看它是否可复制或可移动，不能直接假定所有视图都能复制。
 
 自定义类型也能筛选，或者只取一个字段，这个取字段操作叫投影。
@@ -366,7 +366,7 @@ ctest --test-dir build --output-on-failure -R "^(14_02_views_adaptors_and_member
 
 ## 14.3 范围工厂（Generators）
 
-原书第 188—188 页；PDF 第 201—201 页。
+原书第 188 页；PDF 第 201 页。
 
 **原书输入流的两种独立用法（第 188 页）：**原输入来自 cin。
 第一种逐个输出，第二种将新读入的复数平方；它们分别消费各自的输入。
@@ -415,7 +415,7 @@ istream_view 每前进一步就从流里读出新值，读过的数据不会自�
 
 ```cpp
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20。
-// 对应《A Tour of C++》第三版 §14.3，原书第 188—188 页。
+// 对应《A Tour of C++》第三版 §14.3，原书第 188 页。
 #include <cassert>
 
 import std;
@@ -443,7 +443,7 @@ int main()
 
     std::istringstream input{"1 2 3"};
 
-    // 视图从 input 读取，input 必须还在；前进时读走一个新值，不能回头重读同一份输入。
+    // 视图从 input 读取，input 必须保持有效；每前进一步读取一个新值，不能回头重读同一份输入。
     auto complex_values = std::views::istream<std::complex<double>>(input);
 
     static_assert(std::ranges::input_range<decltype(complex_values)>);
@@ -521,7 +521,7 @@ int main()
     auto pipeline = input | std::views::filter(odd) | std::views::take(3);
     std::vector<int> selected;
 
-    // 遍历时才检查奇偶；即使只输出三项，前进迭代器也可能继续找下一项，不能据此固定检查次数。
+    // 遍历时才检查奇偶；即使只输出三项，迭代器前进时也可能继续找下一项，检查次数并不固定。
     for (int value : pipeline) selected.push_back(value);
     std::vector<int> conventional;
     for (int value : input) {
@@ -621,7 +621,7 @@ ctest --test-dir build --output-on-failure -R "^(14_04_cpp23_zip_and_range_mater
 
 ## 14.5 概念概览（Concepts Overview）
 
-原书第 190—190 页；PDF 第 203—203 页。
+原书第 190 页；PDF 第 203 页。
 
 模板需要先说明参数能做什么。例如，求和需要能逐项读，排序需要能直接跳到某项。
 这些编译期要求叫概念（concept）。标准库分别提供检查元素类型、迭代器操作和整个范围的概念。
@@ -635,7 +635,7 @@ static_assert 可以确认这个具体类型是否通过概念表达式的编译
 
 ```cpp
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20。
-// 对应《A Tour of C++》第三版 §14.5，原书第 190—190 页。
+// 对应《A Tour of C++》第三版 §14.5，原书第 190 页。
 #include <cassert>
 
 import std;
@@ -659,7 +659,7 @@ int main()
     static_assert(std::contiguous_iterator<decltype(values.begin())>);
     static_assert(std::ranges::contiguous_range<decltype(values)>);
 
-    // 这些断言分别检查 int、迭代器和 vector 范围，不是在检查同一个对象。
+    // 这些断言分别检查 int、迭代器和 vector 范围，不是同一项检查。
     const auto sum = sum_values(values);
 
     assert(sum == 6);
@@ -815,7 +815,7 @@ template<> struct common_type<BigInt, long> { using type = BigInt; };
 template<> struct common_type<long, BigInt> { using type = BigInt; };
 }
 
-// 这个自定义 Boolean 只检查列出的表达式能否使用，不是标准公开概念，也没有检查全部布尔规则。
+// 这个自定义 Boolean 只检查列出的表达式能否使用，不是标准库公开的概念，也没有检查全部布尔规则。
 template<class B>
 concept Boolean = requires(B left, B right) {
     left = true; left = false; left = (left == right);
@@ -956,7 +956,7 @@ void user()
 
 import std;
 
-// 到指定字符或选定的范围末尾就结束；哨兵使用原字符数组，不负责释放，使用期间数组必须还在。
+// 遇到指定字符或到达物理末尾就结束；哨兵使用原字符数组，不负责释放，使用期间数组必须还在。
 struct Sentinel {
     const char* physical_end{};
     char stop{};
@@ -1132,7 +1132,7 @@ ctest --test-dir build --output-on-failure -R "^(14_05_03_range_categories_views
 
 ## 14.6 建议（Advice）
 
-原书第 194—194 页；PDF 第 207—207 页。
+原书第 194 页；PDF 第 207 页。
 
 1. 不想重复写 begin/end 时，用能直接接收范围的算法。
 2. 范围算法写全 std::ranges:: 名称，或明确用 using 引入，避免与传统算法混淆。
@@ -1148,14 +1148,14 @@ ctest --test-dir build --output-on-failure -R "^(14_05_03_range_categories_views
 
 ```cpp
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20。
-// 对应《A Tour of C++》第三版 §14.6，原书第 194—194 页。
+// 对应《A Tour of C++》第三版 §14.6，原书第 194 页。
 #include <cassert>
 
 import std;
 
 int main()
 {
-    // take 限制取到三项，不限制为了找匹配值检查多少项；这里很快能找到三个奇数，不会让 int 溢出。
+    // take 把结果限制为三项，不限制为找到匹配值要检查多少项；这里很快就能找到三个奇数，不会让 int 溢出。
     auto finite = std::views::iota(1) | std::views::filter([](int value) { return value % 2 != 0; })
                                     | std::views::take(3);
     static_assert(std::ranges::view<decltype(finite)>);
@@ -1164,7 +1164,7 @@ int main()
     // iota 没有上界，先用 take 限制结果数量，算法才可以走完整个结果范围。
     int sum = 0;
 
-    // 每次读到一个奇数就调用 lambda；引用捕获让它们都加进外面的同一个 sum。
+    // 每读到一个奇数就调用一次 lambda；引用捕获让每个值都累加到外面的同一个 sum。
     std::ranges::for_each(finite, [&sum](int value) {
         sum += value;
         std::cout << value << '\n';

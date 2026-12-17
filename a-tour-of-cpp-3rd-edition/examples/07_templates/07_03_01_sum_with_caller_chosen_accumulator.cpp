@@ -15,7 +15,7 @@
 
 import std;
 
-// 从传入的 result 开始累加，并按 Value 返回；const 序列必须能遍历，result += 元素和结果返回都必须有效。
+// 从传入的 result 开始累加，并按 Value 返回；序列以 const 引用传入，必须可遍历；result += 元素和返回 result 都必须有效。
 template<typename Sequence, typename Value>
 Value sum(const Sequence& sequence, Value result)
 {

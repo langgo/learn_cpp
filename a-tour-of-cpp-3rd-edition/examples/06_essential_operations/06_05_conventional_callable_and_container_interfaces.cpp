@@ -20,7 +20,7 @@ class Scale {
 public:
     explicit Scale(int factor) : factor_{factor} {}
 
-    // 返回 value 乘以保存的倍数，不修改倍数；乘积不能超出 int 的范围，noexcept 不会检查溢出。
+    // 返回 value 与保存倍数的乘积，不改变保存的倍数；结果不能超出 int 的范围，noexcept 不会检查溢出。
     int operator()(int value) const noexcept { return value * factor_; }
 
 private:

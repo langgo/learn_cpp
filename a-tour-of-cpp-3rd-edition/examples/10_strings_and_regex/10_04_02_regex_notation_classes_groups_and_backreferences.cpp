@@ -1,6 +1,6 @@
 /*
 文件：examples/10_strings_and_regex/10_04_02_regex_notation_classes_groups_and_backreferences.cpp
-示例：查看正则量词、捕获组和重复引用的效果
+示例：查看正则量词、捕获组和反向引用的效果
 作用：检查几种文本形式，比较多取与少取字符的结果，再提取标签并捕获非法模式异常。
 知识点：
   - regex 默认使用修改过的 ECMAScript 规则；regex_match 检查全部输入。
@@ -18,7 +18,7 @@ import std;
 
 int main()
 {
-    // 验证标识符要检查全部字符；句子里只找到一个合格片段还不够。
+    // 验证标识符要检查全部字符；字符串里只找到一个合格片段还不够。
     const std::regex identifier{R"([_[:alpha:]]\w*)"};
 
     for (const std::string text : {"alpha", "_x2", "2bad", "has-space"})

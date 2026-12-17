@@ -16,7 +16,7 @@
 
 import std;
 
-// 打印标签和传入的序列，不保存参数；label 的字符要在调用期间还在，并以空字符结尾。
+// 打印标签和传入的序列，不保存参数；label 的字符要在调用期间有效，并以空字符结尾。
 void print_values(const char* label, const std::vector<int>& values)
 {
     std::cout << label;
@@ -39,7 +39,7 @@ int main()
     // 连乘要从 1 开始；如果从 0 开始，不管乘什么都还是零。
     const int product = std::accumulate(left.begin(), left.end(), 1, std::multiplies<int>{});
 
-    // 第二组数据要够长；先计算每一对元素，再把各组结果合起来。
+    // 第二组数据要够长；先计算每一对元素，再把这些结果合起来。
     const int dot = std::inner_product(left.begin(), left.end(), right.begin(), 0);
     const int pair_sum = std::inner_product(left.begin(), left.end(), right.begin(), 0,
         std::plus<int>{}, std::plus<int>{});

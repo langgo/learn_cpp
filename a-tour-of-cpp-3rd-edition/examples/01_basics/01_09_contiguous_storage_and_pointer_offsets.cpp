@@ -1,7 +1,7 @@
 /*
 文件：examples/01_basics/01_09_contiguous_storage_and_pointer_offsets.cpp
 示例：连续数组与指针的元素偏移
-作用：取得六元素数组中第四个元素的地址，算出它距离开头 3 个元素，再访问下一个元素。
+作用：取得六元素数组中第四个元素的地址，算出它与开头相隔 3 个元素，再访问下一个元素。
 知识点：
   - 数组元素连续存放，可用下标或同一数组内的指针运算访问。
   - 指针差计算相隔几个元素，不是相隔多少字节。
@@ -22,7 +22,7 @@ int main()
     const int* pointer{&values[3]};
 
     // 这里的 values 转换成首元素指针；两个指针相减，结果类型是 ptrdiff_t。
-    // 两个指针必须属于同一数组或其尾后位置，差值还须在 ptrdiff_t 范围内；这里都满足。
+    // 两个指针必须指向同一数组的元素或尾后位置，差值还须在 ptrdiff_t 范围内；这里都满足。
     const std::ptrdiff_t offset{pointer - values};
 
     assert(offset == 3 && *pointer == 40);
@@ -33,7 +33,7 @@ int main()
     std::cout << "element offset = " << offset << ", value = " << *pointer << '\n';
     std::cout << "next value = " << *(pointer + 1) << ", integer sum = " << result << '\n';
 
-    // sizeof 中的数组不转成指针，因此计算的是整个数组占多少字节。
+    // sizeof 作用于数组时不会转换成指针，因此计算的是整个数组占多少字节。
     std::cout << "array bytes = " << sizeof(values) << '\n';
     std::cout << "pointer bytes = " << sizeof(pointer) << '\n';
 }

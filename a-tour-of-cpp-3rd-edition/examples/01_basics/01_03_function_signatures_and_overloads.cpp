@@ -27,7 +27,7 @@ int main()
     static_assert(std::is_same<decltype(&square), double (*)(double)>::value,
                   "function signature");
 
-    // 42 的类型是 int，所以选择 print(int)；选择 double 版本需要先转换。
+    // 42 的类型是 int，所以选择 print(int)；若要让 42 选择 double 版本，需要先转换。
     print(42);
     print(9.65);
 
@@ -42,7 +42,7 @@ int main()
 
 double square(double value) { return value * value; }
 
-// 这些同名函数都负责输出，分别接收 int、double 和 string。
+// 这些同名函数都负责输出，分别接收 int、double 和 std::string。
 void print(int value) { std::cout << "int: " << value << '\n'; }
 
 void print(double value) { std::cout << "double: " << value << '\n'; }

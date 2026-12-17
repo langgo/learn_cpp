@@ -231,10 +231,10 @@ int main()
     std::vector<int> first{1, 2, 3};
     std::vector<int> second{10, 11};
     {
-        // 线程默认复制参数；ref 让它直接修改原来的 first。
+        // 线程默认复制参数；std::ref 让它直接修改原来的 first。
         std::jthread worker1{double_values, std::ref(first)};
         std::jthread worker2{Increment{second}};
-        // 两个线程各改一个容器；先创建容器，线程结束后才销毁它们。
+        // 两个线程各改一个容器；容器先于线程创建，线程结束后才销毁。
     }
     assert((first == std::vector<int>{2, 4, 6}));
     assert((second == std::vector<int>{11, 12}));
@@ -315,8 +315,7 @@ void user(vector<double>& vec1, vector<double> vec2, vector<double> vec3)
 函数接收非 `const` 引用时，可以修改传入的对象，也可以把计算结果写回那个对象。
 原书把只读输入和结果地址分开，让调用者看出读哪里、写哪里。普通函数、函数对象和引用捕获的 lambda 都能这样写。
 
-主线程先等工作线程结束，再读结果变量。
-工作线程使用的输入和结果变量在这之前都不能销毁。
+工作线程使用的输入和结果变量，在线程结束之前都不能销毁。
 §18.5 会用 `future` 取结果，减少自己保存结果地址的需要。
 
 示例：[返回结果示例](../examples/18_concurrency/18_02_02_const_inputs_and_joined_result_slots.cpp)。完整模块补充：C++23；不含模块导入：C++20。
@@ -350,7 +349,7 @@ int main()
     int result2 = 0;
     int result3 = 0;
     {
-        // 每个线程只读输入，把和写进自己的结果变量。
+        // 每个线程只读输入，把求和结果写进自己的结果变量。
         std::jthread worker1{sum_values, std::cref(first), &result1};
         std::jthread worker2{SumValues{second, &result2}};
         std::jthread worker3{[&] { sum_values(third, &result3); }};
@@ -376,7 +375,7 @@ ctest --test-dir build --output-on-failure -R "^(18_02_02_const_inputs_and_joine
 
 ## 18.3 共享数据（Sharing Data）
 
-原书第 241—241 页；PDF 第 254—254 页。
+原书第 241 页；PDF 第 254 页。
 
 任务有时要使用同一份数据。一边修改、一边读写时会冲突，需要先加锁或用其他同步方式。
 最直接的做法是一次只让一个任务访问这份数据。
@@ -521,7 +520,7 @@ int main()
     Account first{{}, 100};
     Account second{{}, 100};
     {
-        // 两个反向转账都用 scoped_lock 一起取锁，避免一边各拿一把锁、再互相等待。
+        // 两个反向转账都用 scoped_lock 一起取锁，避免双方各持一把锁、再互相等待。
         std::jthread worker1{[&] { transfer(first, second, 10); }};
         std::jthread worker2{[&] { transfer(second, first, 20); }};
     }
@@ -556,7 +555,7 @@ ctest --test-dir build --output-on-failure -R "^(18_03_01_multi_mutex_transfer_a
 
 ### 18.3.2 原子操作（atomics）
 
-原书第 243—243 页；PDF 第 256—256 页。
+原书第 243 页；PDF 第 256 页。
 
 **原书双重检查（第 243 页）：**默认 atomic 操作是顺序一致，不是 relaxed。
 
@@ -712,7 +711,6 @@ void producer()
 通知不保存消息，消息保存在队列里。
 下例生产者关闭后，消费者先处理完队列中的剩余消息，再退出。
 
-原书的生产和消费循环不会自行结束，本示例增加正常退出的条件。
 取出消息后先放开锁再处理，让生产者不必等处理完成才能入队。
 `notify_one` 会通知一个等待者，但不保证它立刻开始执行。
 
@@ -786,7 +784,7 @@ ctest --test-dir build --output-on-failure -R "^(18_04_condition_variable_queue_
 
 ## 18.5 任务通信（Communicating Tasks）
 
-原书第 245—245 页；PDF 第 258—258 页。
+原书第 245 页；PDF 第 258 页。
 
 `<future>` 提供安排任务、等待结果和读取结果的接口，让程序少写一些线程和锁的管理代码。
 
@@ -861,7 +859,7 @@ ctest --test-dir build --output-on-failure -R "^(18_05_task_abstractions_and_val
 异常若跑出线程入口会终止程序，所以这里在工作线程中 catch，再把异常存给 future。
 原书指出，future 和 promise 是沿用的历史名称，不是作者创造的术语。
 
-示例：[future 与 promise示例](../examples/18_concurrency/18_05_01_promise_value_and_exception_transfer.cpp)。完整模块补充：C++23；不含模块导入：C++20。
+示例：[future 与 promise 示例](../examples/18_concurrency/18_05_01_promise_value_and_exception_transfer.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
 ```cpp
 // 对应《A Tour of C++》第 3 版 §18.5.1（future and promise）；原书第 245 页。
@@ -914,7 +912,7 @@ ctest --test-dir build --output-on-failure -R "^(18_05_01_promise_value_and_exce
 
 ### 18.5.2 包装任务（packaged_task）
 
-原书第 247—247 页；PDF 第 260—260 页。
+原书第 247 页；PDF 第 260 页。
 
 **原书包装任务（第 247 页）：**以下保留其类型不一致和资源边界，不能运行。
 
@@ -1366,7 +1364,7 @@ int main()
         std::cout << sequence.value() << ' ';
     }
     std::cout << '\n';
-    // 继续读取剩余项，检查下一次加法会溢出前协程能正常结束。
+    // 继续读取剩余项，检查协程能否在下一次加法将要溢出前正常结束。
     while (sequence.next()) {}
     const bool after_end = sequence.next();
     assert(!after_end);
@@ -1606,7 +1604,7 @@ int main()
     }
     assert(calls == 9);
     events.clear(); // 销毁两个事件；其中的 Task 也随之析构并释放各自的协程帧。
-    // unique_ptr 负责销毁 Event，Event 中的 Task 负责释放协程帧，避免漏掉动态分配的资源。
+    // unique_ptr 负责销毁 Event，Event 中的 Task 负责释放协程帧，避免泄漏动态分配的资源。
 }
 ```
 

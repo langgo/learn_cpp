@@ -33,7 +33,7 @@ int main()
     std::cout << "length=" << deduced("fish") << " double=" << doubled
               << " add=" << operation(3) << '\n';
 
-    // 默认构造没有目标，空状态合法；只有尝试调用时才触发检查异常。
+    // 默认构造没有目标，空状态合法；只有尝试调用时才检查并抛出异常。
     std::function<void()> empty;
     try {
         empty(); // 空 function 调用抛 bad_function_call。

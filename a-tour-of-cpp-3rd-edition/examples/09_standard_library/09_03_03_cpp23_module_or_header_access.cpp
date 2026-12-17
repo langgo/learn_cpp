@@ -18,7 +18,7 @@ import std;
 
 int main()
 {
-    // 本例通过模块取得库声明；要改成头文件构建，需在 CMake 中明确开启兼容方式。
+    // 本例通过模块取得库声明；要改成头文件构建，需在 CMake 中显式启用对应的兼容配置。
     const std::string message{"standard declarations available"};
 
     assert(!message.empty());

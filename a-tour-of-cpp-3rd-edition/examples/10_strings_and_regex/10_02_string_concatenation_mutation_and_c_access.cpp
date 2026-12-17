@@ -16,7 +16,7 @@
 
 import std;
 
-// 把 name、@、domain 拼成新字符串；结果自己保存字符，不依赖参数之后是否还在。
+// 把 name、@、domain 拼成新字符串；结果自己保存字符，不依赖调用之后参数是否还在。
 // 按值返回时可以省掉一次复制，或移动已有存储；对应复制消除和移动。
 std::string compose(const std::string& name, const std::string& domain)
 {
@@ -49,7 +49,7 @@ int main()
 
     assert(cat.data()[cat.size()] == '\0');
 
-    // at 检查到下标越界后抛出 out_of_range；这里用它测试错误，不执行越界 []。
+    // at 检查到下标越界后抛出 out_of_range；这里用它触发错误路径，不执行越界 []。
     try { (void)cat.at(cat.size()); }
     catch (const std::out_of_range&) { std::cout << "checked access: out_of_range\n"; }
 

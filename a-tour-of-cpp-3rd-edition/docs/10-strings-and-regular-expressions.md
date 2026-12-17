@@ -9,11 +9,10 @@
 本教程保留原书的章节编号和全部建议；后来加入标准的内容会单独注明。
 
 完整示例保留 `import std;`，由 CMake 准备标准库模块接口。
-本章模块程序使用 LLVM 20 的官方 libc++ 模块，
-按 C++23 及所列最低标准编译运行，启用常见警告、将警告视为错误，并开启断言。
+本章模块程序使用 LLVM 20 的官方 libc++ 模块，按 C++23 及所列最低标准编译运行，启用常见警告、将警告视为错误，并开启断言。
 
-对照书中第 135 页、PDF 第 148 页，可修正两处说明：
-分组表中的嵌套模式有三个捕获组，标签模式有两个；
+对照书中第 135 页、PDF 第 148 页，可修正两处说明。
+分组表中的嵌套模式有三个捕获组，标签模式有两个。
 regex_iterator 的传统类别为前向，底层范围则要求双向迭代器。
 
 示例分别用 mark_count 与 iterator_category 验证这些说明。
@@ -35,20 +34,19 @@ ctest --test-dir build --output-on-failure -R "^(10_01_own_view_and_match_text)$
 
 ## 10.1 简介（Introduction）
 
-来源：书中第 125—125 页；PDF 第 138—138 页。
+来源：书中第 125 页；PDF 第 138 页。
 
 文本处理是多数程序的主要工作之一。
 用 `string` 保存文本后，它负责管理和释放字符存储，通常不用再自己分配字符数组。
 只想读取已经存在的连续字符时，可以传 `string_view`；它不复制字符，也不负责释放原存储。
 
 用 `regex` 写出文本应符合的形式，再检查或搜索输入；模式写法与其他常见语言相近。
-字符串和正则表达式模板可以选用不同的字符类型，
-但换一种字符类型，不会自动得到 Unicode 码点识别、字素分组或规范化处理；这些工作仍需另行处理。
+字符串和正则表达式模板可以选用不同的字符类型，但换一种字符类型，不会自动得到 Unicode 码点识别、字素分组或规范化处理；这些工作仍需另行处理。
 
 完整补充示例：[实现文件](../examples/10_strings_and_regex/10_01_own_view_and_match_text.cpp)。完整模块补充：C++23；不含模块导入：C++17。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §10.1；原书第 125—125 页。
+// 对应《A Tour of C++》第三版 §10.1；原书第 125 页。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；宏所需头文件与模块共存。
 
 #include <cassert>
@@ -83,7 +81,7 @@ owner: TX 77845; view size: 8; matched: true
 
 来源：书中第 125—127 页；PDF 第 138—140 页。
 
-**原书片段与必要补全**（书第125—127页）。
+**原书片段与必要补全**（书第 125—127 页）。
 
 ```cpp
 // 把 name 和 domain 拼成新字符串，返回结果自己保存字符。
@@ -113,7 +111,7 @@ void print(const string& s)
 ```
 
 原书 m3 得到 Nicholas Stroustrup；完整例另加 !、内部零和 at 越界测试。
-PDF 第140页把字符串字面量写成 const char*。字面量本身是数组；在相应使用位置才会得到首字符指针，下面会区分这两种情况。
+PDF 第 140 页把字符串字面量写成 const char*。字面量本身是数组；在相应使用位置才会得到首字符指针，下面会区分这两种情况。
 
 
 `string` 保存自己的字符，支持复制、赋值、比较和移动，适合直接作为变量或成员使用。
@@ -154,7 +152,7 @@ string 可以保存中间含零的文本，长度也会计算这个零；C 字�
 
 import std;
 
-// 把 name、@、domain 拼成新字符串；结果自己保存字符，不依赖参数之后是否还在。
+// 把 name、@、domain 拼成新字符串；结果自己保存字符，不依赖调用之后参数是否还在。
 // 按值返回时可以省掉一次复制，或移动已有存储；对应复制消除和移动。
 std::string compose(const std::string& name, const std::string& domain)
 {
@@ -187,7 +185,7 @@ int main()
 
     assert(cat.data()[cat.size()] == '\0');
 
-    // at 检查到下标越界后抛出 out_of_range；这里用它测试错误，不执行越界 []。
+    // at 检查到下标越界后抛出 out_of_range；这里用它触发错误路径，不执行越界 []。
     try { (void)cat.at(cat.size()); }
     catch (const std::out_of_range&) { std::cout << "checked access: out_of_range\n"; }
 
@@ -215,7 +213,7 @@ embedded zero size: 3
 
 来源：书中第 127—128 页；PDF 第 140—141 页。
 
-**原书片段与必要补全**（书第127—128页）。
+**原书片段与必要补全**（书第 127—128 页）。
 
 ```cpp
 string s1{"Annemarie"};
@@ -311,7 +309,7 @@ code units UTF-8/16/32: 6/2/2
 
 来源：书中第 128—130 页；PDF 第 141—143 页。
 
-**原书片段与必要补全**（书第128—130页）。
+**原书片段与必要补全**（书第 128—130 页）。
 
 ```cpp
 // 读取两段已有字符并返回新的 string；调用期间原字符必须有效。
@@ -435,9 +433,9 @@ harold
 
 ## 10.4 正则表达式（Regular Expressions）
 
-来源：书中第 130—130 页；PDF 第 143—143 页。
+来源：书中第 130 页；PDF 第 143 页。
 
-**原书片段与必要补全**（书第130页）。
+**原书片段与必要补全**（书第 130 页）。
 
 ```cpp
 regex pat{R"(\w{2}\s*\d{5}(-\d{4})?)"};
@@ -475,7 +473,7 @@ raw string 可以直接写模式里的反斜杠；普通字符串要用两个反
 完整补充示例：[实现文件](../examples/10_strings_and_regex/10_04_regex_match_search_replace_interfaces.cpp)。完整模块补充：C++23；不含模块导入：C++11。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §10.4；原书第 130—130 页。
+// 对应《A Tour of C++》第三版 §10.4；原书第 130 页。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；宏所需头文件与模块共存。
 
 #include <cassert>
@@ -511,7 +509,7 @@ Visit [postal code] or [postal code]
 
 来源：书中第 130—131 页；PDF 第 143—144 页。
 
-**原书片段与必要补全**（书第130—131页）。
+**原书片段与必要补全**（书第 130—131 页）。
 
 ```cpp
 // in 已成功打开 file.txt，类型是 ifstream；pat 使用上一节的模式。
@@ -562,7 +560,7 @@ int main()
 {
     std::istringstream input{"Address TX77845\nAddress DC 20500-0001\nno code\n"};
 
-    // 括号保存可选的 -四位数字；没有这个后缀时，组还在，但 matched 是 false。
+    // 括号保存可选的“-四位数字”；没有这个后缀时，组还在，但 matched 是 false。
     const std::regex pattern{R"(\w{2}\s*\d{5}(-\d{4})?)"};
     int line_number = 0;
     std::vector<std::string> saved;
@@ -782,7 +780,7 @@ import std;
 
 int main()
 {
-    // 验证标识符要检查全部字符；句子里只找到一个合格片段还不够。
+    // 验证标识符要检查全部字符；字符串里只找到一个合格片段还不够。
     const std::regex identifier{R"([_[:alpha:]]\w*)"};
 
     for (const std::string text : {"alpha", "_x2", "2bad", "has-space"})
@@ -892,13 +890,13 @@ int main()
     const std::regex word{R"((\w+))"};
     std::vector<std::string> all_words;
 
-    // 迭代器继续搜索时需要 input 和模式都还在；已经找到的字符结果直接读取 input。
+    // 迭代器继续搜索时需要 input 和模式都保持有效；已匹配的字符直接引用 input 中的内容。
     for (std::sregex_iterator it{input.begin(), input.end(), preceded}; it != std::sregex_iterator{}; ++it)
         std::cout << "preceded: " << (*it)[1] << '\n';
 
     // word 不要求前面有空白，所以开头的 aa 和标点旁的单词也能找到。
     for (std::sregex_iterator it{input.begin(), input.end(), word}; it != std::sregex_iterator{}; ++it) {
-        // str() 把单词字符复制到 vector，保存的字符串之后可独立使用。
+        // str() 返回单词字符的副本，存入 vector 后可独立使用。
         all_words.push_back((*it)[1].str());
         std::cout << "word: " << all_words.back() << '\n';
     }
@@ -908,7 +906,7 @@ int main()
     const std::string csv{"one,two,three"};
     const std::regex delimiter{","};
 
-    // -1 读取逗号没有匹配的部分，也就是逗号之间的文本。
+    // -1 读取未被逗号匹配的部分，也就是逗号之间的文本。
     for (std::sregex_token_iterator it{csv.begin(), csv.end(), delimiter, -1}; it != std::sregex_token_iterator{}; ++it)
         std::cout << "token: " << *it << '\n';
 
@@ -937,7 +935,7 @@ token: three
 
 ## 10.5 建议（Advice）
 
-来源：书中第 136—136 页；PDF 第 149—149 页。
+来源：书中第 136 页；PDF 第 149 页。
 
 | 序号 | 原书建议 |
 |---|---|
@@ -976,7 +974,7 @@ token: three
 完整补充示例：[实现文件](../examples/10_strings_and_regex/10_05_own_text_borrow_view_validate_identifier.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §10.5；原书第 136—136 页。
+// 对应《A Tour of C++》第三版 §10.5；原书第 136 页。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；宏所需头文件与模块共存。
 
 #include <cassert>
@@ -992,13 +990,13 @@ int main()
     const std::regex identifier{R"([_[:alpha:]]\w*)"};
     const bool accepted = std::regex_match(view.begin(), view.end(), identifier);
 
-    // view.substr 直接读取前五个字符，没有复制新字符串；这里比较它是否为 first。
+    // view.substr 直接读取前五个字符，不会创建新字符串；这里比较结果是否为 first。
     assert(accepted && view.substr(0, 5) == "first"sv);
 
-    // writable 直接改写 owner 的字符；如果增长字符串使存储换了位置，旧视图就不能再用。
+    // writable 直接改写 owner 的字符；如果字符串增长导致存储换了位置，旧视图就不能再用。
     std::span<char> writable{owner.data(), owner.size()};
 
-    // owner 里有字符，只改首字符不会换存储，所以 view 也会读到 F。
+    // owner 非空，只改首字符不会换存储，所以 view 也会读到 F。
     writable.front() = 'F';
 
     std::cout << "owned: " << owner << "; borrowed: " << view << '\n';

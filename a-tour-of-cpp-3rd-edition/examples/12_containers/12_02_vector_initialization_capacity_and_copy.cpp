@@ -5,7 +5,7 @@
 知识点：
   - (4, 2) 是四个值为 2 的整数；{4, 2} 是两个整数 4 和 2。
   - reserve 只准备空间；resize 改变元素数，新增的 int 初始化为零。
-  - 在容量足够时尾部追加，旧元素地址还能用，但旧 end 不能再用。
+  - 在容量足够时尾部追加，旧元素地址还能用，但之前取得的 end() 迭代器不能再用。
   - 复制容器后两份元素各自独立；读整数遇到 stop 就结束。
 背景与标准：
   最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11。
@@ -23,7 +23,7 @@ int main()
     const std::vector<const int*> pointers(23);
     const std::vector<double> filled(32, 9.9);
 
-    // (4, 2) 构造四个值为 2 的元素，{4, 2} 则构造两个指定值的元素。
+    // (4, 2) 构造四个值为 2 的元素，{4, 2} 则构造两个元素，值分别是 4 和 2。
     const std::vector<int> sizes(4, 2);
     const std::vector<int> elements{4, 2};
 
@@ -36,7 +36,7 @@ int main()
     int* first = &values.front();
     const auto old_size = values.size();
 
-    // 空间还够，原元素不会搬走，所以 first 还能用；旧 end 已不再是当前末尾。
+    // 空间还够，原元素不会搬走，所以 first 还能用；之前取得的 end() 迭代器已不再指向末尾。
     values.push_back(5);
 
     assert(values.size() == old_size + 1 && first == &values.front());

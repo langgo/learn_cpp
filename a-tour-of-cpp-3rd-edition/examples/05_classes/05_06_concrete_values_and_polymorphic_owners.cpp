@@ -28,7 +28,7 @@ private:
 
 class Display {
 public:
-    // 本次调用只读原距离，不保存它的地址，也不负责释放它。
+    // 调用时只读传入的距离，不保存它的地址，也不负责释放它。
     virtual void show(const Distance& distance) const = 0;
 
     virtual ~Display() = default;

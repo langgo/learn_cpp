@@ -41,7 +41,7 @@ ctest --test-dir build --output-on-failure -R "^05_01_01_class_interface_and_dom
 函数写出一次计算怎样完成，模板和函数对象让同一做法适用于更多输入。
 类层次让代码通过统一接口操作不同对象，这属于面向对象编程。
 模板配合 concepts 检查类型要求，让算法适用于多种类型，这属于泛型编程。
-下面先让 Temperature 检查温度范围，再提供换算函数。
+下面先让 `Temperature` 检查温度范围，再提供换算函数。
 
 示例：[05_01_encapsulated_temperature_invariant.cpp](../examples/05_classes/05_01_encapsulated_temperature_invariant.cpp)。
 
@@ -104,7 +104,7 @@ invalid rejected=true
 
 ### 5.1.1 类（Classes）
 
-来源：书内第 54—54 页；PDF 第 67—67 页。
+来源：书内第 54 页；PDF 第 67 页。
 
 类（class）把一个具体用途的数据和操作放在一起，例如账户保存余额并提供取款。
 代码可以在创建和修改对象时检查要求，库也常用类来提供这样的接口。
@@ -194,7 +194,7 @@ withdraw rejected
 这类类型叫具体类（concrete class），但每种类型能做的操作仍由自己规定。
 
 具体类的定义列出成员类型，编译器据此知道对象大小；private 只是不让外部直接访问。
-成员可以直接保存数据，也可以用指针等成员访问放在别处的数据，这样的访问成员常叫句柄。
+成员可以直接保存数据，也可以是指针，用来访问放在别处的数据；这样的成员常叫句柄。
 
 | 能力 | 含义 |
 |---|---|
@@ -238,7 +238,7 @@ public:
 
     int x() const noexcept { return x_; }
 
-    // 给当前横坐标加上 distance，结果不能超出 int 的范围。
+    // 给当前横坐标加上 distance；调用方需保证结果不超出 int 的范围。
     void move_x(int distance) noexcept { x_ += distance; }
 
 private:
@@ -249,10 +249,10 @@ public:
     int y() const noexcept { return y_; }
 };
 
-// 直接保存一个 Point 副本，原点对象销毁后这里的坐标仍可用。
+// 直接保存一个 Point 副本，原 Point 对象销毁后这里的坐标仍可用。
 struct Marker { Point position; };
 
-// kOrigin 具有静态存储期，不随 main 内部的局部块退出而销毁。
+// kOrigin 具有静态存储期，不随 main 返回而销毁。
 static const Point kOrigin{0, 0};
 
 int main() {
@@ -289,7 +289,7 @@ complex() : re{0}, im{0} {}
 ```
 
 `+=`、`-=` 修改 `re`、`im` 并返回 `*this`；`*=`、`/=` 留给类外定义。
-不传参数的 real()/imag() 读取分量，传入数值的同名函数修改分量。
+不传参数的 `real()`/`imag()` 读取分量，传入数值的同名函数修改分量。
 非成员 `+ - * /` 复用对应复合赋值，一元 `-` 返回两分量的负值，
 `==` 逐分量比较，`!=` 返回 `!(a==b)`。
 
@@ -320,7 +320,7 @@ void f(complex z)
 
 下面保留原书的教学类，补齐乘除操作。
 除数模长为零时抛出异常，停止用无效分母计算。
-这是本例自己选择的失败处理方式，不能用它推断标准 std::complex 怎样处理零除数。
+这是本例自己选择的失败处理方式，不能用它推断标准 `std::complex` 怎样处理零除数。
 
 构造函数支持传入两个标量、一个标量或不传参数。
 默认构造得到零值，避免留下未初始化的状态。
@@ -401,7 +401,7 @@ public:
         real_ = real; imag_ = imag; return *this;
     }
 
-    // 计算得到的分母为零时抛出 domain_error，当前对象保持原值。
+    // 分母为零时抛出 domain_error，当前对象保持原值。
     Complex& operator/=(Complex other) {
         const double denominator = other.real_ * other.real_ + other.imag_ * other.imag_;
 
@@ -418,7 +418,7 @@ private:
 };
 
 // 这几个运算通过公开成员完成，左边和右边都允许从实数转换成 Complex。
-// left 是副本，+= 改这个副本，外层按值返回结果，不改原输入。
+// left 是副本，+= 改这个副本，函数按值返回结果，不改原输入。
 Complex operator+(Complex left, Complex right) { return left += right; }
 
 Complex operator-(Complex left, Complex right) { return left -= right; }
@@ -429,7 +429,7 @@ Complex operator/(Complex left, Complex right) { return left /= right; }
 
 Complex operator-(Complex value) { return {-value.real(), -value.imag()}; }
 
-// 比较两个分量的精确相等，不作为浮点近似相等判定。
+// 比较两个分量是否精确相等，不做浮点近似判断。
 bool operator==(Complex left, Complex right) {
     return left.real() == right.real() && left.imag() == right.imag();
 }
@@ -505,7 +505,7 @@ private:
 `gv` 正常结束时销毁，`gp` 的目标必须另行删除；`v2` 先于 `v` 析构。
 这些例子分别说明何时构造、何时析构，以及哪些动态对象仍要手动删除。
 
-下面的 NumberBuffer 用 std::vector 成员保存和释放元素。
+下面的 `NumberBuffer` 用 `std::vector` 成员保存和释放元素。
 它不必自己写析构、复制和移动，这种依靠成员完成清理的做法叫 Rule of Zero。
 上面的手写析构仍用于说明语言怎样调用析构函数。
 
@@ -555,7 +555,7 @@ vector 自己会清理，所以外层类不用再写析构函数，这正是 Rul
 知识点：
   - vector 成员负责释放元素，编译器生成的析构、复制和移动就能处理它。
   - unique_ptr 删除内层 NumberBuffer，后者的 vector 再释放元素存储。
-  - at 检查范围，返回引用指向原元素，元素销毁后引用不能再用。
+  - at 检查下标范围，返回的引用指向原元素，元素销毁后引用不能再用。
 背景与标准：
   对应《A Tour of C++》第三版 §5.2.2；书内第 57 页。
   教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
@@ -583,12 +583,12 @@ private:
 int main() {
     NumberBuffer outer{3};
     {
-        // inner 负责删除 NumberBuffer，NumberBuffer 中的 vector 再负责释放元素。
+        // inner 负责删除 NumberBuffer，后者的 vector 再释放元素存储。
         auto inner = std::make_unique<NumberBuffer>(2);
         (*inner)[0] = 7;
         assert(inner->size() == 2);
         std::cout << "inner=" << (*inner)[0] << '\n';
-    } // inner 释放 NumberBuffer，再释放它拥有的元素。
+    } // inner 删除 NumberBuffer，后者再释放元素存储。
 
     assert(outer.size() == 3);
 
@@ -802,7 +802,7 @@ double& List_container::operator[](int i)
 `h()` 创建 `List_container lc={1,2,3,4,5,6,7,8,9}` 并调用 `use(lc)`。
 原书没有指定十元素 `vc` 的填充值。
 
-下面的补充程序使用项目类型名、标准容器成员和 size_t 下标，打印的是总和。
+下面的补充程序使用项目类型名、标准容器成员和 `size_t` 下标，打印的是总和。
 
 本节用抽象类规定共同操作，调用者通过基类指针或引用使用实际派生对象，不必知道数据怎样保存。
 抽象类也可以包含数据和已经实现的成员函数。
@@ -982,7 +982,7 @@ void use(Container& c)
 其“调用成本差异约 25%”是实现经验，不能当作性能保证。
 
 优化器如果能确定实际类型，有时可以直接调用对应函数，不再查表。
-明确写 Base::function() 则要求调用这个基类版本，不按派生类型选择。
+明确写 `Base::function()` 则要求调用这个基类版本，不按派生类型选择。
 下面同时展示两种调用。
 
 示例：[05_04_virtual_dispatch_and_qualified_calls.cpp](../examples/05_classes/05_04_virtual_dispatch_and_qualified_calls.cpp)。
@@ -1194,7 +1194,7 @@ public:
     // 先创建 Circle 部分，再创建 eyes_ 和 mouth_；中途失败会清理已经创建好的部分。
     Smiley(Point center, int radius) : Circle{center, radius} {}
 
-    // 接收负责删除眼睛的 unique_ptr；空指针抛出 invalid_argument，追加失败时参数仍会删除传入的眼睛。
+    // 接收负责删除眼睛的 unique_ptr；空指针抛出 invalid_argument。追加失败时，形参仍持有这只眼睛，并负责删除它。
     void add_eye(std::unique_ptr<Shape> eye) {
         if (!eye) { throw std::invalid_argument{"eye"}; }
         eyes_.push_back(std::move(eye)); // 成功时移动所有者到容器，形参不再拥有眼睛。
@@ -1309,7 +1309,7 @@ return ps;
 是否用动态分配，还要看谁负责删除，以及对象需要存活到什么时候。
 
 原书 `read_shape()` 根据种类创建圆、三角形或笑脸。
-调用者保存图形指针，再通过 Shape 接口统一调用 draw 和 rotate。
+调用者保存图形指针，再通过 `Shape` 接口统一调用 `draw` 和 `rotate`。
 增加图形类型不要求修改这些通用操作。
 
 原书返回裸指针，让调用者逐个 `delete`。
@@ -1427,7 +1427,7 @@ smiley
 
 ### 5.5.2 类层次导航（Hierarchy Navigation）
 
-来源：书内第 67—67 页；PDF 第 80—80 页。
+来源：书内第 67 页；PDF 第 80 页。
 
 原书从工厂取得 `Shape*` 后恢复 `Smiley` 接口：
 
@@ -1448,7 +1448,7 @@ Smiley& r{dynamic_cast<Smiley&>(*ps)};
 下面补齐独立类型和确定的数据，用于分别运行成功、指针失败和引用失败。
 
 Shape 接口里不一定有 Smiley 的 wink，代码有时需要先确认原对象是不是笑脸。
-可以用 dynamic_cast 做运行期检查，再取得派生类指针或引用。
+可以用 `dynamic_cast` 做运行期检查，再取得派生类指针或引用。
 这种下行检查要求基类有虚函数，继承关系也要满足访问条件。
 
 | 转换目标 | 失败行为 | 适用情形 |
@@ -1472,11 +1472,11 @@ Shape 接口里不一定有 Smiley 的 wink，代码有时需要先确认原对�
 /*
 文件：examples/05_classes/05_05_02_dynamic_cast_pointer_and_reference_failures.cpp
 示例：运行期下行转换的指针与引用失败形式
-作用：先把 Shape 指针转换成 Smiley 并眨眼，再改指向普通 Circle，比较指针和引用转换失败的结果。
+作用：先把 Shape 指针转换成 Smiley 并调用 wink()，再让它指向普通 Circle，比较指针和引用转换失败的结果。
 知识点：
   - dynamic_cast 检查对象的实际类型，本例的虚析构让 Shape 支持运行期检查。
   - 指针转换失败返回 nullptr，引用转换失败抛出 bad_cast。
-  - 转换只让代码用另一类型访问原对象，不复制对象，也不改变谁负责释放。
+  - 转换只是换一种类型访问原对象，不复制对象，也不改变谁负责释放。
 背景与标准：
   对应《A Tour of C++》第三版 §5.5.2；书内第 67 页。
   教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
@@ -1500,7 +1500,7 @@ public:
 int main() {
     Smiley smiley;
     Circle circle;
-    Shape* shape = &smiley; // 指针只访问原对象，不负责删除它，使用期间对象必须还在。
+    Shape* shape = &smiley; // 指针只是指向原对象，不负责删除它，使用期间对象必须还在。
 
     // shape 指向的实际对象是 Smiley，所以运行时转换检查通过。
     auto* face = dynamic_cast<Smiley*>(shape);
@@ -1521,7 +1521,7 @@ int main() {
     try { (void)dynamic_cast<Smiley&>(*shape); }
     catch (const std::bad_cast&) { rejected = true; }
 
-    assert(rejected); // 类型不匹配被当作错误时，可以用引用转换报告失败。
+    assert(rejected); // 需要把类型不匹配视为错误时，可以用引用转换报告失败。
 
     std::cout << "reference mismatch=" << rejected << '\n';
 }
@@ -1586,8 +1586,8 @@ unique_ptr 自己析构时会删除目标，离开作用域的各种路径都能
 通用绘制函数可以接受智能指针容器。
 第 7 章再用泛型函数减少类似 `_all()` 操作的重复。
 
-只有一个管理者负责删除时用 unique_ptr；多个管理者共同决定何时删除时才考虑 shared_ptr。
-shared_ptr 能安全管理引用计数，不代表多个线程就能不加同步地修改同一个目标对象。
+只有一个管理者负责删除时用 `unique_ptr`；多个管理者共同决定何时删除时才考虑 `shared_ptr`。
+`shared_ptr` 能安全管理引用计数，不代表多个线程就能不加同步地修改同一个目标对象。
 下面展示异常展开时，容器和局部所有者如何释放对象。
 
 示例：[05_05_03_unique_ownership_during_exception_unwinding.cpp](../examples/05_classes/05_05_03_unique_ownership_during_exception_unwinding.cpp)。
@@ -1613,7 +1613,7 @@ import std;
 
 class Shape {
 public:
-    // 用原计数器，创建时加一、销毁时减一；计数器必须比图形存活更久。
+    // 使用调用者的计数器，创建时加一、销毁时减一；计数器必须比图形存活更久。
     explicit Shape(int& live) : live_{live} { ++live_; }
 
     Shape(const Shape&) = delete;
@@ -1622,7 +1622,7 @@ public:
     virtual ~Shape() { --live_; }
 
 private:
-    // 使用 main 中的原计数器，不负责释放它；所有图形销毁后计数器仍在。
+    // 使用 main 中的计数器，不负责释放它；所有图形销毁后计数器仍在。
     int& live_;
 };
 
@@ -1687,7 +1687,7 @@ after exception=0
 | 23 | 类型不匹配属于正常分支时，转换到指针。 | §5.5.2；C.148 |
 | 24 | 用 `unique_ptr` 或 `shared_ptr` 防止遗漏删除。 | §5.5.3；C.149 |
 
-第 10 条的清理可以由 vector、unique_ptr 等成员的析构完成，不必每个外层类都手写析构。
+第 10 条的清理可以由 `vector`、`unique_ptr` 等成员的析构完成，不必每个外层类都手写析构。
 第 18 条适用于通过基类接口删除对象的设计，应使用公开的虚析构函数。
 也可以把非虚析构设为 protected，让外部不能通过基类指针删除对象，这是另一种合法设计。
 
@@ -1727,7 +1727,7 @@ private:
 
 class Display {
 public:
-    // 本次调用只读原距离，不保存它的地址，也不负责释放它。
+    // 调用时只读传入的距离，不保存它的地址，也不负责释放它。
     virtual void show(const Distance& distance) const = 0;
 
     virtual ~Display() = default;

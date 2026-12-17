@@ -1,6 +1,6 @@
 /*
 文件：examples/19_history_and_compatibility/19_02_02_cpp14_generic_lambdas_and_constexpr_loops.cpp
-示例：用 C++14 在编译时循环计算，并让 lambda 保存指针
+示例：用 C++14 在编译时循环计算，并让 lambda 持有 unique_ptr
 作用：在编译时计算 5 的阶乘；把管理整数 10 的 unique_ptr 移入 lambda，再用泛型 lambda 算出 20。
 知识点：
   - C++14 的 constexpr 函数可以有局部变量和循环。
@@ -15,10 +15,10 @@
 
 import std;
 
-// kTwo<T> 为每一种 T 保存该类型的 2，不把所有调用都固定成 int。
+// kTwo<T> 给每种类型 T 各存一个 2，不把所有调用都固定成 int。
 template<class T> constexpr T kTwo = T{2};
 
-// value 不能为负，每一步乘积不能超出 int 范围；返回它的阶乘，既能在编译时算，也能在运行时算。
+// value 不能为负，每一步乘积不能超出 int 范围；返回 value 的阶乘，既能在编译时算，也能在运行时算。
 constexpr int factorial(int value)
 {
     int result = 1;

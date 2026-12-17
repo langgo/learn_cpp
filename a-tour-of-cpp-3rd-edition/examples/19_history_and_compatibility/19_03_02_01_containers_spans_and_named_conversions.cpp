@@ -18,7 +18,7 @@ import std;
 
 constexpr int kScale = 2; // kScale 是有类型、有作用域的常量，不是靠宏替换文本。
 
-// 只读 span 指向的元素并求和，不负责释放；调用结束前元素必须还在，不能被其他线程修改，每一步和不能超出 int 范围。
+// 只读 span 指向的元素并求和，不负责释放；调用结束前元素必须还在，不能被其他线程修改，每一步的累加和不能超出 int 范围。
 int sum(std::span<const int> values)
 {
     int total = 0;

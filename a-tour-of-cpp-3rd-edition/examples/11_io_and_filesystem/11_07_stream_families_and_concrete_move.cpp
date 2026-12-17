@@ -16,7 +16,7 @@
 
 import std;
 
-// 把整数写入调用者提供的流，可以是字符串流或文件流；调用时这个流必须还在。
+// 把整数写入调用者提供的流，可以是字符串流或文件流；调用期间该流必须仍然存活。
 void write_value(std::ostream& output, int value)
 {
     output << value;
@@ -30,10 +30,10 @@ int main()
     std::ostringstream original;
     write_value(original, 42);
 
-    // 可以把这个字符串流移动给另一个对象；不能用同样方式把标准 cout 按值移走。
+    // 可以把这个字符串流移动给另一个对象；标准 cout 不能用同样方式按值移动。
     std::ostringstream moved{std::move(original)};
 
-    // 只检查 moved 取得了 42，不假定 original 移动后还保存哪些字符。
+    // 只检查 moved 中的内容是 42，不假定 original 移动后还保存哪些字符。
     assert(moved.str() == "42");
 
     std::cout << "moved concrete stream: " << moved.str() << '\n';

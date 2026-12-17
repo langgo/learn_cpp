@@ -22,12 +22,12 @@ int main()
     std::valarray<double> left{1, 2, 3, 4, 5, 6, 7, 8};
     std::valarray<double> right{2, 4, 6, 8, 10, 12, 14, 16};
 
-    // 库可能先返回描述计算的临时对象；这里把结果保存到独立的 valarray 中。
+    // 标准库可能先返回一个描述计算的临时对象；这里把结果保存到独立的 valarray 中。
     std::valarray<double> result = left * 3.14 + right / left;
     right += left * 3.14;
     result = std::abs(result);
 
-    // 下标从零开始，因此 7 对应第八项；这里数组有八项，访问满足范围前提。
+    // 下标从零开始，因此 7 对应第八项；数组共八项，这个下标在有效范围内。
     const double eighth = right[7];
 
     assert(result.size() == 8 && std::abs(eighth - 41.12) < 1e-12);
@@ -46,8 +46,7 @@ int main()
 
     std::cout << "column=" << column[0] << ' ' << column[1] << '\n';
 
-    // 切片赋值修改源数组，独立的 column 快照不随之改变。
-    // 这里直接把 left 的第 2、6 项改为零；已经复制出的 column 不变。
+    // 切片赋值修改源数组：这里把 left 的第 2、6 项改为零；之前复制出的 column 不受影响。
     left[std::slice{1, 2, 4}] = 0.0;
 
     std::cout << "after slice assignment:";

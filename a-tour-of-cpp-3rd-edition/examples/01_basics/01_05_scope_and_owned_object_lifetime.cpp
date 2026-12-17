@@ -3,7 +3,7 @@
 示例：名字作用域与拥有对象的生命周期
 作用：在 inspect 中创建 Record，让局部 unique_ptr 负责删除，观察何时构造、何时销毁。
 知识点：
-  - 局部 unique_ptr 和动态 Record 是两个对象，unique_ptr 负责删除 Record。
+  - 局部 unique_ptr 和动态 Record 是两个对象，前者负责删除后者。
   - struct 可以定义构造和析构函数；explicit 禁止相应的隐式转换。
   - 成员先初始化再执行构造函数体，先执行析构函数体再销毁成员。
   - inspect 结束时，unique_ptr 自动删除它管理的对象。
@@ -26,7 +26,7 @@ struct Record {
     // 创建 Record 时调用这个构造函数；它与类型同名，没有返回类型。
     // explicit 禁止用这个构造函数把 std::string 隐式转成 Record，但仍允许直接初始化。
     // 冒号后的成员初始化列表先构造 name，随后才执行函数体。
-    // std::move 让 name 可以从参数 text 移动构造，接收它管理的字符串内容。
+    // std::move 让 name 可以从参数 text 移动构造，接管 text 管理的字符串内容。
     explicit Record(std::string text) : name{std::move(text)}
     {
         std::cout << "construct " << name << '\n';
@@ -46,7 +46,7 @@ void inspect(int argument)
 {
     const std::string motto{"Who dares wins"};
 
-    // owner 是局部 unique_ptr，负责删除另行创建的动态 Record；这个 Record 没有自己的名字。
+    // owner 是局部 unique_ptr，负责删除另行创建的动态 Record；这个 Record 没有单独的变量名。
     // const 禁止修改 owner 本身，不会让它管理的 Record 变成 const；这里仅读取 name。
     const auto owner = std::make_unique<Record>("Hume");
 

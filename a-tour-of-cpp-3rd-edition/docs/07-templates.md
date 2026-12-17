@@ -23,7 +23,7 @@ ISBN：9780136816485。
 
 同一存储接口可保存整数、字符串或用户类型。
 整数仍按整数保存，字符串仍按字符串保存，不必先转成同一个基类。
-本节补充 Storage 的访问结果使用底层容器的 `const_reference`。
+本节补充：Storage 的访问结果使用底层容器的 `const_reference`。
 
 本章介绍模板怎样写、怎样推导类型；第 8 章介绍如何把同一个算法用于不同类型。
 第 10—18 章介绍标准库怎样使用这些写法。
@@ -89,7 +89,6 @@ bit=true
 由于这个 Vector 的下标会检查，大小为零时两者都会抛异常；并不是有效的空范围。
 完整例让 `data()` 直接返回 `new[]` 得到的地址；长度为 0 时，首尾位置相同，不调用越界的下标。另补 `const` 重载供只读访问。
 构造函数拒绝负大小；下标操作检查索引。
-拷贝、移动操作在原例中尚未补全。
 
 完整例保留 `T*`、`new T[s]` 和 `delete[]`，拒绝负大小和越界。
 原书没有补齐拷贝和移动。本例删除复制操作，并且不自动生成移动操作，避免两个对象保存同一地址后重复删除数组。
@@ -495,9 +494,8 @@ Vector<string> vs4{"Hello"s, "World"};
 本例用 `iterator_traits`，也支持原始指针迭代器。
 原书的指引本身为 `template<typename Iter> Vector(Iter,Iter) -> Vector<typename Iter::value_type>;`。
 它依赖迭代器成员类型，不能直接用于没有该成员的原始指针。
-原书随后用 `Vector v1{1,2,3,4,5}`，
-`Vector v2(v1.begin(),v1.begin()+2)` 得到两个整数，
-`Vector v3{v1.begin(),v1.begin()+2}` 则得到两个迭代器元素。
+原书随后用 `Vector v1{1,2,3,4,5}`。
+`Vector v2(v1.begin(),v1.begin()+2)` 得到两个整数；`Vector v3{v1.begin(),v1.begin()+2}` 则得到两个迭代器元素。
 `Vector v3(9,17)` 没有可推导的元素类型；不是有效的尺寸构造调用。
 
 圆括号调用范围构造；花括号优先考虑初始化列表构造。
@@ -551,7 +549,7 @@ int main()
     auto owned = std::unique_ptr<Vector<int>>{new Vector{1, 2, 3}};
     Vector<int> sized(1);
 
-    // 字面量在这里推导为 const char* 元素；带 s 后缀的表达式才是拥有字符的 string。
+    // 字面量在这里推导为 const char* 元素；带 s 后缀的表达式才得到拥有字符的 string。
     Vector literal_words{"Hello", "World"};
     Vector words{"Hello"s, "World"s};
     Vector<std::string> mixed{"Hello"s, "World"};
@@ -610,11 +608,11 @@ literal=const char* strings=2 mixed=2
 
 import std;
 
-// 两个参数都要确定为同一个 T；如果实参类型不同，编译器可能无法确定应该使用哪一个类型。
+// 两个参数的类型都必须是同一个 T；如果实参类型不同，编译器可能无法确定该用哪一个类型。
 template<typename T>
 bool below(T value, T limit) { return value < limit; }
 
-// limit 就存在这个对象里，不必另外用全局变量保存阈值。
+// limit 保存在这个对象里，不必另外用全局变量保存阈值。
 struct Below {
     int limit;
 
@@ -700,7 +698,7 @@ void user(Vector<int>& vi, list<double>& ld, vector<complex<double>>& vc)
 
 import std;
 
-// 从传入的 result 开始累加，并按 Value 返回；const 序列必须能遍历，result += 元素和结果返回都必须有效。
+// 从传入的 result 开始累加，并按 Value 返回；序列以 const 引用传入，必须可遍历；result += 元素和返回 result 都必须有效。
 template<typename Sequence, typename Value>
 Value sum(const Sequence& sequence, Value result)
 {
@@ -901,7 +899,7 @@ int main()
 {
     int limit = 10;
 
-    // 这个 Lambda 直接使用原来的 limit；最后一次调用结束前，limit 必须一直存在。
+    // 这个 Lambda 引用外部的 limit；最后一次调用结束前，limit 必须一直存在。
     auto reference = [&limit](int value) { return value < limit; };
     auto copy = [limit](int value) { return value < limit; };
     auto no_capture = [](int value) { return value * 2; };
@@ -1001,7 +999,7 @@ concept ShapePointer = requires(Pointer& pointer, int degrees) {
     { pointer->draw() } -> std::same_as<void>;
 };
 
-// operation 必须能直接接收当前元素；调用时不能让循环正在使用的迭代器失效。
+// operation 必须能直接接收当前元素；执行时不能让循环正在使用的迭代器失效。
 // 保存操作对象的副本，对原元素执行操作；如果抛异常，本函数不处理，之前已经完成的操作也不会撤销。
 template<typename Container, typename Operation>
 void apply_each(Container& container, Operation operation)
@@ -1010,14 +1008,14 @@ void apply_each(Container& container, Operation operation)
     for (auto& element : container) operation(element);
 }
 
-// 通过现有指针修改图形，不接收图形的删除责任；图形必须还在，空指针会抛 invalid_argument。
+// 通过现有指针修改图形，不接管图形的删除责任；图形必须还在，空指针会抛 invalid_argument。
 // 后面的元素出错时，前面的旋转不会撤销；旋转数值还要满足具体图形的限制。
 template<ShapePointer Pointer>
 void rotate_and_draw(std::vector<Pointer>& shapes, int rotation)
 {
     // 本例显式捕获所用的外围变量；指针元素按引用传入。
     apply_each(shapes, [rotation](ShapePointer auto& shape) {
-        // 满足 ShapePointer 不保证当前值非空，必须在使用箭头运算前检查。
+        // 满足 ShapePointer 不代表当前值非空，使用箭头运算前仍要检查。
         if (!static_cast<bool>(shape)) throw std::invalid_argument{"null shape"};
         shape->rotate(rotation);
         shape->draw();
@@ -1030,7 +1028,7 @@ int main()
     owned.push_back(std::make_unique<Shape>());
     Shape local;
 
-    // 裸指针容器不拥有 local；这里同步调用结束前 local 始终存活。
+    // 裸指针容器不拥有 local；rotate_and_draw 同步执行，返回前 local 始终存活。
     std::vector<Shape*> borrowed{&local};
     rotate_and_draw(owned, 45);
     rotate_and_draw(borrowed, 90);
@@ -1264,7 +1262,7 @@ void use_c_resource(bool fail, int& cleanup_count)
 
 int main()
 {
-    // 清理 Lambda 借用计数器引用；调用结束前计数器保持存活，捕获的内存地址按值保存。
+    // 清理 Lambda 以引用方式访问计数器；调用结束前计数器保持存活，捕获的内存地址按值保存。
     int cleanup_count = 0;
     use_c_resource(false, cleanup_count);
     try { use_c_resource(true, cleanup_count); }
@@ -1411,7 +1409,7 @@ constexpr std::array<T, 3> kExternalAcceleration{
     T{}, static_cast<T>(-9.8), T{}
 };
 
-// Target& 代表赋值左边的对象；这里只检查能不能赋值，不检查赋值后具体得到什么数值。
+// Target& 代表赋值表达式左侧的对象；这里只检查能不能赋值，不检查赋值后具体得到什么数值。
 template<typename Target, typename Source>
 constexpr bool kAssignable = std::is_assignable<Target&, Source>::value;
 
@@ -1423,7 +1421,7 @@ int main()
     // 这里选用 float 版本的数组，-9.8 会转换成 float 保存。
     const auto acceleration = kExternalAcceleration<float>;
 
-    // 数学常量和浮点输出为本次运行结果，不以精确相等断言。
+    // 数学常量和浮点数值是本次运行的输出，不做精确相等断言。
     std::cout << std::fixed << std::setprecision(1);
     std::cout << "viscosity=" << 2 * kViscosity<double> << " acceleration=" << acceleration[1] << '\n';
     std::cout << std::setprecision(3) << "pi=" << std::numbers::pi_v<double>
@@ -1502,7 +1500,7 @@ int main()
 {
     std::vector<int> input{2, 3};
 
-    // 从 input 的 value_type 取出 int，结果容器就继续保存 int 元素。
+    // 从 input 的 value_type 得到 int，结果容器保存的仍是 int 元素。
     std::vector<ValueType<decltype(input)>> result(input.begin(), input.end());
     StringMap<int> counts{{"templates", 2}};
 
@@ -1554,7 +1552,7 @@ simple_and_fast、slow_and_safe、g 是待补全操作，原书不定义实际�
 
 原书以 `is_trivially_copyable_v<T>` 选择快或安全操作。
 这个特征说明，在标准允许的条件下可以用对象字节复制并恢复它的值；它不说明 process 会不会抛异常，也不保证哪条路径更快。
-这不意味着可以任意处理字节，也不保证某条路径一定更快。
+这不意味着可以任意处理字节。
 
 本例对整数直接调用；对字符串在完整 try 块中调用。
 不能用两个 `if constexpr` 拼接 try 的开始和 catch 的结束。
@@ -1602,18 +1600,18 @@ void process(std::string& target)
 template<typename T>
 void update(T& target)
 {
-    // 该特征只决定本例走哪条路径；可平凡复制并不意味着任意 process 操作都不会抛异常。
+    // 该特征只决定本例走哪条路径；可平凡复制并不意味着任意 process 调用都不会抛异常。
     if constexpr (std::is_trivially_copyable_v<T>) {
         process(target);
         std::cout << "direct\n";
     } else {
-        // try/catch 必须完整地属于同一个分支，不能按条件拼接语法。
+        // try/catch 必须完整地属于同一个分支，不能按条件拆开再拼接。
         try { process(target); std::cout << "guarded\n"; }
         catch (const std::runtime_error&) { std::cout << "caught empty string\n"; }
     }
 }
 
-// 整数当作一个值，返回 1；其他类型必须能在 const 对象上调用 size()，并把结果返回为 size_t。
+// 整数按一个值处理，返回 1；其他类型必须能在 const 对象上调用 size()，并把结果以 size_t 返回。
 template<typename T>
 std::size_t logical_size(const T& value)
 {

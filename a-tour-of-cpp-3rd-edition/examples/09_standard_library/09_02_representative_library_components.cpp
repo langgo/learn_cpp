@@ -1,7 +1,7 @@
 /*
 文件：examples/09_standard_library/09_02_representative_library_components.cpp
 示例：把几个标准库类型一起使用
-作用：读取 unique_ptr 管理的三个整数并求和，再输出复数模的平方和毫秒数。
+作用：读取 unique_ptr 管理的三个整数并求和，再输出复数模的平方与毫秒数。
 知识点：
   - unique_ptr 负责销毁 vector；span 只读取其中的元素，不负责释放，读取时 vector 必须还在。
   - optional 可以没有值；本例先放入 0，所以能够解引用并累加。

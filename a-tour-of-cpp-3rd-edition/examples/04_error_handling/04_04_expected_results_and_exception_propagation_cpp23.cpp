@@ -18,7 +18,7 @@ import std;
 
 enum class ParseError { invalid, out_of_range };
 
-// 解析完整十进制 int，负数也可接受；用 expected 返回值、格式错误或超范围错误。
+// 解析完整的十进制 int，负数也可接受；用 expected 返回成功值、格式错误或超范围错误。
 std::expected<int, ParseError> parse_count(std::string_view input) {
     int result = 0;
     const auto parsed = std::from_chars(input.data(), input.data() + input.size(), result);

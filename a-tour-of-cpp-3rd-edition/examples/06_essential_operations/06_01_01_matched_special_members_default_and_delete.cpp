@@ -9,7 +9,7 @@
 背景与标准：
   对应《A Tour of C++》第三版 §6.1.1；书内第 71 页。
   教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
-  最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11。
+  最低标准：C++23（标准库模块）；不含模块导入的运行补充，最低标准为 C++11。
 */
 
 #include <cassert>
@@ -22,7 +22,7 @@ struct ValueRecord {
     std::string name;
 };
 
-// 只有一个 UniqueNumber 负责释放这个整数；不能复制，移动会把释放责任交给目标。默认构造和移动后的对象可以为空。
+// 只有一个 UniqueNumber 负责释放这个整数；不能复制，移动会把释放责任交给目标。默认构造后或移动后的对象可以为空。
 class UniqueNumber {
 public:
     UniqueNumber() = default;
@@ -37,7 +37,7 @@ public:
 
     ~UniqueNumber() = default;
 
-    // 前提：当前对象持有整数；默认构造或被移走资源后不能直接调用。
+    // 前提：当前对象持有整数；默认构造后或资源被移走后不能直接调用。
     int value() const { assert(value_); return *value_; }
 
 private:

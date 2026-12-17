@@ -28,18 +28,18 @@ ctest --test-dir build --output-on-failure -R "^04_01_domain_types_and_error_bou
 用合适的类型区分数据，编译器就能提前挡住一部分错误。
 例如，SeatCount 比一个不说明用途的整数更能写清参数含义。
 
-例如，字符串、映射和线程分别表达不同的对象。
+字符串、映射和线程分别表达不同的对象。
 排序、查找和绘图算法也应接受与任务匹配的类型。
 类型和函数把用途写清楚后，调用者更不容易传错数据，编译器也能检查更多问题。
 
-例如，类型约束可以阻止把对话框传给树遍历算法。
+类型约束可以阻止把对话框传给树遍历算法。
 
 发现错误的函数不一定知道怎样补救，补救往往要由调用者决定。
 程序很大或用了许多库时，各部分要采用一致的做法。
 设计时就要写清哪些错误返回、哪些抛出、由哪个调用层处理。
 
-下面的 SeatCount 在创建时拒绝负数，main 捕获后打印错误并继续。
-排数函数只接收 SeatCount，调用者不能直接把任意整数当成座位数传入。
+下面的 `SeatCount` 在创建时拒绝负数，`main` 捕获后打印错误并继续。
+排数函数只接收 `SeatCount`，调用者不能直接把任意整数当成座位数传入。
 
 示例最低标准：C++11。
 
@@ -67,7 +67,7 @@ import std;
 // SeatCount 创建成功后一定非负，排数函数可以依赖这个条件。
 class SeatCount {
 public:
-    // value 为负时抛出 invalid_argument，创建失败，调用者拿不到 SeatCount。
+    // value 为负时抛出 invalid_argument，调用者拿不到 SeatCount。
     explicit SeatCount(int value) : value_{value} {
         if (value < 0) throw std::invalid_argument{"negative seat count"};
     }
@@ -78,7 +78,7 @@ private:
     int value_;
 };
 
-// 余数是否非零用于补足一排，避免先加 3 导致大整数溢出的写法。
+// 余数非零就补足一排；避免先加 3 再除的写法，大整数下会溢出。
 int required_rows(SeatCount seats) { return seats.value() / 4 + (seats.value() % 4 != 0); }
 
 int main() {
@@ -191,7 +191,7 @@ public:
     ScopeNotice& operator=(const ScopeNotice&) = delete;
 
 private:
-    // 只保存名称的地址，不复制或释放原字符串。
+    // 不复制或释放原字符串。
     const char* name_;
 };
 
@@ -240,8 +240,8 @@ continued
 对应这条调用链退出作用域时的析构顺序。
 异常到达处理器前，已经构造完成的局部对象会析构。
 
-用 const 引用接住原异常，既不复制，也不会因为按基类值接收而丢掉派生部分；后者叫对象切片。
-what() 返回抛出异常时提供的错误消息。
+用 `const` 引用接住原异常，既不复制，也不会因为按基类值接收而丢掉派生部分；后者叫对象切片。
+`what()` 返回抛出异常时提供的错误消息。
 
 当前函数能处理的错误才写 catch。
 中间函数如果无能为力，就让异常继续交给调用者，不必抓住后再原样抛出。
@@ -275,9 +275,9 @@ Vector::Vector(int s)
 在不能恢复的内存不足分支调用 `std::terminate()`。
 
 下面的 `Buffer` 是使用标准容器的补充实现，故诊断文本不同。
-它主动 throw bad_alloc 来检查捕获，不真的申请十亿个元素，并补充零长度和自定义异常的情况。
+它主动抛出 `std::bad_alloc` 来检查捕获，不真的申请十亿个元素，并补充零长度和自定义异常的情况。
 
-调用下标函数时，index 必须不小于零且小于 size，写成 0 <= index && index < size。
+调用下标函数时，`index` 必须不小于零且小于 `size`，写成 `0 <= index && index < size`。
 这种调用前必须满足的要求叫前置条件（precondition）。
 [a,b) 表示包括 a、不包括 b 的区间。
 
@@ -426,7 +426,7 @@ throw error; 则按 error 的静态类型创建新异常，还可能丢掉原异
 
 下例用 C++23 的 `std::expected` 补充展示错误码接口。
 原书本节讨论错误处理策略，没有使用此类型。
-std::expected 一次保存成功结果或错误中的一种，调用者先检查是否成功再读取。
+`std::expected` 一次保存成功结果或错误中的一种，调用者先检查是否成功再读取。
 
 示例最低标准：C++23。
 
@@ -453,7 +453,7 @@ import std;
 
 enum class ParseError { invalid, out_of_range };
 
-// 解析完整十进制 int，负数也可接受；用 expected 返回值、格式错误或超范围错误。
+// 解析完整的十进制 int，负数也可接受；用 expected 返回成功值、格式错误或超范围错误。
 std::expected<int, ParseError> parse_count(std::string_view input) {
     int result = 0;
     const auto parsed = std::from_chars(input.data(), input.data() + input.size(), result);
@@ -529,7 +529,7 @@ task required count unavailable
 | 无法恢复 | 部分系统无法从内存耗尽恢复 |
 | 恢复策略就是重启 | 遇到较大失败后重启线程、进程或计算机 |
 
-terminate、exit、abort 结束程序的方式和清理规则不同。
+`terminate`、`exit`、`abort` 结束程序的方式和清理规则不同。
 不能把它们当成正常异常展开，也不能假定它们都会析构局部对象。
 
 异常逃出 `noexcept` 边界会调用 `std::terminate()`。
@@ -775,8 +775,8 @@ void f(const char* p)
 ```
 
 下面用一次计数加一演示核心规则：**先执行必须做的动作，再用 assert 检查结果。**
-定义 NDEBUG 后，assert 的条件也不再执行，所以不能把加一动作藏在 assert 中。
-字符串长度只是另一个检查对象：无论是否开启断言，合法字符串 "C++" 的长度都应为 3。
+定义 `NDEBUG` 后，`assert` 的条件也不再执行，所以不能把加一动作藏在 `assert` 中。
+字符串长度是另一个检查对象：无论是否开启断言，合法字符串 "C++" 的长度都应为 3。
 
 `assert` 是 `<cassert>` 提供的调试宏。
 条件为假时，程序输出错误诊断并终止执行。
@@ -796,7 +796,7 @@ void f(const char* p)
 // 本例要点：先完成程序必须做的动作，再用 assert 检查结果。
 // 定义 NDEBUG 后，assert(...) 连括号内的表达式都不执行。
 // 因此不能把 ++increments 这类必须执行的动作只写在 assert 里。
-// 最低标准：C++23（import std）；头文件兼容版本最低标准为 C++11。
+// 最低标准：C++23（import std）；不含模块导入时的运行补充最低标准为 C++11。
 
 #include <cassert>
 
@@ -853,7 +853,7 @@ length=3 increments=1
 
 ### 为什么不写 assert(++increments == 1)
 
-下面是独立的错误写法对照。它能编译，但会因为是否定义 NDEBUG 而改变计数结果：
+下面是独立的错误写法对照。它能编译，但会因为是否定义 `NDEBUG` 而改变计数结果：
 
 ```cpp
 // 逻辑错误：必须执行的递增藏在 assert 中，关闭断言后不再加一。
@@ -886,7 +886,7 @@ assert 只判断指针是否为 nullptr，不会验证其他内存是否合法�
 
 ### 4.5.2 静态断言（Static Assertions）
 
-来源：书内第 50—50 页；PDF 第 63—63 页。
+来源：书内第 50 页；PDF 第 63 页。
 
 原书先写 `static_assert(4<=sizeof(int), "integers are too small")`，
 再用两个速度对照编译期与运行期条件：
@@ -949,7 +949,7 @@ static_assert(std::numeric_limits<unsigned>::digits >= 16); // C++17 可省略�
 // T 必须是整数类型，有符号加法不能超出结果类型的范围；本例只检查输入 21。
 template<class T>
 constexpr T twice(T value) {
-    // 编译器生成这个函数模板的具体版本后才检查此处；它不是参与重载筛选的 requires。
+    // 编译器实例化这个函数模板后才检查此处；它不是参与重载决议的 requires。
     static_assert(std::integral<T>, "twice requires an integral type");
 
     return value + value;
@@ -1012,13 +1012,13 @@ void user(int sz) noexcept
 若改用未经检查的元素访问，构造尾后引用也不能作为通用合法写法。
 下面的补充程序用标准容器起止迭代器保持 `1,2,3,...` 填充意图。
 
-C++11 的 noexcept 声明要求函数不能把未处理的异常带给调用者。
+C++11 的 `noexcept` 声明要求函数不能把未处理的异常带给调用者。
 函数内部仍可以执行会抛异常的操作，只要在内部处理好。
-如果异常没有被处理就离开函数，会调用 std::terminate()。
+如果异常没有被处理就离开函数，会调用 `std::terminate()`。
 
-noexcept(expression) 在编译时检查整个表达式有没有可能抛出异常。
+`noexcept(expression)` 在编译时检查整个表达式有没有可能抛出异常。
 不仅检查被调用的函数，还检查参数构造、转换和临时对象析构。
-所以，一个函数声明了 noexcept，不代表构造参数并调用它的整个表达式也满足 noexcept。
+所以，一个函数声明了 `noexcept`，不代表构造参数并调用它的整个表达式也满足 `noexcept`。
 
 这项查询不会执行表达式，也不能证明实现绝对不会产生异常。
 
@@ -1147,7 +1147,7 @@ terminate handler
 | 17 | 函数要求异常不得逃出时，声明 noexcept。 | §4.4；CG: E.12 |
 | 18 | 不要未经分析就添加 noexcept。 | §4.5.3 |
 
-下例由 unique_ptr 负责删除 Job，main 知道怎样报告失败，所以只在 main 中捕获异常。
+下例由 `unique_ptr` 负责删除 `Job`，`main` 知道怎样报告失败，所以只在 `main` 中捕获异常。
 
 示例最低标准：C++14。
 

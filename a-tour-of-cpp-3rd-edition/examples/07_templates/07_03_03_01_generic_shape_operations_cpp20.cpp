@@ -31,7 +31,7 @@ concept ShapePointer = requires(Pointer& pointer, int degrees) {
     { pointer->draw() } -> std::same_as<void>;
 };
 
-// operation 必须能直接接收当前元素；调用时不能让循环正在使用的迭代器失效。
+// operation 必须能直接接收当前元素；执行时不能让循环正在使用的迭代器失效。
 // 保存操作对象的副本，对原元素执行操作；如果抛异常，本函数不处理，之前已经完成的操作也不会撤销。
 template<typename Container, typename Operation>
 void apply_each(Container& container, Operation operation)
@@ -40,14 +40,14 @@ void apply_each(Container& container, Operation operation)
     for (auto& element : container) operation(element);
 }
 
-// 通过现有指针修改图形，不接收图形的删除责任；图形必须还在，空指针会抛 invalid_argument。
+// 通过现有指针修改图形，不接管图形的删除责任；图形必须还在，空指针会抛 invalid_argument。
 // 后面的元素出错时，前面的旋转不会撤销；旋转数值还要满足具体图形的限制。
 template<ShapePointer Pointer>
 void rotate_and_draw(std::vector<Pointer>& shapes, int rotation)
 {
     // 本例显式捕获所用的外围变量；指针元素按引用传入。
     apply_each(shapes, [rotation](ShapePointer auto& shape) {
-        // 满足 ShapePointer 不保证当前值非空，必须在使用箭头运算前检查。
+        // 满足 ShapePointer 不代表当前值非空，使用箭头运算前仍要检查。
         if (!static_cast<bool>(shape)) throw std::invalid_argument{"null shape"};
         shape->rotate(rotation);
         shape->draw();
@@ -60,7 +60,7 @@ int main()
     owned.push_back(std::make_unique<Shape>());
     Shape local;
 
-    // 裸指针容器不拥有 local；这里同步调用结束前 local 始终存活。
+    // 裸指针容器不拥有 local；rotate_and_draw 同步执行，返回前 local 始终存活。
     std::vector<Shape*> borrowed{&local};
     rotate_and_draw(owned, 45);
     rotate_and_draw(borrowed, 90);

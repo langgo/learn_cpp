@@ -25,7 +25,7 @@ int main()
     static_assert(std::bidirectional_iterator<decltype(linked.begin())>);
     static_assert(!std::random_access_iterator<decltype(linked.begin())>);
 
-    // 数组没有名为 iterator 的成员类型；iterator_t 仍能得到它用于遍历的 int*。
+    // 数组没有名为 iterator 的成员类型；iterator_t 仍能得到遍历数组所用的 int*。
     using ArrayIterator = std::ranges::iterator_t<int[3]>;
 
     static_assert(std::same_as<ArrayIterator, int*>);
@@ -33,7 +33,7 @@ int main()
     auto vector_position = contiguous.begin() + 2;
     auto list_position = linked.begin();
 
-    // list 的 advance 要走两步；vector 的 +2 能直接到达目标位置，这就是随机访问。
+    // 对 list 迭代器调用 advance 要走两步；vector 迭代器用 +2 能直接到达目标位置，这就是随机访问。
     std::advance(list_position, 2);
 
     assert(*vector_position == 'e' && *list_position == 'e');

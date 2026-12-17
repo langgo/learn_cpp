@@ -4,7 +4,7 @@
 作用：查找 Ada 并返回元素指针与错误码，再在有序记录中找出名称为 Reg 的两项区间。
 知识点：
   - pair 同时返回元素地址和状态码；结构化绑定可以把两个结果分别取出来。
-  - equal_range 返回 [first,last)，不包含 last；双方都不比另一方小时，比较器把它们看作相等。
+  - equal_range 返回 [first,last)，不包含 last；两个元素都不比对方小时，比较器把它们看作等价。
   - vector 换内存、删除元素或被销毁后，返回的地址和迭代器可能不能继续使用。
 背景与标准：
   对应《A Tour of C++》第 3 版 §15.3.3（pair）；书页 205。
@@ -40,7 +40,7 @@ int main()
 
     auto less = [](const Entry& left, const Entry& right) { return left.name < right.name; };
 
-    // entries 初始化时已按 name 排好序；这里用相同的 less 查找，name 相同的记录在比较器下等价。
+    // entries 初始化时已按 name 排好序；这里用按 name 比较的 less 查找，name 相同的记录在比较器下等价。
     auto [first, last] = std::equal_range(entries.begin(), entries.end(), Entry{"Reg", 0}, less);
     std::pair deduced{first, 2};
     auto made = std::make_pair(first, 2);
@@ -49,7 +49,7 @@ int main()
 
     std::cout << "found=" << pointer->name << ':' << pointer->value << " equal=";
 
-    // 从 first 读到 last 之前，不读取 last；这里只比较 name，不比较 value。
+    // 循环从 first 开始，到 last 之前结束；这里只比较 name，不比较 value。
     for (auto it = first; it != last; ++it) std::cout << it->value << ' ';
     std::cout << '\n';
 }

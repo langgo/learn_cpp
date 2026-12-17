@@ -19,7 +19,7 @@ import std;
 template<typename T>
 constexpr T doubled(T value) { return value + value; }
 
-// count 不大于 0 就返回 0；为正时，每次递增和相加的结果都不能超出 int 的范围。
+// count 不大于 0 就返回 0；为正时，循环中的递增和累加不能超出 int 范围。
 constexpr int compile_time_sum(int count)
 {
     int result = 0;
@@ -27,7 +27,7 @@ constexpr int compile_time_sum(int count)
     return result;
 }
 
-// 先做整数加法，再把结果转回 T；有符号加法不能溢出，integral 只检查类型。
+// 参数先按整数相加，结果再转回 T；有符号加法不能溢出，std::integral 只约束类型。
 template<std::integral T>
 constexpr T constrained_doubled(T value) { return value + value; }
 
@@ -39,7 +39,7 @@ int main()
     static_assert(result == 10);
     static_assert(constrained_doubled(3) == 6);
 
-    // constexpr 函数也可进行普通运行期调用；string 实例的 + 执行连接而非整数加法。
+    // constexpr 函数也可以在运行期按普通函数调用；string 实例的 + 执行连接而非整数加法。
     const auto text = doubled(std::string{"type"});
 
     assert(text == "typetype");

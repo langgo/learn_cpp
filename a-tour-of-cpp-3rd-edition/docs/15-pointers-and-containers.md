@@ -130,7 +130,7 @@ int main()
     std::span<int> view{values};
     std::string text = "hello";
 
-    // suffix 直接使用 text 中的字符；text 被销毁或更换字符存储后，这段访问可能失效。
+    // suffix 直接使用 text 中的字符；text 被销毁或更换字符存储后，suffix 可能失效。
     std::string_view suffix{text.data() + 1, text.size() - 1};
     auto shared = std::make_shared<int>(5);
     std::weak_ptr<int> observer = shared; // 即使 weak_ptr 还在，对象也可能已经被删除。
@@ -138,7 +138,7 @@ int main()
         std::cout << "shared=" << *locked << '\n';
     }
 
-    // locked 已在 if 结束时销毁，所以这里 reset() 会放弃最后一份 shared_ptr，并删除对象。
+    // locked 已在 if 结束时销毁，所以这里 reset() 会释放最后一份共享所有权，并删除对象。
     shared.reset();
 
     assert(observer.expired() && *pointer == 9 && view.size() == 3);
@@ -422,8 +422,7 @@ fs({a + 10, 100});
 底层数据可以来自数组或 `vector`，但必须保持有效。
 视图不负责删除元素，也不会让原数据活得更久。
 
-传统 `(pointer, count)` 要求调用者保证：指针后面确实有 count 个元素。
-指针后未必存在调用者宣称的那么多元素。
+传统 `(pointer, count)` 要求调用者保证指针后面确实有 count 个元素，但调用者未必能做到。
 原例将含 100 个元素的数组误传为 1000 个元素，导致越界。
 
 由完整数组或连续容器构造 `span`，能自动取得大小。
@@ -519,8 +518,7 @@ int main()
 原文把 `tuple` 也列为连续布局，不能当作标准保证。
 `tuple` 的成员布局、顺序与地址关系均不应依赖。
 
-容器的不同需求可能互相冲突，单一类型无法全部满足。
-能增长、插入后地址不变、元素连续排列等要求未必能同时满足，选容器时要决定哪些最重要。
+容器的不同需求可能互相冲突：能增长、插入后地址不变、元素连续排列等要求未必能同时满足，选容器时要决定哪些最重要。
 下面把固定长度数组、不同类型的记录、位集合和数值运算放在一起使用。
 
 完整模块补充：C++23；不含模块导入：C++14。[独立示例](../examples/15_pointers_and_value_containers/15_03_homogeneous_heterogeneous_and_bit_storage.cpp)
@@ -541,7 +539,7 @@ int main()
     std::vector<bool> dynamic_flags(5);
     auto proxy = dynamic_flags[1]; // 这是代理对象，不是 bool&。
 
-    // proxy 仍指向 dynamic_flags 的第二位；给它赋值会改动容器，不是只改一份 bool 副本。
+    // proxy 指向 dynamic_flags 的第二位；给它赋值会改动容器，不是只改一份 bool 副本。
     proxy = true;
     std::valarray<int> numbers{1, 2, 3};
 
@@ -651,7 +649,7 @@ N 要在编译时确定；元素直接放在 array 对象里面，可以随它�
 import std;
 
 // 把已有元素依次写成 1 到 size；size 不能超过 int 的最大值。
-// data 后面要有 size 个能修改的 int，调用期间它们必须还在；size 为零时不读取或写入 data。
+// data 指向的位置要有 size 个可修改的 int，调用期间这些 int 必须有效；size 为零时不读取或写入 data。
 void fill_raw(int* data, std::size_t size)
 {
     for (std::size_t i = 0; i < size; ++i) data[i] = static_cast<int>(i + 1);
@@ -676,7 +674,7 @@ int main()
     std::array<int, 0> empty{}; // 标准允许零长度 array。
     std::array deduced{7, 8, 9}; // C++17 起可推导元素类型及长度。
 
-    // array<Circle,3> 不会自动转成 Shape*；也不能用 Shape* 的下标去逐个访问 Circle 数组。
+    // array<Circle,3> 不会自动转成 Shape*；也不能用 Shape* 的下标逐个访问 Circle 数组。
     static_assert(!std::is_convertible_v<std::array<Circle, 3>, Shape*>);
     assert(found != values.end() && empty.empty() && deduced.size() == 3);
 
@@ -782,7 +780,7 @@ int main()
     constexpr auto kDigits = std::numeric_limits<unsigned long long>::digits;
     std::bitset<kDigits + 1> wide;
 
-    // 把 unsigned long long 装不下的高位设为 1，确保接下来的整数转换失败。
+    // 把超出 unsigned long long 范围的高位设为 1，确保接下来的整数转换失败。
     wide.set(kDigits);
     try {
         static_cast<void>(wide.to_ullong());
@@ -894,7 +892,7 @@ int main()
 
     auto less = [](const Entry& left, const Entry& right) { return left.name < right.name; };
 
-    // entries 初始化时已按 name 排好序；这里用相同的 less 查找，name 相同的记录在比较器下等价。
+    // entries 初始化时已按 name 排好序；这里用按 name 比较的 less 查找，name 相同的记录在比较器下等价。
     auto [first, last] = std::equal_range(entries.begin(), entries.end(), Entry{"Reg", 0}, less);
     std::pair deduced{first, 2};
     auto made = std::make_pair(first, 2);
@@ -903,7 +901,7 @@ int main()
 
     std::cout << "found=" << pointer->name << ':' << pointer->value << " equal=";
 
-    // 从 first 读到 last 之前，不读取 last；这里只比较 name，不比较 value。
+    // 循环从 first 开始，到 last 之前结束；这里只比较 name，不比较 value。
     for (auto it = first; it != last; ++it) std::cout << it->value << ' ';
     std::cout << '\n';
 }
@@ -1037,7 +1035,7 @@ int main()
     fish = "Sea Bass"; // fish 来自元组副本，修改它不会改动原 tuple。
     auto& [original_fish, original_count, original_price] = catch_today;
 
-    // original_count 直接修改原元组；先前复制出来的 count 仍是 10。
+    // 给 original_count 赋值会直接修改原元组；先前复制出来的 count 仍是 10。
     original_count = 7;
 
     assert(std::get<0>(catch_today) == "Tuna" && count == 10);
@@ -1152,7 +1150,7 @@ import std;
 enum class ErrorCode { empty };
 
 // 从传入的流读取一行；读到非空字符串就返回它，否则返回 ErrorCode::empty。
-// 返回值保存自己的数据；如果流设置为读取失败时抛异常，这个函数也可能抛异常。
+// 返回的 variant 持有自己的数据；如果流设置为在读取失败时抛异常，这个函数也可能抛异常。
 std::variant<std::string, ErrorCode> compose_message(std::istream& input)
 {
     std::string message;
@@ -1203,12 +1201,12 @@ int main()
         [](const Declaration& value) { std::cout << "declaration=" << value.name << '\n'; },
         [](const Type& value) { std::cout << "type=" << value.name << '\n'; }};
 
-    // 先处理 Expression，再赋值为 Declaration；variant 自动销毁旧值并创建新值。
+    // 先处理 Expression，再把 node 赋值为 Declaration；variant 自动销毁旧值并创建新值。
     std::visit(check, node);
     node = Declaration{"answer"};
     std::visit(check, node);
     try {
-        // node 此时持有 Declaration，错误类型的 get 进行检查并抛异常。
+        // node 此时持有 Declaration，用错误的类型调用 get 会抛异常。
         static_cast<void>(std::get<Statement>(node));
         return 1;
     } catch (const std::bad_variant_access&) {
@@ -1231,9 +1229,8 @@ wrong alternative caught
 
 原书：书页 210—211，PDF 第 223—224 页。
 
-`optional<T>` 表示 T 值或无值，不依赖额外动态分配。
-它自己保存值，也允许没有值。
-值放在 optional 对象里面，不是另一个对象的地址。
+`optional<T>` 表示 T 值或无值。
+值直接放在 optional 对象里面，不是另一个对象的地址，也不依赖额外动态分配。
 
 函数可以返回消息，也可以返回 `{}` 或 `nullopt`。
 可以通过条件转换或 `has_value()` 检查是否有值。
@@ -1262,7 +1259,7 @@ wrong alternative caught
 import std;
 
 // 从传入的流读取一行并返回非空字符串；读取失败或字符串为空时返回 nullopt。
-// 不保存流的引用；如果流按设置抛异常，本函数不处理，继续交给调用者。
+// 不保存流的引用；如果流按设置抛出异常，本函数不捕获，异常交给调用者。
 std::optional<std::string> compose_message(std::istream& input)
 {
     std::string message;
@@ -1291,7 +1288,7 @@ int main()
 
     std::optional<int> empty;
 
-    // value_or(8) 返回备用整数，empty 本身仍为空，随后 value() 因此继续失败。
+    // value_or(8) 返回备用整数，empty 本身仍为空，后面的 value() 调用仍会失败。
     std::cout << "fallback=" << empty.value_or(8) << '\n';
 
     try {
@@ -1329,7 +1326,6 @@ void user(any& m)
 ```
 
 any 保存字符串时得到对内部字符串的引用；保存整数时此调用抛 bad_any_cast。
-原页把异常名写成 bad_any_access，正确名称见下文。
 下方指针形式的类型检查、追加感叹号和 reset 都是补充操作。
 
 使用 any 时，不必提前列出所有可能保存的类型。
@@ -1358,7 +1354,7 @@ any 保存字符串时得到对内部字符串的引用；保存整数时此调�
 import std;
 
 // 从传入的流读取一行：有非空消息就让 any 保存 string，否则让它保存整数 42。
-// 返回值保存自己的对象；读取或创建对象时抛出的异常，本函数不处理，继续交给调用者。
+// 返回的 any 保存自己的对象；读取或创建对象时抛出的异常，本函数不处理，继续交给调用者。
 std::any compose_message(std::istream& input)
 {
     std::string message;
@@ -1392,7 +1388,7 @@ int main()
 
     assert(std::any_cast<int>(message) == 42);
 
-    // reset 销毁所保存的整数并进入普通空状态；不是把整数值改成零。
+    // reset 销毁所保存的整数，使 any 进入空状态；不是把整数值改成零。
     message.reset();
 
     std::cout << "empty=" << !message.has_value() << '\n';
@@ -1409,7 +1405,7 @@ empty=1
 
 ## 15.5 建议（Advice）
 
-原书：书页 212—212，PDF 第 225—225 页。
+原书：书页 212，PDF 第 225 页。
 
 以下按原文顺序保留全部 24 条建议。
 第 1 条原文跨引到下一章；智能指针建议强调所有权责任。
@@ -1475,7 +1471,7 @@ int main()
     const auto result = summarize(values);
     auto owner = std::make_unique<int>(result.total);
 
-    // increase 只修改 owner 指向的整数，不复制 owner，也不接过删除责任。
+    // increase 只修改 owner 指向的整数，不复制 owner，也不接管删除责任。
     increase(*owner);
 
     assert(result.count == 3 && *owner == 11);

@@ -21,7 +21,7 @@ int main()
     std::vector<int> values{1, 2, 3}; // vector 已经负责保存和释放元素，不必再套一个智能指针。
     values.push_back(4);
 
-    // copy 保存另一份元素，修改一个容器不会改到另一个容器的元素。
+    // copy 保存另一份元素，修改其中一个容器不会影响另一个容器的元素。
     const auto copy = values;
 
     assert(copy.size() == 4 && copy.back() == 4);

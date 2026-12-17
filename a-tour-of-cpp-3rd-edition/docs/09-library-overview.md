@@ -25,7 +25,7 @@ ctest --test-dir build --output-on-failure -R "^(09_01_library_reuse_with_sort_a
 
 原书片段保留原来的类型、任务和数据；原例没有给出的应用接口会在旁边说明。
 没有写出头文件的短片段，默认已经有 `import std;` 和 `using namespace std;`。使用字面量后缀前，还要引入对应的子命名空间；完整程序按自身列出的入口构建。
-下面的完整示例补上输入、资源释放和错误处理，帮助实际运行检查；新增部分不算原书代码。
+下面的完整示例补上输入、资源释放和错误处理，便于实际运行检查；新增部分不算原书代码。
 
 ## 9.1 简介（Introduction）
 
@@ -154,7 +154,7 @@ sum: 12; norm: 25; milliseconds: 2500
 
 ## 9.3 标准库组织（Standard-Library Organization）
 
-来源：书中第 121—121 页；PDF 第 134—134 页。
+来源：书中第 121 页；PDF 第 134 页。
 
 标准库的名字放在 `std` 或它的子命名空间里。
 先包含对应头文件，或导入标准库模块，编译器才知道这些库名字的声明。
@@ -163,7 +163,7 @@ sum: 12; norm: 25; milliseconds: 2500
 完整补充示例：[实现文件](../examples/09_standard_library/09_03_qualified_library_organization.cpp)。完整模块补充：C++23；不含模块导入：C++11。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §9.3；原书第 121—121 页。
+// 对应《A Tour of C++》第三版 §9.3；原书第 121 页。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11；宏所需头文件与模块共存。
 
 #include <cassert>
@@ -192,7 +192,7 @@ War is Peace
 
 来源：书中第 121—122 页；PDF 第 134—135 页。
 
-**原书片段与必要补全**（书第121—122页）。
+**原书片段与必要补全**（书第 121—122 页）。
 
 ```cpp
 std::string sheep{"Four legs Good; two legs Baaad!"};
@@ -204,9 +204,8 @@ auto z2 = 2.0+3i; // 原书的 2+3i 混用了 int 和 double，当前接口不�
 ```
 
 原书的字符串数据和三条标语都保留。
-PDF 第135页的 `2+3i` 即使引入后缀也不能编译：int 与 complex<double> 无法推导成运算符模板要求的同一种类型，所以这里改为 `2.0+3i`。
-书中为简短示例使用 using namespace std；完整例只在需要的作用域引入名字，或直接写出 std::。
-
+PDF 第 135 页的 `2+3i` 即使引入后缀也不能编译：`int` 与 `complex<double>` 无法推导成运算符模板要求的同一种类型，所以这里改为 `2.0+3i`。
+书中的简短示例使用 `using namespace std`；完整示例只在需要的作用域引入名字，或直接写出 `std::`。
 
 写出 `std::string`，读代码时就能知道这是标准库的字符串。
 在需要的局部作用域写 `using std::string`，之后就能直接写 `string`。
@@ -260,7 +259,7 @@ int main()
     // 使用 s 等后缀前先引入对应命名空间，后缀本身不能写成 std::s。
     const auto text = "Cat"s;
 
-    // sv 直接读取 Dog 的字面量字符，不复制；这些字符会一直存在到程序结束。
+    // sv 直接读取字面量 "Dog" 的字符，不复制；这些字符会一直存在到程序结束。
     const auto view = "Dog"sv;
     const auto number = 2.0 + 3i;
     const auto delay = 2s;
@@ -349,24 +348,22 @@ traditional == ranges: true
 
 ### 9.3.3 模块（Modules）
 
-来源：书中第 123—123 页；PDF 第 136—136 页。
+来源：书中第 123 页；PDF 第 136 页。
 
-**原书片段与必要补全**（书第123页）。
+**原书片段与必要补全**（书第 123 页）。
 
 ```cpp
 import std;
 using namespace std;
 ```
 
-这个片段使用原书预计加入 C++23 的 std 模块。
+这个片段使用原书预计加入 C++23 的 `std` 模块。
 下面完整示例的模块或头文件兼容构建方式，按附录 A 的配置选择；宏仍要从对应头文件取得。
 
-
 原书写于 2022 年，当时还没有标准库命名模块。
-作者预测 `std` 模块将在 C++23 标准化；
-最终 C++23 规定了 `std` 与 `std.compat`。
+作者预测 `std` 模块将在 C++23 标准化，最终 C++23 规定了 `std` 与 `std.compat`。
 
-写 `import std;` 后，就能使用 std 模块提供的库声明。
+写 `import std;` 后，就能使用 `std` 模块提供的库声明。
 `std.compat` 另外提供 C 库对应的全局名字，方便兼容已有代码。
 要成功导入模块，编译器、标准库和构建配置都要支持它。
 
@@ -377,7 +374,7 @@ using namespace std;
 完整补充示例：[实现文件](../examples/09_standard_library/09_03_03_cpp23_module_or_header_access.cpp)。完整模块补充：C++23；不含模块导入：C++23。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §9.3.3；原书第 123—123 页。
+// 对应《A Tour of C++》第三版 §9.3.3；原书第 123 页。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++23；宏所需头文件与模块共存。
 
 // std 模块不提供 assert 宏，仍要包含 cassert 才能使用它。
@@ -387,7 +384,7 @@ import std;
 
 int main()
 {
-    // 本例通过模块取得库声明；要改成头文件构建，需在 CMake 中明确开启兼容方式。
+    // 本例通过模块取得库声明；要改成头文件构建，需在 CMake 中显式启用对应的兼容配置。
     const std::string message{"standard declarations available"};
 
     assert(!message.empty());
@@ -484,7 +481,7 @@ found: 2; abs: 4; sqrt: 3
 
 ## 9.4 建议（Advice）
 
-来源：书中第 124—124 页；PDF 第 137—137 页。
+来源：书中第 124 页；PDF 第 137 页。
 
 1. 库里已经有需要的容器或算法时，直接复用，减少重复编写；§9.1。 [CG: SL.1.]
 2. 有多个库都能完成任务时，优先考虑标准库；§9.1。 [CG: SL.2]
@@ -499,7 +496,7 @@ found: 2; abs: 4; sqrt: 3
 完整补充示例：[实现文件](../examples/09_standard_library/09_04_reuse_scoped_range_algorithm.cpp)。完整模块补充：C++23；不含模块导入：C++20。
 
 ```cpp
-// 对应《A Tour of C++》第三版 §9.4；原书第 124—124 页。
+// 对应《A Tour of C++》第三版 §9.4；原书第 124 页。
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++20；宏所需头文件与模块共存。
 
 #include <cassert>
@@ -510,7 +507,7 @@ int main()
 {
     std::vector<int> values{9, 2, 5};
 
-    // 写出完整名字，明确调用范围排序；头文件构建还要包含对应头文件。
+    // 写出完整名字，明确调用的是范围排序；改用头文件构建时，还要包含对应的头文件。
     std::ranges::sort(values);
 
     // 容器非空且已排成升序，第一个元素应是最小值 2。

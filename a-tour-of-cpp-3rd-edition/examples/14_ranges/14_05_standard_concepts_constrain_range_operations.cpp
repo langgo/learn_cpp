@@ -3,7 +3,7 @@
 示例：同时约束范围访问和元素类型
 作用：检查整数类型、vector 的迭代器和整个范围各自满足的概念，再用只接收整数范围的函数求出 1+2+3=6。
 知识点：
-  - 类型概念检查元素是什么类型，迭代器概念检查访问位置能做什么，范围概念检查整段数据能怎么遍历。
+  - 类型概念检查元素类型是否符合要求，迭代器概念检查访问位置能做什么，范围概念检查整段数据能怎么遍历。
   - 求和只要从头读一遍，所以 input_range 就够了，不需要随机访问。
   - range_value_t 取得元素值类型，integral 要求它是整数类型。
 背景与标准：
@@ -34,7 +34,7 @@ int main()
     static_assert(std::contiguous_iterator<decltype(values.begin())>);
     static_assert(std::ranges::contiguous_range<decltype(values)>);
 
-    // 这些断言分别检查 int、迭代器和 vector 范围，不是在检查同一个对象。
+    // 这些断言分别检查 int、迭代器和 vector 范围，不是同一项检查。
     const auto sum = sum_values(values);
 
     assert(sum == 6);

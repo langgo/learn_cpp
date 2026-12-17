@@ -62,7 +62,7 @@ import std;
 
 class Distance {
 public:
-    // explicit 阻止整数自动转成 Distance；可以显式写 Distance{12} 或 Distance(12)。
+    // 构造函数标成 explicit，整数不会自动转成 Distance；创建对象要写 Distance{12} 或 Distance(12)。
     explicit constexpr Distance(int metres) : metres_{metres} {}
 
     constexpr int metres() const { return metres_; }
@@ -74,7 +74,7 @@ private:
 // 返回一个新的距离对象，不改输入；米数相加不能超出 int 的范围。
 constexpr Distance operator+(Distance left, Distance right)
 {
-    // 先读出两个米数，再用和值创建 Distance，两个原距离不变。
+    // 先读出两个米数，再用和值创建 Distance。
     return Distance{left.metres() + right.metres()};
 }
 
@@ -336,8 +336,8 @@ Vector 对象（固定大小）
   sz = 6
 ```
 
-Vector 自身只保存数组地址和长度，真正的元素在另一块内存里。
-两个 Vector 可以有不同数量的元素，但它们自身仍占相同大小的存储。
+`Vector` 自身只保存数组地址和长度，真正的元素在另一块内存里。
+两个 `Vector` 可以有不同数量的元素，但它们自身仍占相同大小的存储。
 
 支持重新分配的类型还能改变长度，见 §5.2.3。
 对象自身大小固定，所管理的数据数量可以变化，这是容器常用的做法。
@@ -358,8 +358,8 @@ Vector 自身只保存数组地址和长度，真正的元素在另一块内存�
 原文的错误处理留待第 4 章，资源释放留待 §5.2.2。
 本例提前用 `unique_ptr<double[]>` 管理数组，避免泄漏。
 
-本例检查长度、输入及下标；这些是教程的安全补充。
-本例暂时禁止复制和移动 Vector，还没有设计数组要复制给谁、谁负责释放等规则。
+本例检查长度、输入及下标，并暂时禁止复制和移动 `Vector`；这些是教程的安全补充。
+暂时禁止复制和移动，是因为还没有设计数组要复制给谁、谁负责释放等规则。
 第 6 章再给出正确的复制和移动操作。
 
 `struct` 与 `class` 都是类类型，可有构造和成员函数。
@@ -513,7 +513,7 @@ Traffic_light& operator++(Traffic_light& t)
 枚举项属于各自作用域，使用 `Color::red` 明确限定。
 
 `enum class`（C++11）的值带着自己的类型，项名也归这个类型管理。
-不同枚举不能自动互换，枚举值也不能自动变成整数，这就是这里说的强类型和作用域。
+不同枚举不能自动互换，枚举值也不能自动变成整数，这就是强类型和作用域的含义。
 
 | 表达式 | 结果 |
 |---|---|
@@ -585,7 +585,7 @@ TrafficLight& operator++(TrafficLight& light)
     case red: return light = green;
     }
 
-    // 整数可以生成没有项名的枚举值，这里选择抛出异常来拒绝它。
+    // 用整数可以构造出没有项名的枚举值，这里选择抛出异常来拒绝它。
     throw std::invalid_argument{"unnamed traffic light"};
 }
 
@@ -593,7 +593,7 @@ int main()
 {
     const Color color{Color::red};
 
-    // 直接用花括号初始化可接受范围内的整数；5 没有项名，但语言允许保存这个值。
+    // 直接用花括号，以可接受范围内的整数初始化；5 没有项名，但语言允许保存这个值。
     const Color unnamed{5};
     auto signal = TrafficLight::red;
 
@@ -677,7 +677,7 @@ void f(Entry* pe)
 }
 ```
 
-两种 f 都要求 pe 指向仍然存活的 Entry；union 版本还要求标签对应当前保存的成员。
+两个 `f` 函数都要求 `pe` 指向仍然存活的 `Entry`；union 版本还要求标签对应当前保存的成员。
 最初分开字段的版本读取 `pe->i`。
 下面补充封装 `TaggedValue`、切换 variant 和检查错误备选类型。
 
@@ -781,7 +781,7 @@ public:
     }
 
 private:
-    // 这个标签记下 value_ 当前保存的是整数还是指针，不能与数据脱节。
+    // 这个标签记录 value_ 当前保存的是整数还是指针，必须与数据保持一致。
     Type tag_;
     Value value_;
 };
@@ -845,7 +845,7 @@ union bytes = 8
 
 ## 2.6 建议（Advice）
 
-来源：原书第 28–28 页；PDF 第 41–41 页。
+来源：原书第 28 页；PDF 第 41 页。
 
 以下保留原书 10 条建议的顺序及含义。
 指南引用采用本书的 C++ Core Guidelines 编号。
@@ -877,7 +877,7 @@ variant 保存创建成功的 Ticket，或者失败时的错误字符串。
   - 票据用 ready 和 used 两个项名记录状态。
   - variant 保存票据或字符串；换成字符串时会销毁原票据，原票据的引用随后失效。
 背景与标准：
-  对应《A Tour of C++》第 3 版 §2.6，原书第 28–28 页。
+  对应《A Tour of C++》第 3 版 §2.6，原书第 28 页。
   教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
   最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；教学重点见本节文档。
 */
@@ -888,7 +888,7 @@ import std;
 
 enum class State { ready, used };
 
-// Ticket 保存正编号和使用状态；编号不大于零就创建失败并抛出 invalid_argument。
+// Ticket 保存正数编号和使用状态；编号不大于零就创建失败并抛出 invalid_argument。
 class Ticket {
 public:
     explicit Ticket(int number) : number_{number}
@@ -907,7 +907,7 @@ private:
 
 int main()
 {
-    // Ticket 管编号和状态，variant 记录当前放的是 Ticket 还是错误字符串。
+    // Ticket 管理编号和状态，variant 记录当前放的是 Ticket 还是错误字符串。
     std::variant<Ticket, std::string> result{Ticket{42}};
 
     // get 让 ticket 直接访问 result 中的票据；result 换成字符串后这个引用就不能再用。

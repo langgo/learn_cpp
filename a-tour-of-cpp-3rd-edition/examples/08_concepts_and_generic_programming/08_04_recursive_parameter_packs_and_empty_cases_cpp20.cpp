@@ -1,7 +1,7 @@
 /*
 文件：examples/08_concepts_and_generic_programming/08_04_recursive_parameter_packs_and_empty_cases_cpp20.cpp
 示例：递归参数包与空实参终止方式
-作用：递归输出不同类型的可打印实参，对比无参基例和编译期跳过空调用的写法。
+作用：递归输出不同类型的可打印实参，对比无参基例和编译期跳过空实参调用的写法。
 知识点：
   - 参数包可以接收多个不同类型的实参，例如整数、浮点数和字符串。
   - 每次递归拆出一个 Head，其余 Tail 展开为下一次调用。
@@ -30,7 +30,7 @@ void print_recursive(const Head& head, const Tail&... tail)
     print_recursive(tail...);
 }
 
-// 调用时至少要有一个能输出的实参；内部不再递归调用空参数，但外部仍不能无参调用这个版本。
+// 调用时至少要有一个能输出的实参；内部不会发起无参调用，但外部仍不能无参调用这个版本。
 template<Printable Head, Printable... Tail>
 void print_nonempty(const Head& head, const Tail&... tail)
 {

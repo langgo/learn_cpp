@@ -1,7 +1,7 @@
 /*
 文件：examples/15_pointers_and_value_containers/15_04_02_optional_presence_sum_and_checked_access.cpp
 示例：用 optional 返回消息、处理缺少的数值，并检查空值读取
-作用：读取非空消息，把缺省整数视为零求和，展示空 optional 的备用值，并捕获 value() 的检查异常。
+作用：读取非空消息，把缺失的整数当作零求和，展示空 optional 的备用值，并捕获 value() 的检查异常。
 知识点：
   - optional 自己保存一个值；先用 if 检查有没有值，再读取。
   - 使用 * 或 -> 前必须有值；空 optional 调用 value() 会抛 bad_optional_access。
@@ -16,7 +16,7 @@
 import std;
 
 // 从传入的流读取一行并返回非空字符串；读取失败或字符串为空时返回 nullopt。
-// 不保存流的引用；如果流按设置抛异常，本函数不处理，继续交给调用者。
+// 不保存流的引用；如果流按设置抛出异常，本函数不捕获，异常交给调用者。
 std::optional<std::string> compose_message(std::istream& input)
 {
     std::string message;
@@ -45,11 +45,11 @@ int main()
 
     std::optional<int> empty;
 
-    // value_or(8) 返回备用整数，empty 本身仍为空，随后 value() 因此继续失败。
+    // value_or(8) 返回备用整数，empty 本身仍为空，后面的 value() 调用仍会失败。
     std::cout << "fallback=" << empty.value_or(8) << '\n';
 
     try {
-        static_cast<void>(empty.value()); // value() 与 operator* 的错误行为不同。
+        static_cast<void>(empty.value()); // value() 与 operator* 对空值的处理不同。
         return 1;
     } catch (const std::bad_optional_access&) {
         std::cout << "checked access caught\n";

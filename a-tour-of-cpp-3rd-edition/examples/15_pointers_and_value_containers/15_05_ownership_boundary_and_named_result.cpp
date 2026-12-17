@@ -1,10 +1,10 @@
 /*
 文件：examples/15_pointers_and_value_containers/15_05_ownership_boundary_and_named_result.cpp
 示例：用只读 span 汇总数据并用命名结构返回结果
-作用：对 2、3、5 求和并返回总数与项数，用唯一指针保存总和，再借用引用将它增加为 11。
+作用：对 2、3、5 求和并返回总数与项数，用 unique_ptr 保存总和，再借用引用将它增加为 11。
 知识点：
   - span<const int> 只读取已有整数，不负责释放，也不能通过它改动整数。
-  - Summary 返回总和和项数两个独立的数值，不再依赖输入数组。
+  - Summary 返回总和与项数两个独立的数值，不再依赖输入数组。
   - unique_ptr 负责删除结果对象，int& 参数只用来修改这个对象。
 背景与标准：
   对应《A Tour of C++》第 3 版 §15.5（Advice）；书页 212。
@@ -37,7 +37,7 @@ int main()
     const auto result = summarize(values);
     auto owner = std::make_unique<int>(result.total);
 
-    // increase 只修改 owner 指向的整数，不复制 owner，也不接过删除责任。
+    // increase 只修改 owner 指向的整数，不复制 owner，也不接管删除责任。
     increase(*owner);
 
     assert(result.count == 3 && *owner == 11);

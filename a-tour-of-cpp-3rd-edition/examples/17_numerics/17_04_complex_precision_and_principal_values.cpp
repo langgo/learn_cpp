@@ -33,7 +33,7 @@ int main()
     // 非零复数才能作分母；1.0F 匹配 complex<float>。
     narrow = std::pow(1.0F / narrow, 2);
 
-    // 负实数在复数域有平方根；标准函数选择主值分支，本例不套用实数 sqrt 的负数限制。
+    // 负实数在复数域有平方根；标准函数选择主值分支，实数 sqrt 不接受负数的限制在这里不适用。
     const auto root = std::sqrt(std::complex<double>{-1.0, 0.0});
 
     assert(std::abs(root * root + std::complex<double>{1.0, 0.0}) < 1e-12);

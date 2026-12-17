@@ -15,11 +15,11 @@
 
 import std;
 
-// 保存 threshold，用它检查条目的值是否更大；不修改条目的姓名或整数。
+// 保存 threshold，用它判断条目的值是否大于阈值；不修改条目的键或值。
 struct GreaterThan {
     int threshold;
 
-    // 参数类型和 map 的实际条目一致；用引用读取，不复制姓名字符串。
+    // 参数类型和 map 的条目类型一致；用引用读取，不复制键字符串。
     bool operator()(const std::pair<const std::string, int>& entry) const
     {
         return entry.second > threshold;

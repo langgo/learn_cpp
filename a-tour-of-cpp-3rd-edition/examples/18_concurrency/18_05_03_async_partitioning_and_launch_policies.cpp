@@ -17,14 +17,14 @@ import std;
 
 using Iterator = std::vector<int>::const_iterator;
 
-// 传入有效的 [first,last) 区间；元素必须还在且不被其他线程修改，每一步和不能超出 int 范围；空区间返回 0。
+// 传入有效的 [first,last) 区间；元素必须还在且不被其他线程修改，每一步的和不能超出 int 范围；空区间返回 0。
 int sum_range(Iterator first, Iterator last)
 {
     return std::accumulate(first, last, 0);
 }
 
-// 只读原来的 values，不复制容器；整个调用期间容器必须还在，其他线程不能修改它。
-// 返回前取出各段和；任务失败时 get 把异常继续交给调用者，每一步相加都不能超出 int 范围。
+// 只读传入的 values，不复制容器；整个调用期间容器必须还在，其他线程不能修改它。
+// 返回前取出各段和；任务失败时 get 把异常转交给调用者，每一步相加都不能超出 int 范围。
 int partition_sum(const std::vector<int>& values)
 {
     // 元素少时直接求和；10,000 是本例选的阈值，标准没有保证超过它就更快。

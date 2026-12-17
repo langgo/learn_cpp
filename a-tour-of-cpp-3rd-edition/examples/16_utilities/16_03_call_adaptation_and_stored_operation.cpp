@@ -29,10 +29,10 @@ int main()
     // lambda 直接使用 counter；调用 stored 时 counter 必须还在。
     auto bound_call = [&](int amount) { return counter.add(amount); };
     auto member_call = std::mem_fn(&Counter::add);
-    std::function<int(int)> stored = bound_call; // 保存适配后的统一签名。
+    std::function<int(int)> stored = bound_call; // 保存为统一签名 int(int)。
     const int first = stored(2);
 
-    // member_call 没有保存 counter，调用时要把要修改的对象放在第一个参数。
+    // member_call 没有保存 counter，调用时把要修改的对象放在第一个参数。
     const int second = member_call(counter, 3);
 
     assert(first == 2 && second == 5);

@@ -3,7 +3,7 @@
 示例：自定义键的哈希特化与相等规则
 作用：为 Key 提供哈希函数，用相等的副本查询 unordered_map 中同一个条目。
 知识点：
-  - 为自己的 Key 类型提供 std::hash<Key>，unordered_map 才能按这组成员计算哈希。
+  - 为自己的 Key 类型提供 std::hash<Key>，unordered_map 才能按这些成员计算哈希。
   - 相等键必须产生相同哈希值，不相等键允许碰撞。
   - unordered_map 先用哈希寻找位置，再比较键是否相等。
 背景与标准：

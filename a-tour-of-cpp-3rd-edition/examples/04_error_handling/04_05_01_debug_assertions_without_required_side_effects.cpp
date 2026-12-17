@@ -3,7 +3,7 @@
 // 本例要点：先完成程序必须做的动作，再用 assert 检查结果。
 // 定义 NDEBUG 后，assert(...) 连括号内的表达式都不执行。
 // 因此不能把 ++increments 这类必须执行的动作只写在 assert 里。
-// 最低标准：C++23（import std）；头文件兼容版本最低标准为 C++11。
+// 最低标准：C++23（import std）；不含模块导入时的运行补充最低标准为 C++11。
 
 #include <cassert>
 

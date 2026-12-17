@@ -1,7 +1,7 @@
 /*
 文件：examples/15_pointers_and_value_containers/15_03_04_tuple_binding_and_compile_time_traversal.cpp
 示例：tuple 中的不同类型、复制绑定与引用绑定
-作用：创建鱼名、数量和价格元组，分别修改副本和原数量，打印空元组及记录，再从 pair 构造二元素 tuple。
+作用：创建包含鱼名、数量和价格的元组，分别修改副本中的鱼名和原元组中的数量，打印空元组及记录，再从 pair 构造二元素 tuple。
 知识点：
   - get 的下标在编译时就要确定；按类型取元素时，这个类型只能出现一次。
   - auto 绑定会复制元组，auto& 绑定则直接使用原元组的成员。
@@ -32,12 +32,12 @@ int main()
 {
     std::tuple<> empty{};
     auto catch_today = std::make_tuple(std::string{"Herring"}, 10, 1.23);
-    std::get<std::string>(catch_today) = "Tuna"; // 类型访问要求该类型只出现一次。
+    std::get<std::string>(catch_today) = "Tuna"; // 按类型访问要求该类型只出现一次。
     auto [fish, count, price] = catch_today;
     fish = "Sea Bass"; // fish 来自元组副本，修改它不会改动原 tuple。
     auto& [original_fish, original_count, original_price] = catch_today;
 
-    // original_count 直接修改原元组；先前复制出来的 count 仍是 10。
+    // 给 original_count 赋值会直接修改原元组；先前复制出来的 count 仍是 10。
     original_count = 7;
 
     assert(std::get<0>(catch_today) == "Tuna" && count == 10);

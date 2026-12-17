@@ -1,7 +1,7 @@
 /*
 文件：examples/14_ranges/14_05_01_type_common_comparison_and_callable_concepts.cpp
 示例：公共类型与比较关系的形式和语义
-作用：检查不同类型能用哪个公共类型，再用 1 和 3 说明：比较器可能把两个不同值看作同一组，而 == 仍为 false。
+作用：检查不同类型能用哪个公共类型；再用 1 和 3 说明比较器可能把两个不同值看作同一组，而 == 仍为 false。
 知识点：
   - common_type_t 给出两种类型可共同使用的类型；common_with 还检查转换和引用关系。
   - regular 检查复制与相等比较等要求，three_way_comparable 检查三向比较要求。
@@ -30,7 +30,7 @@ template<> struct common_type<BigInt, long> { using type = BigInt; };
 template<> struct common_type<long, BigInt> { using type = BigInt; };
 }
 
-// 这个自定义 Boolean 只检查列出的表达式能否使用，不是标准公开概念，也没有检查全部布尔规则。
+// 这个自定义 Boolean 只检查列出的表达式能否使用，不是标准库公开的概念，也没有检查全部布尔规则。
 template<class B>
 concept Boolean = requires(B left, B right) {
     left = true; left = false; left = (left == right);

@@ -5,10 +5,8 @@
 知识点：
   - 移动把数组地址交给目标，并把源指针清空，避免两个对象都删除同一数组。
   - 先创建完整副本，再交换数组；创建副本失败时不修改原对象。
-  -
-本例把资源移动给另一个对象后，源对象为空；自移动赋值保留原值，其他类型不一定这样。
-  -
-返回局部结果对象，可以直接构造结果（NRVO）或移动；不能返回马上会失效的局部引用。
+  - 本例把资源移动给另一个对象后，源对象为空；自移动赋值保留原值，其他类型不一定这样。
+  - 返回局部结果对象，可以直接构造结果（NRVO）或移动；不能返回马上会失效的局部引用。
 背景与标准：
   对应《A Tour of C++》第三版 §6.2.2；书内第 76 页。
   教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
@@ -24,8 +22,10 @@ import std;
 class RawBuffer {
 public:
   RawBuffer() noexcept = default;
+
   explicit RawBuffer(std::size_t size)
       : elements_{size ? new double[size]{} : nullptr}, size_{size} {}
+
   RawBuffer(std::initializer_list<double> values) : RawBuffer(values.size()) {
     std::size_t index = 0;
     for (double value : values) {
@@ -40,18 +40,18 @@ public:
     }
   }
 
-  // 先准备完整副本，失败时不改目标；成功后交换数组并返回
-  // *this。把对象赋给自己也有效。
+  // 先准备完整副本，失败时不改目标；成功后交换数组并返回 *this。
+  // 把对象赋给自己也有效。
   RawBuffer &operator=(const RawBuffer &other) {
     RawBuffer fresh{other}; // 先构造副本，再通过交换提交。
 
-    // 交换后，fresh
-    // 保存原数组，离开函数时删除它；副本创建失败时还没有交换，原数组不受影响。
+    // 交换后，fresh 持有目标原来的数组，离开函数时删除它；
+    // 副本创建失败时还没有交换，目标对象不受影响。
     swap(fresh);
     return *this;
   }
 
-  // 不申请新内存，也不抛异常；把原数组交给目标后，源指针清空、大小改成 0。
+  // 不申请新内存，也不抛异常；把源数组交给目标后，源指针清空、大小改成 0。
   RawBuffer(RawBuffer &&other) noexcept
       : elements_{other.elements_}, size_{other.size_} {
     other.elements_ = nullptr;
@@ -109,8 +109,8 @@ RawBuffer operator+(const RawBuffer &left, const RawBuffer &right) {
     throw std::invalid_argument{"size mismatch"};
   }
 
-  // 用圆括号选取大小构造函数；花括号可能优先匹配
-  // initializer_list，改变数组含义。
+  // 用圆括号选取大小构造函数；花括号可能优先匹配 initializer_list，
+  // 改变数组含义。
   RawBuffer result(left.size());
   for (std::size_t index = 0; index < left.size(); ++index) {
     result[index] = left[index] + right[index];

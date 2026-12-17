@@ -17,7 +17,7 @@ import std;
 
 int main()
 {
-    // take 限制取到三项，不限制为了找匹配值检查多少项；这里很快能找到三个奇数，不会让 int 溢出。
+    // take 把结果限制为三项，不限制为找到匹配值要检查多少项；这里很快就能找到三个奇数，不会让 int 溢出。
     auto finite = std::views::iota(1) | std::views::filter([](int value) { return value % 2 != 0; })
                                     | std::views::take(3);
     static_assert(std::ranges::view<decltype(finite)>);
@@ -26,7 +26,7 @@ int main()
     // iota 没有上界，先用 take 限制结果数量，算法才可以走完整个结果范围。
     int sum = 0;
 
-    // 每次读到一个奇数就调用 lambda；引用捕获让它们都加进外面的同一个 sum。
+    // 每读到一个奇数就调用一次 lambda；引用捕获让每个值都累加到外面的同一个 sum。
     std::ranges::for_each(finite, [&sum](int value) {
         sum += value;
         std::cout << value << '\n';

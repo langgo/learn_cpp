@@ -17,15 +17,15 @@ import std;
 
 using Iterator = std::vector<int>::const_iterator;
 
-// 把 [first,last) 中的元素加起来；调用结束前元素必须还在，不能被其他线程修改，每一步和都不能超出 int 范围。
+// 把 [first,last) 中的元素加起来；调用结束前元素必须还在，不能被其他线程修改，每一步的和都不能超出 int 范围。
 // last 可以等于 end，但不能读取 *last；没有元素时直接返回 initial。
 int sum_range(Iterator first, Iterator last, int initial)
 {
     return std::accumulate(first, last, initial);
 }
 
-// 直接读取原容器并分段求和；整个调用期间容器不能销毁或被其他线程修改，各段和及最终和都不能超出 int 范围。
-// 正常返回或因异常离开时，jthread 析构都会等线程结束；函数退出后没有线程继续使用输入。
+// 直接读取原容器并分段求和；整个调用期间容器不能销毁或被其他线程修改，各段的和及最终和都不能超出 int 范围。
+// 正常返回或异常退出时，jthread 析构都会等线程结束；函数退出后没有线程继续使用输入。
 int split_sum(const std::vector<int>& values)
 {
     // 在 middle 处分成两个不重叠的 [first,last) 区间，覆盖全部元素；空向量也能这样划分。
@@ -39,7 +39,7 @@ int split_sum(const std::vector<int>& values)
     std::jthread worker1{std::move(first_task), values.begin(), middle, 0};
     std::jthread worker2{std::move(second_task), middle, values.end(), 0};
 
-    // 两个 get 分别等各段和写好；这个加法表达式不保证先调用哪一个 get。
+    // 两个 get 分别等各段的和写好；这个加法表达式不保证先调用哪一个 get。
     return first.get() + second.get();
 }
 

@@ -24,7 +24,7 @@ ctest --test-dir build --output-on-failure -R "^06_01_01_matched_special_members
 
 ## 6.1 引言（Introduction）
 
-来源：书内第 71—71 页；PDF 第 84—84 页。
+来源：书内第 71 页；PDF 第 84 页。
 
 创建对象时如何初始化、已有对象如何赋值，以及何时复制或移动，都有语言规则。
 `==`、`<<` 等操作的含义则由程序员和库约定。
@@ -50,7 +50,7 @@ struct Record {
     std::vector<int> values;
 };
 
-// 返回一个 Record 对象，字符串和数组数据由它的成员保存，不返回已经离开函数的局部对象引用。
+// 返回一个 Record 对象，字符串和数组数据由它的成员保存，不返回指向函数内局部对象的引用。
 Record make_record() { return {"sample", {1, 2, 3}}; }
 
 int main() {
@@ -58,7 +58,7 @@ int main() {
     Record copy = original; // 初始化新对象，逐个拷贝成员。
     copy.values[0] = 9;
 
-    // 先创建一个空 Record，再把 copy 的成员移动赋给它；这里调用移动赋值，不是移动构造。
+    // 先创建一个空的 Record，再把 copy 的成员移动赋值给它；这里调用移动赋值，不是移动构造。
     Record target;
     target = std::move(copy); // 已有对象使用移动赋值。
 
@@ -67,7 +67,7 @@ int main() {
     std::cout << original.name << ": original=" << original.values[0]
               << ", target=" << target.values[0] << '\n';
 
-    copy = make_record(); // 移动后的标准容器仍可重新赋值。
+    copy = make_record(); // 移动后的 Record 仍可重新赋值。
 
     assert(copy.values.size() == 3);
 }
@@ -98,9 +98,8 @@ Z z1;
 Z z2 = z1;
 ```
 
-删除操作的原例是 `Shape(const Shape&)=delete` 与
-`Shape& operator=(const Shape&)=delete`，`copy(Shape& s1,const Shape& s2)` 中
-的 `s1=s2` 因而编译错误。
+删除操作的原例是 `Shape(const Shape&)=delete` 与 `Shape& operator=(const Shape&)=delete`，
+`copy(Shape& s1,const Shape& s2)` 中的 `s1=s2` 因而编译错误。
 下面的 `ValueRecord` 与 `UniqueNumber` 是补充，不是原书 `X/Y/Z` 的定义。
 
 构造负责准备对象，析构负责清理；复制和移动会改变数据由谁保存、由谁释放。
@@ -171,7 +170,7 @@ struct ValueRecord {
     std::string name;
 };
 
-// 只有一个 UniqueNumber 负责释放这个整数；不能复制，移动会把释放责任交给目标。默认构造和移动后的对象可以为空。
+// 只有一个 UniqueNumber 负责释放这个整数；不能复制，移动会把释放责任交给目标。默认构造后或移动后的对象可以为空。
 class UniqueNumber {
 public:
     UniqueNumber() = default;
@@ -186,7 +185,7 @@ public:
 
     ~UniqueNumber() = default;
 
-    // 前提：当前对象持有整数；默认构造或被移走资源后不能直接调用。
+    // 前提：当前对象持有整数；默认构造后或资源被移走后不能直接调用。
     int value() const { assert(value_); return *value_; }
 
 private:
@@ -333,7 +332,7 @@ int main() { NumberBuffer value = 7; }
 
 ### 6.1.3 成员初始化器（Member Initializers）
 
-来源：书内第 74—74 页；PDF 第 87—87 页。
+来源：书内第 74 页；PDF 第 87 页。
 
 原书默认成员初值的完整最小类为：
 
@@ -592,7 +591,7 @@ public:
     RawBuffer& operator=(const RawBuffer& other) {
         if (this == &other) { return *this; }
 
-        // 先让 fresh 负责释放新数组；所有元素复制完后，再把数组交给当前对象。
+        // 新数组先由 fresh 持有；所有元素复制完后，再把数组交给当前对象。
         std::unique_ptr<double[]> fresh{other.size_ ? new double[other.size_] : nullptr};
         for (std::size_t index = 0; index < other.size_; ++index) { fresh[index] = other.elements_[index]; }
 
@@ -615,7 +614,7 @@ public:
     const double& operator[](std::size_t index) const { assert(index < size_); return elements_[index]; }
     std::size_t size() const noexcept { return size_; }
 
-    // 可以用这个地址读取或比较数组，但不能负责删除它；对象析构或换掉数组后，旧地址不能再用。
+    // 可以用这个地址读取或比较数组，但不能用它删除数组；对象析构或换掉数组后，旧地址不能再用。
     const double* data() const noexcept { return elements_; }
 
 private:
@@ -673,8 +672,7 @@ Vector::Vector(Vector&& a) : elem{a.elem}, sz{a.sz}
 }
 ```
 
-原调用是 `f(const Vector& x,const Vector& y,const Vector& z)` 中
-`Vector r; r=x+y+z;`。
+原调用是 `f(const Vector& x,const Vector& y,const Vector& z)` 中 `Vector r; r=x+y+z;`。
 另一个 `Vector f()` 创建 `x(1000)`、`y(2000)`、`z(3000)`，
 执行 `z=x`、`y=std::move(x)`、`return z`。
 返回前 `z` 与 `y` 各拥有 1000 元素，`x` 为空。
@@ -754,7 +752,7 @@ public:
         return *this;
     }
 
-    // 不申请新内存，也不抛异常；把原数组交给目标后，源指针清空、大小改成 0。
+    // 不申请新内存，也不抛异常；把源数组交给目标后，源指针清空、大小改成 0。
     RawBuffer(RawBuffer&& other) noexcept : elements_{other.elements_}, size_{other.size_} {
         other.elements_ = nullptr; other.size_ = 0;
     }
@@ -921,7 +919,7 @@ import std;
 // 线程结束前，heartbeat 和 mutex 必须还在；读取 heartbeat 时要使用同一把锁，或先等待线程结束（汇合）。
 std::vector<int> initialize(std::vector<std::jthread>& workers, int& heartbeat, std::mutex& mutex) {
     std::jthread worker{[&heartbeat, &mutex] {
-        std::lock_guard<std::mutex> lock{mutex}; // 持有区间结束时自动解锁。
+        std::lock_guard<std::mutex> lock{mutex}; // 作用域结束时自动解锁。
         heartbeat = 1;
     }};
     workers.push_back(std::move(worker)); // 线程句柄不能复制，转移给容器。
@@ -1067,7 +1065,7 @@ sum cents=200, accumulated=200
 
 ## 6.5 惯用操作（Conventional Operations）
 
-来源：书内第 81—81 页；PDF 第 94—94 页。
+来源：书内第 81 页；PDF 第 94 页。
 
 程序员和标准库对若干接口有稳定预期。
 为新类型提供这些操作时，应遵循相关约定。
@@ -1101,7 +1099,7 @@ class Scale {
 public:
     explicit Scale(int factor) : factor_{factor} {}
 
-    // 返回 value 乘以保存的倍数，不修改倍数；乘积不能超出 int 的范围，noexcept 不会检查溢出。
+    // 返回 value 与保存倍数的乘积，不改变保存的倍数；结果不能超出 int 的范围，noexcept 不会检查溢出。
     int operator()(int value) const noexcept { return value * factor_; }
 
 private:
@@ -1230,7 +1228,7 @@ int main() {
     const Key first{1, 9};
     const Key copy = first;
 
-    // 先比较 group；它已有差异时 item 不会改变排序结果。
+    // 先比较 group；group 不同时，item 不会改变比较结果。
     const Key later{2, 0};
 
     assert(first == copy && first <= copy && first < later && later > first);
@@ -1387,7 +1385,7 @@ size=3: 3 5 7
 
 ### 6.5.3 迭代器与智能指针（Iterators and ‘‘smart pointers’’）
 
-来源：书内第 84—84 页；PDF 第 97—97 页。
+来源：书内第 84 页；PDF 第 97 页。
 
 迭代器和智能指针实现适合其用途的指针操作。
 它们还可以限制哪些访问合法、规定谁负责删除数据，以及能否移动或复制。
@@ -1427,7 +1425,7 @@ int main() {
 
     assert(it->value == 20 && (*it).value == 20 && it[1].value == 30);
 
-    // 这两个位置都在同一个 vector 中，相减得到间隔的元素数；不能拿不同容器的位置相减。
+    // 这两个位置都在同一个 vector 中，相减得到间隔的元素数；不同容器的位置不能相减。
     const auto distance = (it + 1) - items.begin();
     it -= 1;
 
@@ -1457,7 +1455,7 @@ owned=42, array=7,8
 
 ### 6.5.4 输入输出操作（Input and Output Operations）
 
-来源：书内第 84—84 页；PDF 第 97—97 页。
+来源：书内第 84 页；PDF 第 97 页。
 
 整数的 `<<` 和 `>>` 表示左右移位。
 流对象的同名操作则表示输出和输入。
@@ -1510,7 +1508,7 @@ int main() {
 
     assert(!valid.fail() && point.x == 1 && point.y == 2);
 
-    // 同一个 << 符号随操作数类型执行流插入或整数移位，括号先形成移位结果。
+    // 同一个 << 符号按操作数类型执行流插入或整数移位；括号让移位先求值。
     std::cout << "read=" << point << ", shift=" << (1 << 3) << '\n';
 
     std::istringstream invalid{"[3,4]"};
@@ -1531,7 +1529,7 @@ failed=true, preserved=(1,2)
 
 ### 6.5.5 swap()（swap()）
 
-来源：书内第 84—84 页；PDF 第 97—97 页。
+来源：书内第 84 页；PDF 第 97 页。
 
 `swap(a, b)` 交换两个对象的值。
 许多算法依赖高效的交换操作，并希望交换不抛异常。
@@ -1571,7 +1569,7 @@ private:
     std::vector<int> values_;
 };
 
-// 这个自由函数调用成员 swap，算法只调用它就能交换 Buffer，不必知道数组如何保存。
+// 这个自由函数调用成员 swap；算法只需调用它就能交换 Buffer，不必知道数组如何保存。
 void swap(Buffer& left, Buffer& right) noexcept { left.swap(right); }
 }
 
@@ -1600,7 +1598,7 @@ left=8, right=1
 
 ### 6.5.6 hash<>（hash<>）
 
-来源：书内第 84—84 页；PDF 第 97—97 页。
+来源：书内第 84 页；PDF 第 97 页。
 
 `unordered_map<K, V>` 是以 `K` 为键、`V` 为值的哈希表。
 默认哈希器为 `std::hash<K>`。
@@ -1856,7 +1854,7 @@ Dataset make_dataset() { return {"values", {1, 2, 3}}; }
 int main() {
     const Dataset original = make_dataset();
 
-    // 复制两个拥有资源的成员，随后修改副本的元素不会修改 original。
+    // 复制两个拥有资源的成员；随后修改副本的元素不会影响 original。
     Dataset copy = original;
     copy.values[0] = 9;
 

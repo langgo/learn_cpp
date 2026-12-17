@@ -44,7 +44,7 @@ C 程序也常这样写。
 // -E 只预处理，-x c++ 指定语言，-v 显示详细配置；/dev/null 提供空输入。
 // 查看 "#include <...> search starts here:" 与 "End of search list." 之间的目录。
 // libc++ 的标准库头文件通常位于 include/c++/v1。
-// 本项目第三版使用 LLVM 20：/opt/homebrew/opt/llvm@20/bin/clang++ -E -x c++ -v /dev/null
+// 本项目第 3 版使用 LLVM 20：/opt/homebrew/opt/llvm@20/bin/clang++ -E -x c++ -v /dev/null
 // 检查某次构建时，要使用同一个编译器，保留它的 -I、-isystem、SDK 等选项。
 // 这条命令只查询头文件目录；链接标准库文件时使用的路径要另外配置。
 #include <cassert>
@@ -77,7 +77,7 @@ sum = 6
 
 ## 1.2 程序（Programs）
 
-来源：原书第 2–2 页；PDF 第 15–15 页。
+来源：原书第 2 页；PDF 第 15 页。
 
 C++ 是编译型语言。编译器把源文件变成目标文件。
 链接器把目标文件及所需库组合成可执行程序。
@@ -110,7 +110,7 @@ C++ 的可移植性通常指源代码能在不同系统上重新编译。
 本运行补充使用 C++23 标准库模块；不含模块导入时的最低标准为 C++11。
 
 ```cpp
-// 对应《A Tour of C++》第 3 版 §1.2，原书第 2–2 页。
+// 对应《A Tour of C++》第 3 版 §1.2，原书第 2 页。
 // 运行补充：本例补齐可执行程序和结果检查；原书片段、原数据和必要修正见对应文档。
 // 最低标准：C++23（标准库模块）；不使用模块导入时，本运行补充最低需要 C++11；具体规则见本节文档。
 
@@ -332,7 +332,7 @@ int main()
 }
 
 double square(double value) { return value * value; }
-// 这些同名函数都负责输出，分别接收 int、double 和 string。
+// 这些同名函数都负责输出，分别接收 int、double 和 std::string。
 void print(int value) { std::cout << "int: " << value << '\n'; }
 void print(double value) { std::cout << "double: " << value << '\n'; }
 void print(std::string value) { std::cout << "string: " << value << '\n'; }
@@ -377,7 +377,7 @@ square(3) = 9
 
 基础类型用来处理硬件常见的数据，例如整数和浮点数。
 在同一实现中，一个类型的大小固定，能保存的数值范围也有限。
-原书的内存图说明：不同类型会占用不同大小的连续内存。
+原书用内存图说明：不同类型会占用不同大小的连续内存。
 
 ```text
 bool、char、int、double、unsigned
@@ -494,6 +494,7 @@ void some_function()
 | 中文术语 | 英文术语 |
 |---|---|
 | 通常算术转换 | usual arithmetic conversions |
+
 例如 `double + int` 按 `double` 计算。
 
 原例先将 `2.2` 与 `7` 相加得到 `9.2`，再把乘积截断成 `64`。
@@ -740,7 +741,7 @@ struct Record {
     // 创建 Record 时调用这个构造函数；它与类型同名，没有返回类型。
     // explicit 禁止用这个构造函数把 std::string 隐式转成 Record，但仍允许直接初始化。
     // 冒号后的成员初始化列表先构造 name，随后才执行函数体。
-    // std::move 让 name 可以从参数 text 移动构造，接收它管理的字符串内容。
+    // std::move 让 name 可以从参数 text 移动构造，接管 text 管理的字符串内容。
     explicit Record(std::string text) : name{std::move(text)}
     {
         std::cout << "construct " << name << '\n';
@@ -757,7 +758,7 @@ struct Record {
 void inspect(int argument)
 {
     const std::string motto{"Who dares wins"};
-    // owner 是局部 unique_ptr，负责删除另行创建的动态 Record；这个 Record 没有自己的名字。
+    // owner 是局部 unique_ptr，负责删除另行创建的动态 Record；这个 Record 没有单独的变量名。
     const auto owner = std::make_unique<Record>("Hume");
     assert(argument == 2 && owner->name == "Hume");
     std::cout << "local: " << motto << ", argument = " << argument << '\n';
@@ -877,8 +878,7 @@ constexpr double nth(double x, int n)
 原例 `nth(x,n)` 用局部变量和循环计算非负整数次幂。
 前提为 `n>=0`；本例对负指数明确报错。
 
-需要常量表达式的位置包括数组界限、`case` 标签、
-模板非类型实参，以及 `constexpr` 对象初值。
+需要常量表达式的位置包括数组界限、`case` 标签、模板非类型实参，以及 `constexpr` 对象初值。
 
 数据按设计不应改变时，就应把它写成常量；使用常量不只是为了性能。
 本节列出的编译错误，以及 `constexpr`、`consteval` 的限制，都已验证。
@@ -983,7 +983,7 @@ void increment()
 这些输出用于验证行为，原书没有给出此组合输出。
 
 `char v[6]` 含六个元素，下标为 `0` 到 `5`。
-普通数组变量声明 `T a[N]` 中，写出的长度 N 必须是常量表达式。`new T[n]` 的第一维长度则可以在运行时决定。
+普通数组变量声明 `T a[N]` 中，写出的长度 `N` 必须是常量表达式。`new T[n]` 的第一维长度则可以在运行时决定。
 
 声明中的 `[]` 表示数组，`*` 表示指针。
 表达式中 `&v[3]` 取第四个元素地址，`*p` 访问所指对象。
@@ -1026,7 +1026,7 @@ v: [0] [1] [2] [3] [4] [5]
 | `T& r` | `T&`：对 `T` 的引用 |
 | `T f(A)` | `T(A)`：接收 `A`、返回 `T` 的函数 |
 
-这里使用数组说明语言规则；日常可变长序列优先用 `vector`。
+本节用数组说明语言规则；日常可变长序列优先用 `vector`。
 固定长度标准容器可用 `array`，见后续容器章节。
 
 示例：[01_07_arrays_pointers_and_reference_iteration.cpp](../examples/01_basics/01_07_arrays_pointers_and_reference_iteration.cpp)。
@@ -1306,8 +1306,7 @@ void action()
 读取失败后继续读同一个流，循环仍可能一直执行，所以要检查读取是否成功。
 
 C++17 可在 `if` 中用初始化语句限制名字作用域。
-`if (auto n=v.size(); n!=0)` 中的 `n` 在两个分支内都可见，
-离开整个 `if` 后便不可见。
+`if (auto n=v.size(); n!=0)` 中的 `n` 在两个分支内都可见，离开整个 `if` 后便不可见。
 
 只需与零比较时，可用条件声明 `if (auto n=v.size())`。
 条件是指针时，非空为真、空指针为假，也可省略显式比较。
@@ -1630,7 +1629,7 @@ int main()
     assert(source == 9 && &reference == &source);
     int& equal_form = source;
     equal_form = 10;
-    // 这个局部 int 还没有确定的值；直接赋值不读取旧值，所以合法。
+    // 这个局部 int 尚未初始化；直接赋值不读取旧值，所以合法。
     int written_later;
     written_later = 99;
     const int returned{increment_copy(source)};

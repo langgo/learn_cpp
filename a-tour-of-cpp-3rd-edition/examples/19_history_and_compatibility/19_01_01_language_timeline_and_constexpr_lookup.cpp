@@ -5,7 +5,7 @@
 知识点：
   - constexpr 让这份固定数据可以在编译时查询。
   - C++17 可从元素推导 array 的类型和大小，省去模板实参。
-  - string_view 直接指向一直存在的字符串字面量，不再分配文本。
+  - string_view 直接指向具有静态存储期的字符串字面量，不再分配文本。
 背景与标准：
   对应《A Tour of C++》第 3 版 §19.1.1（Timeline）；原书第 256 页。
   最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++17；默认按 C++23 验证。
@@ -23,7 +23,7 @@ constexpr std::array milestones{
     Milestone{2014, "C++14"}, Milestone{2017, "C++17"}, Milestone{2020, "C++20"}
 };
 
-// 只查询表中已有年份，返回一直存在的名称文本；查不到就返回 not listed，不能据此判断编译器支持情况。
+// 在表中查找年份，返回对应的名称文本（指向表中的字符串字面量）；查不到返回 not listed，不能据此判断编译器支持情况。
 constexpr std::string_view standard_in(int year)
 {
     for (const auto& milestone : milestones)

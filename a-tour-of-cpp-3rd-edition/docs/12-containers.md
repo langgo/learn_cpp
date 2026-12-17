@@ -79,7 +79,7 @@ ctest --test-dir build --output-on-failure -R "^(12_01_phone_book_values_and_tra
 
 原书第 158—160 页；PDF 第 171—173 页。
 
-**原书片段与必要补全**（书第158—160页）。
+**原书片段与必要补全**（书第 158—160 页）。
 
 ```cpp
 vector<Entry> phone_book{
@@ -189,7 +189,7 @@ int main()
     const std::vector<const int*> pointers(23);
     const std::vector<double> filled(32, 9.9);
 
-    // (4, 2) 构造四个值为 2 的元素，{4, 2} 则构造两个指定值的元素。
+    // (4, 2) 构造四个值为 2 的元素，{4, 2} 则构造两个元素，值分别是 4 和 2。
     const std::vector<int> sizes(4, 2);
     const std::vector<int> elements{4, 2};
 
@@ -202,7 +202,7 @@ int main()
     int* first = &values.front();
     const auto old_size = values.size();
 
-    // 空间还够，原元素不会搬走，所以 first 还能用；旧 end 已不再是当前末尾。
+    // 空间还够，原元素不会搬走，所以 first 还能用；之前取得的 end() 迭代器已不再指向末尾。
     values.push_back(5);
 
     assert(values.size() == old_size + 1 && first == &values.front());
@@ -283,7 +283,7 @@ public:
     {
         if (requested <= capacity_) return;
 
-        // 先申请新空间；申请失败也不会丢掉本类负责释放的旧空间。
+        // 先申请新空间；申请失败时旧空间仍然有效，仍由本类释放。
         int* replacement = allocator_.allocate(requested);
         for (std::size_t index = 0; index < size_; ++index)
             std::construct_at(replacement + index, elements_[index]);
@@ -458,7 +458,7 @@ ctest --test-dir build --output-on-failure -R "^(12_02_01_value_elements_and_pol
 
 原书第 161—162 页；PDF 第 174—175 页。
 
-**原书片段与必要补全**（书第161—162页）。
+**原书片段与必要补全**（书第 161—162 页）。
 
 ```cpp
 // Checked_iter 是 §13.1 讲解的教学检查迭代器。
@@ -544,7 +544,7 @@ try {
 
     return 0;
 
-// 内层 catch 已处理的异常不会再到这里；外层 catch 处理里面没有处理的异常。
+// 内层 catch 已处理的异常不会到达这里；外层 catch 处理内层未处理的异常。
 } catch (const std::out_of_range&) {
     std::cerr << "unhandled range error\n";
 
@@ -577,7 +577,7 @@ ctest --test-dir build --output-on-failure -R "^(12_02_02_at_checked_access_and_
 
 原书第 162—164 页；PDF 第 175—177 页。
 
-**原书片段与必要补全**（书第162—164页）。
+**原书片段与必要补全**（书第 162—164 页）。
 
 ```cpp
 list<Entry> phone_book{
@@ -688,7 +688,7 @@ ctest --test-dir build --output-on-failure -R "^(12_03_list_search_insert_erase_
 
 ## 12.4 forward_list（forward_list）
 
-原书第 164—164 页；PDF 第 177—177 页。
+原书第 164 页；PDF 第 177 页。
 
 `std::forward_list<T>` 每个节点只记录下一个节点，所以只能向前走，不能用迭代器往回走。
 少存一个前驱指针，可以节省空间。
@@ -706,7 +706,7 @@ ctest --test-dir build --output-on-failure -R "^(12_03_list_search_insert_erase_
 
 ```cpp
 // 最低标准：C++23（标准库模块）；不含模块导入时的运行补充最低标准为 C++11。
-// 对应《A Tour of C++》第三版 §12.4，原书第 164—164 页。
+// 对应《A Tour of C++》第三版 §12.4，原书第 164 页。
 #include <cassert>
 
 import std;
@@ -752,7 +752,7 @@ ctest --test-dir build --output-on-failure -R "^(12_04_forward_list_insert_after
 
 原书第 164—165 页；PDF 第 177—178 页。
 
-**原书片段与必要补全**（书第164—165页）。
+**原书片段与必要补全**（书第 164—165 页）。
 
 ```cpp
 map<string,int> phone_book{
@@ -839,7 +839,7 @@ ctest --test-dir build --output-on-failure -R "^(12_05_map_lookup_insertion_and_
 
 原书第 165—167 页；PDF 第 178—180 页。
 
-**原书片段与必要补全**（书第165—167页）。
+**原书片段与必要补全**（书第 165—167 页）。
 
 ```cpp
 unordered_map<string,int> phone_book{
@@ -859,7 +859,7 @@ unordered_set<Record,Rhash> my_set;
 
 原书省略了 == 的函数体；这里补成姓名和编号都相同才算相等，和散列使用的字段对应。
 完整例保留电话簿，再用 Record 的 bolt/7/8 检查重复与非重复记录。
-原书 hash 特化还定义 argument_type/result_type，这些历史别名不是当前接口的必要条件。
+原书 hash 特化还定义 `argument_type` 和 `result_type`，这些历史别名不是当前接口的必要条件。
 
 
 `unordered_map` 采用散列查找，不要求键有自然顺序。
@@ -985,7 +985,7 @@ bool operator==(const Record& left, const Record& right)
 namespace std {
 // 标准允许在规定条件下为自己定义的 Record 特化 hash。
 template<> struct hash<Record> {
-    // 相等记录必须得到相同哈希值；不同记录仍可能撞到同一个值，容器会再用 == 判重。
+    // 相等记录必须得到相同哈希值；不同记录仍可能产生相同的哈希值，容器会再用 == 判断是否重复。
     std::size_t operator()(const Record& record) const
     {
         return hash<std::string>{}(record.name) ^ hash<int>{}(record.product_code);
@@ -1023,7 +1023,7 @@ ctest --test-dir build --output-on-failure -R "^(12_06_cpp11_std_hash_specializa
 
 原书第 167—168 页；PDF 第 180—181 页。
 
-**原书片段与必要补全**（书第167—168页）。
+**原书片段与必要补全**（书第 167—168 页）。
 
 ```cpp
 struct Event { vector<int> data = vector<int>(512); };
@@ -1039,7 +1039,7 @@ void producer()
 }
 ```
 
-原书先用普通分配，再改用内存池。PDF 第180—181页的池版本有几处接口错误：普通 vector/list 不能直接接收 memory_resource*；调用 allocate_shared 时必须传入分配器。资源名和虚函数也在下文更正。
+原书先用普通分配，再改用内存池。PDF 第 180—181 页的池版本有几处接口错误：普通 vector/list 不能直接接收 memory_resource*；调用 allocate_shared 时必须传入分配器。资源名和虚函数也在下文更正。
 完整例用 pmr::vector/list 和 allocate_shared 补齐这些接口，并按顺序检查使用的是哪个资源；没有模拟原系统的 16生产者/4消费者，也没有复现其性能。
 
 
@@ -1085,14 +1085,13 @@ void producer()
 这里只按顺序创建和处理事件，便于检查它们从哪里申请空间；没有实现并发生产和消费。
 使用条件变量的完整队列写法见 §18.4。
 
-**原书修正（已核对 PDF 第 180–181 页）：**
+**原书修正（已核对 PDF 第 180—181 页）：**
 要把资源指针传给这些容器，应使用 `pmr::vector` 和 `pmr::list`。
 
 调用 allocate_shared 时，要把分配器作为参数传进去，不是把资源写成模板参数。
 资源名应为表中标准名称，而非 `*_polymorphic_resource`。
 
-自定义资源应派生自 `memory_resource`，
-并重写 `do_allocate`、`do_deallocate`、`do_is_equal`。
+自定义资源应派生自 `memory_resource`，并重写 `do_allocate`、`do_deallocate`、`do_is_equal`。
 分配器调用公开的 allocate 等函数，它们再调用相应的 do_ 虚函数。
 
 补充示例：[12_07_pmr_event_pool_and_resource_lifetime.cpp](../examples/12_containers/12_07_pmr_event_pool_and_resource_lifetime.cpp)。完整模块补充：C++23；不含模块导入：C++17。
@@ -1129,7 +1128,7 @@ int main()
 
     int sum = 0;
 
-    // 池只保护申请和归还空间的操作；这里由一个线程处理队列，不能据此认为队列能安全并发修改。
+    // 池只保护申请和归还空间的操作；这里由一个线程处理队列，不能据此认为队列可以安全地并发修改。
     while (!queue.empty()) {
         auto event = queue.front();
         queue.pop_front();
@@ -1165,7 +1164,7 @@ ctest --test-dir build --output-on-failure -R "^(12_07_pmr_event_pool_and_resour
 
 原书第 168—170 页；PDF 第 181—183 页。
 
-**原书片段与必要补全**（书第168—170页）。
+**原书片段与必要补全**（书第 168—170 页）。
 
 ```cpp
 vector<pair<int,string>> v;
@@ -1255,7 +1254,7 @@ int main()
     std::vector<std::pair<int, std::string>> entries;
     entries.push_back(std::pair{1, std::string{"copy or move"}});
 
-    // 这里直接用 1 和字符串构造 pair，不用先写一个临时 pair。
+    // 直接传入 1 和字符串构造 pair，不必先创建临时 pair。
     entries.emplace_back(1, "build in place");
 
     for (const auto& [key, value] : entries)
@@ -1375,7 +1374,7 @@ int main()
 
     assert(mapped == &indexed.at(1));
 
-    // 这里只读取仍有效的地址；vector 即使预留了空间，中间插删仍会影响相关位置。
+    // 这里只读取仍有效的地址；vector 即使预留了空间，中间插删仍会影响其后的位置。
     std::cout << "reserved first=" << *first << '\n';
     std::cout << "stable mapped=" << *mapped << '\n';
 }

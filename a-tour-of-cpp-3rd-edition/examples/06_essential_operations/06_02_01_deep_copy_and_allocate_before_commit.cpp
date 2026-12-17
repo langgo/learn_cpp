@@ -1,11 +1,11 @@
 /*
 文件：examples/06_essential_operations/06_02_01_deep_copy_and_allocate_before_commit.cpp
 示例：独占数组的深拷贝与先分配后提交
-作用：复制和赋值 RawBuffer，修改副本并验证自赋值时原数据与独立数组都被保留。
+作用：复制和赋值 RawBuffer，修改副本后验证原数据与副本各自独立，并验证自赋值后数据仍然保留。
 知识点：
   - RawBuffer 自己释放裸数组，因此复制时必须新建数组，或明确禁止复制。
   - 深拷贝为副本分配独立数组，而非只复制地址。
-  - 新数组先由临时 unique_ptr 负责释放；申请失败不会改掉目标原值。
+  - 新数组先由临时 unique_ptr 持有；申请失败不会改掉目标原值。
 背景与标准：
   对应《A Tour of C++》第三版 §6.2.1；书内第 75 页。
   教程运行补充：原书片段、原数据及必要修正见对应文档；本文件补齐运行与验证上下文。
@@ -38,7 +38,7 @@ public:
     RawBuffer& operator=(const RawBuffer& other) {
         if (this == &other) { return *this; }
 
-        // 先让 fresh 负责释放新数组；所有元素复制完后，再把数组交给当前对象。
+        // 新数组先由 fresh 持有；所有元素复制完后，再把数组交给当前对象。
         std::unique_ptr<double[]> fresh{other.size_ ? new double[other.size_] : nullptr};
         for (std::size_t index = 0; index < other.size_; ++index) { fresh[index] = other.elements_[index]; }
 
@@ -61,7 +61,7 @@ public:
     const double& operator[](std::size_t index) const { assert(index < size_); return elements_[index]; }
     std::size_t size() const noexcept { return size_; }
 
-    // 可以用这个地址读取或比较数组，但不能负责删除它；对象析构或换掉数组后，旧地址不能再用。
+    // 可以用这个地址读取或比较数组，但不能用它删除数组；对象析构或换掉数组后，旧地址不能再用。
     const double* data() const noexcept { return elements_; }
 
 private:

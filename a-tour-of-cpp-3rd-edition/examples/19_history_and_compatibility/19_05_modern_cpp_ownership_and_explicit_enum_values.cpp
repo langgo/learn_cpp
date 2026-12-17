@@ -18,7 +18,7 @@ import std;
 // 写出 read=1、write=2，便于与外部数值对应；名称仍要写 Mode::read 或 Mode::write。
 enum class Mode { read = 1, write = 2 };
 
-// 只读原来的元素，不负责释放；调用结束前元素必须还在，不能被其他线程修改，每一步和不能超出 int 范围。
+// 只读原来的元素，不负责释放；调用结束前元素必须还在，不能被其他线程修改，每一步的和不能超出 int 范围。
 int total(std::span<const int> values)
 {
     int result = 0;
@@ -30,9 +30,9 @@ int main()
 {
     const std::vector<int> values{1, 2, 3};
     const std::string label = "modern";
-    const Mode mode = static_cast<Mode>(1); // 本例知道 1 是 read；static_cast 不会替你检查任意数值是不是业务允许的枚举项。
+    const Mode mode = static_cast<Mode>(1); // 本例知道 1 是 read；static_cast 不会检查任意数值是不是业务允许的枚举项。
 
-    // total 直接只读 values 的元素；调用期间容器一直存在，也没有改变元素存储。
+    // total 直接读取 values 的元素，不做修改；调用期间容器一直存在，元素存储也没有改变。
     const int sum = total(values);
 
     assert(mode == Mode::read && sum == 6);

@@ -1,7 +1,7 @@
 /*
 文件：examples/07_templates/07_03_03_03_finally_guard_and_c_resource_cleanup.cpp
 示例：Lambda 清理守卫与 C 资源的异常安全
-作用：分别沿正常返回和异常退出路径使用 malloc 资源，验证两次都执行清理。
+作用：分别在正常返回和异常退出两条路径上使用 malloc 资源，验证两次都执行清理。
 知识点：
   - 守卫离开作用域时调用保存的 Lambda，释放 malloc 得到的内存。
   - 禁止复制和移动守卫，避免同一资源被多个守卫重复清理。
@@ -65,7 +65,7 @@ void use_c_resource(bool fail, int& cleanup_count)
 
 int main()
 {
-    // 清理 Lambda 借用计数器引用；调用结束前计数器保持存活，捕获的内存地址按值保存。
+    // 清理 Lambda 以引用方式访问计数器；调用结束前计数器保持存活，捕获的内存地址按值保存。
     int cleanup_count = 0;
     use_c_resource(false, cleanup_count);
     try { use_c_resource(true, cleanup_count); }

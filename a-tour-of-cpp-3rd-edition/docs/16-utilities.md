@@ -68,7 +68,7 @@ int main()
 
 ## 16.2 时间（Time）
 
-原书：书页 214—214，PDF 第 227—227 页。
+原书：书页 214，PDF 第 227 页。
 
 `<chrono>` 分别用类型保存某个时刻、相隔多久、日期和时区。
 时钟测量时间，日历与时区则把时间点转换为日常使用的表达方式。
@@ -121,7 +121,7 @@ hours=48
 
 ### 16.2.1 时钟（Clocks）
 
-原书：书页 214—214，PDF 第 227—227 页。
+原书：书页 214，PDF 第 227 页。
 
 **原书计时（第 214 页）：**do_work 代表要测量的工作。
 
@@ -213,7 +213,7 @@ requested=10033µs truncated=10ms
 
 原书：书页 214—215，PDF 第 227—228 页。
 
-**原书日期操作（第 214—215 页）：**原表达式写 weekday(spring_day)。
+**原书日期操作（第 214—215 页）：**原表达式写 `weekday(spring_day)`。
 C++20/23 中应经 `sys_days` 转换，这是必要补全。
 
 ```cpp
@@ -296,7 +296,7 @@ int main()
     auto point = sys_days{February/25/2022};
     point += days{7}; // 转为日精度时间点后，跨月计算。
 
-    // 先加七天，再读出年、月、日，结果就会正确进入下一个月。
+    // 先加七天，再读出年、月、日，结果就会正确落在下一个月。
     const year_month_day result{point};
 
     assert(result == year{2022}/March/4);
@@ -325,7 +325,7 @@ leap day valid=1
 原书：书页 215—216，PDF 第 228—229 页。
 
 **原书时区场景（第 216 页）：**先显示当前系统时间，再显示当前时区与哥本哈根时区。
-以下用查询指针修正原书不可用的 time_zone 字符串构造。
+以下用查询指针修正原书不可用的 `time_zone` 字符串构造。
 
 ```cpp
 import std;
@@ -342,7 +342,7 @@ void user()
 }
 ```
 
-原书 est 只是变量名，实际地区是哥本哈根，不是纽约。
+原书 `est` 只是变量名，实际地区是哥本哈根，不是纽约。
 书中的 2021-11-27 各时间是示意快照；当前时区和规则不得写死。
 本机没有执行这组标准接口；下面只用固定加减一小时，演示同一时刻的不同写法。
 
@@ -437,7 +437,7 @@ fixed +01:00=2021-11-27 22:36:08
 
 ## 16.3 函数适配（Function Adaption）
 
-原书：书页 216—216，PDF 第 229—229 页。
+原书：书页 216，PDF 第 229 页。
 
 把一个操作交给算法前，要确认算法传来的参数能用来调用它。
 算法通常写 `f(x)`，成员函数却要写 `x.member()` 或 `x->member()`；适配器负责接上这两种写法。
@@ -478,7 +478,7 @@ int main()
     std::function<int(int)> stored = bound_call; // 保存适配后的统一签名。
     const int first = stored(2);
 
-    // member_call 没有保存 counter，调用时要把要修改的对象放在第一个参数。
+    // member_call 没有保存 counter，调用时把要修改的对象放在第一个参数。
     const int second = member_call(counter, 3);
 
     assert(first == 2 && second == 5);
@@ -538,7 +538,7 @@ int main()
     Square square;
     std::vector<Shape*> shapes{&circle, &square}; // 只使用还在的局部对象，不负责删除。
 
-    // 两个指针都指向还在的局部对象；lambda 调用 draw() 时仍选择对应派生类的实现。
+    // 两个指针都指向仍在作用域内的局部对象；lambda 调用 draw() 时仍选择对应派生类的实现。
     std::for_each(shapes.begin(), shapes.end(), [](Shape* shape) {
         shape->draw(); // 算法调用 f(x)，lambda 转为 x->draw()。
     });
@@ -556,7 +556,7 @@ square
 
 ### 16.3.2 成员函数适配（mem_fn()）
 
-原书：书页 217—217，PDF 第 230—230 页。
+原书：书页 217，PDF 第 230 页。
 
 `mem_fn(&Class::member)` 生成调用成员的函数对象。
 第一个参数提供对象，后续参数交给成员函数。
@@ -612,7 +612,7 @@ draw=1
 
 ### 16.3.3 函数包装（function）
 
-原书：书页 217—217，PDF 第 230—230 页。
+原书：书页 217，PDF 第 230 页。
 
 **原书包装签名（第 217 页）：**f1、f2、Shape::draw 由应用定义。
 
@@ -690,7 +690,7 @@ int main()
     std::cout << "length=" << deduced("fish") << " double=" << doubled
               << " add=" << operation(3) << '\n';
 
-    // 默认构造没有目标，空状态合法；只有尝试调用时才触发检查异常。
+    // 默认构造没有目标，空状态合法；只有尝试调用时才检查并抛出异常。
     std::function<void()> empty;
     try {
         empty(); // 空 function 调用抛 bad_function_call。
@@ -993,7 +993,7 @@ void copy_values(const std::array<T, Size>& source, std::array<T, Size>& target)
         // 没有元素时不调用 memcpy，不把空数组的数据地址交给它。
         if constexpr (Size != 0) std::memcpy(target.data(), source.data(), Size * sizeof(T));
     } else {
-        // 本例的字符串通过赋值维护内部资源，不能直接覆盖对象表示。
+        // 本例的字符串通过赋值管理内部资源，不能直接覆盖对象表示。
         for (std::size_t i = 0; i < Size; ++i) target[i] = source[i];
     }
 }
@@ -1044,7 +1044,7 @@ concept Class = is_class_v<T> || is_union_v<T>;
 
 若要求也支持联合，可把条件改为 `requires Class<T>`。
 这里仅声明了函数，没写怎样存储和删除对象；只看声明不能知道它是否负责删除。
-下方用 unique_ptr 补齐拥有型实现。
+下方用 `unique_ptr` 补齐拥有型实现。
 
 模板可以根据 T 的类型，决定某个成员能不能调用。
 下面设计一个仅对类和联合提供 `operator->` 的拥有型包装。
@@ -1074,8 +1074,8 @@ import std;
 template<typename T>
 concept Class = std::is_class_v<T> || std::is_union_v<T>;
 
-// 接过 unique_ptr 删除对象的责任；可以保存空指针，但用 * 或访问成员前必须有对象。
-// 返回地址和引用直接使用原对象；原对象被删除后，就不能继续访问。
+// 接过 unique_ptr 删除对象的责任；可以保存空指针，但用 * 解引用或访问成员前必须有对象。
+// 返回的地址和引用都直接取自原对象；原对象被删除后，就不能继续访问。
 template<typename T>
 class SmartPointer {
 public:
@@ -1176,7 +1176,7 @@ import std;
 
 enum class State : unsigned { ready = 3 };
 
-// 接过 unique_ptr 删除对象的责任；空指针可以保存，但读取对象或成员前必须非空。
+// 负责删除 unique_ptr 持有的对象；空指针可以保存，但读取对象或成员前必须非空。
 // 普通类类型可以用 ->，整数等类型仍可以用 * 读取。
 template<typename T>
 class LegacyPointer {
@@ -1186,7 +1186,7 @@ public:
     T& operator*() const { return *value_; }
 
     // U 要和 T 相同，并且是普通类类型；返回地址只用于访问，不交出删除责任。
-    // 编译器检查类模板时不因此报错；检查箭头成员模板时再代入 U，条件不满足就去掉这个成员。
+    // 编译器检查类模板时不会因这个条件报错；检查箭头成员模板时再代入 U，条件不满足就去掉这个成员。
     template<typename U = T>
     std::enable_if_t<std::is_same_v<U, T> && std::is_class_v<U>, U*> operator->() const
     { return value_.get(); }
@@ -1201,14 +1201,14 @@ int main()
 {
     using Value = std::remove_reference_t<const int&>;
 
-    // 先把 const int& 的引用去掉，得到 const int，再去掉 const 得到 int；直接给引用加减 const 不改变原对象的类型。
+    // 先把 const int& 的引用去掉，得到 const int，再去掉 const 得到 int；直接给引用加减 const 不改变所引用对象的类型。
     using Plain = std::remove_const_t<Value>;
     using Common = std::common_type_t<int, double>;
     using Underlying = std::underlying_type_t<State>;
 
     static_assert(std::is_same_v<Plain, int> && std::is_same_v<Common, double>);
 
-    // 把左值引用和另一种引用合并时，结果仍是左值引用；这里得到 int&。
+    // 把左值引用和右值引用合并时，结果仍是左值引用；这里的 int&& 加上左值引用后得到 int&。
     static_assert(std::is_same_v<std::add_lvalue_reference_t<int&&>, int&>);
 
     // 整数包装仍能创建；条件不满足只去掉 ->，不会阻止使用 *。
@@ -1230,7 +1230,7 @@ scalar=2 member=9 enum=3
 
 ### 16.4.4 关联类型（Associated Types）
 
-原书：书页 222—222，PDF 第 235—235 页。
+原书：书页 222，PDF 第 235 页。
 
 容器通常能告诉你元素是什么类型、迭代器是什么类型；这些叫关联类型。
 `<iterator>` 与 `<ranges>` 提供统一的查询别名。
@@ -1257,7 +1257,7 @@ scalar=2 member=9 enum=3
 
 import std;
 
-// 遍历元素值类型为 int 的范围，函数返回后不保存它的引用。
+// 遍历元素值类型为 int 的范围；函数返回后不再持有这个范围的引用。
 // 从零开始相加，每一步结果都不能超出 int 范围；类型条件不会检查这一点。
 template<std::ranges::input_range Range>
 requires std::same_as<std::ranges::range_value_t<Range>, int>
@@ -1277,12 +1277,12 @@ int main()
     static_assert(std::same_as<std::ranges::range_value_t<Range>, int>);
     static_assert(std::same_as<std::iter_value_t<Iterator>, int>);
 
-    // vector<bool> 的访问是代理，value type 仍然是 bool。
+    // vector<bool> 通过代理对象访问元素，value type 仍然是 bool。
     static_assert(std::same_as<std::ranges::range_value_t<std::vector<bool>>, bool>);
 
     Range values{2, 3, 5};
 
-    // 传入这个 vector 时直接使用原容器，遍历读取，不复制 vector。
+    // 传入这个 vector 时直接使用原容器遍历读取，不复制。
     const int result = total(values);
 
     assert(result == 10);
@@ -1341,7 +1341,7 @@ C++20 之前常用 `__FILE__`、`__LINE__` 宏传递位置。
 
 import std;
 
-// 输出传入的消息并返回源码位置，不保存 message；调用期间消息字符必须还在。
+// 输出传入的消息并返回源码位置，不保存 message；调用期间其字符必须仍然有效。
 // 不传位置参数就记录调用处；传了位置参数就使用给定的位置。
 std::source_location log(std::string_view message,
                         std::source_location location = std::source_location::current())
@@ -1354,7 +1354,7 @@ std::source_location log(std::string_view message,
 
 int main()
 {
-    // 这里没传位置参数，所以记录下面调用 log 的那一行；传入位置时就使用给定的位置。
+    // 这里没传位置参数，所以记录的是下一行调用 log 的位置。
     const auto location = log("hello");
 
     assert(location.line() != 0 && std::string_view{location.file_name()}.ends_with(".cpp"));
@@ -1609,7 +1609,7 @@ int main()
 
     assert(std::popcount(bits) == 3 && std::bit_width(bits) == 4);
 
-    // 旋转按 uint32_t 的 32 位宽度把移出位移回另一端，不像普通移位那样丢弃高位。
+    // 旋转按 uint32_t 的 32 位宽度把移出的位补回另一端，不像普通移位那样丢弃高位。
     const auto rotated = std::rotl(std::uint32_t{1}, 8);
 
     assert(rotated == 256 && std::rotr(rotated, 8) == 1);
@@ -1628,7 +1628,7 @@ byte=7 width=4 ones=3 rotated=256 roundtrip=1
 
 ## 16.8 退出程序（Exiting a Program）
 
-原书：书页 225—225，PDF 第 238—238 页。
+原书：书页 225，PDF 第 238 页。
 
 错误处理方式取决于谁能处理该错误，以及程序能否合理恢复。
 不是所有错误都该终止整个程序。
@@ -1691,7 +1691,7 @@ void registered_cleanup() { std::cout << "atexit cleanup\n"; }
 // 注册给 at_quick_exit，在快速退出时调用；输出后立即刷新流。
 void quick_cleanup() { std::cout << "quick cleanup\n" << std::flush; }
 
-// 有效时返回 0，否则返回错误码 1，由调用者决定是否继续。
+// 参数有效时返回 0，否则返回错误码 1，由调用者决定是否继续。
 int recoverable(bool valid) { return valid ? 0 : 1; }
 
 // valid 为 false 时抛 runtime_error，true 时正常返回。
@@ -1730,7 +1730,7 @@ int main(int argc, char* argv[])
 
     if (argc > 1 && std::string{argv[1]} == "abort") std::abort();
 
-    // 默认路径让调用者处理返回码，再捕获异常，因此可继续到正常返回。
+    // 默认路径由调用方检查返回码，再捕获异常，因此可继续到正常返回。
     assert(recoverable(false) == 1);
 
     try {
@@ -1844,12 +1844,12 @@ terminate handler
 import std;
 
 // 输入按微秒计算；负数返回 nullopt，非负数换成整数毫秒，不足一毫秒的部分丢掉。
-// 返回值自己保存时长；调用者要先检查有没有值。
+// 返回值按值保存这个时长；调用者要先检查有没有值。
 std::optional<std::chrono::milliseconds> delay(int microseconds)
 {
     if (microseconds < 0) return std::nullopt;
 
-    // 先排除负数，再换算刻度；不足一毫秒的部分不进入结果。
+    // 先排除负数，再换算成毫秒；不足一毫秒的部分不进入结果。
     return std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::microseconds{microseconds});
 }

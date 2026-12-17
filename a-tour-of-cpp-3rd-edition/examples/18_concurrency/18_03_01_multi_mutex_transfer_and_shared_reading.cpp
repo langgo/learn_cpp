@@ -1,6 +1,6 @@
 /*
 文件：examples/18_concurrency/18_03_01_multi_mutex_transfer_and_shared_reading.cpp
-示例：锁住两个账户转账，让多个读者共享读锁
+示例：锁住两个账户完成转账，让多个读者共享读锁
 作用：两个线程执行反向转账，再让两个读者读取 Catalog 中的 42；等线程结束后检查余额 110、90 和读值。
 知识点：
   - scoped_lock 同时取得两把锁，扣款和入账都在锁内完成。
@@ -29,7 +29,7 @@ void transfer(Account& source, Account& destination, int amount)
 
     std::scoped_lock lock{source.mutex, destination.mutex};
 
-    // 两把锁都还持有；其他同样加锁的转账不会读到只扣款、未入账的余额。
+    // 两把锁都仍被持有；其他同样加锁的转账不会读到只扣款、未入账的余额。
     source.balance -= amount;
     destination.balance += amount;
 }
@@ -51,7 +51,7 @@ int main()
     Account first{{}, 100};
     Account second{{}, 100};
     {
-        // 两个反向转账都用 scoped_lock 一起取锁，避免一边各拿一把锁、再互相等待。
+        // 两个反向转账都用 scoped_lock 一起取锁，避免双方各持一把锁、再互相等待。
         std::jthread worker1{[&] { transfer(first, second, 10); }};
         std::jthread worker2{[&] { transfer(second, first, 20); }};
     }
