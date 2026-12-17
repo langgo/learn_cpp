@@ -10,7 +10,7 @@
         "struct promise_type {"
       ],
       "title": "给编译器一个可查找的返回类型",
-      "body": "把 void run() 改成 ImmediateTask run()。ImmediateTask 是本例自定义的类型。对于没有参数的 run，编译器从标准库的 std::coroutine_traits<ImmediateTask>::promise_type 找到里面的 promise_type。\n\n自由协程有形参时，用 std::coroutine_traits<R, P...>::promise_type。P... 来自声明中的精确形参类型，保留引用以及引用目标的 const。因此 Task restore(const Request&) 需要匹配 coroutine_traits<Task, const Request&> 的特化，Task, Request 的特化不参与。未匹配特化时，主模板使用可用的 R::promise_type。\n\n标准 std::future<int> 没有协程所需的 promise_type，std::promise<int> 是另一套交付共享状态的接口。如果直接让协程返回 std::future<int>，标准库不提供该 coroutine_traits 特化。std::async 返回的 future 也没有默认等待协议。需要用可返回的任务类型和等待适配器，后者可以由 operator co_await 或 promise 的 await_transform 提供。用户为标准库类模板提供的特化须至少依赖一个程序定义类型，还须满足原模板要求。"
+      "body": "把 void run() 改成 ImmediateTask run()。ImmediateTask 是本例自定义的类型。对于没有参数的 run，编译器从标准库的 std::coroutine_traits<ImmediateTask>::promise_type 找到里面的 promise_type。\n\n自由协程有形参时，用 std::coroutine_traits<R, P...>::promise_type。P... 来自声明中的精确形参类型，保留引用以及引用目标的 const。因此 Task restore(const Request&) 需要匹配 coroutine_traits<Task, const Request&> 的特化，Task, Request 的特化不参与。未匹配特化时，主模板使用可用的 R::promise_type。\n\n标准 std::future<int> 没有协程所需的 promise_type，std::promise<int> 是另一套交付共享状态的接口。如果直接让协程返回 std::future<int>，标准库不提供该 coroutine_traits 特化。std::async 返回的 future 也没有默认等待协议。需要用可返回的任务类型和等待适配器，后者可以由 operator co_await 或 promise 的 await_transform 提供。用户为标准库类模板提供的特化须至少依赖一个程序定义类型，还须满足原模板要求。\n\npromise_type 必须提供 get_return_object、initial_suspend、final_suspend、unhandled_exception，以及 return_void 或 return_value；少一个就编译失败，与协程体是否可能抛异常无关。"
     },
     {
       "focus": [
@@ -19,7 +19,7 @@
         "std::cout << \"body"
       ],
       "title": "看进入 body 之前打印了什么",
-      "body": "每次调用 run() 时，编译器安排创建一个 promise 对象。先打印 get_return_object，准备交给调用者的 ImmediateTask，再打印 initial_suspend。std::suspend_never 是 <coroutine> 的标准库类型，表示到这个位置继续执行，所以紧接着看到 body。"
+      "body": "每次调用 run() 时，编译器安排创建一个 promise 对象。先打印 get_return_object，准备交给调用者的 ImmediateTask，再打印 initial_suspend。std::suspend_never 是 <coroutine> 的标准库类型，表示到这个位置继续执行，所以紧接着看到 body。\n\n协程返回类型必须是类类型，不能是引用或 void；promise 类型由 coroutine_traits<Return, Args...>::promise_type 决定。"
     },
     {
       "focus": [

@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "同一输入先比较两个堆顶",
-      "body": "priority_queue 默认用 vector 存储元素，比较器为 less。本例的默认堆顶是最大的 3，greater 版本的堆顶是最小的 1。定义任务比较器时，可用两项数据核对排序关系与堆顶方向。\n\n比较复合任务键时，可用 std::tie(a.due, a.serial) > std::tie(b.due, b.serial)。元组比较从第一项开始，第一处不同的分量决定次序。这个大于关系让截止时间较小者先出。同一截止时间下，序号较小者先出。只比较截止时间时，堆不会保证相同时间按入队顺序取出。\n\ntop() 访问底层容器的首项，耗时常数。插入和移除分别用 push_heap 和 pop_heap 恢复堆序，各做 O(log n) 次比较，再计入底层容器的追加或删除成本。默认 vector 若在这次 push 中扩容，搬移元素可花 O(n) 时间。已有一批数据时，范围构造调用 make_heap，比较次数是 O(n)。",
+      "body": "priority_queue 默认用 vector 存储元素，比较器为 less。本例的默认堆顶是最大的 3，greater 版本的堆顶是最小的 1。定义任务比较器时，可用两项数据核对排序关系与堆顶方向。\n\n比较复合任务键时，可用 std::tie(a.due, a.serial) > std::tie(b.due, b.serial)。元组比较从第一项开始，第一处不同的分量决定次序。这个大于关系让截止时间较小者先出。同一截止时间下，序号较小者先出。只比较截止时间时，堆不会保证相同时间按入队顺序取出。\n\ntop() 访问底层容器的首项，耗时常数。插入和移除分别用 push_heap 和 pop_heap 恢复堆序，各做 O(log n) 次比较，再计入底层容器的追加或删除成本。默认 vector 若在这次 push 中扩容，搬移元素可花 O(n) 时间。已有一批数据时，范围构造调用 make_heap，比较次数是 O(n)。\n\npriority_queue 也能用类模板实参推导。写 std::priority_queue ready(std::greater<int>{}, ready_ids) 时，推导指引从第二个实参取得容器类型 std::vector<int>，再由容器的 value_type 得到元素类型 int，第一个实参提供 Compare。只传比较器时，没有实参能确定元素和容器类型，推导失败，需要显式写出全部模板实参，例如 std::priority_queue<int, std::vector<int>, std::greater<int>> empty;。",
       "focus": [
         "std::greater<int>>"
       ]
@@ -78,6 +78,10 @@
     {
       "label": "C++ 工作草案 [is.heap]",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/is.heap"
+    },
+    {
+      "label": "cppreference · priority_queue 推导指引",
+      "url": "https://en.cppreference.com/w/cpp/container/priority_queue/deduction_guides"
     }
   ],
   "standard": 11,

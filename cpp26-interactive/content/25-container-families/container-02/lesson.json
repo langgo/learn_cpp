@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "先在容量范围内插入一项",
-      "body": "预留保证插入后仍在容量范围内。插入点之前的 first 保持有效，插入点及之后的旧迭代器和引用失效，旧 end 也失效。单元素 insert 返回一个指向新插入元素的迭代器，所以读取 *inserted 得到 15。\n\n发生重分配时，插入成本与插入后的元素总数成正比。容量足够时，成本与插入数量加上插入点到旧 end 的距离成正比。本例在 20 前插入一项，原来的 20 和 30 都要向后移动。\n\n要把一段 int 样本再次追加，可先用 const auto saved = values 保存独立副本，再调用 values.insert(values.end(), saved.begin(), saved.end())。三参数区间 insert 要求两个源迭代器都来自目标容器之外。即使 reserve 足够且插入点在末尾，直接传 values.begin() 和 values.end() 仍违反前置条件。C++23 的 insert_range(pos, rg) 要求 rg 与目标容器不重叠，指向原元素的 span 也不能作为源。\n\n要插入多份相同元素，可以用 values.insert(pos, count, value)。例如对 1、2、3 在下标 1 的位置插入两份 9，结果依次为 1、9、9、2、3。",
+      "body": "预留保证插入后仍在容量范围内。插入点之前的 first 保持有效，插入点及之后的旧迭代器和引用失效，旧 end 也失效。单元素 insert 返回一个指向新插入元素的迭代器，所以读取 *inserted 得到 15；vector::emplace_back 返回对新建元素的引用。\n\n发生重分配时，插入成本与插入后的元素总数成正比。容量足够时，成本与插入数量加上插入点到旧 end 的距离成正比。本例在 20 前插入一项，原来的 20 和 30 都要向后移动。\n\n要把一段 int 样本再次追加，可先用 const auto saved = values 保存独立副本，再调用 values.insert(values.end(), saved.begin(), saved.end())。三参数区间 insert 要求两个源迭代器都来自目标容器之外。即使 reserve 足够且插入点在末尾，直接传 values.begin() 和 values.end() 仍违反前置条件。C++23 的 insert_range(pos, rg) 要求 rg 与目标容器不重叠，指向原元素的 span 也不能作为源。\n\n要插入多份相同元素，可以用 values.insert(pos, count, value)。例如对 1、2、3 在下标 1 的位置插入两份 9，结果依次为 1、9、9、2、3。",
       "focus": [
         "values.insert",
         "*inserted"

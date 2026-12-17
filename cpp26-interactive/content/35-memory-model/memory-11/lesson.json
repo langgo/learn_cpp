@@ -22,7 +22,7 @@
     },
     {
       "title": "根据 acquire 观察读取数据",
-      "body": "第一条路径允许生产者与主线程重叠。wait(acquire) 返回时已经观察到不同于 0 的状态，本例唯一的变化是 release 写入 1。",
+      "body": "第一条路径允许生产者与主线程重叠。wait(acquire) 返回时已经观察到不同于 0 的状态，本例唯一的变化是 release 写入 1。\n\natomic::store 的 order 只能取 relaxed、release 或 seq_cst；传入 consume、acquire 或 acq_rel 违反前置条件，属于未定义行为。atomic::load 则不能使用 release 或 acq_rel。",
       "focus": [
         "phase.wait(0, std::memory_order_acquire)"
       ]
@@ -60,6 +60,10 @@
     {
       "label": "C++ 工作草案 [util.smartptr.atomic.weak]",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.atomic.weak"
+    },
+    {
+      "label": "C++ 工作草案 [atomics.order]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.order"
     }
   ],
   "standard": 20,

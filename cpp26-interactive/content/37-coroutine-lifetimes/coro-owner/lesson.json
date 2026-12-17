@@ -11,7 +11,7 @@
         "std::cout << \"after scope"
       ],
       "title": "把 destroy() 移进析构函数",
-      "body": "Task 是我们写的所有者类型。main 不再直接接触句柄，只把 Task 放在作用域内。离开花括号时，~Task() 调用句柄的 destroy()，所以 destroy frame 先于 after scope 出现。这是 RAII，用对象寿命管理资源。"
+      "body": "Task 是本例写的所有者类型。main 不再直接接触句柄，只把 Task 放在作用域内。离开花括号时，~Task() 调用句柄的 destroy()，所以 destroy frame 先于 after scope 出现。这是 RAII，用对象寿命管理资源。"
     },
     {
       "focus": [
@@ -30,7 +30,7 @@
         "handle_.resume();"
       ],
       "title": "用一个公开操作恢复",
-      "body": "task.resume() 先调用我们写的 Task::resume()，它检查 done()，再调用库句柄的 resume()。帧停在初始暂停点或最终暂停点时，都可在离开作用域时销毁。"
+      "body": "task.resume() 先调用示例中的 Task::resume()，它检查 done()，再调用库句柄的 resume()。帧停在初始暂停点或最终暂停点时，都可在离开作用域时销毁。"
     }
   ],
   "trap": "final_suspend 保持 suspend_always。Task 持有这个有效句柄直到析构，才能在退出路径中统一调用 destroy()。",

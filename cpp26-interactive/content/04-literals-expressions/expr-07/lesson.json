@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "先看语言转换后的值域",
-      "body": "int 与 unsigned int 等级相同，普通混合比较会先把 int 转成 unsigned int。本例显式展开这一步：负一变成无符号最大值，并未修改原变量 negative。 内置加法也会对这两个类型做通常算术转换。negative + limit 的类型是 unsigned int，最大值加一按模回绕到 0。",
+      "body": "int 与 unsigned int 等级相同，普通混合比较会先把 int 转成 unsigned int。本例显式展开这一步：负一变成无符号最大值，并未修改原变量 negative。 内置加法也会对这两个类型做通常算术转换。negative + limit 的类型是 unsigned int，最大值加一按模回绕到 0。\n\n条件运算符也对两个分支做通常算术转换决定结果类型。int 与 unsigned 混合时 int 转无符号，负值变成很大的正数，例如 debt < 0 ? debt : budget 输出 4294967295。",
       "focus": [
         "auto converted"
       ]
@@ -58,6 +58,10 @@
     {
       "label": "Clang · 混合符号比较诊断",
       "url": "https://clang.llvm.org/docs/DiagnosticsReference.html#wsign-compare"
+    },
+    {
+      "label": "C++ 工作草案 [expr.cond]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.cond"
     }
   ],
   "standard": 20,

@@ -20,7 +20,7 @@
     },
     {
       "title": "reset 释放旧对象并接管新对象",
-      "body": "new Resource{9} 成功后进入 reset，原资源 7 被释放，所以先输出 release 7，再从 next 读出 9。main 结束时 next 释放资源 9。\n\nC 接口的 realloc 只适合 malloc 等函数得到的分配。用正大小调整容量时，成功会使旧分配失效并保留新旧大小共同覆盖的字节，失败返回空地址并保留旧分配。用 std::free 作删除器时，先用 release 取出旧地址，再调用 realloc。成功时让空着的所有者接管返回地址，失败时接回旧地址。若直接把 realloc(get(), size) 的结果交给仍持有旧块的 reset，成功时会尝试释放已经失效的旧分配，失败时则释放本来可以保留的旧块。",
+      "body": "new Resource{9} 成功后进入 reset，原资源 7 被释放，所以先输出 release 7，再从 next 读出 9。main 结束时 next 释放资源 9。\n\nC 接口的 realloc 只适合 malloc 等函数得到的分配。用正大小调整容量时，成功会使旧分配失效并保留新旧大小共同覆盖的字节，失败返回空地址并保留旧分配。用 std::free 作删除器时，先用 release 取出旧地址，再调用 realloc。成功时让空着的所有者接管返回地址，失败时接回旧地址。若直接把 realloc(get(), size) 的结果交给仍持有旧块的 reset，成功时会尝试释放已经失效的旧分配，失败时则释放本来可以保留的旧块。\n\nunique_ptr::reset(new_ptr) 先保存旧指针并把新指针赋给成员，再用旧指针调用删除器。传 p.get() 作为新指针时，旧指针被删除后 p 仍保存同一地址，随后析构会再次删除，属于未定义行为。",
       "focus": [
         "next.reset(new Resource{9});"
       ]

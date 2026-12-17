@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "先确认标准句柄的空状态",
-      "body": "默认构造的 coroutine_handle 和从 nullptr 构造的句柄，address 都是 nullptr，bool 为 false。句柄可复制，复制只让多个句柄指向相同地址，不建立帧的唯一所有者。两个断言分别确认标准句柄可复制、我们的 Task 不可复制。\n\n有类型句柄可以隐式转成 std::coroutine_handle<>，地址和可恢复的帧不变，但无类型句柄没有 promise()。统一的恢复队列可保存无类型句柄，读取结果仍用任务保留的有类型句柄。coroutine_handle<P>::from_address() 要求地址来自对应 P 类型的句柄，不能用另一种 promise 类型猜测重建。\n\n无类型 coroutine_handle<>::from_address 同样要求保存的 void* 来自某个协程句柄的 address()。&handle.promise() 得到 promise 对象的地址，不能拿它替代句柄地址。若接口只保存 promise 地址且知道确切类型，先恢复指向活着的 promise 对象的指针，再用 coroutine_handle<P>::from_promise(*p) 恢复句柄。",
+      "body": "默认构造的 coroutine_handle 和从 nullptr 构造的句柄，address 都是 nullptr，bool 为 false。句柄可复制，复制只让多个句柄指向相同地址，不建立帧的唯一所有者。两个断言分别确认标准句柄可复制、示例的 Task 不可复制。\n\n有类型句柄可以隐式转成 std::coroutine_handle<>，地址和可恢复的帧不变，但无类型句柄没有 promise()。统一的恢复队列可保存无类型句柄，读取结果仍用任务保留的有类型句柄。coroutine_handle<P>::from_address() 要求地址来自对应 P 类型的句柄，不能用另一种 promise 类型猜测重建。\n\n无类型 coroutine_handle<>::from_address 同样要求保存的 void* 来自某个协程句柄的 address()。&handle.promise() 得到 promise 对象的地址，不能拿它替代句柄地址。若接口只保存 promise 地址且知道确切类型，先恢复指向活着的 promise 对象的指针，再用 coroutine_handle<P>::from_promise(*p) 恢复句柄。",
       "focus": [
         "Task::Handle empty",
         "Task::Handle null_handle{nullptr}",

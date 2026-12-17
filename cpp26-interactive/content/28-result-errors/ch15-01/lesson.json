@@ -21,7 +21,7 @@
     },
     {
       "title": "用条件检查是否有值",
-      "body": "赋值 0 后已持有一个 int，所以 if(value) 成立，解引用输出 0。 下一行用 calls 观察备用函数。value_or(fallback()) 即使已有值，也要先求值实参；条件表达式只执行选中的分支。两次都读到 0，calls 只增加一次。\n\n对右值 optional 调用 value_or 时，有值就从所含值移动或构造结果，无值才用备用实参构造结果。例如 std::move(primary).value_or(std::move(backup)) 处理 unique_ptr 时，有主值会移走主槽所含指针，主槽仍然有值而里面的指针变空，备用指针保持原值。主槽为空时才移走备用指针。对实参写 std::move 只改变表达式类别，实际移交发生在构造结果时。",
+      "body": "赋值 0 后已持有一个 int，所以 if(value) 成立，解引用输出 0。 下一行用 calls 观察备用函数。value_or(fallback()) 即使已有值，也要先求值实参；条件表达式只执行选中的分支。两次都读到 0，calls 只增加一次。\n\n对右值 optional 调用 value_or 时，有值就从所含值移动或构造结果，无值才用备用实参构造结果。例如 std::move(primary).value_or(std::move(backup)) 处理 unique_ptr 时，有主值会移走主槽所含指针，主槽仍然有值而里面的指针变空，备用指针保持原值。主槽为空时才移走备用指针。对实参写 std::move 只改变表达式类别，实际移交发生在构造结果时。\n\nvalue_or 的实参在调用前总是求值，与 optional 是否有值无关；需要惰性计算备用值时应先判断 has_value()。",
       "focus": [
         "value = 0",
         "if (value)"

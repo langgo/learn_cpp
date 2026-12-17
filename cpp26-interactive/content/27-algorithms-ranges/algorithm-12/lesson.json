@@ -22,7 +22,7 @@
     },
     {
       "title": "按最短输入组合多个范围",
-      "body": "zip 组合当前位置的编号和名字。names 只有两项，所以没有编号 30 的结果。结构化绑定取得的元素关联源范围，遍历期间须保持两个源都有效。",
+      "body": "zip 组合当前位置的编号和名字。names 只有两项，所以没有编号 30 的结果。结构化绑定取得的元素关联源范围，遍历期间须保持两个源都有效。\n\nstd::views::cartesian_product 生成各范围元素的有序组合，元素个数等于各范围大小的乘积。遍历顺序以第一个范围为最外层，最后一个范围为最内层。",
       "focus": [
         "std::views::zip(ids, names)"
       ]
@@ -48,6 +48,10 @@
     {
       "label": "C++ 标准草案 [range.zip]",
       "url": "https://eel.is/c++draft/range.zip"
+    },
+    {
+      "label": "C++ 工作草案 [range.cartesian.product]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.cartesian.product"
     }
   ],
   "standard": 23,

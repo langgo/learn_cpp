@@ -15,7 +15,7 @@
     },
     {
       "title": "先传模板，再用 int 实例化",
-      "body": "main 把 Square 和 Round 作为模板实参传给 print_number。函数体用 Style<int> 形成具体类型并创建对象，再调用 print。\n\n类模板本身和接收它的模板模板形参可以各自指定内层参数的默认值。例如 template<class T = long> struct Policy { using type = T; };。直接写 Policy<>::type 得到 long。若工作器声明 template<template<class = int> class P>，它内部的 P<>::type 用 int。删掉 P 的内层默认实参后，P<> 缺少一个类型实参。",
+      "body": "main 把 Square 和 Round 作为模板实参传给 print_number。函数体用 Style<int> 形成具体类型并创建对象，再调用 print。\n\n类模板本身和接收它的模板模板形参可以各自指定内层参数的默认值。例如 template<class T = long> struct Policy { using type = T; };。直接写 Policy<>::type 得到 long。若工作器声明 template<template<class = int> class P>，它内部的 P<>::type 用 int。删掉 P 的内层默认实参后，P<> 缺少一个类型实参。\n\nC++17 起（P0522R0）模板模板实参的匹配放宽：实参模板的形参列表可以比模板模板形参声明的更长，只要多出的形参都有默认模板实参。std::vector 的声明是 template<class T, class Allocator = std::allocator<T>>，所以 template<template<class> class Container> 在 C++17 可以接受 std::vector；C++14 要求形参列表逐项对应，默认实参不参与匹配。不同实现对旧标准的接受程度可能不同，版本差异以 C++17 的规则为准。",
       "focus": [
         "print_number<Square>(7);",
         "Style<int> style;"

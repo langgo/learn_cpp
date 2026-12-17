@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "先限定普通查找的候选",
-      "body": "relay 定义处只看见 choose(long)。后来的 choose(int) 不自动加入此依赖调用的普通查找集合，内建 int 也没有关联命名空间可补它。",
+      "body": "relay 定义处只看见 choose(long)。后来的 choose(int) 不自动加入此依赖调用的普通查找集合，内建 int 也没有关联命名空间可补它。\n\n模板体内的非依赖名字在定义点查找，定义点之后声明的普通函数不参与；只有依赖实参的调用才会在实例化点通过 ADL 补充查找。",
       "focus": [
         "void relay(T value)"
       ]
@@ -46,6 +46,10 @@
     {
       "label": "C++ 标准草案 [temp.dep.candidate]",
       "url": "https://eel.is/c++draft/temp.dep.candidate"
+    },
+    {
+      "label": "C++ 工作草案 [temp.dep.candidate]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.dep.candidate"
     }
   ],
   "standard": 11,

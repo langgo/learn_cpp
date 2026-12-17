@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "先用除法确定商",
-      "body": "C++11 起，整数除法的商丢掉小数部分，方向朝零。-7 / 3 的商是 -2。",
+      "body": "C++11 起，整数除法的商丢掉小数部分，方向朝零。-7 / 3 的商是 -2。\n\n整数除法商向零截断，余数符号与被除数一致，且满足 a == (a/b)*b + a%b。",
       "focus": [
         "int quotient = dividend / divisor;"
       ]
@@ -42,6 +42,10 @@
     {
       "label": "C++ 工作草案",
       "url": "https://eel.is/c++draft/expr.mul"
+    },
+    {
+      "label": "C++ 工作草案 [expr.mul]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.mul"
     }
   ],
   "standard": 11,

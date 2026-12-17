@@ -13,7 +13,7 @@
     },
     {
       "title": "先描述一次值完成",
-      "body": "just(21) 构造 sender，描述成功交付整数 21 的操作。此处尚未启动操作。",
+      "body": "just(21) 构造 sender，描述成功交付整数 21 的操作。此处尚未启动操作。\n\nsync_wait 返回 std::optional<std::tuple<...>>：值完成得到元组，错误完成传播异常，停止完成得到空 optional。使用 std::execution 的 sender/receiver 需要 C++26 标准库实现支持，旧版 <execution> 只有并行算法。",
       "focus": [
         "std::execution::just"
       ]
@@ -73,6 +73,10 @@
     {
       "label": "C++ 工作草案 [futures.state]",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/futures.state"
+    },
+    {
+      "label": "C++ 工作草案 [exec.sync.wait]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/exec.sync.wait"
     }
   ],
   "standard": 26,

@@ -20,7 +20,7 @@
     },
     {
       "title": "用库查询验证保存类型",
-      "body": "decltype 是语言查询，is_same_v 是 <type_traits> 的类型比较。第二行 true 确认 total 为 int。若显式声明 total 为 short，运算仍先在 int 中进行，最后才转换保存。",
+      "body": "decltype 是语言查询，is_same_v 是 <type_traits> 的类型比较。第二行 true 确认 total 为 int。若显式声明 total 为 short，运算仍先在 int 中进行，最后才转换保存。\n\ndecltype(名字) 取声明类型；decltype((表达式)) 按值类别：左值 T&、右值 T&&、prvalue T。给引用变量赋值是在改被引用的对象，不是改绑定。",
       "focus": [
         "std::is_same_v<decltype(total), int>"
       ]
@@ -46,6 +46,10 @@
     {
       "label": "cppreference",
       "url": "https://en.cppreference.com/w/cpp/language/usual_arithmetic_conversions.html"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.type.decltype]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.type.decltype"
     }
   ],
   "standard": 17,

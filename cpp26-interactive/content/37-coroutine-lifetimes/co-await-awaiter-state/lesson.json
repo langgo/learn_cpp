@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "从票取得实际等待器",
-      "body": "本例的 promise 不定义 await_transform，co_await ticket 选中 Ticket 的左值成员 operator co_await。按值返回 Poll 时，每次都复制 ticket.poll 并物化一个临时等待器。\n\n没有 await_transform 时，co_await 直接以操作数进行 operator co_await 的重载决议。成员和适用的非成员都能参与；两者同样好时因歧义被拒绝。选到重载就使用其结果作为等待器。没有适用重载时，操作数自身须提供等待器协议。",
+      "body": "本例的 promise 不定义 await_transform，co_await ticket 选中 Ticket 的左值成员 operator co_await。按值返回 Poll 时，每次都复制 ticket.poll 并物化一个临时等待器。\n\n没有 await_transform 时，co_await 直接以操作数进行 operator co_await 的重载决议。成员和适用的非成员都能参与；两者同样好时因歧义被拒绝。选到重载就使用其结果作为等待器。没有适用重载时，操作数自身须提供等待器协议。\n\nco_await 表达式中的等待器临时对象存放在协程帧中，挂起期间保持存活，恢复并完成 await_resume 后才销毁；不能把它当作普通函数临时量。",
       "focus": [
         "Poll operator co_await()",
         "first = co_await ticket"

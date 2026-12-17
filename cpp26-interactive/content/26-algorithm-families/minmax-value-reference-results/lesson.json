@@ -22,7 +22,7 @@
     },
     {
       "title": "修改原对象不会触发重新比较",
-      "body": "a 改成 10 后，borrowed.first 仍引用 a，borrowed.second 仍引用 b，所以第一行是 10、7，并不保持当前值的大小顺序。owned 没有变化，第二行仍是 3、7。引用目标在读取期间必须存活；minmax(3,7) 的临时整数在调用所属完整表达式结束时销毁，通常就是这一语句的分号处。函数返回的引用不延长其寿命，把该结果保存到下一条语句再读会悬垂，不执行这种危险示例。",
+      "body": "a 改成 10 后，borrowed.first 仍引用 a，borrowed.second 仍引用 b，所以第一行是 10、7，并不保持当前值的大小顺序。owned 没有变化，第二行仍是 3、7。引用目标在读取期间必须存活；minmax(3,7) 的临时整数在调用所属完整表达式结束时销毁，通常就是这一语句的分号处。函数返回的引用不延长其寿命，把该结果保存到下一条语句再读会悬垂，不执行这种危险示例。\n\n把右值实参传给双实参 std::minmax 时，返回的 pair 引用这两个临时整数；临时对象在完整表达式结束时销毁，保存引用结果到下一条语句再读会悬垂。结构化绑定 auto [lo, hi] 推导出的仍是 const int&，不会复制成值。",
       "focus": [
         "a = 10",
         "borrowed.first",
@@ -79,6 +79,10 @@
     {
       "label": "C++ 工作草案 [class.temporary]：临时实参的寿命",
       "url": "https://eel.is/c++draft/class.temporary"
+    },
+    {
+      "label": "C++ 工作草案 [alg.min.max]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.min.max"
     }
   ],
   "standard": 11,

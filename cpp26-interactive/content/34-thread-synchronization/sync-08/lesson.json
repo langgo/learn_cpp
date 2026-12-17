@@ -13,7 +13,7 @@
     },
     {
       "title": "一次倒计数汇集完成",
-      "body": "两线程分别写 array 的不同元素，各倒计数一次，总数为 2。wait 在计数到零后返回，之前写入已同步，主线程安全读取和为 7。array 不同元素可分别写，不能套到 vector<bool>。\n\nlatch 的构造计数须在 0 到 latch::max() 之间。用 0 初始化时，wait 当即返回，count_down(0) 也是合法调用。count_down(update) 要求 0 <= update <= 当前剩余计数。若由一次报告独占地结算整批剩余计数，先验证完成数与取消数，再扣减。总数和两项均已确认非负时，用 finished <= total && cancelled == total - finished 验证两项恰好覆盖批次，避免用可能溢出的加法；不完整或超额的报告均在扣减前拒绝。",
+      "body": "两线程分别写 array 的不同元素，各倒计数一次，总数为 2。wait 在计数到零后返回，之前写入已同步，主线程安全读取和为 7。array 不同元素可分别写，不能套到 vector<bool>。\n\nlatch 的构造计数须在 0 到 latch::max() 之间。用 0 初始化时，wait 当即返回，count_down(0) 也是合法调用。count_down(update) 要求 0 <= update <= 当前剩余计数。若由一次报告独占地结算整批剩余计数，先验证完成数与取消数，再扣减。总数和两项均已确认非负时，用 finished <= total && cancelled == total - finished 验证两项恰好覆盖批次，避免用可能溢出的加法；不完整或超额的报告均在扣减前拒绝。\n\nlatch::try_wait() 不阻塞：计数器尚未归零时立即返回 false，归零后返回 true。count_down() 每次把计数减一。",
       "focus": [
         "std::latch completed{2}"
       ]
@@ -61,6 +61,10 @@
     {
       "label": "C++ 工作草案 [thread.barrier.class]",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.barrier.class"
+    },
+    {
+      "label": "cppreference · latch::try_wait",
+      "url": "https://en.cppreference.com/w/cpp/thread/latch/try_wait"
     }
   ],
   "standard": 20,

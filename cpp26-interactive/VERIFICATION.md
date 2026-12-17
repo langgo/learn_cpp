@@ -2,7 +2,56 @@
 
 ## 当前退出条件
 
-从第 129 轮起，连续 3 轮各得至少 8/10 才达到覆盖门槛。每轮十道有效题覆盖八个知识域，依出题前的冻结版判分。低于 8/10 时连续计数归零。第 128 轮及之前的分数保留。达到覆盖门槛后复核发布源、全课运行、桌面交互、独立试读及维护演练。[最新计数与逐轮依据](ITERATION.md)
+2026-12-16 起按 creating-interactive-tutorials 的默认退出条件执行：从第 159 轮起，连续 3 轮各得至少 9/10 才达到覆盖门槛。每轮十道有效题覆盖八个知识域，依出题前的冻结版判分。低于 9/10 时连续计数归零。第 158 轮及之前的分数保留，当时门槛为连续 3 轮各 8/10。[最新计数与逐轮依据](ITERATION.md)
+
+## 第 84 批发布验收（当前交付版）
+
+第 169–173 轮分别为 10/10、9/10、9/10、10/10、10/10，连续达标 5/5。发布源 `snapshots/batch-84`（摘要 `2bb11eff33374b9735865d0a10816a8dae4c83d7211fde4851beab332b4f0aa3`）通过 `review.py check --require-breadth --require-pass --require-proof --release-source`，退出码 0，`review_status=review_confirmed`。30 道计入退出条件的题（r171–r173）由未参与命题的复核者逐题核对，30 confirm、0 revise；复核中提出的答案、引文与题面问题（r172-q01、r172-q05、r172-q07、r173-q02、r173-q04、r173-q10 等）均已修正后再次复核确认。[发布复核](.agents/skill-iteration/reports/release-review-171-173/decision.json)
+
+batch-84 在 `ch15-04` 补入读者试读指出的 `index()` 按声明顺序从 0 计数规则。第 173 轮按 batch-84 出题，10/10。
+
+| 验收项 | 结果 |
+|---|---|
+| 默认 GCC 16.2 | 689 份原例与 44 份练习通过，共 733 项；[回执](validation/execution.json) |
+| 最低标准 Clang 20.1.8 | 610 份通过；[回执](validation/minimum-standards.json) |
+| 课程回归 | 92/92 通过 |
+| 完整桌面遍历 | 689 节、2,228 步、四条路线，保留八个编辑器模型 |
+| 窄屏检查 | 390 像素宽，修改课节 `ch15-04` 的 3 步及目录展开通过 |
+| 交互检查 | 桌面与窄屏各验证目录展开/收起、讲解折叠、只改一处实验运行、返回讲解保留草稿、诊断定位到代码行、切课状态六项 |
+| 独立试读 | 固定 `ch15-04`（batch-82），先写预测再作答；读者指出 `index()` 计数规则并已在 batch-84 补入 |
+| 维护演练 | 独立副本新增并移动课节，GCC 16.2 与 Clang 20.1.8 回执一致 |
+
+## 第 83 批发布验收（历史）
+
+第 169–172 轮分别为 10/10、9/10、9/10、10/10，连续达标 4/4。发布源 `snapshots/batch-83`（摘要 `0e5a59c0096adc78e2156d1739806fa0a21175cc02323cb3b8cc8a63e920bb6a`）通过 `review.py check --require-breadth --require-pass --require-proof --release-source`，退出码 0，`review_status=review_confirmed`。30 道计入退出条件的题（r170–r172）由未参与命题的复核者逐题核对，30 confirm、0 revise；复核中提出的 3 处答案或题面问题（r171-q02、r171-q08、r172-q05）已按标准修正，r171-q07 补了帧分配省略分支，最终复核再次 30 confirm。[发布复核](.agents/skill-iteration/reports/release-review-170-172/decision.json)
+
+| 验收项 | 结果 |
+|---|---|
+| 默认 GCC 16.2 | 689 份原例与 44 份练习通过，共 733 项；[回执](validation/execution.json) |
+| 最低标准 Clang 20.1.8 | 610 份通过；[回执](validation/minimum-standards.json) |
+| 课程回归 | 92/92 通过 |
+| 完整桌面遍历 | 689 节、2,228 步、四条路线，保留八个编辑器模型 |
+| 窄屏检查 | 390 像素宽，修改课节 `ch15-04` 的 3 步及目录展开通过 |
+| 交互检查 | 桌面与窄屏各验证目录展开/收起、讲解折叠、只改一处实验运行、返回讲解保留草稿、诊断定位到代码行、切课状态六项 |
+| 独立试读 | 固定 `ch15-04`（batch-82 与 batch-83 间未变），先写预测再作答；读者指出 `index()` 计数规则可补一句 |
+| 维护演练 | 独立副本新增并移动课节，GCC 16.2 与 Clang 20.1.8 回执一致 |
+
+第 168 轮及第 170–171 轮失分涉及的缺口已在 batch-82 与 batch-83 补入对应课节：`vector<bool>` 代理与 `bool&`、`variant` 转换构造的重载决议、`timed_mutex` 超时语义、复合赋值窄化、`emplace_back` 返回值、`inline` 函数静态局部变量、C++20 `atomic` 默认构造、`inplace_vector::at` 异常、`shared_ptr` 第二控制块与 `shared_from_this`、模板模板实参的 C++17 匹配、跨翻译单元动态初始化顺序、`await_transform` 透传重载、空类 `sizeof`、`fetch_max` 保证、`if constexpr` 丢弃分支。r170-q09、r171-q06 与 r168 的 5 项在冻结版仍记 `covered=false`，交付版已补入，历史分数不改。[逐轮依据](ITERATION.md)
+
+## 第 77 批发布验收
+
+第 156–158 轮的六项缺口已补入对应课节，并按 humanizer-zh 修改读者可见中文。发布源为 `snapshots/batch-77`，摘要 `0a3aab75443b8e26f793ade34d26cc0ce1663af4e9aad3c3a46ea23fd20781e7`。第 159–161 轮按该版冻结课件派发；后续轮次与补课见上方第 84 批及后续批次记录。
+
+| 验收项 | 结果 |
+|---|---|
+| 默认 GCC 16.2 | 689 份原例与 44 份练习通过，共 733 项；[回执](validation/execution.json) |
+| 最低标准 Clang 20.1.8 | 610 份通过；[回执](validation/minimum-standards.json) |
+| 课程回归 | 92/92 通过 |
+| 完整桌面遍历 | 689 节、2,228 步、四条路线，保留八个编辑器模型 |
+| 窄屏检查 | 390 像素宽，修改的 15 节、54 步及目录展开通过 |
+| 维护演练 | 独立副本新增并移动课节，GCC 16.2 与 Clang 20.1.8 回执一致 |
+
+第 156–158 轮失分涉及的 `future` 移动赋值、C++26 平凡无限循环、`float` 与 `double` 混算、经典 `std::copy_if` 返回值、`priority_queue` 推导指引和 Clang `-Wparentheses` 诊断已写入对应课节正文，并在本机或 GCC 16.2 实跑。[默认回执](validation/execution.json) · [最低标准回执](validation/minimum-standards.json) · [维护手册](MAINTENANCE.md)
 
 ## 第 76 批发布验收
 

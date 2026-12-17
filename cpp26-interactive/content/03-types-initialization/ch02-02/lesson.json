@@ -27,7 +27,7 @@
     },
     {
       "title": "观察无符号初值的常量表达式例外",
-      "body": "unsigned total{7}; 的 7 是能用 unsigned 表示的常量表达式，可以初始化。改成普通变量 int source = 7;，再用 unsigned total{source};，这次来源是普通带符号 int 的值，列表初始化仍按窄化规则拒绝。\n\n整数转为浮点类型也有列表初始化的窄化规则：普通 int source=5; 不能直接写 double value{source};。整数常量表达式的值可被目标浮点类型精确表示时例外，例如 double value{5}; 合法。显式写 double value{static_cast<double>(source)} 会先完成转换，再以 double 初始化；这不代替输入范围或运算条件检查。\n\n显式从浮点转成整数时，先向零舍弃小数部分。截断结果不能由目标类型表示时行为未定义。对 binary64 输入和 int32_t，先用 isfinite 排除 NaN 与无穷，再用 trunc 得到仍是浮点类型的整数值，待其落在 [-2147483648, 2147483647] 内才转换。2147483647.75 与 -2147483648.75 都可接受，因为截断后就是对应边界整数。",
+      "body": "unsigned total{7}; 的 7 是能用 unsigned 表示的常量表达式，可以初始化。改成普通变量 int source = 7;，再用 unsigned total{source};，这次来源是普通带符号 int 的值，列表初始化仍按窄化规则拒绝。\n\n整数转为浮点类型也有列表初始化的窄化规则：普通 int source=5; 不能直接写 double value{source};。整数常量表达式的值可被目标浮点类型精确表示时例外，例如 double value{5}; 合法。显式写 double value{static_cast<double>(source)} 会先完成转换，再以 double 初始化；这不代替输入范围或运算条件检查。\n\n显式从浮点转成整数时，先向零舍弃小数部分。截断结果不能由目标类型表示时行为未定义。对 binary64 输入和 int32_t，先用 isfinite 排除 NaN 与无穷，再用 trunc 得到仍是浮点类型的整数值，待其落在 [-2147483648, 2147483647] 内才转换。2147483647.75 与 -2147483648.75 都可接受，因为截断后就是对应边界整数。\n\n窄化检查只对运行期值生效；列表初始化中的常量表达式若转换后能精确表示原值，就允许窄化，例如 constexpr double limit = 3.0; int a{limit}; 合法。变量 double raw = 3.0; int b{raw}; 仍被拒绝。\n\n列表初始化禁止窄化转换；运行期值转为更窄类型会被拒绝。例外只给常量表达式且值可精确表示的情况。",
       "focus": [
         "int total{7}"
       ]

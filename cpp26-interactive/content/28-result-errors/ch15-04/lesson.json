@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "先声明两种合法候选类型",
-      "body": "value 可以保存 int 或 string。初始选择 int，值为 7。",
+      "body": "value 可以保存 int 或 string。初始选择 int，值为 7。\n\nvariant 的转换构造会为每个备选类型生成一个候选构造函数，再按重载决议选出唯一最佳者。写 std::variant<std::string, bool> v = \"abc\"; 时，实参 const char[4] 退化为 const char*；到 bool 是指针到布尔的布尔转换，到 std::string 需要用户定义转换。标准转换优先于用户定义转换，所以选中的是 bool 备选项，保存 true。要保存字符串，写成 std::string(\"abc\")，或用 std::in_place_index<0> 指定下标。\n\nindex() 按候选类型的声明顺序从 0 开始计数：variant<std::string, bool> 中 string 是 0，bool 是 1。",
       "focus": [
         "variant<int, std::string>"
       ]
@@ -42,6 +42,10 @@
     {
       "label": "cppreference · variant：当前持有一种候选类型",
       "url": "https://en.cppreference.com/w/cpp/utility/variant.html"
+    },
+    {
+      "label": "C++ 工作草案 · variant 转换构造与重载决议",
+      "url": "https://eel.is/c++draft/variant.ctor"
     }
   ],
   "standard": 17,

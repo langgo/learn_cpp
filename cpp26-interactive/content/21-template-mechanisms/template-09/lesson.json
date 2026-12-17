@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "先检查成员和类型能否形成",
-      "body": "简单要求检查 clear() 合法，类型要求检查 value_type 存在。Probe 只有成员声明也能参加检查，不需要执行成员函数。\n\n类型要求的限定作用域也受推导结果影响。用 used_bytes(Buffer&& buffer) 接受左值 vector 时，Buffer 是 vector 的左值引用，typename Buffer::value_type 不能直接从引用类型找成员，要求为 false。若要查询容器本身的元素类型，可写 typename std::remove_cvref_t<Buffer>::value_type。函数实际访问 buffer 的方式仍由原参数类型决定。\n\nrequires(T candidate) { candidate.read(); } 中的 candidate 是描述要求的局部形参，没有存储、链接或生命期。它无需实际构造 T。如果改成 requires { T{}.read(); }，写出的表达式包含 T{}，还会检查这种初始化是否合法。没有默认构造的读数器可以只通过第一项检查。\n\nrequires { T::limit; } 中的表达式不求值。它能命名静态成员，也能命名不带对象表达式的非静态数据成员。若本例只允许静态数据成员，可进一步检查 decltype(&T::limit) 是否为普通数据指针。对非静态数据成员，取地址得到的是指向成员的指针。",
+      "body": "简单要求检查 clear() 合法，类型要求检查 value_type 存在。Probe 只有成员声明也能参加检查，不需要执行成员函数。\n\n类型要求的限定作用域也受推导结果影响。用 used_bytes(Buffer&& buffer) 接受左值 vector 时，Buffer 是 vector 的左值引用，typename Buffer::value_type 不能直接从引用类型找成员，要求为 false。若要查询容器本身的元素类型，可写 typename std::remove_cvref_t<Buffer>::value_type。函数实际访问 buffer 的方式仍由原参数类型决定。\n\nrequires(T candidate) { candidate.read(); } 中的 candidate 是描述要求的局部形参，没有存储、链接或生命期。它无需实际构造 T。如果改成 requires { T{}.read(); }，写出的表达式包含 T{}，还会检查这种初始化是否合法。没有默认构造的读数器可以只通过第一项检查。\n\nrequires { T::limit; } 中的表达式不求值。它能命名静态成员，也能命名不带对象表达式的非静态数据成员。若本例只允许静态数据成员，可进一步检查 decltype(&T::limit) 是否为普通数据指针。对非静态数据成员，取地址得到的是指向成员的指针。\n\nrequires 只验证表达式良构，不检查函数是否有定义，也不求值表达式；运行时副作用不会发生。",
       "focus": [
         "value.clear();"
       ]

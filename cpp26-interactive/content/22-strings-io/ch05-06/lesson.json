@@ -9,7 +9,7 @@
         "std::string text"
       ],
       "title": "让字符串拥有字符",
-      "body": "text 是 string，负责保存 hello 的字符。它在 view 使用期间保持存活。\n\n若接口是 read(const std::string&)，调用 read(text) 会直接绑定已有字符串。调用 read(\"hello\") 会先隐式构造临时 string，再绑定同一个形参。临时对象在这条调用所在的完整表达式结束时销毁。只在调用内读取字符时，可将形参改为 C++17 的 std::string_view。两个实参都能提供字符地址与长度，无需先构造 string。要在调用结束后保留文本，应确保借用持续有效，或显式复制成拥有型字符串。\n\nstd::string_view::find_first_not_of(chars) 从开头找到第一个不在 chars 字符集合中的位置。对 \"# #OK\" 传 \" #\" 会找到 O。传入的各字符分别作为候选，顺序和重复不影响集合。如果一行全由这些字符组成，返回 npos。先检查结果，再用 substr 取得正文。"
+      "body": "text 是 string，负责保存 hello 的字符。它在 view 使用期间保持存活。\n\n若接口是 read(const std::string&)，调用 read(text) 会直接绑定已有字符串。调用 read(\"hello\") 会先隐式构造临时 string，再绑定同一个形参。临时对象在这条调用所在的完整表达式结束时销毁。只在调用内读取字符时，可将形参改为 C++17 的 std::string_view。两个实参都能提供字符地址与长度，无需先构造 string。要在调用结束后保留文本，应确保借用持续有效，或显式复制成拥有型字符串。\n\nstd::string_view::find_first_not_of(chars) 从开头找到第一个不在 chars 字符集合中的位置。对 \"# #OK\" 传 \" #\" 会找到 O。传入的各字符分别作为候选，顺序和重复不影响集合。如果一行全由这些字符组成，返回 npos。先检查结果，再用 substr 取得正文。\n\nstd::string 到 const char* 不是隐式转换，需要显式调用 c_str() 或 data()；反方向 const char* 到 std::string 才是隐式转换。"
     },
     {
       "focus": [
@@ -82,6 +82,10 @@
     {
       "label": "C++ 工作草案 [string.view.modifiers]",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/string.view.modifiers"
+    },
+    {
+      "label": "C++ 工作草案 [string.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.cons"
     }
   ],
   "standard": 17,

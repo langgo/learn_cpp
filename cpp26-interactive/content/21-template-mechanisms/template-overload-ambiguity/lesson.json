@@ -13,7 +13,7 @@
     },
     {
       "title": "交换两项，另一个候选更合适",
-      "body": "choose(1, 1.5) 由 choose(int,T) 推导 T=double，两项精确匹配，所以输出 right flexible。不是后声明的函数有额外优先权。",
+      "body": "choose(1, 1.5) 由 choose(int,T) 推导 T=double，两项精确匹配，所以输出 right flexible。不是后声明的函数有额外优先权。\n\nnullptr 的类型是 std::nullptr_t，不是任何 T*，因此 T* 重载对 nullptr 推导失败、不进入候选集，只剩 T 重载。",
       "focus": [
         "choose(1, 1.5)"
       ]
@@ -54,6 +54,10 @@
     {
       "label": "C++ 工作草案 [temp.deduct.partial]",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.partial"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
     }
   ],
   "standard": 11,

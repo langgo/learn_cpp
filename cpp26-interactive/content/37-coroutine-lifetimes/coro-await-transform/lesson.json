@@ -34,7 +34,7 @@
     },
     {
       "title": "分开普通等待与协程生成的等待",
-      "body": "initial_suspend 和 final_suspend 仍分别返回 std::suspend_never。它们生成的等待不调用普通 await_transform，所以本例只需支持 Token，且日志中只出现一次 transform。co_yield 会等待 promise.yield_value 的结果，那次生成的等待也跳过普通 await_transform；后续生成器课会使用 yield_value。",
+      "body": "initial_suspend 和 final_suspend 仍分别返回 std::suspend_never。它们生成的等待不调用普通 await_transform，所以本例只需支持 Token，且日志中只出现一次 transform。co_yield 会等待 promise.yield_value 的结果，那次生成的等待也跳过普通 await_transform；后续生成器课会使用 yield_value。\n\nco_yield expr 等价于 co_await promise.yield_value(expr)。co_await 表达式的类型取等待器 await_resume() 的返回类型；std::generator 的 yield_value 等待器 await_resume() 返回 void，因此 co_yield 表达式不能用来初始化 int 变量。\n\n若 promise 只提供窄类型的 await_transform 重载，协程中其他类型的 co_await 操作数会因找不到匹配重载而编译失败。需要混用自定义等待器与标准等待器时，可再加一个模板化透传重载：template<class A> A await_transform(A a) { return a; }。",
       "focus": [
         "std::suspend_never initial_suspend()",
         "std::suspend_never final_suspend()",
@@ -71,6 +71,10 @@
     {
       "label": "C++ 标准草案 · co_yield 与 yield_value",
       "url": "https://eel.is/c++draft/expr.yield"
+    },
+    {
+      "label": "C++ 工作草案 [expr.yield]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.yield"
     }
   ],
   "standard": 20,

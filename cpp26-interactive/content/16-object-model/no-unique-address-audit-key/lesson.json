@@ -21,7 +21,7 @@
     },
     {
       "title": "换成相同类型再核对",
-      "body": "两个同型、寿命重叠、互不嵌套的成员不能共址。把 RetryPolicy 改成 CloseAudit 后，比较得到 0。业务必须分辨关闭和重试时，可以直接用对应的枚举值作键。",
+      "body": "两个同型、寿命重叠、互不嵌套的成员不能共址。把 RetryPolicy 改成 CloseAudit 后，比较得到 0。业务必须分辨关闭和重试时，可以直接用对应的枚举值作键。\n\n任何完整对象类型的 sizeof 至少为 1 字节，空类也如此。两个生命周期重叠的同类型完整对象地址必须不同，所以含两个同类型空类成员的结构体 sizeof 至少为 2；不同类型的空成员在 [[no_unique_address]] 下可能共址。",
       "focus": [
         "static_cast<const void *>(&slot.on_close)",
         "static_cast<const void *>(&slot.on_retry)"

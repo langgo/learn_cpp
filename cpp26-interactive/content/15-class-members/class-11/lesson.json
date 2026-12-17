@@ -13,7 +13,7 @@
     },
     {
       "title": "值参数形成独立基类对象",
-      "body": "sliced 接收 Shape 值，只复制基类部分。形参自身是完整 Shape，所以虚调用得到 shape；不是虚分派失效，而是参数已经不再代表原 Circle 的完整身份。",
+      "body": "sliced 接收 Shape 值，只复制基类部分。形参自身是完整 Shape，所以虚调用得到 shape；虚分派没有失效：形参是完整的 Shape 对象，不再代表原 Circle 的完整身份。",
       "focus": [
         "sliced(Shape value)"
       ]

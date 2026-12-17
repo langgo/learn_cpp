@@ -6,23 +6,39 @@
   "steps": [
     {
       "title": "先进入等待器的挂起入口",
-      "body": "await_ready 返回 false，编译器把当前协程视为已经挂起，再调用 await_suspend。本例打印 hook 后检查 fail。它没有把句柄交给外部，也没有启动异步任务，因此登记失败后不存在另一个恢复者。",
-      "focus": ["bool await_ready() const noexcept", "bool await_suspend(std::coroutine_handle<>)", "std::cout << \"hook"]
+      "body": "await_ready 返回 false，编译器把当前协程视为已经挂起，再调用 await_suspend。本例打印 hook 后检查 fail。它没有把句柄交给外部，也没有启动异步任务，因此登记失败后不存在另一个恢复者。\n\nawait_suspend 执行期间协程已挂起；句柄一经发布给其他线程，另一线程可立即恢复协程。发布后不得再访问协程帧中的局部对象，需要的数据先复制到等待器成员。",
+      "focus": [
+        "bool await_ready() const noexcept",
+        "bool await_suspend(std::coroutine_handle<>)",
+        "std::cout << \"hook"
+      ]
     },
     {
       "title": "在 co_await 处恢复并重新抛出",
       "body": "await_suspend 抛出 runtime_error 时，语言规则让当前协程恢复，并在 co_await 表达式处重新抛出该异常。这里不会调用 await_resume，后面的 after 也被跳过。恢复当前协程与调用 await_resume 是两个不同动作。",
-      "focus": ["throw std::runtime_error{\"registration failed\"};", "co_await Registration{true};", "void await_resume() const noexcept"]
+      "focus": [
+        "throw std::runtime_error{\"registration failed\"};",
+        "co_await Registration{true};",
+        "void await_resume() const noexcept"
+      ]
     },
     {
       "title": "由协程体的 catch 处理失败",
       "body": "co_await 位于 try 内，异常进入本函数的 catch，输出 caught，然后继续输出 end。它已被协程体处理，不再传到 promise 的 unhandled_exception。初始和最终等待都是 suspend_never，本次 run 在返回 main 前已经完成。",
-      "focus": ["catch (const std::runtime_error &)", "std::cout << \"caught", "std::cout << \"end"]
+      "focus": [
+        "catch (const std::runtime_error &)",
+        "std::cout << \"caught",
+        "std::cout << \"end"
+      ]
     },
     {
       "title": "正常路径返回 false 后继续等待表达式",
       "body": "当 fail 为 false，await_suspend 打印 hook 并返回 bool false，表示不保持挂起，随后调用 await_resume 打印 resume。正常完成 co_await 后才输出 after 和 end。返回 bool true 的路径需要另外安排恢复，本课没有采用。",
-      "focus": ["return false;", "std::cout << \"resume", "std::cout << \"after"]
+      "focus": [
+        "return false;",
+        "std::cout << \"resume",
+        "std::cout << \"after"
+      ]
     }
   ],
   "trap": "不要把 await_suspend 抛出当成永久挂起，也不要假定失败时仍会执行 await_resume。若真实等待器已经向其他执行者发布句柄，再发生异常，还要按自己的登记协议撤销或协调恢复；本例只演示尚未发布句柄的失败。初始与最终 suspend_never 不保留帧，不能把本例改成悬挂后由失效句柄恢复的程序。",
@@ -43,10 +59,23 @@
     "explanation": "await_suspend 抛出后，异常在 co_await 处重新抛出，不执行 await_resume，也没有完成右侧表达式及赋值。result 保留初始化时的 0。"
   },
   "refs": [
-    {"label": "C++ 标准草案 · await_suspend 抛出后的恢复与重抛", "url": "https://eel.is/c++draft/expr.await"},
-    {"label": "C++ 标准草案 · 协程体异常入口", "url": "https://eel.is/c++draft/dcl.fct.def.coroutine"}
+    {
+      "label": "C++ 标准草案 · await_suspend 抛出后的恢复与重抛",
+      "url": "https://eel.is/c++draft/expr.await"
+    },
+    {
+      "label": "C++ 标准草案 · 协程体异常入口",
+      "url": "https://eel.is/c++draft/dcl.fct.def.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.fct.def.coroutine]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.def.coroutine"
+    }
   ],
   "standard": 20,
   "level": "advanced",
-  "prerequisites": ["coro-promise", "coro-01"]
+  "prerequisites": [
+    "coro-promise",
+    "coro-01"
+  ]
 }

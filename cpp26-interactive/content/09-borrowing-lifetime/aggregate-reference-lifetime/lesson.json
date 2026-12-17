@@ -13,7 +13,7 @@
     },
     {
       "title": "圆括号只保留到完整表达式结束",
-      "body": "C++20 允许用圆括号初始化聚合体。Holder parens(Probe{\"parens\"}) 中的临时对象只活到声明这条完整表达式结束，因此 destroy: parens 出现在 after parens 之前。示例只在该行抑制 Clang 已知且符合预期的悬垂警告，避免把预期诊断混入正常构建回执。",
+      "body": "C++20 允许用圆括号初始化聚合体。Holder parens(Probe{\"parens\"}) 中的临时对象只活到声明这条完整表达式结束，因此 destroy: parens 出现在 after parens 之前。示例只在该行抑制 Clang 已知且符合预期的悬垂警告，避免把预期诊断混入正常构建回执。\n\n标准程序不接受在构造函数成员初始化器中把临时对象绑定到引用成员；这类写法非良构，不能依赖编译器扩展，需要长期保存时改为按值成员或由调用方保证被引用对象寿命。",
       "focus": [
         "Holder parens(Probe{\"parens\"})"
       ]
@@ -46,6 +46,10 @@
     {
       "label": "cppreference · reference initialization",
       "url": "https://en.cppreference.com/w/cpp/language/reference_initialization.html"
+    },
+    {
+      "label": "C++ 工作草案 [class.base.init]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.base.init"
     }
   ],
   "standard": 20,

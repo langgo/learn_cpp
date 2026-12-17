@@ -20,7 +20,7 @@
     },
     {
       "title": "独立观察另一次选择",
-      "body": "switch 也先初始化 command，再用它选择标签。第二行当前为 command: 2，换初值为三才输出 other。两个选择各自限制变量范围，不把它们当成共享变量。\n\nswitch (int code = read()) 把声明本身作为条件，直接用 code 的值匹配标签。C++17 起还可写 switch (int code = read(); code & 0xff)，分号前的声明先取原值，分号后的表达式再选择标签。两个写法中 case 代码都能访问 code。",
+      "body": "switch 也先初始化 command，再用它选择标签。第二行当前为 command: 2，换初值为三才输出 other。两个选择各自限制变量范围，不把它们当成共享变量。\n\nswitch (int code = read()) 把声明本身作为条件，直接用 code 的值匹配标签。C++17 起还可写 switch (int code = read(); code & 0xff)，分号前的声明先取原值，分号后的表达式再选择标签。两个写法中 case 代码都能访问 code。\n\ngoto 可以跳出作用域，但不得从作用域外跳入并跨过带初始化器的声明。例如在 if 或普通块中写 goto done; int x = 1; done: 会报 crosses initialization；把声明改成不带初始化器的 int x; 后跳转合法。",
       "focus": [
         "switch (int command"
       ]
@@ -74,6 +74,10 @@
     {
       "label": "C++ 工作草案 [stmt.switch]",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.switch"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.dcl]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.dcl"
     }
   ],
   "standard": 17,

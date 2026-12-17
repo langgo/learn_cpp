@@ -9,7 +9,7 @@
         "int square"
       ],
       "title": "选择可表示的小计算",
-      "body": "square(3) 返回 9。本例只用范围内整数；noexcept 不检查算术溢出，也不使潜在的未定义或错误行为变安全。"
+      "body": "square(3) 返回 9。本例只用范围内整数；noexcept 不检查算术溢出，也不使潜在的未定义或错误行为变安全。\n\n析构函数隐式声明为 noexcept(true)，在析构函数体抛出异常会直接调用 std::terminate；成员析构发生在析构函数体执行完之后，函数体未正常结束就不会进入成员清理。"
     },
     {
       "focus": [
@@ -50,6 +50,10 @@
     {
       "label": "C++ 工作草案 [temp.deduct.type]",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.type"
+    },
+    {
+      "label": "C++ 工作草案 [class.dtor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.dtor"
     }
   ],
   "standard": 11,

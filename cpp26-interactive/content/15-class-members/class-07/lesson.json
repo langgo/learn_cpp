@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "直接初始化表达构造意图",
-      "body": "Handle handle{7} 明确构造一个句柄，允许使用 explicit 构造。普通复制初始化 Handle handle = 7 不接受这个隐式转换，所以整数不会无意进入需要 Handle 的接口。",
+      "body": "Handle handle{7} 明确构造一个句柄，允许使用 explicit 构造。普通复制初始化 Handle handle = 7 不接受这个隐式转换，所以整数不会无意进入需要 Handle 的接口。\n\n转换函数默认不是 const 成员函数；const 对象只能调用 const 成员函数（含转换函数）。不修改状态的转换函数应声明为 operator T() const。",
       "focus": [
         "explicit Handle(int id)"
       ]
@@ -54,6 +54,10 @@
     {
       "label": "C++ 工作草案 [temp.deduct.call]",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
+    },
+    {
+      "label": "C++ 工作草案 [class.conv.fct]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.conv.fct"
     }
   ],
   "standard": 11,

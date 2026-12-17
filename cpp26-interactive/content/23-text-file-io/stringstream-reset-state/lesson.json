@@ -23,7 +23,7 @@
     },
     {
       "title": "清状态后再提取相同的字符",
-      "body": "clear() 默认把流状态恢复为 goodbit，不读取或移走字符。第二次提取仍从 34 的开头开始，成功得到 34；因此完整输出是 12 1 7 34。读到 34 的末尾还可以再次设置 eofbit，下一次读取仍须检查结果。",
+      "body": "clear() 默认把流状态恢复为 goodbit，不读取或移走字符。第二次提取仍从 34 的开头开始，成功得到 34；因此完整输出是 12 1 7 34。读到 34 的末尾还可以再次设置 eofbit，下一次读取仍须检查结果。\n\nclear() 只清状态位，不移动读位置，也不跳过导致失败的字符；提取失败会置 failbit，之后提取直接失败直到 clear()。",
       "focus": [
         "input.clear();",
         "std::cout << next << '\\n';"
@@ -67,6 +67,10 @@
     {
       "label": "C++ 工作草案 [istream.seeks]",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/istream.seeks"
+    },
+    {
+      "label": "cppreference · basic_ios::clear",
+      "url": "https://en.cppreference.com/w/cpp/io/basic_ios/clear"
     }
   ],
   "standard": 11,

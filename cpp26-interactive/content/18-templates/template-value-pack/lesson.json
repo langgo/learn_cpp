@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "读 int... Ns 的元素类型",
-      "body": "Ns 包含零个或多个类型为 int 的值模板实参。第一处调用的三个值写在尖括号里，函数的小括号为空。",
+      "body": "Ns 包含零个或多个类型为 int 的值模板实参。第一处调用的三个值写在尖括号里，函数的小括号为空。\n\n空参数包的一元折叠只有 &&（true）、||（false）、,（void）有定义；其余运算符的一元折叠在空包上是编译错误，必须改成带初值的二元折叠。",
       "focus": [
         "template <int... Ns>",
         "sum_values<2, 3, 5>()"
@@ -51,6 +51,10 @@
     {
       "label": "C++ 工作草案 · 折叠表达式",
       "url": "https://eel.is/c++draft/expr.fold"
+    },
+    {
+      "label": "C++ 工作草案 [expr.prim.fold]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.fold"
     }
   ],
   "standard": 17,

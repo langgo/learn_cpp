@@ -16,7 +16,7 @@
         "first.value = 9"
       ],
       "title": "只改实例观察累计量",
-      "body": "给 first.value 赋 9 后，第二行是 9 5 7。这个类只在构造时更新 total，普通成员赋值不会自动触发统计。因此“共享状态”不等于“每次读取都重新求和”。"
+      "body": "给 first.value 赋 9 后，第二行是 9 5 7。这个类只在构造时更新 total，普通成员赋值不会自动触发统计。因此“共享状态”不等于“每次读取都重新求和”。\n\n成员函数的 static 只能写在类内声明处，类外定义不能再写 static；类外定义可以写 inline，也可以省略。定义签名必须与类内声明一致。"
     },
     {
       "focus": [
@@ -58,6 +58,10 @@
     {
       "label": "C++ 工作草案 [expr.context]",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.context"
+    },
+    {
+      "label": "C++ 工作草案 [class.static.mfct]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.static.mfct"
     }
   ],
   "standard": 17,

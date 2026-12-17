@@ -66,7 +66,7 @@ globalThis.CppCourse = {
                 "}"
               ],
               "title": "启动程序后进入 main，花括号围住函数体",
-              "body": "函数是一段具名的代码。main 是这个函数的名字，C++ 程序启动后会进入 main。名字后的括号里可以写参数列表，用来说明函数开始时需要接收哪些数据。本例的 () 里空着，这版 main 没有声明参数。前面的 int 表示整数，说明 main 完成后会交回一个表示程序状态的整数。\n\n{ 和 } 配成一对，围住 main 要运行的那段代码，也叫函数体。本例只有一条输出语句。如果再加一条输出，先执行写在前面的那条。空白行和行首用于排版的空格可以帮助我们读懂哪段代码属于 main。"
+              "body": "函数是一段具名的代码。main 是这个函数的名字，C++ 程序启动后会进入 main。名字后的括号里可以写参数列表，用来说明函数开始时需要接收哪些数据。本例的 () 里空着，这版 main 没有声明参数。前面的 int 表示整数，说明 main 完成后会交回一个表示程序状态的整数。\n\n{ 和 } 配成一对，围住 main 要运行的那段代码，也叫函数体。本例只有一条输出语句。如果再加一条输出，先执行写在前面的那条。空白行和行首用于排版的空格帮助读者看清哪段代码属于 main。"
             },
             {
               "focus": [
@@ -1477,7 +1477,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "观察无符号初值的常量表达式例外",
-              "body": "unsigned total{7}; 的 7 是能用 unsigned 表示的常量表达式，可以初始化。改成普通变量 int source = 7;，再用 unsigned total{source};，这次来源是普通带符号 int 的值，列表初始化仍按窄化规则拒绝。\n\n整数转为浮点类型也有列表初始化的窄化规则：普通 int source=5; 不能直接写 double value{source};。整数常量表达式的值可被目标浮点类型精确表示时例外，例如 double value{5}; 合法。显式写 double value{static_cast<double>(source)} 会先完成转换，再以 double 初始化；这不代替输入范围或运算条件检查。\n\n显式从浮点转成整数时，先向零舍弃小数部分。截断结果不能由目标类型表示时行为未定义。对 binary64 输入和 int32_t，先用 isfinite 排除 NaN 与无穷，再用 trunc 得到仍是浮点类型的整数值，待其落在 [-2147483648, 2147483647] 内才转换。2147483647.75 与 -2147483648.75 都可接受，因为截断后就是对应边界整数。",
+              "body": "unsigned total{7}; 的 7 是能用 unsigned 表示的常量表达式，可以初始化。改成普通变量 int source = 7;，再用 unsigned total{source};，这次来源是普通带符号 int 的值，列表初始化仍按窄化规则拒绝。\n\n整数转为浮点类型也有列表初始化的窄化规则：普通 int source=5; 不能直接写 double value{source};。整数常量表达式的值可被目标浮点类型精确表示时例外，例如 double value{5}; 合法。显式写 double value{static_cast<double>(source)} 会先完成转换，再以 double 初始化；这不代替输入范围或运算条件检查。\n\n显式从浮点转成整数时，先向零舍弃小数部分。截断结果不能由目标类型表示时行为未定义。对 binary64 输入和 int32_t，先用 isfinite 排除 NaN 与无穷，再用 trunc 得到仍是浮点类型的整数值，待其落在 [-2147483648, 2147483647] 内才转换。2147483647.75 与 -2147483648.75 都可接受，因为截断后就是对应边界整数。\n\n窄化检查只对运行期值生效；列表初始化中的常量表达式若转换后能精确表示原值，就允许窄化，例如 constexpr double limit = 3.0; int a{limit}; 合法。变量 double raw = 3.0; int b{raw}; 仍被拒绝。\n\n列表初始化禁止窄化转换；运行期值转为更窄类型会被拒绝。例外只给常量表达式且值可精确表示的情况。",
               "focus": [
                 "int total{7}"
               ]
@@ -1543,7 +1543,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "明确语言的转换动作",
-              "body": "static_cast<int> 是语言转换语法，生成整数结果三，小数部分向零截去。转换表达式初始化 whole，不会把 value 重新声明为 int，也不会四舍五入为四。\n\n如 int units = 5，执行 units *= 1.5 时，乘法先把整数转换为 double，随后复合赋值将结果转回 int 写入 units。两次乘法各写回一次，先得 7 再得 10。用 5 * 1.5 * 1.5 并只在末尾转回 int，则得到 11。\n\n内建赋值从右向左结合，结果仍是指向左边对象的左值。例如 double requested; int effective; 执行 requested = effective = 2.75，先把 2.75 截成 2 写给 effective，再将这个 2 转成 double 写给 requested。若写 effective = requested = 2.75，内层保留 2.75，外层才截断。",
+              "body": "static_cast<int> 是语言转换语法，生成整数结果三，小数部分向零截去。转换表达式初始化 whole，不会把 value 重新声明为 int，也不会四舍五入为四。\n\n如 int units = 5，执行 units *= 1.5 时，乘法先把整数转换为 double，随后复合赋值将结果转回 int 写入 units。两次乘法各写回一次，先得 7 再得 10。用 5 * 1.5 * 1.5 并只在末尾转回 int，则得到 11。\n\n内建赋值从右向左结合，结果仍是指向左边对象的左值。例如 double requested; int effective; 执行 requested = effective = 2.75，先把 2.75 截成 2 写给 effective，再将这个 2 转成 double 写给 requested。若写 effective = requested = 2.75，内层保留 2.75，外层才截断。\n\n复合赋值把结果转回左类型时不做列表初始化的窄化检查。int units = 5; units *= 1.5; 能编译并把 7 写回 int，而 std::uint8_t next{level + 100} 这样的列表初始化会因窄化被拒绝。",
               "focus": [
                 "static_cast<int>(value)"
               ]
@@ -2514,7 +2514,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "用库查询验证保存类型",
-              "body": "decltype 是语言查询，is_same_v 是 <type_traits> 的类型比较。第二行 true 确认 total 为 int。若显式声明 total 为 short，运算仍先在 int 中进行，最后才转换保存。",
+              "body": "decltype 是语言查询，is_same_v 是 <type_traits> 的类型比较。第二行 true 确认 total 为 int。若显式声明 total 为 short，运算仍先在 int 中进行，最后才转换保存。\n\ndecltype(名字) 取声明类型；decltype((表达式)) 按值类别：左值 T&、右值 T&&、prvalue T。给引用变量赋值是在改被引用的对象，不是改绑定。",
               "focus": [
                 "std::is_same_v<decltype(total), int>"
               ]
@@ -2540,6 +2540,10 @@ globalThis.CppCourse = {
             {
               "label": "cppreference",
               "url": "https://en.cppreference.com/w/cpp/language/usual_arithmetic_conversions.html"
+            },
+            {
+              "label": "C++ 工作草案 [dcl.type.decltype]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.type.decltype"
             }
           ],
           "standard": 17,
@@ -2572,7 +2576,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "先看语言转换后的值域",
-              "body": "int 与 unsigned int 等级相同，普通混合比较会先把 int 转成 unsigned int。本例显式展开这一步：负一变成无符号最大值，并未修改原变量 negative。 内置加法也会对这两个类型做通常算术转换。negative + limit 的类型是 unsigned int，最大值加一按模回绕到 0。",
+              "body": "int 与 unsigned int 等级相同，普通混合比较会先把 int 转成 unsigned int。本例显式展开这一步：负一变成无符号最大值，并未修改原变量 negative。 内置加法也会对这两个类型做通常算术转换。negative + limit 的类型是 unsigned int，最大值加一按模回绕到 0。\n\n条件运算符也对两个分支做通常算术转换决定结果类型。int 与 unsigned 混合时 int 转无符号，负值变成很大的正数，例如 debt < 0 ? debt : budget 输出 4294967295。",
               "focus": [
                 "auto converted"
               ]
@@ -2624,6 +2628,10 @@ globalThis.CppCourse = {
             {
               "label": "Clang · 混合符号比较诊断",
               "url": "https://clang.llvm.org/docs/DiagnosticsReference.html#wsign-compare"
+            },
+            {
+              "label": "C++ 工作草案 [expr.cond]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.cond"
             }
           ],
           "standard": 20,
@@ -2663,7 +2671,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "保持目标，换一个操作数",
-              "body": "2.0 是 double，语言的常用算术转换先把七也变为 double，因此右侧进行浮点除法，保存 3.5。这里改变的是参与计算的类型，而非 cout 的显示设置。\n\n进行内建加减乘除时，只有一个操作数是浮点类型，通常算术转换会把另一个整数操作数转成该浮点类型。例如 int pieces = 3，float unit = 1.25f，auto weight = pieces * unit。weight 推导为 float，值为 3.75。先确定运算类型，再看结果初始化。",
+              "body": "2.0 是 double，语言的常用算术转换先把七也变为 double，因此右侧进行浮点除法，保存 3.5。这里改变的是参与计算的类型，而非 cout 的显示设置。\n\n进行内建加减乘除时，只有一个操作数是浮点类型，通常算术转换会把另一个整数操作数转成该浮点类型。例如 int pieces = 3，float unit = 1.25f，auto weight = pieces * unit。weight 推导为 float，值为 3.75。先确定运算类型，再看结果初始化。\n\n两个浮点类型不同时，转换等级较低的操作数转成较高的类型。float 与 double 相加时，float 操作数先转成 double，结果也是 double；两个 float 相加仍得到 float。例如 float half = 1.0f; auto scheduled = half + 0.25; 中，0.25 是无后缀的 double 字面量，scheduled 推导为 double。把补偿量写成带 f 后缀的 0.25f 后，两个操作数都是 float，auto 保存的 scheduled_f 也回到 float。",
               "focus": [
                 "result = 7 / 2.0"
               ]
@@ -2977,7 +2985,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "先用除法确定商",
-              "body": "C++11 起，整数除法的商丢掉小数部分，方向朝零。-7 / 3 的商是 -2。",
+              "body": "C++11 起，整数除法的商丢掉小数部分，方向朝零。-7 / 3 的商是 -2。\n\n整数除法商向零截断，余数符号与被除数一致，且满足 a == (a/b)*b + a%b。",
               "focus": [
                 "int quotient = dividend / divisor;"
               ]
@@ -3013,6 +3021,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案",
               "url": "https://eel.is/c++draft/expr.mul"
+            },
+            {
+              "label": "C++ 工作草案 [expr.mul]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.mul"
             }
           ],
           "standard": 11,
@@ -3642,7 +3654,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "独立观察另一次选择",
-              "body": "switch 也先初始化 command，再用它选择标签。第二行当前为 command: 2，换初值为三才输出 other。两个选择各自限制变量范围，不把它们当成共享变量。\n\nswitch (int code = read()) 把声明本身作为条件，直接用 code 的值匹配标签。C++17 起还可写 switch (int code = read(); code & 0xff)，分号前的声明先取原值，分号后的表达式再选择标签。两个写法中 case 代码都能访问 code。",
+              "body": "switch 也先初始化 command，再用它选择标签。第二行当前为 command: 2，换初值为三才输出 other。两个选择各自限制变量范围，不把它们当成共享变量。\n\nswitch (int code = read()) 把声明本身作为条件，直接用 code 的值匹配标签。C++17 起还可写 switch (int code = read(); code & 0xff)，分号前的声明先取原值，分号后的表达式再选择标签。两个写法中 case 代码都能访问 code。\n\ngoto 可以跳出作用域，但不得从作用域外跳入并跨过带初始化器的声明。例如在 if 或普通块中写 goto done; int x = 1; done: 会报 crosses initialization；把声明改成不带初始化器的 int x; 后跳转合法。",
               "focus": [
                 "switch (int command"
               ]
@@ -3696,6 +3708,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [stmt.switch]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.switch"
+            },
+            {
+              "label": "C++ 工作草案 [stmt.dcl]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.dcl"
             }
           ],
           "standard": 17,
@@ -5163,7 +5179,7 @@ globalThis.CppCourse = {
         {
           "id": "expr-11",
           "title": "逗号怎样保证先加一、再计算？",
-          "intro": "lambda 提醒我们留意读取时机。这里把 ++count 和 count * 10 放进同一对括号：为何得到 20？再用两条 mark 语句建立明确先后。",
+          "intro": "lambda 让读取时机可以直接观察。这里把 ++count 和 count * 10 放进同一对括号：为何得到 20？再用两条 mark 语句建立明确先后。",
           "steps": [
             {
               "title": "内建逗号先左后右",
@@ -5713,7 +5729,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "去掉一个关键词作对照",
-              "body": "实验只删 static 后，count 每次调用都重新创建，第二次也初始化并返回 41。本例单线程；C++11 协调静态局部初始化，不保证后续普通递增自动同步。",
+              "body": "实验只删 static 后，count 每次调用都重新创建，第二次也初始化并返回 41。本例单线程；C++11 协调静态局部初始化，不保证后续普通递增自动同步。\n\ninline 函数里的静态局部变量在整个程序共用一份对象：头文件中的 inline 函数被两个翻译单元包含，两个调用者看到同一份状态。去掉 inline 后，头文件中的非内联定义在每个翻译单元各有一份，链接时报多重定义。\n\n不同翻译单元中命名空间作用域对象的动态初始化顺序未指定，链接顺序不是语言保证。一个翻译单元中的全局对象构造时读取另一个翻译单元尚未动态初始化的对象，行为未定义。常量初始化先于所有动态初始化完成；需要延迟到首次使用时才初始化，可改用函数内静态局部变量，它在第一次经过声明时初始化。",
               "focus": [
                 "std::cout << next_visit()"
               ]
@@ -6016,7 +6032,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "声明先告诉编译器类型",
-              "body": "extern int limit; 不带初始化器，只声明变量。后面使用 limit 时已经知道它是 int；声明不等于定义，若带初始化器的 extern 声明则会成为定义。",
+              "body": "extern int limit; 不带初始化器，只声明变量。后面使用 limit 时已经知道它是 int；声明不等于定义，若带初始化器的 extern 声明则会成为定义。\n\n头文件中的普通全局变量被多处包含会多重定义；inline 变量在多个翻译单元间共享同一对象，const 全局变量默认内部链接，各翻译单元各一份。",
               "focus": [
                 "extern int limit;"
               ]
@@ -6061,6 +6077,10 @@ globalThis.CppCourse = {
             {
               "label": "LearnCpp · 多源文件程序",
               "url": "https://www.learncpp.com/cpp-tutorial/programs-with-multiple-code-files/"
+            },
+            {
+              "label": "C++ 工作草案 [basic.link]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.link"
             }
           ],
           "standard": 11,
@@ -6191,14 +6211,14 @@ globalThis.CppCourse = {
             },
             {
               "title": "通过函数改值，再核对结果",
-              "body": "set_limit(15) 写入这个变量，第二行变为 after: 15。只改初值的实验不改变函数写入，所以只影响第一行；是否展开函数机器码仍由优化器决定。\n\n类内的 static const int limit = 64 可以直接提供数组长度所需的常量值。仅在常量表达式中取这个值可以不需要静态对象的定义。把成员绑定到 inspect(const int&) 时则需要对象身份，构成 ODR 使用。非 inline 的成员要在一个源文件提供 const int Page::limit;，不重复写初值。也可在类内写 inline static constexpr int limit = 64;，同一头文件可给多个翻译单元提供定义。\n\n静态数据成员是类范围内的独立对象，&Policy::retries 可以得到普通 int*。若 retries 改为非静态成员，&Policy::retries 的类型为 int Policy::*，它描述成员在所选对象中的位置。用 policy.*field 由具体对象取得该成员，可分别写不同实例。",
+              "body": "set_limit(15) 写入这个变量，第二行变为 after: 15。只改初值的实验不改变函数写入，所以只影响第一行；是否展开函数机器码仍由优化器决定。\n\n类内的 static const int limit = 64 可以直接提供数组长度所需的常量值。仅在常量表达式中取这个值可以不需要静态对象的定义。把成员绑定到 inspect(const int&) 时则需要对象身份，构成 ODR 使用。非 inline 的成员要在一个源文件提供 const int Page::limit;，不重复写初值。也可在类内写 inline static constexpr int limit = 64;，同一头文件可给多个翻译单元提供定义。\n\n静态数据成员是类范围内的独立对象，&Policy::retries 可以得到普通 int*。若 retries 改为非静态成员，&Policy::retries 的类型为 int Policy::*，它描述成员在所选对象中的位置。用 policy.*field 由具体对象取得该成员，可分别写不同实例。\n\nC++17 起，static constexpr 数据成员隐式 inline，在头文件中定义即可由多个翻译单元使用，类外不再需要重复定义。",
               "focus": [
                 "settings::set_limit(15)"
               ]
             },
             {
               "title": "跨文件共享还要满足一致定义",
-              "body": "右侧只有一个翻译单元，只能观察本次读写。共享地址要在配套双文件例子中核对，头文件的各份 inline 定义还须满足记号及名字查找等 ODR 条件，命名模块另有相关限制。",
+              "body": "右侧只有一个翻译单元，只能观察本次读写。共享地址要在配套双文件例子中核对，头文件的各份 inline 定义还须满足记号及名字查找等 ODR 条件，命名模块另有相关限制。\n\n头文件中的普通非 inline 函数定义会进入每个翻译单元，链接时重复定义；模板隐式实例化允许各翻译单元存在同一定义，由链接器合并，前提是定义一致。",
               "focus": [
                 "inline void set_limit"
               ]
@@ -6228,6 +6248,14 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [expr.mptr.oper]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.mptr.oper"
+            },
+            {
+              "label": "C++ 工作草案 [class.static.data]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/class.static.data"
+            },
+            {
+              "label": "C++ 工作草案 [basic.def.odr]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.def.odr"
             }
           ],
           "standard": 17,
@@ -6935,7 +6963,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "多一层让参数先展开",
-              "body": "外层参数没有直接受到 # 或 ##，先展开 COURSE_VALUE 成 7，再交给内层字符串化，得到字符串 7。两层不是装饰，而是不同展开时机。",
+              "body": "外层参数没有直接受到 # 或 ##，先展开 COURSE_VALUE 成 7，再交给内层字符串化，得到字符串 7。两层对应不同的展开时机。",
               "focus": [
                 "#define EXPAND_STRING"
               ]
@@ -7430,7 +7458,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "圆括号只保留到完整表达式结束",
-              "body": "C++20 允许用圆括号初始化聚合体。Holder parens(Probe{\"parens\"}) 中的临时对象只活到声明这条完整表达式结束，因此 destroy: parens 出现在 after parens 之前。示例只在该行抑制 Clang 已知且符合预期的悬垂警告，避免把预期诊断混入正常构建回执。",
+              "body": "C++20 允许用圆括号初始化聚合体。Holder parens(Probe{\"parens\"}) 中的临时对象只活到声明这条完整表达式结束，因此 destroy: parens 出现在 after parens 之前。示例只在该行抑制 Clang 已知且符合预期的悬垂警告，避免把预期诊断混入正常构建回执。\n\n标准程序不接受在构造函数成员初始化器中把临时对象绑定到引用成员；这类写法非良构，不能依赖编译器扩展，需要长期保存时改为按值成员或由调用方保证被引用对象寿命。",
               "focus": [
                 "Holder parens(Probe{\"parens\"})"
               ]
@@ -7463,6 +7491,10 @@ globalThis.CppCourse = {
             {
               "label": "cppreference · reference initialization",
               "url": "https://en.cppreference.com/w/cpp/language/reference_initialization.html"
+            },
+            {
+              "label": "C++ 工作草案 [class.base.init]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/class.base.init"
             }
           ],
           "standard": 20,
@@ -9454,7 +9486,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "用作用域选中 enum class 的枚举项",
-              "body": "enum class 的枚举项在枚举作用域内。用 State::ready 指明所选状态。本例要显示整数值，写出 static_cast<int> 后 scoped 一行同样为 1。\n\n公共头文件也可只写 enum class State : unsigned;。这个固定底层类型的不透明枚举声明已经给出完整类型，客户端可接收和保存其值。声明中尚无枚举项，State::ready 需要客户端编译时看到枚举定义。要让客户端按该枚举项分支，应把完整定义放入公共头文件。\n\n向固定底层类型的枚举做整数 static_cast 时，先把整数转换为底层类型，再作为该枚举值。enum class Mode : std::uint8_t { idle=0, run=2 }; 中，258 先对 256 取模得到 2，转换结果就是 run。1 能成为可表示的 Mode 值，但没有同值枚举项。解码协议应先检查原始整数是否为 0 或 2，通过后才转换。\n\nC++20 的 using enum State; 把该枚举的各个枚举项引入当前作用域。若在同一块中也引入另一个带 ready 的枚举，会因同名声明冲突而编译失败，即使不使用 ready。直接保留 State::ready 等限定写法可同时访问两个枚举。\n\nsend({37}) 的裸列表实参是复制列表初始化，不能使用固定底层枚举的单值显式构造规则。send(Opcode{37}) 先调用直接列表初始化。若常量 37 可由底层类型表示而不窄化，这种写法在 C++17 起可用。\n\n省略底层类型的有作用域不透明枚举，如 enum class Channel;，默认确定为 int，已可用于 sizeof。后续定义不能改成 unsigned char。需要固定较窄的底层类型时，从前置声明开始就写 enum class Channel : unsigned char;，后续定义必须仍采用相同类型。",
+              "body": "enum class 的枚举项在枚举作用域内。用 State::ready 指明所选状态。本例要显示整数值，写出 static_cast<int> 后 scoped 一行同样为 1。\n\n公共头文件也可只写 enum class State : unsigned;。这个固定底层类型的不透明枚举声明已经给出完整类型，客户端可接收和保存其值。声明中尚无枚举项，State::ready 需要客户端编译时看到枚举定义。要让客户端按该枚举项分支，应把完整定义放入公共头文件。\n\n向固定底层类型的枚举做整数 static_cast 时，先把整数转换为底层类型，再作为该枚举值。enum class Mode : std::uint8_t { idle=0, run=2 }; 中，258 先对 256 取模得到 2，转换结果就是 run。1 能成为可表示的 Mode 值，但没有同值枚举项。解码协议应先检查原始整数是否为 0 或 2，通过后才转换。\n\nC++20 的 using enum State; 把该枚举的各个枚举项引入当前作用域。若在同一块中也引入另一个带 ready 的枚举，会因同名声明冲突而编译失败，即使不使用 ready。直接保留 State::ready 等限定写法可同时访问两个枚举。\n\nsend({37}) 的裸列表实参是复制列表初始化，不能使用固定底层枚举的单值显式构造规则。send(Opcode{37}) 先调用直接列表初始化。若常量 37 可由底层类型表示而不窄化，这种写法在 C++17 起可用。\n\n省略底层类型的有作用域不透明枚举，如 enum class Channel;，默认确定为 int，已可用于 sizeof。后续定义不能改成 unsigned char。需要固定较窄的底层类型时，从前置声明开始就写 enum class Channel : unsigned char;，后续定义必须仍采用相同类型。\n\n无作用域枚举的不透明声明必须给出固定底层类型，例如 enum Status : int;；enum class Status; 的底层类型默认是 int，可以省略。带固定底层类型的不透明声明已让枚举成为完整类型，可用于 sizeof 和按值形参。",
               "focus": [
                 "enum class State",
                 "static_cast<int>(State::ready)"
@@ -9696,7 +9728,7 @@ globalThis.CppCourse = {
                 "explicit Count"
               ],
               "title": "声明需要显式请求的构造",
-              "body": "Count(int) 在创建对象时保存整数。加 explicit 后，它仍可被明确调用，但不再用作普通实参的隐式转换；限制对象创建方式并不禁止 Count 类型本身。\n\nC++20 可写条件 explicit。explicit(false) 决定这个构造函数为非显式，explicit(true) 则是显式。例如 Limit<External> 的构造声明写 explicit(External)，内部设为 false 时允许 Limit<false> a = 3；外部设为 true 后应写 Limit<true> b{3}。\n\n一个隐式转换序列至多使用一次用户定义转换。例如 Reply 可从 const char* 构造，Frame 又可从 Reply 构造，send(Frame) 不能靠一次普通实参转换把字面量串接成 Frame。写 send(Frame{\"PING\"}) 时，Frame 的构造由语法明确调用，构造实参到 Reply 的转换会单独处理。"
+              "body": "Count(int) 在创建对象时保存整数。加 explicit 后，它仍可被明确调用，但不再用作普通实参的隐式转换；限制对象创建方式并不禁止 Count 类型本身。\n\nC++20 可写条件 explicit。explicit(false) 决定这个构造函数为非显式，explicit(true) 则是显式。例如 Limit<External> 的构造声明写 explicit(External)，内部设为 false 时允许 Limit<false> a = 3；外部设为 true 后应写 Limit<true> b{3}。\n\n一个隐式转换序列至多使用一次用户定义转换。例如 Reply 可从 const char* 构造，Frame 又可从 Reply 构造，send(Frame) 不能靠一次普通实参转换把字面量串接成 Frame。写 send(Frame{\"PING\"}) 时，Frame 的构造由语法明确调用，构造实参到 Reply 的转换会单独处理。\n\n需要连续两次用户定义转换时，必须显式写出其中一步，例如 show(static_cast<int>(static_cast<Count>(Wrapper{})))。"
             },
             {
               "focus": [
@@ -10400,7 +10432,7 @@ globalThis.CppCourse = {
                 "first.reset"
               ],
               "title": "放弃最后一份才销毁",
-              "body": "first.reset() 放弃最后一份强所有权，因此输出 destroyed。use_count 在这里只作单线程教学观察；复杂并发中的某次计数不能当作访问安全性的充分证明。\n\n从 shared_ptr(p, cleanup) 接管时，按值传入的 cleanup 由共享所有权持有。修改调用方自己的 cleanup 不会改变这个保存的对象。get_deleter<Cleanup>(owner) 在删除器类型匹配时返回组内对象的地址，否则返回空指针。用返回的地址前要保有共享所有权。\n\nget_deleter<D> 匹配去掉顶层 cv 的准确删除器类型。保存的是 AuditDelete 时，查询 AuditDelete 得到地址，而查询它的基类 Delete 得到 nullptr，不执行继承转换。\n\nshared_ptr(p, deleter, polymorphic_allocator{&pool}) 用指定内存资源支持共享所有权的内部存储。到最后一个强所有者退出时，p 所指对象可先析构，但存活的 weak_ptr 仍需要该组信息。让 pool 活到相关强、弱句柄都已销毁或重置后，再释放 pool；不能从函数返回依赖其局部 pool 的弱引用。"
+              "body": "first.reset() 放弃最后一份强所有权，因此输出 destroyed。use_count 在这里只作单线程教学观察；复杂并发中的某次计数不能当作访问安全性的充分证明。\n\n从 shared_ptr(p, cleanup) 接管时，按值传入的 cleanup 由共享所有权持有。修改调用方自己的 cleanup 不会改变这个保存的对象。get_deleter<Cleanup>(owner) 在删除器类型匹配时返回组内对象的地址，否则返回空指针。用返回的地址前要保有共享所有权。\n\nget_deleter<D> 匹配去掉顶层 cv 的准确删除器类型。保存的是 AuditDelete 时，查询 AuditDelete 得到地址，而查询它的基类 Delete 得到 nullptr，不执行继承转换。\n\nshared_ptr(p, deleter, polymorphic_allocator{&pool}) 用指定内存资源支持共享所有权的内部存储。到最后一个强所有者退出时，p 所指对象可先析构，但存活的 weak_ptr 仍需要该组信息。让 pool 活到相关强、弱句柄都已销毁或重置后，再释放 pool；不能从函数返回依赖其局部 pool 的弱引用。\n\n同一个裸指针只能交给一个 shared_ptr 控制块。在成员函数里写 std::shared_ptr<Session>(this) 会新建第二个控制块，两组强所有者各自销毁对象一次，造成重复释放。需要从对象自身取得共享所有者时，让类公开继承 std::enable_shared_from_this<Session>，在成员函数返回 shared_from_this()；调用时对象必须已经由 shared_ptr 管理。use_count() 只统计当前句柄所属控制块的强所有者，看不到另一个控制块。"
             }
           ],
           "trap": "共享所有权不会自动解决对象内容的数据竞争。计数也不适合在并发中作为独占判断依据。",
@@ -10692,7 +10724,7 @@ globalThis.CppCourse = {
                 "int square"
               ],
               "title": "选择可表示的小计算",
-              "body": "square(3) 返回 9。本例只用范围内整数；noexcept 不检查算术溢出，也不使潜在的未定义或错误行为变安全。"
+              "body": "square(3) 返回 9。本例只用范围内整数；noexcept 不检查算术溢出，也不使潜在的未定义或错误行为变安全。\n\n析构函数隐式声明为 noexcept(true)，在析构函数体抛出异常会直接调用 std::terminate；成员析构发生在析构函数体执行完之后，函数体未正常结束就不会进入成员清理。"
             },
             {
               "focus": [
@@ -10733,6 +10765,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [temp.deduct.type]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.type"
+            },
+            {
+              "label": "C++ 工作草案 [class.dtor]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/class.dtor"
             }
           ],
           "standard": 11,
@@ -11190,7 +11226,7 @@ globalThis.CppCourse = {
                 "first.value = 9"
               ],
               "title": "只改实例观察累计量",
-              "body": "给 first.value 赋 9 后，第二行是 9 5 7。这个类只在构造时更新 total，普通成员赋值不会自动触发统计。因此“共享状态”不等于“每次读取都重新求和”。"
+              "body": "给 first.value 赋 9 后，第二行是 9 5 7。这个类只在构造时更新 total，普通成员赋值不会自动触发统计。因此“共享状态”不等于“每次读取都重新求和”。\n\n成员函数的 static 只能写在类内声明处，类外定义不能再写 static；类外定义可以写 inline，也可以省略。定义签名必须与类内声明一致。"
             },
             {
               "focus": [
@@ -11232,6 +11268,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [expr.context]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.context"
+            },
+            {
+              "label": "C++ 工作草案 [class.static.mfct]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/class.static.mfct"
             }
           ],
           "standard": 17,
@@ -11338,7 +11378,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "直接初始化表达构造意图",
-              "body": "Handle handle{7} 明确构造一个句柄，允许使用 explicit 构造。普通复制初始化 Handle handle = 7 不接受这个隐式转换，所以整数不会无意进入需要 Handle 的接口。",
+              "body": "Handle handle{7} 明确构造一个句柄，允许使用 explicit 构造。普通复制初始化 Handle handle = 7 不接受这个隐式转换，所以整数不会无意进入需要 Handle 的接口。\n\n转换函数默认不是 const 成员函数；const 对象只能调用 const 成员函数（含转换函数）。不修改状态的转换函数应声明为 operator T() const。",
               "focus": [
                 "explicit Handle(int id)"
               ]
@@ -11386,6 +11426,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [temp.deduct.call]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
+            },
+            {
+              "label": "C++ 工作草案 [class.conv.fct]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/class.conv.fct"
             }
           ],
           "standard": 11,
@@ -11922,7 +11966,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "继承与声明决定次序",
-              "body": "Whole 含一个 Base 基类和两个 Part 成员。非虚直接基类先构造，随后成员按声明顺序构造；把初始化列表换序不能改变这条规则，还可能产生有效的编译警告。",
+              "body": "Whole 含一个 Base 基类和两个 Part 成员。非虚直接基类先构造，随后成员按声明顺序构造；把初始化列表换序不能改变这条规则，还可能产生有效的编译警告。\n\n成员按类内声明顺序初始化，不按初始化列表的书写顺序；在某个成员初始化表达式中读取尚未初始化的成员是未定义行为。",
               "focus": [
                 "struct Whole : Base"
               ]
@@ -12301,7 +12345,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "值参数形成独立基类对象",
-              "body": "sliced 接收 Shape 值，只复制基类部分。形参自身是完整 Shape，所以虚调用得到 shape；不是虚分派失效，而是参数已经不再代表原 Circle 的完整身份。",
+              "body": "sliced 接收 Shape 值，只复制基类部分。形参自身是完整 Shape，所以虚调用得到 shape；虚分派没有失效：形参是完整的 Shape 对象，不再代表原 Circle 的完整身份。",
               "focus": [
                 "sliced(Shape value)"
               ]
@@ -13225,7 +13269,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "默认赋值需要修改已有成员",
-              "body": "second = first 是另一个动作。它需要对已经存在的 second.serial 赋值，const int 不支持这种修改，所以 Stamp 的默认复制赋值被定义为删除。",
+              "body": "second = first 是另一个动作。它需要对已经存在的 second.serial 赋值，const int 不支持这种修改，所以 Stamp 的默认复制赋值被定义为删除。\n\nconst 成员使隐式复制赋值和移动赋值被弃置；const 成员不阻止隐式移动构造，只是该成员走拷贝。",
               "focus": [
                 "const int serial;"
               ]
@@ -13255,6 +13299,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案",
               "url": "https://eel.is/c++draft/class.copy.assign"
+            },
+            {
+              "label": "C++ 工作草案 [class.copy.ctor]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/class.copy.ctor"
             }
           ],
           "standard": 11,
@@ -14186,7 +14234,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "换成相同类型再核对",
-              "body": "两个同型、寿命重叠、互不嵌套的成员不能共址。把 RetryPolicy 改成 CloseAudit 后，比较得到 0。业务必须分辨关闭和重试时，可以直接用对应的枚举值作键。",
+              "body": "两个同型、寿命重叠、互不嵌套的成员不能共址。把 RetryPolicy 改成 CloseAudit 后，比较得到 0。业务必须分辨关闭和重试时，可以直接用对应的枚举值作键。\n\n任何完整对象类型的 sizeof 至少为 1 字节，空类也如此。两个生命周期重叠的同类型完整对象地址必须不同，所以含两个同类型空类成员的结构体 sizeof 至少为 2；不同类型的空成员在 [[no_unique_address]] 下可能共址。",
               "focus": [
                 "static_cast<const void *>(&slot.on_close)",
                 "static_cast<const void *>(&slot.on_retry)"
@@ -14859,7 +14907,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "reset 释放旧对象并接管新对象",
-              "body": "new Resource{9} 成功后进入 reset，原资源 7 被释放，所以先输出 release 7，再从 next 读出 9。main 结束时 next 释放资源 9。\n\nC 接口的 realloc 只适合 malloc 等函数得到的分配。用正大小调整容量时，成功会使旧分配失效并保留新旧大小共同覆盖的字节，失败返回空地址并保留旧分配。用 std::free 作删除器时，先用 release 取出旧地址，再调用 realloc。成功时让空着的所有者接管返回地址，失败时接回旧地址。若直接把 realloc(get(), size) 的结果交给仍持有旧块的 reset，成功时会尝试释放已经失效的旧分配，失败时则释放本来可以保留的旧块。",
+              "body": "new Resource{9} 成功后进入 reset，原资源 7 被释放，所以先输出 release 7，再从 next 读出 9。main 结束时 next 释放资源 9。\n\nC 接口的 realloc 只适合 malloc 等函数得到的分配。用正大小调整容量时，成功会使旧分配失效并保留新旧大小共同覆盖的字节，失败返回空地址并保留旧分配。用 std::free 作删除器时，先用 release 取出旧地址，再调用 realloc。成功时让空着的所有者接管返回地址，失败时接回旧地址。若直接把 realloc(get(), size) 的结果交给仍持有旧块的 reset，成功时会尝试释放已经失效的旧分配，失败时则释放本来可以保留的旧块。\n\nunique_ptr::reset(new_ptr) 先保存旧指针并把新指针赋给成员，再用旧指针调用删除器。传 p.get() 作为新指针时，旧指针被删除后 p 仍保存同一地址，随后析构会再次删除，属于未定义行为。",
               "focus": [
                 "next.reset(new Resource{9});"
               ]
@@ -17232,7 +17280,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "先传模板，再用 int 实例化",
-              "body": "main 把 Square 和 Round 作为模板实参传给 print_number。函数体用 Style<int> 形成具体类型并创建对象，再调用 print。\n\n类模板本身和接收它的模板模板形参可以各自指定内层参数的默认值。例如 template<class T = long> struct Policy { using type = T; };。直接写 Policy<>::type 得到 long。若工作器声明 template<template<class = int> class P>，它内部的 P<>::type 用 int。删掉 P 的内层默认实参后，P<> 缺少一个类型实参。",
+              "body": "main 把 Square 和 Round 作为模板实参传给 print_number。函数体用 Style<int> 形成具体类型并创建对象，再调用 print。\n\n类模板本身和接收它的模板模板形参可以各自指定内层参数的默认值。例如 template<class T = long> struct Policy { using type = T; };。直接写 Policy<>::type 得到 long。若工作器声明 template<template<class = int> class P>，它内部的 P<>::type 用 int。删掉 P 的内层默认实参后，P<> 缺少一个类型实参。\n\nC++17 起（P0522R0）模板模板实参的匹配放宽：实参模板的形参列表可以比模板模板形参声明的更长，只要多出的形参都有默认模板实参。std::vector 的声明是 template<class T, class Allocator = std::allocator<T>>，所以 template<template<class> class Container> 在 C++17 可以接受 std::vector；C++14 要求形参列表逐项对应，默认实参不参与匹配。不同实现对旧标准的接受程度可能不同，版本差异以 C++17 的规则为准。",
               "focus": [
                 "print_number<Square>(7);",
                 "Style<int> style;"
@@ -17295,7 +17343,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "读 int... Ns 的元素类型",
-              "body": "Ns 包含零个或多个类型为 int 的值模板实参。第一处调用的三个值写在尖括号里，函数的小括号为空。",
+              "body": "Ns 包含零个或多个类型为 int 的值模板实参。第一处调用的三个值写在尖括号里，函数的小括号为空。\n\n空参数包的一元折叠只有 &&（true）、||（false）、,（void）有定义；其余运算符的一元折叠在空包上是编译错误，必须改成带初值的二元折叠。",
               "focus": [
                 "template <int... Ns>",
                 "sum_values<2, 3, 5>()"
@@ -17340,6 +17388,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 · 折叠表达式",
               "url": "https://eel.is/c++draft/expr.fold"
+            },
+            {
+              "label": "C++ 工作草案 [expr.prim.fold]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.fold"
             }
           ],
           "standard": 17,
@@ -19488,7 +19540,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "整数实例丢弃要求 size 的分支",
-              "body": "整数路径直接输出 value。另一分支的 value.size() 依赖 T；在这个 int 实例里它属于被丢弃的语句，所以编译器无需实例化这条成员访问。\n\n采纳 CWG 2518 后，模板定义上下文里的 static_assert(false, \"unsupported\") 不在定义处失败。放进 if constexpr 的 else 时，选中整数分支的实例丢弃 else；实例化选择 else 的类型时才会触发断言。旧实现若尚未应用这项缺陷修正，可用依赖模板参数的 false 值作诊断。",
+              "body": "整数路径直接输出 value。另一分支的 value.size() 依赖 T；在这个 int 实例里它属于被丢弃的语句，所以编译器无需实例化这条成员访问。\n\n采纳 CWG 2518 后，模板定义上下文里的 static_assert(false, \"unsupported\") 不在定义处失败。放进 if constexpr 的 else 时，选中整数分支的实例丢弃 else；实例化选择 else 的类型时才会触发断言。旧实现若尚未应用这项缺陷修正，可用依赖模板参数的 false 值作诊断。\n\n模板中只有条件依赖模板参数时，未被选中的分支才不实例化；条件是否为真由实例化时的模板实参决定。",
               "focus": [
                 "\"integer: \"",
                 "value.size()"
@@ -20133,14 +20185,14 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "先把默认值代入类型",
-              "body": "Buffer<> 采用 int 和容量 3，Buffer<long,2> 使用显式实参。两个对象的数组长度分别为 3 和 2，类型断言确认它们是不同类型。\n\n类模板的默认实参可以从同一模板的合法声明合并。例如前置声明先给容量默认 4，定义再给元素类型默认 int，AuditBuffer<> 就使用 int 和 4。每次声明上，一旦某个类模板参数已有默认值，后面的每个非参数包参数当时也须已有默认值。首次声明只给前项默认 int、指望后续定义才补末项，首次声明本身已出错。",
+              "body": "Buffer<> 采用 int 和容量 3，Buffer<long,2> 使用显式实参。两个对象的数组长度分别为 3 和 2，类型断言确认它们是不同类型。\n\n类模板的默认实参可以从同一模板的合法声明合并。例如前置声明先给容量默认 4，定义再给元素类型默认 int，AuditBuffer<> 就使用 int 和 4。每次声明上，一旦某个类模板参数已有默认值，后面的每个非参数包参数当时也须已有默认值。首次声明只给前项默认 int、指望后续定义才补末项，首次声明本身已出错。\n\n引用或指针类型的非类型模板实参必须绑定到具有静态存储期的对象；自动存储期局部对象的地址不是常量表达式，不能作模板实参，静态局部对象可以。",
               "focus": [
                 "template<class T = int"
               ]
             },
             {
               "title": "容量进入固定数组类型",
-              "body": "Capacity 被传入 std::array，必须在编译期确定。默认值只是省略实参时的选择，不会让现有对象在运行期改变类型或数组长度。\n\n用 std::size_t N 写接收 std::array<T, N> 的函数模板。std::array 的容量参数类型是 std::size_t。把形参写成 int N 会导致类型推导失败，容量是 0 或 3 都一样。显式提供实参（例如 inspect<int, 3>(values)）时跳过对容量的推导，3 可转换成 std::array 所需的模板实参。\n\n直接从 const int (&items)[N] 的内建数组界限推导常量模板参数时，可以把 N 声明为 int，前提是它能表示推导所得长度。本例的三项内建数组可匹配 int N。std::array<int,N> 中的 N 是类模板实参位置，推导要与 std::array 的 std::size_t 参数类型匹配。\n\nC++14 起还可以参数化变量。例如包含 <type_traits> 后声明 template<class T, class U> constexpr bool same_type_v = std::is_same<T, U>::value;。same_type_v<int, int> 是值为 true 的 bool 常量，same_type_v<int, long> 是另一个特化，值为 false。C++17 的 std::is_same_v 提供同样的查询，标准库将它声明为 inline constexpr bool 变量模板。",
+              "body": "Capacity 被传入 std::array，必须在编译期确定。默认值只是省略实参时的选择，不会让现有对象在运行期改变类型或数组长度。\n\n用 std::size_t N 写接收 std::array<T, N> 的函数模板。std::array 的容量参数类型是 std::size_t。把形参写成 int N 会导致类型推导失败，容量是 0 或 3 都一样。显式提供实参（例如 inspect<int, 3>(values)）时跳过对容量的推导，3 可转换成 std::array 所需的模板实参。\n\n直接从 const int (&items)[N] 的内建数组界限推导常量模板参数时，可以把 N 声明为 int，前提是它能表示推导所得长度。本例的三项内建数组可匹配 int N。std::array<int,N> 中的 N 是类模板实参位置，推导要与 std::array 的 std::size_t 参数类型匹配。\n\nC++14 起还可以参数化变量。例如包含 <type_traits> 后声明 template<class T, class U> constexpr bool same_type_v = std::is_same<T, U>::value;。same_type_v<int, int> 是值为 true 的 bool 常量，same_type_v<int, long> 是另一个特化，值为 false。C++17 的 std::is_same_v 提供同样的查询，标准库将它声明为 inline constexpr bool 变量模板。\n\n模板实参推导不做隐式转换，只允许少数退化。template<class T> T pick(T a, T b) 传 pick(1, 2.5) 会因 int 与 double 推导冲突而失败；显式写 pick<double>(1, 2.5) 后，实参才按普通函数调用转换。",
               "focus": [
                 "std::size_t Capacity = 3"
               ]
@@ -20189,6 +20241,14 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [meta.type.synop]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.type.synop"
+            },
+            {
+              "label": "C++ 工作草案 [temp.arg.nontype]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.arg.nontype"
+            },
+            {
+              "label": "C++ 工作草案 [temp.deduct.call]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
             }
           ],
           "standard": 11,
@@ -20759,7 +20819,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "先限定普通查找的候选",
-              "body": "relay 定义处只看见 choose(long)。后来的 choose(int) 不自动加入此依赖调用的普通查找集合，内建 int 也没有关联命名空间可补它。",
+              "body": "relay 定义处只看见 choose(long)。后来的 choose(int) 不自动加入此依赖调用的普通查找集合，内建 int 也没有关联命名空间可补它。\n\n模板体内的非依赖名字在定义点查找，定义点之后声明的普通函数不参与；只有依赖实参的调用才会在实例化点通过 ADL 补充查找。",
               "focus": [
                 "void relay(T value)"
               ]
@@ -20799,6 +20859,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 标准草案 [temp.dep.candidate]",
               "url": "https://eel.is/c++draft/temp.dep.candidate"
+            },
+            {
+              "label": "C++ 工作草案 [temp.dep.candidate]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.dep.candidate"
             }
           ],
           "standard": 11,
@@ -21001,7 +21065,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "先检查成员和类型能否形成",
-              "body": "简单要求检查 clear() 合法，类型要求检查 value_type 存在。Probe 只有成员声明也能参加检查，不需要执行成员函数。\n\n类型要求的限定作用域也受推导结果影响。用 used_bytes(Buffer&& buffer) 接受左值 vector 时，Buffer 是 vector 的左值引用，typename Buffer::value_type 不能直接从引用类型找成员，要求为 false。若要查询容器本身的元素类型，可写 typename std::remove_cvref_t<Buffer>::value_type。函数实际访问 buffer 的方式仍由原参数类型决定。\n\nrequires(T candidate) { candidate.read(); } 中的 candidate 是描述要求的局部形参，没有存储、链接或生命期。它无需实际构造 T。如果改成 requires { T{}.read(); }，写出的表达式包含 T{}，还会检查这种初始化是否合法。没有默认构造的读数器可以只通过第一项检查。\n\nrequires { T::limit; } 中的表达式不求值。它能命名静态成员，也能命名不带对象表达式的非静态数据成员。若本例只允许静态数据成员，可进一步检查 decltype(&T::limit) 是否为普通数据指针。对非静态数据成员，取地址得到的是指向成员的指针。",
+              "body": "简单要求检查 clear() 合法，类型要求检查 value_type 存在。Probe 只有成员声明也能参加检查，不需要执行成员函数。\n\n类型要求的限定作用域也受推导结果影响。用 used_bytes(Buffer&& buffer) 接受左值 vector 时，Buffer 是 vector 的左值引用，typename Buffer::value_type 不能直接从引用类型找成员，要求为 false。若要查询容器本身的元素类型，可写 typename std::remove_cvref_t<Buffer>::value_type。函数实际访问 buffer 的方式仍由原参数类型决定。\n\nrequires(T candidate) { candidate.read(); } 中的 candidate 是描述要求的局部形参，没有存储、链接或生命期。它无需实际构造 T。如果改成 requires { T{}.read(); }，写出的表达式包含 T{}，还会检查这种初始化是否合法。没有默认构造的读数器可以只通过第一项检查。\n\nrequires { T::limit; } 中的表达式不求值。它能命名静态成员，也能命名不带对象表达式的非静态数据成员。若本例只允许静态数据成员，可进一步检查 decltype(&T::limit) 是否为普通数据指针。对非静态数据成员，取地址得到的是指向成员的指针。\n\nrequires 只验证表达式良构，不检查函数是否有定义，也不求值表达式；运行时副作用不会发生。",
               "focus": [
                 "value.clear();"
               ]
@@ -21691,7 +21755,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "区分一个主模板和它的全特化",
-              "body": "describe<int*>(int*) 给 describe(T) 在 T=int* 时提供专门实现。它不作为独立候选与其他重载一起重新竞争。",
+              "body": "describe<int*>(int*) 给 describe(T) 在 T=int* 时提供专门实现。它不作为独立候选与其他重载一起重新竞争。\n\n函数模板不能偏特化，只有类模板和变量模板支持偏特化；函数模板的专门化需求通过重载表达，由重载决议选择。",
               "focus": [
                 "template <> const char *describe<int *>(int *)"
               ]
@@ -21727,6 +21791,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案",
               "url": "https://eel.is/c++draft/temp.over"
+            },
+            {
+              "label": "C++ 工作草案 [temp.spec]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.spec"
             }
           ],
           "standard": 11,
@@ -21754,7 +21822,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "交换两项，另一个候选更合适",
-              "body": "choose(1, 1.5) 由 choose(int,T) 推导 T=double，两项精确匹配，所以输出 right flexible。不是后声明的函数有额外优先权。",
+              "body": "choose(1, 1.5) 由 choose(int,T) 推导 T=double，两项精确匹配，所以输出 right flexible。不是后声明的函数有额外优先权。\n\nnullptr 的类型是 std::nullptr_t，不是任何 T*，因此 T* 重载对 nullptr 推导失败、不进入候选集，只剩 T 重载。",
               "focus": [
                 "choose(1, 1.5)"
               ]
@@ -21795,6 +21863,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [temp.deduct.partial]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.partial"
+            },
+            {
+              "label": "C++ 工作草案 [temp.deduct.call]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
             }
           ],
           "standard": 11,
@@ -22209,7 +22281,7 @@ globalThis.CppCourse = {
                 "std::string text"
               ],
               "title": "让字符串拥有字符",
-              "body": "text 是 string，负责保存 hello 的字符。它在 view 使用期间保持存活。\n\n若接口是 read(const std::string&)，调用 read(text) 会直接绑定已有字符串。调用 read(\"hello\") 会先隐式构造临时 string，再绑定同一个形参。临时对象在这条调用所在的完整表达式结束时销毁。只在调用内读取字符时，可将形参改为 C++17 的 std::string_view。两个实参都能提供字符地址与长度，无需先构造 string。要在调用结束后保留文本，应确保借用持续有效，或显式复制成拥有型字符串。\n\nstd::string_view::find_first_not_of(chars) 从开头找到第一个不在 chars 字符集合中的位置。对 \"# #OK\" 传 \" #\" 会找到 O。传入的各字符分别作为候选，顺序和重复不影响集合。如果一行全由这些字符组成，返回 npos。先检查结果，再用 substr 取得正文。"
+              "body": "text 是 string，负责保存 hello 的字符。它在 view 使用期间保持存活。\n\n若接口是 read(const std::string&)，调用 read(text) 会直接绑定已有字符串。调用 read(\"hello\") 会先隐式构造临时 string，再绑定同一个形参。临时对象在这条调用所在的完整表达式结束时销毁。只在调用内读取字符时，可将形参改为 C++17 的 std::string_view。两个实参都能提供字符地址与长度，无需先构造 string。要在调用结束后保留文本，应确保借用持续有效，或显式复制成拥有型字符串。\n\nstd::string_view::find_first_not_of(chars) 从开头找到第一个不在 chars 字符集合中的位置。对 \"# #OK\" 传 \" #\" 会找到 O。传入的各字符分别作为候选，顺序和重复不影响集合。如果一行全由这些字符组成，返回 npos。先检查结果，再用 substr 取得正文。\n\nstd::string 到 const char* 不是隐式转换，需要显式调用 c_str() 或 data()；反方向 const char* 到 std::string 才是隐式转换。"
             },
             {
               "focus": [
@@ -22282,6 +22354,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [string.view.modifiers]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/string.view.modifiers"
+            },
+            {
+              "label": "C++ 工作草案 [string.cons]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/string.cons"
             }
           ],
           "standard": 17,
@@ -23037,7 +23113,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "失败位置不是有效下标",
-              "body": "find 找到 green 的起点 4。先比较 npos，确认找到后才用这个位置截取；失败标记不能当普通下标计算。\n\nfind_first_of(\"::\") 查找候选字符集合中的任意一个字符，重复冒号不会变成必须连续匹配的两个字符。\"zone:east::42\" 会在位置 4 命中。协议以完整的 :: 分隔时用 find(\"::\")，结果为 9。确认不是 npos 后再用 substr(pos + 2) 得到 42。\n\nC++20 起，string 和 string_view 可以用 starts_with 与 ends_with 判断前缀和后缀，直接得到 bool。例如对 red,green,blue 调用 starts_with(\"red,\") 和 ends_with(\",blue\") 都得到 true。空前缀和空后缀总能匹配，候选比原文本长则返回 false。C++23 的 contains(\"green\") 判断任意位置是否包含该片段。需要命中的位置时，继续使用 find。\n\nold_code.compare(new_code) 按字典序比较文字，不修改两个对象。返回值只保证负值、零或正值，分别表示早于、等价和晚于。要判断严格早于，用 compare 的结果 < 0，不能要求它恰好是 -1。",
+              "body": "find 找到 green 的起点 4。先比较 npos，确认找到后才用这个位置截取；失败标记不能当普通下标计算。\n\nfind_first_of(\"::\") 查找候选字符集合中的任意一个字符，重复冒号不会变成必须连续匹配的两个字符。\"zone:east::42\" 会在位置 4 命中。协议以完整的 :: 分隔时用 find(\"::\")，结果为 9。确认不是 npos 后再用 substr(pos + 2) 得到 42。\n\nC++20 起，string 和 string_view 可以用 starts_with 与 ends_with 判断前缀和后缀，直接得到 bool。例如对 red,green,blue 调用 starts_with(\"red,\") 和 ends_with(\",blue\") 都得到 true。空前缀和空后缀总能匹配，候选比原文本长则返回 false。C++23 的 contains(\"green\") 判断任意位置是否包含该片段。需要命中的位置时，继续使用 find。\n\nold_code.compare(new_code) 按字典序比较文字，不修改两个对象。返回值只保证负值、零或正值，分别表示早于、等价和晚于。要判断严格早于，用 compare 的结果 < 0，不能要求它恰好是 -1。\n\nfind 失败返回 std::string::npos，它是 size_type(-1)；把它直接传给 substr 会因 pos > size() 抛 std::out_of_range。不要对 npos 做 +1 等算术，回绕后可能变成看似合法的小下标。\n\nstd::string::npos 的值为 size_type(-1)；与 -1 比较时 -1 转换为同一最大值，所以 pos == -1 也为真。判断应直接与 npos 比较。",
               "focus": [
                 "text.find(\"green\")"
               ]
@@ -23900,7 +23976,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "清状态后再提取相同的字符",
-              "body": "clear() 默认把流状态恢复为 goodbit，不读取或移走字符。第二次提取仍从 34 的开头开始，成功得到 34；因此完整输出是 12 1 7 34。读到 34 的末尾还可以再次设置 eofbit，下一次读取仍须检查结果。",
+              "body": "clear() 默认把流状态恢复为 goodbit，不读取或移走字符。第二次提取仍从 34 的开头开始，成功得到 34；因此完整输出是 12 1 7 34。读到 34 的末尾还可以再次设置 eofbit，下一次读取仍须检查结果。\n\nclear() 只清状态位，不移动读位置，也不跳过导致失败的字符；提取失败会置 failbit，之后提取直接失败直到 clear()。",
               "focus": [
                 "input.clear();",
                 "std::cout << next << '\\n';"
@@ -23944,6 +24020,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [istream.seeks]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/istream.seeks"
+            },
+            {
+              "label": "cppreference · basic_ios::clear",
+              "url": "https://en.cppreference.com/w/cpp/io/basic_ios/clear"
             }
           ],
           "standard": 11,
@@ -25461,7 +25541,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "检查按比较规则排列的第一个键",
-              "body": "默认比较按整数从小到大排列。begin() 指向首个键值对，->first 读取它的键。键 10 虽然后插入，仍排在键 20 之前。\n\nmap<Key,T> 的 value_type 为 pair<const Key,T>。用 const pair<Key,T>& 作范围 for 的循环变量时，若转换可用，每次迭代会先构造目标 pair 临时对象，再让引用绑定它，可能复制字符串键。用 const auto& 则直接借用实际元素。Clang 的 -Wrange-loop-construct 可指出这次转换，指定 -Werror=range-loop-construct 会让构建失败。\n\nfind、lower_bound 和 upper_bound 都是对数复杂度。find 查等价键，lower_bound 找按比较规则第一个不排在查询键之前的位置，upper_bound 找第一个排在查询键之后的位置。常见的平衡搜索树实现每步只沿一个子树继续，树高随元素数对数增长。具体结构由实现选择。\n\n需要按键遍历或按范围取连续的一组键时，可用有序 map。unordered_map 按哈希和键等价关系查找，平均常数、最坏线性，适用于主要做精确查找的场景。\n\n查找使用比较器定义的键等价；operator== 则逐项比较实际保存的 pair<const Key, T>。例如比较器把编号 1201 与 1207 归为同一组，find(1207) 可以命中保存的 1201。若两个 map 各自只保存这两个不同编号之一，即使映射值相同，整张表仍不相等。",
+              "body": "默认比较按整数从小到大排列。begin() 指向首个键值对，->first 读取它的键。键 10 虽然后插入，仍排在键 20 之前。\n\nmap<Key,T> 的 value_type 为 pair<const Key,T>。用 const pair<Key,T>& 作范围 for 的循环变量时，若转换可用，每次迭代会先构造目标 pair 临时对象，再让引用绑定它，可能复制字符串键。用 const auto& 则直接借用实际元素。Clang 的 -Wrange-loop-construct 可指出这次转换，指定 -Werror=range-loop-construct 会让构建失败。\n\nfind、lower_bound 和 upper_bound 都是对数复杂度。find 查等价键，lower_bound 找按比较规则第一个不排在查询键之前的位置，upper_bound 找第一个排在查询键之后的位置。常见的平衡搜索树实现每步只沿一个子树继续，树高随元素数对数增长。具体结构由实现选择。\n\n需要按键遍历或按范围取连续的一组键时，可用有序 map。unordered_map 按哈希和键等价关系查找，平均常数、最坏线性，适用于主要做精确查找的场景。\n\n查找使用比较器定义的键等价；operator== 则逐项比较实际保存的 pair<const Key, T>。例如比较器把编号 1201 与 1207 归为同一组，find(1207) 可以命中保存的 1201。若两个 map 各自只保存这两个不同编号之一，即使映射值相同，整张表仍不相等。\n\nstd::set 的元素同时是键，迭代器解引用得到只读引用，不能通过迭代器赋值；需要修改时先用 extract 取出节点，改完再插回。std::map 的 value_type 是 pair<const Key, T>，键只读而 second 可写。",
               "focus": [
                 "scores.begin()->first"
               ]
@@ -26075,7 +26155,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "先在容量范围内插入一项",
-              "body": "预留保证插入后仍在容量范围内。插入点之前的 first 保持有效，插入点及之后的旧迭代器和引用失效，旧 end 也失效。单元素 insert 返回一个指向新插入元素的迭代器，所以读取 *inserted 得到 15。\n\n发生重分配时，插入成本与插入后的元素总数成正比。容量足够时，成本与插入数量加上插入点到旧 end 的距离成正比。本例在 20 前插入一项，原来的 20 和 30 都要向后移动。\n\n要把一段 int 样本再次追加，可先用 const auto saved = values 保存独立副本，再调用 values.insert(values.end(), saved.begin(), saved.end())。三参数区间 insert 要求两个源迭代器都来自目标容器之外。即使 reserve 足够且插入点在末尾，直接传 values.begin() 和 values.end() 仍违反前置条件。C++23 的 insert_range(pos, rg) 要求 rg 与目标容器不重叠，指向原元素的 span 也不能作为源。\n\n要插入多份相同元素，可以用 values.insert(pos, count, value)。例如对 1、2、3 在下标 1 的位置插入两份 9，结果依次为 1、9、9、2、3。",
+              "body": "预留保证插入后仍在容量范围内。插入点之前的 first 保持有效，插入点及之后的旧迭代器和引用失效，旧 end 也失效。单元素 insert 返回一个指向新插入元素的迭代器，所以读取 *inserted 得到 15；vector::emplace_back 返回对新建元素的引用。\n\n发生重分配时，插入成本与插入后的元素总数成正比。容量足够时，成本与插入数量加上插入点到旧 end 的距离成正比。本例在 20 前插入一项，原来的 20 和 30 都要向后移动。\n\n要把一段 int 样本再次追加，可先用 const auto saved = values 保存独立副本，再调用 values.insert(values.end(), saved.begin(), saved.end())。三参数区间 insert 要求两个源迭代器都来自目标容器之外。即使 reserve 足够且插入点在末尾，直接传 values.begin() 和 values.end() 仍违反前置条件。C++23 的 insert_range(pos, rg) 要求 rg 与目标容器不重叠，指向原元素的 span 也不能作为源。\n\n要插入多份相同元素，可以用 values.insert(pos, count, value)。例如对 1、2、3 在下标 1 的位置插入两份 9，结果依次为 1、9、9、2、3。",
               "focus": [
                 "values.insert",
                 "*inserted"
@@ -26280,7 +26360,7 @@ globalThis.CppCourse = {
         {
           "id": "container-03",
           "title": "deque：两端增长后，原元素和下标怎样变化？",
-          "intro": "vector 已让我们分清对象和保存的位置。若经常在两端加元素，可换成 deque：在 2、3 前后加入 1、4 后，原来引用的 2 仍是 2，但下标已经改变。先看这次操作，再区分引用与迭代器的保证。",
+          "intro": "vector 已分清对象和保存的位置。若经常在两端加元素，可换成 deque：在 2、3 前后加入 1、4 后，原来引用的 2 仍是 2，但下标已经改变。先看这次操作，再区分引用与迭代器的保证。",
           "steps": [
             {
               "title": "先看端部插入保留了哪个对象",
@@ -26459,7 +26539,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "用 before_begin 表达首节点的前驱",
-              "body": "before_begin 不是首元素本身，而是供 after 系列操作使用的位置。insert_after 在它后面插入 1，链变成 1、2、3。\n\n区间重载 insert_after(pos, first, last) 按顺序插入 [first, last)，返回本批最后一项的迭代器。区间为空时返回 pos，可把它作为下一批的插入位置。例如从 before_begin() 依次插入 41、42，空批，以及 43、44，原首项 90 最终仍在队尾。",
+              "body": "before_begin 是供 after 系列操作使用的位置，不指向首元素。insert_after 在它后面插入 1，链变成 1、2、3。\n\n区间重载 insert_after(pos, first, last) 按顺序插入 [first, last)，返回本批最后一项的迭代器。区间为空时返回 pos，可把它作为下一批的插入位置。例如从 before_begin() 依次插入 41、42，空批，以及 43、44，原首项 90 最终仍在队尾。",
               "focus": [
                 "chain.insert_after(chain.before_begin(), 1);"
               ]
@@ -27375,7 +27455,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "同一输入先比较两个堆顶",
-              "body": "priority_queue 默认用 vector 存储元素，比较器为 less。本例的默认堆顶是最大的 3，greater 版本的堆顶是最小的 1。定义任务比较器时，可用两项数据核对排序关系与堆顶方向。\n\n比较复合任务键时，可用 std::tie(a.due, a.serial) > std::tie(b.due, b.serial)。元组比较从第一项开始，第一处不同的分量决定次序。这个大于关系让截止时间较小者先出。同一截止时间下，序号较小者先出。只比较截止时间时，堆不会保证相同时间按入队顺序取出。\n\ntop() 访问底层容器的首项，耗时常数。插入和移除分别用 push_heap 和 pop_heap 恢复堆序，各做 O(log n) 次比较，再计入底层容器的追加或删除成本。默认 vector 若在这次 push 中扩容，搬移元素可花 O(n) 时间。已有一批数据时，范围构造调用 make_heap，比较次数是 O(n)。",
+              "body": "priority_queue 默认用 vector 存储元素，比较器为 less。本例的默认堆顶是最大的 3，greater 版本的堆顶是最小的 1。定义任务比较器时，可用两项数据核对排序关系与堆顶方向。\n\n比较复合任务键时，可用 std::tie(a.due, a.serial) > std::tie(b.due, b.serial)。元组比较从第一项开始，第一处不同的分量决定次序。这个大于关系让截止时间较小者先出。同一截止时间下，序号较小者先出。只比较截止时间时，堆不会保证相同时间按入队顺序取出。\n\ntop() 访问底层容器的首项，耗时常数。插入和移除分别用 push_heap 和 pop_heap 恢复堆序，各做 O(log n) 次比较，再计入底层容器的追加或删除成本。默认 vector 若在这次 push 中扩容，搬移元素可花 O(n) 时间。已有一批数据时，范围构造调用 make_heap，比较次数是 O(n)。\n\npriority_queue 也能用类模板实参推导。写 std::priority_queue ready(std::greater<int>{}, ready_ids) 时，推导指引从第二个实参取得容器类型 std::vector<int>，再由容器的 value_type 得到元素类型 int，第一个实参提供 Compare。只传比较器时，没有实参能确定元素和容器类型，推导失败，需要显式写出全部模板实参，例如 std::priority_queue<int, std::vector<int>, std::greater<int>> empty;。",
               "focus": [
                 "std::greater<int>>"
               ]
@@ -27447,6 +27527,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [is.heap]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/is.heap"
+            },
+            {
+              "label": "cppreference · priority_queue 推导指引",
+              "url": "https://en.cppreference.com/w/cpp/container/priority_queue/deduction_guides"
             }
           ],
           "standard": 11,
@@ -27554,7 +27638,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "先看 auto 接收的究竟是什么",
-              "body": "vector<bool> 允许按位压缩，operator[] 返回读写某一位的代理。auto proxy 保存代理而非 bool；给它赋 true 会修改 bits[0]，不同于普通 vector<int> 的按值复制。",
+              "body": "vector<bool> 允许按位压缩，operator[] 返回读写某一位的代理。auto proxy 保存代理而非 bool；给它赋 true 会修改 bits[0]，不同于普通 vector<int> 的按值复制。\n\noperator[] 返回的代理按值返回，是一个临时对象；非 const 左值引用不能绑定临时对象，所以 bool& ref = bits[1]; 编译失败。需要真正的 bool 引用时，只能先把当前值复制到 bool 变量，或改用其他元素类型。",
               "focus": [
                 "auto proxy = bits[0]"
               ]
@@ -28247,7 +28331,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "普通目标必须已有元素",
-              "body": "assigned 用数量构造先创建三个 int，再把输出位置设为 begin，copy 只覆盖这些现有元素。若目标 size 小于输入长度，即便 capacity 足够也不满足前提；普通输出迭代器不会报告剩余元素数。",
+              "body": "assigned 用数量构造先创建三个 int，再把输出位置设为 begin，copy 只覆盖这些现有元素。若目标 size 小于输入长度，即便 capacity 足够也不满足前提；普通输出迭代器不会报告剩余元素数。\n\n经典重载 std::copy_if(first, last, out, pred) 返回写入段的尾后迭代器：每写入一项才推进一次，一项都没有命中时返回它收到的输出起点。连续两次筛选写入同一缓冲区时，把第一次的返回值作为第二次的输出起点，最后一次的返回值就是有效区间的终点。std::ranges::copy_if 改用结果对象分别报告 in 和 out，读取方式见 ranges 算法结果一课。",
               "focus": [
                 "assigned(source.size())"
               ]
@@ -28936,7 +29020,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "修改原对象不会触发重新比较",
-              "body": "a 改成 10 后，borrowed.first 仍引用 a，borrowed.second 仍引用 b，所以第一行是 10、7，并不保持当前值的大小顺序。owned 没有变化，第二行仍是 3、7。引用目标在读取期间必须存活；minmax(3,7) 的临时整数在调用所属完整表达式结束时销毁，通常就是这一语句的分号处。函数返回的引用不延长其寿命，把该结果保存到下一条语句再读会悬垂，不执行这种危险示例。",
+              "body": "a 改成 10 后，borrowed.first 仍引用 a，borrowed.second 仍引用 b，所以第一行是 10、7，并不保持当前值的大小顺序。owned 没有变化，第二行仍是 3、7。引用目标在读取期间必须存活；minmax(3,7) 的临时整数在调用所属完整表达式结束时销毁，通常就是这一语句的分号处。函数返回的引用不延长其寿命，把该结果保存到下一条语句再读会悬垂，不执行这种危险示例。\n\n把右值实参传给双实参 std::minmax 时，返回的 pair 引用这两个临时整数；临时对象在完整表达式结束时销毁，保存引用结果到下一条语句再读会悬垂。结构化绑定 auto [lo, hi] 推导出的仍是 const int&，不会复制成值。",
               "focus": [
                 "a = 10",
                 "borrowed.first",
@@ -28993,6 +29077,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [class.temporary]：临时实参的寿命",
               "url": "https://eel.is/c++draft/class.temporary"
+            },
+            {
+              "label": "C++ 工作草案 [alg.min.max]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.min.max"
             }
           ],
           "standard": 11,
@@ -30204,7 +30292,7 @@ globalThis.CppCourse = {
         {
           "id": "ranges-copy-result",
           "title": "ranges 算法结果：in 与 out 分别走到哪里？",
-          "intro": "copy 不只返回一个位置，而是同时报告输入和输出进度。把三项写进五项数组，检查两个成员后再查看未写位置。",
+          "intro": "copy 同时报告输入和输出两个位置。把三项写进五项数组，检查两个成员后再查看未写位置。",
           "steps": [
             {
               "title": "range 版本减少起点与终点配对",
@@ -31474,7 +31562,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "按最短输入组合多个范围",
-              "body": "zip 组合当前位置的编号和名字。names 只有两项，所以没有编号 30 的结果。结构化绑定取得的元素关联源范围，遍历期间须保持两个源都有效。",
+              "body": "zip 组合当前位置的编号和名字。names 只有两项，所以没有编号 30 的结果。结构化绑定取得的元素关联源范围，遍历期间须保持两个源都有效。\n\nstd::views::cartesian_product 生成各范围元素的有序组合，元素个数等于各范围大小的乘积。遍历顺序以第一个范围为最外层，最后一个范围为最内层。",
               "focus": [
                 "std::views::zip(ids, names)"
               ]
@@ -31500,6 +31588,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 标准草案 [range.zip]",
               "url": "https://eel.is/c++draft/range.zip"
+            },
+            {
+              "label": "C++ 工作草案 [range.cartesian.product]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/range.cartesian.product"
             }
           ],
           "standard": 23,
@@ -32286,7 +32378,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "用条件检查是否有值",
-              "body": "赋值 0 后已持有一个 int，所以 if(value) 成立，解引用输出 0。 下一行用 calls 观察备用函数。value_or(fallback()) 即使已有值，也要先求值实参；条件表达式只执行选中的分支。两次都读到 0，calls 只增加一次。\n\n对右值 optional 调用 value_or 时，有值就从所含值移动或构造结果，无值才用备用实参构造结果。例如 std::move(primary).value_or(std::move(backup)) 处理 unique_ptr 时，有主值会移走主槽所含指针，主槽仍然有值而里面的指针变空，备用指针保持原值。主槽为空时才移走备用指针。对实参写 std::move 只改变表达式类别，实际移交发生在构造结果时。",
+              "body": "赋值 0 后已持有一个 int，所以 if(value) 成立，解引用输出 0。 下一行用 calls 观察备用函数。value_or(fallback()) 即使已有值，也要先求值实参；条件表达式只执行选中的分支。两次都读到 0，calls 只增加一次。\n\n对右值 optional 调用 value_or 时，有值就从所含值移动或构造结果，无值才用备用实参构造结果。例如 std::move(primary).value_or(std::move(backup)) 处理 unique_ptr 时，有主值会移走主槽所含指针，主槽仍然有值而里面的指针变空，备用指针保持原值。主槽为空时才移走备用指针。对实参写 std::move 只改变表达式类别，实际移交发生在构造结果时。\n\nvalue_or 的实参在调用前总是求值，与 optional 是否有值无关；需要惰性计算备用值时应先判断 has_value()。",
               "focus": [
                 "value = 0",
                 "if (value)"
@@ -33112,7 +33204,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "先声明两种合法候选类型",
-              "body": "value 可以保存 int 或 string。初始选择 int，值为 7。",
+              "body": "value 可以保存 int 或 string。初始选择 int，值为 7。\n\nvariant 的转换构造会为每个备选类型生成一个候选构造函数，再按重载决议选出唯一最佳者。写 std::variant<std::string, bool> v = \"abc\"; 时，实参 const char[4] 退化为 const char*；到 bool 是指针到布尔的布尔转换，到 std::string 需要用户定义转换。标准转换优先于用户定义转换，所以选中的是 bool 备选项，保存 true。要保存字符串，写成 std::string(\"abc\")，或用 std::in_place_index<0> 指定下标。\n\nindex() 按候选类型的声明顺序从 0 开始计数：variant<std::string, bool> 中 string 是 0，bool 是 1。",
               "focus": [
                 "variant<int, std::string>"
               ]
@@ -33148,6 +33240,10 @@ globalThis.CppCourse = {
             {
               "label": "cppreference · variant：当前持有一种候选类型",
               "url": "https://en.cppreference.com/w/cpp/utility/variant.html"
+            },
+            {
+              "label": "C++ 工作草案 · variant 转换构造与重载决议",
+              "url": "https://eel.is/c++draft/variant.ctor"
             }
           ],
           "standard": 17,
@@ -37992,7 +38088,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "从编译诊断确认程序结构",
-              "body": "编译器检查名称、类型和语法。删除 return sum 后的分号会形成需要诊断的非良构程序，-fsyntax-only 报告编译错误。一次编译成功只是证据，不等于证明每条运行路径都有定义。\n\nClang 的 #pragma clang diagnostic ignored 会改变当前翻译单元的诊断状态。放进头文件后，状态仍会影响展开位置之后的代码。在兼容头内部用 #pragma clang diagnostic push 保存状态，只在调用旧接口的一段使用 ignored，并在段尾用 pop 恢复。调用方若以 -Werror=deprecated-declarations 构建，头文件内部的兼容调用依旧可通过，调用方后续直接使用弃用接口则会报错。\n\n某些合法写法也会触发编译警告。无参函数 int price() { return price(); } 调到了自身。Clang 20 可用 -Werror=infinite-recursion 使这类诊断阻止构建。若这里应调用单参重载，应明确传入实参。旧构建即使生成了可执行文件，也无须运行递归变体。\n\n局部声明 Report report(); 会被解析为无参函数声明，原程序可以编译却不会打印构造日志。Clang 20 的 -Werror=vexing-parse 会令本例在编译时报错。需要创建对象时，改成 Report report{};，用同一选项复验。\n\n表达式 values[pos++] + pos 中，加法两侧没有给 pos 的递增和读取建立顺序，执行它属于未定义行为。Clang 20 的 -Wunsequenced 会诊断本例，-Werror=unsequenced 会中止编译。先写 int value = values[pos++];，再用 value + pos，便能让读取发生在递增完成之后。有问题的版本只编译。",
+              "body": "编译器检查名称、类型和语法。删除 return sum 后的分号会形成需要诊断的非良构程序，-fsyntax-only 报告编译错误。一次编译成功只是证据，不等于证明每条运行路径都有定义。\n\nClang 的 #pragma clang diagnostic ignored 会改变当前翻译单元的诊断状态。放进头文件后，状态仍会影响展开位置之后的代码。在兼容头内部用 #pragma clang diagnostic push 保存状态，只在调用旧接口的一段使用 ignored，并在段尾用 pop 恢复。调用方若以 -Werror=deprecated-declarations 构建，头文件内部的兼容调用依旧可通过，调用方后续直接使用弃用接口则会报错。\n\n某些合法写法也会触发编译警告。无参函数 int price() { return price(); } 调到了自身。Clang 20 可用 -Werror=infinite-recursion 使这类诊断阻止构建。若这里应调用单参重载，应明确传入实参。旧构建即使生成了可执行文件，也无须运行递归变体。\n\n局部声明 Report report(); 会被解析为无参函数声明，原程序可以编译却不会打印构造日志。Clang 20 的 -Werror=vexing-parse 会令本例在编译时报错。需要创建对象时，改成 Report report{};，用同一选项复验。\n\n表达式 values[pos++] + pos 中，加法两侧没有给 pos 的递增和读取建立顺序，执行它属于未定义行为。Clang 20 的 -Wunsequenced 会诊断本例，-Werror=unsequenced 会中止编译。先写 int value = values[pos++];，再用 value + pos，便能让读取发生在递增完成之后。有问题的版本只编译。\n\n把赋值写进条件，如 if (bytes = 0)，会先改写 bytes，再把赋值结果转成布尔值。Clang 的 -Wparentheses 会警告这种写法；加上 -Werror=parentheses 后，同一诊断升级为错误，构建停在编译阶段。改成 if (bytes == 0) 后，严格构建也能通过。",
               "focus": [
                 "return sum"
               ]
@@ -38086,6 +38182,10 @@ globalThis.CppCourse = {
             {
               "label": "Clang 20 · 未定序读写诊断",
               "url": "https://releases.llvm.org/20.1.0/tools/clang/docs/DiagnosticsReference.html#wunsequenced"
+            },
+            {
+              "label": "Clang · 条件中的赋值诊断",
+              "url": "https://clang.llvm.org/docs/DiagnosticsReference.html#wparentheses"
             }
           ],
           "standard": 11,
@@ -40440,7 +40540,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "先观察块内关联与块外结果",
-              "body": "先运行，块内输出 associated: true，块外输出 completed: 42。true 只表示 worker 仍关联线程，任务可能已经完成，也可能尚未完成；这里没有读取 result。离开内层块后，析构完成等待，主线程才安全读取 42。",
+              "body": "先运行，块内输出 associated: true，块外输出 completed: 42。true 只表示 worker 仍关联线程，任务可能已经完成，也可能尚未完成；这里没有读取 result。离开内层块后，析构完成等待，主线程才安全读取 42。\n\nstd::thread 析构时若仍 joinable()，程序调用 std::terminate，不会隐式 join 或 detach；需要等待必须显式 join，需要后台运行必须显式 detach，或改用 std::jthread。",
               "focus": [
                 "worker.joinable()",
                 "std::cout << \"completed: \""
@@ -40496,6 +40596,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [thread.req.timing]",
               "url": "https://eel.is/c++draft/thread.req.timing"
+            },
+            {
+              "label": "cppreference · std::thread::~thread",
+              "url": "https://en.cppreference.com/w/cpp/thread/thread/~thread"
             }
           ],
           "standard": 20,
@@ -40606,7 +40710,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "让每次增量都发生在锁内",
-              "body": "lock_guard 在构造时加锁，递增处于它的生命周期内。离开本轮作用域时，守卫析构并解锁。若临界区抛异常，栈展开也会析构守卫；手写在抛出点之后的 unlock 则会被跳过。\n\n同一线程已持有 std::mutex 时不能再对它调用 lock() 或 try_lock()。确需同线程嵌套加锁时，可改用 C++11 的 std::recursive_mutex。让外层和内层分别用 std::lock_guard<std::recursive_mutex> 持有同一把锁，两层各在离开作用域时解锁一次。内层结束时仍有外层持有的那一层，其他线程须等全部释放才能取得锁。递归持有深度的上限未指定，超过上限的 lock() 会报告 system_error。",
+              "body": "lock_guard 在构造时加锁，递增处于它的生命周期内。离开本轮作用域时，守卫析构并解锁。若临界区抛异常，栈展开也会析构守卫；手写在抛出点之后的 unlock 则会被跳过。\n\n同一线程已持有 std::mutex 时不能再对它调用 lock() 或 try_lock()。确需同线程嵌套加锁时，可改用 C++11 的 std::recursive_mutex。让外层和内层分别用 std::lock_guard<std::recursive_mutex> 持有同一把锁，两层各在离开作用域时解锁一次。内层结束时仍有外层持有的那一层，其他线程须等全部释放才能取得锁。递归持有深度的上限未指定，超过上限的 lock() 会报告 system_error。\n\nstd::mutex 的拷贝构造和移动构造都被删除，包含它的类也会隐式删除拷贝和移动，因此不能放进需要拷贝或移动元素的 vector。需要共享同步对象时改用 shared_ptr，或把互斥量放在容器外。\n\n需要限时等待时改用 std::timed_mutex。try_lock_for(时长) 与 try_lock_until(时点) 在时限内取得锁返回 true，此时调用线程持有锁，之后必须 unlock()；超时未能取得锁返回 false，调用线程不持有锁，失败路径不能调用 unlock()。同一线程已持有这把 timed_mutex 时再调用 lock、try_lock、try_lock_for 或 try_lock_until，行为未定义，所以超时场景由另一线程发起。",
               "focus": [
                 "std::lock_guard<std::mutex> lock",
                 "++count"
@@ -40644,6 +40748,18 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [thread.mutex.recursive]",
               "url": "https://eel.is/c++draft/thread.mutex.recursive"
+            },
+            {
+              "label": "cppreference · std::mutex",
+              "url": "https://en.cppreference.com/w/cpp/thread/mutex/mutex"
+            },
+            {
+              "label": "cppreference · std::timed_mutex",
+              "url": "https://en.cppreference.com/w/cpp/thread/timed_mutex"
+            },
+            {
+              "label": "C++ 工作草案 [thread.timedmutex.class]",
+              "url": "https://eel.is/c++draft/thread.timedmutex.class"
             }
           ],
           "standard": 20,
@@ -40783,14 +40899,14 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "把读、加、写合成一次更新",
-              "body": "两个任务各执行 1000 次 fetch_add(1)，每次调用完成一次不可分的递增。等待结束后输出 2000。内存模型章继续比较分开的读取和写入。",
+              "body": "两个任务各执行 1000 次 fetch_add(1)，每次调用完成一次不可分的递增。等待结束后输出 2000。内存模型章继续比较分开的读取和写入。\n\nfetch_add 返回自增前的旧值，不是新值。两个线程各取一次号得到 0 和 1，顺序不确定但不会重复。",
               "focus": [
                 "count.fetch_add(1)"
               ]
             },
             {
               "title": "把计数声明为原子对象",
-              "body": "两个线程通过 atomic<int> 的接口更新 count。\n\nstd::atomic<int> 是原子对象类型，不可复制。若计数器成员叫 completed，写 auto snapshot() const { return completed; } 会推导出按值的 std::atomic<int>，返回时尝试调用已删除的复制构造。用 return completed.load(); 从原子对象读出 int。",
+              "body": "两个线程通过 atomic<int> 的接口更新 count。\n\nstd::atomic<int> 是原子对象类型，不可复制。若计数器成员叫 completed，写 auto snapshot() const { return completed; } 会推导出按值的 std::atomic<int>，返回时尝试调用已删除的复制构造。用 return completed.load(); 从原子对象读出 int。\n\nC++20 起 std::atomic<T> 的默认构造对对象做值初始化，整数原子初值为 0；C++17 默认构造不初始化其值，读取它属于未定义行为。",
               "focus": [
                 "std::atomic<int> count"
               ]
@@ -40834,6 +40950,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [conv.integral]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.integral"
+            },
+            {
+              "label": "C++ 工作草案 [atomics.types.operations]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.types.operations"
             }
           ],
           "standard": 20,
@@ -41166,11 +41286,11 @@ globalThis.CppCourse = {
         {
           "id": "future-owned-result",
           "title": "结果所有权：把 vector 移入任务后，谁负责它？",
-          "intro": "任务不借用调用方局部变量，而是接管输入 vector、生成新值并通过 future 返回。get 后再检查来源与结果。",
+          "intro": "任务接管输入 vector、生成新值并通过 future 返回，不借用调用方局部变量。get 后再检查来源与结果。",
           "steps": [
             {
               "title": "移动输入把元素所有权交给任务参数",
-              "body": "std::move(input) 允许 async 的存储与调用参数接管 vector 内容。本实现中 input 变为空；对一般移动后对象只能依类型契约使用。",
+              "body": "std::move(input) 允许 async 的存储与调用参数接管 vector 内容。本实现中 input 变为空；对一般移动后对象只能依类型契约使用。\n\n返回局部变量时返回对象在局部变量析构之前构造；写 return std::move(p) 会阻止 NRVO，必然发生一次移动或拷贝，而 return p 允许但不保证 NRVO。",
               "focus": [
                 "std::move(input)"
               ]
@@ -41207,6 +41327,10 @@ globalThis.CppCourse = {
             {
               "label": "cppreference · future",
               "url": "https://en.cppreference.com/w/cpp/thread/future.html"
+            },
+            {
+              "label": "C++ 工作草案 [class.copy.elision]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/class.copy.elision"
             }
           ],
           "standard": 11,
@@ -41619,7 +41743,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "普通参数由线程对象保存并按值交付",
-              "body": "copied 以普通参数传入，线程修改的是自己的 int，main 中原值仍为 1。函数形参写成 int 并不共享调用方对象。\n\nstd::thread 默认保存衰减后的调用器，并用这个保存值的右值类别调用它。若 Audit 同时有左值限定和右值限定的 operator()，std::thread worker(audit) 选择副本的右值入口。用 std::ref(audit) 则让包装器通过原对象的左值调用左值入口，原对象必须存活到调用结束。",
+              "body": "copied 以普通参数传入，线程修改的是自己的 int，main 中原值仍为 1。函数形参写成 int 并不共享调用方对象。\n\nstd::thread 默认保存衰减后的调用器，并用这个保存值的右值类别调用它。若 Audit 同时有左值限定和右值限定的 operator()，std::thread worker(audit) 选择副本的右值入口。用 std::ref(audit) 则让包装器通过原对象的左值调用左值入口，原对象必须存活到调用结束。\n\nstd::thread 构造按值复制实参，不保留调用方实参的引用绑定；线程函数需要 int& 形参时必须用 std::ref/std::cref 包装，并保证对象在线程结束前存活。",
               "focus": [
                 "std::thread worker{work, copied",
                 "copied = 9"
@@ -43035,7 +43159,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "一次倒计数汇集完成",
-              "body": "两线程分别写 array 的不同元素，各倒计数一次，总数为 2。wait 在计数到零后返回，之前写入已同步，主线程安全读取和为 7。array 不同元素可分别写，不能套到 vector<bool>。\n\nlatch 的构造计数须在 0 到 latch::max() 之间。用 0 初始化时，wait 当即返回，count_down(0) 也是合法调用。count_down(update) 要求 0 <= update <= 当前剩余计数。若由一次报告独占地结算整批剩余计数，先验证完成数与取消数，再扣减。总数和两项均已确认非负时，用 finished <= total && cancelled == total - finished 验证两项恰好覆盖批次，避免用可能溢出的加法；不完整或超额的报告均在扣减前拒绝。",
+              "body": "两线程分别写 array 的不同元素，各倒计数一次，总数为 2。wait 在计数到零后返回，之前写入已同步，主线程安全读取和为 7。array 不同元素可分别写，不能套到 vector<bool>。\n\nlatch 的构造计数须在 0 到 latch::max() 之间。用 0 初始化时，wait 当即返回，count_down(0) 也是合法调用。count_down(update) 要求 0 <= update <= 当前剩余计数。若由一次报告独占地结算整批剩余计数，先验证完成数与取消数，再扣减。总数和两项均已确认非负时，用 finished <= total && cancelled == total - finished 验证两项恰好覆盖批次，避免用可能溢出的加法；不完整或超额的报告均在扣减前拒绝。\n\nlatch::try_wait() 不阻塞：计数器尚未归零时立即返回 false，归零后返回 true。count_down() 每次把计数减一。",
               "focus": [
                 "std::latch completed{2}"
               ]
@@ -43083,6 +43207,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [thread.barrier.class]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.barrier.class"
+            },
+            {
+              "label": "cppreference · latch::try_wait",
+              "url": "https://en.cppreference.com/w/cpp/thread/latch/try_wait"
             }
           ],
           "standard": 20,
@@ -44323,7 +44451,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "根据 acquire 观察读取数据",
-              "body": "第一条路径允许生产者与主线程重叠。wait(acquire) 返回时已经观察到不同于 0 的状态，本例唯一的变化是 release 写入 1。",
+              "body": "第一条路径允许生产者与主线程重叠。wait(acquire) 返回时已经观察到不同于 0 的状态，本例唯一的变化是 release 写入 1。\n\natomic::store 的 order 只能取 relaxed、release 或 seq_cst；传入 consume、acquire 或 acq_rel 违反前置条件，属于未定义行为。atomic::load 则不能使用 release 或 acq_rel。",
               "focus": [
                 "phase.wait(0, std::memory_order_acquire)"
               ]
@@ -44361,6 +44489,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [util.smartptr.atomic.weak]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/util.smartptr.atomic.weak"
+            },
+            {
+              "label": "C++ 工作草案 [atomics.order]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.order"
             }
           ],
           "standard": 20,
@@ -44767,7 +44899,7 @@ globalThis.CppCourse = {
                 "void run() {"
               ],
               "title": "读诊断，找到缺失的 promise 类型",
-              "body": "以 C++20 或更新的模式检查。若编译器先提示需要 <coroutine>，按提示加上 #include <coroutine> 再检查。网页的 GCC 会报告 unable to find the promise type for this coroutine，Clang 会指出找不到 promise_type。它们都在说这次调用缺少一个协程所需的类型。下一节给 run 换成自定义返回类型，再补齐编译器所需的接口。"
+              "body": "以 C++20 或更新的模式检查。若编译器先提示需要 <coroutine>，按提示加上 #include <coroutine> 再检查。网页的 GCC 会报告 unable to find the promise type for this coroutine，Clang 会指出找不到 promise_type。它们都在说这次调用缺少一个协程所需的类型。下一节给 run 换成自定义返回类型，再补齐编译器所需的接口。\n\n函数体中出现 co_return、co_await 或 co_yield 后它就是协程，协程体内不允许普通 return 语句，包括早退分支的 return;，必须写成 co_return;。\n\n协程函数的返回类型不能由 auto 推导，必须显式写出具体类型，从而确定其 promise_type。"
             }
           ],
           "trap": "将这行改成 co_return; 后，缺少 promise 类型属于预期的编译错误。当前编辑器里的原例仍是可以运行的普通函数，最低 C++98。",
@@ -44794,6 +44926,14 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 · co_return",
               "url": "https://eel.is/c++draft/stmt.return.coroutine"
+            },
+            {
+              "label": "C++ 工作草案 [stmt.return.coroutine]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.return.coroutine"
+            },
+            {
+              "label": "C++ 工作草案 [dcl.spec.auto]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.spec.auto"
             }
           ],
           "standard": 98,
@@ -44819,7 +44959,7 @@ globalThis.CppCourse = {
                 "struct promise_type {"
               ],
               "title": "给编译器一个可查找的返回类型",
-              "body": "把 void run() 改成 ImmediateTask run()。ImmediateTask 是本例自定义的类型。对于没有参数的 run，编译器从标准库的 std::coroutine_traits<ImmediateTask>::promise_type 找到里面的 promise_type。\n\n自由协程有形参时，用 std::coroutine_traits<R, P...>::promise_type。P... 来自声明中的精确形参类型，保留引用以及引用目标的 const。因此 Task restore(const Request&) 需要匹配 coroutine_traits<Task, const Request&> 的特化，Task, Request 的特化不参与。未匹配特化时，主模板使用可用的 R::promise_type。\n\n标准 std::future<int> 没有协程所需的 promise_type，std::promise<int> 是另一套交付共享状态的接口。如果直接让协程返回 std::future<int>，标准库不提供该 coroutine_traits 特化。std::async 返回的 future 也没有默认等待协议。需要用可返回的任务类型和等待适配器，后者可以由 operator co_await 或 promise 的 await_transform 提供。用户为标准库类模板提供的特化须至少依赖一个程序定义类型，还须满足原模板要求。"
+              "body": "把 void run() 改成 ImmediateTask run()。ImmediateTask 是本例自定义的类型。对于没有参数的 run，编译器从标准库的 std::coroutine_traits<ImmediateTask>::promise_type 找到里面的 promise_type。\n\n自由协程有形参时，用 std::coroutine_traits<R, P...>::promise_type。P... 来自声明中的精确形参类型，保留引用以及引用目标的 const。因此 Task restore(const Request&) 需要匹配 coroutine_traits<Task, const Request&> 的特化，Task, Request 的特化不参与。未匹配特化时，主模板使用可用的 R::promise_type。\n\n标准 std::future<int> 没有协程所需的 promise_type，std::promise<int> 是另一套交付共享状态的接口。如果直接让协程返回 std::future<int>，标准库不提供该 coroutine_traits 特化。std::async 返回的 future 也没有默认等待协议。需要用可返回的任务类型和等待适配器，后者可以由 operator co_await 或 promise 的 await_transform 提供。用户为标准库类模板提供的特化须至少依赖一个程序定义类型，还须满足原模板要求。\n\npromise_type 必须提供 get_return_object、initial_suspend、final_suspend、unhandled_exception，以及 return_void 或 return_value；少一个就编译失败，与协程体是否可能抛异常无关。"
             },
             {
               "focus": [
@@ -44828,7 +44968,7 @@ globalThis.CppCourse = {
                 "std::cout << \"body"
               ],
               "title": "看进入 body 之前打印了什么",
-              "body": "每次调用 run() 时，编译器安排创建一个 promise 对象。先打印 get_return_object，准备交给调用者的 ImmediateTask，再打印 initial_suspend。std::suspend_never 是 <coroutine> 的标准库类型，表示到这个位置继续执行，所以紧接着看到 body。"
+              "body": "每次调用 run() 时，编译器安排创建一个 promise 对象。先打印 get_return_object，准备交给调用者的 ImmediateTask，再打印 initial_suspend。std::suspend_never 是 <coroutine> 的标准库类型，表示到这个位置继续执行，所以紧接着看到 body。\n\n协程返回类型必须是类类型，不能是引用或 void；promise 类型由 coroutine_traits<Return, Args...>::promise_type 决定。"
             },
             {
               "focus": [
@@ -45201,7 +45341,7 @@ globalThis.CppCourse = {
                 "std::cout << \"after scope"
               ],
               "title": "把 destroy() 移进析构函数",
-              "body": "Task 是我们写的所有者类型。main 不再直接接触句柄，只把 Task 放在作用域内。离开花括号时，~Task() 调用句柄的 destroy()，所以 destroy frame 先于 after scope 出现。这是 RAII，用对象寿命管理资源。"
+              "body": "Task 是本例写的所有者类型。main 不再直接接触句柄，只把 Task 放在作用域内。离开花括号时，~Task() 调用句柄的 destroy()，所以 destroy frame 先于 after scope 出现。这是 RAII，用对象寿命管理资源。"
             },
             {
               "focus": [
@@ -45220,7 +45360,7 @@ globalThis.CppCourse = {
                 "handle_.resume();"
               ],
               "title": "用一个公开操作恢复",
-              "body": "task.resume() 先调用我们写的 Task::resume()，它检查 done()，再调用库句柄的 resume()。帧停在初始暂停点或最终暂停点时，都可在离开作用域时销毁。"
+              "body": "task.resume() 先调用示例中的 Task::resume()，它检查 done()，再调用库句柄的 resume()。帧停在初始暂停点或最终暂停点时，都可在离开作用域时销毁。"
             }
           ],
           "trap": "final_suspend 保持 suspend_always。Task 持有这个有效句柄直到析构，才能在退出路径中统一调用 destroy()。",
@@ -45405,7 +45545,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "先确认标准句柄的空状态",
-              "body": "默认构造的 coroutine_handle 和从 nullptr 构造的句柄，address 都是 nullptr，bool 为 false。句柄可复制，复制只让多个句柄指向相同地址，不建立帧的唯一所有者。两个断言分别确认标准句柄可复制、我们的 Task 不可复制。\n\n有类型句柄可以隐式转成 std::coroutine_handle<>，地址和可恢复的帧不变，但无类型句柄没有 promise()。统一的恢复队列可保存无类型句柄，读取结果仍用任务保留的有类型句柄。coroutine_handle<P>::from_address() 要求地址来自对应 P 类型的句柄，不能用另一种 promise 类型猜测重建。\n\n无类型 coroutine_handle<>::from_address 同样要求保存的 void* 来自某个协程句柄的 address()。&handle.promise() 得到 promise 对象的地址，不能拿它替代句柄地址。若接口只保存 promise 地址且知道确切类型，先恢复指向活着的 promise 对象的指针，再用 coroutine_handle<P>::from_promise(*p) 恢复句柄。",
+              "body": "默认构造的 coroutine_handle 和从 nullptr 构造的句柄，address 都是 nullptr，bool 为 false。句柄可复制，复制只让多个句柄指向相同地址，不建立帧的唯一所有者。两个断言分别确认标准句柄可复制、示例的 Task 不可复制。\n\n有类型句柄可以隐式转成 std::coroutine_handle<>，地址和可恢复的帧不变，但无类型句柄没有 promise()。统一的恢复队列可保存无类型句柄，读取结果仍用任务保留的有类型句柄。coroutine_handle<P>::from_address() 要求地址来自对应 P 类型的句柄，不能用另一种 promise 类型猜测重建。\n\n无类型 coroutine_handle<>::from_address 同样要求保存的 void* 来自某个协程句柄的 address()。&handle.promise() 得到 promise 对象的地址，不能拿它替代句柄地址。若接口只保存 promise 地址且知道确切类型，先恢复指向活着的 promise 对象的指针，再用 coroutine_handle<P>::from_promise(*p) 恢复句柄。",
               "focus": [
                 "Task::Handle empty",
                 "Task::Handle null_handle{nullptr}",
@@ -45866,7 +46006,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "分开普通等待与协程生成的等待",
-              "body": "initial_suspend 和 final_suspend 仍分别返回 std::suspend_never。它们生成的等待不调用普通 await_transform，所以本例只需支持 Token，且日志中只出现一次 transform。co_yield 会等待 promise.yield_value 的结果，那次生成的等待也跳过普通 await_transform；后续生成器课会使用 yield_value。",
+              "body": "initial_suspend 和 final_suspend 仍分别返回 std::suspend_never。它们生成的等待不调用普通 await_transform，所以本例只需支持 Token，且日志中只出现一次 transform。co_yield 会等待 promise.yield_value 的结果，那次生成的等待也跳过普通 await_transform；后续生成器课会使用 yield_value。\n\nco_yield expr 等价于 co_await promise.yield_value(expr)。co_await 表达式的类型取等待器 await_resume() 的返回类型；std::generator 的 yield_value 等待器 await_resume() 返回 void，因此 co_yield 表达式不能用来初始化 int 变量。\n\n若 promise 只提供窄类型的 await_transform 重载，协程中其他类型的 co_await 操作数会因找不到匹配重载而编译失败。需要混用自定义等待器与标准等待器时，可再加一个模板化透传重载：template<class A> A await_transform(A a) { return a; }。",
               "focus": [
                 "std::suspend_never initial_suspend()",
                 "std::suspend_never final_suspend()",
@@ -45903,6 +46043,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 标准草案 · co_yield 与 yield_value",
               "url": "https://eel.is/c++draft/expr.yield"
+            },
+            {
+              "label": "C++ 工作草案 [expr.yield]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.yield"
             }
           ],
           "standard": 20,
@@ -45924,7 +46068,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "从票取得实际等待器",
-              "body": "本例的 promise 不定义 await_transform，co_await ticket 选中 Ticket 的左值成员 operator co_await。按值返回 Poll 时，每次都复制 ticket.poll 并物化一个临时等待器。\n\n没有 await_transform 时，co_await 直接以操作数进行 operator co_await 的重载决议。成员和适用的非成员都能参与；两者同样好时因歧义被拒绝。选到重载就使用其结果作为等待器。没有适用重载时，操作数自身须提供等待器协议。",
+              "body": "本例的 promise 不定义 await_transform，co_await ticket 选中 Ticket 的左值成员 operator co_await。按值返回 Poll 时，每次都复制 ticket.poll 并物化一个临时等待器。\n\n没有 await_transform 时，co_await 直接以操作数进行 operator co_await 的重载决议。成员和适用的非成员都能参与；两者同样好时因歧义被拒绝。选到重载就使用其结果作为等待器。没有适用重载时，操作数自身须提供等待器协议。\n\nco_await 表达式中的等待器临时对象存放在协程帧中，挂起期间保持存活，恢复并完成 await_resume 后才销毁；不能把它当作普通函数临时量。",
               "focus": [
                 "Poll operator co_await()",
                 "first = co_await ticket"
@@ -45994,7 +46138,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "先进入等待器的挂起入口",
-              "body": "await_ready 返回 false，编译器把当前协程视为已经挂起，再调用 await_suspend。本例打印 hook 后检查 fail。它没有把句柄交给外部，也没有启动异步任务，因此登记失败后不存在另一个恢复者。",
+              "body": "await_ready 返回 false，编译器把当前协程视为已经挂起，再调用 await_suspend。本例打印 hook 后检查 fail。它没有把句柄交给外部，也没有启动异步任务，因此登记失败后不存在另一个恢复者。\n\nawait_suspend 执行期间协程已挂起；句柄一经发布给其他线程，另一线程可立即恢复协程。发布后不得再访问协程帧中的局部对象，需要的数据先复制到等待器成员。",
               "focus": [
                 "bool await_ready() const noexcept",
                 "bool await_suspend(std::coroutine_handle<>)",
@@ -46054,6 +46198,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 标准草案 · 协程体异常入口",
               "url": "https://eel.is/c++draft/dcl.fct.def.coroutine"
+            },
+            {
+              "label": "C++ 工作草案 [dcl.fct.def.coroutine]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.def.coroutine"
             }
           ],
           "standard": 20,
@@ -46163,7 +46311,7 @@ globalThis.CppCourse = {
                 "co_return 6 * 7;"
               ],
               "title": "为带值的 co_return 提供 return_value",
-              "body": "沿用可以中途暂停的 Task，用前面学过的库类型 std::suspend_always 暂停一次。这里新增的能力在 promise 里。把 return_void 换成 return_value(int)，并加一个字段保存结果。执行 co_return 6 * 7; 时，编译器调用 return_value(42)，随后进入正常的完成流程。\n\n在这里的 C++23 规则下，co_return local; 的具名局部所有者符合隐式移动条件，能按值交给 return_value。co_return ok ? fresh : cached; 的直接操作数却是条件表达式，两个同型左值产生的结果仍为左值，不能复制 unique_ptr。需要保持一次选择和一次交付时，可使用 co_return std::move(ok ? fresh : cached);。"
+              "body": "沿用可以中途暂停的 Task，用前面学过的库类型 std::suspend_always 暂停一次。这里新增的能力在 promise 里。把 return_void 换成 return_value(int)，并加一个字段保存结果。执行 co_return 6 * 7; 时，编译器调用 return_value(42)，随后进入正常的完成流程。\n\n在这里的 C++23 规则下，co_return local; 的具名局部所有者符合隐式移动条件，能按值交给 return_value。co_return ok ? fresh : cached; 的直接操作数却是条件表达式，两个同型左值产生的结果仍为左值，不能复制 unique_ptr。需要保持一次选择和一次交付时，可使用 co_return std::move(ok ? fresh : cached);。\n\n同一 promise 不能同时提供 return_void 和 return_value；同时声明是编译期错误，与协程体是否用到无关。N5050 禁止两者共存，2026 年 6 月 P3950R1 删除了该互斥，后续草案允许同存。"
             },
             {
               "focus": [
@@ -46172,7 +46320,7 @@ globalThis.CppCourse = {
                 "return handle_.promise().result;"
               ],
               "title": "在最终暂停点读取一次结果",
-              "body": "句柄的 promise() 是标准库操作，返回帧内 promise 对象的引用。我们写的 Task::result() 先检查 done()。完成后把其中的 int 复制到 std::optional<int>，即标准库提供的可空值类型。任务尚未完成时返回 std::nullopt，表示当前无结果。"
+              "body": "句柄的 promise() 是标准库操作，返回帧内 promise 对象的引用。示例中的 Task::result() 先检查 done()。完成后把其中的 int 复制到 std::optional<int>，即标准库提供的可空值类型。任务尚未完成时返回 std::nullopt，表示当前无结果。"
             },
             {
               "focus": [
@@ -46224,6 +46372,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 N5050 [dcl.fct.def.coroutine]/7",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.def.coroutine#7"
+            },
+            {
+              "label": "C++ 工作草案 [dcl.fct.def.coroutine]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.def.coroutine"
             }
           ],
           "standard": 20,
@@ -46678,7 +46830,7 @@ globalThis.CppCourse = {
                 "co_yield value;"
               ],
               "title": "按值参数保存独立的数据",
-              "body": "形参 std::vector<int> values 按值接收容器。调用时从 source 复制数据，协程状态保存自己的参数对象。以后恢复时，函数体从这个对象读取，所以依次产出 1、2、3。\n\n普通协程参数副本持续到帧销毁。正常 co_return 先清理协程体内已构造的自动局部对象，再最终挂起。值形参 shared_ptr 若未移出，最终暂停时仍保有资源，销毁暂停帧时先清理 promise，再清理参数副本。若在协程体把它移入局部 guard，离开协程体时就先释放 guard 对资源的所有权。\n\n值实参先用于初始化普通形参。建立协程时，按值形参的帧内副本再由该形参的 xvalue 初始化，此步骤先于 promise 构造。若复制左值实参成功、移动入帧时抛出，调用者可以在提交表达式外捕获，协程体和 unhandled_exception 都尚未开始。可以只把后续需要的简单值传入协程，减少让带资源对象跨入帧的要求。参数副本的省略仍受标准条件约束，不能改变这里的异常交付。"
+              "body": "形参 std::vector<int> values 按值接收容器。调用时从 source 复制数据，协程状态保存自己的参数对象。以后恢复时，函数体从这个对象读取，所以依次产出 1、2、3。\n\n普通协程参数副本持续到帧销毁。正常 co_return 先清理协程体内已构造的自动局部对象，再最终挂起。值形参 shared_ptr 若未移出，最终暂停时仍保有资源，销毁暂停帧时先清理 promise，再清理参数副本。若在协程体把它移入局部 guard，离开协程体时就先释放 guard 对资源的所有权。\n\n值实参先用于初始化普通形参。建立协程时，按值形参的帧内副本再由该形参的 xvalue 初始化，此步骤先于 promise 构造。若复制左值实参成功、移动入帧时抛出，调用者可以在提交表达式外捕获，协程体和 unhandled_exception 都尚未开始。可以只把后续需要的简单值传入协程，减少让带资源对象跨入帧的要求。参数副本的省略仍受标准条件约束，不能改变这里的异常交付。\n\n按值形参的副本在调用时、进入 initial_suspend 之前就初始化完成，与第一次 resume 的时点无关。"
             },
             {
               "focus": [
@@ -47340,7 +47492,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "用名字无关声明忽略一项",
-              "body": "C++26 允许这里名为 _ 的结构化绑定与同作用域已有同名声明共存。这种声明称为名字无关声明（name-independent declaration）。它没有省略第一项的初始化，只是该名字不用于标识要访问的项。本例在重复声明后不查找 _。不是任意名字都能这样重声明，也不能把这条规则套到全局同名变量。 <utility> 的 pair 是两项记录，成员名是 first 和 second。本例的 std::pair first{10, 3} 使用 C++17 类模板实参推导，两个 int 确定类型为 pair<int, int>。\n\n这条规则也适用于同一块中的 int _ = 3; int _ = 5;。两条声明都初始化自己的对象。只有一个可见的 _ 时仍可按名字使用。名字无关声明还包括符合条件的结构化绑定、契约结果绑定、初始化捕获引入的变量，以及不属于匿名联合体的非静态数据成员。形参和普通静态变量不属于自动变量这一项。",
+              "body": "C++26 允许这里名为 _ 的结构化绑定与同作用域已有同名声明共存。这种声明称为名字无关声明（name-independent declaration）。它没有省略第一项的初始化，只是该名字不用于标识要访问的项。本例在重复声明后不查找 _。不是任意名字都能这样重声明，也不能把这条规则套到全局同名变量。 <utility> 的 pair 是两项记录，成员名是 first 和 second。本例的 std::pair first{10, 3} 使用 C++17 类模板实参推导，两个 int 确定类型为 pair<int, int>。\n\n这条规则也适用于同一块中的 int _ = 3; int _ = 5;。两条声明都初始化自己的对象。只有一个可见的 _ 时仍可按名字使用。名字无关声明还包括符合条件的结构化绑定、契约结果绑定、初始化捕获引入的变量，以及不属于匿名联合体的非静态数据成员。形参和普通静态变量不属于自动变量这一项。\n\nC++26 中名称为 _ 的局部变量是占位符，同一作用域可多次声明且互不冲突；占位符变量不能在表达式中按名字读取。",
               "focus": [
                 "auto& [_, amount] = first;",
                 "auto [_, saved] = second;"
@@ -47396,6 +47548,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [basic.scope.scope]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.scope.scope"
+            },
+            {
+              "label": "C++ 工作草案 [dcl.meaning]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.meaning"
             }
           ],
           "standard": 26,
@@ -49818,7 +49974,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "先确认实际执行的分支与结果",
-              "body": "支持接口时先运行，三行是 0 2、2 7、capacity full。第一行分别是大小与容量，随后追加两项，第三次追加才失败。先读第一行区分可容纳多少与已经存在多少。若只见 unavailable，容器操作没有执行。\n\ninplace_vector<T, N> 的容量恒为 N。reserve(n) 在 n 不超过容量时没有效果，调用前后大小和值相同。请求超过 N 时抛 std::bad_alloc，即使当前仍有空位也一样。例：容量 2、已保存 7 的清单，reserve(2) 返回，reserve(4) 抛出，两个路径之后都只有原来的一项。\n\nresize 改变大小，容量仍是 N。缩小时删除尾部元素，增长时按所选重载默认插入或复制给定值。超过容量时抛 bad_alloc，原容器保持不变。shrink_to_fit 没有效果。例：容量 3 的 7、9 缩到一项，再用 4 补到三项，结果是 7、4、4，容量仍是 3。",
+              "body": "支持接口时先运行，三行是 0 2、2 7、capacity full。第一行分别是大小与容量，随后追加两项，第三次追加才失败。先读第一行区分可容纳多少与已经存在多少。若只见 unavailable，容器操作没有执行。\n\ninplace_vector<T, N> 的容量恒为 N。reserve(n) 在 n 不超过容量时没有效果，调用前后大小和值相同。请求超过 N 时抛 std::bad_alloc，即使当前仍有空位也一样。例：容量 2、已保存 7 的清单，reserve(2) 返回，reserve(4) 抛出，两个路径之后都只有原来的一项。\n\nresize 改变大小，容量仍是 N。缩小时删除尾部元素，增长时按所选重载默认插入或复制给定值。超过容量时抛 bad_alloc，原容器保持不变。shrink_to_fit 没有效果。例：容量 3 的 7、9 缩到一项，再用 4 补到三项，结果是 7、4、4，容量仍是 3。\n\nat(pos) 检查下标，越界抛 std::out_of_range；operator[] 不检查。resize 超过固定容量抛 std::bad_alloc，两者是不同异常。",
               "focus": [
                 "values.capacity()"
               ]
@@ -51798,7 +51954,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "先确认实际执行的分支与结果",
-              "body": "支持接口时先运行，输出 1 2 1。first 的两次调用递增自己的值捕获 count，second 从复制时的 0 开始。先看按值状态的复制时间，再讨论如果捕获引用会有什么不同。缺少支持时只有提示。",
+              "body": "支持接口时先运行，输出 1 2 1。first 的两次调用递增自己的值捕获 count，second 从复制时的 0 开始。先看按值状态的复制时间，再讨论如果捕获引用会有什么不同。缺少支持时只有提示。\n\nstd::copyable_function 只能保存可复制可调用对象；捕获 unique_ptr 等只移动资源的 lambda 只能存入 std::move_only_function。拷贝 copyable_function 会复制其中的可调用对象，两份内部状态彼此独立。",
               "focus": [
                 "auto second = first"
               ]
@@ -51852,6 +52008,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [func.wrap.func.inv]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/func.wrap.func.inv"
+            },
+            {
+              "label": "cppreference · copyable_function",
+              "url": "https://en.cppreference.com/w/cpp/utility/functional/copyable_function"
             }
           ],
           "standard": 26,
@@ -52072,7 +52232,7 @@ globalThis.CppCourse = {
           "steps": [
             {
               "title": "先确认实际执行的分支与结果",
-              "body": "支持接口时先运行，输出 9 7。两个包装都保存 Circle，复制后只修改 first，second 仍有自己的半径 7。先通过一项状态变化观察保留动态类型的值复制，再读 Shape 接口和 Circle 实现。缺少支持时仅有提示。",
+              "body": "支持接口时先运行，输出 9 7。两个包装都保存 Circle，复制后只修改 first，second 仍有自己的半径 7。先通过一项状态变化观察保留动态类型的值复制，再读 Shape 接口和 Circle 实现。缺少支持时仅有提示。\n\nstd::is_within_lifetime(&u.i) 在常量求值中判断指针是否指向生命周期内的对象：联合体当前活跃成员返回 true，非活跃成员返回 false。可用功能宏 __cpp_lib_is_within_lifetime 检测支持。",
               "focus": [
                 "first->set(9)"
               ]
@@ -52089,7 +52249,7 @@ globalThis.CppCourse = {
                 "auto second = first"
               ],
               "title": "按实际类型复制值",
-              "body": "second 得到自己的 Circle 副本，不是只复制 Shape 子对象，也不是共享同一 Circle。"
+              "body": "second 得到自己的 Circle 副本，不是只复制 Shape 子对象，也不是共享同一 Circle。\n\n拷贝空的 std::polymorphic 仍得到空对象，不会凭空建立被拥有对象；访问前先用 bool 转换或 has_value 检查。"
             },
             {
               "focus": [
@@ -52118,6 +52278,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [polymorphic.ctor]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/polymorphic.ctor"
+            },
+            {
+              "label": "cppreference · is_within_lifetime",
+              "url": "https://en.cppreference.com/w/cpp/utility/is_within_lifetime"
             }
           ],
           "standard": 26,
@@ -52367,7 +52531,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "用 fetch_max 做一次原子读改写",
-              "body": "value 初始为 3。fetch_max(7) 将保存值改为 7，本次返回旧值 3。即使改为 fetch_max(2) 后整数仍是 3，这次操作仍是原子读改写，并按传入的内存序执行。",
+              "body": "value 初始为 3。fetch_max(7) 将保存值改为 7，本次返回旧值 3。即使改为 fetch_max(2) 后整数仍是 3，这次操作仍是原子读改写，并按传入的内存序执行。\n\n不传内存序实参时使用默认的 seq_cst，也可以显式传入较弱的内存序。多个线程并发调用 fetch_max 时，每次比较与写入是一次不可分的原子读改写，不会覆盖掉其他线程写入的更大值。",
               "focus": [
                 "value.fetch_max(7)"
               ]
@@ -52449,7 +52613,7 @@ globalThis.CppCourse = {
             },
             {
               "title": "先描述一次值完成",
-              "body": "just(21) 构造 sender，描述成功交付整数 21 的操作。此处尚未启动操作。",
+              "body": "just(21) 构造 sender，描述成功交付整数 21 的操作。此处尚未启动操作。\n\nsync_wait 返回 std::optional<std::tuple<...>>：值完成得到元组，错误完成传播异常，停止完成得到空 optional。使用 std::execution 的 sender/receiver 需要 C++26 标准库实现支持，旧版 <execution> 只有并行算法。",
               "focus": [
                 "std::execution::just"
               ]
@@ -52509,6 +52673,10 @@ globalThis.CppCourse = {
             {
               "label": "C++ 工作草案 [futures.state]",
               "url": "https://timsong-cpp.github.io/cppwp/n5050/futures.state"
+            },
+            {
+              "label": "C++ 工作草案 [exec.sync.wait]",
+              "url": "https://timsong-cpp.github.io/cppwp/n5050/exec.sync.wait"
             }
           ],
           "standard": 26,

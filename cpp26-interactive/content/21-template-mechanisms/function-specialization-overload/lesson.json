@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "区分一个主模板和它的全特化",
-      "body": "describe<int*>(int*) 给 describe(T) 在 T=int* 时提供专门实现。它不作为独立候选与其他重载一起重新竞争。",
+      "body": "describe<int*>(int*) 给 describe(T) 在 T=int* 时提供专门实现。它不作为独立候选与其他重载一起重新竞争。\n\n函数模板不能偏特化，只有类模板和变量模板支持偏特化；函数模板的专门化需求通过重载表达，由重载决议选择。",
       "focus": [
         "template <> const char *describe<int *>(int *)"
       ]
@@ -42,6 +42,10 @@
     {
       "label": "C++ 工作草案",
       "url": "https://eel.is/c++draft/temp.over"
+    },
+    {
+      "label": "C++ 工作草案 [temp.spec]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.spec"
     }
   ],
   "standard": 11,

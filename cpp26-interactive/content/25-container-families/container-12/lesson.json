@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "先看 auto 接收的究竟是什么",
-      "body": "vector<bool> 允许按位压缩，operator[] 返回读写某一位的代理。auto proxy 保存代理而非 bool；给它赋 true 会修改 bits[0]，不同于普通 vector<int> 的按值复制。",
+      "body": "vector<bool> 允许按位压缩，operator[] 返回读写某一位的代理。auto proxy 保存代理而非 bool；给它赋 true 会修改 bits[0]，不同于普通 vector<int> 的按值复制。\n\noperator[] 返回的代理按值返回，是一个临时对象；非 const 左值引用不能绑定临时对象，所以 bool& ref = bits[1]; 编译失败。需要真正的 bool 引用时，只能先把当前值复制到 bool 变量，或改用其他元素类型。",
       "focus": [
         "auto proxy = bits[0]"
       ]

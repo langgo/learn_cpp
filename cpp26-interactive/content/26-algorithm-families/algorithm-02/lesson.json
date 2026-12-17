@@ -13,7 +13,7 @@
     },
     {
       "title": "普通目标必须已有元素",
-      "body": "assigned 用数量构造先创建三个 int，再把输出位置设为 begin，copy 只覆盖这些现有元素。若目标 size 小于输入长度，即便 capacity 足够也不满足前提；普通输出迭代器不会报告剩余元素数。",
+      "body": "assigned 用数量构造先创建三个 int，再把输出位置设为 begin，copy 只覆盖这些现有元素。若目标 size 小于输入长度，即便 capacity 足够也不满足前提；普通输出迭代器不会报告剩余元素数。\n\n经典重载 std::copy_if(first, last, out, pred) 返回写入段的尾后迭代器：每写入一项才推进一次，一项都没有命中时返回它收到的输出起点。连续两次筛选写入同一缓冲区时，把第一次的返回值作为第二次的输出起点，最后一次的返回值就是有效区间的终点。std::ranges::copy_if 改用结果对象分别报告 in 和 out，读取方式见 ranges 算法结果一课。",
       "focus": [
         "assigned(source.size())"
       ]

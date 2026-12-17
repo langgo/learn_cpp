@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "先确认实际执行的分支与结果",
-      "body": "支持接口时先运行，输出 9 7。两个包装都保存 Circle，复制后只修改 first，second 仍有自己的半径 7。先通过一项状态变化观察保留动态类型的值复制，再读 Shape 接口和 Circle 实现。缺少支持时仅有提示。",
+      "body": "支持接口时先运行，输出 9 7。两个包装都保存 Circle，复制后只修改 first，second 仍有自己的半径 7。先通过一项状态变化观察保留动态类型的值复制，再读 Shape 接口和 Circle 实现。缺少支持时仅有提示。\n\nstd::is_within_lifetime(&u.i) 在常量求值中判断指针是否指向生命周期内的对象：联合体当前活跃成员返回 true，非活跃成员返回 false。可用功能宏 __cpp_lib_is_within_lifetime 检测支持。",
       "focus": [
         "first->set(9)"
       ]
@@ -23,7 +23,7 @@
         "auto second = first"
       ],
       "title": "按实际类型复制值",
-      "body": "second 得到自己的 Circle 副本，不是只复制 Shape 子对象，也不是共享同一 Circle。"
+      "body": "second 得到自己的 Circle 副本，不是只复制 Shape 子对象，也不是共享同一 Circle。\n\n拷贝空的 std::polymorphic 仍得到空对象，不会凭空建立被拥有对象；访问前先用 bool 转换或 has_value 检查。"
     },
     {
       "focus": [
@@ -52,6 +52,10 @@
     {
       "label": "C++ 工作草案 [polymorphic.ctor]",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/polymorphic.ctor"
+    },
+    {
+      "label": "cppreference · is_within_lifetime",
+      "url": "https://en.cppreference.com/w/cpp/utility/is_within_lifetime"
     }
   ],
   "standard": 26,

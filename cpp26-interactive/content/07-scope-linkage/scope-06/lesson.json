@@ -13,14 +13,14 @@
     },
     {
       "title": "通过函数改值，再核对结果",
-      "body": "set_limit(15) 写入这个变量，第二行变为 after: 15。只改初值的实验不改变函数写入，所以只影响第一行；是否展开函数机器码仍由优化器决定。\n\n类内的 static const int limit = 64 可以直接提供数组长度所需的常量值。仅在常量表达式中取这个值可以不需要静态对象的定义。把成员绑定到 inspect(const int&) 时则需要对象身份，构成 ODR 使用。非 inline 的成员要在一个源文件提供 const int Page::limit;，不重复写初值。也可在类内写 inline static constexpr int limit = 64;，同一头文件可给多个翻译单元提供定义。\n\n静态数据成员是类范围内的独立对象，&Policy::retries 可以得到普通 int*。若 retries 改为非静态成员，&Policy::retries 的类型为 int Policy::*，它描述成员在所选对象中的位置。用 policy.*field 由具体对象取得该成员，可分别写不同实例。",
+      "body": "set_limit(15) 写入这个变量，第二行变为 after: 15。只改初值的实验不改变函数写入，所以只影响第一行；是否展开函数机器码仍由优化器决定。\n\n类内的 static const int limit = 64 可以直接提供数组长度所需的常量值。仅在常量表达式中取这个值可以不需要静态对象的定义。把成员绑定到 inspect(const int&) 时则需要对象身份，构成 ODR 使用。非 inline 的成员要在一个源文件提供 const int Page::limit;，不重复写初值。也可在类内写 inline static constexpr int limit = 64;，同一头文件可给多个翻译单元提供定义。\n\n静态数据成员是类范围内的独立对象，&Policy::retries 可以得到普通 int*。若 retries 改为非静态成员，&Policy::retries 的类型为 int Policy::*，它描述成员在所选对象中的位置。用 policy.*field 由具体对象取得该成员，可分别写不同实例。\n\nC++17 起，static constexpr 数据成员隐式 inline，在头文件中定义即可由多个翻译单元使用，类外不再需要重复定义。",
       "focus": [
         "settings::set_limit(15)"
       ]
     },
     {
       "title": "跨文件共享还要满足一致定义",
-      "body": "右侧只有一个翻译单元，只能观察本次读写。共享地址要在配套双文件例子中核对，头文件的各份 inline 定义还须满足记号及名字查找等 ODR 条件，命名模块另有相关限制。",
+      "body": "右侧只有一个翻译单元，只能观察本次读写。共享地址要在配套双文件例子中核对，头文件的各份 inline 定义还须满足记号及名字查找等 ODR 条件，命名模块另有相关限制。\n\n头文件中的普通非 inline 函数定义会进入每个翻译单元，链接时重复定义；模板隐式实例化允许各翻译单元存在同一定义，由链接器合并，前提是定义一致。",
       "focus": [
         "inline void set_limit"
       ]
@@ -50,6 +50,14 @@
     {
       "label": "C++ 工作草案 [expr.mptr.oper]",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.mptr.oper"
+    },
+    {
+      "label": "C++ 工作草案 [class.static.data]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.static.data"
+    },
+    {
+      "label": "C++ 工作草案 [basic.def.odr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.def.odr"
     }
   ],
   "standard": 17,

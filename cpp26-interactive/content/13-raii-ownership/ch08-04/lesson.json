@@ -23,7 +23,7 @@
         "first.reset"
       ],
       "title": "放弃最后一份才销毁",
-      "body": "first.reset() 放弃最后一份强所有权，因此输出 destroyed。use_count 在这里只作单线程教学观察；复杂并发中的某次计数不能当作访问安全性的充分证明。\n\n从 shared_ptr(p, cleanup) 接管时，按值传入的 cleanup 由共享所有权持有。修改调用方自己的 cleanup 不会改变这个保存的对象。get_deleter<Cleanup>(owner) 在删除器类型匹配时返回组内对象的地址，否则返回空指针。用返回的地址前要保有共享所有权。\n\nget_deleter<D> 匹配去掉顶层 cv 的准确删除器类型。保存的是 AuditDelete 时，查询 AuditDelete 得到地址，而查询它的基类 Delete 得到 nullptr，不执行继承转换。\n\nshared_ptr(p, deleter, polymorphic_allocator{&pool}) 用指定内存资源支持共享所有权的内部存储。到最后一个强所有者退出时，p 所指对象可先析构，但存活的 weak_ptr 仍需要该组信息。让 pool 活到相关强、弱句柄都已销毁或重置后，再释放 pool；不能从函数返回依赖其局部 pool 的弱引用。"
+      "body": "first.reset() 放弃最后一份强所有权，因此输出 destroyed。use_count 在这里只作单线程教学观察；复杂并发中的某次计数不能当作访问安全性的充分证明。\n\n从 shared_ptr(p, cleanup) 接管时，按值传入的 cleanup 由共享所有权持有。修改调用方自己的 cleanup 不会改变这个保存的对象。get_deleter<Cleanup>(owner) 在删除器类型匹配时返回组内对象的地址，否则返回空指针。用返回的地址前要保有共享所有权。\n\nget_deleter<D> 匹配去掉顶层 cv 的准确删除器类型。保存的是 AuditDelete 时，查询 AuditDelete 得到地址，而查询它的基类 Delete 得到 nullptr，不执行继承转换。\n\nshared_ptr(p, deleter, polymorphic_allocator{&pool}) 用指定内存资源支持共享所有权的内部存储。到最后一个强所有者退出时，p 所指对象可先析构，但存活的 weak_ptr 仍需要该组信息。让 pool 活到相关强、弱句柄都已销毁或重置后，再释放 pool；不能从函数返回依赖其局部 pool 的弱引用。\n\n同一个裸指针只能交给一个 shared_ptr 控制块。在成员函数里写 std::shared_ptr<Session>(this) 会新建第二个控制块，两组强所有者各自销毁对象一次，造成重复释放。需要从对象自身取得共享所有者时，让类公开继承 std::enable_shared_from_this<Session>，在成员函数返回 shared_from_this()；调用时对象必须已经由 shared_ptr 管理。use_count() 只统计当前句柄所属控制块的强所有者，看不到另一个控制块。"
     }
   ],
   "trap": "共享所有权不会自动解决对象内容的数据竞争。计数也不适合在并发中作为独占判断依据。",

@@ -6,14 +6,14 @@
   "steps": [
     {
       "title": "先把默认值代入类型",
-      "body": "Buffer<> 采用 int 和容量 3，Buffer<long,2> 使用显式实参。两个对象的数组长度分别为 3 和 2，类型断言确认它们是不同类型。\n\n类模板的默认实参可以从同一模板的合法声明合并。例如前置声明先给容量默认 4，定义再给元素类型默认 int，AuditBuffer<> 就使用 int 和 4。每次声明上，一旦某个类模板参数已有默认值，后面的每个非参数包参数当时也须已有默认值。首次声明只给前项默认 int、指望后续定义才补末项，首次声明本身已出错。",
+      "body": "Buffer<> 采用 int 和容量 3，Buffer<long,2> 使用显式实参。两个对象的数组长度分别为 3 和 2，类型断言确认它们是不同类型。\n\n类模板的默认实参可以从同一模板的合法声明合并。例如前置声明先给容量默认 4，定义再给元素类型默认 int，AuditBuffer<> 就使用 int 和 4。每次声明上，一旦某个类模板参数已有默认值，后面的每个非参数包参数当时也须已有默认值。首次声明只给前项默认 int、指望后续定义才补末项，首次声明本身已出错。\n\n引用或指针类型的非类型模板实参必须绑定到具有静态存储期的对象；自动存储期局部对象的地址不是常量表达式，不能作模板实参，静态局部对象可以。",
       "focus": [
         "template<class T = int"
       ]
     },
     {
       "title": "容量进入固定数组类型",
-      "body": "Capacity 被传入 std::array，必须在编译期确定。默认值只是省略实参时的选择，不会让现有对象在运行期改变类型或数组长度。\n\n用 std::size_t N 写接收 std::array<T, N> 的函数模板。std::array 的容量参数类型是 std::size_t。把形参写成 int N 会导致类型推导失败，容量是 0 或 3 都一样。显式提供实参（例如 inspect<int, 3>(values)）时跳过对容量的推导，3 可转换成 std::array 所需的模板实参。\n\n直接从 const int (&items)[N] 的内建数组界限推导常量模板参数时，可以把 N 声明为 int，前提是它能表示推导所得长度。本例的三项内建数组可匹配 int N。std::array<int,N> 中的 N 是类模板实参位置，推导要与 std::array 的 std::size_t 参数类型匹配。\n\nC++14 起还可以参数化变量。例如包含 <type_traits> 后声明 template<class T, class U> constexpr bool same_type_v = std::is_same<T, U>::value;。same_type_v<int, int> 是值为 true 的 bool 常量，same_type_v<int, long> 是另一个特化，值为 false。C++17 的 std::is_same_v 提供同样的查询，标准库将它声明为 inline constexpr bool 变量模板。",
+      "body": "Capacity 被传入 std::array，必须在编译期确定。默认值只是省略实参时的选择，不会让现有对象在运行期改变类型或数组长度。\n\n用 std::size_t N 写接收 std::array<T, N> 的函数模板。std::array 的容量参数类型是 std::size_t。把形参写成 int N 会导致类型推导失败，容量是 0 或 3 都一样。显式提供实参（例如 inspect<int, 3>(values)）时跳过对容量的推导，3 可转换成 std::array 所需的模板实参。\n\n直接从 const int (&items)[N] 的内建数组界限推导常量模板参数时，可以把 N 声明为 int，前提是它能表示推导所得长度。本例的三项内建数组可匹配 int N。std::array<int,N> 中的 N 是类模板实参位置，推导要与 std::array 的 std::size_t 参数类型匹配。\n\nC++14 起还可以参数化变量。例如包含 <type_traits> 后声明 template<class T, class U> constexpr bool same_type_v = std::is_same<T, U>::value;。same_type_v<int, int> 是值为 true 的 bool 常量，same_type_v<int, long> 是另一个特化，值为 false。C++17 的 std::is_same_v 提供同样的查询，标准库将它声明为 inline constexpr bool 变量模板。\n\n模板实参推导不做隐式转换，只允许少数退化。template<class T> T pick(T a, T b) 传 pick(1, 2.5) 会因 int 与 double 推导冲突而失败；显式写 pick<double>(1, 2.5) 后，实参才按普通函数调用转换。",
       "focus": [
         "std::size_t Capacity = 3"
       ]
@@ -62,6 +62,14 @@
     {
       "label": "C++ 工作草案 [meta.type.synop]",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.type.synop"
+    },
+    {
+      "label": "C++ 工作草案 [temp.arg.nontype]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.arg.nontype"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
     }
   ],
   "standard": 11,

@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "普通参数由线程对象保存并按值交付",
-      "body": "copied 以普通参数传入，线程修改的是自己的 int，main 中原值仍为 1。函数形参写成 int 并不共享调用方对象。\n\nstd::thread 默认保存衰减后的调用器，并用这个保存值的右值类别调用它。若 Audit 同时有左值限定和右值限定的 operator()，std::thread worker(audit) 选择副本的右值入口。用 std::ref(audit) 则让包装器通过原对象的左值调用左值入口，原对象必须存活到调用结束。",
+      "body": "copied 以普通参数传入，线程修改的是自己的 int，main 中原值仍为 1。函数形参写成 int 并不共享调用方对象。\n\nstd::thread 默认保存衰减后的调用器，并用这个保存值的右值类别调用它。若 Audit 同时有左值限定和右值限定的 operator()，std::thread worker(audit) 选择副本的右值入口。用 std::ref(audit) 则让包装器通过原对象的左值调用左值入口，原对象必须存活到调用结束。\n\nstd::thread 构造按值复制实参，不保留调用方实参的引用绑定；线程函数需要 int& 形参时必须用 std::ref/std::cref 包装，并保证对象在线程结束前存活。",
       "focus": [
         "std::thread worker{work, copied",
         "copied = 9"

@@ -13,7 +13,7 @@
     },
     {
       "title": "默认赋值需要修改已有成员",
-      "body": "second = first 是另一个动作。它需要对已经存在的 second.serial 赋值，const int 不支持这种修改，所以 Stamp 的默认复制赋值被定义为删除。",
+      "body": "second = first 是另一个动作。它需要对已经存在的 second.serial 赋值，const int 不支持这种修改，所以 Stamp 的默认复制赋值被定义为删除。\n\nconst 成员使隐式复制赋值和移动赋值被弃置；const 成员不阻止隐式移动构造，只是该成员走拷贝。",
       "focus": [
         "const int serial;"
       ]
@@ -43,6 +43,10 @@
     {
       "label": "C++ 工作草案",
       "url": "https://eel.is/c++draft/class.copy.assign"
+    },
+    {
+      "label": "C++ 工作草案 [class.copy.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.copy.ctor"
     }
   ],
   "standard": 11,

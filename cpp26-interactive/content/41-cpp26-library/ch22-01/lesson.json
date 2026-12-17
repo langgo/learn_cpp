@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "先确认实际执行的分支与结果",
-      "body": "支持接口时先运行，三行是 0 2、2 7、capacity full。第一行分别是大小与容量，随后追加两项，第三次追加才失败。先读第一行区分可容纳多少与已经存在多少。若只见 unavailable，容器操作没有执行。\n\ninplace_vector<T, N> 的容量恒为 N。reserve(n) 在 n 不超过容量时没有效果，调用前后大小和值相同。请求超过 N 时抛 std::bad_alloc，即使当前仍有空位也一样。例：容量 2、已保存 7 的清单，reserve(2) 返回，reserve(4) 抛出，两个路径之后都只有原来的一项。\n\nresize 改变大小，容量仍是 N。缩小时删除尾部元素，增长时按所选重载默认插入或复制给定值。超过容量时抛 bad_alloc，原容器保持不变。shrink_to_fit 没有效果。例：容量 3 的 7、9 缩到一项，再用 4 补到三项，结果是 7、4、4，容量仍是 3。",
+      "body": "支持接口时先运行，三行是 0 2、2 7、capacity full。第一行分别是大小与容量，随后追加两项，第三次追加才失败。先读第一行区分可容纳多少与已经存在多少。若只见 unavailable，容器操作没有执行。\n\ninplace_vector<T, N> 的容量恒为 N。reserve(n) 在 n 不超过容量时没有效果，调用前后大小和值相同。请求超过 N 时抛 std::bad_alloc，即使当前仍有空位也一样。例：容量 2、已保存 7 的清单，reserve(2) 返回，reserve(4) 抛出，两个路径之后都只有原来的一项。\n\nresize 改变大小，容量仍是 N。缩小时删除尾部元素，增长时按所选重载默认插入或复制给定值。超过容量时抛 bad_alloc，原容器保持不变。shrink_to_fit 没有效果。例：容量 3 的 7、9 缩到一项，再用 4 补到三项，结果是 7、4、4，容量仍是 3。\n\nat(pos) 检查下标，越界抛 std::out_of_range；operator[] 不检查。resize 超过固定容量抛 std::bad_alloc，两者是不同异常。",
       "focus": [
         "values.capacity()"
       ]

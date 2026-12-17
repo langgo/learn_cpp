@@ -25,7 +25,7 @@
         "void run() {"
       ],
       "title": "读诊断，找到缺失的 promise 类型",
-      "body": "以 C++20 或更新的模式检查。若编译器先提示需要 <coroutine>，按提示加上 #include <coroutine> 再检查。网页的 GCC 会报告 unable to find the promise type for this coroutine，Clang 会指出找不到 promise_type。它们都在说这次调用缺少一个协程所需的类型。下一节给 run 换成自定义返回类型，再补齐编译器所需的接口。"
+      "body": "以 C++20 或更新的模式检查。若编译器先提示需要 <coroutine>，按提示加上 #include <coroutine> 再检查。网页的 GCC 会报告 unable to find the promise type for this coroutine，Clang 会指出找不到 promise_type。它们都在说这次调用缺少一个协程所需的类型。下一节给 run 换成自定义返回类型，再补齐编译器所需的接口。\n\n函数体中出现 co_return、co_await 或 co_yield 后它就是协程，协程体内不允许普通 return 语句，包括早退分支的 return;，必须写成 co_return;。\n\n协程函数的返回类型不能由 auto 推导，必须显式写出具体类型，从而确定其 promise_type。"
     }
   ],
   "trap": "将这行改成 co_return; 后，缺少 promise 类型属于预期的编译错误。当前编辑器里的原例仍是可以运行的普通函数，最低 C++98。",
@@ -52,6 +52,14 @@
     {
       "label": "C++ 工作草案 · co_return",
       "url": "https://eel.is/c++draft/stmt.return.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.return.coroutine]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.return.coroutine"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.spec.auto]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.spec.auto"
     }
   ],
   "standard": 98,

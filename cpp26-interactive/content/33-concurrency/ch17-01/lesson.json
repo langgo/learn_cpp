@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "先观察块内关联与块外结果",
-      "body": "先运行，块内输出 associated: true，块外输出 completed: 42。true 只表示 worker 仍关联线程，任务可能已经完成，也可能尚未完成；这里没有读取 result。离开内层块后，析构完成等待，主线程才安全读取 42。",
+      "body": "先运行，块内输出 associated: true，块外输出 completed: 42。true 只表示 worker 仍关联线程，任务可能已经完成，也可能尚未完成；这里没有读取 result。离开内层块后，析构完成等待，主线程才安全读取 42。\n\nstd::thread 析构时若仍 joinable()，程序调用 std::terminate，不会隐式 join 或 detach；需要等待必须显式 join，需要后台运行必须显式 detach，或改用 std::jthread。",
       "focus": [
         "worker.joinable()",
         "std::cout << \"completed: \""
@@ -55,8 +55,18 @@
       "label": "C++ 工作草案 [thread.thread.static]",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/thread.thread.static"
     },
-    {"label": "C++ 工作草案 [thread.thread.this]", "url": "https://eel.is/c++draft/thread.thread.this"},
-    {"label": "C++ 工作草案 [thread.req.timing]", "url": "https://eel.is/c++draft/thread.req.timing"}
+    {
+      "label": "C++ 工作草案 [thread.thread.this]",
+      "url": "https://eel.is/c++draft/thread.thread.this"
+    },
+    {
+      "label": "C++ 工作草案 [thread.req.timing]",
+      "url": "https://eel.is/c++draft/thread.req.timing"
+    },
+    {
+      "label": "cppreference · std::thread::~thread",
+      "url": "https://en.cppreference.com/w/cpp/thread/thread/~thread"
+    }
   ],
   "standard": 20,
   "flags": "",

@@ -13,7 +13,7 @@
     },
     {
       "title": "明确语言的转换动作",
-      "body": "static_cast<int> 是语言转换语法，生成整数结果三，小数部分向零截去。转换表达式初始化 whole，不会把 value 重新声明为 int，也不会四舍五入为四。\n\n如 int units = 5，执行 units *= 1.5 时，乘法先把整数转换为 double，随后复合赋值将结果转回 int 写入 units。两次乘法各写回一次，先得 7 再得 10。用 5 * 1.5 * 1.5 并只在末尾转回 int，则得到 11。\n\n内建赋值从右向左结合，结果仍是指向左边对象的左值。例如 double requested; int effective; 执行 requested = effective = 2.75，先把 2.75 截成 2 写给 effective，再将这个 2 转成 double 写给 requested。若写 effective = requested = 2.75，内层保留 2.75，外层才截断。",
+      "body": "static_cast<int> 是语言转换语法，生成整数结果三，小数部分向零截去。转换表达式初始化 whole，不会把 value 重新声明为 int，也不会四舍五入为四。\n\n如 int units = 5，执行 units *= 1.5 时，乘法先把整数转换为 double，随后复合赋值将结果转回 int 写入 units。两次乘法各写回一次，先得 7 再得 10。用 5 * 1.5 * 1.5 并只在末尾转回 int，则得到 11。\n\n内建赋值从右向左结合，结果仍是指向左边对象的左值。例如 double requested; int effective; 执行 requested = effective = 2.75，先把 2.75 截成 2 写给 effective，再将这个 2 转成 double 写给 requested。若写 effective = requested = 2.75，内层保留 2.75，外层才截断。\n\n复合赋值把结果转回左类型时不做列表初始化的窄化检查。int units = 5; units *= 1.5; 能编译并把 7 写回 int，而 std::uint8_t next{level + 100} 这样的列表初始化会因窄化被拒绝。",
       "focus": [
         "static_cast<int>(value)"
       ]

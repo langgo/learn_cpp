@@ -13,7 +13,7 @@
     },
     {
       "title": "保持目标，换一个操作数",
-      "body": "2.0 是 double，语言的常用算术转换先把七也变为 double，因此右侧进行浮点除法，保存 3.5。这里改变的是参与计算的类型，而非 cout 的显示设置。\n\n进行内建加减乘除时，只有一个操作数是浮点类型，通常算术转换会把另一个整数操作数转成该浮点类型。例如 int pieces = 3，float unit = 1.25f，auto weight = pieces * unit。weight 推导为 float，值为 3.75。先确定运算类型，再看结果初始化。",
+      "body": "2.0 是 double，语言的常用算术转换先把七也变为 double，因此右侧进行浮点除法，保存 3.5。这里改变的是参与计算的类型，而非 cout 的显示设置。\n\n进行内建加减乘除时，只有一个操作数是浮点类型，通常算术转换会把另一个整数操作数转成该浮点类型。例如 int pieces = 3，float unit = 1.25f，auto weight = pieces * unit。weight 推导为 float，值为 3.75。先确定运算类型，再看结果初始化。\n\n两个浮点类型不同时，转换等级较低的操作数转成较高的类型。float 与 double 相加时，float 操作数先转成 double，结果也是 double；两个 float 相加仍得到 float。例如 float half = 1.0f; auto scheduled = half + 0.25; 中，0.25 是无后缀的 double 字面量，scheduled 推导为 double。把补偿量写成带 f 后缀的 0.25f 后，两个操作数都是 float，auto 保存的 scheduled_f 也回到 float。",
       "focus": [
         "result = 7 / 2.0"
       ]

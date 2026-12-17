@@ -20,7 +20,7 @@
     },
     {
       "title": "检查按比较规则排列的第一个键",
-      "body": "默认比较按整数从小到大排列。begin() 指向首个键值对，->first 读取它的键。键 10 虽然后插入，仍排在键 20 之前。\n\nmap<Key,T> 的 value_type 为 pair<const Key,T>。用 const pair<Key,T>& 作范围 for 的循环变量时，若转换可用，每次迭代会先构造目标 pair 临时对象，再让引用绑定它，可能复制字符串键。用 const auto& 则直接借用实际元素。Clang 的 -Wrange-loop-construct 可指出这次转换，指定 -Werror=range-loop-construct 会让构建失败。\n\nfind、lower_bound 和 upper_bound 都是对数复杂度。find 查等价键，lower_bound 找按比较规则第一个不排在查询键之前的位置，upper_bound 找第一个排在查询键之后的位置。常见的平衡搜索树实现每步只沿一个子树继续，树高随元素数对数增长。具体结构由实现选择。\n\n需要按键遍历或按范围取连续的一组键时，可用有序 map。unordered_map 按哈希和键等价关系查找，平均常数、最坏线性，适用于主要做精确查找的场景。\n\n查找使用比较器定义的键等价；operator== 则逐项比较实际保存的 pair<const Key, T>。例如比较器把编号 1201 与 1207 归为同一组，find(1207) 可以命中保存的 1201。若两个 map 各自只保存这两个不同编号之一，即使映射值相同，整张表仍不相等。",
+      "body": "默认比较按整数从小到大排列。begin() 指向首个键值对，->first 读取它的键。键 10 虽然后插入，仍排在键 20 之前。\n\nmap<Key,T> 的 value_type 为 pair<const Key,T>。用 const pair<Key,T>& 作范围 for 的循环变量时，若转换可用，每次迭代会先构造目标 pair 临时对象，再让引用绑定它，可能复制字符串键。用 const auto& 则直接借用实际元素。Clang 的 -Wrange-loop-construct 可指出这次转换，指定 -Werror=range-loop-construct 会让构建失败。\n\nfind、lower_bound 和 upper_bound 都是对数复杂度。find 查等价键，lower_bound 找按比较规则第一个不排在查询键之前的位置，upper_bound 找第一个排在查询键之后的位置。常见的平衡搜索树实现每步只沿一个子树继续，树高随元素数对数增长。具体结构由实现选择。\n\n需要按键遍历或按范围取连续的一组键时，可用有序 map。unordered_map 按哈希和键等价关系查找，平均常数、最坏线性，适用于主要做精确查找的场景。\n\n查找使用比较器定义的键等价；operator== 则逐项比较实际保存的 pair<const Key, T>。例如比较器把编号 1201 与 1207 归为同一组，find(1207) 可以命中保存的 1201。若两个 map 各自只保存这两个不同编号之一，即使映射值相同，整张表仍不相等。\n\nstd::set 的元素同时是键，迭代器解引用得到只读引用，不能通过迭代器赋值；需要修改时先用 extract 取出节点，改完再插回。std::map 的 value_type 是 pair<const Key, T>，键只读而 second 可写。",
       "focus": [
         "scores.begin()->first"
       ]

@@ -9,7 +9,7 @@
         "explicit Count"
       ],
       "title": "声明需要显式请求的构造",
-      "body": "Count(int) 在创建对象时保存整数。加 explicit 后，它仍可被明确调用，但不再用作普通实参的隐式转换；限制对象创建方式并不禁止 Count 类型本身。\n\nC++20 可写条件 explicit。explicit(false) 决定这个构造函数为非显式，explicit(true) 则是显式。例如 Limit<External> 的构造声明写 explicit(External)，内部设为 false 时允许 Limit<false> a = 3；外部设为 true 后应写 Limit<true> b{3}。\n\n一个隐式转换序列至多使用一次用户定义转换。例如 Reply 可从 const char* 构造，Frame 又可从 Reply 构造，send(Frame) 不能靠一次普通实参转换把字面量串接成 Frame。写 send(Frame{\"PING\"}) 时，Frame 的构造由语法明确调用，构造实参到 Reply 的转换会单独处理。"
+      "body": "Count(int) 在创建对象时保存整数。加 explicit 后，它仍可被明确调用，但不再用作普通实参的隐式转换；限制对象创建方式并不禁止 Count 类型本身。\n\nC++20 可写条件 explicit。explicit(false) 决定这个构造函数为非显式，explicit(true) 则是显式。例如 Limit<External> 的构造声明写 explicit(External)，内部设为 false 时允许 Limit<false> a = 3；外部设为 true 后应写 Limit<true> b{3}。\n\n一个隐式转换序列至多使用一次用户定义转换。例如 Reply 可从 const char* 构造，Frame 又可从 Reply 构造，send(Frame) 不能靠一次普通实参转换把字面量串接成 Frame。写 send(Frame{\"PING\"}) 时，Frame 的构造由语法明确调用，构造实参到 Reply 的转换会单独处理。\n\n需要连续两次用户定义转换时，必须显式写出其中一步，例如 show(static_cast<int>(static_cast<Count>(Wrapper{})))。"
     },
     {
       "focus": [

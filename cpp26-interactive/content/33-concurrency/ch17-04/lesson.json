@@ -6,14 +6,14 @@
   "steps": [
     {
       "title": "把读、加、写合成一次更新",
-      "body": "两个任务各执行 1000 次 fetch_add(1)，每次调用完成一次不可分的递增。等待结束后输出 2000。内存模型章继续比较分开的读取和写入。",
+      "body": "两个任务各执行 1000 次 fetch_add(1)，每次调用完成一次不可分的递增。等待结束后输出 2000。内存模型章继续比较分开的读取和写入。\n\nfetch_add 返回自增前的旧值，不是新值。两个线程各取一次号得到 0 和 1，顺序不确定但不会重复。",
       "focus": [
         "count.fetch_add(1)"
       ]
     },
     {
       "title": "把计数声明为原子对象",
-      "body": "两个线程通过 atomic<int> 的接口更新 count。\n\nstd::atomic<int> 是原子对象类型，不可复制。若计数器成员叫 completed，写 auto snapshot() const { return completed; } 会推导出按值的 std::atomic<int>，返回时尝试调用已删除的复制构造。用 return completed.load(); 从原子对象读出 int。",
+      "body": "两个线程通过 atomic<int> 的接口更新 count。\n\nstd::atomic<int> 是原子对象类型，不可复制。若计数器成员叫 completed，写 auto snapshot() const { return completed; } 会推导出按值的 std::atomic<int>，返回时尝试调用已删除的复制构造。用 return completed.load(); 从原子对象读出 int。\n\nC++20 起 std::atomic<T> 的默认构造对对象做值初始化，整数原子初值为 0；C++17 默认构造不初始化其值，读取它属于未定义行为。",
       "focus": [
         "std::atomic<int> count"
       ]
@@ -57,6 +57,10 @@
     {
       "label": "C++ 工作草案 [conv.integral]",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/conv.integral"
+    },
+    {
+      "label": "C++ 工作草案 [atomics.types.operations]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/atomics.types.operations"
     }
   ],
   "standard": 20,

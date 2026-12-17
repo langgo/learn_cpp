@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "用 before_begin 表达首节点的前驱",
-      "body": "before_begin 不是首元素本身，而是供 after 系列操作使用的位置。insert_after 在它后面插入 1，链变成 1、2、3。\n\n区间重载 insert_after(pos, first, last) 按顺序插入 [first, last)，返回本批最后一项的迭代器。区间为空时返回 pos，可把它作为下一批的插入位置。例如从 before_begin() 依次插入 41、42，空批，以及 43、44，原首项 90 最终仍在队尾。",
+      "body": "before_begin 是供 after 系列操作使用的位置，不指向首元素。insert_after 在它后面插入 1，链变成 1、2、3。\n\n区间重载 insert_after(pos, first, last) 按顺序插入 [first, last)，返回本批最后一项的迭代器。区间为空时返回 pos，可把它作为下一批的插入位置。例如从 before_begin() 依次插入 41、42，空批，以及 43、44，原首项 90 最终仍在队尾。",
       "focus": [
         "chain.insert_after(chain.before_begin(), 1);"
       ]

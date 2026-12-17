@@ -6,7 +6,7 @@
   "steps": [
     {
       "title": "声明先告诉编译器类型",
-      "body": "extern int limit; 不带初始化器，只声明变量。后面使用 limit 时已经知道它是 int；声明不等于定义，若带初始化器的 extern 声明则会成为定义。",
+      "body": "extern int limit; 不带初始化器，只声明变量。后面使用 limit 时已经知道它是 int；声明不等于定义，若带初始化器的 extern 声明则会成为定义。\n\n头文件中的普通全局变量被多处包含会多重定义；inline 变量在多个翻译单元间共享同一对象，const 全局变量默认内部链接，各翻译单元各一份。",
       "focus": [
         "extern int limit;"
       ]
@@ -51,6 +51,10 @@
     {
       "label": "LearnCpp · 多源文件程序",
       "url": "https://www.learncpp.com/cpp-tutorial/programs-with-multiple-code-files/"
+    },
+    {
+      "label": "C++ 工作草案 [basic.link]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.link"
     }
   ],
   "standard": 11,

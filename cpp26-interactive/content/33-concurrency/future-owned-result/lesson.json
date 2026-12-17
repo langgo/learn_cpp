@@ -2,18 +2,57 @@
   "$schema": "../../lesson.schema.json",
   "id": "future-owned-result",
   "title": "结果所有权：把 vector 移入任务后，谁负责它？",
-  "intro": "任务不借用调用方局部变量，而是接管输入 vector、生成新值并通过 future 返回。get 后再检查来源与结果。",
+  "intro": "任务接管输入 vector、生成新值并通过 future 返回，不借用调用方局部变量。get 后再检查来源与结果。",
   "steps": [
-    {"title": "移动输入把元素所有权交给任务参数", "body": "std::move(input) 允许 async 的存储与调用参数接管 vector 内容。本实现中 input 变为空；对一般移动后对象只能依类型契约使用。", "focus": ["std::move(input)"]},
-    {"title": "任务只修改自己拥有的参数", "body": "lambda 按值接收 values，将每项乘二后按值返回。没有捕获 input 引用，也没有多个任务同时写同一容器。", "focus": ["[](std::vector<int> values)", "value *= 2"]},
-    {"title": "get 后主任务拥有返回容器", "body": "result.get() 等待完成并移动取得 vector，output 为 2、4、6。future 随后失去有效共享状态。", "focus": ["auto output = result.get()"]}
+    {
+      "title": "移动输入把元素所有权交给任务参数",
+      "body": "std::move(input) 允许 async 的存储与调用参数接管 vector 内容。本实现中 input 变为空；对一般移动后对象只能依类型契约使用。\n\n返回局部变量时返回对象在局部变量析构之前构造；写 return std::move(p) 会阻止 NRVO，必然发生一次移动或拷贝，而 return p 允许但不保证 NRVO。",
+      "focus": [
+        "std::move(input)"
+      ]
+    },
+    {
+      "title": "任务只修改自己拥有的参数",
+      "body": "lambda 按值接收 values，将每项乘二后按值返回。没有捕获 input 引用，也没有多个任务同时写同一容器。",
+      "focus": [
+        "[](std::vector<int> values)",
+        "value *= 2"
+      ]
+    },
+    {
+      "title": "get 后主任务拥有返回容器",
+      "body": "result.get() 等待完成并移动取得 vector，output 为 2、4、6。future 随后失去有效共享状态。",
+      "focus": [
+        "auto output = result.get()"
+      ]
+    }
   ],
   "trap": "引用捕获不会延长对象寿命。若任务保存 this 或局部引用，必须保证对象活到任务结束；返回拥有值通常更容易审查。",
   "experiment": "只把乘数 2 改成 3。输出变为 input 0 output 3 6 9。",
-  "quiz": {"question": "任务为什么可以安全修改 values？", "options": ["它按值拥有移入的 vector", "所有 vector 自动加锁", "input 与 values 永远共享存储"], "correct": 0, "explanation": "所有权转移让任务独占其参数，结果再通过 future 交付。"},
-  "refs": [{"label": "cppreference · future", "url": "https://en.cppreference.com/w/cpp/thread/future.html"}],
+  "quiz": {
+    "question": "任务为什么可以安全修改 values？",
+    "options": [
+      "它按值拥有移入的 vector",
+      "所有 vector 自动加锁",
+      "input 与 values 永远共享存储"
+    ],
+    "correct": 0,
+    "explanation": "所有权转移让任务独占其参数，结果再通过 future 交付。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · future",
+      "url": "https://en.cppreference.com/w/cpp/thread/future.html"
+    },
+    {
+      "label": "C++ 工作草案 [class.copy.elision]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.copy.elision"
+    }
+  ],
   "standard": 11,
   "level": "core",
-  "prerequisites": ["task-sum", "ch09-02"]
+  "prerequisites": [
+    "task-sum",
+    "ch09-02"
+  ]
 }
-

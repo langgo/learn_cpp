@@ -21,7 +21,7 @@
     },
     {
       "title": "让每次增量都发生在锁内",
-      "body": "lock_guard 在构造时加锁，递增处于它的生命周期内。离开本轮作用域时，守卫析构并解锁。若临界区抛异常，栈展开也会析构守卫；手写在抛出点之后的 unlock 则会被跳过。\n\n同一线程已持有 std::mutex 时不能再对它调用 lock() 或 try_lock()。确需同线程嵌套加锁时，可改用 C++11 的 std::recursive_mutex。让外层和内层分别用 std::lock_guard<std::recursive_mutex> 持有同一把锁，两层各在离开作用域时解锁一次。内层结束时仍有外层持有的那一层，其他线程须等全部释放才能取得锁。递归持有深度的上限未指定，超过上限的 lock() 会报告 system_error。",
+      "body": "lock_guard 在构造时加锁，递增处于它的生命周期内。离开本轮作用域时，守卫析构并解锁。若临界区抛异常，栈展开也会析构守卫；手写在抛出点之后的 unlock 则会被跳过。\n\n同一线程已持有 std::mutex 时不能再对它调用 lock() 或 try_lock()。确需同线程嵌套加锁时，可改用 C++11 的 std::recursive_mutex。让外层和内层分别用 std::lock_guard<std::recursive_mutex> 持有同一把锁，两层各在离开作用域时解锁一次。内层结束时仍有外层持有的那一层，其他线程须等全部释放才能取得锁。递归持有深度的上限未指定，超过上限的 lock() 会报告 system_error。\n\nstd::mutex 的拷贝构造和移动构造都被删除，包含它的类也会隐式删除拷贝和移动，因此不能放进需要拷贝或移动元素的 vector。需要共享同步对象时改用 shared_ptr，或把互斥量放在容器外。\n\n需要限时等待时改用 std::timed_mutex。try_lock_for(时长) 与 try_lock_until(时点) 在时限内取得锁返回 true，此时调用线程持有锁，之后必须 unlock()；超时未能取得锁返回 false，调用线程不持有锁，失败路径不能调用 unlock()。同一线程已持有这把 timed_mutex 时再调用 lock、try_lock、try_lock_for 或 try_lock_until，行为未定义，所以超时场景由另一线程发起。",
       "focus": [
         "std::lock_guard<std::mutex> lock",
         "++count"
@@ -52,8 +52,26 @@
       "label": "cppreference · mutex 与 lock_guard：保护共享修改",
       "url": "https://en.cppreference.com/w/cpp/thread/lock_guard.html"
     },
-    {"label": "C++ 工作草案 [thread.mutex.requirements.mutex]", "url": "https://eel.is/c++draft/thread.mutex.requirements.mutex"},
-    {"label": "C++ 工作草案 [thread.mutex.recursive]", "url": "https://eel.is/c++draft/thread.mutex.recursive"}
+    {
+      "label": "C++ 工作草案 [thread.mutex.requirements.mutex]",
+      "url": "https://eel.is/c++draft/thread.mutex.requirements.mutex"
+    },
+    {
+      "label": "C++ 工作草案 [thread.mutex.recursive]",
+      "url": "https://eel.is/c++draft/thread.mutex.recursive"
+    },
+    {
+      "label": "cppreference · std::mutex",
+      "url": "https://en.cppreference.com/w/cpp/thread/mutex/mutex"
+    },
+    {
+      "label": "cppreference · std::timed_mutex",
+      "url": "https://en.cppreference.com/w/cpp/thread/timed_mutex"
+    },
+    {
+      "label": "C++ 工作草案 [thread.timedmutex.class]",
+      "url": "https://eel.is/c++draft/thread.timedmutex.class"
+    }
   ],
   "standard": 20,
   "flags": "",

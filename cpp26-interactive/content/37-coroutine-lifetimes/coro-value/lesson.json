@@ -10,7 +10,7 @@
         "co_return 6 * 7;"
       ],
       "title": "为带值的 co_return 提供 return_value",
-      "body": "沿用可以中途暂停的 Task，用前面学过的库类型 std::suspend_always 暂停一次。这里新增的能力在 promise 里。把 return_void 换成 return_value(int)，并加一个字段保存结果。执行 co_return 6 * 7; 时，编译器调用 return_value(42)，随后进入正常的完成流程。\n\n在这里的 C++23 规则下，co_return local; 的具名局部所有者符合隐式移动条件，能按值交给 return_value。co_return ok ? fresh : cached; 的直接操作数却是条件表达式，两个同型左值产生的结果仍为左值，不能复制 unique_ptr。需要保持一次选择和一次交付时，可使用 co_return std::move(ok ? fresh : cached);。"
+      "body": "沿用可以中途暂停的 Task，用前面学过的库类型 std::suspend_always 暂停一次。这里新增的能力在 promise 里。把 return_void 换成 return_value(int)，并加一个字段保存结果。执行 co_return 6 * 7; 时，编译器调用 return_value(42)，随后进入正常的完成流程。\n\n在这里的 C++23 规则下，co_return local; 的具名局部所有者符合隐式移动条件，能按值交给 return_value。co_return ok ? fresh : cached; 的直接操作数却是条件表达式，两个同型左值产生的结果仍为左值，不能复制 unique_ptr。需要保持一次选择和一次交付时，可使用 co_return std::move(ok ? fresh : cached);。\n\n同一 promise 不能同时提供 return_void 和 return_value；同时声明是编译期错误，与协程体是否用到无关。N5050 禁止两者共存，2026 年 6 月 P3950R1 删除了该互斥，后续草案允许同存。"
     },
     {
       "focus": [
@@ -19,7 +19,7 @@
         "return handle_.promise().result;"
       ],
       "title": "在最终暂停点读取一次结果",
-      "body": "句柄的 promise() 是标准库操作，返回帧内 promise 对象的引用。我们写的 Task::result() 先检查 done()。完成后把其中的 int 复制到 std::optional<int>，即标准库提供的可空值类型。任务尚未完成时返回 std::nullopt，表示当前无结果。"
+      "body": "句柄的 promise() 是标准库操作，返回帧内 promise 对象的引用。示例中的 Task::result() 先检查 done()。完成后把其中的 int 复制到 std::optional<int>，即标准库提供的可空值类型。任务尚未完成时返回 std::nullopt，表示当前无结果。"
     },
     {
       "focus": [
@@ -71,6 +71,10 @@
     {
       "label": "C++ 工作草案 N5050 [dcl.fct.def.coroutine]/7",
       "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.def.coroutine#7"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.fct.def.coroutine]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct.def.coroutine"
     }
   ],
   "standard": 20,

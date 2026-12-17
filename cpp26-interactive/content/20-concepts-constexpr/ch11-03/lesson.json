@@ -13,7 +13,7 @@
     },
     {
       "title": "整数实例丢弃要求 size 的分支",
-      "body": "整数路径直接输出 value。另一分支的 value.size() 依赖 T；在这个 int 实例里它属于被丢弃的语句，所以编译器无需实例化这条成员访问。\n\n采纳 CWG 2518 后，模板定义上下文里的 static_assert(false, \"unsupported\") 不在定义处失败。放进 if constexpr 的 else 时，选中整数分支的实例丢弃 else；实例化选择 else 的类型时才会触发断言。旧实现若尚未应用这项缺陷修正，可用依赖模板参数的 false 值作诊断。",
+      "body": "整数路径直接输出 value。另一分支的 value.size() 依赖 T；在这个 int 实例里它属于被丢弃的语句，所以编译器无需实例化这条成员访问。\n\n采纳 CWG 2518 后，模板定义上下文里的 static_assert(false, \"unsupported\") 不在定义处失败。放进 if constexpr 的 else 时，选中整数分支的实例丢弃 else；实例化选择 else 的类型时才会触发断言。旧实现若尚未应用这项缺陷修正，可用依赖模板参数的 false 值作诊断。\n\n模板中只有条件依赖模板参数时，未被选中的分支才不实例化；条件是否为真由实例化时的模板实参决定。",
       "focus": [
         "\"integer: \"",
         "value.size()"
