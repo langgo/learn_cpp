@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rust Atomics and Locks by Mara Bos</title>
+<meta name="title" content="Rust Atomics and Locks">
+<meta name="author" content="Mara Bos">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://marabos.nl/atomics/">
+<meta property="og:title" content="Rust Atomics and Locks by Mara Bos">
+<meta property="og:description" content="Low-level Concurrency in Practice. This practical book helps Rust programmers of all levels gain a clear understanding of low-level concurrency. You'll learn everything about atomics and …">
+<meta property="og:image" content="https://marabos.nl/atomics/half-cover.png">
+<meta property="og:image:alt" content="O'Reilly. Rust Atomics and Locks. Low-Level Concurrency in Practice. Mara Bos.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://marabos.nl/atomics/half-cover.png">
+<meta name="twitter:image:alt" content="O'Reilly. Rust Atomics and Locks. Low-Level Concurrency in Practice. Mara Bos.">
+<meta name="twitter:site" content="@m_ou_se">
+<meta name="twitter:title" content="Rust Atomics and Locks by Mara Bos">
+<meta name="twitter:description" content="Low-level Concurrency in Practice. This practical book helps Rust programmers of all levels gain a clear understanding of low-level concurrency. You'll learn everything about atomics and …">
+<meta name="description" content="Low-level Concurrency in Practice. This practical book helps Rust programmers of all levels gain a clear understanding of low-level concurrency. You'll learn everything about atomics and memory ordering and how they're combined with basic operating system APIs to build common primitives like mutexes and condition variables. Once you're done, you'll have a firm grasp of how Rust's memory model, the processor, and the role of the operating system all fit together.">
+<meta name="theme-color" content="#FF69B4">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="me" href="https://twitter.com/m_ou_se" />
+<link rel="me" href="https://hachyderm.io/@Mara" />
+<link rel="stylesheet" href="style.css" />
+<style>
+header {
+    text-align: center;
+}
+header h1 {
+    margin-bottom: 0;
+}
+header h1 + p {
+    margin-top: 0.5ex;
+    font-style: italic;
+}
+#print {
+    padding-bottom: 1ex;
+    margin: 1em 10vw;
+    max-width: 750px;
+    display: flow-root;
+}
+#print p:first-child {
+    text-align: center;
+    font-style: italic;
+    margin: 2ex 0;
+}
+#print p {
+    display: flow-root;
+    font-size: 95%;
+    margin: 0.5ex 0;
+}
+#cover {
+    float: left;
+    margin: 0 1em 1em 0;
+}
+@media (max-width: 800px) {
+    #print {
+        text-align: center;
+    }
+    #cover {
+        float: none;
+        margin: auto;
+    }
+}
+#print .bookstores a {
+    display: inline-block;
+    padding: 0 4px;
+    margin: 2px;
+    border-radius: 4px;
+    background: #ffc7e3;
+    color: #000;
+    text-decoration: none;
+}
+#print .bookstores a:not(.promo):hover {
+    background: #ff69b4;
+}
+#toc a {
+    color: inherit;
+}
+#toc > ul {
+    display: block;
+    list-style: none;
+    padding: 0;
+}
+#toc > ul > li > a {
+    font-weight: bold;
+    color: #ff69b4;
+    text-decoration-color: #ff69b4;
+}
+#toc > ul > li {
+    margin-top: 1ex;
+}
+#toc > ul > li span.by {
+    font-style: italic;
+    font-weight: normal;
+    color: var(--fg);
+}
+#toc > ul ul {
+    list-style-type: square;
+}
+#toc li::marker {
+    color: inherit;
+}
+p.start {
+    margin-top: 2em;
+    text-align: center;
+}
+p.start a {
+    font-size: 120%;
+    background: #ff69b4;
+    margin: 1em;
+    padding: 0.3em 1em;
+    border-radius: 5px;
+    color: #fff;
+}
+#code p {
+    text-align: left;
+}
+</style>
+</head>
+<body>
+
+<div id="site">
+<header>
+<h1>Rust Atomics and&nbsp;Locks</h1>
+<p>Low-Level Concurrency in Practice</p>
+<p>by Mara Bos</p>
+</header>
+
+<aside id="print">
+    <p>You can read this book for free here on this website.<br />
+    A printed and ebook version of this book is <a href="https://www.oreilly.com/library/view/rust-atomics-and/9781098119430/">published by O'Reilly</a>:</p>
+<img id="cover" src="cover.jpg" alt="Book cover with a cute Kodiak bear" width="300" height="394">
+<p>
+Release date: January 2023<br>
+Page count: 250 pages<br>
+ISBN: 9781098119447
+</p>
+<p class="bookstores">Available at:
+<a href="https://maps.google.com/maps?q=book+store">🏡 Your local book store</a>
+<a href="https://learning.oreilly.com/library/view/rust-atomics-and/9781098119430/">📚 O'Reilly Learning Platform</a>
+<a href="https://www.ebooks.com/en-nl/book/210725183/rust-atomics-and-locks/mara-bos/">📘 eBooks.com</a>
+<a href="https://www.amazon.com/Rust-Atomics-Locks-Low-Level-Concurrency/dp/1098119444">🇺🇸 Amazon.com</a>
+<a href="https://bookshop.org/p/books/rust-atomics-and-locks-low-level-concurrency-in-practice-mara-bos/18529919?ean=9781098119447">🇺🇸 Bookshop.org</a>
+<a href="https://www.bol.com/nl/nl/p/rust-atomics-and-locks/9300000098229476/">🇳🇱 Bol.com</a>
+<a href="https://www.hive.co.uk/Product/Mara-Bos/Rust-Atomics-and-Locks--Low-Level-Concurrency-in-Practice/27205290">🇬🇧 Hive.co.uk</a>
+<a href="https://www.amazon.co.uk/Rust-Atomics-Locks-Low-Level-Concurrency/dp/1098119444">🇬🇧 Amazon.co.uk</a>
+<a href="https://www.amazon.de/-/en/Mara-Bos/dp/1098119444/">🇩🇪 Amazon.de</a>
+<a href="https://www.amazon.com.be/Rust-Atomics-Locks-Low-Level-Concurrency/dp/1098119444/">🇧🇪 Amazon.be</a>
+<a href="https://www.amazon.fr/Rust-Atomics-Locks-Low-level-Concurrency/dp/1098119444/">🇫🇷 Amazon.fr</a>
+<a href="https://www.libreriauniversitaria.it/rust-atomics-and-locks-bos/book/9781098119447">🇮🇹 LibreriaUniversitaria.it</a>
+<a href="https://www.wook.pt/livro/rust-atomics-and-locks-mara-bos/27000717">🇵🇹 Wook.pt</a>
+<a href="https://www.books-express.ro/rust-atomics-and-locks/p/9781098119447">🇷🇴 Books-Express.ro</a>
+<a href="https://www.exlibris.ch/de/buecher-buch/english-books/mara-bos/rust-atomics-and-locks/id/9781098119447/">🇨🇭 Exlibris.ch</a>
+<a href="https://www.saxo.com/dk/rust-atomics-and-locks_bog_9781098119447">🇩🇰 Saxo.com</a>
+<a href="https://www.adlibris.com/se/bok/rust-atomics-and-locks-9781098119447">🇸🇪 Adlibris.com</a>
+<a href="https://www.adlibris.com/no/bok/rust-atomics-and-locks-9781098119447">🇳🇴 Adlibris.com</a>
+<a href="https://www.adlibris.com/fi/kirja/rust-atomics-and-locks-9781098119447">🇫🇮 Adlibris.com</a>
+<a href="https://www.chapters.indigo.ca/en-ca/books/rust-atomics-and-locks/9781098119447-item.html">🇨🇦 Indigo.ca</a>
+<a href="https://www.amazon.com.au/Rust-Atomics-Locks-Low-Level-Concurrency/dp/1098119444">🇦🇺 Amazon.com.au</a>
+<a href="https://www.shroffpublishers.com/books/9789355422293/">🇮🇳 ShroffPublishers.com</a>
+And many other book stores.
+</p>
+<p class="bookstores">Translations available in:
+<a href="https://www.oreilly.co.jp/books/9784814400515/">🇯🇵 Japanese</a>
+<a href="https://www.hanbit.co.kr/media/books/book_view.html?p_code=B1477259158">🇰🇷 Korean</a>
+<a href="https://www.ozon.ru/product/rust-atomarnosti-i-blokirovki-1603653534/">🇷🇺 Russian</a>
+<a href="https://www.bookschina.com/9458204.htm">🇨🇳 Chinese</a>
+</p>
+</aside>
+
+<article>
+
+<section id="about">
+<h2>About this Book</h2>
+<p>The Rust programming language is extremely well suited for concurrency, and its ecosystem has many libraries that include lots of concurrent data structures, locks, and more. But implementing those structures correctly can be difficult. Even in the most well-used libraries, memory ordering bugs are not uncommon.</p>
+<p>In this practical book, Mara Bos, former team lead of the Rust library team, helps Rust programmers of all levels gain a clear understanding of low-level concurrency. You’ll learn everything about atomics and memory ordering and how they're combined with basic operating system APIs to build common primitives like mutexes and condition variables. Once you’re done, you’ll have a firm grasp of how Rust’s memory model, the processor, and the role of the operating system all fit together.</p>
+<p>With this guide, you’ll learn:</p>
+<ul>
+<li>How Rust's type system works exceptionally well for programming concurrency correctly</li>
+<li>All about mutexes, condition variables, atomics, and memory ordering</li>
+<li>What happens in practice with atomic operations on Intel and ARM processors</li>
+<li>How locks are implemented with support from the operating system</li>
+<li>How to write correct code that includes concurrency, atomics, and locks</li>
+<li>How to build your own locking and synchronization primitives correctly</li>
+</ul>
+<p class="start"><a href="foreword.html">Start reading</a></p>
+</section>
+
+<section id="code">
+<h2>Code Examples</h2>
+<p>The code examples from this book are available on GitHub: <a href="https://github.com/m-ou-se/rust-atomics-and-locks">https://<wbr>github.com/<wbr>m-ou-se/<wbr>rust-atomics-and-locks</a></p>
+</section>
+
+<section id="toc">
+<h2>Table of Contents</h2>
+<ul>
+<li><a href="foreword.html">Foreword <span class="by">by Paul E. McKenney</span></a></li>
+<li><a href="preface.html">Preface</a>
+<ul>
+<li><a href="preface.html#who-this-book-is-for">Who This Book Is For</a></li>
+<li><a href="preface.html#overview-of-the-chapters">Overview of the Chapters</a></li>
+<li><a href="preface.html#code-examples">Code Examples</a></li>
+<li><a href="preface.html#conventions-used-in-this-book">Conventions Used in This Book</a></li>
+<li><a href="preface.html#acknowledgments">Acknowledgments</a></li>
+</ul></li>
+<li><a href="basics.html">Chapter 1. Basics of Rust Concurrency</a>
+<ul>
+<li><a href="basics.html#threads">Threads in Rust</a></li>
+<li><a href="basics.html#scoped-threads">Scoped Threads</a></li>
+<li><a href="basics.html#shared-ownership-and-reference-counting">Shared Ownership and Reference Counting</a><ul>
+<li><a href="basics.html#statics">Statics</a></li>
+<li><a href="basics.html#leaking">Leaking</a></li>
+<li><a href="basics.html#arc">Reference Counting</a></li>
+</ul></li>
+<li><a href="basics.html#borrowing-and-races">Borrowing and Data Races</a></li>
+<li><a href="basics.html#interior-mutability">Interior Mutability</a>
+(<a href="basics.html#cell">Cell</a>,
+<a href="basics.html#refcell">RefCell</a>,
+<a href="basics.html#mutex-and-rwlock">Mutex and RwLock</a>,
+<a href="basics.html#atomics">Atomics</a>,
+<a href="basics.html#unsafecell">UnsafeCell</a>)</li>
+<li><a href="basics.html#thread-safety">Thread Safety: Send and Sync</a></li>
+<li><a href="basics.html#mutexes">Locking: Mutexes and RwLocks</a><ul>
+<li><a href="basics.html#rusts-mutex">Rust’s Mutex</a></li>
+<li><a href="basics.html#lock-poisoning">Lock Poisoning</a></li>
+<li><a href="basics.html#reader-writer-lock">Reader-Writer Lock</a></li>
+</ul></li>
+<li><a href="basics.html#waiting">Waiting: Parking and Condition Variables</a><ul>
+<li><a href="basics.html#parking">Thread Parking</a></li>
+<li><a href="basics.html#condvar">Condition Variables</a></li>
+</ul></li>
+<li><a href="basics.html#summary">Summary</a></li>
+</ul></li>
+<li><a href="atomics.html">Chapter 2. Atomics</a>
+<ul>
+<li><a href="atomics.html#atomic-load-and-store-operations">Atomic Load and Store Operations</a><ul>
+<li><a href="atomics.html#example-stop-flag">Example: Stop Flag</a></li>
+<li><a href="atomics.html#example-progress-reporting">Example: Progress Reporting</a><ul>
+<li><a href="atomics.html#synchronization">Synchronization</a></li>
+</ul></li>
+<li><a href="atomics.html#example-lazy-init">Example: Lazy Initialization</a></li>
+</ul></li>
+<li><a href="atomics.html#fetch-and-modify-operations">Fetch-and-Modify Operations</a><ul>
+<li><a href="atomics.html#example-progress-reporting-from-multiple-threads">Example: Progress Reporting from Multiple Threads</a></li>
+<li><a href="atomics.html#example-statistics">Example: Statistics</a></li>
+<li><a href="atomics.html#example-id-allocation">Example: ID Allocation</a></li>
+</ul></li>
+<li><a href="atomics.html#cas">Compare-and-Exchange Operations</a><ul>
+<li><a href="atomics.html#example-handle-overflow">Example: ID Allocation Without Overflow</a></li>
+<li><a href="atomics.html#example-racy-init">Example: Lazy One-Time Initialization</a></li>
+</ul></li>
+<li><a href="atomics.html#summary">Summary</a></li>
+</ul></li>
+<li><a href="memory-ordering.html">Chapter 3. Memory Ordering</a>
+<ul>
+<li><a href="memory-ordering.html#reordering-and-optimizations">Reordering and Optimizations</a></li>
+<li><a href="memory-ordering.html#the-memory-model">The Memory Model</a></li>
+<li><a href="memory-ordering.html#happens-before">Happens-Before Relationship</a><ul>
+<li><a href="memory-ordering.html#spawning-and-joining">Spawning and Joining</a></li>
+</ul></li>
+<li><a href="memory-ordering.html#relaxed">Relaxed Ordering</a></li>
+<li><a href="memory-ordering.html#release-and-acquire-ordering">Release and Acquire Ordering</a><ul>
+<li><a href="memory-ordering.html#example-locking">Example: Locking</a></li>
+<li><a href="memory-ordering.html#example-lazy-initialization-with-indirection">Example: Lazy Initialization with Indirection</a></li>
+</ul></li>
+<li><a href="memory-ordering.html#consume">Consume Ordering</a></li>
+<li><a href="memory-ordering.html#seqcst">Sequentially Consistent Ordering</a></li>
+<li><a href="memory-ordering.html#fences">Fences</a></li>
+<li><a href="memory-ordering.html#common-misconceptions">Common Misconceptions</a></li>
+<li><a href="memory-ordering.html#summary">Summary</a></li>
+</ul></li>
+<li><a href="building-spinlock.html">Chapter 4. Building Our Own Spin Lock</a>
+<ul>
+<li><a href="building-spinlock.html#a-minimal-implementation">A Minimal Implementation</a></li>
+<li><a href="building-spinlock.html#an-unsafe-spin-lock">An Unsafe Spin Lock</a></li>
+<li><a href="building-spinlock.html#building-safe-spinlock">A Safe Interface Using a Lock Guard</a></li>
+<li><a href="building-spinlock.html#summary">Summary</a></li>
+</ul></li>
+<li><a href="building-channels.html">Chapter 5. Building Our Own Channels</a>
+<ul>
+<li><a href="building-channels.html#a-simple-mutex-based-channel">A Simple Mutex-Based Channel</a></li>
+<li><a href="building-channels.html#an-unsafe-one-shot-channel">An Unsafe One-Shot Channel</a></li>
+<li><a href="building-channels.html#safety-through-runtime-checks">Safety Through Runtime Checks</a></li>
+<li><a href="building-channels.html#safety-through-types">Safety Through Types</a></li>
+<li><a href="building-channels.html#borrowing-to-avoid-allocation">Borrowing to Avoid Allocation</a></li>
+<li><a href="building-channels.html#blocking">Blocking</a></li>
+<li><a href="building-channels.html#summary">Summary</a></li>
+</ul></li>
+<li><a href="building-arc.html">Chapter 6. Building Our Own "Arc"</a>
+<ul>
+<li><a href="building-arc.html#basic-reference-counting">Basic Reference Counting</a><ul>
+<li><a href="building-arc.html#testing-it">Testing It</a></li>
+<li><a href="building-arc.html#mutation">Mutation</a></li>
+</ul></li>
+<li><a href="building-arc.html#weak-pointers">Weak Pointers</a><ul>
+<li><a href="building-arc.html#arc-weak-test">Testing It</a></li>
+</ul></li>
+<li><a href="building-arc.html#optimizing-arc">Optimizing</a></li>
+<li><a href="building-arc.html#summary">Summary</a></li>
+</ul></li>
+<li><a href="hardware.html">Chapter 7. Understanding the Processor</a>
+<ul>
+<li><a href="hardware.html#instructions">Processor Instructions</a><ul>
+<li><a href="hardware.html#load-store-ops">Load and Store</a></li>
+<li><a href="hardware.html#rmw-ops">Read-Modify-Write Operations</a><ul>
+<li><a href="hardware.html#lock-prefix">x86 lock prefix</a></li>
+<li><a href="hardware.html#x86-cas">x86 compare-and-exchange instruction</a></li>
+</ul></li>
+<li><a href="hardware.html#load-linked-and-store-conditional-instructions">Load-Linked and Store-Conditional Instructions</a><ul>
+<li><a href="hardware.html#arm-load-exclusive-and-store-exclusive">ARM load-exclusive and store-exclusive</a></li>
+<li><a href="hardware.html#compare-and-exchange-on-arm">Compare-and-exchange on ARM</a></li>
+</ul></li>
+</ul></li>
+<li><a href="hardware.html#caching">Caching</a><ul>
+<li><a href="hardware.html#cache-coherence">Cache Coherence</a><ul>
+<li><a href="hardware.html#the-write-through-protocol">The write-through protocol</a></li>
+<li><a href="hardware.html#mesi">The MESI protocol</a></li>
+</ul></li>
+<li><a href="hardware.html#performance-experiment">Impact on Performance</a></li>
+</ul></li>
+<li><a href="hardware.html#reordering">Reordering</a></li>
+<li><a href="hardware.html#memory-ordering">Memory Ordering</a><ul>
+<li><a href="hardware.html#x86-64-strongly-ordered">x86-64: Strongly Ordered</a></li>
+<li><a href="hardware.html#arm64-weakly-ordered">ARM64: Weakly Ordered</a></li>
+<li><a href="hardware.html#reordering-experiment">An Experiment</a></li>
+<li><a href="hardware.html#memory-fences">Memory Fences</a></li>
+</ul></li>
+<li><a href="hardware.html#summary">Summary</a></li>
+</ul></li>
+<li><a href="os-primitives.html">Chapter 8. Operating System Primitives</a>
+<ul>
+<li><a href="os-primitives.html#interfacing-with-the-kernel">Interfacing with the Kernel</a></li>
+<li><a href="os-primitives.html#posix">POSIX</a><ul>
+<li><a href="os-primitives.html#wrapping-in-rust">Wrapping in Rust</a></li>
+</ul></li>
+<li><a href="os-primitives.html#linux">Linux</a><ul>
+<li><a href="os-primitives.html#futex">Futex</a></li>
+<li><a href="os-primitives.html#futex-ops">Futex Operations</a></li>
+<li><a href="os-primitives.html#priority-inheritance-futex-operations">Priority Inheritance Futex Operations</a></li>
+</ul></li>
+<li><a href="os-primitives.html#macos">macOS</a><ul>
+<li><a href="os-primitives.html#os-unfair-lock">os_unfair_lock</a></li>
+</ul></li>
+<li><a href="os-primitives.html#windows">Windows</a><ul>
+<li><a href="os-primitives.html#heavyweight-kernel-objects">Heavyweight Kernel Objects</a></li>
+<li><a href="os-primitives.html#lighter-weight-objects">Lighter-Weight Objects</a><ul>
+<li><a href="os-primitives.html#windows-srw">Slim reader-writer locks</a></li>
+</ul></li>
+<li><a href="os-primitives.html#address-based-waiting">Address-Based Waiting</a></li>
+</ul></li>
+<li><a href="os-primitives.html#summary">Summary</a></li>
+</ul></li>
+<li><a href="building-locks.html">Chapter 9. Building Our Own Locks</a>
+<ul>
+<li><a href="building-locks.html#mutex">Mutex</a><ul>
+<li><a href="building-locks.html#mutex-avoid-syscalls">Avoiding Syscalls</a></li>
+<li><a href="building-locks.html#optimizing-further">Optimizing Further</a></li>
+<li><a href="building-locks.html#benchmarking">Benchmarking</a></li>
+</ul></li>
+<li><a href="building-locks.html#condition-variable">Condition Variable</a><ul>
+<li><a href="building-locks.html#avoiding-syscalls">Avoiding Syscalls</a></li>
+<li><a href="building-locks.html#avoiding-spurious-wake-ups">Avoiding Spurious Wake-ups</a></li>
+</ul></li>
+<li><a href="building-locks.html#reader-writer-lock">Reader-Writer Lock</a><ul>
+<li><a href="building-locks.html#avoiding-busy-looping-writers">Avoiding Busy-Looping Writers</a></li>
+<li><a href="building-locks.html#avoiding-writer-starvation">Avoiding Writer Starvation</a></li>
+</ul></li>
+<li><a href="building-locks.html#summary">Summary</a></li>
+</ul></li>
+<li><a href="inspiration.html">Chapter 10. Ideas and Inspiration</a>
+<ul>
+<li><a href="inspiration.html#semaphore">Semaphore</a></li>
+<li><a href="inspiration.html#rcu">RCU</a></li>
+<li><a href="inspiration.html#lock-free-linked-list">Lock-Free Linked List</a></li>
+<li><a href="inspiration.html#queue-based-locks">Queue-Based Locks</a></li>
+<li><a href="inspiration.html#parking-lotbased-locks">Parking Lot–Based Locks</a></li>
+<li><a href="inspiration.html#sequence-lock">Sequence Lock</a></li>
+<li><a href="inspiration.html#teaching-materials">Teaching Materials</a></li>
+</ul></li>
+<li><a href="book-index.html">Index</a></li>
+</ul>
+</section>
+
+<p class="start"><a href="foreword.html">Start reading</a></p>
+
+</article>
+
+</div>
+
+<footer>
+<p><a href=".">Rust Atomics and Locks</a><br>&copy; 2023 ♥ Mara Bos</p>
+<p><a rel="license" href="http://creativecommons.org/licenses/by-nc-nd/4.0/"><img alt="Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License" src="https://i.creativecommons.org/l/by-nc-nd/4.0/88x31.png"></a></p>
+<p class="report-issue"><a href="https://github.com/m-ou-se/rust-atomics-and-locks/issues/">Report an issue</a></p>
+</footer>
+
+</body>
+</html>

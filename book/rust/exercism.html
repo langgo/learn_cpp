@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html dir="ltr" lang="en-US">
+<head>
+<meta content="text/html; charset=utf-8" http-equiv="Content-Type">
+<link as="font" crossorigin="anonymous" href="https://assets.exercism.org/assets/poppins-v20-latin-regular-63b2f885.woff2" rel="preload" type="font/woff2">
+<link as="font" crossorigin="anonymous" href="https://assets.exercism.org/assets/poppins-v20-latin-600-0c170bdd.woff2" rel="preload" type="font/woff2">
+<link rel="stylesheet" href="https://assets.exercism.org/assets/website-85014aca.css" data-turbo-track="reload" />
+<link rel="stylesheet" href="https://assets.exercism.org/assets/track-b63943da.css" data-turbo-track="reload" />
+<link as="font" crossorigin="anonymous" href="https://assets.exercism.org/assets/poppins-v20-latin-500-8a81ee6e.woff2" rel="preload" type="font/woff2">
+<link as="font" crossorigin="anonymous" href="https://assets.exercism.org/assets/poppins-v20-latin-700-317ebe11.woff2" rel="preload" type="font/woff2">
+<link as="font" crossorigin="anonymous" href="https://assets.exercism.org/assets/source-code-pro-v31-latin_latin-ext-regular-8865f2eb.woff2" rel="preload" type="font/woff2">
+<style>
+  @font-face {
+    font-display: fallback;
+    font-family: PoppinsInitial;
+    font-weight: 400;
+    src: url(https://assets.exercism.org/assets/poppins-v20-latin-regular-63b2f885.woff2) format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  @font-face {
+    font-display: fallback;
+    font-family: PoppinsInitial;
+    font-weight: 400;
+    src: url(https://assets.exercism.org/assets/poppins-v20-latin-ext-regular-a7843a3b.woff2) format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+</style>
+<style>
+  @font-face {
+    font-display: fallback;
+    font-family: PoppinsInitial;
+    font-weight: 500;
+    src: url(https://assets.exercism.org/assets/poppins-v20-latin-600-0c170bdd.woff2) format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  @font-face {
+    font-display: fallback;
+    font-family: PoppinsInitial;
+    font-weight: 500;
+    src: url(https://assets.exercism.org/assets/poppins-v20-latin-ext-600-0ee3c9ae.woff2) format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+</style>
+<style>
+  @font-face {
+    font-display: fallback;
+    font-family: PoppinsInitial;
+    font-weight: 600;
+    src: url(https://assets.exercism.org/assets/poppins-v20-latin-600-0c170bdd.woff2) format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  @font-face {
+    font-display: fallback;
+    font-family: PoppinsInitial;
+    font-weight: 600;
+    src: url(https://assets.exercism.org/assets/poppins-v20-latin-ext-600-0ee3c9ae.woff2) format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+</style>
+<style>
+  @font-face {
+    font-display: fallback;
+    font-family: PoppinsInitial;
+    font-weight: 700;
+    src: url(https://assets.exercism.org/assets/poppins-v20-latin-600-0c170bdd.woff2) format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  @font-face {
+    font-display: fallback;
+    font-family: PoppinsInitial;
+    font-weight: 700;
+    src: url(https://assets.exercism.org/assets/poppins-v20-latin-ext-600-0ee3c9ae.woff2) format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+</style>
+<style>
+  body {
+    --body-font: Poppins, PoppinsInitial, sans-serif;
+    font-family: var(--body-font);
+    -webkit-font-smoothing: antialiased;
+  }
+</style>
+<link rel="stylesheet" href="https://assets.exercism.org/assets/application-f7c76df1.css" data-turbo-track="reload" />
+<script src="https://assets.exercism.org/assets/core-97a79ccc.js" crossorigin="anonymous" type="module" data-turbo-track="reload" data-turbo-eval="false"></script>
+<script src="https://assets.exercism.org/assets/application-c10f61cd.js" crossorigin="anonymous" type="module" data-turbo-track="reload" data-turbo-eval="false" defer="defer"></script>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1d3f833954d44d6e8d93219676a70d34"}'></script>
+
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<meta content="en" name="exercism-locale">
+<meta content="{&quot;en&quot;:{&quot;name&quot;:&quot;English&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/tracks/rust&quot;,&quot;pre&quot;:&quot;This page is in English.&quot;,&quot;link&quot;:&quot;View it in English&quot;,&quot;dismiss&quot;:&quot;Dismiss&quot;},&quot;hu&quot;:{&quot;name&quot;:&quot;magyar&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/hu/tracks/rust&quot;,&quot;pre&quot;:&quot;Ez az oldal English nyelvű.&quot;,&quot;link&quot;:&quot;Nézd meg magyar nyelven&quot;,&quot;dismiss&quot;:&quot;Elvetés&quot;},&quot;el&quot;:{&quot;name&quot;:&quot;Ελληνικά&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/el/tracks/rust&quot;,&quot;pre&quot;:&quot;Αυτή η σελίδα είναι στα English.&quot;,&quot;link&quot;:&quot;Δες τη στα Ελληνικά&quot;,&quot;dismiss&quot;:&quot;Κλείσιμο&quot;},&quot;fr&quot;:{&quot;name&quot;:&quot;français&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/fr/tracks/rust&quot;,&quot;pre&quot;:&quot;Cette page est en English.&quot;,&quot;link&quot;:&quot;La voir en français&quot;,&quot;dismiss&quot;:&quot;Ignorer&quot;},&quot;uk&quot;:{&quot;name&quot;:&quot;українська&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/uk/tracks/rust&quot;,&quot;pre&quot;:&quot;Ця сторінка - English.&quot;,&quot;link&quot;:&quot;Переглянути: українська&quot;,&quot;dismiss&quot;:&quot;Закрити&quot;},&quot;es-419&quot;:{&quot;name&quot;:&quot;español latinoamericano&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/es-419/tracks/rust&quot;,&quot;pre&quot;:&quot;Esta página está en English.&quot;,&quot;link&quot;:&quot;Verla en español latinoamericano&quot;,&quot;dismiss&quot;:&quot;Descartar&quot;},&quot;pt-BR&quot;:{&quot;name&quot;:&quot;português do Brasil&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/pt-BR/tracks/rust&quot;,&quot;pre&quot;:&quot;Esta página está em English.&quot;,&quot;link&quot;:&quot;Veja em português do Brasil&quot;,&quot;dismiss&quot;:&quot;Dispensar&quot;},&quot;zh-CN&quot;:{&quot;name&quot;:&quot;简体中文&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/zh-CN/tracks/rust&quot;,&quot;pre&quot;:&quot;本页面为English。&quot;,&quot;link&quot;:&quot;查看简体中文版本&quot;,&quot;dismiss&quot;:&quot;关闭&quot;},&quot;ja&quot;:{&quot;name&quot;:&quot;日本語&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/ja/tracks/rust&quot;,&quot;pre&quot;:&quot;このページはEnglishで表示されています。&quot;,&quot;link&quot;:&quot;日本語で見る&quot;,&quot;dismiss&quot;:&quot;閉じる&quot;},&quot;hi&quot;:{&quot;name&quot;:&quot;हिन्दी&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/hi/tracks/rust&quot;,&quot;pre&quot;:&quot;यह पेज English में है।&quot;,&quot;link&quot;:&quot;इसे हिन्दी में देखें&quot;,&quot;dismiss&quot;:&quot;बंद करें&quot;},&quot;es-ES&quot;:{&quot;name&quot;:&quot;español de España&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/es-ES/tracks/rust&quot;,&quot;pre&quot;:&quot;Esta página está en English.&quot;,&quot;link&quot;:&quot;Verla en español de España&quot;,&quot;dismiss&quot;:&quot;Descartar&quot;},&quot;ko&quot;:{&quot;name&quot;:&quot;한국어&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/ko/tracks/rust&quot;,&quot;pre&quot;:&quot;이 페이지는 English 버전이에요.&quot;,&quot;link&quot;:&quot;한국어 버전 보기&quot;,&quot;dismiss&quot;:&quot;닫기&quot;},&quot;it&quot;:{&quot;name&quot;:&quot;italiano&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/it/tracks/rust&quot;,&quot;pre&quot;:&quot;Questa pagina è in English.&quot;,&quot;link&quot;:&quot;Visualizzala in italiano&quot;,&quot;dismiss&quot;:&quot;Chiudi&quot;},&quot;bn&quot;:{&quot;name&quot;:&quot;বাংলা&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/bn/tracks/rust&quot;,&quot;pre&quot;:&quot;এই পৃষ্ঠাটি English ভাষায় আছে।&quot;,&quot;link&quot;:&quot;বাংলা ভাষায় দেখুন&quot;,&quot;dismiss&quot;:&quot;বন্ধ করুন&quot;},&quot;pt-PT&quot;:{&quot;name&quot;:&quot;português europeu&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/pt-PT/tracks/rust&quot;,&quot;pre&quot;:&quot;Esta página está em English.&quot;,&quot;link&quot;:&quot;Vê-a em português europeu&quot;,&quot;dismiss&quot;:&quot;Fechar&quot;},&quot;de&quot;:{&quot;name&quot;:&quot;Deutsch&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/de/tracks/rust&quot;,&quot;pre&quot;:&quot;Diese Seite ist auf English.&quot;,&quot;link&quot;:&quot;Auf Deutsch ansehen&quot;,&quot;dismiss&quot;:&quot;Ausblenden&quot;},&quot;zh-TW&quot;:{&quot;name&quot;:&quot;繁體中文&quot;,&quot;dir&quot;:&quot;ltr&quot;,&quot;path&quot;:&quot;/zh-TW/tracks/rust&quot;,&quot;pre&quot;:&quot;這個頁面目前的語言是 English。&quot;,&quot;link&quot;:&quot;以 繁體中文 檢視&quot;,&quot;dismiss&quot;:&quot;關閉&quot;},&quot;fa&quot;:{&quot;name&quot;:&quot;فارسی&quot;,&quot;dir&quot;:&quot;rtl&quot;,&quot;path&quot;:&quot;/fa/tracks/rust&quot;,&quot;pre&quot;:&quot;این صفحه به زبان English است.&quot;,&quot;link&quot;:&quot;آن را به زبان فارسی ببینید&quot;,&quot;dismiss&quot;:&quot;بستن&quot;},&quot;ar&quot;:{&quot;name&quot;:&quot;العربية&quot;,&quot;dir&quot;:&quot;rtl&quot;,&quot;path&quot;:&quot;/ar/tracks/rust&quot;,&quot;pre&quot;:&quot;هذه الصفحة بلغة English.&quot;,&quot;link&quot;:&quot;اعرضها بلغة العربية&quot;,&quot;dismiss&quot;:&quot;إغلاق&quot;}}" name="exercism-locale-banner">
+<meta name="csrf-param" content="authenticity_token" />
+<meta name="csrf-token" content="ntwI0SU9K4XRwUKxeivG_wfwgJBRSBd4QKxnDVxnuSaZGvfCYbKZ5WKaHPDhpQlYPlvtlSUaPb5NUVqAg7b-FA" />
+
+<meta name="action-cable-url" content="wss://exercism.org/cable" />
+<meta content="no-cache" name="turbo-cache-control">
+<meta content="https://exercism.org/api/v2/bug_reports" name="bug-reports-url">
+<meta content="https://exercism.org/api/v2/markdown/parse" name="parse-markdown-url">
+<meta content="" name="user-id">
+<meta content="" name="user-handle">
+<meta content="pk_live_51IDGMXEoOT0Jqx0UGsyx7fUW7iojTCPobNQDDoVdVY64qsyeNyFDqQRAgXSdj2HF8mYzPGxsBWIEFPnenq0lEhLH00x7KfG52T" name="stripe-publishable-key">
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport">
+<meta content="summary_large_image" name="twitter:card">
+<meta content="@exercism_io" name="twitter:site">
+<meta content="@exercism_io" name="twitter:creator">
+<meta content="website" property="og:type">
+<meta content="Exercism" property="og:site_name">
+<meta content="744760440" property="fb:admins">
+<link href="https://assets.exercism.org/meta/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180">
+<link href="https://assets.exercism.org/meta/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png">
+<link href="https://assets.exercism.org/meta/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png">
+<link crossorigin="use-credentials" href="/site.webmanifest" rel="manifest">
+<link href="https://exercism.org/blog.rss" rel="alternate" title="Exercism&#39;s Blog" type="application/rss+xml">
+<meta content="ca-pub-1298009554972786" name="google-adsense-account">
+
+
+<title>Rust on Exercism</title>
+<meta content="Get fluent in Rust by solving 99 exercises. And then level up with mentoring from our world-class team." name="description">
+<link href="https://exercism.org/tracks/rust" rel="canonical">
+<link href="https://exercism.org/tracks/rust" hreflang="x-default" rel="alternate">
+<link href="https://exercism.org/tracks/rust" hreflang="en" rel="alternate">
+<link href="https://exercism.org/hu/tracks/rust" hreflang="hu" rel="alternate">
+<link href="https://exercism.org/el/tracks/rust" hreflang="el" rel="alternate">
+<link href="https://exercism.org/fr/tracks/rust" hreflang="fr" rel="alternate">
+<link href="https://exercism.org/uk/tracks/rust" hreflang="uk" rel="alternate">
+<link href="https://exercism.org/es-419/tracks/rust" hreflang="es" rel="alternate">
+<link href="https://exercism.org/pt-BR/tracks/rust" hreflang="pt-BR" rel="alternate">
+<link href="https://exercism.org/zh-CN/tracks/rust" hreflang="zh-CN" rel="alternate">
+<link href="https://exercism.org/ja/tracks/rust" hreflang="ja" rel="alternate">
+<link href="https://exercism.org/hi/tracks/rust" hreflang="hi" rel="alternate">
+<link href="https://exercism.org/es-ES/tracks/rust" hreflang="es-ES" rel="alternate">
+<link href="https://exercism.org/ko/tracks/rust" hreflang="ko" rel="alternate">
+<link href="https://exercism.org/it/tracks/rust" hreflang="it" rel="alternate">
+<link href="https://exercism.org/bn/tracks/rust" hreflang="bn" rel="alternate">
+<link href="https://exercism.org/pt-PT/tracks/rust" hreflang="pt-PT" rel="alternate">
+<link href="https://exercism.org/de/tracks/rust" hreflang="de" rel="alternate">
+<link href="https://exercism.org/zh-TW/tracks/rust" hreflang="zh-TW" rel="alternate">
+<link href="https://exercism.org/fa/tracks/rust" hreflang="fa" rel="alternate">
+<link href="https://exercism.org/ar/tracks/rust" hreflang="ar" rel="alternate">
+<meta content="https://exercism.org/tracks/rust" name="twitter:url">
+<meta content="Rust on Exercism" name="twitter:title">
+<meta content="Get fluent in Rust by solving 99 exercises. And then level up with mentoring from our world-class team." name="twitter:description">
+<meta content="https://assets.exercism.org/meta/og.png" name="twitter:image">
+<meta content="Rust on Exercism" property="og:title">
+<meta content="https://exercism.org/tracks/rust" property="og:url">
+<meta content="https://assets.exercism.org/meta/og.png" property="og:image">
+<meta content="Get fluent in Rust by solving 99 exercises. And then level up with mentoring from our world-class team." property="og:description">
+
+</head>
+<body class="namespace- controller-tracks action-show theme-light user-signed_out">
+<header id="site-header"><a class="announcement-bar md:block hidden" href="https://jiki.io?utm_source=exercism&amp;utm_medium=announcement_bar"><div class="lg-container"><span class="emoji me-6">👋</span><span>Learning to code? Check out our new dedicated beginners platform -</span><strong>Jiki!</strong></div></a><div class="lg-container container"><a class="exercism-link xl:block" data-turbo-frame="tf-main" href="/"><img alt="Exercism" class="c-icon wordmark" src="https://assets.exercism.org/assets/icons/exercism-text-137a80ea.svg" /><img alt="Exercism" class="c-icon face" src="https://assets.exercism.org/assets/icons/exercism-with-logo-black-7bdd64fe.svg" /></a><div class="docs-search"><div class="c-search-bar"><input class="--search" placeholder="Search Exercism&#39;s docs..."></div></div><nav role="navigation"><ul><li class="nav-element " data-section="learn"><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/tracks"><span tabindex="-1" role="none" class="nav-element-label ">Learn</span></a><div class="nav-element-dropdown has-no-view" style="--dropdown-offset: -0px;" role="menu"><ul><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/tracks"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-none" src="https://assets.exercism.org/assets/icons/nav-tracks-4790e71d.svg" /><div class="overflow-hidden pe-40"><h6>Language Tracks</h6><p>Upskill in 65+ languages</p></div></div></a></li><li class="jiki"><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="https://jiki.io?utm_source=exercism&amp;utm_medium=nav"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon --image" src="https://assets.exercism.org/assets/jiki/jiki-icon-3cd88a5a.jpg" /><div class="overflow-hidden pe-40"><h6>Learn the fundamentals<span class="new">New</span></h6><p>Get comfortable with the fundamentals</p></div></div></a></li><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/journey"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-none" src="https://assets.exercism.org/assets/icons/nav-journey-9debe384.svg" /><div class="overflow-hidden pe-40"><h6>Your Journey</h6><p>Explore your Exercism journey</p></div></div></a></li><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/favorites"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-none" src="https://assets.exercism.org/assets/icons/nav-favorites-311f10a3.svg" /><div class="overflow-hidden pe-40"><h6>Your Favorites<span class="new">New</span></h6><p>Revisit your favorite solutions</p></div></div></a></li></ul></div><div class="arrow"></div></li><li class="nav-element " data-section="discover"><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/community"><span tabindex="-1" role="none" class="nav-element-label ">Community</span></a><div class="nav-element-dropdown has-no-view" style="--dropdown-offset: -20px;" role="menu"><ul><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/forum"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-textColor6" src="https://assets.exercism.org/assets/icons/forum-33a1e263.svg" /><div class="overflow-hidden pe-40"><h6>Forum</h6><p>Dig deeper into topics</p></div></div></a></li><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/perks"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-none" src="https://assets.exercism.org/assets/icons/perks-gradient-76f3a08c.svg" /><div class="overflow-hidden pe-40"><h6>Exercism Perks</h6><p>Offers &amp; discounts from our partners</p></div></div></a></li><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/community/videos"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-none" src="https://assets.exercism.org/assets/icons/external-site-youtube-3cc81d90.svg" /><div class="overflow-hidden pe-40"><h6>Community Videos</h6><p>Streaming, walkthroughs &amp; more</p></div></div></a></li><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/community/brief_introductions"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-none" src="https://assets.exercism.org/assets/icons/brief-introductions-gradient-091d7d86.svg" /><div class="overflow-hidden pe-40"><h6>Brief Introduction Series</h6><p>Short language overviews</p></div></div></a></li><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/community/interviews"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-none" src="https://assets.exercism.org/assets/icons/interview-gradient-dba962ea.svg" /><div class="overflow-hidden pe-40"><h6>Interviews &amp; Stories</h6><p>Get inspired by people&#39;s stories</p></div></div></a></li><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" target="_blank" rel="noreferrer" href="/r/discord"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-none" src="https://assets.exercism.org/assets/icons/external-site-discord-blue-9b660a89.svg" /><div class="overflow-hidden pe-40"><h6>Discord</h6><p>Chat &amp; hang with the community</p></div><img alt="The link opens in a new window or tab" class="c-icon external-icon filter-textColor6" src="https://assets.exercism.org/assets/icons/external-link-f3d77568.svg" /></div></a></li></ul></div><div class="arrow"></div></li><li class="nav-element " data-section="contribute"><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/contributing"><span tabindex="-1" role="none" class="nav-element-label ">Contribute</span></a><div class="nav-element-dropdown has-no-view" style="--dropdown-offset: -20px;" role="menu"><ul><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/contributing"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-textColor6" src="https://assets.exercism.org/assets/icons/overview-04ec4002.svg" /><div class="overflow-hidden pe-40"><h6>Getting started</h6><p>How you can help Exercism</p></div></div></a></li><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/mentoring"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-textColor6" src="https://assets.exercism.org/assets/icons/mentoring-1d99eaf0.svg" /><div class="overflow-hidden pe-40"><h6>Mentoring</h6><p>Support others as they learn</p></div></div></a></li><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/docs"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-textColor6" src="https://assets.exercism.org/assets/icons/docs-5e45da58.svg" /><div class="overflow-hidden pe-40"><h6>Docs</h6><p>Everything you need to help</p></div></div></a></li><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/contributing/contributors"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-textColor6" src="https://assets.exercism.org/assets/icons/contributors-aaacf637.svg" /><div class="overflow-hidden pe-40"><h6>Contributors</h6><p>Meet the people behind Exercism</p></div></div></a></li><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/localization/translator/new"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-textColor6" src="https://assets.exercism.org/assets/icons/world-135e87fd.svg" /><div class="overflow-hidden pe-40"><h6>Translators<span class="new">New</span></h6><p>Support our Localization project</p></div></div></a></li></ul></div><div class="arrow"></div></li><li class="nav-element " data-section="more"><span tabindex="0" role="none" class="nav-element-label nav-element-focusable">More</span><div class="nav-element-dropdown has-no-view" style="--dropdown-offset: -0px;" role="menu"><ul><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/donate"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-textColor6" src="https://assets.exercism.org/assets/icons/donate-91ceed62.svg" /><div class="overflow-hidden pe-40"><h6>Donate</h6><p>Help support our mission</p></div></div></a></li><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/about"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-textColor6" src="https://assets.exercism.org/assets/icons/exercism-face-e5e8cec7.svg" /><div class="overflow-hidden pe-40"><h6>About Exercism</h6><p>Learn about our organisation</p></div></div></a></li><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/about/impact"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-textColor6" src="https://assets.exercism.org/assets/icons/report-d13b2e76.svg" /><div class="overflow-hidden pe-40"><h6>Our Impact</h6><p>Explore what we&#39;ve achieved</p></div></div></a></li><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/settings/github_syncer"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-textColor6" src="https://assets.exercism.org/assets/icons/feature-github-sync-c98a2a5a.svg" /><div class="overflow-hidden pe-40"><h6>GitHub Syncer<span class="new">New</span></h6><p>Backup your solutions to GitHub</p></div></div></a></li><li><a tabindex="0" role="none" class="nav-element-link nav-element-focusable" href="/insiders"><div class="nav-dropdown-element" role="menuitem"><img alt="" class="c-icon filter-none" src="https://assets.exercism.org/assets/icons/insiders-84746e0e.svg" /><div class="overflow-hidden pe-40"><h6>Insiders</h6><p>Our way of saying thank you</p></div></div></a></li></ul></div><div class="arrow"></div></li></ul></nav><div class="auth-buttons"><details class="c-language-switcher"><summary class="toggle" aria-label="Choose your language"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/gb-4e0b4782.svg" /><img alt="" class="c-icon" src="https://assets.exercism.org/assets/icons/chevron-down-2c29f318.svg" /></summary><div class="options"><ul class="group"><li><a class="option" hreflang="en" data-locale-pref="en" aria-current="true" href="/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/gb-4e0b4782.svg" /><span class="names"><span class="native" lang="en">English</span><span class="english">English</span></span></a></li><li><a class="option" hreflang="de" data-locale-pref="de" href="/de/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/de-7239c0cf.svg" /><span class="names"><span class="native" lang="de">Deutsch</span><span class="english">German</span></span></a></li><li><a class="option" hreflang="es-ES" data-locale-pref="es-ES" href="/es-ES/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/es-e17c9791.svg" /><span class="names"><span class="native" lang="es-ES">español de España</span><span class="english">European Spanish</span></span></a></li><li><a class="option" hreflang="es-419" data-locale-pref="es-419" href="/es-419/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/world-a0e23f01.svg" /><span class="names"><span class="native" lang="es-419">español latinoamericano</span><span class="english">Latin American Spanish</span></span></a></li><li><a class="option" hreflang="fr" data-locale-pref="fr" href="/fr/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/fr-54226c2b.svg" /><span class="names"><span class="native" lang="fr">français</span><span class="english">French</span></span></a></li><li><a class="option" hreflang="it" data-locale-pref="it" href="/it/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/it-4d9f42d9.svg" /><span class="names"><span class="native" lang="it">italiano</span><span class="english">Italian</span></span></a></li><li><a class="option" hreflang="hu" data-locale-pref="hu" href="/hu/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/hu-cb4eb541.svg" /><span class="names"><span class="native" lang="hu">magyar</span><span class="english">Hungarian</span></span></a></li><li><a class="option" hreflang="pt-BR" data-locale-pref="pt-BR" href="/pt-BR/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/br-a803dbda.svg" /><span class="names"><span class="native" lang="pt-BR">português do Brasil</span><span class="english">Brazilian Portuguese</span></span></a></li><li><a class="option" hreflang="pt-PT" data-locale-pref="pt-PT" href="/pt-PT/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/pt-43c3ce1a.svg" /><span class="names"><span class="native" lang="pt-PT">português europeu</span><span class="english">European Portuguese</span></span></a></li><li><a class="option" hreflang="ar" data-locale-pref="ar" href="/ar/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/world-a0e23f01.svg" /><span class="names"><span class="native" lang="ar">العربية</span><span class="english">Arabic</span></span></a></li><li><a class="option" hreflang="bn" data-locale-pref="bn" href="/bn/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/bd-948e1586.svg" /><span class="names"><span class="native" lang="bn">বাংলা</span><span class="english">Bengali</span></span></a></li><li><a class="option" hreflang="el" data-locale-pref="el" href="/el/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/gr-a0a71d04.svg" /><span class="names"><span class="native" lang="el">Ελληνικά</span><span class="english">Greek</span></span></a></li><li><a class="option" hreflang="hi" data-locale-pref="hi" href="/hi/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/in-48190c66.svg" /><span class="names"><span class="native" lang="hi">हिन्दी</span><span class="english">Hindi</span></span></a></li><li><a class="option" hreflang="ja" data-locale-pref="ja" href="/ja/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/jp-e1cbc9b2.svg" /><span class="names"><span class="native" lang="ja">日本語</span><span class="english">Japanese</span></span></a></li><li><a class="option" hreflang="ko" data-locale-pref="ko" href="/ko/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/kr-88025b2b.svg" /><span class="names"><span class="native" lang="ko">한국어</span><span class="english">Korean</span></span></a></li><li><a class="option" hreflang="fa" data-locale-pref="fa" href="/fa/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/ir-1fdd3a95.svg" /><span class="names"><span class="native" lang="fa">فارسی</span><span class="english">Persian</span></span></a></li><li><a class="option" hreflang="zh-CN" data-locale-pref="zh-CN" href="/zh-CN/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/cn-4951f468.svg" /><span class="names"><span class="native" lang="zh-CN">简体中文</span><span class="english">Simplified Chinese</span></span></a></li><li><a class="option" hreflang="zh-TW" data-locale-pref="zh-TW" href="/zh-TW/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/tw-e4674de6.svg" /><span class="names"><span class="native" lang="zh-TW">繁體中文</span><span class="english">Traditional Chinese</span></span></a></li><li><a class="option" hreflang="uk" data-locale-pref="uk" href="/uk/tracks/rust"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/ua-ccc3f147.svg" /><span class="names"><span class="native" lang="uk">українська</span><span class="english">Ukrainian</span></span></a></li></ul><p class="group-heading">Coming soon</p><ul class="group"><li><span class="option --disabled"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/ad-ab6df99e.svg" /><span class="names"><span class="native" lang="ca">català</span><span class="english">Catalan</span></span><span class="badge">Soon</span></span></li><li><span class="option --disabled"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/id-6f95bb56.svg" /><span class="names"><span class="native" lang="id">Indonesia</span><span class="english">Indonesian</span></span><span class="badge">Soon</span></span></li><li><span class="option --disabled"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/tz-67fcaeb3.svg" /><span class="names"><span class="native" lang="sw">Kiswahili</span><span class="english">Swahili</span></span><span class="badge">Soon</span></span></li><li><span class="option --disabled"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/nl-4f82281a.svg" /><span class="names"><span class="native" lang="nl">Nederlands</span><span class="english">Dutch</span></span><span class="badge">Soon</span></span></li><li><span class="option --disabled"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/pl-e2a5d92c.svg" /><span class="names"><span class="native" lang="pl">polski</span><span class="english">Polish</span></span><span class="badge">Soon</span></span></li><li><span class="option --disabled"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/ro-96270d3b.svg" /><span class="names"><span class="native" lang="ro">română</span><span class="english">Romanian</span></span><span class="badge">Soon</span></span></li><li><span class="option --disabled"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/fi-c666ee63.svg" /><span class="names"><span class="native" lang="fi">suomi</span><span class="english">Finnish</span></span><span class="badge">Soon</span></span></li><li><span class="option --disabled"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/se-f3e36a49.svg" /><span class="names"><span class="native" lang="sv">svenska</span><span class="english">Swedish</span></span><span class="badge">Soon</span></span></li><li><span class="option --disabled"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/vn-94c60342.svg" /><span class="names"><span class="native" lang="vi">Tiếng Việt</span><span class="english">Vietnamese</span></span><span class="badge">Soon</span></span></li><li><span class="option --disabled"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/tr-68af1194.svg" /><span class="names"><span class="native" lang="tr">Türkçe</span><span class="english">Turkish</span></span><span class="badge">Soon</span></span></li><li><span class="option --disabled"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/il-b8ff0a2a.svg" /><span class="names"><span class="native" lang="he">עברית</span><span class="english">Hebrew</span></span><span class="badge">Soon</span></span></li><li><span class="option --disabled"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/ru-e404ea9f.svg" /><span class="names"><span class="native" lang="ru">русский</span><span class="english">Russian</span></span><span class="badge">Soon</span></span></li><li><span class="option --disabled"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/rs-8607ef3c.svg" /><span class="names"><span class="native" lang="sr">српски</span><span class="english">Serbian</span></span><span class="badge">Soon</span></span></li><li><span class="option --disabled"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/th-1ed29f18.svg" /><span class="names"><span class="native" lang="th">ไทย</span><span class="english">Thai</span></span><span class="badge">Soon</span></span></li><li><span class="option --disabled"><img alt="" aria-hidden="true" class="flag" src="https://assets.exercism.org/assets/flags/3x2/pk-68a5ff07.svg" /><span class="names"><span class="native" lang="ur">اردو</span><span class="english">Urdu</span></span><span class="badge">Soon</span></span></li></ul></div></details><a class="btn-primary btn-xs" rel="nofollow" href="/users/sign_up">Sign up</a><a class="btn-secondary btn-xs" rel="nofollow" href="/users/sign_in">Log in</a></div><div class="c-react-component c-react-wrapper-dropdowns-dropdown" data-react-id="dropdowns-dropdown" data-react-data="{&quot;menu_button&quot;:{&quot;label&quot;:&quot;Button to open the navigation menu&quot;,&quot;className&quot;:&quot;explore-menu&quot;,&quot;extraClassNames&quot;:[&quot;btn-xs&quot;,&quot;btn-enhanced&quot;],&quot;html&quot;:&quot;\u003cimg alt=\&quot;\&quot; class=\&quot;c-icon\&quot; src=\&quot;https://assets.exercism.org/assets/icons/hamburger-f2df06f9.svg\&quot; /\u003e\u003cspan\u003eExplore\u003c/span\u003e&quot;},&quot;menu_items&quot;:[{&quot;html&quot;:&quot;\u003ca data-turbo-frame=\&quot;tf-main\&quot; href=\&quot;/\&quot;\u003eHome\u003c/a\u003e&quot;,&quot;className&quot;:&quot;opt site-link&quot;},{&quot;html&quot;:&quot;\u003ca data-turbo-frame=\&quot;tf-main\&quot; href=\&quot;/tracks\&quot;\u003eLanguage Tracks\u003c/a\u003e&quot;,&quot;className&quot;:&quot;opt site-link&quot;},{&quot;html&quot;:&quot;\u003ca data-turbo-frame=\&quot;tf-main\&quot; href=\&quot;/community\&quot;\u003eCommunity\u003c/a\u003e&quot;,&quot;className&quot;:&quot;opt site-link&quot;},{&quot;html&quot;:&quot;\u003ca data-turbo-frame=\&quot;tf-main\&quot; href=\&quot;/mentoring\&quot;\u003eMentoring\u003c/a\u003e&quot;,&quot;className&quot;:&quot;opt site-link&quot;},{&quot;html&quot;:&quot;\u003ca data-turbo-frame=\&quot;tf-main\&quot; href=\&quot;/insiders\&quot;\u003eInsiders 💜\u003c/a\u003e&quot;,&quot;className&quot;:&quot;opt site-link&quot;},{&quot;html&quot;:&quot;\u003ca data-turbo-frame=\&quot;tf-main\&quot; href=\&quot;/donate\&quot;\u003eDonate\u003c/a\u003e&quot;,&quot;className&quot;:&quot;opt site-link donate&quot;}]}" data-react-hydrate="false" data-persistent="true"></div></div></header>
+<turbo-frame data-turbo-action="advance" data-page-title="Rust on Exercism" id="tf-main"><link rel="stylesheet" href="https://assets.exercism.org/assets/track-b63943da.css" data-turbo-track="reload" />
+<div id="page-track-about">
+<header class="c-track-header"><div class="lg-container container">
+<div class="flex items-center">
+<div class="flex-grow w-100">
+<div class="flex items-center relative lg:static">
+
+<img alt="Rust" class="c-track-icon me-16 lg:me-20 --rust" onerror="if (this.src != &#39;https://assets.exercism.org/assets/graphics/missing-track-35be95f1.svg&#39;) this.src = &#39;https://assets.exercism.org/assets/graphics/missing-track-35be95f1.svg&#39;;" src="https://assets.exercism.org/tracks/rust.svg" />
+<div class="flex flex-col md:flex-row md:items-center">
+<div class="text-h1 md:me-24">Rust</div>
+<div class="students hidden lg:flex items-center">
+<img alt="" class="c-icon" src="https://assets.exercism.org/assets/icons/students-b79cb578.svg" />
+<span>
+143,398
+students
+</span>
+</div>
+<div class="tags lg:hidden mt-8"></div>
+</div>
+</div>
+<div class="tabs overflow-x-auto" data-scrollable-container="true"><a class="c-tab-2 selected" data-scroll-into-view="X" href="/tracks/rust"><img alt="" class="c-icon" src="https://assets.exercism.org/assets/icons/info-circle-cd461b0d.svg" /><span>About Rust</span></a><a class="c-tab-2 " href="/tracks/rust/exercises"><img alt="" class="c-icon" src="https://assets.exercism.org/assets/icons/exercises-3183e4ed.svg" /><span>Practice</span></a></div>
+</div>
+<div class="mr-84 hidden lg:flex items-center ml-auto">
+<div class="tags mr-32"></div>
+<a class="people hidden lg:flex whitespace-nowrap" href="/contributing/contributors?track_slug=rust"><div class="c-faces">
+<div class="face"><div class="c-avatar has-avatar-flair" style="background-image:url(&quot;https://assets.exercism.org/avatars/504026/0&quot;)"><img alt="Uploaded avatar of bobahop" class="sr-only" src="https://assets.exercism.org/avatars/504026/0" /><span class="c-avatar-flair"><img alt="Lifetime Insider&#39;s flair" class="c-icon" title="Lifetime Insider" src="https://assets.exercism.org/assets/icons/flair-lifetime-insider-a7627d8a.svg" /></span></div></div>
+<div class="face"><div class="c-avatar has-avatar-flair" style="background-image:url(&quot;https://assets.exercism.org/avatars/1104651/0&quot;)"><img alt="Uploaded avatar of senekor" class="sr-only" src="https://assets.exercism.org/avatars/1104651/0" /><span class="c-avatar-flair"><img alt="Lifetime Insider&#39;s flair" class="c-icon" title="Lifetime Insider" src="https://assets.exercism.org/assets/icons/flair-lifetime-insider-a7627d8a.svg" /></span></div></div>
+<div class="face"><div class="c-avatar has-avatar-flair" style="background-image:url(&quot;https://assets.exercism.org/avatars/179990/0&quot;)"><img alt="Uploaded avatar of lewisclement" class="sr-only" src="https://assets.exercism.org/avatars/179990/0" /><span class="c-avatar-flair"><img alt="Supermentor&#39;s flair" class="c-icon" title="Supermentor" src="https://assets.exercism.org/assets/icons/flair-supermentor-dde8a025.svg" /></span></div></div>
+</div>
+<div class="stats">
+<div class="contributors">1067 contributors</div>
+<div class="mentors">1302 mentors</div>
+</div>
+</a></div>
+</div>
+</div>
+</header>
+<header class="track-header c-header-with-bg">
+<div class="lg-container container">
+<div class="info md:me-64 flex flex-col">
+<h1 class="text-h1">Want to learn and master Rust?</h1>
+<p class="text-p-xlarge">
+Join Exercism’s Rust Track for access to
+<em class="c-underline"><strong>99 exercises</strong></em>
+
+with automatic analysis
+of your code and
+<em class="c-underline"><strong>personal mentoring</strong></em>,
+all <em class="c-underline"><strong>100% free</strong></em>.
+
+</p>
+<div class="btns flex flex-col sm:flex-row">
+<a class="btn-primary btn-l mb-24 sm:mb-0 sm:me-24 w-100 sm:w-auto" rel="nofollow" data-method="get" href="/users/sign_in"><img alt="" class="c-icon" src="https://assets.exercism.org/assets/icons/plus-7af57cb3.svg" />
+<span>Join the Rust Track</span>
+</a><a class="btn-secondary btn-l" href="/tracks/rust/exercises">Explore exercises
+</a></div>
+</div>
+<div class="graphics hidden md:grid">
+<img alt="Rust" class="c-track-icon  --rust" onerror="if (this.src != &#39;https://assets.exercism.org/assets/graphics/missing-track-35be95f1.svg&#39;) this.src = &#39;https://assets.exercism.org/assets/graphics/missing-track-35be95f1.svg&#39;;" src="https://assets.exercism.org/tracks/rust.svg" />
+</div>
+</div>
+</header>
+<section class="about-section pb-48 md:pb-64">
+<div class="lg-container">
+<div class="inner flex-col md:flex-row">
+<div class="info mb-32 md:mb-0">
+<div class="c-textual-content --large">
+<h2>About Rust</h2>
+<div class="c-react-component c-react-wrapper-common-expander" data-react-id="common-expander" data-react-data="{&quot;content&quot;:&quot;\u003cp\u003eRust is a systems programming language that runs blazingly fast, prevents segfaults, and guarantees thread safety.\nIt aims to bring modern language design and an advanced type system to systems programming.\nRust does not use a garbage collector, using advanced static analysis to provide deterministic drops instead.\nIt accomplishes this via the concept of \u003ca href=\&quot;https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html\&quot; target=\&quot;_blank\&quot; rel=\&quot;noreferrer\&quot;\u003eownership\u003c/a\u003e.\u003c/p\u003e\n\u003cp\u003eRust&#39;s core and the standard library are intentionally minimal; batteries are not included.\nRustaceans are instead encouraged to add libraries, called \u003cem\u003ecrates\u003c/em\u003e, to the language by sharing them on \u003ca href=\&quot;https://crates.io/\&quot; target=\&quot;_blank\&quot; rel=\&quot;noreferrer\&quot;\u003ecrates.io\u003c/a\u003e.\u003c/p\u003e\n\u003cp\u003eRust is most frequently used for applications where speed, performance and stability are essential.\nThe \u003ca href=\&quot;https://github.com/kud1ing/awesome-rust\&quot; target=\&quot;_blank\&quot; rel=\&quot;noreferrer\&quot;\u003eAwesome Rust\u003c/a\u003e list collects examples of Rust projects, which include CLI tools, ORMs, operating systems and games.\nRegardless of what you build in Rust, it will be fast and memory safe!\u003c/p\u003e\n\u003cp\u003eThe home page for Rust is \u003ca href=\&quot;https://www.rust-lang.org/\&quot; target=\&quot;_blank\&quot; rel=\&quot;noreferrer\&quot;\u003erust-lang.org\u003c/a\u003e.\nRust has excellent documentation at \u003ca href=\&quot;https://www.rust-lang.org/documentation.html\&quot; target=\&quot;_blank\&quot; rel=\&quot;noreferrer\&quot;\u003erust-lang.org/documentation.html\u003c/a\u003e.\nNewcomers should start with \&quot;The Book\&quot; located at \u003ca href=\&quot;https://doc.rust-lang.org/book/\&quot; target=\&quot;_blank\&quot; rel=\&quot;noreferrer\&quot;\u003edoc.rust-lang.org/book/\u003c/a\u003e.\u003c/p\u003e\n&quot;,&quot;content_is_safe&quot;:true,&quot;button_text_compressed&quot;:&quot;Read more on Rust&quot;,&quot;button_text_expanded&quot;:&quot;Read less&quot;,&quot;class_name&quot;:null}" data-react-hydrate="false"></div>
+</div>
+</div>
+<div class="w-[100%] max-w-[500px]">
+<div class="c-react-component c-react-wrapper-common-youtube-player" data-react-id="common-youtube-player" data-react-data="{&quot;id&quot;:&quot;kwEgGWXSdLM&quot;,&quot;mark_as_seen_endpoint&quot;:null}" data-react-hydrate="false"></div>
+</div>
+</div>
+</div>
+</section>
+<section class="exercises-section">
+<div class="lg-container">
+<div class="c-icon header-icon --hex"><img alt="" src="https://assets.exercism.org/assets/icons/exercises-3183e4ed.svg" /></div>
+<div class="inner">
+<div class="info">
+<h2><em class="c-underline">99 coding exercises</em> for Rust on Exercism. From List Ops to Allergies.
+</h2>
+<hr class="c-divider">
+<p>Get better at programming through fun, rewarding coding exercises that test your understanding of concepts with Exercism.</p>
+<div class="exercises">
+<a class="exercise" href="/tracks/rust/exercises/list-ops"><img alt="List Ops" class="c-icon c-exercise-icon " onerror="if (this.src != &#39;https://assets.exercism.org/assets/graphics/missing-exercise-e65d9f2e.svg&#39;) this.src = &#39;https://assets.exercism.org/assets/graphics/missing-exercise-e65d9f2e.svg&#39;;" src="https://assets.exercism.org/exercises/list-ops.svg" />
+<div class="exercise-info">
+<h3>List Ops</h3>
+<p>Implement basic list operations.</p>
+</div>
+<img alt="" class="c-icon action-icon" src="https://assets.exercism.org/assets/icons/chevron-right-ae2adbcb.svg" />
+</a><a class="exercise" href="/tracks/rust/exercises/variable-length-quantity"><img alt="Variable Length Quantity" class="c-icon c-exercise-icon " onerror="if (this.src != &#39;https://assets.exercism.org/assets/graphics/missing-exercise-e65d9f2e.svg&#39;) this.src = &#39;https://assets.exercism.org/assets/graphics/missing-exercise-e65d9f2e.svg&#39;;" src="https://assets.exercism.org/exercises/variable-length-quantity.svg" />
+<div class="exercise-info">
+<h3>Variable Length Quantity</h3>
+<p>Implement variable length quantity encoding and decoding.</p>
+</div>
+<img alt="" class="c-icon action-icon" src="https://assets.exercism.org/assets/icons/chevron-right-ae2adbcb.svg" />
+</a><a class="exercise" href="/tracks/rust/exercises/allergies"><img alt="Allergies" class="c-icon c-exercise-icon " onerror="if (this.src != &#39;https://assets.exercism.org/assets/graphics/missing-exercise-e65d9f2e.svg&#39;) this.src = &#39;https://assets.exercism.org/assets/graphics/missing-exercise-e65d9f2e.svg&#39;;" src="https://assets.exercism.org/exercises/allergies.svg" />
+<div class="exercise-info">
+<h3>Allergies</h3>
+<p>Given a person&#39;s allergy score, determine whether or not they&#39;re allergic to a given item, and their full list of allergies.</p>
+</div>
+<img alt="" class="c-icon action-icon" src="https://assets.exercism.org/assets/icons/chevron-right-ae2adbcb.svg" />
+</a></div>
+<a class="c-prominent-link" href="/tracks/rust/exercises"><span>See all Rust exercises on Exercism</span><img alt="" class="c-icon" src="https://assets.exercism.org/assets/icons/arrow-right-75acf02a.svg" /></a>
+</div>
+<img alt="" class="hidden lg:block" width="1264" height="1180" srcset="https://assets.exercism.org/assets/screenshots/exercise-about-400w-aac856f9.webp 400w, https://assets.exercism.org/assets/screenshots/exercise-about-632w-4bb12a48.webp 632w, https://assets.exercism.org/assets/screenshots/exercise-about-800w-5d272906.webp 800w, https://assets.exercism.org/assets/screenshots/exercise-about-1264w-cd5b62f6.webp 1264w" sizes="(min-width: 1024px) 50vw, 0vw" src="https://assets.exercism.org/assets/screenshots/exercise-about-1264w-cd5b62f6.webp" />
+</div>
+</div>
+</section>
+<section class="features-section">
+<div class="lg-container container">
+<div class="section-header">
+<div class="c-icon header-icon --hex"><img alt="" src="https://assets.exercism.org/assets/icons/key-features-8b16fd48.svg" /></div>
+<h2>Key Features of Rust</h2>
+<hr class="c-divider">
+</div>
+<div class="features">
+<img alt="Rust" class="c-track-icon  --rust" onerror="if (this.src != &#39;https://assets.exercism.org/assets/graphics/missing-track-35be95f1.svg&#39;) this.src = &#39;https://assets.exercism.org/assets/graphics/missing-track-35be95f1.svg&#39;;" src="https://assets.exercism.org/tracks/rust.svg" />
+<div class="feature --0">
+<img alt="" class="c-icon" src="https://assets.exercism.org/key-features/fast.svg" />
+<h3 class="text-h4 mb-8">Performance</h3>
+<p class="text-p-base text-center">Rust is blazingly fast and memory-efficient; it has no runtime or garbage collector.</p>
+</div>
+<div class="feature --1">
+<img alt="" class="c-icon" src="https://assets.exercism.org/key-features/stable.svg" />
+<h3 class="text-h4 mb-8">Reliability</h3>
+<p class="text-p-base text-center">Rust’s rich type system and ownership model guarantee memory-safety and thread-safety.</p>
+</div>
+<div class="feature --2">
+<img alt="" class="c-icon" src="https://assets.exercism.org/key-features/productive.svg" />
+<h3 class="text-h4 mb-8">Productivity</h3>
+<p class="text-p-base text-center">Rust has great documentation, a friendly compiler with useful error messages, and top-notch tooling.</p>
+</div>
+<div class="feature --3">
+<img alt="" class="c-icon" src="https://assets.exercism.org/key-features/tooling.svg" />
+<h3 class="text-h4 mb-8">Cargo</h3>
+<p class="text-p-base text-center">Rust&#39;s package manager and build tool is best-in-class.</p>
+</div>
+<div class="feature --4">
+<img alt="" class="c-icon" src="https://assets.exercism.org/key-features/cross-platform.svg" />
+<h3 class="text-h4 mb-8">Write Once, Run Anywhere</h3>
+<p class="text-p-base text-center">Rust compiles by default to a single static executable, and cross-compilation is easy.</p>
+</div>
+<div class="feature --5">
+<img alt="" class="c-icon" src="https://assets.exercism.org/key-features/fun.svg" />
+<h3 class="text-h4 mb-8">❤︎</h3>
+<p class="text-p-base text-center">Stack Overflow&#39;s most-loved language every year since 2016.</p>
+</div>
+</div>
+</div>
+</section>
+
+
+<section class="upsell-section">
+<div class="md-container">
+<div class="feature flex-col md:flex-row">
+<div class="info">
+<img alt="" class="c-icon small-icon" src="https://assets.exercism.org/assets/icons/logo-9e1c4844.svg" />
+<h3>Get mentored the Rust way</h3>
+<p>Every language has its own way of doing things. Rust
+is no different. Our mentors will help you learn to think like a
+Rust developer and how to write idiomatic code in
+Rust. Once you've solved an exercise, submit it to our
+volunteer team, and they'll give you hints, ideas, and feedback on
+how to make it feel more like what you'd normally see in
+Rust - they'll help you discover the things you don't know
+that you don't know.
+</p>
+<a class="c-prominent-link" href="/docs/using/feedback/mentor"><span>Learn more about mentoring</span><img alt="" class="c-icon" src="https://assets.exercism.org/assets/icons/arrow-right-75acf02a.svg" /></a>
+</div>
+<div class="flex-shrink-0 flex-grow grid place-items-center mt-32 md:mt-0 md:ms-64">
+<img alt="" class="c-icon graphic" src="https://assets.exercism.org/assets/graphics/mentoring-09af0169.svg" />
+</div>
+</div>
+<div class="feature flex-col md:flex-row-reverse">
+<div class="info">
+<img alt="" class="c-icon small-icon" src="https://assets.exercism.org/assets/icons/mentoring-1d99eaf0.svg" />
+<h3>Community-sourced Rust exercises</h3>
+<p>The Rust track on Exercism has 99 exercises to help you write better code.
+</p>
+<a class="c-prominent-link" href="/tracks/rust/exercises"><span>See all Rust exercises</span><img alt="" class="c-icon" src="https://assets.exercism.org/assets/icons/arrow-right-75acf02a.svg" /></a>
+</div>
+<div class="flex-shrink-0 flex-grow grid place-items-center mt-32 md:mt-0 md:me-64">
+<img alt="" class="c-icon graphic" src="https://assets.exercism.org/assets/graphics/community-solutions-3aa6d9ab.svg" />
+</div>
+</div>
+<div class="cta">
+<img alt="Rust" class="c-track-icon  --rust" onerror="if (this.src != &#39;https://assets.exercism.org/assets/graphics/missing-track-35be95f1.svg&#39;) this.src = &#39;https://assets.exercism.org/assets/graphics/missing-track-35be95f1.svg&#39;;" src="https://assets.exercism.org/tracks/rust.svg" />
+<h3>Get started with the Rust track</h3>
+<p>The best part, it’s 100% free for everyone.</p>
+<a class="btn-primary btn-m w-100 sm:w-auto" rel="nofollow" data-method="get" href="/users/sign_in">Join the Rust track</a>
+</div>
+</div>
+</section>
+
+</div>
+
+</turbo-frame>
+<div id="portal-container"></div>
+<div class="c-loading-overlay"></div>
+<footer id="site-footer"><div class="external-section pt-48 pb-0">
+<div class="lg-container flex flex-col lg:flex-row">
+<div class="lhs mr-auto mb-20 lg:mb-0">
+<img alt="" class="c-icon" src="https://assets.exercism.org/assets/icons/exercism-with-logo-black-7bdd64fe.svg" />
+<h2 class="text-h3 mb-4">Code practice and mentorship for everyone</h2>
+<p class="text-p-large">
+Develop fluency in 85 programming languages with our unique blend of learning, practice and mentoring. Exercism is fun, effective and 100% free, forever.
+</p>
+</div>
+<div class="rhs flex lg:ms-24 flex-col sm:flex-row items-stretch sm:items-center">
+<a class="btn-l btn-primary mb-16 sm:mb-0 sm:me-32" href="/users/sign_up">Sign up for free</a>
+<a class="btn-l btn-enhanced" href="/tracks">Explore languages</a>
+</div>
+</div>
+<div class="bottom"></div>
+</div>
+<div class="lg-container">
+<hr>
+<div class="site-links mt-24 md:mt-56">
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-x-40">
+<div class="col">
+<h3>Editions</h3>
+<hr class="c-divider --small">
+<ul>
+<li><a href="https://exercism.org/">Exercism</a></li>
+<li>
+<a href="https://jiki.io?utm_source=exercism&amp;utm_medium=footer">Learn to Code</a>
+<span class="font-medium text-16 leading-150" style="color: #c8d5ef;">with</span>
+<a href="https://jiki.io?utm_source=exercism&amp;utm_medium=footer">Jiki</a>
+</li>
+<li><a href="/docs/using/editions/teams">Exercism for Teams</a></li>
+<li><a href="/docs/using/editions/research">Exercism Research</a></li>
+</ul>
+</div>
+<div class="col">
+<h3>About</h3>
+<hr class="c-divider --small">
+<ul>
+<li><a href="/about">About Exercism</a></li>
+<li><a href="/about/team">Our team</a></li>
+<li><a href="/contributing/contributors">Contributors</a></li>
+<li><a href="/about/supporters/organisations">Partners</a></li>
+<li><a href="/about/supporters/individuals">Individual supporters</a></li>
+</ul>
+</div>
+<div class="col">
+<h3>Get involved</h3>
+<hr class="c-divider --small">
+<ul>
+<li><a href="/insiders">Exercism Insiders</a></li>
+<li><a href="/contributing">Contribute</a></li>
+<li><a href="/mentoring">Mentor</a></li>
+<li><a href="/donate">Donate</a></li>
+</ul>
+</div>
+<div class="col">
+<h3>Legal &amp; policies</h3>
+<hr class="c-divider --small">
+<ul>
+<li><a href="/docs/using/legal/terms-of-service">Terms of usage</a></li>
+<li><a href="/docs/using/legal/privacy-policy">Privacy policy</a></li>
+<li><a href="/docs/using/legal/cookie-policy">Cookie policy</a></li>
+<li><a href="/docs/using/legal/code-of-conduct">Code of conduct</a></li>
+<li><a href="/docs/using/legal/accessibility">Accessibility statement</a></li>
+</ul>
+</div>
+<div class="col">
+<h3>Keep in touch</h3>
+<hr class="c-divider --small">
+<ul>
+<li><a href="/blog">Exercism&#39;s blog</a></li>
+<li><a href="https://github.com/exercism/exercism">Discuss on GitHub</a></li>
+<li><a href="/docs/using/contact">Contact us</a></li>
+<li><a href="/docs/using/report-abuse">Report abuse</a></li>
+</ul>
+</div>
+<div class="col">
+<h3>Get help</h3>
+<hr class="c-divider --small">
+<ul>
+<li><a href="/docs">Exercism&#39;s Docs</a></li>
+<li><a href="/docs/using/getting-started">Getting started</a></li>
+<li><a href="/docs/using/faqs">FAQs</a></li>
+<li><a href="/docs/using/solving-exercises/working-locally">Installing the CLI</a></li>
+<li><a href="/cli-walkthrough">Interactive CLI Walkthrough</a></li>
+</ul>
+</div>
+</div>
+</div>
+<div class="socials mt-24 mb-40 md:mb-56">
+<a class="icon twitter" href="https://twitter.com/exercism_io"><img alt="" class="c-icon" src="https://assets.exercism.org/assets/icons/external-site-twitter-8fd6d162.svg" />
+</a><a class="icon facebook" href="https://facebook.com/exercism.io"><img alt="" class="c-icon" src="https://assets.exercism.org/assets/icons/external-site-facebook-4cc829ab.svg" />
+</a><a class="icon github" href="https://github.com/exercism"><img alt="" class="c-icon" src="https://assets.exercism.org/assets/icons/external-site-github-75ce9eb6.svg" />
+</a></div>
+<hr>
+<div class="tracks mt-32 md:mt-48 mb-32 md:mb-48 md:items-center">
+<div class="hidden md:block">
+<h2 class="text-h3">Our programming language tracks</h2>
+<hr class="c-divider mt-28 mb-36">
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-x-32">
+<div class="col">
+<ul>
+<li><a href="/tracks/8th">8th</a></li>
+<li><a href="/tracks/abap">ABAP</a></li>
+<li><a href="/tracks/arm64-assembly">ARM64 Assembly</a></li>
+<li><a href="/tracks/arturo">Arturo</a></li>
+<li><a href="/tracks/awk">AWK</a></li>
+<li><a href="/tracks/ballerina">Ballerina</a></li>
+<li><a href="/tracks/bash">Bash</a></li>
+<li><a href="/tracks/batch">Batch Script</a></li>
+<li><a href="/tracks/c">C</a></li>
+<li><a href="/tracks/csharp">C#</a></li>
+<li><a href="/tracks/cpp">C++</a></li>
+<li><a href="/tracks/cairo">Cairo</a></li>
+<li><a href="/tracks/cfml">CFML</a></li>
+<li><a href="/tracks/clojure">Clojure</a></li>
+<li><a href="/tracks/cobol">COBOL</a></li>
+<li><a href="/tracks/coffeescript">CoffeeScript</a></li>
+<li><a href="/tracks/common-lisp">Common Lisp</a></li>
+</ul>
+</div>
+<div class="col">
+<ul>
+<li><a href="/tracks/crystal">Crystal</a></li>
+<li><a href="/tracks/d">D</a></li>
+<li><a href="/tracks/dart">Dart</a></li>
+<li><a href="/tracks/delphi">Delphi Pascal</a></li>
+<li><a href="/tracks/elixir">Elixir</a></li>
+<li><a href="/tracks/elm">Elm</a></li>
+<li><a href="/tracks/emacs-lisp">Emacs Lisp</a></li>
+<li><a href="/tracks/erlang">Erlang</a></li>
+<li><a href="/tracks/euphoria">Euphoria</a></li>
+<li><a href="/tracks/fsharp">F#</a></li>
+<li><a href="/tracks/factor">Factor</a></li>
+<li><a href="/tracks/fortran">Fortran</a></li>
+<li><a href="/tracks/free-pascal">Free Pascal</a></li>
+<li><a href="/tracks/futhark">Futhark</a></li>
+<li><a href="/tracks/gdscript">GDScript</a></li>
+<li><a href="/tracks/gleam">Gleam</a></li>
+<li><a href="/tracks/go">Go</a></li>
+</ul>
+</div>
+<div class="col">
+<ul>
+<li><a href="/tracks/groovy">Groovy</a></li>
+<li><a href="/tracks/haskell">Haskell</a></li>
+<li><a href="/tracks/idris">Idris</a></li>
+<li><a href="/tracks/java">Java</a></li>
+<li><a href="/tracks/javascript">JavaScript</a></li>
+<li><a href="/tracks/jq">jq</a></li>
+<li><a href="/tracks/julia">Julia</a></li>
+<li><a href="/tracks/kotlin">Kotlin</a></li>
+<li><a href="/tracks/lean">Lean</a></li>
+<li><a href="/tracks/lfe">Lisp Flavoured Erlang</a></li>
+<li><a href="/tracks/lua">Lua</a></li>
+<li><a href="/tracks/mips">MIPS Assembly</a></li>
+<li><a href="/tracks/moonscript">MoonScript</a></li>
+<li><a href="/tracks/nim">Nim</a></li>
+<li><a href="/tracks/objective-c">Objective-C</a></li>
+<li><a href="/tracks/ocaml">OCaml</a></li>
+<li><a href="/tracks/odin">Odin</a></li>
+</ul>
+</div>
+<div class="col">
+<ul>
+<li><a href="/tracks/perl5">Perl</a></li>
+<li><a href="/tracks/pharo-smalltalk">Pharo</a></li>
+<li><a href="/tracks/php">PHP</a></li>
+<li><a href="/tracks/powershell">PowerShell</a></li>
+<li><a href="/tracks/prolog">Prolog</a></li>
+<li><a href="/tracks/purescript">PureScript</a></li>
+<li><a href="/tracks/pyret">Pyret</a></li>
+<li><a href="/tracks/python">Python</a></li>
+<li><a href="/tracks/r">R</a></li>
+<li><a href="/tracks/racket">Racket</a></li>
+<li><a href="/tracks/raku">Raku</a></li>
+<li><a href="/tracks/reasonml">ReasonML</a></li>
+<li><a href="/tracks/red">Red</a></li>
+<li><a href="/tracks/rescript">ReScript</a></li>
+<li><a href="/tracks/roc">Roc</a></li>
+<li><a href="/tracks/ruby">Ruby</a></li>
+<li><a href="/tracks/rust">Rust</a></li>
+</ul>
+</div>
+<div class="col">
+<ul>
+<li><a href="/tracks/scala">Scala</a></li>
+<li><a href="/tracks/scheme">Scheme</a></li>
+<li><a href="/tracks/sqlite">SQLite</a></li>
+<li><a href="/tracks/sml">Standard ML</a></li>
+<li><a href="/tracks/swift">Swift</a></li>
+<li><a href="/tracks/tcl">Tcl</a></li>
+<li><a href="/tracks/typescript">TypeScript</a></li>
+<li><a href="/tracks/uiua">Uiua</a></li>
+<li><a href="/tracks/unison">Unison</a></li>
+<li><a href="/tracks/vlang">V</a></li>
+<li><a href="/tracks/vimscript">Vim script</a></li>
+<li><a href="/tracks/vbnet">Visual Basic</a></li>
+<li><a href="/tracks/wasm">WebAssembly</a></li>
+<li><a href="/tracks/wren">Wren</a></li>
+<li><a href="/tracks/x86-64-assembly">x86-64 Assembly</a></li>
+<li><a href="/tracks/yamlscript">YAMLScript</a></li>
+<li><a href="/tracks/zig">Zig</a></li>
+</ul>
+</div>
+<div class="col hidden md:block mt-32 xl:mt-0">
+<h3 class="text-h6">Want to add a language track to Exercism?</h3>
+<p class="text-p-base">Start a new topic in the <a href="/forum/building-exercism">forum</a> and let's discuss it.
+</p>
+</div>
+</div>
+</div>
+<hr>
+<div class="legals mt-24 md:mt-32 mb-32 md:mb-40 flex md:items-center flex-col md:flex-row">
+<div class="company mb-16 md:mb-0 md:me-32">Exercism is a not-for-profit organisation <a href="https://find-and-update.company-information.service.gov.uk/company/11733062" rel="noopener" target="_blank">registered in the UK</a>. Its trustees are <a href="https://exercism.github.io/kytrinyx/">Katrina Owen</a>, <a href="https://ihid.info/">Jeremy Walker</a> and <a href="https://erikschierboom.com/">Erik Schierboom</a>.</div>
+<div class="copyright md:ms-auto">
+© 2026 Exercism
+</div>
+</div>
+</div>
+</footer>
+
+</body>
+</html>
