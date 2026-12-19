@@ -68,6 +68,7 @@ class ReviewTests(unittest.TestCase):
     def record_data(self, scores):
         frozen = self.freeze()
         return {'schema_version': 1, 'topic': 'Fixture topic',
+                'acceptance': {'mode': 'legacy', 'reason': 'Explicit legacy regression fixture.'},
                 'rounds': [self.round(i, frozen['sha256'], score) for i, score in enumerate(scores, 1)]}
 
     def check(self, data, *arguments):
@@ -113,6 +114,40 @@ class ReviewTests(unittest.TestCase):
         summary = json.loads(result.stdout)
         self.assertTrue(summary['coverage_gate_passed'])
         self.assertEqual(summary['streak'], 5)
+
+    def test_explicit_legacy_gate_accepts_three_rounds_at_least_nine(self):
+        result = self.check(self.record_data([9, 10, 9]), '--require-pass')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertEqual(summary['required_streak'], 3)
+        self.assertEqual(summary['passing_score'], 9)
+        self.assertEqual(summary['streak'], 3)
+        self.assertTrue(summary['coverage_gate_passed'])
+
+    def test_explicit_legacy_gate_resets_on_eight_and_requires_three_new_rounds(self):
+        result = self.check(self.record_data([9, 9, 8, 9, 10]), '--require-pass')
+        self.assertEqual(result.returncode, 2, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertEqual([r['streak'] for r in summary['rounds']], [1, 2, 0, 1, 2])
+        self.assertFalse(summary['coverage_gate_passed'])
+
+    def test_explicit_legacy_nine_point_gate_still_requires_independent_proof(self):
+        result = self.check(self.record_data([9, 9, 9]), '--require-pass', '--require-proof')
+        self.assertEqual(result.returncode, 2, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertEqual(summary['streak'], 3)
+        self.assertFalse(summary['coverage_gate_passed'])
+        self.assertTrue(summary['proof_issues'])
+
+    def test_recorded_legacy_perfect_gate_overrides_new_defaults(self):
+        data = self.record_data([10, 10, 9, 10, 10, 10])
+        data['acceptance'] = {'start_round': 1, 'required_streak': 5, 'passing_score': 10,
+                              'reason': 'Preserve an explicitly recorded earlier requirement.'}
+        result = self.check(data, '--require-pass')
+        self.assertEqual(result.returncode, 2, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertEqual((summary['required_streak'], summary['passing_score']), (5, 10))
+        self.assertEqual(summary['streak'], 3)
 
     def test_require_proof_rejects_perfect_scores_without_audit_evidence(self):
         result = self.check(self.record_data([10] * 5), '--require-pass', '--require-proof')
@@ -257,7 +292,7 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(complete.returncode, 0, complete.stderr)
         self.assertIn('r1-q10 Observe a slice', complete.stdout)
         self.assertNotIn('Private solution', complete.stdout)
-        self.assertIn('Private solution', self.call('titles', self.record).stdout)
+        self.assertNotIn('Private solution', self.call('titles', self.record).stdout)
 
     def test_recorded_acceptance_counts_eight_and_resets_on_seven(self):
         scores = [10, 10, 8, 9, 7, 8, 10, 8]
@@ -332,7 +367,8 @@ class ReviewTests(unittest.TestCase):
         self.record.write_text(json.dumps(data), encoding='utf-8')
         result = self.call('titles', self.record)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('## arrays\n\n- r1-q1 Index range · slice step', result.stdout)
+        self.assertIn('## arrays\n\n- r1-q1 Index range', result.stdout)
+        self.assertNotIn('slice step', result.stdout)
         self.assertIn('## random\n\n- r1-q2 Independent generator', result.stdout)
         for private in (first['question'], first['answer'], first['parent_answer'],
                         first['explanation'], first['dedup_note'], self.quote):
@@ -414,7 +450,8 @@ class ReviewTests(unittest.TestCase):
         self.assertIn('replacement must test the required domain', result.stderr)
 
     def test_miss_resets_streak_even_with_five_perfect_rounds_total(self):
-        result = self.check(self.record_data([10, 10, 9, 10, 10, 10]), '--require-pass')
+        result = self.check(self.record_data([10, 10, 9, 10, 10, 10]),
+                            '--require-pass', '--streak', 5, '--passing-score', 10)
         self.assertEqual(result.returncode, 2, result.stderr)
         summary = json.loads(result.stdout)
         self.assertEqual(summary['streak'], 3)
@@ -563,29 +600,29 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(self.check(data).returncode, 0)
 
     def test_scope_change_preserves_history_but_restarts_qualification(self):
-        data = self.record_data([10] * 6)
+        data = self.record_data([10] * 5)
         data['coverage_domains'] = ['arrays']
-        data['scope_changes'] = [{'start_round': 3, 'coverage_domains': ['random'],
+        data['scope_changes'] = [{'start_round': 4, 'coverage_domains': ['random'],
                                   'reason': 'User approved a new course scope.'}]
         for round_data in data['rounds']:
             for question in round_data['questions']:
-                question['primary_domain'] = 'arrays' if round_data['number'] < 3 else 'random'
+                question['primary_domain'] = 'arrays' if round_data['number'] < 4 else 'random'
         result = self.check(data, '--require-breadth', '--require-pass')
         self.assertEqual(result.returncode, 2, result.stderr)
         summary = json.loads(result.stdout)
-        self.assertEqual(summary['scores'], [10] * 6)
-        self.assertEqual([row['streak'] for row in summary['rounds']], [1, 2, 1, 2, 3, 4])
+        self.assertEqual(summary['scores'], [10] * 5)
+        self.assertEqual([row['streak'] for row in summary['rounds']], [1, 2, 3, 1, 2])
         data['rounds'][-1]['agent'] = data['rounds'][0]['agent']
         result = self.check(data, '--require-breadth')
         self.assertIn('new question agent', result.stderr)
 
-    def test_release_source_must_match_latest_exam_snapshot(self):
+    def test_release_revision_requires_evidence_not_new_exam_snapshot(self):
         data = self.record_data([10] * 5)
         self.assertEqual(self.check(data, '--release-source', self.source, '--require-pass').returncode, 0)
         (self.source / 'lesson.md').write_text('A rewritten lesson.\n')
         result = self.check(data, '--release-source', self.source, '--require-pass')
-        self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn('release source differs', result.stderr)
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertTrue(json.loads(result.stdout)['changed_streak_evidence'])
 
     def test_release_gate_counts_remaining_verified_points(self):
         margin = self.source / 'margin.md'
@@ -613,6 +650,8 @@ class ReviewTests(unittest.TestCase):
 
     def test_release_lists_changed_evidence_from_earlier_full_score_rounds(self):
         data = self.record_data([10] * 5)
+        data['acceptance'] = {'start_round': 1, 'required_streak': 5, 'passing_score': 10,
+                              'reason': 'This fixture tests the explicitly requested full-score gate.'}
         (self.source / 'lesson.md').write_text(self.quote + '\nRevised explanation.\n')
         receipt = json.loads(self.call('freeze', self.source, self.root / 'snapshot-new').stdout)
         round_data = data['rounds'][-1]
@@ -763,7 +802,7 @@ class ReviewTests(unittest.TestCase):
     def test_empty_record_is_valid_progress_but_not_success(self):
         result = self.check({'schema_version': 1, 'topic': 'Rust', 'rounds': []}, '--require-pass')
         self.assertEqual(result.returncode, 2, result.stderr)
-        self.assertEqual(json.loads(result.stdout)['streak'], 0)
+        self.assertEqual(json.loads(result.stdout)['acceptance_mode'], 'staged')
 
     def test_symlinks_and_nested_destination_are_rejected(self):
         (self.source / 'outside').symlink_to(self.root / 'secret')
@@ -783,6 +822,295 @@ class ReviewTests(unittest.TestCase):
             expected.update(name.encode('utf-8') + b'\0' + digest)
 
         self.assertEqual(self.freeze()['sha256'], expected.hexdigest())
+
+
+    # --- staged acceptance mode ---
+
+    def staged_round(self, number, stage, attempt, setno, count, score, digest=None):
+        if digest is None:
+            digest = self.freeze()['sha256'] if not self.snapshot_receipt else self.snapshot_receipt['sha256']
+        record = self.round(number, digest, score)
+        record['questions'] = record['questions'][:count]
+        for question in record['questions']:
+            question['primary_domain'] = 'd1'
+        record.update({'stage': stage, 'attempt': attempt, 'set': setno})
+        return record
+
+    def staged_data(self, stages, rounds):
+        frozen = self.freeze()
+        return {
+            'schema_version': 1, 'topic': 'Fixture staged topic',
+            'coverage_domains': ['d1'],
+            'acceptance': {'mode': 'staged', 'start_round': 1, 'reason': 'User defined staged thresholds.',
+                           'stages': stages},
+            'rounds': [self.staged_round(number, stage, attempt, setno, count, score, frozen['sha256'])
+                       for number, stage, attempt, setno, count, score in rounds],
+        }
+
+    def test_staged_mode_passes_all_five_stages(self):
+        stages = [
+            {'questions': 5, 'sets': 2, 'min_ratio': 0.0},
+            {'questions': 4, 'sets': 2, 'min_ratio': 0.2},
+            {'questions': 3, 'sets': 2, 'min_ratio': 0.4},
+            {'questions': 2, 'sets': 2, 'min_ratio': 0.6},
+            {'questions': 1, 'sets': 2, 'min_ratio': 0.8},
+        ]
+        rounds = [
+            (1, 1, 1, 1, 5, 1), (2, 1, 1, 2, 5, 0),
+            (3, 2, 1, 1, 4, 2), (4, 2, 1, 2, 4, 0),
+            (5, 3, 1, 1, 3, 3), (6, 3, 1, 2, 3, 0),
+            (7, 4, 1, 1, 2, 2), (8, 4, 1, 2, 2, 1),
+            (9, 5, 1, 1, 1, 1), (10, 5, 1, 2, 1, 1),
+        ]
+        data = self.staged_data(stages, rounds)
+        result = self.check(data, '--require-breadth', '--require-pass')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertTrue(summary['coverage_gate_passed'])
+        self.assertEqual([stage['passed'] for stage in summary['stages']], [True] * 5)
+        self.assertEqual(summary['stages'][0]['attempts'][0]['ratio'], 0.1)
+
+    def test_staged_mode_retries_failed_stage_and_accepts_next_attempt(self):
+        stages = [
+            {'questions': 2, 'sets': 1, 'min_ratio': 0.5},
+            {'questions': 1, 'sets': 1, 'min_ratio': 0.0},
+        ]
+        rounds = [
+            (1, 1, 1, 1, 2, 1),  # 0.5 is not > 0.5 -> fail
+            (2, 1, 2, 1, 2, 2),  # retry passes
+            (3, 2, 1, 1, 1, 1),  # final stage passes
+        ]
+        data = self.staged_data(stages, rounds)
+        result = self.check(data, '--require-breadth', '--require-pass')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertTrue(summary['coverage_gate_passed'])
+        attempts = summary['stages'][0]['attempts']
+        self.assertEqual([(a['attempt'], a['passed']) for a in attempts], [(1, False), (2, True)])
+
+    def test_staged_mode_is_pending_until_final_stage_settles(self):
+        stages = [{'questions': 2, 'sets': 2, 'min_ratio': 0.0}]
+        data = self.staged_data(stages, [(1, 1, 1, 1, 2, 2)])
+        result = self.check(data, '--require-breadth', '--require-pass')
+        self.assertEqual(result.returncode, 2, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertFalse(summary['coverage_gate_passed'])
+        self.assertFalse(summary['stages'][0]['passed'])
+
+    def test_staged_mode_rejects_out_of_sequence_rounds(self):
+        stages = [{'questions': 2, 'sets': 2, 'min_ratio': 0.0}]
+        data = self.staged_data(stages, [(1, 1, 1, 2, 2, 2)])
+        result = self.check(data, '--require-breadth')
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn('does not follow the stage sequence', result.stderr)
+
+    def test_staged_mode_allows_repeated_question_text_across_sets(self):
+        stages = [{'questions': 1, 'sets': 2, 'min_ratio': 0.0}]
+        data = self.staged_data(stages, [(1, 1, 1, 1, 1, 1), (2, 1, 1, 2, 1, 1)])
+        data['rounds'][1]['questions'][0]['question'] = data['rounds'][0]['questions'][0]['question']
+        result = self.check(data, '--require-breadth', '--require-pass')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_staged_mode_checks_release_source_against_accepted_sets(self):
+        stages = [{'questions': 1, 'sets': 1, 'min_ratio': 0.0}]
+        data = self.staged_data(stages, [(1, 1, 1, 1, 1, 1)])
+        result = self.check(data, '--require-breadth', '--require-pass', '--release-source', self.source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertEqual(summary['release_stages'][0]['ratio'], 1.0)
+        (self.source / 'lesson.md').write_text('A rewritten lesson.\n')
+        changed = self.check(data, '--require-breadth', '--release-source', self.source)
+        self.assertEqual(changed.returncode, 0, changed.stderr)
+        self.assertFalse(json.loads(changed.stdout)['release_gate_passed'])
+
+
+    def test_new_record_defaults_to_five_stages_and_unknown_mode_is_rejected(self):
+        result = self.check({'schema_version': 1, 'topic': 'New course', 'rounds': []}, '--require-pass')
+        self.assertEqual(result.returncode, 2, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertEqual(summary['acceptance_mode'], 'staged')
+        self.assertEqual(len(summary['stages']), 5)
+        data = self.record_data([9, 9, 9])
+        data['acceptance']['mode'] = 'stage'
+        self.assertEqual(self.check(data).returncode, 1)
+        data.pop('acceptance')
+        self.assertNotEqual(self.check(data, '--require-pass').returncode, 0)
+
+    def test_repeat_is_allowed_across_legacy_rounds_without_novelty_hint(self):
+        data = self.record_data([9, 9, 9])
+        for row in data['rounds']:
+            for index, question in enumerate(row['questions']):
+                question.update(question=f'Mainline task {index}', title='Common task', primary_domain='mainline')
+        self.assertEqual(self.check(data, '--require-pass').returncode, 0)
+        titles = self.call('titles', self.record, '--complete').stdout
+        self.assertIn('不是禁考清单', titles)
+        self.assertNotIn('新题应增加', titles)
+        data['rounds'][0]['questions'][1]['question'] = data['rounds'][0]['questions'][0]['question']
+        self.assertEqual(self.check(data).returncode, 1)
+
+    def test_staged_start_round_and_scope_changes_restart_qualification(self):
+        specs = [{'questions': 1, 'sets': 1, 'min_ratio': 0.0}]
+        data = self.staged_data(specs, [(1, 1, 1, 1, 1, 1)])
+        data['acceptance']['start_round'] = 2
+        result = self.check(data, '--require-pass')
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertFalse(json.loads(result.stdout)['coverage_gate_passed'])
+        data['rounds'].append(self.staged_round(2, 1, 1, 1, 1, 1))
+        self.assertEqual(self.check(data, '--require-pass').returncode, 0)
+        data['scope_changes'] = [{'start_round': 3, 'reason': 'Next user-approved scope', 'coverage_domains': ['d2']}]
+        self.assertEqual(self.check(data, '--require-pass').returncode, 2)
+        last = self.staged_round(3, 1, 1, 1, 1, 1)
+        last['questions'][0]['primary_domain'] = 'd2'
+        data['rounds'].append(last)
+        result = self.check(data, '--require-pass', '--require-breadth')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)['effective_start_round'], 3)
+
+    def test_staged_transition_keeps_preexisting_legacy_history(self):
+        data = self.record_data([9, 10])
+        data['acceptance'] = {'mode': 'staged', 'start_round': 3, 'reason': 'New acceptance',
+                              'stages': [{'questions': 1, 'sets': 1, 'min_ratio': 0.0}]}
+        for row in data['rounds']:
+            row.pop('stage', None)
+        data['rounds'].append(self.staged_round(3, 1, 1, 1, 1, 1))
+        result = self.check(data, '--require-pass')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertEqual(summary['scores'], [9, 10, 1])
+        self.assertEqual(summary['stages'][0]['attempts'][0]['ratio'], 1.0)
+
+    def test_staged_scope_with_more_than_ten_domains_uses_stage_question_count(self):
+        data = self.staged_data([{'questions': 12, 'sets': 1, 'min_ratio': 0.0}], [])
+        data['scope_changes'] = [{'start_round': 1, 'reason': 'Twelve domains',
+                                  'coverage_domains': [f'd{i}' for i in range(12)]}]
+        self.assertEqual(self.check(data, '--require-pass').returncode, 2)
+
+    def test_staged_release_margin_and_exact_revalidation_paths(self):
+        (self.source / 'margin.md').write_text('Margin rule.\n')
+        data = self.staged_data([{'questions': 2, 'sets': 1, 'min_ratio': 0.4}], [(1, 1, 1, 1, 2, 2)])
+        data['rounds'][0]['questions'][0]['rules'][0]['evidence'] = [{'path': 'margin.md', 'quote': 'Margin rule.'}]
+        (self.source / 'margin.md').write_text('Revised margin.\n')
+        result = self.check(data, '--require-pass', '--release-source', self.source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertTrue(summary['stage_gate_passed'])
+        self.assertEqual(summary['release_stages'][0]['ratio'], 0.5)
+        self.assertEqual(summary['changed_streak_evidence'], [])
+        data['acceptance']['stages'][0]['min_ratio'] = 0.5
+        result = self.check(data, '--require-pass', '--release-source', self.source)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertTrue(summary['stage_gate_passed'])
+        self.assertFalse(summary['record_gate_passed'])
+        self.assertEqual(summary['changed_streak_evidence'], [{'round': 1, 'paths': ['margin.md']}])
+        data['release_revalidation'] = [{'source_sha256': summary['release_source_sha256'], 'rounds': [
+            {'number': 1, 'paths': ['unrelated.md'], 'review_note': 'Wrong file'}]}]
+        self.assertEqual(self.check(data, '--release-source', self.source).returncode, 1)
+        data['release_revalidation'][0]['rounds'][0]['paths'] = ['margin.md']
+        result = self.check(data, '--require-pass', '--release-source', self.source)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)['scores'], [2])
+
+    def test_final_delivery_revision_uses_same_rounds_and_requires_fresh_audit(self):
+        data = self.staged_data([{'questions': 1, 'sets': 1, 'min_ratio': 0.0}], [(1, 1, 1, 1, 1, 1)])
+        row = data['rounds'][0]
+        self.prepare_blind_record(row)
+        row['question_basis'] = 'Independent fixture basis.'
+        question = row['questions'][0]
+        question['rules'][0]['reasoning'] = 'The source rule supports the answer.'
+        question['verification'] = {'method': 'static', 'result': 'Static rule checked.'}
+        args = ('--require-pass', '--require-proof', '--release-source', self.source)
+        self.record_review(data, *args)
+        self.assertEqual(self.check(data, *args).returncode, 0)
+        (self.source / 'unrelated.md').write_text('Final reader clarification.\n')
+        result = self.check(data, *args)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn('different inputs', result.stdout)
+        data.pop('release_review')
+        self.record_review(data, *args)
+        self.assertEqual(self.check(data, *args).returncode, 0)
+        self.assertEqual(len(data['rounds']), 1)
+        (self.source / 'lesson.md').write_text(self.quote + '\nClarified wording.\n')
+        pending = self.check(data, *args)
+        self.assertEqual(pending.returncode, 2, pending.stderr)
+        summary = json.loads(pending.stdout)
+        data['release_revalidation'] = [{'source_sha256': summary['release_source_sha256'], 'rounds': [
+            {'number': 1, 'paths': ['lesson.md'], 'review_note': 'Same rule preserved; current wording reread.'}]}]
+        data.pop('release_review')
+        self.record_review(data, *args)
+        self.assertEqual(self.check(data, *args).returncode, 0)
+        self.assertEqual(len(data['rounds']), 1)
+
+    def test_staged_proof_covers_every_accepted_stage_not_only_the_last(self):
+        specs = [{'questions': 1, 'sets': 1, 'min_ratio': 0.0}] * 2
+        data = self.staged_data(specs, [(1, 1, 1, 1, 1, 1), (2, 2, 1, 1, 1, 1)])
+        last = data['rounds'][-1]
+        self.prepare_blind_record(last)
+        last['question_basis'] = 'Independent final task.'
+        last['questions'][0]['rules'][0]['reasoning'] = 'A real explanation.'
+        last['questions'][0]['verification'] = {'method': 'static', 'result': 'Checked statically.'}
+        result = self.check(data, '--require-pass', '--require-proof')
+        self.assertEqual(result.returncode, 2, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertEqual(summary['review_question_ids'], ['r1-q1', 'r2-q1'])
+        self.assertTrue(any(issue.get('round') == 1 for issue in summary['proof_issues']))
+
+    def test_default_full_plan_counts_1500_questions_with_repeated_mainline_tasks(self):
+        from copy import deepcopy
+        default_stages = runpy.run_path(str(SCRIPT))['DEFAULT_STAGES']
+        data = self.staged_data(default_stages, [])
+        number = 0
+        for stage, spec in enumerate(default_stages, 1):
+            for set_number in range(1, 6):
+                number += 1
+                row = self.round(number, self.snapshot_receipt['sha256'])
+                template = row['questions'][0]
+                row['questions'] = []
+                for index in range(spec['questions']):
+                    question = deepcopy(template)
+                    question.update(id=f'r{number}-q{index}', question=f'Mainline task {index}', primary_domain='d1')
+                    row['questions'].append(question)
+                row.update(stage=stage, attempt=1, set=set_number)
+                data['rounds'].append(row)
+        data.pop('acceptance')
+        result = self.check(data, '--require-pass', '--require-breadth')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertEqual(sum(summary['scores']), 1500)
+        self.assertEqual(len(summary['stages']), 5)
+        self.assertTrue(summary['stage_gate_passed'])
+        self.assertTrue(summary['record_gate_passed'])
+
+    def test_staged_repeated_questions_across_retries_and_stages_are_valid(self):
+        data = self.staged_data([{'questions': 1, 'sets': 1, 'min_ratio': 0.0}] * 2,
+                                [(1, 1, 1, 1, 1, 0), (2, 1, 2, 1, 1, 1), (3, 2, 1, 1, 1, 1)])
+        for row in data['rounds']:
+            row['questions'][0]['question'] = 'Repeated common task'
+        result = self.check(data, '--require-pass')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)['scores'], [0, 1, 1])
+
+    def test_staged_release_never_reuses_success_before_a_pending_scope_change(self):
+        data = self.staged_data([{'questions': 1, 'sets': 1, 'min_ratio': 0.0}], [(1, 1, 1, 1, 1, 1)])
+        data['scope_changes'] = [{'start_round': 2, 'reason': 'New future scope', 'coverage_domains': ['d2']}]
+        result = self.check(data, '--require-pass', '--release-source', self.source)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertFalse(json.loads(result.stdout)['stage_gate_passed'])
+
+    def test_legacy_cli_cannot_silently_override_explicit_staged_mode(self):
+        data = self.staged_data([{'questions': 1, 'sets': 1, 'min_ratio': 0.0}], [(1, 1, 1, 1, 1, 1)])
+        result = self.check(data, '--streak', '1', '--passing-score', '1')
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn('cannot override staged acceptance', result.stderr)
+
+    def test_stage_ratio_is_aggregate_and_boolean_threshold_is_invalid(self):
+        data = self.staged_data([{'questions': 2, 'sets': 2, 'min_ratio': 0.4}],
+                                [(1, 1, 1, 1, 2, 2), (2, 1, 1, 2, 2, 0)])
+        self.assertEqual(self.check(data, '--require-pass').returncode, 0)
+        data['acceptance']['stages'][0]['min_ratio'] = 0.5
+        self.assertEqual(self.check(data, '--require-pass').returncode, 2)
+        data['acceptance']['stages'][0]['min_ratio'] = False
+        self.assertEqual(self.check(data).returncode, 1)
 
 
 if __name__ == '__main__':

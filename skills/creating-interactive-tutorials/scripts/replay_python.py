@@ -5,8 +5,10 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
+import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -80,22 +82,35 @@ def run_example(example, interpreter, working_directory, timeout, stderr_pattern
     source = example.code.encode('utf-8')
     with TemporaryDirectory(prefix='answer-', dir=working_directory) as directory:
         Path(directory, 'answer.py').write_bytes(source)
+        process = subprocess.Popen(
+            [str(interpreter), '-B', 'answer.py'],
+            cwd=directory, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            start_new_session=os.name == 'posix',
+        )
         try:
-            process = subprocess.run(
-                [str(interpreter), '-B', 'answer.py'],
-                cwd=directory, stdin=subprocess.DEVNULL, capture_output=True,
-                timeout=timeout,
-            )
+            stdout, stderr = process.communicate(timeout=timeout)
             code = process.returncode
-            output, error = as_text(process.stdout), as_text(process.stderr)
-            stderr_matches = (process.stderr == example.expected_stderr.encode('utf-8')
+            output, error = as_text(stdout), as_text(stderr)
+            stderr_matches = (stderr == example.expected_stderr.encode('utf-8')
                               if stderr_pattern is None else
-                              re.fullmatch(stderr_pattern.encode('utf-8'), process.stderr) is not None)
-            matched = process.stdout == example.expected_stdout.encode('utf-8') and stderr_matches
+                              re.fullmatch(stderr_pattern.encode('utf-8'), stderr) is not None)
+            matched = stdout == example.expected_stdout.encode('utf-8') and stderr_matches
             status = 'passed' if code == 0 and matched else 'failed'
         except subprocess.TimeoutExpired as exc:
             code, output, error = None, as_text(exc.stdout), as_text(exc.stderr)
             status = 'timeout'
+        finally:
+            # 根进程结束不代表后代退出；超时和正常结束均回收本次进程组。
+            try:
+                if os.name == 'posix':
+                    os.killpg(process.pid, signal.SIGKILL)
+                elif process.poll() is None:
+                    process.kill()
+            except ProcessLookupError:
+                pass
+            process.wait()
+            process.stdout.close()
+            process.stderr.close()
     receipt = {
         'id': example.name, 'status': status, 'seconds': round(perf_counter() - started, 3),
         'source_sha256': sha256(source).hexdigest(),

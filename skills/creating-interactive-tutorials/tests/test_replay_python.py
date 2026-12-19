@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -60,6 +61,50 @@ class ReplaySelectionTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1, result.stderr)
             row = json.loads(result.stdout)['results'][0]
             self.assertEqual((row['stdout'], row['stderr']), ('out\r\n', 'err\r\n'))
+
+    @unittest.skipUnless(os.name == 'posix', 'Process-group cleanup is POSIX-specific')
+    def test_timeout_reclaims_child_inheriting_output_pipes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            child_pid = root / 'child.pid'
+            submission = root / 'round.json'
+            source = ('import subprocess,sys,time\n'
+                      'from pathlib import Path\n'
+                      'child=subprocess.Popen([sys.executable,"-c","import time; time.sleep(60)"])\n'
+                      f'Path({str(child_pid)!r}).write_text(str(child.pid))\n'
+                      'print("started",flush=True)\n'
+                      'time.sleep(60)\n')
+            submission.write_text(json.dumps({'main': [{'id': 'Q01', 'answer': source, 'expected': ''}]}))
+            result = subprocess.run([sys.executable, '-B', str(SCRIPT), sys.executable, submission,
+                                     '--work-dir', root / 'work', '--timeout', '1'],
+                                    capture_output=True, text=True, timeout=8)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            row = json.loads(result.stdout)['results'][0]
+            self.assertEqual(row['status'], 'timeout')
+            self.assertIn('started', row['stdout'])
+            pid = child_pid.read_text()
+            state = subprocess.run(['ps', '-p', pid, '-o', 'stat='], capture_output=True, text=True).stdout.strip()
+            self.assertTrue(not state or state.startswith('Z'), state)
+            self.assertEqual(list((root / 'work').iterdir()), [])
+
+    @unittest.skipUnless(os.name == 'posix', 'Process-group cleanup is POSIX-specific')
+    def test_successful_parent_reclaims_background_child(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            child_pid = root / 'child.pid'
+            submission = root / 'round.json'
+            source = ('import subprocess,sys\nfrom pathlib import Path\n'
+                      'child=subprocess.Popen([sys.executable,"-c","import time; time.sleep(60)"],'
+                      'stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\n'
+                      f'Path({str(child_pid)!r}).write_text(str(child.pid))\nprint("done")\n')
+            submission.write_text(json.dumps({'main': [{'id': 'Q01', 'answer': source, 'expected': 'done\n'}]}))
+            result = subprocess.run([sys.executable, '-B', str(SCRIPT), sys.executable, submission,
+                                     '--work-dir', root / 'work', '--timeout', '2'],
+                                    capture_output=True, text=True, timeout=8)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            state = subprocess.run(['ps', '-p', child_pid.read_text(), '-o', 'stat='],
+                                   capture_output=True, text=True).stdout.strip()
+            self.assertTrue(not state or state.startswith('Z'), state)
 
     def test_stderr_pattern_matches_only_the_complete_expected_block(self):
         with tempfile.TemporaryDirectory() as directory:
