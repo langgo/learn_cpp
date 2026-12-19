@@ -1,0 +1,70 @@
+{
+  "id": "resources-059",
+  "title": "unsafe trait 把不变量交给实现者",
+  "category": "安全包装与实现契约",
+  "domain": "12-unsafe-layout",
+  "question": "unsafe trait 中声明的方法是普通的安全方法。调用这个方法需要 unsafe 块吗？",
+  "prerequisites": [
+    "resources-054",
+    "traits-021",
+    "traits-017"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-059-rule",
+      "text": "实现 unsafe trait 时必须写 unsafe impl，表示实现者保证 trait 要求的安全条件。编译器不会检查这个保证。调用 trait 中的方法是否需要 unsafe 块，由方法自己的声明决定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把安全不变量写在 trait 契约中",
+      "text": "ExactLen 是 unsafe trait，要求实现者保证：len 返回的长度等于 as_slice 返回的切片长度。checked 依赖这个保证：先用 len 检查 index，再用 as_slice 进行 unsafe 读取。Values 用一个固定的数组实现两个方法，两个方法返回的长度始终一致。 契约要求同一共享借用内长度与随后切片保持一致，不能用可变内部状态返回更短切片；一般实现直接用as_slice().get(index).copied()更简单，unsafe只展示实现者保证。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "unsafe trait ExactLen"
+      }
+    },
+    {
+      "title": "分别履行实现与调用义务",
+      "text": "unsafe impl ExactLen for Values 表示 Values 的实现保证这个条件。len 和 as_slice 的声明中没有 unsafe，所以 values.len() 可以直接调用。checked 中的 unsafe 块只用于解引用原始指针。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "unsafe impl ExactLen for Values"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "unsafe impl ExactLen for Values",
+    "to": "impl ExactLen for Values",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0200"
+    }
+  },
+  "quiz": {
+    "question": "unsafe trait 中声明了一个普通安全方法，安全代码调用该方法是否一律需要 unsafe 块？",
+    "options": [
+      "需要；trait 的 unsafe 会传播到所有调用",
+      "不需要；是否 unsafe 由方法自身签名决定",
+      "不需要；unsafe impl 已关闭全部检查"
+    ],
+    "answer": 1,
+    "explanation": "unsafe trait 把安全条件交给实现者，unsafe impl 表示实现者做出了保证；调用方法是否需要 unsafe 块由方法自己的声明决定。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · traits.html#unsafe-traits",
+      "url": "https://doc.rust-lang.org/reference/items/traits.html#unsafe-traits"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "id": "library-127",
+  "title": "slice::chunk_by 按相邻元素谓词分组",
+  "domain": "07-text-collections-iteration",
+  "category": "分组排序与序列算法",
+  "question": "chunk_by 的谓词为 false 时怎样分组？",
+  "prerequisites": [
+    "library-067",
+    "library-047",
+    "collections-collect"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-127-0",
+      "text": "slice::chunk_by 从首元素开始分组，只要相邻两个元素满足谓词就留在当前组，谓词返回 false 时开始新组；返回连续的 &[T] 序列。"
+    },
+    {
+      "key": "library-127-1",
+      "text": "chunk_by 保留原顺序并覆盖全部元素，单元素分组也会保留；谓词比较的是相邻元素，不是与组首比较。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按相等分组",
+      "text": "[1,1,2,3,3,3,4] 按 a==b 分为 [[1,1],[2],[3,3,3],[4]]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let groups: Vec<Vec<i32>> = data.chunk_by(|a, b| a == b).map(|g| g.to_vec()).collect();"
+      }
+    },
+    {
+      "title": "按奇偶分组",
+      "text": "[2,4,5,7,8] 按同奇偶分组：2、4 同为偶；5 与 4 不同另起；5、7 同为奇；8 另起。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let parity: Vec<Vec<i32>> = nums.chunk_by(|a, b| a % 2 == b % 2).map(|g| g.to_vec()).collect();"
+      }
+    },
+    {
+      "title": "相邻比较",
+      "text": "chunk_by 每次比较当前元素与前一个元素，谓词为 false 才切分。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "data.chunk_by(|a, b| a == b)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let data = [1, 1, 2, 3, 3, 3, 4];",
+    "to": "let data = [1, 1, 1, 2, 2, 4];",
+    "prompt": "只把 data 改为 [1,1,1,2,2,4]，先预测 groups 一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "[[1, 1, 1], [2, 2], [4]]\n[[2, 4], [5, 7], [8]]\n"
+    }
+  },
+  "quiz": {
+    "question": "chunk_by 的谓词为 false 时怎样分组？",
+    "options": [
+      "在相邻两元素间切分，false 处开始新组",
+      "忽略该元素",
+      "整段重排"
+    ],
+    "answer": 0,
+    "explanation": "chunk_by 在相邻元素谓词 false 处切分，保持顺序并覆盖全部元素。"
+  },
+  "references": [
+    {
+      "title": "Rust · slice::chunk_by",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.chunk_by"
+    }
+  ],
+  "topic": "分组与窗口位置"
+}

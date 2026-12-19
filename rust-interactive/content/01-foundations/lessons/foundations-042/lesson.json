@@ -1,0 +1,69 @@
+{
+  "id": "foundations-042",
+  "title": "&& 与 || 决定是否执行右侧",
+  "category": "算术、比较与逻辑",
+  "domain": "01-foundations",
+  "question": "短路怎样影响右侧表达式是否执行？",
+  "prerequisites": [
+    "foundations-018",
+    "foundations-041"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-042",
+      "text": "&& 与 || 要求 bool 操作数，左侧已决定结果时跳过右侧；短路会影响右侧的副作用或错误是否实际发生。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "由左侧决定是否需要右侧",
+      "text": "&& 的左侧 false 已决定整个结果为 false，因此不执行右侧。|| 则在左侧 true 时跳过右侧；两个操作符都要求 bool。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let left = false;"
+      }
+    },
+    {
+      "title": "让右侧执行变得可见",
+      "text": "花括号把几条操作组织成表达式块，先执行println!；末尾不带分号的true是这个块的bool结果。是否出现right evaluated能观察右侧是否执行。这是本节用来显示副作用的最小块例，不需要先学习never函数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"right evaluated\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let left = false;",
+    "to": "let left = true;",
+    "prompt": "只将左侧变为 true。先预测右侧是否执行及输出次序。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "right evaluated\nresult=true\n"
+    }
+  },
+  "quiz": {
+    "question": "true || { println!(\"checked\"); false } 会输出 checked 吗？",
+    "options": [
+      "不会；左侧 true 已决定 || 的结果",
+      "会；布尔操作必须执行两侧",
+      "不会；花括号里的代码永远不执行"
+    ],
+    "answer": 0,
+    "explanation": "|| 在左侧为 true 时短路；若左侧为 false，右侧才需要执行来决定最终结果。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#lazy-boolean-operators",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#lazy-boolean-operators"
+    }
+  ]
+}

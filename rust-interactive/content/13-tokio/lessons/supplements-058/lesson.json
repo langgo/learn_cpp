@@ -1,0 +1,96 @@
+{
+  "id": "supplements-058",
+  "title": "tokio test 默认使用单线程运行时",
+  "category": "异步测试与计时",
+  "domain": "13-tokio",
+  "question": "默认 tokio::test 与显式多线程测试使用什么运行时？",
+  "prerequisites": [
+    "supplements-022",
+    "supplements-080"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "test",
+  "input": "",
+  "args": [
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "rules": [
+    {
+      "key": "supplements-058-0",
+      "text": "#[tokio::test] 默认创建 current_thread 运行时；设置 flavor = \"multi_thread\" 后使用多线程运行时。"
+    },
+    {
+      "key": "supplements-058-1",
+      "text": "Handle::current().runtime_flavor() 查询当前运行时，返回 RuntimeFlavor。"
+    },
+    {
+      "key": "supplements-058-2",
+      "text": "多线程测试需要 Tokio 的 rt-multi-thread 特性。课程 Tokio 配置和导出的清单已经启用所需特性。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "查询默认测试运行时",
+      "text": "default_flavor 没有填写 flavor，当前运行时为 CurrentThread；断言检查真实运行时查询结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert_eq!(flavor, tokio::runtime::RuntimeFlavor::CurrentThread);"
+      }
+    },
+    {
+      "title": "显式选择多线程",
+      "text": "multi_flavor 设置 multi_thread 和两个工作线程，查询得到 MultiThread。worker_threads 只控制该多线程运行时。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[tokio::test(flavor = \"multi_thread\", worker_threads = 2)]"
+      }
+    },
+    {
+      "title": "从测试中验证契约",
+      "text": "两条测试分别断言各自的运行时类型。参数 --nocapture 展示打印，--test-threads=1 让测试顺序执行；不依赖线程调度先后判断结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn main() {}"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "#[tokio::test]\nasync fn default_flavor()",
+    "to": "#[tokio::test(flavor = \"multi_thread\", worker_threads = 2)]\nasync fn default_flavor()",
+    "prompt": "只把默认测试的宏改成多线程运行时，保留其中断言。先预测哪些测试通过、哪些失败。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": "test result: FAILED."
+    }
+  },
+  "quiz": {
+    "question": "tokio::test 未设置 flavor，默认创建什么运行时？",
+    "options": [
+      "CurrentThread",
+      "MultiThread",
+      "不创建运行时"
+    ],
+    "answer": 0,
+    "explanation": "测试宏默认创建 current_thread；显式 multi_thread 才选择多线程运行时。"
+  },
+  "references": [
+    {
+      "title": "Tokio · test attribute",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/attr.test.html"
+    },
+    {
+      "title": "Tokio · Handle::runtime_flavor",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/runtime/struct.Handle.html#method.runtime_flavor"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": "2 passed; 0 failed"
+  }
+}

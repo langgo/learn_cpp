@@ -1,0 +1,145 @@
+{
+  "id": "engineering-generated-input",
+  "title": "构建输入追踪与源码包材料",
+  "category": "Cargo与构建",
+  "prerequisites": [
+    "engineering-073",
+    "engineering-029",
+    "library-125",
+    "resources-011"
+  ],
+  "domain": "08-engineering",
+  "question": "构建脚本读取的文件需要登记和随包保存吗？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/message.txt",
+    "build.rs",
+    "src/price.txt",
+    "local-draft.txt"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-029-package-include",
+      "text": "Cargo.toml 的 [package].include 指定纳入源码包的路径模式。编译时读取的文件和程序运行时需要的文件都要检查是否进入源码包。cargo package --list 列出打包时实际选择的文件。"
+    },
+    {
+      "key": "generated-tracking",
+      "text": "build.rs把受控整数输入生成Rust常量到OUT_DIR，include在编译时纳入。rerun-if-changed登记输入，文件更改后才可靠重生成；源码包include必须带构建输入。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在编译前生成 Rust 常量",
+      "text": "Cargo先运行build.rs。env::var_os取OUT_DIR路径，PathBuf::from持有路径，join给price.rs；fs::read_to_string读取自有price.txt，trim/parse把受控输入变u32，fs::write写入OUT_DIR，?返回错误使构建失败。format只插已验证u32生成常量，不拼任意外部源码。这里是给定构建支架，通用文件I/O在10章展开。",
+      "focus": {
+        "file": "build.rs",
+        "needle": "fs::write(out.join(\"price.rs\")"
+      }
+    },
+    {
+      "title": "给生成步骤登记输入",
+      "text": "build.rs 输出 cargo::rerun-if-changed，Cargo 会跟踪指定路径的变化。只声明 build.rs 时，更改价格文件不会触发生成步骤。这里也登记 src/price.txt，写入 29 后再次构建，脚本生成新常量，程序打印 price=29。",
+      "focus": {
+        "file": "build.rs",
+        "needle": "println!(\"cargo::rerun-if-changed=src/price.txt\");"
+      }
+    },
+    {
+      "title": "确认源码包带上构建输入",
+      "text": "include 中的 src/** 选中源码、message.txt 和 price.txt。build.rs 也在清单中。local-draft.txt 在课堂项目里可见，但它不匹配任何模式。导出项目后用 cargo package --list --offline --allow-dirty --no-metadata 核对实际打包范围。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "include = [\"Cargo.toml\", \"build.rs\", \"src/**\"]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/price.txt",
+    "from": "17",
+    "to": "21",
+    "prompt": "只改变价格初值，后续配方仍写29并构建，预测两个产物价。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "embedded\nprice=21\nchanged\nprice=29\n"
+    }
+  },
+  "quiz": {
+    "question": "构建脚本输入需登记/保存吗？",
+    "options": [
+      "需要跟踪变更并纳入源码包，已有产物不会自动读新内容",
+      "不需要",
+      "只运行时修改即可"
+    ],
+    "answer": 0,
+    "explanation": "需要跟踪变更并纳入源码包，已有产物不会自动读新内容"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/std/macro.include_str.html"
+    },
+    {
+      "title": "Cargo Book · 构建脚本",
+      "url": "https://doc.rust-lang.org/cargo/reference/build-scripts.html"
+    },
+    {
+      "title": "Cargo Book · rerun-if-changed",
+      "url": "https://doc.rust-lang.org/cargo/reference/build-scripts.html#rerun-if-changed"
+    },
+    {
+      "title": "标准库 · include!",
+      "url": "https://doc.rust-lang.org/std/macro.include.html"
+    },
+    {
+      "title": "Cargo Reference · include",
+      "url": "https://doc.rust-lang.org/cargo/reference/manifest.html#the-exclude-and-include-fields"
+    },
+    {
+      "title": "Cargo Book · cargo package",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-package.html"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "build",
+        "--quiet"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "write",
+      "file": "src/message.txt",
+      "content": "changed\n"
+    },
+    {
+      "action": "run-binary",
+      "args": []
+    },
+    {
+      "action": "write",
+      "file": "src/price.txt",
+      "content": "29\n"
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "build",
+        "--quiet"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "run-binary",
+      "args": []
+    }
+  ],
+  "topic": "检查文档与生成"
+}

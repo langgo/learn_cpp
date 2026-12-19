@@ -1,0 +1,69 @@
+{
+  "id": "ownership-025",
+  "title": "可变借用：独占访问与顺序使用",
+  "category": "借用冲突与最后使用",
+  "domain": "03-ownership",
+  "question": "两个 &mut String 指向同一值，为什么变量名不同仍会冲突？",
+  "prerequisites": [
+    "ownership-019",
+    "ownership-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-025-rule",
+      "text": "同一值的两个可变借用不能重叠使用。第一个引用最后使用后可以建立第二个借用；判断依据是实际使用，不是引用名字或是否仍在同一块内。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "第一段独占访问",
+      "text": "first 修改并显示 text。first 在第二段开始前最后使用，所以第一段可变借用可以在这里结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first = &mut text;"
+      }
+    },
+    {
+      "title": "第二段不得与第一段交叠",
+      "text": "first已经不再使用，second才能重新借用text；若后面再次使用first，第一段借用会延长并与second重叠。判断对象是同一目标的使用区间，不是变量名字，也不要求必须拆成两个块。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let second = &mut text;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"second={}\", second);",
+    "to": "println!(\"second={} first={}\", second, first);",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只在末行增加对第一个引用的使用。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0499"
+    }
+  },
+  "quiz": {
+    "question": "同一 String 的两个 &mut 引用要在最后一行一起使用，能靠不同变量名避开冲突吗？",
+    "options": [
+      "能，名字区分引用",
+      "不能，两个引用借用同一位置且使用区间重叠",
+      "能，只要先修改后打印"
+    ],
+    "answer": 1,
+    "explanation": "可变借用按目标位置与使用区间检查；同一值的两个可变借用不能重叠。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 4.2 · References and Borrowing · mutable references",
+      "url": "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#mutable-references"
+    }
+  ]
+}

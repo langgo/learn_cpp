@@ -1,0 +1,70 @@
+{
+  "id": "collections-utf16-columns",
+  "title": "把UTF16列号转换为UTF8字节边界",
+  "question": "UTF16代理对中间的列能作为Rust字符串切片端点吗？",
+  "domain": "07-text-collections-iteration",
+  "category": "文本与编码",
+  "prerequisites": [
+    "library-005",
+    "modeling-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "references": [
+    {
+      "title": "char len_utf16",
+      "url": "https://doc.rust-lang.org/std/primitive.char.html#method.len_utf16"
+    }
+  ],
+  "rules": [
+    {
+      "key": "collections-utf16-columns-0",
+      "text": "UTF16列按代码单元计数，char::len_utf16返回1或2。代理对中间列没有对应UTF8边界；函数分别返回InsideSurrogate或PastEnd，不猜字符每个固定字节数。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "分别累计列和字节",
+      "text": "char_indices提供UTF8字节，len_utf16累计UTF16单元；wanted==column才是边界。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn byte_at_column"
+      }
+    },
+    {
+      "title": "区分内部与末尾",
+      "text": "A😀中的UTF16边界0,1,3,4；末尾对应text.len，超过末尾返回错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if wanted < column {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "byte_at_column(sample, 5)",
+    "to": "byte_at_column(sample, 4)",
+    "prompt": "只把越界列改成末尾列，预测返回的字节位置。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "slice=\"😀\"\ninside=Err(InsideSurrogate)\npast=Ok(8)\n"
+    }
+  },
+  "quiz": {
+    "question": "UTF16代理对中间的列能作为Rust字符串切片端点吗？",
+    "options": [
+      "不能，需要返回明确错误或按业务规则处理",
+      "可以按列号直接切片",
+      "可以每列乘3"
+    ],
+    "answer": 0,
+    "explanation": "不能，需要返回明确错误或按业务规则处理；按本节的接口契约判断，不把一次观察扩大成额外保证。"
+  },
+  "topic": "UTF16与定位换算"
+}

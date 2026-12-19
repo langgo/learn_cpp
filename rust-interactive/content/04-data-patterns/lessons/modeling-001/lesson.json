@@ -1,0 +1,85 @@
+{
+  "id": "modeling-001",
+  "title": "按字段构造命名结构体",
+  "category": "结构体构造与更新",
+  "domain": "04-data-patterns",
+  "question": "怎样把姓名与积分存成一个有字段名称的值？",
+  "prerequisites": [
+    "ownership-001",
+    "foundations-004"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-001-contract",
+      "text": "struct为每个字段规定名称与类型；构造值时必须提供全部字段并匹配各字段类型，字段书写顺序不限。同名变量可简写field，等价于field: field；名称不同要明确写field: variable，简写不提供默认值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "定义字段名称与类型",
+      "text": "struct Player定义独立类型；每个字段声明名字和类型。name保存拥有文本的String，points保存u32整数，沿用已教移动/Copy规则，不需要先声明引用生命周期。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Player"
+      }
+    },
+    {
+      "title": "按名称提供每个字段",
+      "text": "Player { points, name }按名称对应，points简写等价于points: points，name等价于name: name。书写顺序可交换。若变量叫user_name须写name: user_name；全部字段必须提供，String会移入player。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Player { points, name }"
+      }
+    },
+    {
+      "title": "读取构造结果",
+      "text": "点号选择具名字段。两个 {} 分别打印姓名和积分，验证构造时的名称对应关系。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "player.name"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Player { points, name }",
+    "to": "Player { points }",
+    "prompt": "先预测：只删去 name 初值，编译器能自动填充吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0063"
+    }
+  },
+  "quiz": {
+    "question": "温度记录有city: String与degrees: i32。交换构造表达式的字段书写顺序会改变对应关系吗？",
+    "options": [
+      "后写字段覆盖先写字段",
+      "无影响，名称决定对应关系",
+      "会把城市保存到温度字段"
+    ],
+    "answer": 1,
+    "explanation": "命名结构体按名称构造，顺序不限；两个字段仍都必须提供且类型匹配。"
+  },
+  "references": [
+    {
+      "title": "book/ch05-01-defining-structs.html#defining-and-instantiating-structs",
+      "url": "https://doc.rust-lang.org/book/ch05-01-defining-structs.html#defining-and-instantiating-structs"
+    },
+    {
+      "title": "Rust Book · 字段初始化简写",
+      "url": "https://doc.rust-lang.org/book/ch05-01-defining-structs.html#using-the-field-init-shorthand"
+    },
+    {
+      "title": "reference/items/structs.html",
+      "url": "https://doc.rust-lang.org/reference/items/structs.html"
+    }
+  ]
+}

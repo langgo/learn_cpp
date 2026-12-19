@@ -1,0 +1,82 @@
+{
+  "id": "threads-panic-payload",
+  "title": "join 的拥有 panic 载荷与 downcast",
+  "category": "线程创建与回收",
+  "domain": "11-threads-network",
+  "question": "panic载荷类型不匹配会交回原载荷吗？",
+  "prerequisites": [
+    "concurrency-003",
+    "resources-any-owned"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-panic-payload-0",
+      "text": "join的Err携带拥有的Box<dyn Any+Send>，downcast<T>成功得到Box<T>，失败在Err交回原Box。使用ok()丢弃失败载荷是本例明确选择，不是panic没有载荷。"
+    },
+    {
+      "key": "threads-panic-payload-1",
+      "text": "保默认panic hook向stderr报告，join仍Err而父线程继续。panic_any9与文本panic的实际类型不同；不将线程panic当业务Result。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "产生不同类型载荷",
+      "text": "两个受控线程分别panic_anyu8与文本panic，join取回Err，不隐藏stderr。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "panic::panic_any(9_u8);"
+      }
+    },
+    {
+      "title": "识别与拥有返回",
+      "text": "downcast_u8成功Some9，文本不匹配None；原载荷是否保留按结果处理决定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let code = payload.downcast"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "panic::panic_any(9_u8);",
+    "to": "panic::panic_any(7_u8);",
+    "prompt": "只改数字载荷，预测两个识别结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "panic_code=Some(7)\npanic_code=None\n"
+    }
+  },
+  "quiz": {
+    "question": "downcast载荷类型不匹配会怎样？",
+    "options": [
+      "Err交回原拥有载荷，ok会明确丢弃它",
+      "直接修成目标类型",
+      "None表示根本没有panic"
+    ],
+    "answer": 0,
+    "explanation": "Err交回原拥有载荷，ok会明确丢弃它"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/thread/struct.JoinHandle.html#method.join"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/panic/fn.panic_any.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/any/trait.Any.html"
+    }
+  ],
+  "topic": "创建、结果与失败"
+}

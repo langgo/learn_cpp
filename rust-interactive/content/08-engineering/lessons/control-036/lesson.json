@@ -1,0 +1,70 @@
+{
+  "id": "control-036",
+  "title": "const fn 的常量调用与普通调用",
+  "category": "编译期与条件选择",
+  "domain": "08-engineering",
+  "question": "const fn 是否意味着每个调用都必须在编译期执行？",
+  "prerequisites": [
+    "control-004",
+    "foundations-010",
+    "foundations-034"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-036-rule",
+      "text": "const fn 声明函数允许在常量上下文求值，但普通调用仍可使用运行时实参；只有调用位置要求常量时，求值才必须在编译期完成。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "允许常量上下文调用函数",
+      "text": "const fn 声明允许该函数在常量上下文求值。const ANSWER 的初值要求编译期计算，因此 double(3) 在这里必须满足常量求值规则，得到 6。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "const ANSWER: i32 = double(3);"
+      }
+    },
+    {
+      "title": "普通调用仍可以使用普通绑定",
+      "text": "main 中 double(value) 是普通表达式，不要求调用位置为常量。const fn 仍可以像普通函数一样接收实参。编译器可能优化计算，但语言不要求每个普通调用必须在编译期求值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "double(value)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "const fn double",
+    "to": "fn double",
+    "prompt": "先预测：只删除函数声明前的 const，常量初值与普通调用哪一处会受到限制？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0015"
+    }
+  },
+  "quiz": {
+    "question": "const fn square(n:i32)->i32 { n*n } 能否在普通函数中用形参调用 square(n)？",
+    "options": [
+      "可以，const fn 也允许普通调用",
+      "不可以，实参必须是字面量",
+      "不可以，只能写在 const 初值里"
+    ],
+    "answer": 0,
+    "explanation": "const fn 增加在常量上下文被调用的能力，同时保留普通调用能力。普通位置可使用运行时实参。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · const_eval.html#const-functions",
+      "url": "https://doc.rust-lang.org/reference/const_eval.html#const-functions"
+    }
+  ]
+}

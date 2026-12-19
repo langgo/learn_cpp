@@ -1,0 +1,73 @@
+{
+  "id": "control-042",
+  "title": "match 必须覆盖待匹配类型的全部可能值",
+  "category": "解构与基本匹配",
+  "domain": "04-data-patterns",
+  "question": "match 必须只匹配当前值，还是覆盖整个类型？",
+  "prerequisites": [
+    "control-040",
+    "foundations-018"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-042-rule",
+      "text": "match 的模式必须穷尽待匹配类型的可能值；只覆盖当前变量碰巧持有的值不够，可用 _ 补足其余情况。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "覆盖 bool 的全部可能值",
+      "text": "enabled 是 bool，其可能值只有 true 和 false。原例分别提供两个模式，没有 _ 也能覆盖全部情况。match 的穷尽性按待匹配类型检查。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let label = match enabled {"
+      }
+    },
+    {
+      "title": "不把当前值当成类型的全部范围",
+      "text": "bool 的 true 和 false 都必须有对应模式，否则 match 会以 E0004 报告未覆盖情况。enabled 当前初始化为 true，不会缩小 bool 类型的可能值；也可用 _ 分支补足余下情况。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "false => \"off\","
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "        false => \"off\",\n",
+    "to": "",
+    "prompt": "先预测：只删除 false 分支，enabled 当前固定为 true 是否能免除穷尽性检查？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0004"
+    }
+  },
+  "quiz": {
+    "question": "match number { 5=>\"five\" } 中 number:i32 且当前为 5，是否穷尽？",
+    "options": [
+      "是，只需覆盖当前变量值",
+      "否，i32 还有其他可能值",
+      "是，整数 match 默认忽略其他值"
+    ],
+    "answer": 1,
+    "explanation": "穷尽性按类型所有可能值检查。仅模式 5 不足以覆盖 i32，需要补足其他值，例如增加 _ 分支。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch06-02-match.html#matches-are-exhaustive",
+      "url": "https://doc.rust-lang.org/book/ch06-02-match.html#matches-are-exhaustive"
+    },
+    {
+      "title": "Rust Reference · match-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/match-expr.html"
+    }
+  ]
+}

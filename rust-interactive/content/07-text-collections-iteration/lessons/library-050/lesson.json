@@ -1,0 +1,83 @@
+{
+  "id": "library-050",
+  "title": "flat_map 将每项展开为零个或多个结果",
+  "category": "迭代变换",
+  "domain": "07-text-collections-iteration",
+  "question": "一项输入对应多个输出，怎样保持内外两层顺序？",
+  "prerequisites": [
+    "library-047",
+    "library-045",
+    "modeling-041"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-050-rule",
+      "text": "flat_map 的闭包返回一个可转换为迭代器的值。适配器按外层顺序依次消费每个内层序列。内层没有元素时，适配器继续处理下一个外层元素。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "交出内层拥有容器",
+      "text": "外层 into_iter 按值产生 Vec<i32>，flat_map 闭包原样返回 group；Vec 实现 IntoIterator，适配器便消费内层元素。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "groups.into_iter().flat_map(|group| group).collect()"
+      }
+    },
+    {
+      "title": "依次耗尽各内层",
+      "text": "先输出第一个组的 1、2，再越过空组，最后输出 3。空内层产出零项，不代表外层整体结束；collect 按顺序收集。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let groups = vec![vec![1, 2], vec![], vec![3]];"
+      }
+    },
+    {
+      "title": "观察 Result 怎样展开",
+      "text": "Result<T, E> 可以按值迭代。Ok(value) 产出一个 value，Err(error) 产出零项。flat_map 因此只留下 4 和 7。需要让调用者知道解析失败时，应保留每一项的 Result，例如用 map 逐项解析，再用普通循环在 Err 时退出。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "parsed.into_iter().flat_map(|item| item).collect()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "vec![vec![1, 2], vec![], vec![3]]",
+    "to": "vec![vec![1, 2], vec![9], vec![3]]",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把空组换成只含 9 的组，预测数字 9 在展开结果中的位置。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "flattened=[1, 2, 9, 3]\nvalues=[4, 7]\n"
+    }
+  },
+  "quiz": {
+    "question": "批次为[[A,B],[],[C,D]]，flat_map 按组展开后的顺序是什么？",
+    "options": [
+      "A,C,B,D，按列交错",
+      "遇到空组就停止在 A,B",
+      "A,B,C,D，空组不产出项"
+    ],
+    "answer": 2,
+    "explanation": "flat_map 按外层顺序逐个耗尽内层序列，不把空内层当作整个输入结束。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.flat_map",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.flat_map"
+    },
+    {
+      "title": "Rust 标准库 · 迭代 Result",
+      "url": "https://doc.rust-lang.org/std/result/index.html#iterating-over-result"
+    }
+  ],
+  "topic": "变换筛选与展开"
+}

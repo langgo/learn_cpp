@@ -1,0 +1,74 @@
+{
+  "id": "concurrency-035",
+  "title": "compare_exchange 区分成功和失败排序",
+  "category": "原子操作",
+  "domain": "11-threads-network",
+  "question": "compare_exchange 匹配成功和匹配失败时，分别返回什么？",
+  "prerequisites": [
+    "concurrency-034",
+    "modeling-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-035-main-rule",
+      "text": "compare_exchange 在当前值等于 expected 时，把值改成 new，返回 Ok(旧值)。当前值不等于 expected 时不修改，返回 Err(当前值)。success 排序用于成功时的读改写，failure 排序只用于失败时的读取，所以 failure 不能是 Release 或 AcqRel。 failure可Relaxed/Acquire/SeqCst；success可用所有Ordering，Acquire使写入半部Relaxed、Release使读取半部Relaxed，AcqRel两者兼有。Err是该失败瞬间观察，不保证返回后无人再改。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只有匹配才写入",
+      "text": "value.compare_exchange(expected, 8, ...) 把当前值与 expected 比较。expected 是 5，当前值也是 5，所以把值改成 8，返回 Ok(5)。第二次调用 compare_exchange(5, 9, ...) 时，当前值是 8，不等于 5，所以不修改，返回 Err(8)。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let expected = 5;"
+      }
+    },
+    {
+      "title": "分别设置成功与失败排序",
+      "text": "本例的 success 是 AcqRel，failure 是 Acquire。失败时只读取当前值，不写入，所以 failure 不能是 Release 或 AcqRel。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value.compare_exchange(expected, 8, Ordering::AcqRel, Ordering::Acquire)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let expected = 5;",
+    "to": "let expected = 4;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let expected = 5; → let expected = 4;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "首次 Err(5)\n再次 Ok(5)\n最终 9\n"
+    }
+  },
+  "quiz": {
+    "question": "状态当前为 3，compare_exchange(2, 4, AcqRel, Acquire) 得 Err(3)，它表示什么？",
+    "options": [
+      "已经写 4，返回的是旧值 3",
+      "未更新，失败读取观察到 3",
+      "发生线程 panic，值不再可信"
+    ],
+    "answer": 1,
+    "explanation": "匹配失败时只读取、不写入，Err 中是读取到的当前值。success 和 failure 两种排序分别用于成功和失败两种情况。"
+  },
+  "references": [
+    {
+      "title": "Atomic::compare_exchange：两种 Ordering 与返回值",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.compare_exchange"
+    },
+    {
+      "title": "Ordering：读改写的 Acquire/Release 半部",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/enum.Ordering.html"
+    }
+  ],
+  "topic": "条件更新与排序"
+}

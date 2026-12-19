@@ -1,0 +1,91 @@
+{
+  "id": "modeling-053",
+  "title": "两个可变方法不能同时借出不同字段",
+  "category": "方法与关联函数",
+  "domain": "04-data-patterns",
+  "question": "直接借用结构体的两个不同字段能通过，为什么连续调用两个返回字段可变引用的方法会失败？",
+  "prerequisites": [
+    "modeling-009",
+    "modeling-014",
+    "ownership-034",
+    "foundations-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-053-field-split",
+      "text": "直接借用结构体的不同字段时，编译器按字段位置判断借用是否重叠；不同字段可同时持有可变引用。"
+    },
+    {
+      "key": "modeling-053-method-self",
+      "text": "&mut self 方法调用借用整个实例；返回的字段引用会延长这次实例借用。两个方法的返回引用同时使用时，借用检查报告 E0499。"
+    },
+    {
+      "key": "modeling-053-both",
+      "text": "一个 &mut self 方法可以同时返回多个不相交字段的可变引用，调用方再分别使用这些字段。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "直接字段借用按位置拆分",
+      "text": "direct.left 与 direct.right 是两个不同字段。编译器知道它们不重叠，因此left和right可以同时存在并分别用解引用赋值更新整数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let left = &mut direct.left;"
+      }
+    },
+    {
+      "title": "方法借用整个 self",
+      "text": "left_mut 与 right_mut 都以 &mut self 为接收者。每次调用都借用整个 pair；第一次调用返回的引用仍被使用时，第二次调用无法再借整个实例。both_mut一次借出两个字段，引用最后使用后再调用方法合法。main末尾的left_mut与right_mut分别只用于本次加一，先后结束借用，因此sequential路径能连续修改两个字段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn right_mut(&mut self) -> &mut i32 {"
+      }
+    },
+    {
+      "title": "一次方法调用返回两个字段",
+      "text": "both_mut 在一次 &mut self 调用内同时借用 self.left 与 self.right，返回两个不相交字段的引用。调用方拿到元组后通过*left和*right分别修改原整数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (left, right) = pair.both_mut();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let (left, right) = pair.both_mut();",
+    "to": "let left = pair.left_mut();\n    let right = pair.right_mut();",
+    "prompt": "只把一次 both_mut 调用换成连续两次单字段方法调用。先预测两个字段是否还能同时修改，再运行。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0499"
+    }
+  },
+  "quiz": {
+    "question": "为什么两个 &mut self 方法各自返回不同字段的引用时仍会冲突？",
+    "options": [
+      "每次方法调用都借用整个 self，返回的引用让第一次借用保持活跃",
+      "因为整数不能经可变引用赋值",
+      "因为两个字段的类型相同"
+    ],
+    "answer": 0,
+    "explanation": "方法接收者 &mut self 借用整个实例；返回字段引用会把这次实例借用延续到引用的使用处。两次调用返回的引用同时使用时，第二次调用与第一次借用冲突。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · method call expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/method-call-expr.html"
+    },
+    {
+      "title": "Rust Reference · field expressions and borrowing",
+      "url": "https://doc.rust-lang.org/reference/expressions/field-expr.html#borrowing"
+    }
+  ]
+}

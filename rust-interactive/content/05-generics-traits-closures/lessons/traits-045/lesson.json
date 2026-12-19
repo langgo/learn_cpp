@@ -1,0 +1,80 @@
+{
+  "id": "traits-045",
+  "title": "From 适用于不会失败的值转换",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-017",
+    "traits-018",
+    "modeling-006",
+    "modeling-011"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "把任意 u32 缩到 u8，超出范围时需要拒绝，应该实现 From<u32> 吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-045",
+      "text": "From<T> 表达不会失败、语义无损且保留值含义的转换；可能失败或只是恰好不panic的转换不应据此实现From。标准库具体提供From<u32> for f64：f64::from(n)精确保留所有u32整数值，不只是本次小值；u64到f64则可能丢精度，不能从From通用要求推定任意转换都存在。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明不会失败的转换",
+      "text": "From 的实现接走输入并直接返回 Self，不用 Result。本例把 u16 宽度表示成 u32，全部输入值可完整保留。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl From<u16> for Width"
+      }
+    },
+    {
+      "title": "委托标准的扩宽转换",
+      "text": "u32::from(u16) 无损扩宽，Self 表示 Width。From 适合不会失败、语义无损且自然的转换；可能失败的窄化应选 TryFrom，而不是强行 panic 或截断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Self(u32::from(value))"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "500_u16",
+    "to": "500_u32",
+    "prompt": "只改变输入的具体类型。先预测 From<u16> 是否也提供 From<u32>，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "把任意 u32 缩到 u8，超出范围时需要拒绝，应该实现 From<u32> 吗？",
+    "options": [
+      "应选 TryFrom，显式保留失败",
+      "应选 From，并在超界时 panic",
+      "应选 From，只要测试值很小"
+    ],
+    "answer": 0,
+    "explanation": "From 承诺合适的不会失败转换。任意 u32 不都可由 u8 保留，失败是转换契约的一部分，适合 TryFrom。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/convert/trait.From.html#when-to-implement-from"
+    },
+    {
+      "title": "Effective Rust",
+      "url": "https://effective-rust.com/casts.html"
+    },
+    {
+      "title": "Rust1.100.1 · f64 From实现",
+      "url": "https://doc.rust-lang.org/1.100.1/std/primitive.f64.html#impl-From%3Cu32%3E-for-f64"
+    }
+  ],
+  "topic": "转换与运算接口"
+}

@@ -1,0 +1,76 @@
+{
+  "id": "library-047",
+  "title": "map 按值接收当前 Item",
+  "category": "迭代变换",
+  "domain": "07-text-collections-iteration",
+  "question": "map 按值接收 Iterator::Item，是否意味着它总会移走源集合中的拥有值？",
+  "prerequisites": [
+    "library-046",
+    "collections-collect",
+    "library-045",
+    "ownership-016"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-047-rule",
+      "text": "map 的闭包取得当前 Item 并产生新的 Item；输入是 &T 时只移动引用，输入是拥有的 T 时可以移出其内容，元素数量与源一一对应。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "当前 Item 可能只是引用",
+      "text": "numbers.iter()的 Item 是 &i32，map 按值拿到的是引用。*value 复制整数，再生成新 i32；numbers 没有被移出。标准整数还实现了引用参与的算术：value为&i32时，value * 2也可得到i32，与本例的*value * 2结果相同，不移动来源。这是整数的具体Mul实现，不表示所有&T都能自动用于乘法；本例保留显式解引用以说明Item类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "numbers.iter().map(|value| *value * 2).collect()"
+      }
+    },
+    {
+      "title": "拥有 Item 可修改后返回",
+      "text": "words.into_iter() 交出 String，闭包绑定 word 拥有这个 String，push_str后再返回 word。collect 根据 Vec<String> 注解消费所有项并生成结果，一进一出保持数量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "words.into_iter().map(|mut word|"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "|value| *value * 2",
+    "to": "|value| *value + 2",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。只改数值转换运算，预测输入是否改变以及输出数量。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "doubled=[4, 5], numbers=[2, 3]\nowned=[\"rust!\", \"go!\"]\n"
+    }
+  },
+  "quiz": {
+    "question": "输入 Iterator<Item=&String>，map 的闭包按值接收什么？",
+    "options": [
+      "必然是克隆后的 String",
+      "必然是 &mut String",
+      "&String 引用本身，未自动取得 String 所有权"
+    ],
+    "answer": 2,
+    "explanation": "map 把当前 Item 按值传入，Item 类型由源决定；按值移动引用并不移动被引用的 String。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.map",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.map"
+    },
+    {
+      "title": "Rust1.100.1 · 标准数值与引用的Mul实现",
+      "url": "https://doc.rust-lang.org/1.100.1/src/core/ops/arith.rs.html#341-359"
+    }
+  ],
+  "topic": "变换筛选与展开"
+}

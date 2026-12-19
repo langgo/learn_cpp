@@ -1,0 +1,93 @@
+{
+  "id": "engineering-034",
+  "title": "共享测试辅助代码放进子模块",
+  "category": "测试组织",
+  "prerequisites": [
+    "engineering-033",
+    "engineering-016"
+  ],
+  "domain": "08-engineering",
+  "question": "两个 tests/*.rs 都引入 common，它们的全局计数器会自动共享吗？",
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs",
+    "tests/common/mod.rs",
+    "tests/first.rs",
+    "tests/second.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-034",
+      "text": "tests 目录中的每个顶层 .rs 文件分别编译成一个测试 crate。公共的辅助代码放在 tests/common/mod.rs 中，每个测试文件用 mod common; 引入。不同的测试 crate 不共享内存中的状态。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "共享源码并显式声明模块",
+      "text": "tests/common/mod.rs 保存辅助函数 sample。common 是子目录，不会被当作独立的测试目标。first.rs 和 second.rs 各自写 mod common;，把 common 模块的源码编译进自己的测试 crate。",
+      "focus": {
+        "file": "tests/first.rs",
+        "needle": "mod common;"
+      }
+    },
+    {
+      "title": "不假定共享运行状态",
+      "text": "first.rs 和 second.rs 是两个独立的测试 crate。两个 crate 使用同一段源码，但各自有自己的静态变量和内存，互不共享。",
+      "focus": {
+        "file": "tests/common/mod.rs",
+        "needle": "pub fn sample()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "tests/first.rs",
+    "from": "mod common;",
+    "to": "// 未引入辅助模块",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0433"
+    }
+  },
+  "quiz": {
+    "question": "两个 tests/*.rs 都引入 common，它们的全局计数器会自动共享吗？",
+    "options": [
+      "不会，它们是不同测试 crate",
+      "会，源码文件路径相同",
+      "会，但只能共享 i32"
+    ],
+    "answer": 0,
+    "explanation": "common 是源码复用；不同测试 crate 各自编译自己的模块与状态。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch11-03-test-organization.html#submodules-in-integration-tests"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "test first ... ok",
+      "test second ... ok",
+      "1 passed; 0 failed"
+    ]
+  },
+  "topic": "目标选择与共享源码",
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--tests",
+        "--",
+        "--test-threads=1"
+      ]
+    }
+  ]
+}

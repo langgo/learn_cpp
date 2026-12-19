@@ -1,0 +1,76 @@
+{
+  "id": "resources-074",
+  "title": "路径存在性查询区分缺失和查询错误",
+  "domain": "10-io-cli",
+  "category": "文件与目录",
+  "question": "查询失败时应该向上报错，能只使用 exists 吗？",
+  "prerequisites": [
+    "io-owned-fixture",
+    "library-075",
+    "resources-008"
+  ],
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-074-0",
+      "text": "Path::exists 在查询元数据失败时也返回 false，不能仅凭 false 认定目标不存在。Path::try_exists 返回 io::Result<bool>，以 Err 保留查询错误。"
+    },
+    {
+      "key": "resources-074-1",
+      "text": "Ok(false) 与 Err 分别表示不存在和查询失败。查询后文件系统仍可能变化，不能把查询当成创建的原子保证。本例在新目录中运行，NUL 不能成为普通路径字符。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "查询一个缺失目标",
+      "text": "root为本次独占空目录，missing-child未创建。不删除任何碰撞路径制造缺失。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let missing = root.join"
+      }
+    },
+    {
+      "title": "保留路径查询失败",
+      "text": "invalid 含 NUL，操作系统查询失败；exists 隐藏错误，try_exists 的 Err 保留它。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"invalid.error={}\", invalid.try_exists().is_err());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "root.join(\"invalid\\0path\")",
+    "to": "root.join(\"other-missing-child\")",
+    "prompt": "只把第二个查询对象换成另一个缺失路径，预测四项结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "missing.exists=false\nmissing.try_exists=Ok(false)\ninvalid.exists=false\ninvalid.error=false\n"
+    }
+  },
+  "quiz": {
+    "question": "查询失败时应该向上报错，能只使用 exists 吗？",
+    "options": [
+      "不能，需要处理 try_exists 的 Err",
+      "能，false 足够",
+      "能，true 才可能有错误"
+    ],
+    "answer": 0,
+    "explanation": "exists 的 false 同时涵盖缺失和查询失败。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Path::try_exists",
+      "url": "https://doc.rust-lang.org/std/path/struct.Path.html#method.try_exists"
+    }
+  ],
+  "topic": "归属、创建与查询"
+}

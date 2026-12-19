@@ -1,0 +1,78 @@
+{
+  "id": "library-104",
+  "title": "rsplitn 从末端拆出有限段数",
+  "domain": "07-text-collections-iteration",
+  "category": "文本编辑与解析",
+  "question": "rsplitn(2,':') 的第二段怎样处理剩余分隔符？",
+  "prerequisites": [
+    "library-009",
+    "library-044"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-104-0",
+      "text": "str::rsplitn(count, pattern) 从末端查找分隔符，按从右到左的顺序给出最多 count 段。最后一段保留剩余所有内容和内部未拆分的分隔符。"
+    },
+    {
+      "key": "library-104-1",
+      "text": "splitn 从起始端拆分。count 是最多段数，不是最多分隔符数；两种接口都借出原文本的切片。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先取最右段",
+      "text": "count 为2，rsplitn 先给 ok，再给 west:queue。第二段保留前面未拆分的冒号。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut right = text.rsplitn(count, ':');"
+      }
+    },
+    {
+      "title": "对照从起始端拆分",
+      "text": "splitn 先给 west，再给 queue:ok。最多两段，第三次 next 均为 None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut left = text.splitn(count, ':');"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let count = 2;",
+    "to": "let count = 3;",
+    "prompt": "只把最大段数改为3。预测两个迭代器三次next的结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "right=Some(\"ok\")|Some(\"queue\") rest=Some(\"west\")\nleft=Some(\"west\")|Some(\"queue\") rest=Some(\"ok\")\n"
+    }
+  },
+  "quiz": {
+    "question": "rsplitn(2,':') 的第二段怎样处理剩余分隔符？",
+    "options": [
+      "保留在第二段中",
+      "全部删除",
+      "再拆分并丢弃"
+    ],
+    "answer": 0,
+    "explanation": "段数达到上限后，其余前部原文整体成为最后一段。"
+  },
+  "references": [
+    {
+      "title": "标准库 · str::rsplitn",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.rsplitn"
+    },
+    {
+      "title": "标准库 · str::splitn",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.splitn"
+    }
+  ],
+  "topic": "行空白与分隔策略"
+}

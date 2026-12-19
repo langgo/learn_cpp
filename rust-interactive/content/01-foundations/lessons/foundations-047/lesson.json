@@ -1,0 +1,89 @@
+{
+  "id": "foundations-047",
+  "title": "浮点转整数的截断、饱和与显式舍入",
+  "category": "数值转换",
+  "domain": "01-foundations",
+  "question": "浮点 as 整数会回绕还是饱和？",
+  "prerequisites": [
+    "foundations-014",
+    "foundations-015",
+    "foundations-017",
+    "foundations-035",
+    "foundations-038",
+    "foundations-046"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-047",
+      "text": "浮点数 as 整数先向零截断；超出目标整数范围时饱和到边界，NaN 转为零，而不是 panic 或整数式回绕。"
+    },
+    {
+      "key": "foundations-047-half",
+      "text": "round选择最近的整数值，中点取离零更远的一项；trunc向零、floor向负无穷、ceil向正无穷取整，返回值仍是浮点类型。需要整数类型时再显式转换，不能把显示的小数精度当作数值取整。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在范围内向零截断",
+      "text": "-3.9 as i32 得到 -3，因为转换会朝零方向舍弃小数部分。这次转换不会四舍五入为 -4，也不会套用整数变窄时的位截断规则。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fraction as i32"
+      }
+    },
+    {
+      "title": "对越界和 NaN 使用特殊规则",
+      "text": "300.0 超过 u8::MAX，as u8 得到边界 255；NaN 转整数得到 0。范围以下的值也会饱和到整数最小值，因此负浮点转 u8 可得到零。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "large as u8, missing as i32"
+      }
+    },
+    {
+      "title": "显式取最近整数再转换",
+      "text": "round 先取最接近的整数。刚好处于两个整数的中点时，结果远离零。-12.75 直接转整数是 -12，先 round 则得到 -13。12.5 先 round 得到 13。最后的 as 转换仍按饱和规则处理，不返回越界错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "(-12.75_f64).round()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let large = 300.0f64;",
+    "to": "let large = -1.5f64;",
+    "prompt": "只将 large 改成负浮点数，先预测转成 u8 是零、回绕还是 panic。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "truncated=-3\nsaturated=0 nan=0\nrounded=-13 13\n"
+    }
+  },
+  "quiz": {
+    "question": "f64::INFINITY as i8 与 -2.8f64 as i8 分别是多少？",
+    "options": [
+      "0 与 -3；所有异常值转零，负数向下取整",
+      "都 panic；浮点不能直接转整数",
+      "127 与 -2；无穷饱和，普通值向零截断"
+    ],
+    "answer": 2,
+    "explanation": "正无穷超过整数上界，转换饱和为 i8::MAX；-2.8 在范围内，向零截断为 -2。NaN 转零是另一项规则。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#numeric-cast",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#numeric-cast"
+    },
+    {
+      "title": "标准库 · f64::round",
+      "url": "https://doc.rust-lang.org/std/primitive.f64.html#method.round"
+    }
+  ]
+}

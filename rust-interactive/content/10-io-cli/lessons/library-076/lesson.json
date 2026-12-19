@@ -1,0 +1,95 @@
+{
+  "id": "library-076",
+  "title": "OsString 保留操作系统原生文本",
+  "category": "路径与原生文本",
+  "domain": "10-io-cli",
+  "question": "操作系统路径不能表示为 UTF-8 时，能用显示文本无损还原吗？",
+  "prerequisites": [
+    "library-075",
+    "library-012",
+    "engineering-013"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-076-rule",
+      "text": "OsString 与 OsStr 不保证有效 UTF-8；to_str 无法无损表示时返回 None，to_string_lossy 可能替换非法内容，不能用显示字符串无损还原原路径。Path::to_str返回Option<&str>，路径的原生表示可无损作为UTF-8时返回Some，否则None；等同于对该Path的as_os_str视图调用to_str，不改变原路径或访问文件系统。路径合法不代表其文本必为UTF-8。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "系统文本不保证 UTF-8",
+      "text": "OsString 拥有原生系统文本，OsStr 是借用视图。to_str 返回 Option<&str>，不合法时 None，并不会自动替换。 Path::to_str等价读取as_os_str().to_str；路径文本合法不等于UTF8有效，系统路径不因显示转换改变。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "native.to_str()"
+      }
+    },
+    {
+      "title": "有损显示与原数据分开",
+      "text": "to_string_lossy 把非法内容显示为替换字符，不能保证可逆。into_vec 是 Unix 扩展，消费 OsString 后取回原始字节。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "native.to_string_lossy()"
+      }
+    },
+    {
+      "title": "标明平台分支",
+      "text": "cfg(unix)仅在 Unix 平台编译字节扩展，当前 macOS 实跑此分支；非 Unix 分支仅作平台提示，参考输出对应 Unix，未实跑其他平台。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[cfg(unix)]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "vec![b'a', 255]",
+    "to": "vec![b'a', b'b']",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把非法字节改成 ASCII b，预测 to_str 与 lossy 结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "valid=Some(\"notes.txt\")\nnative_utf8=Some(\"ab\")\nlossy=ab\nraw_bytes=[97, 98]\n"
+    }
+  },
+  "quiz": {
+    "question": "文件名来自 OsString，to_string_lossy 含替换字符，应如何保留用于再次访问的真实路径？",
+    "options": [
+      "把显示 String 作为无损原路径",
+      "继续保留 OsString 或 OsStr，显示文本仅用于展示",
+      "把替换字符删掉即可还原"
+    ],
+    "answer": 1,
+    "explanation": "有损转换会合并不同非法编码，系统原文本才保留原路径身份。"
+  },
+  "references": [
+    {
+      "title": "ffi/struct.OsString.html",
+      "url": "https://doc.rust-lang.org/std/ffi/struct.OsString.html"
+    },
+    {
+      "title": "ffi/struct.OsStr.html#method.to_str",
+      "url": "https://doc.rust-lang.org/std/ffi/struct.OsStr.html#method.to_str"
+    },
+    {
+      "title": "ffi/struct.OsStr.html#method.to_string_lossy",
+      "url": "https://doc.rust-lang.org/std/ffi/struct.OsStr.html#method.to_string_lossy"
+    },
+    {
+      "title": "Unix OsStringExt",
+      "url": "https://doc.rust-lang.org/std/os/unix/ffi/trait.OsStringExt.html"
+    },
+    {
+      "title": "Rust1.100.1 · Path::to_str",
+      "url": "https://doc.rust-lang.org/1.100.1/std/path/struct.Path.html#method.to_str"
+    }
+  ],
+  "topic": "系统文本与原样检查"
+}

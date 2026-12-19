@@ -1,0 +1,91 @@
+{
+  "id": "supplements-050",
+  "title": "从 Tokio JoinError 区分恐慌与取消并取回载荷",
+  "category": "任务与回收",
+  "domain": "13-tokio",
+  "question": "Tokio 子任务恐慌和被中止后，回收时能区分两种失败并取回恐慌载荷吗？",
+  "prerequisites": [
+    "supplements-011",
+    "threads-panic-payload",
+    "resources-any-owned"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-050-is-panic",
+      "text": "await JoinHandle 得到 Err(JoinError) 时，is_panic() 判断任务是否因恐慌结束，is_cancelled() 判断任务是否被取消。"
+    },
+    {
+      "key": "supplements-050-into-panic",
+      "text": "JoinError::into_panic 消费错误并返回 Box<dyn Any + Send> 恐慌载荷；可用 downcast_ref 检查载荷的具体类型。"
+    },
+    {
+      "key": "supplements-050-cancel",
+      "text": "当前cancelled任务只等待pending，不能自行完成；abort后await应报告取消。一般已经完成的任务abort可能仍正常返回，不保证每次abort都得到JoinError。into_panic只对is_panic为真的错误使用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分恐慌与取消",
+      "text": "第一个任务按panic字面量结束，回收得到is_panic=true；第二个pending任务不能自行完成，abort回收取消。默认panic诊断仍显示，不把当前线程名当跨实现验收。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"panic={} cancelled={}\", error.is_panic(), error.is_cancelled());"
+      }
+    },
+    {
+      "title": "取回恐慌载荷",
+      "text": "into_panic 消费 JoinError，返回 Box<dyn Any + Send>。本例 panic 字符串字面量是 &str，downcast_ref::<&str>() 成功，读出 boom。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let payload = error.into_panic();"
+      }
+    },
+    {
+      "title": "取消任务没有恐慌载荷",
+      "text": "被 abort 的任务没有 panic 载荷，is_cancelled 为 true、is_panic 为 false。对取消错误调用 into_panic 会 panic，不能用来取得业务值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "cancelled.abort();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "panic!(\"boom\");",
+    "to": "panic!(\"bang\");",
+    "prompt": "只把恐慌消息从 boom 改成 bang。先预测三行输出中哪一行发生变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "panic=true cancelled=false\npayload=bang\ncancelled_panic=false cancelled=true\n"
+    }
+  },
+  "quiz": {
+    "question": "任务可能已完成时，abort再await一定得到取消错误吗？",
+    "options": [
+      "不一定，已完成结果可能保留",
+      "一定，abort覆盖结果",
+      "一定，不需await也能证明清理"
+    ],
+    "answer": 0,
+    "explanation": "当前pending例可保证取消，不能推广到已完成竞态。"
+  },
+  "references": [
+    {
+      "title": "Tokio · JoinError",
+      "url": "https://docs.rs/tokio/latest/tokio/task/struct.JoinError.html"
+    },
+    {
+      "title": "Tokio · JoinError::into_panic",
+      "url": "https://docs.rs/tokio/latest/tokio/task/struct.JoinError.html#method.into_panic"
+    }
+  ],
+  "topic": "结果、分离与取消"
+}

@@ -1,0 +1,70 @@
+{
+  "id": "resources-box-view",
+  "title": "Result 中 Box 成功载荷的借用投影",
+  "category": "拥有 trait 对象与错误",
+  "prerequisites": [
+    "resources-019",
+    "traits-049",
+    "resources-010"
+  ],
+  "domain": "09-resources",
+  "question": "Result<Box<i32>,String>的as_deref返回什么？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-box-view-0",
+      "text": "Result::as_deref共享借读分支：Box<i32>经Deref得到&i32，错误String只得到&String，不继续解引用错误。原Result继续拥有Box或错误。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借出盒中整数",
+      "text": "view类型明确为Result<&i32,&String>，不是&Box或拥有i32。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let view:Result<&i32,&String>"
+      }
+    },
+    {
+      "title": "原拥有值仍有效",
+      "text": "引用必须被owned覆盖；打印view不移走盒中整数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"owned="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Ok(Box::new(7))",
+    "to": "Err(String::from(\"missing\"))",
+    "prompt": "只改初始分支，观察错误投影是否仍是原错误的借用。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "view=Err(\"missing\")\nowned=Err(\"missing\")\n"
+    }
+  },
+  "quiz": {
+    "question": "Result<Box<i32>,String>的as_deref返回什么？",
+    "options": [
+      "Result<&i32,&String>",
+      "Result<&Box<i32>,&str>",
+      "Result<i32,String>"
+    ],
+    "answer": 0,
+    "explanation": "Result<&i32,&String>"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档 · enum.Result.html#method.as_deref",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.as_deref"
+    }
+  ]
+}

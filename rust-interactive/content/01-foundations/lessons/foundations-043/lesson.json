@@ -1,0 +1,74 @@
+{
+  "id": "foundations-043",
+  "title": "布尔 ! 将真值取反",
+  "category": "算术、比较与逻辑",
+  "domain": "01-foundations",
+  "question": "! 的取反范围和优先级是什么？",
+  "prerequisites": [
+    "foundations-018",
+    "foundations-039",
+    "foundations-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-043",
+      "text": "! 应用于 bool 时把 true 与 false 互换，结果仍是 bool。! 是一元操作符，优先级高于 && 和 ||。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "对一个 bool 取反",
+      "text": "!ready 将 true 变为 false，结果仍为 bool。! 直接作用于一个 bool 操作数，不会把整数自动转换成真假。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "!ready"
+      }
+    },
+    {
+      "title": "用括号决定取反范围",
+      "text": "!(ready && blocked) 先计算整个与表达式，再取反。若写 !ready && blocked，! 的优先级较高，只会先取反 ready。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "!(ready && blocked)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "!(ready && blocked)",
+    "to": "!ready && blocked",
+    "prompt": "只删除取反表达式的分组括号。先按优先级预测结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "negated=false\ngrouped=false\n"
+    }
+  },
+  "quiz": {
+    "question": "!true || false 按默认优先级得到什么？",
+    "options": [
+      "true；先算 true || false 再取反",
+      "false；先将 true 取反，再进行或运算",
+      "编译错误；! 不能与 || 同用"
+    ],
+    "answer": 1,
+    "explanation": "一元 ! 的优先级高于 ||，因此表达式分组为 (!true) || false，结果为 false。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#negation-operators",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#negation-operators"
+    },
+    {
+      "title": "reference/expressions.html#expression-precedence",
+      "url": "https://doc.rust-lang.org/reference/expressions.html#expression-precedence"
+    }
+  ]
+}

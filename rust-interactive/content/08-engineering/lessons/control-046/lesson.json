@@ -1,0 +1,74 @@
+{
+  "id": "control-046",
+  "title": "static 与 const 具有不同的存储身份",
+  "category": "编译期与条件选择",
+  "domain": "08-engineering",
+  "question": "static 与 const 数值相同，语义上还有什么区别？",
+  "prerequisites": [
+    "control-036",
+    "foundations-010",
+    "ownership-003"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-046-0",
+      "text": "static项有指定存储位置；同项访问同存储。const表示常量值，各处使用不保证同一存储身份。static初值需常量求值，不可变static读取不赋予修改权限；复制到mut局部只修改局部。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分有存储身份的项和常量值",
+      "text": "static STORE 声明具有程序内指定存储位置的静态项。const DEFAULT 声明常量值，它不对应一个特定存储位置；各处使用不保证具有同一个存储身份。这里两者初值恰好都是 4，数值相等不能证明存储身份相同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "static STORE: i32 = 4;"
+      }
+    },
+    {
+      "title": "只更新独立的局部整数",
+      "text": "let mut local=DEFAULT 建立一个可更新的局部整数。加一只把 local 改成 5，不修改 static 或 const。不可变 static 可以安全读取，但不能通过普通赋值修改。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "local += 1;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "local += 1;",
+    "to": "STORE += 1;",
+    "prompt": "先预测：只把加一的目标从 local 改为 STORE，默认不可变 static 能像局部 mut 绑定一样修改吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0594"
+    }
+  },
+  "quiz": {
+    "question": "从 static COUNT:i32=2 读取值到 let mut n=COUNT，再执行 n+=1，COUNT 是多少？",
+    "options": [
+      "3，局部变量共享了 static 的可变状态",
+      "2，更新的是独立的局部整数",
+      "不能安全读取不可变 static"
+    ],
+    "answer": 1,
+    "explanation": "读取 i32 得到用于局部绑定的整数值。给 n 加一不写回静态项；不可变 static 本身也不允许普通赋值。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · static-items.html",
+      "url": "https://doc.rust-lang.org/reference/items/static-items.html"
+    },
+    {
+      "title": "Rust Reference · constant-items.html",
+      "url": "https://doc.rust-lang.org/reference/items/constant-items.html"
+    }
+  ]
+}

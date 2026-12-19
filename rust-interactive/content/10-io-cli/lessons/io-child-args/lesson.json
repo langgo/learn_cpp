@@ -1,0 +1,82 @@
+{
+  "id": "io-child-args",
+  "title": "Command 参数原样传递不经 shell 展开",
+  "category": "参数、环境与进程",
+  "prerequisites": [
+    "engineering-048"
+  ],
+  "domain": "10-io-cli",
+  "question": "含空格、星号和空字符串的args会自动展开吗？",
+  "files": [
+    "main.rs",
+    "managed.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-child-args-0",
+      "text": "Command::arg传一项、args把每项传成独立参数；直接启动不通过shell，因此空格不分词、星号不扩文件，空String仍是一项。"
+    },
+    {
+      "key": "io-child-args-1",
+      "text": "子程序固定输出有限参数列表，status单独检查；路径/原生参数可用OsString，不用拼接shell字符串。Windows特殊命令处理另有平台规则，本例直接当前Rust程序。"
+    },
+    {
+      "key": "bounded-child-scope",
+      "text": "managed只用于本课已审读的有限子模式和固定小输出。等待期限750ms在内部收尾，不放宽网页2秒预算；超时/查询错误尝试kill与wait。大输出需要同时读取管道，不可复用本辅助。写入许可也仅固定1字节，不能推广任意大输入。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "收集完整参数项",
+      "text": "skip2跳过exe和协议标记，业务参数数量不由空格改变。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let args:Vec<_>="
+      }
+    },
+    {
+      "title": "原样四项",
+      "text": "args数组各一项，结果不依目录中的文件。",
+      "focus": {
+        "file": "main.rs",
+        "needle": ".args([\"north gate\""
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"north gate\",\"*\",\"\",\"--dry-run\"",
+    "to": "\"north gate\",\"*\",\"tail\",\"--dry-run\"",
+    "prompt": "只把空项改为tail，预测参数数目和顺序。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "literal=[\"north gate\", \"*\", \"tail\", \"--dry-run\"]\n"
+    }
+  },
+  "quiz": {
+    "question": "含空格、星号和空字符串的args会自动展开吗？",
+    "options": [
+      "不会，直接启动按独立参数传递",
+      "会自动shell分词",
+      "星号会自动删除"
+    ],
+    "answer": 0,
+    "explanation": "不会，直接启动按独立参数传递"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/process/struct.Command.html#method.arg"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/process/struct.Command.html#method.args"
+    }
+  ],
+  "topic": "启动与输入"
+}

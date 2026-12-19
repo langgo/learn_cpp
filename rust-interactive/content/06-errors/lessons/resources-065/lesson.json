@@ -1,0 +1,78 @@
+{
+  "id": "resources-065",
+  "title": "assert! 何时计算消息参数",
+  "domain": "06-errors",
+  "category": "断言panic与恢复边界",
+  "question": "断言检查通过时，写在消息参数里的函数会执行吗？",
+  "prerequisites": [
+    "resources-028",
+    "traits-037"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-065",
+      "text": "普通 assert! 在调试构建和发布构建中都会检查条件。只有条件为 false 时，宏才计算自定义错误消息里的格式化参数。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "观察消息函数是否被调用",
+      "text": "detail 被调用时先打印 preparing message，再用 format! 构造 String。从输出可以判断函数是否执行。声明函数本身不会打印。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn detail(available: u32) -> String"
+      }
+    },
+    {
+      "title": "先检查库存条件",
+      "text": "assert! 先判断 available >= 2。本例有两件，条件成立，程序继续下一行。detail(available) 是宏的消息参数，这次没有求值，所以标准输出只有 stock checked。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert!(available >= 2, \"{}\", detail(available));"
+      }
+    },
+    {
+      "title": "分清检查条件与错误说明",
+      "text": "若条件为 false，assert! 才调用 detail，用返回的字符串填入 {}，随后触发 panic。普通 assert! 在优化构建中也遵守这个顺序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"stock checked\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "prompt": "只把库存从 2 改为 1。预测标准输出、panic 消息，以及最后一个 println! 是否执行。",
+    "from": "let available = 2;",
+    "to": "let available = 1;",
+    "expect": {
+      "exit_code": 101,
+      "stdout": "preparing message\n",
+      "stderr_contains": "need 2, have 1"
+    }
+  },
+  "quiz": {
+    "question": "把计数函数放进 assert! 的自定义错误消息参数，何时会计数？",
+    "options": [
+      "每次检查都会计数",
+      "只有启用优化时才计数",
+      "只有断言条件为 false 时才计数"
+    ],
+    "answer": 2,
+    "explanation": "消息参数在失败分支才求值。如果每次请求都要计数，应在普通语句里完成计数。"
+  },
+  "references": [
+    {
+      "title": "标准库 · assert! 的自定义消息",
+      "url": "https://doc.rust-lang.org/std/macro.assert.html#custom-messages"
+    }
+  ]
+}

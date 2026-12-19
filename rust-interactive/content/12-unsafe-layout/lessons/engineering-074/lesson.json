@@ -1,0 +1,94 @@
+{
+  "id": "engineering-074",
+  "title": "Rust 2024 设置环境变量需要 unsafe",
+  "category": "外部调用、链接与环境",
+  "domain": "12-unsafe-layout",
+  "question": "Rust 2024 构建中直接设置环境变量为什么编译不过？",
+  "prerequisites": [
+    "resources-054",
+    "engineering-047",
+    "io-child-cwd"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-074-unsafe",
+      "text": "Rust 2024 edition 中 std::env::set_var 和 remove_var 是 unsafe 函数；直接调用会报 E0133。"
+    },
+    {
+      "key": "engineering-074-safety",
+      "text": "set_var/remove_var在单线程程序可满足安全条件，Windows多线程也有平台保证；其他平台多线程不应使用。实际义务是没有别的线程经环境模块以外的函数或全局变量并发读／写环境，库和DNS也可能隐式读，用你自己的互斥锁不能证明全部读取被控制。"
+    },
+    {
+      "key": "engineering-074-child",
+      "text": "通常仅对子进程配置环境，用Command::env（第10章）而不修改全局。当前main是自包含的单线程进程，不能复制到Tokio运行时或多线程test里再声称安全。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "设置进程环境变量",
+      "text": "记录原OsString或None；固定key不含等号/NUL、value合法。在本独立单线程main中修改自己的进程环境，不把编译通过当线程安全证明。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let before = std::env::var_os(key);"
+      }
+    },
+    {
+      "title": "读取结果并清理",
+      "text": "打印ready后，按before恢复原值或仅在原本不存在时remove。var_os保非UTF8值，不改变调用者已有设置；每个系统调用的安全前提由单线程保证。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match before.as_ref() {"
+      }
+    },
+    {
+      "title": "区分进程环境与子进程环境",
+      "text": "restored检查回到原OsString状态，不要求它一定不存在。Command::env不修改本进程，通常更适合实际应用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"restored={}\", std::env::var_os(key) == before);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "unsafe { std::env::set_var(key, \"ready\"); }",
+    "to": "std::env::set_var(key, \"ready\");",
+    "prompt": "只去掉首次set_var外面的unsafe块，预测Rust2024编译诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0133"
+    }
+  },
+  "quiz": {
+    "question": "Rust 2024 中直接调用 std::env::set_var 会怎样？",
+    "options": [
+      "编译错误 E0133，需要 unsafe 块",
+      "总是运行时 panic",
+      "静默成功，不需要任何标记"
+    ],
+    "answer": 0,
+    "explanation": "Rust 2024 将 set_var 标为 unsafe 函数；安全代码直接调用会报 E0133，必须用 unsafe 块承担并发访问的安全前提。"
+  },
+  "references": [
+    {
+      "title": "标准库 · std::env::set_var",
+      "url": "https://doc.rust-lang.org/std/env/fn.set_var.html"
+    },
+    {
+      "title": "Rust Edition Guide · Newly unsafe functions",
+      "url": "https://doc.rust-lang.org/edition-guide/rust-2024/newly-unsafe-functions.html"
+    },
+    {
+      "title": "Rust Error E0133",
+      "url": "https://doc.rust-lang.org/error_codes/E0133.html"
+    }
+  ]
+}

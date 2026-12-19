@@ -1,0 +1,74 @@
+{
+  "id": "resources-009",
+  "title": "用 transpose 调整可选失败值的层次",
+  "category": "缺失失败的层次转换",
+  "domain": "06-errors",
+  "question": "可选配置存在但解析失败，Option<Result<T,E>>::transpose 后是什么？",
+  "prerequisites": [
+    "modeling-034",
+    "modeling-041",
+    "modeling-072"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-009-rule",
+      "text": "Option<Result<T, E>>::transpose 交换两层：None 变为 Ok(None)，Some(Ok(v)) 变为 Ok(Some(v))，Some(Err(e)) 变为 Err(e)。缺失与失败仍是两种不同的状态。Result<Option<T>, E> 的 transpose 是反向变换。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "分清外层缺失和内层失败",
+      "text": "None 表示没有输入；Some(Err) 表示有输入但处理失败。两种状态不能都当成无值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let optional: Option<Result<i32, &str>>"
+      }
+    },
+    {
+      "title": "交换两层并保留三种状态",
+      "text": "transpose 返回 Result<Option<i32>, &str>。Some(Err) 成为 Err，Some(Ok) 成为 Ok(Some)，None 成为 Ok(None)；反向转换是 Result<Option<T>, E>::transpose。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = optional.transpose"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Some(Err(\"invalid\"))",
+    "to": "Some(Ok(6))",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "result=Ok(Some(6))\nabsent=Ok(None)\n"
+    }
+  },
+  "quiz": {
+    "question": "可选配置存在但解析失败，Option<Result<T,E>>::transpose 后是什么？",
+    "options": [
+      "Ok(None)，与未提供配置相同",
+      "Some(Err(e))，层次不变",
+      "Err(e)，保留解析失败"
+    ],
+    "answer": 2,
+    "explanation": "transpose 将 Some(Err(e)) 提升为外层 Err；缺失的 None 才变为 Ok(None)。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · enum.Option.html#method.transpose",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.transpose"
+    },
+    {
+      "title": "Rust 标准库 · enum.Result.html#method.transpose",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.transpose"
+    }
+  ]
+}

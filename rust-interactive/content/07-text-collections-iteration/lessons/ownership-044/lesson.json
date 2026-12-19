@@ -1,0 +1,74 @@
+{
+  "id": "ownership-044",
+  "title": "从 String 取得字符串切片 &str",
+  "category": "文本与编码",
+  "domain": "07-text-collections-iteration",
+  "question": "String::as_str 返回的是另一份拥有文本，还是借读视图？",
+  "prerequisites": [
+    "ownership-015",
+    "ownership-039"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-044-rule",
+      "text": "String::as_str 返回指向原字符串内容的 &str 共享引用；str 是字符串切片类型，文本存储仍由源 String 拥有。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "取得字符串切片引用",
+      "text": "String::as_str 返回 &str，共享借用 String 中的 UTF-8 文本。str 是字符串切片类型，&str 可以指向不同长度的文本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let view = text.as_str();"
+      }
+    },
+    {
+      "title": "区分视图与拥有的 String",
+      "text": "view 是指向 text 内容的 &str，不拥有独立分配；text 仍拥有 String。调用 as_str 只创建共享引用，不移动 String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"owner={}\", text);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let view = text.as_str();",
+    "to": "let view = text;",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只把借读视图改成按值取得 String，检查原所有者。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "从 String 取得 as_str() 结果后，返回的 &str 是否拥有一份独立文本？",
+    "options": [
+      "否，&str 共享借用源 String 的文本",
+      "是，等同于 clone",
+      "是，str 是另一种 String"
+    ],
+    "answer": 0,
+    "explanation": "as_str 返回字符串切片引用；源 String 的所有权与文本存储仍由原所有者负责。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · String · method.as_str",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#method.as_str"
+    },
+    {
+      "title": "Rust Book 4.3 · The Slice Type · string slices",
+      "url": "https://doc.rust-lang.org/book/ch04-03-slices.html#string-slices"
+    }
+  ],
+  "topic": "拥有文本与借用视图"
+}

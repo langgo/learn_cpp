@@ -1,0 +1,96 @@
+{
+  "id": "library-105",
+  "title": "scan 的 None 结束当前遍历，filter_map 跳过当前项",
+  "domain": "07-text-collections-iteration",
+  "category": "迭代变换",
+  "question": "scan首次None后，后续next一定永久None吗？",
+  "prerequisites": [
+    "collections-fused",
+    "library-065",
+    "library-049",
+    "library-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-105-0",
+      "text": "scan 的闭包收到可变状态和当前项，返回Option输出项。下游collect等遍历在它首次返回None时停止；filter_map的None只跳过该输入。"
+    },
+    {
+      "key": "library-105-1",
+      "text": "scan本身不必是融合迭代器。当前遍历停止后再次next仍可能产生Some，需永久停止时可用fuse。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用状态形成累计值",
+      "text": "输入1、2分别让状态成为1、3；遇0返回None，因此当前collect只取到[1,3]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if value == 0 { return None; }"
+      }
+    },
+    {
+      "title": "检查停止后的源位置",
+      "text": "by_ref保留scanned本身。随后next处理3，状态从3到6，得到Some(6)。这不同于永久终止。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"after={:?}\", scanned.next());"
+      }
+    },
+    {
+      "title": "对照只过滤输入",
+      "text": "filter_map的闭包为非零项返回Some，为零返回None。这直接表示保留或跳过，不需要额外的then_some接口。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mapped: Vec<_> = values.into_iter().filter_map"
+      }
+    },
+    {
+      "title": "显式加上永久终止适配器",
+      "text": "fuse()包住另一个scan。首次None使这个适配器记住已结束，之后next始终None；它不重新启动底层扫描。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut fused = values.into_iter().scan(0, accumulate).fuse();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let values = [1, 2, 0, 3];",
+    "to": "let values = [1, 2, 4, 3];",
+    "prompt": "只把0改为4。预测collect、后续next与filter_map输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "scan=[1, 3, 7, 10]\nafter=None\nfused=[1, 3, 7, 10]\nfused_after=None\nmapped=[1, 2, 4, 3]\n"
+    }
+  },
+  "quiz": {
+    "question": "scan首次None后，后续next一定永久None吗？",
+    "options": [
+      "不一定，除非额外具有融合保证",
+      "一定",
+      "一定重新从头开始"
+    ],
+    "answer": 0,
+    "explanation": "None结束本次消费，融合保证是另一个约束。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Iterator::scan",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.scan"
+    },
+    {
+      "title": "标准库 · Iterator::filter_map",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.filter_map"
+    }
+  ],
+  "topic": "停止融合与预读"
+}

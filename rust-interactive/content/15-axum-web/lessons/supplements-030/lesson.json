@@ -1,0 +1,78 @@
+{
+  "id": "supplements-030",
+  "title": "Path类型提取不证明记录存在",
+  "category": "请求提取",
+  "prerequisites": [
+    "supplements-029",
+    "supplements-025"
+  ],
+  "domain": "15-axum-web",
+  "question": "Path<u64> 在什么时候拒绝请求？ID 格式正确是否表示记录一定存在？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-030",
+      "text": "Path<T> 从路径中取出捕获的部分，并转换成类型 T。路径中的百分号编码先被解码。捕获的部分不能转换成 T 时，请求被拒绝。Path<u64> 解析成功只说明 ID 的格式正确，记录是否存在需要另外查询。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先解码再按类型提取",
+      "text": "路由 /tasks/{id} 中的 {id} 捕获路径的这一段。Path<u64> 把捕获的部分转换成 u64。/tasks/12 中的 12 可以转换成 u64，请求进入 show。/tasks/nope 中的 nope 不能转换成 u64，请求被拒绝，返回 400，show 不会执行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "async fn show(Path(id):Path<u64>)->String"
+      }
+    },
+    {
+      "title": "提取不代替业务查询",
+      "text": "show 返回 id=12，说明 Path 提取成功。本例没有查询任何记录；实际的服务需要查询任务是否存在，记录不存在时返回 404。",
+      "focus": {
+        "file": "main.rs",
+        "needle": ".route(\"/tasks/{id}\", get(show))"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"/tasks/nope\"",
+    "to": "\"/tasks/%31%33\"",
+    "prompt": "只把非法 ID 改成百分号编码的整数，预测解码后的提取结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "/tasks/12 200\nid=12\n/tasks/%31%33 200\nid=13\n"
+    }
+  },
+  "quiz": {
+    "question": "Path<u64> 成功提取 ID 999，能证明数据库一定有任务 999 吗？",
+    "options": [
+      "不能，还要查询记录并处理不存在",
+      "能，Path 会自动检查数据库",
+      "不能，因此 Path 一律应返回 404"
+    ],
+    "answer": 0,
+    "explanation": "Path 只检查格式和类型；记录是否存在，需要业务代码另外查询。"
+  },
+  "references": [
+    {
+      "title": "axum · axum / extract / struct.Path.html",
+      "url": "https://docs.rs/axum/latest/axum/extract/struct.Path.html"
+    },
+    {
+      "title": "Axum 0.8.9 · Path 的多参数提取",
+      "url": "https://docs.rs/axum/0.8.9/axum/extract/struct.Path.html"
+    },
+    {
+      "title": "Axum 0.8.9 · Router 通配路由",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Router.html#wildcards"
+    }
+  ],
+  "topic": "路径、查询与表单"
+}

@@ -1,0 +1,80 @@
+{
+  "id": "traits-059",
+  "title": "按异构需求选择静态或动态分发",
+  "category": "隐藏返回类型与借用对象",
+  "prerequisites": [
+    "traits-053",
+    "traits-054",
+    "traits-055",
+    "foundations-027"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "同一个数组需借用多种实现并调用共同接口，一个固定元素类型 T 能自动代表所有具体实现吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-059",
+      "text": "泛型与 impl Trait 保留具体类型并进行单态化，dyn Trait 擦除具体类型并动态分发；固定类型调用与同一数组容纳不同实现是不同需求，不能仅凭一次计时比较优劣。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "为具体类型实例化泛型",
+      "text": "T=Coin 的调用保留具体类型，由编译器单态化后使用该实现；参数 impl Trait 同属此类静态分发。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn fixed<T: Value>"
+      }
+    },
+    {
+      "title": "用共同对象类型保存异构借用",
+      "text": "数组要求元素同型，两种引用均转换为 &dyn Value，所以能一起存放；调用时按实际类型动态分发。一次耗时比较不能决定二者普遍优劣，应先看数据与接口需求。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let items: [&dyn Value; 2]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "items: [&dyn Value; 2]",
+    "to": "items: [&Coin; 2]",
+    "prompt": "只改数组元素的共同类型为 &Coin。先预测 &Stamp 能否放入，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "一个长度为三的数组需借用三种插件实现，只调用共同接口，一个泛型元素 T 能自动代表所有实现吗？",
+    "options": [
+      "能，impl Trait 返回值允许任意异构",
+      "不能，需明确共同元素类型，例如 &dyn Trait",
+      "能，泛型参数逐元素变化"
+    ],
+    "answer": 1,
+    "explanation": "同一个 [T;3] 固定具体元素类型 T。对象引用把不同实现擦除为共同接口类型，因此可用 [&dyn Trait;3] 表达这个异构借用需求。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-01-syntax.html#performance-of-code-using-generics"
+    },
+    {
+      "title": "Effective Rust",
+      "url": "https://effective-rust.com/generics.html"
+    },
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch18-02-trait-objects.html#trait-objects-perform-dynamic-dispatch"
+    }
+  ],
+  "topic": "dyn接口与大小界限"
+}

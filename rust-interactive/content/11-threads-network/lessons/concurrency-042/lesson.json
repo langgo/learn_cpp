@@ -1,0 +1,91 @@
+{
+  "id": "concurrency-042",
+  "title": "通配符 _ 不保留临时锁守卫",
+  "category": "互斥与共享数据",
+  "domain": "11-threads-network",
+  "question": "let _ 与具名绑定接收锁守卫后，分号之后还能再次取得锁吗？",
+  "prerequisites": [
+    "threads-loop-guard",
+    "resources-024",
+    "engineering-075"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-042-temp",
+      "text": "当右侧调用新建 MutexGuard 临时值时，let _ = 不建立绑定，这个临时值在语句结束时被释放。若右侧是已有具名 guard，通配符不会移动它，仍由原绑定持有。"
+    },
+    {
+      "key": "concurrency-042-named",
+      "text": "具名绑定 let _guard 会拥有守卫直到所在块结束，期间同一线程再次 try_lock 返回 Err(WouldBlock)。"
+    },
+    {
+      "key": "concurrency-042-lint",
+      "text": "let_underscore_lock 是默认 deny 的 lint：直接写 let _ = mutex.lock() 会因立即丢弃同步锁守卫而编译失败；需要显式忽略时通常应使用 drop 或具名绑定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "通配符不绑定守卫",
+      "text": "let _ = mutex.lock().unwrap(); 中 _ 不建立绑定，返回的 MutexGuard 在分号处立即丢弃，锁随即释放。随后 try_lock().is_ok() 为 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let _ = mutex.lock().unwrap();"
+      }
+    },
+    {
+      "title": "具名绑定保持到块结束",
+      "text": "let _guard 建立具名绑定并持有 MutexGuard 到块结束。块内再次 try_lock 返回 WouldBlock，is_ok() 因此为 false。下划线开头的名字仍是普通绑定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let _guard = mutex.lock().unwrap();"
+      }
+    },
+    {
+      "title": "默认 lint 拒绝立即丢弃锁守卫",
+      "text": "顶部 allow 属性允许本例观察立即释放锁的行为。let_underscore_lock 默认是 deny 级 lint，用来发现未保留临时锁守卫的写法。主动释放锁可写 drop，持续持锁则用具名绑定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#![allow(let_underscore_lock)]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let _ = mutex.lock().unwrap();",
+    "to": "let _saved = mutex.lock().unwrap();",
+    "prompt": "只把第一处通配符 _ 改成具名绑定 _saved。先预测 wildcard、named 和 after 三行输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "wildcard=false\nnamed=false\nafter=5\n"
+    }
+  },
+  "quiz": {
+    "question": "在已允许 let_underscore_lock 的本例中，let _ = mutex.lock().unwrap(); 之后马上 try_lock，会怎样？",
+    "options": [
+      "try_lock 成功，因为临时守卫在语句结束已释放",
+      "try_lock 返回 WouldBlock，因为守卫仍在",
+      "编译一定通过且行为不确定"
+    ],
+    "answer": 0,
+    "explanation": "let _ 不绑定值，临时 MutexGuard 在语句结束时丢弃，锁已释放；默认 let_underscore_lock lint 会拒绝这种写法，需要显式允许或改用其他写法。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · Mutex",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html"
+    },
+    {
+      "title": "Rust lint · let_underscore_lock",
+      "url": "https://doc.rust-lang.org/rustc/lints/listing/deny-by-default.html#let-underscore-lock"
+    }
+  ],
+  "topic": "守卫与临界区"
+}

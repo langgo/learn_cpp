@@ -1,0 +1,78 @@
+{
+  "id": "async-close-permit",
+  "title": "关闭后已有容量许可仍可交付",
+  "category": "异步消息通道",
+  "prerequisites": [
+    "supplements-018",
+    "supplements-084"
+  ],
+  "domain": "13-tokio",
+  "question": "Receiver已close且缓冲空，持有Permit时try_recv必Disconnected吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "async-close-permit-0",
+      "text": "close阻止新普通发送，不撤销已发Permit。缓冲空仍有许可时try_recv为Empty，已有许可可交付或释放。"
+    },
+    {
+      "key": "async-close-permit-1",
+      "text": "全部许可用完或释放并排空缓冲后recvNone/try_recvDisconnected；is_closed不能替代排空回执。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先reserve再close",
+      "text": "唯一槽被Permit占用，close后普通发送Closed，try_recv尚无消息但可能收到已有许可，故Empty。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let permit = tx.reserve().await.unwrap();"
+      }
+    },
+    {
+      "title": "区别许可交付与释放",
+      "text": "delivertrue送accepted，false直接drop；两次都等排空才结束，tx仍存在也不阻已close队列。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let ended = matches!(rx.try_recv(), Err(TryRecvError::Disconnected));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "permit.send(\"accepted\");",
+    "to": "permit.send(\"delivered\");",
+    "prompt": "只改许可交付值，预测两路径。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "reserved closed=true empty=true jobs=[\"delivered\"] ended=true\nreserved closed=true empty=true jobs=[] ended=true\n"
+    }
+  },
+  "quiz": {
+    "question": "Receiver已close且缓冲空，持有Permit时try_recv必Disconnected吗？",
+    "options": [
+      "不必，许可仍有效会Empty",
+      "必然，close立即销毁许可",
+      "不必，close完全不改变发送"
+    ],
+    "answer": 0,
+    "explanation": "有许可尚可能交付，结束需等全部许可处理完。"
+  },
+  "references": [
+    {
+      "title": "Tokio · Receiver::close",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Receiver.html#method.close"
+    },
+    {
+      "title": "Tokio · Permit",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Permit.html"
+    }
+  ],
+  "topic": "关闭、许可与重试"
+}

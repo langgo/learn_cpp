@@ -1,0 +1,78 @@
+{
+  "id": "library-103",
+  "title": "size_hint 是剩余数量的界限，count 才是实际计数",
+  "domain": "07-text-collections-iteration",
+  "category": "迭代消费与能力",
+  "question": "一般迭代器的 size_hint 上界可以直接当精确数量吗？",
+  "prerequisites": [
+    "library-089",
+    "library-048"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-103-0",
+      "text": "Iterator::size_hint 返回剩余项数的下界与可选上界，不是一般意义上的精确长度。None 表示没有已知上界。查询提示不消费迭代项。"
+    },
+    {
+      "key": "library-103-1",
+      "text": "filter 的实际产出取决于谓词。输入迭代器有上界，不代表每项都会保留；count 消费迭代器并统计真正产出的项。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先只建立筛选器",
+      "text": "into_iter 产生 i32，filter 判断闭包接收 &i32。这里显式解引用后检查偶数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let selected = values.into_iter().filter(|number| *number % 2 == 0);"
+      }
+    },
+    {
+      "title": "查询界限，随后实际消费",
+      "text": "本例提示是 (0, Some(5))：至少 0 项、最多 5 项。count 随后真正筛选并得到 2，查询提示没有预先消费输入。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"hint={:?}\", selected.size_hint());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "*number % 2 == 0",
+    "to": "*number > 2",
+    "prompt": "只把筛选条件改为大于 2。预测提示与最终计数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "hint=(0, Some(5))\ncount=3\n"
+    }
+  },
+  "quiz": {
+    "question": "一般迭代器的 size_hint 上界可以直接当精确数量吗？",
+    "options": [
+      "不能，应消费计数或使用明确的精确长度接口",
+      "可以",
+      "只有下界可以"
+    ],
+    "answer": 0,
+    "explanation": "提示表达界限；一般迭代器不承诺上下界都等于实际数量。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Iterator::size_hint",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.size_hint"
+    },
+    {
+      "title": "标准库 · Iterator::count",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.count"
+    }
+  ],
+  "topic": "双端数量与重复"
+}

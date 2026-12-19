@@ -1,0 +1,94 @@
+{
+  "id": "concurrency-017",
+  "title": "try_send 在缓冲满或断开时交回消息",
+  "category": "消息通道",
+  "domain": "11-threads-network",
+  "question": "try_send 因缓冲满或接收端断开而失败时，消息交给谁？",
+  "prerequisites": [
+    "concurrency-014",
+    "concurrency-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-017-main-rule",
+      "text": "sync_channel(n) 的 send 在缓冲满时等空间；try_send 不阻塞，Full(T) 表示当前无法立即发送，Disconnected(T) 表示接收端已断开。两种错误都返回未发送的 T；有缓冲通道的 Full 可等待接收腾出空间后重试，Disconnected 不能靠原通道等待空间恢复。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "观察满缓冲时的返回值",
+      "text": "容量为 1 的通道已通过 send 放入 10。try_send(20) 立即返回 Err(Full(20))，没有把 20 放入队列。阻塞式 send 会等待接收端腾出空位。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match tx.try_send(20)"
+      }
+    },
+    {
+      "title": "让出一个位置再重发",
+      "text": "Full(value) 分支调用 recv() 取出 10，然后把取回的 value 重新发送。drop(tx) 关闭发送端，rx.iter() 取出仍在缓冲区里的 20 后结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "tx.send(value).unwrap();"
+      }
+    },
+    {
+      "title": "观察接收端断开时的返回值",
+      "text": "drop(gone_rx) 销毁第二个通道的接收端。gone_tx.try_send(...) 返回 Err(Disconnected(value))，匹配得到的 value 拥有原来的 String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(gone_rx);"
+      }
+    },
+    {
+      "title": "根据错误选择后续动作",
+      "text": "Full(T) 和 Disconnected(T) 都把消息交回发送者。缓冲区满时可以等空位再试。接收端已销毁时，要把消息交给其他仍可用的接收方，或者按业务规则处理失败。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err(TrySendError::Disconnected(value)) => println!(\"断开 取回 {value}\"),"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let (tx, rx) = mpsc::sync_channel(1);",
+    "to": "let (tx, rx) = mpsc::sync_channel(2);",
+    "prompt": "先预测容量从 1 变为 2 后两段输出。只改第一条通道容量；说明为何后段主动断开后的结果不变。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "第二条已入队\n剩余 [10, 20]\n断开 取回 待处理请求\n"
+    }
+  },
+  "quiz": {
+    "question": "日志队列的唯一接收端已销毁，try_send 返回 Disconnected(line)。line 的所有权在哪里，原通道还能靠腾空间重试吗？",
+    "options": [
+      "line 已进入队列，发送者只拿到确认",
+      "line 随错误交回发送者；接收端已断开，不能靠等待空间恢复",
+      "这是 Full 的别名，等缓冲腾空就会自动发送"
+    ],
+    "answer": 1,
+    "explanation": "Disconnected(T) 返回未发送的 T。Full(T) 同样返回 T，但有缓冲通道的 Full 表示暂时满；接收端断开是不同状态。"
+  },
+  "references": [
+    {
+      "title": "sync_channel：固定容量缓冲",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/fn.sync_channel.html"
+    },
+    {
+      "title": "SyncSender::try_send：Full 与 Disconnected",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/struct.SyncSender.html#method.try_send"
+    },
+    {
+      "title": "TrySendError：携带未发送的值",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/enum.TrySendError.html"
+    }
+  ],
+  "topic": "容量与等待"
+}

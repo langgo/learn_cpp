@@ -1,0 +1,81 @@
+{
+  "id": "io-byte-marker",
+  "title": "按字节读取前言再读文本正文",
+  "category": "缓冲读取",
+  "prerequisites": [
+    "engineering-045",
+    "resources-009"
+  ],
+  "domain": "10-io-cli",
+  "question": "read_until返回正字节数证明找到分隔符吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-byte-marker-0",
+      "text": "read_until按字节读取直到分隔符或EOF，并把分隔符也追加Vec；返回字节数不证明命中，需检查最后字节。前言可含非UTF8，正文lines需文本有效。"
+    },
+    {
+      "key": "io-byte-marker-1",
+      "text": "lines.next().transpose把Option<Result<String>>变Result<Option<String>>，无正文是OkNone，空行是Some空String，编码或读取失败保Err。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "从字节核分隔符",
+      "text": "prefix.last()==Some0才承认分隔符，不能只看read_until次数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if prefix.last() != Some(&0)"
+      }
+    },
+    {
+      "title": "保留正文缺失与空行",
+      "text": "next取一项，transpose保错误及缺失区别。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "reader.lines().next().transpose()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "if prefix.last() != Some(&0)",
+    "to": "if prefix.is_empty()",
+    "prompt": "只把命中判断改为非空检查，未命中的前言会怎样？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "body=Ok(Some(\"ready\"))\nbody=Ok(None)\nbody=Ok(None)\nbody=Ok(Some(\"\"))\n"
+    }
+  },
+  "quiz": {
+    "question": "read_until返回正数足以证明找到分隔符吗？",
+    "options": [
+      "不够，也可到EOF，需检查实际末字节",
+      "足够，没分隔符必返回0",
+      "足够，Vec长度等于分隔符数"
+    ],
+    "answer": 0,
+    "explanation": "不够，也可到EOF，需检查实际末字节"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/trait.BufRead.html#method.read_until"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/trait.BufRead.html#method.lines"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.transpose"
+    }
+  ]
+}

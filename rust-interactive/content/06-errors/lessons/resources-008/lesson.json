@@ -1,0 +1,93 @@
+{
+  "id": "resources-008",
+  "title": "用 or_else 按错误类型选择恢复方式",
+  "category": "成功错误变换与恢复",
+  "domain": "06-errors",
+  "question": "任意错误都能用备用结果恢复吗？怎样只恢复文件缺失？",
+  "prerequisites": [
+    "resources-007",
+    "modeling-079"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-008-rule",
+      "text": "Result::or 对任意 Err 采用右侧 Result，保留原 Ok；右侧参数先求值。or_else 仅在 Err 时调用闭包，可按错误分类恢复并改变错误类型。io::ErrorKind::NotFound 表示目标不存在，不包含 PermissionDenied 等其他失败。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "识别两类 I/O 错误",
+      "text": "NotFound 表示请求的对象不存在，PermissionDenied 表示权限不足。本例直接构造 ErrorKind。实际读文件失败时，可以从 io::Error::kind() 取得错误类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let kind = ErrorKind::NotFound;"
+      }
+    },
+    {
+      "title": "用 or 处理所有 Err",
+      "text": "first.or(backup()) 先执行 backup()。所以两轮循环都打印 backup evaluated。first 为 Ok(8) 时保留 8，为 Err 时采用 backup() 返回的结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let broad = first.or(backup());"
+      }
+    },
+    {
+      "title": "只在文件缺失时恢复",
+      "text": "or_else 只在 first 为 Err 时调用闭包。闭包遇到 NotFound 返回 Ok(10)，其他错误转成 Err(String)。本例的成功值和错误值都是 Copy，所以同一个 first 可以用来比较 or 和 or_else。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let recovered: Result<i32, String> = first.or_else"
+      }
+    },
+    {
+      "title": "保留备用操作的错误",
+      "text": "Err(NotFound).or(Err(\"backup failed\")) 返回右侧的 Err(\"backup failed\")。or 使用的是整个右侧结果，因此备用操作自己的错误也会返回给调用者。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let failed: Result<i32, &str>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let kind = ErrorKind::NotFound;",
+    "to": "let kind = ErrorKind::PermissionDenied;",
+    "prompt": "先预测两种恢复方式对 PermissionDenied 的结果。只改 kind，再比较 or、or_else 和 calls。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "backup evaluated\ninput=Ok(8); or=Ok(8); or_else=Ok(8); calls=0\nbackup evaluated\ninput=Err(PermissionDenied); or=Ok(10); or_else=Err(\"PermissionDenied\"); calls=1\nfailed=Err(\"backup failed\")\n"
+    }
+  },
+  "quiz": {
+    "question": "读取配置返回 PermissionDenied。需求只允许在 NotFound 时使用默认配置。哪种处理符合要求？",
+    "options": [
+      "直接 or(Ok(default))，它只恢复缺失",
+      "or_else 检查分类；NotFound 用默认值，其他错误返回 Err",
+      "把所有 Err 都当作 NotFound"
+    ],
+    "answer": 1,
+    "explanation": "or 会对任意 Err 使用右侧结果。NotFound 只表示目标缺失；权限不足仍是失败，需要在 or_else 中明确区分。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · enum.Result.html#method.or_else",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.or_else"
+    },
+    {
+      "title": "Result::or：急切求值及替代结果",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.or"
+    },
+    {
+      "title": "ErrorKind：NotFound 与 PermissionDenied",
+      "url": "https://doc.rust-lang.org/std/io/enum.ErrorKind.html#variant.NotFound"
+    }
+  ]
+}

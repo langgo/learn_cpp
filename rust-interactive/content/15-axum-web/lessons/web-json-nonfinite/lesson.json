@@ -1,0 +1,86 @@
+{
+  "id": "web-json-nonfinite",
+  "title": "Json响应保留非有限编码的信息损失",
+  "domain": "15-axum-web",
+  "category": "响应状态与表示",
+  "question": "只看编码后的 null 能区分 NaN 与正无穷吗？",
+  "prerequisites": [
+    "supplements-035",
+    "supplements-061"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-061-0",
+      "text": "本课固定的 serde_json 1.0.157 把有限 f64 写成 JSON 数字，把 NaN、正负无穷写成 null。这些非有限值本身不会触发序列化失败。"
+    },
+    {
+      "key": "supplements-061-1",
+      "text": "承接第14章serde_json非有限编码规则，Json生成正常200/applicationjson，但两个null不能恢复原始非有限类别；状态正确不说明所有业务信息保真。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "构造三类浮点输入",
+      "text": "finite 是普通数，infinite 与 nan 分别使用 f64 的无穷和 NaN 常量。字段名称直接标明来源。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let reading = Reading { finite: 1.5, infinite: f64::INFINITY, nan: f64::NAN };"
+      }
+    },
+    {
+      "title": "从 Json 得到响应",
+      "text": "IntoResponse 将可序列化的 Reading 转为响应。状态与媒体类型先复制出来，再消费响应正文。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let response = Json(reading).into_response();"
+      }
+    },
+    {
+      "title": "检查实际编码",
+      "text": "to_bytes 读取本机内存中的响应正文，不监听端口。本例 JSON 中有限字段为 1.5，两个非有限字段均为 null。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let body = to_bytes(response.into_body(), 1024).await.unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "infinite: f64::INFINITY",
+    "to": "infinite: 3.0",
+    "prompt": "只将 infinite 字段改为有限数值 3.0。预测状态、媒体类型及 JSON 正文。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "status=200 type=application/json body={\"finite\":1.5,\"infinite\":3.0,\"nan\":null}\n"
+    }
+  },
+  "quiz": {
+    "question": "只看编码后的 null 能区分 NaN 与正无穷吗？",
+    "options": [
+      "不能，需要另行保存来源状态",
+      "可以，字段类型会区分",
+      "编码遇到它们会失败"
+    ],
+    "answer": 0,
+    "explanation": "这两个非有限值都写成 null，原来的区别没有保留。"
+  },
+  "references": [
+    {
+      "title": "serde_json 1.0.157 · 浮点序列化",
+      "url": "https://docs.rs/serde_json/1.0.157/serde_json/ser/struct.Serializer.html"
+    },
+    {
+      "title": "Axum 0.8.9 · Json",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Json.html"
+    }
+  ],
+  "topic": "业务错误与JSON"
+}

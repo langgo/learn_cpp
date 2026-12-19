@@ -1,0 +1,80 @@
+{
+  "id": "io-file-lock",
+  "title": "分别打开文件并试探排他锁",
+  "category": "文件与目录",
+  "prerequisites": [
+    "engineering-042",
+    "io-write-basic",
+    "resources-026"
+  ],
+  "domain": "10-io-cli",
+  "question": "try_lock的WouldBlock等于普通I/O错误吗？",
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-file-lock-0",
+      "text": "File锁自Rust1.89稳定；try_lock立即尝试，WouldBlock表示另一个句柄的锁占用，Error携带其他I/O错误。重复对同一或克隆的持锁句柄加锁结果未指定，可能死锁，本例不做。"
+    },
+    {
+      "key": "io-file-lock-1",
+      "text": "锁是否强制阻止不持锁读写取决平台，不能由加锁推出读写全被阻断。当前macOS本地新文件，各句柄分别open；第一个只try_lock，不调用无限等锁接口，释放后第二个再尝试。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "两个独立打开的句柄",
+      "text": "首次try_lock取得自有新文件，第二次试探busy；不对同一复制句柄再加锁。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "first.try_lock()?;"
+      }
+    },
+    {
+      "title": "释放后重试并显式解锁",
+      "text": "drop(first)释放唯一持锁句柄，second取得后追加，再unlock。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "second.unlock()?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "second.write_all(b\"+new\")?;",
+    "to": "second.write_all(b\"+x\")?;",
+    "prompt": "只改变持锁之后写入的内容，预测锁状态与结果。不得对已持锁的同一句柄重复加锁。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "lock busy=true contents=old\nrelocked=true contents=old+x\n"
+    }
+  },
+  "quiz": {
+    "question": "File::try_lock返回WouldBlock，表示什么？",
+    "options": [
+      "另一个锁占用；不同于携带I/O错误的Error",
+      "程序一定已经死锁",
+      "普通读取被锁必然禁止"
+    ],
+    "answer": 0,
+    "explanation": "另一个锁占用；不同于携带I/O错误的Error"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/struct.File.html#method.try_lock"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/enum.TryLockError.html"
+    }
+  ],
+  "topic": "目录、链接与权限"
+}

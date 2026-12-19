@@ -1,0 +1,80 @@
+{
+  "id": "io-file-length",
+  "title": "文件长度与句柄偏移分别维护",
+  "category": "文件与目录",
+  "question": "set_len缩短文件会把当前偏移移到新末尾吗？",
+  "domain": "10-io-cli",
+  "prerequisites": [
+    "engineering-060",
+    "engineering-086",
+    "engineering-042"
+  ],
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-file-length-0",
+      "text": "File::set_len改变文件长度，不改变现有句柄偏移。需要读取／定位／覆盖时read(true).write(true)打开；File::open只读，后续write失败。"
+    },
+    {
+      "key": "io-file-length-1",
+      "text": "SeekFrom::End(0)显式定位新末尾，write从当前位置写；这里文件稳定且仅一个写者。读取长度和当前位置不能混同。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "截短不改变已读位置",
+      "text": "先读取1字节，set_len3保uvw但当前位置仍1。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "report.set_len(3)?;"
+      }
+    },
+    {
+      "title": "显式定位再写",
+      "text": "End0得到3，写感叹号成uvw!；只读另句柄不能写。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let position = report.seek"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "SeekFrom::End(0)",
+    "to": "SeekFrom::Start(1)",
+    "prompt": "只把写入位置改为1，预测返回位置和完整文件。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "position after truncating=1\nwrite at=1, report=u!w\nread-only write ok=false\n"
+    }
+  },
+  "quiz": {
+    "question": "set_len缩短文件会把偏移移到新末尾吗？",
+    "options": [
+      "不会，需要显式seek决定后续位置",
+      "会，长度和偏移是同一字段",
+      "会，除非文件为只读"
+    ],
+    "answer": 0,
+    "explanation": "不会，需要显式seek决定后续位置"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/struct.File.html#method.set_len"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/trait.Seek.html#method.seek"
+    }
+  ],
+  "topic": "位置、长度与更新"
+}

@@ -1,0 +1,78 @@
+{
+  "id": "supplements-001",
+  "title": "async fn 的调用与 Future 值",
+  "category": "Future与固定",
+  "prerequisites": [
+    "control-004",
+    "resources-024"
+  ],
+  "domain": "13-tokio",
+  "question": "调用 async fn 之后立即丢弃返回的 Future，函数体中的 println! 会执行吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-001",
+      "text": "调用 async fn 时，先求各个实参，再创建一个 Future 值。函数体在 Future 被 poll（推进执行）时运行；签名中的返回类型表示完成后的输出，本次调用得到的是 Future。"
+    },
+    {
+      "key": "supplements-001-drop",
+      "text": "保存或释放 Future 都不主动推进它。当前 work 没有写返回类型，完成输出为 ()；future 本身仍是编译器生成的 Future 类型。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "调用生成 Future 值",
+      "text": "work() 创建一个 Future，绑定给 future。当前没有 poll，所以随后打印 创建后，work 的函数体尚未运行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let future = work();"
+      }
+    },
+    {
+      "title": "用 drop 释放 Future",
+      "text": "drop 按值接收并释放 future。这个操作结束该值的保留，没有推进 Future，所以 work 中的 println! 未执行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(future);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "drop(future);",
+    "to": "let _unused = future;",
+    "prompt": "只把主动丢弃改成保留到作用域结束。先预测函数体是否会执行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "创建前\n创建后\n丢弃后\n"
+    }
+  },
+  "quiz": {
+    "question": "文件上传函数返回 Future 后立刻丢弃，上传函数体会怎样？",
+    "options": [
+      "尚未被轮询，函数体不执行",
+      "丢弃会自动启动上传",
+      "每个 async 调用都会创建线程"
+    ],
+    "answer": 0,
+    "explanation": "调用 async fn 只创建 Future；执行器轮询 Future 时才运行函数体。只创建和丢弃 Future 不会执行上传。"
+  },
+  "references": [
+    {
+      "title": "Tokio / Rust 官方文档 · functions.html#async-functions",
+      "url": "https://doc.rust-lang.org/reference/items/functions.html#async-functions"
+    },
+    {
+      "title": "Tokio / Rust 官方文档 · trait.Future.html",
+      "url": "https://doc.rust-lang.org/std/future/trait.Future.html"
+    }
+  ],
+  "topic": "构造与目标"
+}

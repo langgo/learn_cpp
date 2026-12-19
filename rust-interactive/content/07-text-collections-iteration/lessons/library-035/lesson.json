@@ -1,0 +1,73 @@
+{
+  "id": "library-035",
+  "title": "BinaryHeap 默认优先取最大值",
+  "category": "优先队列",
+  "domain": "07-text-collections-iteration",
+  "question": "堆的 peek 和 pop 分别取得哪种值，是否改变长度？",
+  "prerequisites": [
+    "library-016",
+    "traits-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-035-rule",
+      "text": "BinaryHeap::peek 借用最大值，pop 移出最大值，空堆均返回 None；默认是最大堆，其优先级由 Ord 定义。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "最大优先由 Ord 决定",
+      "text": "BinaryHeap 默认最大堆。peek 返回 Option<&i32>借读最大项，不移出元素，所以 len 仍为 3。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "heap.peek(), heap.len()"
+      }
+    },
+    {
+      "title": "pop 移出拥有值",
+      "text": "pop 返回 Option<i32>并缩短堆，按 5、3、1 顺序取出；空堆返回 None。优先级由 Ord 而不是插入先后决定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "heap.pop(), heap.len()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "BinaryHeap::from([3, 1, 5])",
+    "to": "BinaryHeap::from([3, 1, 2])",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把最大输入 5 改成 2，预测 peek 与三次 pop。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "peek=Some(3), len=3\npop=Some(3), len=2\nnext=Some(2)\nlast=Some(1), empty=None\n"
+    }
+  },
+  "quiz": {
+    "question": "紧急度数字越大越优先的任务队列，默认 BinaryHeap 首先 peek 哪项？",
+    "options": [
+      "最早插入的任务",
+      "最小的紧急度",
+      "Ord 下最大的紧急度"
+    ],
+    "answer": 2,
+    "explanation": "BinaryHeap 按 Ord 维护最大优先，peek 只借读，pop 才移走该项。"
+  },
+  "references": [
+    {
+      "title": "collections/binary_heap/struct.BinaryHeap.html#method.peek",
+      "url": "https://doc.rust-lang.org/std/collections/binary_heap/struct.BinaryHeap.html#method.peek"
+    },
+    {
+      "title": "collections/binary_heap/struct.BinaryHeap.html#method.pop",
+      "url": "https://doc.rust-lang.org/std/collections/binary_heap/struct.BinaryHeap.html#method.pop"
+    }
+  ]
+}

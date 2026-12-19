@@ -1,0 +1,99 @@
+{
+  "id": "library-004",
+  "title": "字符串切片的 UTF-8 边界与原地追加",
+  "category": "文本与编码",
+  "domain": "07-text-collections-iteration",
+  "question": "按字节截取文本时，怎样让无效边界成为可处理的结果？",
+  "prerequisites": [
+    "ownership-047",
+    "modeling-034",
+    "library-006"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-004-rule",
+      "text": "文本范围按字节定位且两端必须是 UTF-8 边界；get 在越界或边界无效时返回 None，直接范围索引会 panic，不支持整数索引取得 char。"
+    },
+    {
+      "key": "library-004-extend-range",
+      "text": "String::extend_from_within 把字符串内的有效字节范围追加到同一个 String 末尾。调用需要可变引用。先用 get 检查范围，在借用结束后再追加，内容无需存进另一个 String。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "检查两端边界",
+      "text": "get(1..4) 借出中的完整字节，2 位于中间所以 get(2..4) 返回 None。Range 不包含右端。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text.get(1..4)"
+      }
+    },
+    {
+      "title": "认识末尾空切片",
+      "text": "字节长度是 5，5..5 是合法空切片。范围越界或任一端不是 UTF-8 边界时 get 均返回 None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text.get(5..5)"
+      }
+    },
+    {
+      "title": "区分返回值与 panic",
+      "text": "直接范围索引只在合法范围成功；无效边界使程序 panic。String 和 str 均不支持整数索引返回 char。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "&text[1..4]"
+      }
+    },
+    {
+      "title": "复制一段文本到同一个 String 的末尾",
+      "text": "repeated 先用 get 确认 1..4 的两端位于字符边界。这次读只用来验证范围。extend_from_within 再从 repeated 取出对应的 UTF-8 字节并追加，结果是 A中B中。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "repeated.extend_from_within(1..4);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "&text[1..4]",
+    "to": "&text[2..4]",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。仅改直接索引的起点，判断其与 get 的错误表现是否相同。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "not a char boundary"
+    }
+  },
+  "quiz": {
+    "question": "日志截取的起点来自外部数字，可能落在多字节字符中间，应怎样读取？",
+    "options": [
+      "用范围索引，非法 UTF-8 会自动补齐",
+      "用 get(range)并处理 None",
+      "用 text[index]直接拿 char"
+    ],
+    "answer": 1,
+    "explanation": "get 验证范围与字符边界，失败返回 None，让调用者选择错误提示或重新定位。"
+  },
+  "references": [
+    {
+      "title": "primitive.str.html#method.get",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.get"
+    },
+    {
+      "title": "primitive.str.html#method.is_char_boundary",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.is_char_boundary"
+    },
+    {
+      "title": "标准库 · String::extend_from_within",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#method.extend_from_within"
+    }
+  ],
+  "topic": "UTF8计数边界与校验"
+}

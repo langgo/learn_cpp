@@ -1,0 +1,82 @@
+{
+  "id": "library-109",
+  "title": "用空分隔符按字符边界切分字符串",
+  "domain": "07-text-collections-iteration",
+  "category": "文本编辑与解析",
+  "question": "字符串“🦀”（一个Unicode标量）用空分隔符切分，会得到多少项？",
+  "prerequisites": [
+    "library-009",
+    "library-003"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-109-0",
+      "text": "split 的空字符串分隔符在 UTF-8 字符边界匹配，得到每个 Unicode 标量对应的字符串片段，并保留开头和末尾的空字段。它不在字符内部的任意字节处切开。"
+    },
+    {
+      "key": "library-109-1",
+      "text": "空输入用空分隔符仍产生两个空字段；用非空且未匹配的分隔符时，完整输入作为唯一字段。chars 遍历标量，不产生这两个端点空字段。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "选择空字符串模式",
+      "text": "separator 的类型是 &str，当前内容长度为零。split 采用空模式的字符边界规则，而不是普通字符分隔的位置。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let separator = \"\";"
+      }
+    },
+    {
+      "title": "把字段与字符数量分开",
+      "text": "中A 有两个标量，空模式得到首空、中、A、尾空共四项。for 逐项取得借用的 &str，方括号让空字段可见。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for field in label.split(separator) {"
+      }
+    },
+    {
+      "title": "保留空输入的两个端点字段",
+      "text": "空 label 的 chars 数量为零，但 split 空模式仍产生首尾两项。计数对象是标量或切分字段，应按接口区分。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"input={label:?} scalars={}\", label.chars().count());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let separator = \"\";",
+    "to": "let separator = \",\";",
+    "prompt": "只把分隔符改为逗号，保留两个输入，先预测字段数和字符数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "input=\"中A\" scalars=2\nfield=[中A]\ninput=\"\" scalars=0\nfield=[]\n"
+    }
+  },
+  "quiz": {
+    "question": "字符串“🦀”（一个Unicode标量）用空分隔符切分，会得到多少项？",
+    "options": [
+      "三项：首空、emoji、尾空",
+      "四项：按四个UTF8字节分割",
+      "一项：没有逗号"
+    ],
+    "answer": 0,
+    "explanation": "按Unicode字符边界匹配，并保留两端空字段。"
+  },
+  "references": [
+    {
+      "title": "标准库 · str::split",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.split"
+    }
+  ],
+  "topic": "行空白与分隔策略"
+}

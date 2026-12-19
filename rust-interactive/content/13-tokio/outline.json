@@ -1,0 +1,1133 @@
+[
+  {
+    "id": "supplements-001",
+    "title": "async fn 的调用与 Future 值",
+    "category": "Future与固定",
+    "prerequisites": [
+      "control-004",
+      "resources-024"
+    ],
+    "rule": "调用 async fn 时，先求各个实参，再创建一个 Future 值。函数体在 Future 被 poll（推进执行）时运行；签名中的返回类型表示完成后的输出，本次调用得到的是 Future。 保存或释放 Future 都不主动推进它。当前 work 没有写返回类型，完成输出为 ()；future 本身仍是编译器生成的 Future 类型。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/functions.html#async-functions",
+      "https://doc.rust-lang.org/std/future/trait.Future.html"
+    ],
+    "topic": "构造与目标"
+  },
+  {
+    "id": "traits-099",
+    "title": "Pin约束目标，Unpin允许普通移动",
+    "category": "Future与固定",
+    "prerequisites": [
+      "supplements-001",
+      "resources-011",
+      "traits-095"
+    ],
+    "rule": "Pin<Ptr>约束指针所指目标，而不是把指针句柄固定。目标!Unpin时，从固定开始直到析构前，不能移动或随意使其所在存储失效。Unpin表示类型不依赖固定保证，安全接口可提供普通&mut访问。 Pin::new安全构造要求目标Unpin，因这种类型不依赖固定地址；Box::pin可以固定!Unpin目标。PhantomPinned使本类型不自动Unpin，不表示所有内容自引用。Pin共享借读不要求Unpin，get_mut只对Unpin目标提供；栈上pin!也是安全方式，不必堆分配。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/pin/index.html"
+    ],
+    "topic": "构造与目标"
+  },
+  {
+    "id": "async-pin-handle",
+    "title": "转交固定目标的拥有句柄",
+    "category": "Future与固定",
+    "prerequisites": [
+      "traits-099",
+      "library-015",
+      "resources-051"
+    ],
+    "rule": "移动Pin<Box<T>>拥有句柄不移动堆上T；Vec保存的是句柄而非内嵌Ticket。PhantomPinned让Ticket不自动Unpin，目标固定保证继续有效。 as_ref把固定拥有指针借成Pin<&T>，get_ref取得共享引用；读取字段不移出T。普通get_mut要求T:Unpin，不能用安全接口移出该Ticket。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/pin/index.html"
+    ],
+    "topic": "构造与目标"
+  },
+  {
+    "id": "async-future-poll",
+    "title": "Future的轮询、待定与唤醒契约",
+    "category": "Future与固定",
+    "prerequisites": [
+      "traits-099",
+      "supplements-001",
+      "traits-026"
+    ],
+    "rule": "Future::poll接收Pin<&mut Self>与Context，返回Poll<Output>；Ready表示完成输出，Pending表示暂未完成。等待实现要在可推进时安排最新Context的Waker唤醒，poll应快速返回，不阻塞或忙轮询。 执行器推进Future，await在内部借助轮询；一个Future可以引用别的独立任务计算，所以丢弃等待对象未必取消那个任务。Ready后不应再次poll，接口不保证结果，但安全poll不能导致UB。本例只手动轮询立即ready一次，不模拟通用执行器。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/future/trait.Future.html#tymethod.poll"
+    ],
+    "topic": "轮询接口"
+  },
+  {
+    "id": "supplements-003",
+    "title": "由 Tokio runtime 驱动异步入口",
+    "category": "运行时与异步调用",
+    "prerequisites": [
+      "supplements-001",
+      "engineering-026",
+      "engineering-032"
+    ],
+    "rule": "#[tokio::main] 把 async fn main 作为入口：先创建 Tokio runtime，再由 runtime 驱动 main 的 Future。使用 Tokio 的计时器和网络功能，还需要在 Cargo.toml 中启用对应的 feature。 本课使用已有Tokio1.54.2，Cargo依赖精确版本并启用full和test-util；full包含macros/rt/rt-multi-thread/time/sync/io-util/net等本章功能，test-util用于后面的暂停计时。tokio::main是属性过程宏，把异步入口包装为普通main创建运行时并block_on。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/attr.main.html",
+      "https://docs.rs/tokio/latest/tokio/runtime/index.html"
+    ],
+    "topic": "入口、等待与捕获"
+  },
+  {
+    "id": "supplements-002",
+    "title": "await 等待结果并保留当前函数的状态",
+    "category": "运行时与异步调用",
+    "prerequisites": [
+      "supplements-003",
+      "control-002"
+    ],
+    "rule": "Future 尚未就绪时，await 可以挂起当前异步计算。挂起时保留恢复执行所需的状态。Future 就绪后，await 取得输出并继续执行。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/await-expr.html",
+      "https://doc.rust-lang.org/book/ch17-01-futures-and-syntax.html"
+    ],
+    "topic": "入口、等待与捕获"
+  },
+  {
+    "id": "supplements-005",
+    "title": "async move 把捕获值移入 Future",
+    "category": "运行时与异步调用",
+    "prerequisites": [
+      "supplements-002",
+      "ownership-001",
+      "library-042"
+    ],
+    "rule": "async move在创建Future时按值捕获所使用变量。String等非Copy值转移所有权，不隐式clone；Copy值可复制，原绑定仍可用。函数体直到poll才执行，捕获引用不延长所指数据寿命。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/block-expr.html#async-blocks",
+      "https://tokio.rs/tokio/tutorial/spawning"
+    ],
+    "topic": "入口、等待与捕获"
+  },
+  {
+    "id": "supplements-064",
+    "title": "Tokio 计时器在创建时需要运行时上下文",
+    "category": "运行时与异步调用",
+    "prerequisites": [
+      "supplements-003",
+      "supplements-005",
+      "library-077",
+      "resources-029"
+    ],
+    "rule": "Tokio 的 sleep 在创建 Sleep 时需要当前运行时计时器上下文。创建并启用 Runtime 不等于已经进入这个上下文。 函数实参先于函数调用准备。block_on 会进入运行时执行 Future；async 块的正文在 Future 被轮询时执行，适合在该处创建依赖运行时的对象。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/time/fn.sleep.html"
+    ],
+    "topic": "运行时上下文"
+  },
+  {
+    "id": "supplements-080",
+    "title": "Handle::current 在运行时外 panic，try_current 返回 Err",
+    "category": "运行时与异步调用",
+    "prerequisites": [
+      "supplements-064",
+      "resources-024"
+    ],
+    "rule": "Handle::current 要求当前线程处于 Tokio 运行时上下文；在运行时外调用会 panic（there is no reactor running）。 Handle::try_current 在无上下文时返回 Err(TryCurrentError) 而不是 panic；Runtime::block_on 期间或 rt.enter() 守卫存活期间线程处于上下文，两者都成功。 enter只建立当前上下文，不驱动Future；守卫结束恢复先前上下文，本例之前无上下文才再次Err。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/runtime/struct.Handle.html#method.current",
+      "https://docs.rs/tokio/1.54.2/tokio/runtime/struct.Handle.html#method.try_current"
+    ],
+    "topic": "运行时上下文"
+  },
+  {
+    "id": "traits-080",
+    "title": "在 trait 中声明 Future 的 Send 条件",
+    "category": "异步trait接口",
+    "prerequisites": [
+      "supplements-005",
+      "async-future-poll",
+      "concurrency-009",
+      "traits-054"
+    ],
+    "rule": "Send 是标准标记 trait，表示该值的类型能安全在线程间转移。Future 的 Output 是完成后的值类型；Send 要求的是 Future 本身，不由来源 S 或完成输出 u16 自动带来。 Future的初始捕获状态也计入Send判断，不是只有await保存区影响；即使来源本身Send+Sync，接口仍须单独承诺返回Future。 trait 方法返回 impl Future 时，各实现可以选择不同的隐藏 Future 类型。泛型调用只能依赖接口承诺；在返回签名加 +Send，才为所有实现的 Future 明确这项条件。稳定 Rust 从1.75支持这种返回位置impl Trait与async trait方法。 具体 Fixed 调用产生的隐藏类型可由编译器检查其自动 trait。Fixed 只含 u16，满足共享引用所需的 Sync，本例 Future 可 Send；泛型 S 不能仅从这个实现得到同样保证。Send 不延长引用寿命。 Sync 表示类型可以在线程之间安全共享引用；&T 满足 Send 需要 T:Sync。Fixed 只含 u16，满足这个条件。本例只检查这些类型条件，不启动线程；返回 Future 的保证仍由 Source 接口单独声明。 Send、Sync属于自动trait，编译器通常根据类型成员的能力判断实现；本例Fixed只有u16字段。",
+    "requires_concepts": [],
+    "references": [
+      "https://blog.rust-lang.org/2023/12/21/async-fn-rpit-in-traits/",
+      "https://doc.rust-lang.org/std/future/trait.Future.html"
+    ]
+  },
+  {
+    "id": "traits-098",
+    "title": "trait 中的 async fn 与 dyn 兼容性",
+    "category": "异步trait接口",
+    "prerequisites": [
+      "traits-080",
+      "supplements-002",
+      "traits-021"
+    ],
+    "rule": "Rust 1.75 起 trait 中可以直接写 async fn（返回位置 impl Future）；各实现可以选择不同的隐藏 Future 类型，调用方只依赖 Future 的 Output。 可动态分发的方法不能含不透明返回类型；这里async fn在trait中产生隐藏Future且没有Self:Sized限制，使Fetcher不dyn兼容。一般trait对象并非所有方法必须返回同一类型。需要动态调用可另设计返回Pin<Box<dyn Future<Output=...>+...>>的接口，不加第三方转换库。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/traits.html#async-fn-in-traits"
+    ]
+  },
+  {
+    "id": "supplements-006",
+    "title": "spawn 提交由 runtime 独立调度的任务",
+    "category": "任务与回收",
+    "prerequisites": [
+      "supplements-005",
+      "modeling-042"
+    ],
+    "rule": "tokio::spawn 把一个 Future 提交给 runtime，作为独立的任务运行，并立即返回 JoinHandle。任务的运行不依赖调用者是否 await 这个句柄。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/task/fn.spawn.html",
+      "https://tokio.rs/tokio/tutorial/spawning"
+    ],
+    "topic": "提交与类型条件"
+  },
+  {
+    "id": "supplements-007",
+    "title": "spawn 的 static 约束要求任务不借用外部短命数据",
+    "category": "任务与回收",
+    "prerequisites": [
+      "supplements-006",
+      "concurrency-004"
+    ],
+    "rule": "tokio::spawn 要求任务的 Future 和返回值都是 'static，因为任务可能在创建它的作用域结束之后才运行。把 String 的所有权移入任务可以满足 'static，借用局部变量则不满足。'static 不表示值必须存活到程序结束。",
+    "requires_concepts": [],
+    "references": [
+      "https://tokio.rs/tokio/tutorial/spawning#static-bound",
+      "https://docs.rs/tokio/latest/tokio/task/fn.spawn.html"
+    ],
+    "topic": "提交与类型条件"
+  },
+  {
+    "id": "supplements-008",
+    "title": "跨 await 保存的数据决定 Future 能否 Send",
+    "category": "任务与回收",
+    "prerequisites": [
+      "supplements-007",
+      "concurrency-008",
+      "resources-033"
+    ],
+    "rule": "spawn要求Future及输出Send。初始捕获和跨await保存状态都参与：Rc在首次poll前已被按值捕获也可能使Future非Send，即使函数体不含await。当前Rc在body短块里创建并释放，只保usize过yield。current_thread不放宽spawn的静态接口条件。",
+    "requires_concepts": [],
+    "references": [
+      "https://tokio.rs/tokio/tutorial/spawning#send-bound",
+      "https://docs.rs/tokio/latest/tokio/task/fn.spawn.html"
+    ],
+    "topic": "提交与类型条件"
+  },
+  {
+    "id": "supplements-043",
+    "title": "在 LocalSet 中运行持有 Rc 的子任务",
+    "category": "任务与回收",
+    "prerequisites": [
+      "supplements-008",
+      "resources-033"
+    ],
+    "rule": "tokio::spawn 始终要求任务 Future 满足 Send。非 Send 的任务可用 spawn_local 提交到 LocalSet，在同一线程上运行，并通过 JoinHandle 取得结果。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/task/struct.LocalSet.html#method.run_until",
+      "https://docs.rs/tokio/1.54.2/tokio/task/fn.spawn_local.html"
+    ],
+    "topic": "提交与类型条件"
+  },
+  {
+    "id": "supplements-009",
+    "title": "区分任务计算错误与 JoinError",
+    "category": "任务与回收",
+    "prerequisites": [
+      "supplements-006",
+      "modeling-042"
+    ],
+    "rule": "await 一个 JoinHandle<Result<T, E>> 得到 Result<Result<T, E>, JoinError>。外层的 Ok 表示任务正常结束，内层的 Result 是任务的返回值。外层的 Err 是 JoinError，表示任务 panic 或被取消。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html",
+      "https://docs.rs/tokio/latest/tokio/task/struct.JoinError.html"
+    ],
+    "topic": "结果、分离与取消"
+  },
+  {
+    "id": "supplements-017",
+    "title": "oneshot 为一次请求提供完成确认",
+    "category": "任务与回收",
+    "prerequisites": [
+      "supplements-006",
+      "supplements-009"
+    ],
+    "rule": "oneshot 通道的发送端只能发送一次，send 不需要 await。接收端 await 时取得发送的值；发送端没有发送就被释放时，接收端得到 Err。把确认放在状态更新之后发送，收到确认就说明更新已经发生。先释放接收端时，send 失败并交回要发送的值。本例只有单条回复失败；持续worker是否继续由循环错误处理另决定，当前没有运行worker循环。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/sync/oneshot/index.html",
+      "https://tokio.rs/tokio/tutorial/channels#receive-responses",
+      "https://docs.rs/tokio/1.54.2/tokio/sync/oneshot/struct.Sender.html#method.send"
+    ],
+    "topic": "结果、分离与取消"
+  },
+  {
+    "id": "supplements-010",
+    "title": "丢弃 JoinHandle 后任务仍可继续",
+    "category": "任务与回收",
+    "prerequisites": [
+      "supplements-017",
+      "resources-024",
+      "resources-005"
+    ],
+    "rule": "Drop JoinHandle只是detach，不取消任务，也不等待结束。runtime继续驱动时任务仍可推进；未完成、调度或停止运行时都不保证必然完成。当前特意放弃唯一句柄，不能再声称取得join回执；用有限许可、业务回执与资源Drop通知验证该例。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html"
+    ],
+    "topic": "结果、分离与取消"
+  },
+  {
+    "id": "supplements-011",
+    "title": "请求 abort 后等待任务的取消回执",
+    "category": "任务与回收",
+    "prerequisites": [
+      "supplements-010",
+      "concurrency-032",
+      "resources-024"
+    ],
+    "rule": "JoinHandle::abort 请求取消任务。abort 之后需要 await 句柄，才能确认任务已经结束、任务中的值已经释放。已经完成的任务调用 abort 不会改变它的结果。 abort不抢占无让出机会的代码，也不能停止已经开始的spawn_blocking闭包。当前任务无其他阻塞点，在受控pending上取消；资源析构在观察句柄完成前结束。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html#method.abort",
+      "https://docs.rs/tokio/latest/tokio/task/struct.JoinError.html#method.is_cancelled"
+    ],
+    "topic": "结果、分离与取消"
+  },
+  {
+    "id": "supplements-050",
+    "title": "从 Tokio JoinError 区分恐慌与取消并取回载荷",
+    "category": "任务与回收",
+    "prerequisites": [
+      "supplements-011",
+      "threads-panic-payload",
+      "resources-any-owned"
+    ],
+    "rule": "await JoinHandle 得到 Err(JoinError) 时，is_panic() 判断任务是否因恐慌结束，is_cancelled() 判断任务是否被取消。 JoinError::into_panic 消费错误并返回 Box<dyn Any + Send> 恐慌载荷；可用 downcast_ref 检查载荷的具体类型。 当前cancelled任务只等待pending，不能自行完成；abort后await应报告取消。一般已经完成的任务abort可能仍正常返回，不保证每次abort都得到JoinError。into_panic只对is_panic为真的错误使用。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/task/struct.JoinError.html",
+      "https://docs.rs/tokio/latest/tokio/task/struct.JoinError.html#method.into_panic"
+    ],
+    "topic": "结果、分离与取消"
+  },
+  {
+    "id": "supplements-012",
+    "title": "异步计时等待让当前任务挂起",
+    "category": "任务与回收",
+    "prerequisites": [
+      "supplements-017",
+      "supplements-003",
+      "library-077"
+    ],
+    "rule": "tokio::time::sleep 返回计时 Future。await 时当前任务可以挂起，让当前线程推进其他就绪任务。std::thread::sleep 会阻塞当前线程，因此该线程上的任务无法在这段时间继续执行。 time::pause要求current_thread且test-util。暂停只作用Tokio时钟，在没有其他就绪工作时可自动跳到下个计时事件；不改变std::time或系统时钟。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/time/fn.sleep.html",
+      "https://tokio.rs/tokio/tutorial/spawning#tasks"
+    ],
+    "topic": "等待预算与资源"
+  },
+  {
+    "id": "supplements-013",
+    "title": "timeout 限制等待并丢弃所包装的 Future",
+    "category": "任务与回收",
+    "prerequisites": [
+      "supplements-012",
+      "supplements-011",
+      "async-future-poll"
+    ],
+    "rule": "tokio::time::timeout 到期会返回 Err(Elapsed)。丢弃包装器会丢弃它所拥有的 Future。包装的是 &mut JoinHandle 时，丢弃的是对句柄的借用，后台任务仍可继续。不让出执行权的代码不会被计时器抢占。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/time/fn.timeout.html",
+      "https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html#cancel-safety"
+    ],
+    "topic": "等待预算与资源"
+  },
+  {
+    "id": "supplements-004",
+    "title": "join在当前任务收集全部结果",
+    "category": "组合多个等待",
+    "prerequisites": [
+      "supplements-002",
+      "ownership-039"
+    ],
+    "rule": "join!在当前任务组合多个Future，全部结束才交回元组，位置与参数顺序一致；没有生成独立任务，可以借用当前局部。 并发轮询不等独立线程或物理同时运行；一分支阻塞会阻塞同线程另支，不保证每次每支都poll。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/macro.join.html"
+    ],
+    "topic": "全结果与提前失败"
+  },
+  {
+    "id": "async-try-join",
+    "title": "try_join提前失败与join保留业务错误",
+    "category": "组合多个等待",
+    "prerequisites": [
+      "supplements-004",
+      "modeling-042"
+    ],
+    "rule": "join!收集所有分支的完整结果，Err也是该支返回值。try_join!遇到首Err提前返回，释放仍未完成的等待Future。 biased按声明顺序检查；默认轮换检查次序。这里每支立即Ready，try首Err时后支body未执行；丢掉对独立任务的等待句柄并不自动取消该任务。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/macro.join.html",
+      "https://docs.rs/tokio/latest/tokio/macro.try_join.html"
+    ],
+    "topic": "全结果与提前失败"
+  },
+  {
+    "id": "supplements-014",
+    "title": "select等待一个可选结果",
+    "category": "组合多个等待",
+    "prerequisites": [
+      "supplements-004",
+      "supplements-013"
+    ],
+    "rule": "select!选择一个完成且匹配模式的分支执行handler，释放其他本次等待Future。默认多个就绪分支没有书写顺序优先保证，biased才按书写顺序。 分支在同一任务轮询，不生成线程。若等待对象是独立任务句柄，丢弃等待不等取消任务，需另收尾。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/macro.select.html",
+      "https://tokio.rs/tokio/tutorial/select",
+      "https://docs.rs/tokio/1.54.2/tokio/macro.select.html",
+      "https://docs.rs/tokio/1.54.2/tokio/macro.select.html"
+    ],
+    "topic": "选择与分支生命周期"
+  },
+  {
+    "id": "async-select-evaluation",
+    "title": "select禁用分支仍求Future表达式",
+    "category": "组合多个等待",
+    "prerequisites": [
+      "supplements-014",
+      "resources-039"
+    ],
+    "rule": "if条件false使分支不被poll，但Future表达式仍求值；普通函数创建Future时的动作可能已经发生。 把动作放进async块body，创建块仅生成Future，未poll不执行body；else仅在所有分支禁用时运行。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/macro.select.html"
+    ],
+    "topic": "选择与分支生命周期"
+  },
+  {
+    "id": "async-select-pattern",
+    "title": "select模式失败、禁用与else",
+    "category": "组合多个等待",
+    "prerequisites": [
+      "supplements-014",
+      "async-future-poll"
+    ],
+    "rule": "Future完成但不匹配分支模式时，本次select禁用该支；其他启用分支仍Pending则继续等待，全禁用才else。 本例poll_once只观察一轮，noopWaker不驱动任意I/O，不反复忙poll或await永久pending。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/macro.select.html",
+      "https://tokio.rs/tokio/tutorial/select",
+      "https://docs.rs/tokio/1.54.2/tokio/macro.select.html",
+      "https://docs.rs/tokio/1.54.2/tokio/macro.select.html"
+    ],
+    "topic": "选择与分支生命周期"
+  },
+  {
+    "id": "async-select-results",
+    "title": "保留完整Result并禁用已完成分支",
+    "category": "组合多个等待",
+    "prerequisites": [
+      "async-select-pattern",
+      "supplements-014",
+      "library-015"
+    ],
+    "rule": "直接result接住完整Result，不因模式失败丢Err。保存后下一select用if条件禁用已经完成的Future，避免再次poll。 本例等待两支全结束按固定左右位置返回；一般保结果任务需决定取消和结束条件，不将所有select当自动等待全部。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/macro.select.html",
+      "https://tokio.rs/tokio/tutorial/select",
+      "https://docs.rs/tokio/1.54.2/tokio/macro.select.html",
+      "https://docs.rs/tokio/1.54.2/tokio/macro.select.html"
+    ],
+    "topic": "选择与分支生命周期"
+  },
+  {
+    "id": "supplements-044",
+    "title": "JoinSet收集、暂未完成与取消等待",
+    "category": "任务组与局部状态",
+    "prerequisites": [
+      "supplements-014",
+      "supplements-017",
+      "supplements-011",
+      "library-015"
+    ],
+    "rule": "JoinSet::join_next 等待一项任务结束并返回其结果，集合为空时返回 None。它可以安全地用在 select! 中，其他分支获选时，本次等待不会从集合移除任务。 try_join_next立即返回已完成结果或None，None不表示集合空；is_empty表示没有尚未回收的任务。结果按完成可取次序，不承诺spawn顺序。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/task/struct.JoinSet.html#method.join_next",
+      "https://docs.rs/tokio/1.54.2/tokio/task/struct.JoinSet.html#impl-Drop-for-JoinSet%3CT%3E",
+      "https://docs.rs/tokio/1.54.2/tokio/task/struct.JoinSet.html#method.detach_all"
+    ]
+  },
+  {
+    "id": "async-joinset-drop",
+    "title": "释放任务组与显式任务脱离",
+    "category": "任务组与局部状态",
+    "prerequisites": [
+      "supplements-044",
+      "supplements-010"
+    ],
+    "rule": "JoinSetDrop请求abort仍管理的任务，不同步等待其资源析构。需要精确回收可abort_all后反复join_next直到None。 detach_all把任务移出组不取消，随后不能从组取其结果；当前受控业务许可与完成消息确认例中继续，不把消息当join返回。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/task/struct.JoinSet.html#method.join_next",
+      "https://docs.rs/tokio/1.54.2/tokio/task/struct.JoinSet.html#impl-Drop-for-JoinSet%3CT%3E",
+      "https://docs.rs/tokio/1.54.2/tokio/task/struct.JoinSet.html#method.detach_all"
+    ]
+  },
+  {
+    "id": "supplements-065",
+    "title": "任务局部值只在指定 Future 的 scope 内生效",
+    "category": "任务组与局部状态",
+    "prerequisites": [
+      "supplements-006",
+      "supplements-080",
+      "concurrency-041",
+      "resources-005"
+    ],
+    "rule": "Tokio 的 task_local! 声明任务局部键。LocalKey::scope 为所包装 Future 设置值，在该 Future 完成时移除；它不创建普通全局共享值。 tokio::spawn 创建独立任务，不自动继承父任务的任务局部值。需要给子任务设置时，显式用 scope 包装其 Future；try_with 在当前值未设置时返回 AccessError，with 会恐慌。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/task/struct.LocalKey.html"
+    ]
+  },
+  {
+    "id": "supplements-015",
+    "title": "mpsc 把消息所有权交给单一接收端",
+    "category": "异步消息通道",
+    "prerequisites": [
+      "supplements-006",
+      "concurrency-010"
+    ],
+    "rule": "Tokio 的有界 mpsc 通道可以有多个发送端，但只有一个接收端。send 取得消息的所有权，recv 返回下一条消息的所有权。发送成功不表示接收端已经处理这条消息。 这里Job含String非Copy，send后旧绑定不可用；Copy消息按值复制，不能推广所有发送都禁止原变量使用。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html",
+      "https://tokio.rs/tokio/tutorial/channels"
+    ],
+    "topic": "消息与容量"
+  },
+  {
+    "id": "supplements-016",
+    "title": "有界通道背压与失败消息",
+    "category": "异步消息通道",
+    "prerequisites": [
+      "supplements-015",
+      "supplements-014",
+      "async-future-poll"
+    ],
+    "rule": "有界mpsc满时send等待容量，try_send立即Full并交回未发送值；接收端close后发送错误而不永久等待。try_send成功也占一槽，recv只取下一条，并不自动排空其他已发消息。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/sync/mpsc/struct.Sender.html#method.send",
+      "https://docs.rs/tokio/latest/tokio/sync/mpsc/struct.Sender.html#method.try_send",
+      "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Receiver.html#method.recv_many"
+    ],
+    "topic": "消息与容量"
+  },
+  {
+    "id": "async-receive-batch",
+    "title": "recv_many追加与结束条件",
+    "category": "异步消息通道",
+    "prerequisites": [
+      "supplements-016",
+      "library-015"
+    ],
+    "rule": "recv_many在现有Vec末尾追加消息，返回当次追加条数。limit0立即返回0不改队列和Vec，不表示结束。 limit正时0代表关闭且无消息，已有容量许可也影响结束；本例drop唯一sender后两项可排空。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Receiver.html#method.recv_many"
+    ],
+    "topic": "消息与容量"
+  },
+  {
+    "id": "supplements-084",
+    "title": "Tokio mpsc 丢弃 Permit 归还容量",
+    "category": "异步消息通道",
+    "prerequisites": [
+      "supplements-016"
+    ],
+    "rule": "reserve占一份容量，不代表缓冲已有消息。当前容量1、未关闭且许可占唯一空位，try_send返回Full；一般仍可能有空闲容量或关闭错误，不能说任意Permit在手就必Full。 permit.send(value) 用已取得的许可交付消息而不再检查容量；丢弃 Permit 会把容量归还，之后 try_send 可以成功。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Permit.html"
+    ],
+    "topic": "消息与容量"
+  },
+  {
+    "id": "supplements-018",
+    "title": "关闭接纳、排空与丢弃缓冲",
+    "category": "异步消息通道",
+    "prerequisites": [
+      "supplements-015",
+      "supplements-084",
+      "resources-024"
+    ],
+    "rule": "Receiver::close 后，普通发送会失败，但已取得的发送许可仍可使用，缓冲区中已有的消息也仍可接收。recv 在缓冲排空且已有许可全部释放后返回 None。直接 drop Receiver 会关闭通道并丢弃缓冲。SendError<T> 的 .0 保存发送失败的值。接收端 close 或 drop 后，Sender::is_closed() 返回 true。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/sync/mpsc/struct.Receiver.html#method.close",
+      "https://docs.rs/tokio/latest/tokio/sync/mpsc/struct.Receiver.html#method.recv",
+      "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/index.html#clean-shutdown",
+      "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Sender.html#method.is_closed",
+      "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Receiver.html#method.try_recv",
+      "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Permit.html#method.send",
+      "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.WeakSender.html"
+    ],
+    "topic": "关闭、许可与重试"
+  },
+  {
+    "id": "async-close-permit",
+    "title": "关闭后已有容量许可仍可交付",
+    "category": "异步消息通道",
+    "prerequisites": [
+      "supplements-018",
+      "supplements-084"
+    ],
+    "rule": "close阻止新普通发送，不撤销已发Permit。缓冲空仍有许可时try_recv为Empty，已有许可可交付或释放。 全部许可用完或释放并排空缓冲后recvNone/try_recvDisconnected；is_closed不能替代排空回执。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Receiver.html#method.close",
+      "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Permit.html"
+    ],
+    "topic": "关闭、许可与重试"
+  },
+  {
+    "id": "async-weak-sender",
+    "title": "弱发送入口不维持通道开启",
+    "category": "异步消息通道",
+    "prerequisites": [
+      "supplements-018",
+      "resources-034"
+    ],
+    "rule": "downgrade得到WeakSender，不独立维持通道开启。已有强发送端时upgrade可取得强sender；所有强发送端已结束则不能复活。 弱监控入口与普通sender生命周期不同，关闭不抹已入队消息，接收端读尽后结束。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.WeakSender.html"
+    ],
+    "topic": "关闭、许可与重试"
+  },
+  {
+    "id": "supplements-092",
+    "title": "Sender::closed不等于消息已排空",
+    "category": "异步消息通道",
+    "prerequisites": [
+      "supplements-018"
+    ],
+    "rule": "closed在唯一Receiver close或Drop后完成，不要求Receiver被Drop或缓冲空；is_closed表示不再接受普通发送，已有消息仍可排空。 接收端close后继续recv，直到已入队及已有许可都处理完才None。发送端的closed回执不能代替业务排空或任务join。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Sender.html#method.closed"
+    ],
+    "topic": "关闭、许可与重试"
+  },
+  {
+    "id": "supplements-019",
+    "title": "取消安全取决于等待操作的具体契约",
+    "category": "异步消息通道",
+    "prerequisites": [
+      "supplements-084",
+      "supplements-014"
+    ],
+    "rule": "在 select! 中，recv 被取消时不会取走消息。send(value) 被取消时，传入的 value 随 Future 一起丢弃。需要保留消息时，可在 Future 外持有消息，先 reserve 取得容量许可，再用 Permit 发送。取消 reserve 会失去发送队列里的排队位置。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Sender.html#method.reserve",
+      "https://docs.rs/tokio/1.54.2/tokio/macro.select.html#cancellation-safety"
+    ],
+    "topic": "关闭、许可与重试"
+  },
+  {
+    "id": "supplements-045",
+    "title": "用 watch 读取最新值和最后一次更新",
+    "category": "状态发布与广播",
+    "prerequisites": [
+      "supplements-018",
+      "concurrency-025",
+      "supplements-006"
+    ],
+    "rule": "watch 保留最新值，接收端各自记录看到的版本。borrow 只借读，borrow_and_update 还会把版本标为已读。changed 在通道关闭且最新值已读时返回错误。 没有接收者时 send 返回失败并保留旧值，send_replace 仍会更新当前值。subscribe 将订阅时的当前值视为已读。 borrow 返回的 Ref 持有内部值的同步读锁。持有它等待需要写锁的发送方会形成等待环；把 Ref 留到 await 之后继续使用同样如此。需要独立值时先 clone 再结束守卫，或把守卫限制在不跨 await 的作用域内。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/watch/index.html",
+      "https://docs.rs/tokio/1.54.2/tokio/sync/watch/struct.Receiver.html#method.changed",
+      "https://docs.rs/tokio/1.54.2/tokio/sync/watch/struct.Sender.html#method.send",
+      "https://docs.rs/tokio/1.54.2/tokio/sync/watch/struct.Sender.html#method.send_replace",
+      "https://docs.rs/tokio/1.54.2/tokio/sync/watch/struct.Sender.html#method.subscribe"
+    ],
+    "topic": "最新值与版本"
+  },
+  {
+    "id": "supplements-060",
+    "title": "send_if_modified 的返回值决定 watch 是否发布变更",
+    "category": "状态发布与广播",
+    "prerequisites": [
+      "supplements-045"
+    ],
+    "rule": "watch::Sender::send_if_modified 把当前值的可变引用交给同步闭包。闭包返回 true 时才发布变更、通知接收端，方法也返回 true。它不自动比较修改前后的值。 闭包修改值但返回 false 时，新值保留，通道不发布新版本；接收端 borrow 可以看到新值，has_changed 仍可能返回 false。返回 false 不会撤销写入。 borrow 只借读当前值，不将版本标记为已读。需要读值并更新已读状态时使用 borrow_and_update，或成功等待 changed。不要持有接收端读守卫再调用需要写入的发送方法。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/watch/struct.Sender.html#method.send_if_modified",
+      "https://docs.rs/tokio/1.54.2/tokio/sync/watch/struct.Receiver.html#method.borrow"
+    ],
+    "topic": "最新值与版本"
+  },
+  {
+    "id": "supplements-091",
+    "title": "watch 的 send_replace 等值写入仍标记变更",
+    "category": "状态发布与广播",
+    "prerequisites": [
+      "supplements-060",
+      "supplements-013"
+    ],
+    "rule": "send_replace 无条件写入新值并返回旧值；即使新旧值相等也会递增版本，接收端的 has_changed 变成 true。 send 在没有接收端时返回 Err 并保留旧值；send_replace 不检查接收端，始终返回旧值。 borrow_and_update 或 changed().await 成功后会把当前版本标记为已读，之后再调用 changed() 只能等待新版本。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/watch/struct.Sender.html#method.send_replace"
+    ],
+    "topic": "最新值与版本"
+  },
+  {
+    "id": "supplements-076",
+    "title": "watch::wait_for 先检查当前值并标记已见",
+    "category": "状态发布与广播",
+    "prerequisites": [
+      "supplements-045"
+    ],
+    "rule": "watch::Receiver::wait_for 先检查当前值是否满足谓词：匹配时立即返回 Ref 而不等待新发布，并把当前版本标记为已见。 当前值不匹配时 wait_for 等待新发布；发送端已关闭且当前值不匹配时返回 Err，当前值匹配时即使发送端已关闭仍返回 Ok。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/watch/struct.Receiver.html#method.wait_for"
+    ],
+    "topic": "最新值与版本"
+  },
+  {
+    "id": "supplements-046",
+    "title": "用 broadcast 向多个订阅者发送更新",
+    "category": "状态发布与广播",
+    "prerequisites": [
+      "supplements-045",
+      "concurrency-015"
+    ],
+    "rule": "broadcast 为每个接收端记录独立的接收位置。超过缓冲能保留的消息时，慢接收端收到 Lagged，并可从最早保留的消息继续。没有发送端且当前接收端读尽后，recv 返回 Closed。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/broadcast/index.html",
+      "https://docs.rs/tokio/1.54.2/tokio/sync/broadcast/struct.Receiver.html#method.recv"
+    ],
+    "topic": "订阅与落后"
+  },
+  {
+    "id": "supplements-020",
+    "title": "决定锁是否必须跨 await 持有",
+    "category": "异步锁与会合",
+    "prerequisites": [
+      "supplements-008",
+      "concurrency-020",
+      "supplements-002"
+    ],
+    "rule": "短暂的内存更新使用 std::sync::Mutex，并且在 await 之前释放 guard。需要在 await 期间持有锁时，使用 Tokio 的 Mutex，它的 lock().await 是异步等待。异步锁不能避免长临界区和循环等待。",
+    "requires_concepts": [],
+    "references": [
+      "https://tokio.rs/tokio/tutorial/shared-state",
+      "https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html"
+    ],
+    "topic": "锁的选择与守卫"
+  },
+  {
+    "id": "supplements-068",
+    "title": "拥有锁守卫让任务独立持有锁",
+    "category": "异步锁与会合",
+    "prerequisites": [
+      "supplements-020",
+      "supplements-007",
+      "resources-037"
+    ],
+    "rule": "Mutex::lock 返回借用锁的 MutexGuard。Arc<Mutex<T>>::lock_owned 消费一份 Arc，返回持有该 Arc 的 OwnedMutexGuard，守卫的寿命不依赖局部 Arc 绑定的借用。 tokio::spawn 仍要求 Future 和输出满足 Send 与 static 条件。拥有守卫解决锁的拥有关系，不取消内部类型的跨任务条件；本例 String 满足要求，任务结束释放守卫。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/struct.Mutex.html#method.lock_owned"
+    ],
+    "topic": "锁的选择与守卫"
+  },
+  {
+    "id": "supplements-073",
+    "title": "Tokio Mutex 的排队、尝试取锁与 panic",
+    "category": "异步锁与会合",
+    "prerequisites": [
+      "supplements-068",
+      "concurrency-023"
+    ],
+    "rule": "Tokio Mutex::lock 按已登记调用的先后采用 FIFO 等待；取消等待会失去队列位置。创建尚未 poll 的 Future 不等于已排队。try_lock 和 Arc 上的 try_lock_owned 不等待，取不到锁时返回 TryLockError。 Tokio Mutex 没有标准库 Mutex 的 poisoning。任务 panic 展开时守卫释放锁，后续仍可取锁，但数据可能只更新了一部分；应用必须自行维护或修复数据不变量。普通守卫借用锁，拥有守卫保存 Arc，二者 Drop 都解锁。 Tokio 的 MutexGuard 和 OwnedMutexGuard 在 T:Send 时可以 Send，在 T:Send+Sync 时可以 Sync。拥有守卫保存 Arc 不放宽这些条件；借用守卫的寿命仍受锁的引用限制，跨任务还要满足 spawn 的 static 要求。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/struct.Mutex.html"
+    ],
+    "topic": "锁的选择与守卫"
+  },
+  {
+    "id": "supplements-083",
+    "title": "tokio::sync::RwLock 读写守卫与 try_write",
+    "category": "异步锁与会合",
+    "prerequisites": [
+      "supplements-020",
+      "concurrency-025"
+    ],
+    "rule": "tokio::sync::RwLock 提供 async 的 read/write 守卫以及不等待的 try_read/try_write；多个读守卫可同时持有，写守卫独占。 当前没有已排写者时，持读锁的try_write失败、try_read可成功。Tokio写优先公平队列：先排写者会阻止后来读者，即使旧读守卫仍在；取消read/write等待失去排队位置。持写锁时两种try都失败。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/struct.RwLock.html"
+    ],
+    "topic": "锁的选择与守卫"
+  },
+  {
+    "id": "supplements-085",
+    "title": "tokio::sync::Barrier 汇合与唯一领导者",
+    "category": "异步锁与会合",
+    "prerequisites": [
+      "supplements-006",
+      "concurrency-029",
+      "library-015"
+    ],
+    "rule": "tokio::sync::Barrier::wait 等待指定数量的任务到达后放行本轮全部等待者，返回 BarrierWaitResult。 每一轮汇合中只有一个 wait 返回的 BarrierWaitResult::is_leader() 为 true；哪个任务成为 leader 不确定。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/struct.Barrier.html"
+    ],
+    "topic": "会合与初始化"
+  },
+  {
+    "id": "supplements-079",
+    "title": "Tokio OnceCell 初始化被取消后保持未初始化",
+    "category": "异步锁与会合",
+    "prerequisites": [
+      "supplements-013",
+      "concurrency-030",
+      "concurrency-033"
+    ],
+    "rule": "OnceCell共享一次成功建立的值；同一初始化尝试只有一个初始化函数在执行，其余等待，但取消／panic后可以重新尝试，闭包并非永远只调用一次。初始化完成前getNone。 初始化 future 被取消或丢弃时，单元保持未初始化，get() 仍为 None，后来者再次调用 get_or_init 会重新执行初始化。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/struct.OnceCell.html"
+    ],
+    "topic": "会合与初始化"
+  },
+  {
+    "id": "supplements-047",
+    "title": "并发名额的拥有许可与关闭",
+    "category": "名额与通知",
+    "prerequisites": [
+      "supplements-006",
+      "supplements-020",
+      "resources-037"
+    ],
+    "rule": "Semaphore::acquire_owned 在有名额时取得持有 Arc 的许可，许可可以交给 spawned task。许可被析构时归还名额，调用 drop(permit) 可以立即归还。close 唤醒正在等待的获取者并使获取返回错误；已发放的许可可以继续持有。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/struct.Semaphore.html"
+    ],
+    "topic": "并发名额"
+  },
+  {
+    "id": "async-semaphore-batch",
+    "title": "批量许可的整批获取与归还",
+    "category": "名额与通知",
+    "prerequisites": [
+      "supplements-047"
+    ],
+    "rule": "try_acquire_many不等待，整批满足才成功，NoPermits不扣部分，Closed拒新获取。许可Drop归还整批。 等待获取用公平队列，取消失去位置；批量前项可能阻后面小请求，不能用async锁消除工作协议死锁。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/struct.Semaphore.html#method.try_acquire_many"
+    ],
+    "topic": "并发名额"
+  },
+  {
+    "id": "supplements-090",
+    "title": "Semaphore 的 add_permits 与 available_permits",
+    "category": "名额与通知",
+    "prerequisites": [
+      "async-semaphore-batch"
+    ],
+    "rule": "available_permits 返回当前空闲名额数；try_acquire_many 名额不足时失败且不扣减任何名额。 add_permits 增加可用名额，即使信号量已经关闭也可以增加；被 drop 的许可会归还其持有的全部名额。 已关闭后add不重开，获取仍Closed；数量不得超过Semaphore::MAX_PERMITS，超出会panic，本例只小整数。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/struct.Semaphore.html"
+    ],
+    "topic": "并发名额"
+  },
+  {
+    "id": "async-notify-token",
+    "title": "Notify的单份通知许可",
+    "category": "名额与通知",
+    "prerequisites": [
+      "supplements-014",
+      "async-future-poll"
+    ],
+    "rule": "notify_one优先唤醒一个已登记等待者，无人时最多存一份许可。多次无等待通知可合并，不保存业务消息或计数。 notified创建等待Future，第一次poll或enable可登记；完成后不能再次poll同一个Notified，需要新一轮。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/struct.Notify.html"
+    ],
+    "topic": "通知许可与注册"
+  },
+  {
+    "id": "supplements-067",
+    "title": "Notify 区分创建前广播与未来通知许可",
+    "category": "名额与通知",
+    "prerequisites": [
+      "async-notify-token",
+      "traits-026"
+    ],
+    "rule": "notify_waiters 不为调用以后才创建的 Notified 保存许可。调用前已经创建的 Notified 可以收到这次广播，即使它尚未被 poll。 notify_one 无已注册等待者时最多保存一个许可。仅创建 Future 不表示已完成等待队列注册；首次 poll 或 enable 的注册与创建时点不同。 notify_one 与已登记的 notified 等待采用队列顺序交付。取消或丢弃等待的 Notified 会失去其队列位置；重新创建的等待须重新登记，不能沿用原排队位置。notify_waiters 的广播创建时点规则另行判断。 Notify::notified 返回 Notified<'_>，借用这次调用的 Notify，输出为 ()。等待 Future 仍要使用时，Notify 必须继续存活；创建 Future 没有取得一份独立拥有的 Notify。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/struct.Notify.html#method.notify_waiters",
+      "https://docs.rs/tokio/1.54.2/tokio/sync/futures/struct.Notified.html#method.enable"
+    ],
+    "topic": "通知许可与注册"
+  },
+  {
+    "id": "supplements-072",
+    "title": "Notified 显式注册避免通知合并",
+    "category": "名额与通知",
+    "prerequisites": [
+      "supplements-067",
+      "traits-099"
+    ],
+    "rule": "Notify::new 初始没有通知许可。notified 创建输出为 () 的 Future；对 notify_one 而言，创建不等于加入等待队列。Pin<&mut Notified>::enable 显式启用等待，返回 true 表示已取得通知、当前可就绪，false 表示已登记但仍在等待。 多个接收者检查共享条件时，应先创建并注册等待，再检查受保护条件；条件仍不满足才 await，处理后创建新一轮 Future。先检查再登记可能让两次 notify_one 合成一份许可，造成丢失唤醒。enable 不代替条件检查。 当前示例只验证通知登记／合并，不实现完整共享条件队列；这条谓词协议是使用规则，不声称已由ready布尔复现所有丢失唤醒。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/sync/futures/struct.Notified.html#method.enable"
+    ],
+    "topic": "通知许可与注册"
+  },
+  {
+    "id": "supplements-021",
+    "title": "用 spawn_blocking 调用同步阻塞入口",
+    "category": "同步边界与异步I/O",
+    "prerequisites": [
+      "supplements-011",
+      "supplements-015",
+      "concurrency-016"
+    ],
+    "rule": "spawn_blocking 在专门的线程池中运行同步闭包，不占用 async 工作线程。闭包开始运行之后，abort 不能停止它，只能等闭包自己结束。 Tokio mpsc::Receiver::blocking_recv 从同步代码等待消息。在 Tokio 异步上下文中直接调用会 panic，即使消息已就绪。spawn_blocking 可在允许阻塞的线程执行该同步函数，异步调用方等待 JoinHandle。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html",
+      "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Receiver.html#method.blocking_recv"
+    ],
+    "topic": "阻塞桥接"
+  },
+  {
+    "id": "supplements-077",
+    "title": "current_thread 运行时中 block_in_place 会 panic",
+    "category": "同步边界与异步I/O",
+    "prerequisites": [
+      "supplements-021"
+    ],
+    "rule": "tokio::task::spawn_blocking 把闭包交给阻塞线程池，在 current_thread 和 multi_thread 运行时都可用。 block_in_place 要求 multi_thread 运行时；在 current_thread 运行时调用会 panic（can call blocking only when running on the multi-threaded runtime）。需要阻塞计算时用 spawn_blocking，或在 multi_thread 运行时使用 block_in_place。 多线程允许block_in_place不代表同任务join内其他分支可同时推进；同步函数仍须有限或合作退出，取消不抢占同步代码。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/task/fn.block_in_place.html"
+    ],
+    "topic": "阻塞桥接"
+  },
+  {
+    "id": "supplements-082",
+    "title": "tokio::io::duplex 有界缓冲与 shutdown EOF",
+    "category": "同步边界与异步I/O",
+    "prerequisites": [
+      "supplements-003",
+      "io-read-basic",
+      "io-write-basic"
+    ],
+    "rule": "tokio::io::duplex(capacity) 创建一对双向异步流，写入的数据先放入容量有上限的缓冲区，读端取走后才腾出空间。 写端 shutdown 关闭写方向后，读端先把缓冲中剩余数据读完，再读到 EOF（read 返回 Ok(0)，read_to_end 返回已读内容）。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/io/fn.duplex.html"
+    ],
+    "topic": "流、行与回环网络"
+  },
+  {
+    "id": "async-lines-cancel",
+    "title": "复用Lines保留被取消的半行",
+    "category": "同步边界与异步I/O",
+    "prerequisites": [
+      "supplements-082",
+      "supplements-019"
+    ],
+    "rule": "AsyncBufReadExt::lines返回保存部分行状态的Lines，next_line的取消安全保证保留已读部分；必须复用同一个Lines，不每次重建。 read_line不具该取消保证，可能丢已读数据；当前duplex写总量小于容量，选择后补后半行再关闭，循环最终EOF，不执行会无限等的变体。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/io/struct.Lines.html#method.next_line",
+      "https://docs.rs/tokio/1.54.2/tokio/io/trait.AsyncBufReadExt.html#method.read_line"
+    ],
+    "topic": "流、行与回环网络"
+  },
+  {
+    "id": "async-tcp-basic",
+    "title": "异步TCP与有限请求回收",
+    "category": "同步边界与异步I/O",
+    "prerequisites": [
+      "supplements-082",
+      "supplements-013",
+      "engineering-061"
+    ],
+    "rule": "AsyncReadExt/AsyncWriteExt提供异步完整读写操作，TCP不保消息边界；本例固定请求四字节和响应五字节，read_exact/write_all与协议长度配合。 每次网络等待500ms仅受控回环小数据条件，timeout不能抢占无yield代码。客户Result先保存，错误先abortserver并await；正常也awaitserver再传播，服务器直接处理连接不遗弃子任务。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/net/struct.TcpStream.html",
+      "https://docs.rs/tokio/1.54.2/tokio/io/trait.AsyncReadExt.html"
+    ],
+    "topic": "流、行与回环网络"
+  },
+  {
+    "id": "supplements-081",
+    "title": "TCP借用半部与拥有半部",
+    "category": "同步边界与异步I/O",
+    "prerequisites": [
+      "async-tcp-basic",
+      "supplements-007"
+    ],
+    "rule": "split借用原流，局部半部寿命受原流限制，当前不能转交要求static的spawn；这不是任何借用半部绝对不能spawn。当前同任务使用可成立。 into_split消费流并交回拥有半部，可分别移动至满足Send/static的任务。read/write两个结果先保存并回收写任务，再传播；外层server也有界回收，不遗弃内部spawn。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/net/struct.TcpStream.html#method.split",
+      "https://docs.rs/tokio/1.54.2/tokio/net/struct.TcpStream.html#method.into_split",
+      "https://docs.rs/tokio/1.54.2/tokio/net/struct.TcpStream.html#method.peek"
+    ],
+    "topic": "流、行与回环网络"
+  },
+  {
+    "id": "async-tcp-peek",
+    "title": "peek不消费实际读到的前缀",
+    "category": "同步边界与异步I/O",
+    "prerequisites": [
+      "async-tcp-basic"
+    ],
+    "rule": "peek观察当前可读前缀但不消费，允许少于请求长度；下一次read从相同位置开始。 本例只调用peek一次，以实际n核对后续read_exact所得前缀，不用忙循环凑满；服务端固定五字节响应，500ms各等待有界并先回收。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/net/struct.TcpStream.html#method.peek"
+    ],
+    "topic": "流、行与回环网络"
+  },
+  {
+    "id": "supplements-022",
+    "title": "tokio test 为异步断言建立测试 runtime",
+    "category": "异步测试与计时",
+    "prerequisites": [
+      "supplements-017",
+      "engineering-012"
+    ],
+    "rule": "#[tokio::test] 为 async 测试函数创建 runtime，测试函数中的 await 由这个 runtime 驱动。测试需要 await 任务并执行断言，才能检查任务的结果。测试中创建的任务应当显式 await 并回收。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/attr.test.html",
+      "https://tokio.rs/tokio/topics/testing"
+    ]
+  },
+  {
+    "id": "supplements-058",
+    "title": "tokio test 默认使用单线程运行时",
+    "category": "异步测试与计时",
+    "prerequisites": [
+      "supplements-022",
+      "supplements-080"
+    ],
+    "rule": "#[tokio::test] 默认创建 current_thread 运行时；设置 flavor = \"multi_thread\" 后使用多线程运行时。 Handle::current().runtime_flavor() 查询当前运行时，返回 RuntimeFlavor。 多线程测试需要 Tokio 的 rt-multi-thread 特性。课程 Tokio 配置和导出的清单已经启用所需特性。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/attr.test.html",
+      "https://docs.rs/tokio/1.54.2/tokio/runtime/struct.Handle.html#method.runtime_flavor"
+    ]
+  },
+  {
+    "id": "supplements-023",
+    "title": "用暂停时间验证超时分支",
+    "category": "异步测试与计时",
+    "prerequisites": [
+      "supplements-013",
+      "supplements-022"
+    ],
+    "rule": "测试使用 start_paused = true 时，Tokio 的时间由虚拟时间控制，可以用 tokio::time::advance 推进时间。推进时间之后，仍然需要 await 相应的 Future，才能取得结果。虚拟时间只影响 Tokio 的计时器，不改变系统时钟。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/time/fn.pause.html",
+      "https://docs.rs/tokio/latest/tokio/time/fn.advance.html",
+      "https://tokio.rs/tokio/topics/testing"
+    ]
+  },
+  {
+    "id": "supplements-088",
+    "title": "暂停时间下 timeout 自动推进与虚拟时间累计",
+    "category": "异步测试与计时",
+    "prerequisites": [
+      "supplements-023"
+    ],
+    "rule": "暂停时钟在没有其他就绪任务时可以自动推进到下一计时事件；并非所有pause程序都只按当前sleep时长前进。只改变Tokio虚拟时钟，不改系统时间。 timeout拥有普通Future，超时后释放它；虚拟时钟连续累计不自动重置，但多个计时器与调度可使精确耗时不同。本例只验下界和受控短变体，不要求每段精确相加。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/time/fn.pause.html"
+    ]
+  },
+  {
+    "id": "supplements-078",
+    "title": "Tokio interval 首次 tick 立即完成与错过的节拍",
+    "category": "异步测试与计时",
+    "prerequisites": [
+      "supplements-023",
+      "supplements-012"
+    ],
+    "rule": "tokio::time::interval 首次 tick().await 立即完成（时刻为起点），之后每 period 产生一个节拍。 默认Burst补齐旧网格；Skip跳过错过的后续节拍并保持原网格，Delay从发现错过的当前时刻重新计周期。tick返回计划时刻，不等代码实际获得执行的墙钟时刻；Delay具体毫秒可能受粒度影响，只作观测。interval_at(start,period)显式指定共同起点，period需非零。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/1.54.2/tokio/time/fn.interval.html",
+      "https://docs.rs/tokio/1.54.2/tokio/time/enum.MissedTickBehavior.html"
+    ]
+  },
+  {
+    "id": "supplements-024",
+    "title": "任务处理器以回执核对终态并回收全部任务",
+    "category": "任务处理项目",
+    "prerequisites": [
+      "supplements-013",
+      "supplements-019",
+      "supplements-018",
+      "supplements-009",
+      "supplements-011",
+      "async-future-poll",
+      "supplements-023",
+      "traits-080",
+      "supplements-021"
+    ],
+    "rule": "调用方拥有输入工作及只读验收：传入Job含ID、Action和真实Future。processor从有界Receiver排空工作，不预制固定终态；Work装箱且固定，Send允许Run/Cancel交spawn，Output是实际业务Result。 Run通过await句柄取得业务Result，Timeout直接拥有Future并在超时后释放，Cancel先等entered再abort并await。取消请求不等完成，Drop资源回执与独立提交计数能拒绝只返回取消文本的错误。 输入协议要求有限可让出的工作：Cancel必须先发entered再等闸门，不能自行先完成；此示例不是任意用户Future的强制取消或安全沙箱。",
+    "requires_concepts": [],
+    "references": [
+      "https://tokio.rs/tokio/topics/shutdown",
+      "https://tokio.rs/tokio/tutorial/channels",
+      "https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html"
+    ]
+  }
+]

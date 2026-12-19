@@ -1,0 +1,73 @@
+{
+  "id": "ownership-022",
+  "title": "可变引用赋值会移走引用值",
+  "category": "引用值的移动与重借用",
+  "domain": "03-ownership",
+  "question": "普通 let 赋值传递 &mut String 后，旧引用还能继续使用吗？",
+  "prerequisites": [
+    "ownership-019",
+    "ownership-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-022-rule",
+      "text": "没有目标类型引导的普通 let 赋值会移动 &mut String 引用值，因为可变引用不是 Copy；随后使用原引用绑定会失败。显式目标类型或明确的函数参数位置可能触发重借用，不能把所有引用传递都等同于这个普通赋值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "可变引用不是 Copy",
+      "text": "first 持有 &mut String。可变引用不实现 Copy，普通赋值不能同时得到两份可用的 &mut String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first = &mut text;"
+      }
+    },
+    {
+      "title": "赋值移动引用值",
+      "text": "没有目标类型引导的普通 let 赋值把 first 移到 second；移动的是引用，String 仍由 text 拥有。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let second = first;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"second={}\", second);",
+    "to": "println!(\"first={}\", first);",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只改末行读取为已移动的父引用绑定。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "let a = &mut buffer; let b = a; 之后可以继续使用 a 吗？",
+    "options": [
+      "可以，所有引用都 Copy",
+      "不能，普通赋值移动了 &mut 引用值",
+      "只要 buffer 是 String 就可以"
+    ],
+    "answer": 1,
+    "explanation": "&mut 不实现 Copy；普通赋值不同于稍后讲的函数参数重借用。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Pointer Types · mutable references mut",
+      "url": "https://doc.rust-lang.org/reference/types/pointer.html#mutable-references-mut"
+    },
+    {
+      "title": "Rust Reference · Expressions · moved and copied types",
+      "url": "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types"
+    }
+  ]
+}

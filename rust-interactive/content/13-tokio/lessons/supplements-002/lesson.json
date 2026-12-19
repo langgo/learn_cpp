@@ -1,0 +1,74 @@
+{
+  "id": "supplements-002",
+  "title": "await 等待结果并保留当前函数的状态",
+  "category": "运行时与异步调用",
+  "prerequisites": [
+    "supplements-003",
+    "control-002"
+  ],
+  "domain": "13-tokio",
+  "question": "连续两次 await 之后，await 之前保存的局部变量 total 会保留吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-002",
+      "text": "Future 尚未就绪时，await 可以挂起当前异步计算。挂起时保留恢复执行所需的状态。Future 就绪后，await 取得输出并继续执行。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "等待输出后继续",
+      "text": "value().await 等待 value() 返回的 Future 完成，取得 u32。等待期间 main 可以被挂起，恢复执行后 total 仍然保留。本例的 value() 直接返回 7，不一定发生挂起。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "total += value().await;\n    total += value().await;"
+      }
+    },
+    {
+      "title": "保存局部状态",
+      "text": "两次 total += value().await 按语句顺序执行，total 增加 14。initial 保存 total 的初值，assert_eq!(total, initial + 14) 检查两次等待之间 total 的值没有丢失。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"total={total}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut total = 1;",
+    "to": "let mut total = 3;",
+    "prompt": "只修改等待前的初值，预测两次 await 后保留的状态。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "total=17\n"
+    }
+  },
+  "quiz": {
+    "question": "先 await 下载目录，再 await 读取目录文件，第二步何时开始？",
+    "options": [
+      "第一步返回后，保留必要局部状态并继续",
+      "两个 await 自动生成线程同时执行",
+      "遇到 await 会丢弃所有局部变量"
+    ],
+    "answer": 0,
+    "explanation": "语句按顺序执行；await 可以挂起当前函数，并保存之后需要使用的局部变量。"
+  },
+  "references": [
+    {
+      "title": "Tokio / Rust 官方文档 · await-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/await-expr.html"
+    },
+    {
+      "title": "The Rust Programming Language · ch17-01-futures-and-syntax.html",
+      "url": "https://doc.rust-lang.org/book/ch17-01-futures-and-syntax.html"
+    }
+  ],
+  "topic": "入口、等待与捕获"
+}

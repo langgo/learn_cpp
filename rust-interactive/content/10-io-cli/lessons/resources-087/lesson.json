@@ -1,0 +1,83 @@
+{
+  "id": "resources-087",
+  "title": "BufWriter 大写入绕过内部缓冲",
+  "domain": "10-io-cli",
+  "category": "缓冲写入",
+  "question": "请求容量8能无条件证明底层write调用两次吗？",
+  "prerequisites": [
+    "resources-063",
+    "resources-082",
+    "traits-035"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-087-0",
+      "text": "with_capacity只保证至少请求容量，当前实现的write_all大块可先写出已有缓冲再直交底层。具体调用记录依实际capacity和writer接受量，不能把请求8说成所有实现必恰8。"
+    },
+    {
+      "key": "resources-087-1",
+      "text": "小写能容纳时可留缓冲，后续写入余量不足也可触发已有缓冲写出，并非必须实际填满。into_inner写出外层缓冲而不调用底层flush，into_parts只拆出不提交。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "小写入留缓冲",
+      "text": "本机Rust1.100.1实际capacity为8，写ab2字节留缓冲；标准保证至少8。Sink每次全量接受并记录调用，非通用write次数保证。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "w.write_all(b\"ab\")?;"
+      }
+    },
+    {
+      "title": "大写入先刷新再直写",
+      "text": "当前实际8，小段ab已有，大段10触发写ab再直写10。本例两个write，不推所有实现／短写目标同数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "w.write_all(b\"0123456789\")?;"
+      }
+    },
+    {
+      "title": "两次小写入合并",
+      "text": "第二段改为 cd 后总长 4 小于容量，into_inner 一次写出 abcd，底层只收到一次 write。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "w2.write_all(b\"cd\")?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut w = BufWriter::with_capacity(8, Sink::default());\n    w.write_all(b\"ab\")?;\n    w.write_all(b\"0123456789\")?;",
+    "to": "let mut w = BufWriter::with_capacity(16, Sink::default());\n    w.write_all(b\"ab\")?;\n    w.write_all(b\"0123456789\")?;",
+    "prompt": "只把第一个 BufWriter 的容量改为 16（大于两段总长 12），先预测底层调用记录。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "small then big = [\"write(ab0123456789)\"]\nsmall then small = [\"write(abcd)\"]\n"
+    }
+  },
+  "quiz": {
+    "question": "请求容量8能无条件证明底层write调用两次吗？",
+    "options": [
+      "不能，需实际容量、当前实现和底层接受量条件",
+      "能，with_capacity保证恰8",
+      "能，与底层短写无关"
+    ],
+    "answer": 0,
+    "explanation": "调用次数是当前具体实现与Sink的观察，容量标准下界不等于固定值。"
+  },
+  "references": [
+    {
+      "title": "标准库 · BufWriter",
+      "url": "https://doc.rust-lang.org/std/io/struct.BufWriter.html"
+    }
+  ],
+  "topic": "定位、行与片段"
+}

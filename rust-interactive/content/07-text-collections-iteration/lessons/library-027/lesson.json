@@ -1,0 +1,91 @@
+{
+  "id": "library-027",
+  "title": "用 Entry 读取已有值并按需生成默认值",
+  "category": "映射与集合",
+  "domain": "07-text-collections-iteration",
+  "question": "entry 取得的默认值会覆盖已有统计值吗？",
+  "prerequisites": [
+    "library-026",
+    "library-040",
+    "ownership-025"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-027-rule",
+      "text": "entry 按一个键取得 Occupied 或 Vacant 状态，or_insert 返回已有值或新默认值的可变借用；在该借用有效期间不能再次可变借用 map。"
+    },
+    {
+      "key": "library-027-or-insert-with",
+      "text": "or_insert 在调用前就会计算默认值。or_insert_with 接收闭包，只有键不存在时才调用闭包并插入返回值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "合并存在与缺失状态",
+      "text": "entry 返回 Occupied 或 Vacant 状态。or_insert 只在 Vacant 时插入 10；rust 键已存在且值为 2 时，or_insert 返回这个现有条目的可变引用，不覆盖数值 2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let count = counts.entry(\"rust\").or_insert(10);"
+      }
+    },
+    {
+      "title": "通过可变借用修改条目",
+      "text": "or_insert 返回 &mut i32，*count += 1 修改表内值。count 最后使用后，才可再次访问 counts；默认实参会预先求值，不等于惰性构造。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "*count += 1;"
+      }
+    },
+    {
+      "title": "只在没有条目时调用闭包",
+      "text": "tea 已有 7，闭包跳过。第一次处理 water 时，闭包把 loads 加到 1 并插入 5。再次访问 water 沿用 5，loads 保持为 1。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values.entry(key).or_insert_with(|| {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "counts.entry(\"rust\").or_insert(10)",
+    "to": "counts.entry(\"go\").or_insert(10)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把 entry 键换成 go，预测新增默认值如何变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "entry_value=11\nstored=Some(2), len=2\nloads=1; tea=7 water=5\n"
+    }
+  },
+  "quiz": {
+    "question": "访问计数已有 page→7，entry(page).or_insert(0)后加 1，结果是什么？",
+    "options": [
+      "8，默认 0 只用于缺失键",
+      "1，每次 entry 都先写入默认 0",
+      "7，返回的数是独立副本"
+    ],
+    "answer": 0,
+    "explanation": "or_insert 借出已有条目或插入默认条目，解引用修改的是表内值。"
+  },
+  "references": [
+    {
+      "title": "collections/hash_map/struct.HashMap.html#method.entry",
+      "url": "https://doc.rust-lang.org/std/collections/hash_map/struct.HashMap.html#method.entry"
+    },
+    {
+      "title": "collections/hash_map/enum.Entry.html#method.or_insert",
+      "url": "https://doc.rust-lang.org/std/collections/hash_map/enum.Entry.html#method.or_insert"
+    },
+    {
+      "title": "Rust 标准库 · Entry::or_insert_with",
+      "url": "https://doc.rust-lang.org/std/collections/hash_map/enum.Entry.html#method.or_insert_with"
+    }
+  ],
+  "topic": "键值查询更新"
+}

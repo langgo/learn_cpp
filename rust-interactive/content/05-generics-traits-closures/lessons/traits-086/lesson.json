@@ -1,0 +1,75 @@
+{
+  "id": "traits-086",
+  "title": "为 T 实现 Add 不覆盖引用操作数",
+  "domain": "05-generics-traits-closures",
+  "category": "标准trait契约",
+  "question": "只为 Meters 实现 Add，能直接写 &a + &b 吗？",
+  "prerequisites": [
+    "traits-052",
+    "traits-add-assign",
+    "traits-036"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-086-0",
+      "text": "impl Add for Meters使用默认Rhs=Self，覆盖Meters+Meters；它不自动提供引用操作数组合。显式Add<Rhs>可选择其他右侧类型，不能把默认情形泛化为所有Add实现。"
+    },
+    {
+      "key": "traits-086-1",
+      "text": "标准整数的引用组合可用，是标准库显式提供了引用转发实现（forward_ref_binop），不是语言对引用的自动转换。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "拥有值加法可用",
+      "text": "impl Add for Meters 定义 Meters + Meters，a + b 输出 Meters(3)。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"a + b = {:?}\", a + b);"
+      }
+    },
+    {
+      "title": "标准整数引用可用",
+      "text": "标准i32的引用组合可用，是标准库提供对应实现，不是所有自定义类型的自动引用转换。引用/拥有操作数按实际类型选择实现，Copy不自动补其他Add实现。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"&i32 + &i32 = {}\", &x + &y);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"&i32 + &i32 = {}\", &x + &y);",
+    "to": "println!(\"&Meters + &Meters = {:?}\", &a + &b);",
+    "prompt": "只把最后一行改成 &a + &b，先预测是否有引用实现。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0369"
+    }
+  },
+  "quiz": {
+    "question": "只为 Meters 实现 Add，能直接写 &a + &b 吗？",
+    "options": [
+      "不能，需要为引用操作数单独实现 Add",
+      "能，Copy 类型自动支持",
+      "能，标准库自动转发"
+    ],
+    "answer": 0,
+    "explanation": "运算符按操作数类型选择 trait 实现，引用组合需显式 impl。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Add",
+      "url": "https://doc.rust-lang.org/std/ops/trait.Add.html"
+    }
+  ],
+  "topic": "转换与运算接口"
+}

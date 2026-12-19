@@ -1,0 +1,82 @@
+{
+  "id": "concurrency-039",
+  "title": "SeqCst 为相关原子操作增加共同总序",
+  "category": "原子操作",
+  "domain": "11-threads-network",
+  "question": "共同总序怎样限制两个线程的读取组合？",
+  "prerequisites": [
+    "concurrency-038",
+    "concurrency-002"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-039-main-rule",
+      "text": "SeqCst 读取具有 Acquire 语义，SeqCst 写入具有 Release 语义。所有 SeqCst 操作还参与一个与每个线程的程序顺序一致的总序。总序仍允许不同线程的单次操作交错。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让四次操作都参与总序",
+      "text": "第一个线程先写 x，再读 y；第二个线程先写 y，再读 x，四次操作都使用 SeqCst。如果两个读取都得到 0，那么第一个线程读 y 发生在写 y 之前，第二个线程读 x 发生在写 x 之前。但第一个线程先写 x 后读 y，第二个线程先写 y 后读 x，这在共同总顺序中无法同时成立。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let ordering = Ordering::SeqCst;"
+      }
+    },
+    {
+      "title": "检查被规则排除的组合",
+      "text": "所以 a 和 b 不能同时为 0，assert!(a != 0 || b != 0) 成立。哪个线程读到 1 不确定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if ordering == Ordering::SeqCst { assert!(a != 0 || b != 0); }"
+      }
+    },
+    {
+      "title": "弱化排序只扩大合法结果",
+      "text": "输出排序保证只是当前参数对应规则标记，并非观察到所有允许结果。Relaxed允许双零而不保证出现；join后两值1不依赖该排除规则。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"排序保证排除双零 {}\","
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let ordering = Ordering::SeqCst;",
+    "to": "let ordering = Ordering::Relaxed;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let ordering = Ordering::SeqCst; → let ordering = Ordering::Relaxed;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "排序保证排除双零 false\n最终 1 1\n"
+    }
+  },
+  "quiz": {
+    "question": "把库存检查和扣减写成两个 SeqCst 调用，会自动成为一个事务吗？",
+    "options": [
+      "会，所有 SeqCst 调用不可交错",
+      "不会，只有单次操作原子，组合仍可交错",
+      "会，共同总序等于全程持锁"
+    ],
+    "answer": 1,
+    "explanation": "共同总顺序只约束每次 SeqCst 操作的先后，不会把多次调用合并成一次。需要把多个操作作为一个整体时，要使用一次原子读改写或者临界区。"
+  },
+  "references": [
+    {
+      "title": "Ordering::SeqCst：共同总序",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/enum.Ordering.html#variant.SeqCst"
+    },
+    {
+      "title": "Atomics and Locks 3：顺序一致性",
+      "url": "https://marabos.nl/atomics/memory-ordering.html#seqcst"
+    }
+  ],
+  "topic": "条件更新与排序"
+}

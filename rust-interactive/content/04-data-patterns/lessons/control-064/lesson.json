@@ -1,0 +1,83 @@
+{
+  "id": "control-064",
+  "title": "值接收者返回 Self 串联配置步骤",
+  "domain": "04-data-patterns",
+  "category": "方法与关联函数",
+  "question": "返回 Self 的按值方法如何支持链式调用？",
+  "prerequisites": [
+    "modeling-009",
+    "modeling-010",
+    "modeling-011",
+    "ownership-008"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-064-0",
+      "text": "按值接收 self 并返回 Self 的方法会消费旧值并交出所有权，可连续调用形成链式构造（builder 风格）。"
+    },
+    {
+      "key": "control-064-1",
+      "text": "方法接收者与返回类型分别决定访问权限和调用结果。&mut self不强制返回()，也可返回&mut Self支持原地链式调用。本例只演示按值self返回Self，不声称验证了可变借用式方法对照。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "链式构造",
+      "text": "Config::new(...).with_port(8443).with_tls() 每一步消费上一值返回新值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let cfg = Config::new(\"example.com\").with_port(8443).with_tls();"
+      }
+    },
+    {
+      "title": "返回 Self 交出所有权",
+      "text": "mut self允许修改接收到的Config，再返回完整值的所有权，不自动clone。调用方最初绑定不必mut，每一步以返回值继续调用。String::from(host)用已教接口创建拥有文本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn with_port(mut self, port: u16) -> Self {"
+      }
+    },
+    {
+      "title": "输出最终配置",
+      "text": "cfg 得到 host example.com、port 8443、tls true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{}:{} tls={}\", cfg.host, cfg.port, cfg.tls);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let cfg = Config::new(\"example.com\").with_port(8443).with_tls();",
+    "to": "let mut cfg = Config::new(\"example.com\");\n    cfg = cfg.with_port(8443);\n    cfg = cfg.with_tls();",
+    "prompt": "只改成两步调用重新赋值，先预测输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "example.com:8443 tls=true\n"
+    }
+  },
+  "quiz": {
+    "question": "返回 Self 的按值方法如何支持链式调用？",
+    "options": [
+      "消费 self 并返回新值，上一值继续传入下一步",
+      "自动克隆对象",
+      "只能调用一次"
+    ],
+    "answer": 0,
+    "explanation": "按值接收并返回 Self 交出所有权，调用方可继续在返回值上链式调用。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · method syntax",
+      "url": "https://doc.rust-lang.org/book/ch05-03-method-syntax.html"
+    }
+  ]
+}

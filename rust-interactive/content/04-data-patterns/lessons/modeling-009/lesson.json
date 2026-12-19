@@ -1,0 +1,84 @@
+{
+  "id": "modeling-009",
+  "title": "用可变接收者修改实例",
+  "category": "方法与关联函数",
+  "domain": "04-data-patterns",
+  "question": "方法需要改变字段时，接收者和调用者各需要什么？",
+  "prerequisites": [
+    "modeling-002",
+    "modeling-008",
+    "ownership-019",
+    "control-007",
+    "foundations-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-009-contract",
+      "text": "&mut self 方法取得实例的可变借用；经普通变量调用时该变量须可变，方法内可修改字段。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "取得实例的可变借用",
+      "text": "&mut self 允许在方法中改实例；amount 是按值 i32 参数。函数没有返回类型，正常返回 ()。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn add(&mut self, amount: i32)"
+      }
+    },
+    {
+      "title": "让调用位置可变",
+      "text": "点号调用会为接收者借用实例，但不能把不可变位置变成可变位置；普通实例绑定必须写 mut。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut counter"
+      }
+    },
+    {
+      "title": "观察同一个实例的变化",
+      "text": "加法赋值改变 value，方法返回后读到原值 3 加上 4 的结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "counter.add(4)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut counter",
+    "to": "let counter",
+    "prompt": "先预测：只去掉保存 Counter 实例的绑定上的 mut，&mut self 方法还能取得可变借用吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0596"
+    }
+  },
+  "quiz": {
+    "question": "Buffer 的 append 方法使用 &mut self。保存 Buffer 的普通局部变量没有 mut，会怎样？",
+    "options": [
+      "无法经该位置调用 append",
+      "可以，因为方法内已写 mut",
+      "调用会创建新 Buffer"
+    ],
+    "answer": 0,
+    "explanation": "方法的可变接收者要求调用处可以取得可变借用；接收者声明不能改变调用者位置的可变性。"
+  },
+  "references": [
+    {
+      "title": "book/ch05-03-method-syntax.html#method-syntax",
+      "url": "https://doc.rust-lang.org/book/ch05-03-method-syntax.html#method-syntax"
+    },
+    {
+      "title": "reference/items/associated-items.html#methods",
+      "url": "https://doc.rust-lang.org/reference/items/associated-items.html#methods"
+    }
+  ]
+}

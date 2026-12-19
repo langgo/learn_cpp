@@ -1,0 +1,79 @@
+{
+  "id": "threads-arc-read",
+  "title": "多个线程借读同一个 Arc 数据",
+  "category": "线程类型与局部状态",
+  "domain": "11-threads-network",
+  "question": "Arc::clone复制内部Vec吗？",
+  "prerequisites": [
+    "concurrency-008",
+    "concurrency-009",
+    "resources-037",
+    "concurrency-002"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-arc-read-0",
+      "text": "Arc::clone增加同分配强所有者，不复制内部Vec，线程借读len需内部类型Send/Sync与来源寿命条件。Arc本身不提供共享可变引用。"
+    },
+    {
+      "key": "threads-arc-read-1",
+      "text": "所有join先收集，失败也不提前丢其余句柄。工作线程结束后其Arc释放，主线程唯一持有data。计数当前无竞争并在join后观察，不据运行中瞬态计数设计同步。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "移动每份拥有句柄",
+      "text": "线程只读相同Vec_len，不取得可变引用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let handles:Vec<_>="
+      }
+    },
+    {
+      "title": "全部回收后观察",
+      "text": "join结果先收集，随后sum与strong_count，线程内Arc全已释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let results:Vec<_>="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "shared.len()",
+    "to": "{ shared.push(30); shared.len() }",
+    "prompt": "只在共享Arc尝试push，是否有可变权限？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0596"
+    }
+  },
+  "quiz": {
+    "question": "Arc::clone复制内部Vec吗？",
+    "options": [
+      "不复制Vec，新增同分配强所有者",
+      "复制出两个独占Vec",
+      "复制每个元素以保证Send"
+    ],
+    "answer": 0,
+    "explanation": "不复制Vec，新增同分配强所有者"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Arc.html#thread-safety"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/thread/struct.JoinHandle.html#method.join"
+    }
+  ]
+}

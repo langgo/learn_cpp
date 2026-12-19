@@ -1,0 +1,71 @@
+{
+  "id": "library-020",
+  "title": "retain 根据条件原地保留元素",
+  "category": "顺序容器更新",
+  "domain": "07-text-collections-iteration",
+  "question": "原地筛选会按什么顺序访问元素并留下结果？",
+  "prerequisites": [
+    "library-018",
+    "control-009",
+    "ownership-016"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-020-rule",
+      "text": "retain 恰好访问每个原元素一次，并按原顺序保留满足条件的元素；retain 在原 Vec 上删除元素，不产生新 Vec，空 Vec 也不会调用判断函数。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用具名函数提供判断",
+      "text": "retain 接受可按 &元素调用的判断函数。此处不用闭包，keep_even 读取每项并返回 bool；true 保留，false 移除。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn keep_even(value: &i32) -> bool"
+      }
+    },
+    {
+      "title": "恰好访问每个原元素",
+      "text": "访问顺序为 3、2、4、1，每项一次。结果仍存放在原 Vec 里，2 与 4 的相对顺序保持；空 Vec 不会调用判断函数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values.retain(keep_even);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "value % 2 == 0",
+    "to": "value % 2 != 0",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把偶数条件改成奇数条件，预测访问日志会不会减少。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "visit=3\nvisit=2\nvisit=4\nvisit=1\nremaining=[3, 1]\n"
+    }
+  },
+  "quiz": {
+    "question": "按原入队顺序保存合格请求，retain 删除不合格请求会重新排序合格项吗？",
+    "options": [
+      "会，retain 必然按值排序",
+      "只访问第一个合格项便停止",
+      "不会，合格项保持原相对顺序"
+    ],
+    "answer": 2,
+    "explanation": "retain 检查所有原项一次，保序原地删除，不承担排序或短路搜索。"
+  },
+  "references": [
+    {
+      "title": "vec/struct.Vec.html#method.retain",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.retain"
+    }
+  ],
+  "topic": "保序删除与移动"
+}

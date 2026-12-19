@@ -1,0 +1,86 @@
+{
+  "id": "supplements-086",
+  "title": "自定义 FromRequestParts 提取器与 Rejection",
+  "domain": "15-axum-web",
+  "category": "应用状态与请求上下文",
+  "question": "自定义提取器返回 Err(StatusCode::UNAUTHORIZED) 时 Axum 怎样响应？",
+  "prerequisites": [
+    "web-request-extension",
+    "supplements-032",
+    "traits-098"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-086-0",
+      "text": "实现 FromRequestParts 的类型可以作为处理函数提取器；from_request_parts 返回 Err(Rejection) 时，Axum 直接返回该 Rejection 对应的 HTTP 响应，不调用处理函数。"
+    },
+    {
+      "key": "supplements-086-1",
+      "text": "Rejection 的状态码决定客户端收到的失败响应；成功时提取器返回的值作为参数传给处理函数。"
+    },
+    {
+      "key": "supplements-086-label",
+      "text": "RequestLabel只读取可文本x-token，不校验身份、签名或权限，401仅教学拒绝选择，不把任意abc当已认证；FromRequestParts不消费Body，Rejection须能IntoResponse。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "实现提取器",
+      "text": "RequestLabel实现FromRequestParts，类型Rejection=StatusCode，S需Send+Sync；取x-token可文本值，缺或不可文本则Err。这是标签提取而非认证。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl<S> FromRequestParts<S> for RequestLabel"
+      }
+    },
+    {
+      "title": "成功提取",
+      "text": "成功实际核body=labelabc，不只打印200；失败由提取器拒绝，handler不执行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert_eq!(body.as_ref(),b\"label=abc\");"
+      }
+    },
+    {
+      "title": "缺失拒绝",
+      "text": "缺x-token按自定401拒绝，状态正文为空；无效头值也不冒认证成功。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"without={status}"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": ".ok_or(StatusCode::UNAUTHORIZED)",
+    "to": ".ok_or(StatusCode::BAD_REQUEST)",
+    "prompt": "只把拒绝状态码改为 BAD_REQUEST，先预测 without 一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "with=200 body=label=abc\nwithout=400 body_empty=true\n"
+    }
+  },
+  "quiz": {
+    "question": "自定义提取器返回 Err(StatusCode::UNAUTHORIZED) 时 Axum 怎样响应？",
+    "options": [
+      "直接返回 401 响应，不调用处理函数",
+      "忽略提取器继续处理",
+      "返回 500"
+    ],
+    "answer": 0,
+    "explanation": "提取器返回 Rejection 时 Axum 用其响应拒绝请求，处理函数不会执行。"
+  },
+  "references": [
+    {
+      "title": "axum · FromRequestParts",
+      "url": "https://docs.rs/axum/0.8.9/axum/extract/trait.FromRequestParts.html"
+    }
+  ]
+}

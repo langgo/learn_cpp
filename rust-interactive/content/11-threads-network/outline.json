@@ -1,0 +1,1183 @@
+[
+  {
+    "id": "concurrency-001",
+    "title": "创建线程并取回返回值",
+    "category": "线程创建与回收",
+    "prerequisites": [
+      "library-041",
+      "resources-026"
+    ],
+    "rule": "thread::spawn 在新线程中运行一个闭包，返回 JoinHandle<T>，其中 T 是闭包返回值的类型。对 JoinHandle 调用 join 会等待线程结束，并返回 Result<T>。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch16-01-threads.html",
+      "https://doc.rust-lang.org/std/thread/struct.JoinHandle.html#method.join"
+    ],
+    "topic": "创建、结果与失败"
+  },
+  {
+    "id": "concurrency-002",
+    "title": "回收所有线程后汇总结果",
+    "category": "线程创建与回收",
+    "prerequisites": [
+      "concurrency-001",
+      "library-047"
+    ],
+    "rule": "要确认所有线程都已结束，需要保存每个线程的 JoinHandle，然后对每个句柄调用 join。join 的顺序只决定取结果的顺序，不决定线程的执行顺序。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/thread/struct.JoinHandle.html#method.join",
+      "https://doc.rust-lang.org/book/ch16-03-shared-state.html"
+    ],
+    "topic": "创建、结果与失败"
+  },
+  {
+    "id": "concurrency-003",
+    "title": "join 的线程失败与正常业务错误",
+    "category": "线程创建与回收",
+    "prerequisites": [
+      "concurrency-001",
+      "resources-027",
+      "modeling-042"
+    ],
+    "rule": "闭包正常返回Err值时join为Ok(Err)，线程panic展开才外层Err。abort策略不会展开或返回join，本课不运行abort。 Cleanup在本线程中执行Drop，panicking只查当前展开状态，正常业务Err是false；本例保默认panic hook，处理外层Err不意味着stderr安静。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/thread/fn.spawn.html",
+      "https://doc.rust-lang.org/std/thread/struct.JoinHandle.html#method.join",
+      "https://doc.rust-lang.org/std/thread/fn.panicking.html"
+    ],
+    "topic": "创建、结果与失败"
+  },
+  {
+    "id": "threads-panic-payload",
+    "title": "join 的拥有 panic 载荷与 downcast",
+    "category": "线程创建与回收",
+    "prerequisites": [
+      "concurrency-003",
+      "resources-any-owned"
+    ],
+    "rule": "join的Err携带拥有的Box<dyn Any+Send>，downcast<T>成功得到Box<T>，失败在Err交回原Box。使用ok()丢弃失败载荷是本例明确选择，不是panic没有载荷。 保默认panic hook向stderr报告，join仍Err而父线程继续。panic_any9与文本panic的实际类型不同；不将线程panic当业务Result。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/thread/struct.JoinHandle.html#method.join",
+      "https://doc.rust-lang.org/std/panic/fn.panic_any.html",
+      "https://doc.rust-lang.org/std/any/trait.Any.html"
+    ],
+    "topic": "创建、结果与失败"
+  },
+  {
+    "id": "concurrency-007",
+    "title": "Builder 配置线程名与创建错误",
+    "category": "线程创建与回收",
+    "prerequisites": [
+      "concurrency-003",
+      "traits-046"
+    ],
+    "rule": "thread::Builder 先配置线程的属性，再调用 spawn 创建线程。Builder::spawn 返回 io::Result<JoinHandle<T>>：创建线程失败时返回 Err。线程执行时的 panic 由 join 的返回值报告。 thread::spawn 创建的线程默认没有名字。Builder::name 接收 String，可在创建线程前设置名字。线程内用 current().name() 读取 Option<&str>。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/thread/struct.Builder.html",
+      "https://marabos.nl/atomics/basics.html#thread-builder",
+      "https://doc.rust-lang.org/std/thread/fn.spawn.html"
+    ],
+    "topic": "创建、结果与失败"
+  },
+  {
+    "id": "threads-identity",
+    "title": "线程名可重复，身份用 ThreadId 比较",
+    "category": "线程创建与回收",
+    "prerequisites": [
+      "concurrency-007",
+      "concurrency-002"
+    ],
+    "rule": "ThreadId标识线程身份，不同线程不同，名字可重复。句柄thread.id与当前线程current.id一致，不依可打印数字或名称区分身份。 先两次join再处理失败，不因第一条panic遗弃第二条。Builder创建失败也需处理，此例创建成功路径；不扩线程管理平台。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/thread/struct.ThreadId.html",
+      "https://doc.rust-lang.org/std/thread/struct.JoinHandle.html#method.thread"
+    ],
+    "topic": "创建、结果与失败"
+  },
+  {
+    "id": "concurrency-054",
+    "title": "available_parallelism 返回 io::Result<NonZeroUsize>",
+    "category": "线程创建与回收",
+    "prerequisites": [
+      "concurrency-001",
+      "modeling-052"
+    ],
+    "rule": "std::thread::available_parallelism 返回 io::Result<NonZeroUsize>；成功值保证非零，取 usize 需要调用 .get()，查询失败时返回 Err。 成功返回NonZeroUsize是默认并行度估计，不是确切物理CPU数、线程数量上限或性能保证。查询可能Err，可按需求返回错误或选后备值，不规定唯一处理。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/thread/fn.available_parallelism.html"
+    ],
+    "topic": "创建、结果与失败"
+  },
+  {
+    "id": "concurrency-004",
+    "title": "用 move 将拥有的数据交给线程",
+    "category": "线程创建与回收",
+    "prerequisites": [
+      "concurrency-001",
+      "library-042",
+      "traits-014",
+      "ownership-001"
+    ],
+    "rule": "spawn要求闭包及返回值的类型满足Send+'static，不能持有不满足界限的短期局部借用。拥有String可满足并在线程结束时释放，'static不是要求对象永久存活；move引用不延长输入有效期。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch16-01-threads.html#using-move-closures-with-threads",
+      "https://doc.rust-lang.org/std/thread/fn.spawn.html"
+    ],
+    "topic": "拥有捕获与作用域"
+  },
+  {
+    "id": "concurrency-005",
+    "title": "作用域线程借用局部数据",
+    "category": "线程创建与回收",
+    "prerequisites": [
+      "concurrency-004",
+      "ownership-023"
+    ],
+    "rule": "thread::scope允许线程借用外部数据，在离开前等待未显式join的线程。需要线程返回值可保存ScopedJoinHandle并join；数据须活过scope。自动回收panic与显式Err处理另节解释。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/thread/fn.scope.html#lifetimes",
+      "https://marabos.nl/atomics/basics.html#scoped-threads"
+    ],
+    "topic": "拥有捕获与作用域"
+  },
+  {
+    "id": "threads-scope-panic",
+    "title": "作用域自动回收的 panic 与显式 join",
+    "category": "线程创建与回收",
+    "prerequisites": [
+      "concurrency-005",
+      "concurrency-003",
+      "resources-029"
+    ],
+    "rule": "scope自动join未显式处理的线程，若其panic则scope也panic；显式join并处理Err可以正常离开scope。不是线程panic自动变成业务Err。 当前两次受控panic都保默认hook，catch_unwind捕获scope展开；没有运行abort策略。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/thread/fn.scope.html#panics",
+      "https://doc.rust-lang.org/std/thread/struct.ScopedJoinHandle.html#method.join"
+    ],
+    "topic": "拥有捕获与作用域"
+  },
+  {
+    "id": "concurrency-006",
+    "title": "作用域线程修改互不重叠的切片",
+    "category": "线程创建与回收",
+    "prerequisites": [
+      "concurrency-005",
+      "ownership-043"
+    ],
+    "rule": "thread::scope 中的线程可以借用局部数据，但借用规则不变：同一个数据同一时间只能有一个可变引用。split_at_mut 把一个可变切片分成互不重叠的两段，每段可以分别交给一个线程。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/thread/fn.scope.html#example",
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.split_at_mut"
+    ],
+    "topic": "拥有捕获与作用域"
+  },
+  {
+    "id": "concurrency-008",
+    "title": "Send 判断值能否跨线程转移",
+    "category": "线程类型与局部状态",
+    "prerequisites": [
+      "concurrency-004",
+      "resources-033",
+      "traits-021"
+    ],
+    "rule": "Send是类型的安全线程转移能力，编译器根据组成通常自动推导，move不增加此能力。String可Send，Rc采用非原子共享计数而不可Send，即使当前只有一份句柄。 spawn对闭包捕获和返回值要求Send及合适static类型界限；static不是值永久存活，拥有String可在线程结束释放。实际字段捕获另节解释，不在此粗推整个结构体。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/marker/trait.Send.html",
+      "https://doc.rust-lang.org/book/ch16-04-extensible-concurrency-sync-and-send.html#transferring-ownership-between-threads"
+    ]
+  },
+  {
+    "id": "concurrency-009",
+    "title": "Sync 判断共享引用能否跨线程",
+    "category": "线程类型与局部状态",
+    "prerequisites": [
+      "concurrency-008",
+      "concurrency-005",
+      "resources-039"
+    ],
+    "rule": "Sync 表示 &T 可以安全地转移到其他线程，也就是多个线程可以同时通过共享引用使用 T。T: Sync 等价于 &T: Send。Cell 和 RefCell 不满足 Sync。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/marker/trait.Sync.html",
+      "https://marabos.nl/atomics/basics.html#thread-safety"
+    ]
+  },
+  {
+    "id": "threads-field-capture",
+    "title": "线程闭包只捕获实际使用的不相交字段",
+    "category": "线程类型与局部状态",
+    "prerequisites": [
+      "concurrency-008",
+      "library-042"
+    ],
+    "rule": "Rust2021起闭包按实际使用的不相交字段捕获。move只使用report.rows会移走Vec而不捕获Rc_title；spawn检查闭包实际捕获值，不按整个原结构体粗略判断。 rows迭代消耗整个Vec而title仍留原线程，使用整个report或借其整体会改变捕获情况。Send不由move自动创建，不影响引用期。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/edition-guide/rust-2021/disjoint-capture-in-closures.html",
+      "https://doc.rust-lang.org/std/marker/trait.Send.html"
+    ]
+  },
+  {
+    "id": "traits-089",
+    "title": "Box<dyn Error> 不自动实现 Send",
+    "category": "线程类型与局部状态",
+    "prerequisites": [
+      "concurrency-008",
+      "resources-020",
+      "resources-any-owned"
+    ],
+    "rule": "Box<dyn Error>不自动Send；要转移拥有错误，可使用Box<dyn Error+Send>且具体类型符合。单纯拥有转移不额外要求Sync；若共享引用则另检查Sync。 trait对象自动能力也可来自其父trait，不泛称只有显式列出的能力。本例require_send只做类型检查并返回值，不启动线程；checked不是消息已跨线程。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/trait-object.html"
+    ]
+  },
+  {
+    "id": "threads-phantom-send",
+    "title": "零大小 PhantomData 仍影响线程类型能力",
+    "category": "线程类型与局部状态",
+    "prerequisites": [
+      "concurrency-008",
+      "traits-095"
+    ],
+    "rule": "PhantomData<T>是零大小标记，不存实际T却让类型按T的自动Send/Sync参与推导。Rc标记使包装类型不能Send，String标记仍可Send，不因标记为空忽略线程契约。 本例只有静态类型检查，不启动线程。原泛型PhantomData基础在05，布局数值与dropcheck后章，不以实际标记空证明所有包装同布局。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/marker/struct.PhantomData.html",
+      "https://doc.rust-lang.org/std/marker/trait.Send.html"
+    ]
+  },
+  {
+    "id": "threads-arc-read",
+    "title": "多个线程借读同一个 Arc 数据",
+    "category": "线程类型与局部状态",
+    "prerequisites": [
+      "concurrency-008",
+      "concurrency-009",
+      "resources-037",
+      "concurrency-002"
+    ],
+    "rule": "Arc::clone增加同分配强所有者，不复制内部Vec，线程借读len需内部类型Send/Sync与来源寿命条件。Arc本身不提供共享可变引用。 所有join先收集，失败也不提前丢其余句柄。工作线程结束后其Arc释放，主线程唯一持有data。计数当前无竞争并在join后观察，不据运行中瞬态计数设计同步。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Arc.html#thread-safety",
+      "https://doc.rust-lang.org/std/thread/struct.JoinHandle.html#method.join"
+    ]
+  },
+  {
+    "id": "threads-arc-into-inner",
+    "title": "各线程交出 Arc 时只有一方取回拥有值",
+    "category": "线程类型与局部状态",
+    "prerequisites": [
+      "threads-arc-read",
+      "concurrency-019"
+    ],
+    "rule": "每份强Arc都调用into_inner时恰好一次Some(T)，其余None；线程胜者不固定。None也消费强句柄，与try_unwrap失败Err保句柄不同。 两次join都先执行，再处理结果，不依线程身份推谁获得值。只对返回并集数量和内容验收。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Arc.html#method.into_inner"
+    ]
+  },
+  {
+    "id": "threads-cyclic-observer",
+    "title": "构造弱自引用后在线程中升级观察",
+    "category": "线程类型与局部状态",
+    "prerequisites": [
+      "threads-arc-read",
+      "resources-arc-cyclic"
+    ],
+    "rule": "new_cyclic闭包内尚未完成拥有对象，upgrade为None；构造完成且强所有者存在时观察线程可升级。Weak不形成强环，也不保证永久可升级。 主线程保registry活到worker_join后，保证该次线程升级成功；随后释放最后强句柄才None。不把WeakNone等于任何情形的T已经析构。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Arc.html#method.new_cyclic",
+      "https://doc.rust-lang.org/std/sync/struct.Weak.html#method.upgrade"
+    ]
+  },
+  {
+    "id": "concurrency-041",
+    "title": "thread_local 的独立实例与 with 访问范围",
+    "category": "线程类型与局部状态",
+    "prerequisites": [
+      "concurrency-007",
+      "resources-039",
+      "engineering-023",
+      "traits-014"
+    ],
+    "rule": "thread_local! 声明线程局部键 LocalKey，每个访问它的线程拥有独立的值。with 将当前线程实例的共享引用短暂传给闭包。用 Cell 可通过该引用更新当前线程的计数。 LocalKey::with 把线程局部值的引用交给访问闭包。这个引用只在访问回调约定的范围内有效，不能把依赖它的文本切片返回到 with 外；需要保留结果时返回拥有的副本。线程实例仍存活不延长该访问引用的有效期。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/macro.thread_local.html",
+      "https://doc.rust-lang.org/std/thread/struct.LocalKey.html#method.with"
+    ]
+  },
+  {
+    "id": "concurrency-010",
+    "title": "通道发送转移消息的所有权",
+    "category": "消息通道",
+    "prerequisites": [
+      "concurrency-004",
+      "ownership-001"
+    ],
+    "rule": "channel创建发送端与接收端。send按值取得消息，非Copy String成功发送后原绑定不能再用；Copy消息传副本，原绑定仍可用。send成功不保证消费者业务处理完成。 接收返回拥有消息，recv结果与线程是否退出是两件事，保留JoinHandle进行join。丢句柄不等待是静态规则，此例不执行无法确认已回收的分离线程。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch16-02-message-passing.html#channels-and-ownership-transference",
+      "https://doc.rust-lang.org/std/sync/mpsc/struct.Sender.html#method.send"
+    ],
+    "topic": "所有权、关闭与非阻塞接收"
+  },
+  {
+    "id": "concurrency-011",
+    "title": "recv 等待消息并报告断开",
+    "category": "消息通道",
+    "prerequisites": [
+      "concurrency-010"
+    ],
+    "rule": "缓冲区为空并且仍有发送端时，recv 等待新消息。缓冲区为空并且所有发送端都已释放时，recv 返回 Err(RecvError)。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/mpsc/struct.Receiver.html#method.recv"
+    ],
+    "topic": "所有权、关闭与非阻塞接收"
+  },
+  {
+    "id": "concurrency-012",
+    "title": "克隆发送端并按来源核对消息顺序",
+    "category": "消息通道",
+    "prerequisites": [
+      "concurrency-011",
+      "concurrency-002"
+    ],
+    "rule": "Sender::clone 创建另一个发送端，两个发送端指向同一个队列。同一个发送端发送的消息按发送顺序到达；不同发送端发送的消息，先后顺序不确定。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/mpsc/index.html",
+      "https://doc.rust-lang.org/book/ch16-02-message-passing.html#creating-multiple-producers-by-cloning-the-transmitter"
+    ],
+    "topic": "所有权、关闭与非阻塞接收"
+  },
+  {
+    "id": "threads-receiver-transfer",
+    "title": "同一 Receiver 的拥有转交与剩余消息",
+    "category": "消息通道",
+    "prerequisites": [
+      "concurrency-012",
+      "concurrency-008"
+    ],
+    "rule": "Receiver不Clone，但消息T:Send时其拥有值可移动到另一线程；线程可把同一Receiver作为返回值交回，随后继续读取原队列，不复制队列。 先三个消息入无界队列再关闭发送端，worker只取A并返回rx。join后的主线程取得BC，所有发送端关闭且队列空才结束。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/mpsc/struct.Receiver.html",
+      "https://doc.rust-lang.org/std/thread/fn.spawn.html"
+    ],
+    "topic": "所有权、关闭与非阻塞接收"
+  },
+  {
+    "id": "concurrency-013",
+    "title": "关闭全部发送端后排空缓冲",
+    "category": "消息通道",
+    "prerequisites": [
+      "concurrency-012",
+      "library-068"
+    ],
+    "rule": "对 Receiver 使用 for 循环时，只有所有发送端都已释放并且缓冲区为空，循环才会结束。只要还有一个发送端没有释放，循环就不会结束。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/mpsc/struct.Sender.html#method.clone",
+      "https://doc.rust-lang.org/std/sync/mpsc/struct.Receiver.html#method.iter"
+    ],
+    "topic": "所有权、关闭与非阻塞接收"
+  },
+  {
+    "id": "concurrency-014",
+    "title": "接收端关闭后取回未发送消息",
+    "category": "消息通道",
+    "prerequisites": [
+      "concurrency-010",
+      "modeling-006"
+    ],
+    "rule": "Receiver 释放后，send 返回 Err(SendError)，SendError 中保存这次没有发送成功的消息。send 返回 Ok 只表示发送时接收端仍然存在，不表示消息已经被处理。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/mpsc/struct.Sender.html#method.send",
+      "https://doc.rust-lang.org/std/sync/mpsc/struct.SendError.html"
+    ],
+    "topic": "所有权、关闭与非阻塞接收"
+  },
+  {
+    "id": "concurrency-015",
+    "title": "try_recv 区分空队列与已断开",
+    "category": "消息通道",
+    "prerequisites": [
+      "concurrency-011",
+      "modeling-042"
+    ],
+    "rule": "try_recv 不等待，立即返回。返回 Err(Empty) 表示缓冲区为空，但仍有发送端；返回 Err(Disconnected) 表示缓冲区为空，并且所有发送端都已释放。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/mpsc/struct.Receiver.html#method.try_recv",
+      "https://doc.rust-lang.org/std/sync/mpsc/enum.TryRecvError.html"
+    ],
+    "topic": "所有权、关闭与非阻塞接收"
+  },
+  {
+    "id": "concurrency-048",
+    "title": "try_iter 只读取通道当前可取得的消息",
+    "category": "消息通道",
+    "prerequisites": [
+      "concurrency-015",
+      "library-044"
+    ],
+    "rule": "Receiver::try_iter 不等待，只取得当前可用消息；队列暂时为空和发送端全部断开，都可以使这次迭代返回 None。 它取得消息而非借读peek，已有消息会被从队列移除。 一次 try_iter 结束不关闭 Receiver。需要区分暂时为空和断开时使用 try_recv；需要等待下一条消息时使用 recv。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/mpsc/struct.Receiver.html#method.try_iter"
+    ],
+    "topic": "所有权、关闭与非阻塞接收"
+  },
+  {
+    "id": "concurrency-016",
+    "title": "recv_timeout 区分等待到期与关闭",
+    "category": "消息通道",
+    "prerequisites": [
+      "concurrency-015",
+      "library-077"
+    ],
+    "rule": "recv_timeout使用指定等待预算，Timeout只结束本次等待不关闭通道；Disconnected是发送端全部释放且队列空。实际返回时间受调度等影响，不是严格实时上界，不assert精确毫秒。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/mpsc/struct.Receiver.html#method.recv_timeout",
+      "https://doc.rust-lang.org/std/sync/mpsc/enum.RecvTimeoutError.html"
+    ],
+    "topic": "容量与等待"
+  },
+  {
+    "id": "concurrency-017",
+    "title": "try_send 在缓冲满或断开时交回消息",
+    "category": "消息通道",
+    "prerequisites": [
+      "concurrency-014",
+      "concurrency-015"
+    ],
+    "rule": "sync_channel(n) 的 send 在缓冲满时等空间；try_send 不阻塞，Full(T) 表示当前无法立即发送，Disconnected(T) 表示接收端已断开。两种错误都返回未发送的 T；有缓冲通道的 Full 可等待接收腾出空间后重试，Disconnected 不能靠原通道等待空间恢复。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/mpsc/fn.sync_channel.html",
+      "https://doc.rust-lang.org/std/sync/mpsc/struct.SyncSender.html#method.try_send",
+      "https://doc.rust-lang.org/std/sync/mpsc/enum.TrySendError.html"
+    ],
+    "topic": "容量与等待"
+  },
+  {
+    "id": "concurrency-018",
+    "title": "零容量通道完成直接交接",
+    "category": "消息通道",
+    "prerequisites": [
+      "concurrency-017",
+      "concurrency-004"
+    ],
+    "rule": "mpsc::sync_channel(0) 创建没有缓冲区的通道。send 会等到接收端调用 recv 取走消息后才返回。send 返回 Ok 表示消息已经被接收端取走，不表示接收端已经处理完这个消息。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/mpsc/struct.SyncSender.html#method.send"
+    ],
+    "topic": "容量与等待"
+  },
+  {
+    "id": "concurrency-050",
+    "title": "标准通道的本地使用与 Send Sync 条件",
+    "category": "消息通道",
+    "prerequisites": [
+      "concurrency-017",
+      "concurrency-009"
+    ],
+    "rule": "channel<T>() 创建本地通道不要求 T:Send。Sender<T> 在 T:Send 时实现 Send 和 Sync，Receiver<T> 在 T:Send 时实现 Send，但不实现 Sync。 SyncSender是前节sync_channel有界发送端，不因消息非Sync就不能共享发送端。 共享 &Sender<T> 跨线程需要 Sender<T>:Sync。这与 Sender 可 clone、Receiver 只能单独接收是不同能力；条件由消息类型静态决定，不因当前队列为空放宽。 T:Send 就足以让 Sender<T> 与 SyncSender<T> 同时满足 Send、Sync，不额外要求 T:Sync；Receiver<T> 仍不实现 Sync。无界 channel 的 send 不因等待缓冲空间而阻塞；有界和零容量 sync_channel 的 send 有各自等待条件。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/mpsc/fn.channel.html",
+      "https://doc.rust-lang.org/std/sync/mpsc/struct.Sender.html"
+    ],
+    "topic": "容量与等待"
+  },
+  {
+    "id": "concurrency-020",
+    "title": "MutexGuard 提供临界区访问并负责解锁",
+    "category": "互斥与共享数据",
+    "prerequisites": [
+      "resources-024",
+      "traits-049"
+    ],
+    "rule": "Mutex::lock返回锁guard的Result，取得后可经Deref访问内部值，可变guard可修改。Guard实际释放时解锁，最后读取不自动提前释放。当前基本例无其他线程。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Mutex.html",
+      "https://doc.rust-lang.org/std/sync/struct.MutexGuard.html",
+      "https://doc.rust-lang.org/book/ch16-03-shared-state.html#controlling-access-with-mutexes"
+    ],
+    "topic": "守卫与临界区"
+  },
+  {
+    "id": "threads-guard-borrow",
+    "title": "守卫不可 Send 但可按条件共享借读",
+    "category": "互斥与共享数据",
+    "prerequisites": [
+      "concurrency-020",
+      "concurrency-009"
+    ],
+    "rule": "MutexGuard自身不Send，T:Sync时Guard可Sync，所以&guard可被作用域线程借读；不可让子线程持有此guard后再等同锁。 主线程保guard在scope内存活，worker只从共享借用读取5，不重新lock。借用期与Send/Sync是分别条件。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.MutexGuard.html"
+    ],
+    "topic": "守卫与临界区"
+  },
+  {
+    "id": "concurrency-021",
+    "title": "Arc<Mutex<T>> 让多个线程安全更新",
+    "category": "互斥与共享数据",
+    "prerequisites": [
+      "concurrency-020",
+      "threads-arc-read",
+      "concurrency-002"
+    ],
+    "rule": "Arc 让多个线程共同拥有同一个 Mutex。Mutex 保证一次只有一个线程取得锁，读和写都在持有锁期间完成。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch16-03-shared-state.html#atomic-reference-counting-with-arct",
+      "https://doc.rust-lang.org/std/sync/struct.Mutex.html"
+    ],
+    "topic": "守卫与临界区"
+  },
+  {
+    "id": "concurrency-022",
+    "title": "显式释放 guard 缩短持锁范围",
+    "category": "互斥与共享数据",
+    "prerequisites": [
+      "concurrency-020",
+      "resources-024"
+    ],
+    "rule": "具名MutexGuard持锁到实际释放，最后使用位置不会自动解锁。drop/离块是常见释放方式，移交给消费函数也可释放；锁忙与毒化结果分别判断。",
+    "requires_concepts": [],
+    "references": [
+      "https://marabos.nl/atomics/basics.html#lifetime-of-mutexguard",
+      "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.try_lock"
+    ],
+    "topic": "守卫与临界区"
+  },
+  {
+    "id": "threads-loop-guard",
+    "title": "while let 条件临时锁守卫延续到成功块",
+    "category": "互斥与共享数据",
+    "prerequisites": [
+      "concurrency-022",
+      "modeling-039"
+    ],
+    "rule": "while let条件的临时MutexGuard在成功循环体仍可存活；任务取走不表示条件守卫已析构。用单独语句存拥有结果可使临时guard在分号处释放。 这里只用try_lock观察忙而不再次阻塞lock，不执行持锁join的死锁路径。普通具名guard按作用域析构规则处理。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/destructors.html#temporary-scopes",
+      "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.try_lock"
+    ],
+    "topic": "守卫与临界区"
+  },
+  {
+    "id": "concurrency-042",
+    "title": "通配符 _ 不保留临时锁守卫",
+    "category": "互斥与共享数据",
+    "prerequisites": [
+      "threads-loop-guard",
+      "resources-024",
+      "engineering-075"
+    ],
+    "rule": "当右侧调用新建 MutexGuard 临时值时，let _ = 不建立绑定，这个临时值在语句结束时被释放。若右侧是已有具名 guard，通配符不会移动它，仍由原绑定持有。 具名绑定 let _guard 会拥有守卫直到所在块结束，期间同一线程再次 try_lock 返回 Err(WouldBlock)。 let_underscore_lock 是默认 deny 的 lint：直接写 let _ = mutex.lock() 会因立即丢弃同步锁守卫而编译失败；需要显式忽略时通常应使用 drop 或具名绑定。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Mutex.html",
+      "https://doc.rust-lang.org/rustc/lints/listing/deny-by-default.html#let-underscore-lock"
+    ],
+    "topic": "守卫与临界区"
+  },
+  {
+    "id": "threads-static-mutex",
+    "title": "static Mutex 的编译期状态与线程修改",
+    "category": "互斥与共享数据",
+    "prerequisites": [
+      "concurrency-020",
+      "concurrency-005",
+      "control-046"
+    ],
+    "rule": "Mutex::new是constfn可构造static状态，内部T满足Send时Mutex可Sync。持锁线程各加1，scope结束后计数2，不需懒初始化。 不能从static移出非CopyMutex，Copy静态u32可复制，不泛称所有static只能借用。本例内部访问全通过guard，未使用static_mut。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.new",
+      "https://doc.rust-lang.org/reference/items/static-items.html"
+    ],
+    "topic": "守卫与临界区"
+  },
+  {
+    "id": "threads-work-queue",
+    "title": "共享接收队列只在领取时持锁",
+    "category": "互斥与共享数据",
+    "prerequisites": [
+      "concurrency-021",
+      "concurrency-013",
+      "concurrency-050"
+    ],
+    "rule": "Receiver不是Sync，可用Mutex串行访问并Arc共享锁；每次只在recv期间持锁，获得拥有消息后在锁外处理。分配与公平性无固定保证，不规定每线程领取数。 发送端先全部释放，有限缓冲读尽会Err，工作线程能退出。两次join都先执行再处理失败，结果并集不丢不重；真正持续队列仍须关闭/取消协议。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/mpsc/struct.Receiver.html",
+      "https://doc.rust-lang.org/std/sync/struct.Mutex.html",
+      "https://doc.rust-lang.org/std/sync/struct.Arc.html"
+    ],
+    "topic": "守卫与临界区"
+  },
+  {
+    "id": "concurrency-023",
+    "title": "取回 MutexGuard 并清除毒化标志",
+    "category": "互斥与共享数据",
+    "prerequisites": [
+      "concurrency-021",
+      "concurrency-003"
+    ],
+    "rule": "持锁线程 panic 展开通常令 Mutex 带毒化标志，lock 返回携带 guard 的 PoisonError。into_inner 只取回 guard，不修复数据也不清除标志；is_poisoned 查询当前标志。修复并调用 clear_poison 后，后续 lock 才不再因该标志返回 Err；毒化仍只是建议性信号。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Mutex.html#poisoning",
+      "https://doc.rust-lang.org/std/sync/struct.PoisonError.html#method.into_inner",
+      "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.clear_poison",
+      "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.is_poisoned"
+    ],
+    "topic": "毒化与拥有访问"
+  },
+  {
+    "id": "concurrency-045",
+    "title": "Mutex 毒化要结合守卫的展开时点判断",
+    "category": "互斥与共享数据",
+    "prerequisites": [
+      "concurrency-023",
+      "resources-029",
+      "resources-030"
+    ],
+    "rule": "Mutex 毒化是建议性信号。通常守卫随 panic 展开释放时会标记毒化；捕获 panic 后才正常释放守卫，可能没有毒化标志。不要把未毒化当作数据回滚或不变量成立的证明。 本例按 Rust 1.100.1 标准库验证：守卫放在 catch_unwind 外时，捕获之后正常 drop，标志为 false；放在闭包内时，随展开 drop，标志为 true。AssertUnwindSafe 只处理捕获的编译约束，不恢复数据。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Mutex.html#poisoning",
+      "https://doc.rust-lang.org/std/panic/fn.catch_unwind.html"
+    ],
+    "topic": "毒化与拥有访问"
+  },
+  {
+    "id": "concurrency-052",
+    "title": "Mutex::get_mut 取得可变引用但不加锁",
+    "category": "互斥与共享数据",
+    "prerequisites": [
+      "concurrency-023",
+      "concurrency-022",
+      "library-015"
+    ],
+    "rule": "Mutex::get_mut 接收 &mut Mutex<T>，靠编译期独占借用直接取得 LockResult<&mut T>，不尝试加锁；已中毒时返回 Err(PoisonError<&mut T>)，可用 into_inner 取回 &mut T。 get_mut不补救被forget的guard留下的锁状态，不能从独占引用推以前所有运行时锁都已释放。 共享 &Mutex<T> 不能调用 get_mut（E0596）；try_lock 是运行时获取，已持锁返回 WouldBlock，中毒返回 Poisoned。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.get_mut"
+    ],
+    "topic": "毒化与拥有访问"
+  },
+  {
+    "id": "concurrency-056",
+    "title": "Mutex::into_inner 取出被保护的值",
+    "category": "互斥与共享数据",
+    "prerequisites": [
+      "concurrency-023",
+      "ownership-015"
+    ],
+    "rule": "Mutex::into_inner 消费互斥锁并返回 LockResult<T>；未被毒化时得到 Ok(T)，直接取回内部值而不需要加锁。 锁被毒化时 into_inner 返回 Err(PoisonError<T>)，可用 PoisonError::into_inner 取回内部值。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.into_inner"
+    ],
+    "topic": "毒化与拥有访问"
+  },
+  {
+    "id": "concurrency-024",
+    "title": "用一致锁顺序避免循环等待",
+    "category": "互斥与共享数据",
+    "prerequisites": [
+      "concurrency-021",
+      "concurrency-005",
+      "concurrency-022"
+    ],
+    "rule": "两个线程以不同的顺序获取两把锁时，可能互相等待。所有线程按相同的顺序获取锁，可以避免这种循环等待。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.lock",
+      "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.try_lock",
+      "https://effective-rust.com/deadlock.html"
+    ],
+    "topic": "毒化与拥有访问"
+  },
+  {
+    "id": "concurrency-025",
+    "title": "RwLock 允许多个读者与独占写者",
+    "category": "读写锁",
+    "prerequisites": [
+      "concurrency-020",
+      "concurrency-022"
+    ],
+    "rule": "RwLock 有两种锁：read 返回的读 guard 可以同时存在多个，write 返回的写 guard 必须独占。读 guard 只能读取数据，写 guard 可以修改数据。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.RwLock.html",
+      "https://doc.rust-lang.org/std/sync/struct.RwLock.html#method.try_write"
+    ]
+  },
+  {
+    "id": "threads-rw-downgrade",
+    "title": "写锁原子降级为共享读守卫",
+    "category": "读写锁",
+    "prerequisites": [
+      "concurrency-025",
+      "concurrency-005"
+    ],
+    "rule": "RwLockWriteGuard::downgrade自Rust1.92稳定，消费写守卫并原子返回读守卫；中间不释放锁，所以其他写者不能插入。共享读者可继续读同版本。 降级不承诺公平/无饥饿；snapshot最后使用后也需实际释放。worker只tryread/trywrite，不执行无限等待，scope回收后drop读guard允许写。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.RwLockWriteGuard.html#method.downgrade"
+    ]
+  },
+  {
+    "id": "concurrency-026",
+    "title": "RwLock 的写者毒化与调度限制",
+    "category": "读写锁",
+    "prerequisites": [
+      "concurrency-025",
+      "concurrency-003",
+      "concurrency-023"
+    ],
+    "rule": "RwLock 通常在写锁持有期间发生 panic 并展开时被毒化。读锁持有者 panic 不会触发毒化。标准库对读者与写者的优先顺序没有固定保证。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.RwLock.html#poisoning",
+      "https://doc.rust-lang.org/std/sync/struct.RwLock.html"
+    ]
+  },
+  {
+    "id": "concurrency-047",
+    "title": "Mutex 与 RwLock 对内部类型有不同 Sync 约束",
+    "category": "读写锁",
+    "prerequisites": [
+      "concurrency-025",
+      "concurrency-009",
+      "resources-039"
+    ],
+    "rule": "Mutex<T>实现Sync要求T:Send；RwLock<T>实现Sync要求T:Send+Sync。Mutex串行访问内部值，RwLock允许多个线程同时取得内部值的共享引用。 Cell<u32>是Send而非Sync。Mutex<Cell<u32>>可以在线程间共享，RwLock<Cell<u32>>不满足Sync；只调用write也不改变锁类型本身的静态条件。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Mutex.html#impl-Sync-for-Mutex%3CT%3E",
+      "https://doc.rust-lang.org/std/sync/struct.RwLock.html#impl-Sync-for-RwLock%3CT%3E"
+    ]
+  },
+  {
+    "id": "concurrency-027",
+    "title": "Condvar 等待时释放锁并循环检查谓词",
+    "category": "条件等待与阶段会合",
+    "prerequisites": [
+      "concurrency-021",
+      "concurrency-022"
+    ],
+    "rule": "Condvar::wait 按值接收 MutexGuard，原子地释放互斥锁并开始等待，使其他线程在解锁后发出的通知能够唤醒它。返回前会重新取得同一把锁，交回新的守卫。可能发生伪唤醒，因此每次返回都要在持锁状态下重新检查谓词。 同一个Condvar随时间搭配不同Mutex可能panic，使用固定状态锁；等待仍可能无法结束，需应用自己确保更新/失败收尾。 wait 返回 LockResult<MutexGuard<T>>。重新取得锁时若发现 Mutex 已被毒化，会返回携带守卫的 PoisonError；收到通知本身不是毒化原因。通知与谓词更新必须配合，不能把一次通知当作条件必然成立。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Condvar.html#method.wait",
+      "https://marabos.nl/atomics/basics.html#waiting"
+    ],
+    "topic": "谓词与超时"
+  },
+  {
+    "id": "concurrency-028",
+    "title": "notify_all 唤醒后仍由谓词决定是否继续",
+    "category": "条件等待与阶段会合",
+    "prerequisites": [
+      "concurrency-027",
+      "concurrency-002"
+    ],
+    "rule": "notify_all 唤醒所有正在等待的线程，通知本身不保存为消息。wait_while 在每次取得锁之后检查条件，条件成立时继续等待，条件不成立时返回 guard。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Condvar.html#method.wait_while",
+      "https://doc.rust-lang.org/std/sync/struct.Condvar.html#method.notify_all"
+    ],
+    "topic": "谓词与超时"
+  },
+  {
+    "id": "concurrency-051",
+    "title": "Condvar 的 wait_timeout 与 timed_out 谓词复查",
+    "category": "条件等待与阶段会合",
+    "prerequisites": [
+      "concurrency-028",
+      "library-020",
+      "library-077"
+    ],
+    "rule": "wait_timeout允许伪唤醒，单次返回的timed_out=false不证明通知或条件成立，true不替代持锁谓词检查。不能把一次rawwait固定输出true当标准保证。 wait_timeout_while在谓词true且预算未尽时继续等待，通知/伪唤醒后重新检查并用剩余预算，条件false或已知到期才返回。当前无更新的空队列用helper处理伪唤醒，允许提前通知不被保留。 本例更新与等待使用同一Mutex，worker不靠sleep保证先后，状态在锁下保存。持锁退出后join，10/20ms是预算而非精确返回耗时。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Condvar.html#method.wait_timeout",
+      "https://doc.rust-lang.org/std/sync/struct.WaitTimeoutResult.html"
+    ],
+    "topic": "谓词与超时"
+  },
+  {
+    "id": "concurrency-029",
+    "title": "Barrier 让固定数量线程按阶段会合",
+    "category": "条件等待与阶段会合",
+    "prerequisites": [
+      "concurrency-005",
+      "concurrency-002"
+    ],
+    "rule": "Barrier::wait 等到指定数量的线程都调用了 wait 才返回。每一轮中，只有一个线程的返回值表示它是 leader。Barrier 可以重复使用。哪个线程是 leader、线程通过的顺序都不确定。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Barrier.html#method.wait",
+      "https://doc.rust-lang.org/std/sync/struct.BarrierWaitResult.html#method.is_leader"
+    ],
+    "topic": "会合与初始化应用"
+  },
+  {
+    "id": "threads-once-publish",
+    "title": "发布成功回执与 OnceLock 等待读取",
+    "category": "条件等待与阶段会合",
+    "prerequisites": [
+      "concurrency-016",
+      "concurrency-005",
+      "concurrency-030"
+    ],
+    "rule": "OnceLock::wait等待成功初始化，不自带失败或超时结果。不能对可能初始化失败的程序单凭wait保证结束；本例先确认发布回执及join，随后wait只借读已发布值，不冒称观察到阻塞。 完成通道使用500ms预算，初始化线程任务是有限set＋send；join确认线程结束，set第二候选Err返回自己的String。原始wait在发布期间等待的接口语义保说明，失败路径需单独协议。 join对有限worker本身仍需完成，本回执预算不提供取消任意卡死初始化函数的能力；当前worker没有等待其他许可。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.wait",
+      "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.set"
+    ],
+    "topic": "会合与初始化应用"
+  },
+  {
+    "id": "threads-once-retry",
+    "title": "初始化线程 panic 回收后重试 OnceLock",
+    "category": "条件等待与阶段会合",
+    "prerequisites": [
+      "threads-once-publish",
+      "concurrency-003",
+      "concurrency-031"
+    ],
+    "rule": "OnceLock初始化panic使单元仍为空且不毒化，后续调用可重试；线程joinErr和单元状态分别核对，默认panic hook仍报告。 scope内显式join处理Err，避免由自动join再次传播panic。只用有限受控闭包，无重入同单元死锁；LazyLock初始化panic永久毒化的前章规则不同。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.get_or_init"
+    ],
+    "topic": "会合与初始化应用"
+  },
+  {
+    "id": "threads-once-reset",
+    "title": "回收借读线程后独占复位 OnceLock",
+    "category": "条件等待与阶段会合",
+    "prerequisites": [
+      "threads-once-retry",
+      "concurrency-049"
+    ],
+    "rule": "OnceLock::take需要&mut self，取走已存拥有值并复位。先回收所有借读线程结束借用，才能独占访问；take不是并发共享复位接口。 本例scope的worker只读取已有值并立即返回，scope结束后才take。get_or_init计数是本线程普通变量，未共享给线程修改。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.take"
+    ],
+    "topic": "会合与初始化应用"
+  },
+  {
+    "id": "concurrency-032",
+    "title": "原子 load 与 store 选择合法排序",
+    "category": "原子操作",
+    "prerequisites": [
+      "concurrency-009",
+      "traits-062"
+    ],
+    "rule": "AtomicUsize 的 load 和 store 是一次原子读取和一次原子写入，通过共享引用就可以调用。load 只接受 Ordering::Relaxed、Ordering::Acquire、Ordering::SeqCst。store 只接受 Ordering::Relaxed、Ordering::Release、Ordering::SeqCst。 原子保证单次操作不可分割，Relaxed不建立其他数据发布同步；本例同线程Release/Acquire调用只示合法接口，不验证跨线程发布。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/atomic/type.AtomicUsize.html",
+      "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.load",
+      "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.store",
+      "https://doc.rust-lang.org/reference/behavior-considered-undefined.html#r-undefined.race"
+    ],
+    "topic": "读写、更新与位运算"
+  },
+  {
+    "id": "concurrency-033",
+    "title": "fetch_add 保证整个递增不可分割",
+    "category": "原子操作",
+    "prerequisites": [
+      "concurrency-032",
+      "concurrency-029",
+      "foundations-053"
+    ],
+    "rule": "fetch_add 是一次原子操作：读取旧值、加上指定的数、写回新值，并返回旧值。先 load 再 store 是两次独立的原子操作，即使使用 SeqCst，也不是一次原子递增。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.fetch_add",
+      "https://marabos.nl/atomics/atomics.html#fetch-and-modify-operations",
+      "https://marabos.nl/atomics/atomics.html#example-progress-reporting-from-multiple-threads"
+    ],
+    "topic": "读写、更新与位运算"
+  },
+  {
+    "id": "concurrency-034",
+    "title": "swap 与位运算原子地返回旧状态",
+    "category": "原子操作",
+    "prerequisites": [
+      "concurrency-033",
+      "foundations-044"
+    ],
+    "rule": "swap 把原子变量的值替换成新值，并返回替换之前的旧值。fetch_or 对旧值和参数做按位或，把结果写入原子变量，并返回操作之前的旧值。 随后的load在有其他写者时可能已看到再更新，本例只把具体操作返回的旧值作为该次回执。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.swap",
+      "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.fetch_or",
+      "https://marabos.nl/atomics/atomics.html#fetch-and-modify-operations"
+    ],
+    "topic": "读写、更新与位运算"
+  },
+  {
+    "id": "concurrency-046",
+    "title": "fetch_xor 原子翻转并返回旧状态",
+    "category": "原子操作",
+    "prerequisites": [
+      "concurrency-034",
+      "concurrency-005"
+    ],
+    "rule": "AtomicBool::fetch_xor 将旧值与参数进行异或，原子地写入结果并返回操作之前的值。参数true使布尔状态翻转，false不改变它。 随后的load在有其他写者时可能已看到再更新，本例只把具体操作返回的旧值作为该次回执。 两次原子翻转形成确定的状态序列，但哪个线程先执行不固定。join后可以按回执集合与最终状态验收，不依赖线程身份或调度。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/atomic/type.AtomicBool.html#method.fetch_xor"
+    ],
+    "topic": "读写、更新与位运算"
+  },
+  {
+    "id": "concurrency-055",
+    "title": "fetch_max 与 fetch_min 返回旧值",
+    "category": "原子操作",
+    "prerequisites": [
+      "concurrency-034"
+    ],
+    "rule": "fetch_max原子更新为当前值与参数最大值，fetch_min更新为最小值，二者返回旧值。数值不变时仍是读改写RMW，不可宣称无写入部分或当作普通load。 本例无竞争，后续load读本次结果；并发时他人可在随后load前更新，返回旧值才属于本次操作。排序参数的load/store半部按RMW契约处理。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/atomic/type.AtomicI32.html#method.fetch_max"
+    ],
+    "topic": "读写、更新与位运算"
+  },
+  {
+    "id": "concurrency-057",
+    "title": "fetch_nand 的与非语义与旧值返回",
+    "category": "原子操作",
+    "prerequisites": [
+      "concurrency-034",
+      "foundations-044"
+    ],
+    "rule": "AtomicU8::fetch_nand 把当前值与参数做按位与非（先与再取反），写回结果并返回旧值。 随后的load在有其他写者时可能已看到再更新，本例只把具体操作返回的旧值作为该次回执。 fetch_and 与 fetch_or 同样返回旧值；三者都接收 Ordering 参数，旧值与新值不同。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/atomic/type.AtomicU8.html#method.fetch_nand"
+    ],
+    "topic": "读写、更新与位运算"
+  },
+  {
+    "id": "concurrency-043",
+    "title": "独占访问原子值时使用 get_mut 和 into_inner",
+    "category": "原子操作",
+    "prerequisites": [
+      "concurrency-032",
+      "ownership-019"
+    ],
+    "rule": "AtomicUsize::get_mut 需要 &mut self，返回内部整数的 &mut usize。可变引用保证此时没有其他线程并发访问同一原子数据，所以可以进行普通整数读写。 into_inner(self) 消耗原子对象并返回内部整数；取得值后不能再使用被移走的原子对象。这两个接口都不接收 Ordering 参数。 共享访问原子对象时使用 load、store 等原子接口。get_mut 适用于初始化、独占修改等阶段，不提供绕过共享访问规则的方式。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/atomic/type.AtomicUsize.html#method.get_mut",
+      "https://doc.rust-lang.org/std/sync/atomic/type.AtomicUsize.html#method.into_inner"
+    ],
+    "topic": "读写、更新与位运算"
+  },
+  {
+    "id": "concurrency-058",
+    "title": "AtomicU32::from_mut 借用普通整数共享同一存储",
+    "category": "原子操作",
+    "prerequisites": [
+      "concurrency-043",
+      "concurrency-033"
+    ],
+    "rule": "AtomicU32::from_mut 接收 &mut u32 并返回 &AtomicU32，不复制数据，原子视图与原绑定指向同一存储，且无需 unsafe。 自Rust1.98稳定，仅在对应原子与u32基础对齐兼容且目标支持原子访问时可用。这个原子借用结束后才直接用原值，不提供混合共享普通写入的许可。 通过原子视图做 fetch_add 后，原绑定或原容器读到更新后的值；fetch_add 返回操作前的旧值。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/atomic/type.AtomicU32.html#method.from_mut"
+    ],
+    "topic": "读写、更新与位运算"
+  },
+  {
+    "id": "concurrency-035",
+    "title": "compare_exchange 区分成功和失败排序",
+    "category": "原子操作",
+    "prerequisites": [
+      "concurrency-034",
+      "modeling-042"
+    ],
+    "rule": "compare_exchange 在当前值等于 expected 时，把值改成 new，返回 Ok(旧值)。当前值不等于 expected 时不修改，返回 Err(当前值)。success 排序用于成功时的读改写，failure 排序只用于失败时的读取，所以 failure 不能是 Release 或 AcqRel。 failure可Relaxed/Acquire/SeqCst；success可用所有Ordering，Acquire使写入半部Relaxed、Release使读取半部Relaxed，AcqRel两者兼有。Err是该失败瞬间观察，不保证返回后无人再改。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.compare_exchange",
+      "https://doc.rust-lang.org/std/sync/atomic/enum.Ordering.html"
+    ],
+    "topic": "条件更新与排序"
+  },
+  {
+    "id": "concurrency-036",
+    "title": "weak CAS 在伪失败后重新尝试",
+    "category": "原子操作",
+    "prerequisites": [
+      "concurrency-035"
+    ],
+    "rule": "compare_exchange_weak 与 compare_exchange 的区别是：即使当前值等于 expected，compare_exchange_weak 也可能返回 Err，这称为伪失败。重试时应当用 Err 中的值更新 expected，再重新计算要写入的值。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.compare_exchange_weak",
+      "https://marabos.nl/atomics/atomics.html#index-atomic-compare-and-exchangeoperations-weak"
+    ],
+    "topic": "条件更新与排序"
+  },
+  {
+    "id": "concurrency-037",
+    "title": "try_update 用可重试闭包决定更新",
+    "category": "原子操作",
+    "prerequisites": [
+      "concurrency-036",
+      "modeling-034"
+    ],
+    "rule": "try_update 接收一个闭包，闭包根据旧值返回 Option：返回 Some(新值) 时把原子变量更新为新值，返回 None 时不更新，try_update 返回 Err。有多个线程同时更新时，闭包可能执行多次。try_update 自 Rust 1.95 起稳定，旧名称 fetch_update 自 Rust 1.99 起弃用。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.try_update",
+      "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.fetch_update",
+      "https://marabos.nl/atomics/atomics.html#fetch-update"
+    ],
+    "topic": "条件更新与排序"
+  },
+  {
+    "id": "concurrency-038",
+    "title": "Acquire 与 Release 在读取发布值时同步",
+    "category": "原子操作",
+    "prerequisites": [
+      "concurrency-035",
+      "concurrency-005"
+    ],
+    "rule": "Acquire 读到 Release 写入的值，或读到由该 Release 开始的释放序列中的值时，两者建立同步。发布前的操作先于这次读取之后的操作。单独的 Relaxed 读写不建立这种同步。 当前所有data访问也是原子，不通过潜在UB验证弱排序。打印排序标记不是运行观测证据。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/atomic/enum.Ordering.html#variant.Acquire",
+      "https://doc.rust-lang.org/std/sync/atomic/enum.Ordering.html#variant.Release",
+      "https://marabos.nl/atomics/memory-ordering.html#release-and-acquire-ordering"
+    ],
+    "topic": "条件更新与排序"
+  },
+  {
+    "id": "concurrency-039",
+    "title": "SeqCst 为相关原子操作增加共同总序",
+    "category": "原子操作",
+    "prerequisites": [
+      "concurrency-038",
+      "concurrency-002"
+    ],
+    "rule": "SeqCst 读取具有 Acquire 语义，SeqCst 写入具有 Release 语义。所有 SeqCst 操作还参与一个与每个线程的程序顺序一致的总序。总序仍允许不同线程的单次操作交错。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/atomic/enum.Ordering.html#variant.SeqCst",
+      "https://marabos.nl/atomics/memory-ordering.html#seqcst"
+    ],
+    "topic": "条件更新与排序"
+  },
+  {
+    "id": "concurrency-040",
+    "title": "park 与 unpark 使用令牌并复查状态",
+    "category": "线程停驻",
+    "prerequisites": [
+      "concurrency-038",
+      "concurrency-016",
+      "library-077"
+    ],
+    "rule": "每个线程最多有一个令牌。unpark 让目标线程的令牌变为可用。park 在令牌可用时消费令牌并返回，也可能在没有令牌时返回。多次 unpark 不累积令牌，等待方仍需检查业务条件。 当前程序未在同线程运行其他使用park的库，单令牌可被其他park使用者消费；最终true由join确认，不由通知次数证明。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/thread/fn.park.html",
+      "https://doc.rust-lang.org/std/thread/fn.park_timeout.html",
+      "https://doc.rust-lang.org/std/thread/struct.Thread.html#method.unpark",
+      "https://marabos.nl/atomics/basics.html#waiting"
+    ]
+  },
+  {
+    "id": "threads-tcp-basic",
+    "title": "TCP 监听端、连接与字节流读取",
+    "category": "本地网络通信",
+    "prerequisites": [
+      "engineering-059",
+      "io-write-basic",
+      "library-077"
+    ],
+    "rule": "TcpListener::bind回环端口0由系统分配空闲端口，local_addr给实际地址；TcpStream连接后accept获得另一端。TCP是有序字节流，不保消息边界，一次read不保证等于一次write。 本例连接已建立后才accept，单个已知本机连接；读写有500ms预算且固定4字节，read_exact填满，所有句柄由作用域结束释放。服务可能失败仍需处理Result，不称所有网络必成功。 accept前已成功建立唯一客户端连接，固定本机无外部客户端干扰条件；若需要独立服务持续接收，应使用后节非阻塞／截止收尾。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/net/struct.TcpListener.html",
+      "https://doc.rust-lang.org/std/net/struct.TcpStream.html"
+    ]
+  },
+  {
+    "id": "engineering-061",
+    "title": "关闭 TCP 写方向后仍可读取响应",
+    "category": "本地网络通信",
+    "prerequisites": [
+      "threads-tcp-basic",
+      "concurrency-032",
+      "concurrency-004",
+      "concurrency-002",
+      "io-read-basic",
+      "io-write-basic",
+      "library-081"
+    ],
+    "rule": "TcpStream写完数据不自动关闭写方向；shutdown(Write)结束本端发送，使对端读完已有字节后EOF，本端仍能读取响应。Shutdown(Both)还关闭读取，不能当同一协议。 server先读至EOF再回复。本例回环监听非阻塞accept有750ms预算和取消状态，双方读写500ms；客户端结果无论Err/Ok都先stop并join服务器，再传播结果。不能在?提前返回丢server句柄，未执行缺半关闭的无限等待变体。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/net/struct.TcpStream.html#method.shutdown",
+      "https://doc.rust-lang.org/std/net/struct.TcpListener.html#method.set_nonblocking",
+      "https://doc.rust-lang.org/std/net/struct.TcpStream.html#method.set_read_timeout"
+    ]
+  },
+  {
+    "id": "engineering-093",
+    "title": "UdpSocket 保留数据报边界与空报文",
+    "category": "本地网络通信",
+    "prerequisites": [
+      "threads-tcp-basic",
+      "library-077",
+      "ownership-019"
+    ],
+    "rule": "UdpSocket::recv_from 每次接收一个数据报，返回已写入缓冲的字节数与来源SocketAddr；较大的缓冲不会把多条消息拼成一条。空数据报可以成功返回0，这个0不表示流式EOF。 函数在一次调用中借用可变字节切片写入，返回后可借读buffer[..count]。缓冲应装得下一整条报文，过小可能丢弃超出部分，平台错误路径另需核对；本例16字节足够。 UDP不保证可靠交付、顺序或仅一次到达。原例记录本机成功接收的结果，错误由?传播；超时只防止无限等待，不以耗时判断消息语义。 本机接收500ms期限与网页2秒预算区别，实际网络失败返回Err不改预期伪造可靠性。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/net/struct.UdpSocket.html#method.recv_from"
+    ]
+  }
+]

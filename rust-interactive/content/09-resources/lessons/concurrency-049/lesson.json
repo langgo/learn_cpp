@@ -1,0 +1,73 @@
+{
+  "id": "concurrency-049",
+  "title": "OnceLock 的 take 取走值并复位",
+  "domain": "09-resources",
+  "category": "一次初始化",
+  "question": "OnceLock 成功初始化后，使用 take 会阻止以后再初始化吗？",
+  "prerequisites": [
+    "concurrency-031",
+    "ownership-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-049-0",
+      "text": "OnceLock::take 通过 &mut self 取出已存值，返回 Option<T> 并使单元重新处于未初始化状态。没有值时返回 None。"
+    },
+    {
+      "key": "concurrency-049-1",
+      "text": "take需要&mut self，当前独占容器；成功后下一get_or_init可重新初始化。无需线程，也不通过共享引用复位。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先初始化再独占取值",
+      "text": "第一次闭包生成version1，take返回该拥有String并复位。 实验跳过take后仍显式借用&mut config，不改变值，避免与复位规则无关的unused_mut。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let taken = config.take();"
+      }
+    },
+    {
+      "title": "再次建立值",
+      "text": "config为空时第二闭包生成version2，loads为2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let next = config.get_or_init"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let taken = config.take();",
+    "to": "let _ = &mut config;\n    let taken = None::<String>;",
+    "prompt": "只跳过取走配置，保留后续 get 与 get_or_init，预测加载次数和状态。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "taken=None empty=false\nnext=version1 loads=1\n"
+    }
+  },
+  "quiz": {
+    "question": "OnceLock 成功初始化后，使用 take 会阻止以后再初始化吗？",
+    "options": [
+      "不会，take 使它重新为空",
+      "会，成功标志永久保留",
+      "只允许原闭包再次运行"
+    ],
+    "answer": 0,
+    "explanation": "take 复位单元，后续 get_or_init 可以再次建立值。"
+  },
+  "references": [
+    {
+      "title": "标准库 · OnceLock::take",
+      "url": "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.take"
+    }
+  ]
+}

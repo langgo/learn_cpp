@@ -1,0 +1,81 @@
+{
+  "id": "resources-090",
+  "title": "Rc::into_inner 失败时仍消耗输入",
+  "domain": "09-resources",
+  "category": "引用计数所有权",
+  "question": "Rc::into_inner 失败时输入还能用吗？",
+  "prerequisites": [
+    "resources-rc-extract"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-090-0",
+      "text": "Rc::try_unwrap 在强引用多于 1 时失败并返还 Err(Rc)；Rc::into_inner 在强引用多于 1 时返回 None，但仍然消耗传入的 Rc。"
+    },
+    {
+      "key": "resources-090-1",
+      "text": "into_inner 返回 None 时原值仍由其他 Rc 共享，传入的那个引用已释放；当最后两个 Rc 依次调用 into_inner 时，恰好一次返回 Some(T)。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "into_inner 失败返回 None",
+      "text": "first 与 second 同时存在时，Rc::into_inner(first) 返回 None，且 first 已被消耗。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let none = Rc::into_inner(first);"
+      }
+    },
+    {
+      "title": "其他共享者仍可用",
+      "text": "second 仍持有同一份 String，可以打印 solo。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"none_is_none={} second={}\", none.is_none(), second);"
+      }
+    },
+    {
+      "title": "最后一次取出成功",
+      "text": "second 是最后一个强引用，into_inner 返回 Some(\"solo\")。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let taken = Rc::into_inner(second);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let taken = Rc::into_inner(second);",
+    "to": "let taken = Rc::try_unwrap(second).ok();",
+    "prompt": "只把最后一次改成 try_unwrap，先预测 taken 输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "none_is_none=true second=solo\ntaken=Some(\"solo\")\n"
+    }
+  },
+  "quiz": {
+    "question": "Rc::into_inner 失败时输入还能用吗？",
+    "options": [
+      "不能，返回 None 也消耗传入的 Rc；try_unwrap 失败才返还 Err(Rc)",
+      "能，失败时自动返还",
+      "失败会 panic"
+    ],
+    "answer": 0,
+    "explanation": "into_inner 按值消费 Rc，失败返回 None；try_unwrap 用 Err 交还原 Rc。"
+  },
+  "references": [
+    {
+      "title": "Rust · Rc::into_inner",
+      "url": "https://doc.rust-lang.org/std/rc/struct.Rc.html#method.into_inner"
+    }
+  ],
+  "topic": "Rc 与弱观察者"
+}

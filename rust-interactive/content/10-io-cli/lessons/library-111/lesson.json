@@ -1,0 +1,86 @@
+{
+  "id": "library-111",
+  "title": "替换或追加 PathBuf 的扩展名",
+  "domain": "10-io-cli",
+  "category": "路径与原生文本",
+  "question": "add_extension空参数返回true，能据此说原扩展名被移除吗？",
+  "prerequisites": [
+    "library-075",
+    "library-097"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-111-0",
+      "text": "PathBuf::set_extension 替换末尾扩展名，空参数移除该扩展名。add_extension 在已有完整文件名后追加扩展名，空参数保留原路径；add_extension 从 Rust1.91稳定。"
+    },
+    {
+      "key": "library-111-1",
+      "text": "两者在没有 file_name 时返回 false，不改变路径；有文件名时返回 true。true 表示具备该文件名处理条件，不保证路径内容发生变化。这些方法修改路径值，不重命名文件系统中的文件。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "从同一输入构造两个路径值",
+      "text": "replaced 与 appended 各自拥有一份路径。原 raw 是借用的字符串，没有被修改，也不要求路径存在。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut replaced = PathBuf::from(raw);"
+      }
+    },
+    {
+      "title": "分别替换和追加",
+      "text": "report.tar 的末尾扩展是 tar，set 后为 report.gz；add 保留完整名字得到 report.tar.gz。两者都返回true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let add = appended.add_extension(extension);"
+      }
+    },
+    {
+      "title": "对没有文件名的路径保留false",
+      "text": "空路径没有末尾文件名，两次调用返回false并保留空值。实际内容和布尔量分别打印，不把bool当作改变标志。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"input={raw:?} set={set}:{replaced:?} add={add}:{appended:?}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let extension = \"gz\";",
+    "to": "let extension = \"\";",
+    "prompt": "只把扩展名参数改为空，先预测两个路径和两个布尔值，区分移除与没有追加。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "input=\"report.tar\" set=true:\"report\" add=true:\"report.tar\"\ninput=\"\" set=false:\"\" add=false:\"\"\n"
+    }
+  },
+  "quiz": {
+    "question": "add_extension空参数返回true，能据此说原扩展名被移除吗？",
+    "options": [
+      "不能，它保留原路径",
+      "能，true表示移除成功",
+      "能，两个扩展接口对空参数一样"
+    ],
+    "answer": 0,
+    "explanation": "方法的返回条件与实际路径变化分别核对。"
+  },
+  "references": [
+    {
+      "title": "标准库 · PathBuf::set_extension",
+      "url": "https://doc.rust-lang.org/std/path/struct.PathBuf.html#method.set_extension"
+    },
+    {
+      "title": "标准库 · PathBuf::add_extension",
+      "url": "https://doc.rust-lang.org/std/path/struct.PathBuf.html#method.add_extension"
+    }
+  ],
+  "topic": "路径值与名称"
+}

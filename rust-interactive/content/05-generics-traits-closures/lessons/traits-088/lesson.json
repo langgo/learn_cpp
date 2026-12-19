@@ -1,0 +1,84 @@
+{
+  "id": "traits-088",
+  "title": "闭包的 Copy 与 Clone 取决于捕获的值",
+  "domain": "05-generics-traits-closures",
+  "category": "标准trait契约",
+  "question": "捕获 String 的 move 闭包能像捕获 i32 的闭包那样按值传两次吗？",
+  "prerequisites": [
+    "library-042",
+    "library-041",
+    "traits-033",
+    "traits-077"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-088-0",
+      "text": "本例move闭包捕获i32而实现Copy，可以按值传入两次；另一个move闭包捕获String而实现Clone、不实现Copy。此结论限定本例捕获方式，不表示所有读取String的闭包都拥有String，也不排除它还实现Fn等调用能力。"
+    },
+    {
+      "key": "traits-088-1",
+      "text": "把非 Copy 闭包按值传入一次后原绑定被移走，再次使用报 E0382；需要复用先调用 clone()。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Copy 闭包可传两次",
+      "text": "add 只捕获 Copy 的 i32，闭包实现 Copy，两次 call_int 都得到 15。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let add = move |x| x + base;"
+      }
+    },
+    {
+      "title": "拥有String的闭包不Copy",
+      "text": "greet 捕获 String，实现 Clone 但不实现 Copy，因此先 clone 出 copy 再各传一次。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let copy = greet.clone();"
+      }
+    },
+    {
+      "title": "两次调用各自返回 hi",
+      "text": "call_text 消费闭包并调用，one 和 two 都得到 hi。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"one={} two={}\", call_text(greet), call_text(copy));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let copy = greet.clone();",
+    "to": "let copy = greet;",
+    "prompt": "只把 clone() 改成直接赋值，先预测 call_text(greet) 之后的编译结果。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "捕获 String 的 move 闭包能像捕获 i32 的闭包那样按值传两次吗？",
+    "options": [
+      "本例不能直接按值传两次，它不Copy；需独立闭包值或clone",
+      "能，所有闭包都Copy",
+      "能，只要闭包体不修改捕获值"
+    ],
+    "answer": 0,
+    "explanation": "本例按值捕获String，所以整个闭包不Copy，但捕获值能Clone使闭包可Clone。调用trait与闭包复制能力是两个判断。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · closure traits",
+      "url": "https://doc.rust-lang.org/reference/types/closure.html"
+    }
+  ],
+  "topic": "复制与派生界限"
+}

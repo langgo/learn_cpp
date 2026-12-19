@@ -1,0 +1,75 @@
+{
+  "id": "unsafe-slice-borrow",
+  "title": "从借用数据构造裸指针切片",
+  "domain": "12-unsafe-layout",
+  "category": "原始指针与实际访问",
+  "question": "from_raw_parts的长度为0就允许传null吗？",
+  "prerequisites": [
+    "resources-052",
+    "ownership-043",
+    "ownership-039",
+    "modeling-039"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "unsafe-slice-borrow-0",
+      "text": "from_raw_parts(data,len)的len计元素，要求非null且正确对齐，零长度和ZST也不例外；非空数据范围须同一分配、有效初始化、存活，并符合共享借用不修改条件（内部可变性区域除外，但仍须遵守其额外规则）。总字节不大于isizeMAX，地址加法不绕回。"
+    },
+    {
+      "key": "unsafe-slice-borrow-1",
+      "text": "返回引用寿命不由裸指针自动验证；本例输入&[i32]把返回寿命绑定到实际来源，仅取前两项。普通代码优先values.get(..2)，空切片优先&[]；null+0是违反契约的UB，不运行。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把范围与寿命绑定来源",
+      "text": "first_two的单输入引用寿命省略规则使返回借用与values关联；先检查两项才构造，不能把相邻不同分配拼成一段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if values.len() < 2 { return None; }"
+      }
+    },
+    {
+      "title": "空数据采用安全接口",
+      "text": "&[]自然满足引用约束，first_two以None拒短输入；实际项目用get切片接口即可，unsafe只演示内部契约。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "first_two(&[])"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "first_two(&values)",
+    "to": "first_two(&values[..1])",
+    "prompt": "只把输入截成一项，预测边界检查与空切片。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "selected=None\nshort=None empty=0\n"
+    }
+  },
+  "quiz": {
+    "question": "from_raw_parts的长度为0就允许传null吗？",
+    "options": [
+      "不允许，零长引用仍需非null且对齐",
+      "允许，反正不读元素",
+      "允许，unsafe自动检查"
+    ],
+    "answer": 0,
+    "explanation": "创建引用本身要求有效，不能以未访问元素来豁免契约。"
+  },
+  "references": [
+    {
+      "title": "标准库 · from_raw_parts安全条件",
+      "url": "https://doc.rust-lang.org/std/slice/fn.from_raw_parts.html#safety"
+    }
+  ]
+}

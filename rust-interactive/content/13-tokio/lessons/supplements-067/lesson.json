@@ -1,0 +1,86 @@
+{
+  "id": "supplements-067",
+  "title": "Notify 区分创建前广播与未来通知许可",
+  "domain": "13-tokio",
+  "category": "名额与通知",
+  "question": "notify_waiters 调用后才创建的 Future 能消费这次广播吗？",
+  "prerequisites": [
+    "async-notify-token",
+    "traits-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-067-0",
+      "text": "notify_waiters 不为调用以后才创建的 Notified 保存许可。调用前已经创建的 Notified 可以收到这次广播，即使它尚未被 poll。"
+    },
+    {
+      "key": "supplements-067-1",
+      "text": "notify_one 无已注册等待者时最多保存一个许可。仅创建 Future 不表示已完成等待队列注册；首次 poll 或 enable 的注册与创建时点不同。"
+    },
+    {
+      "key": "supplements-067-cancel",
+      "text": "notify_one 与已登记的 notified 等待采用队列顺序交付。取消或丢弃等待的 Notified 会失去其队列位置；重新创建的等待须重新登记，不能沿用原排队位置。notify_waiters 的广播创建时点规则另行判断。"
+    },
+    {
+      "key": "supplements-067-borrow",
+      "text": "Notify::notified 返回 Notified<'_>，借用这次调用的 Notify，输出为 ()。等待 Future 仍要使用时，Notify 必须继续存活；创建 Future 没有取得一份独立拥有的 Notify。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先创建两个 Future 再广播",
+      "text": "before_a 和 before_b 都在广播前创建，之后首次检查均可完成。它们此时没有被主程序提前 poll。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "notice.notify_waiters();"
+      }
+    },
+    {
+      "title": "分开后创建与单份许可",
+      "text": "广播后的新 Future 没有旧通知。notify_one 保存一份新许可，最后的 Future 可消费它。ready_now 接受输出为 () 的 Future，以 biased 先检查通知，再选立即就绪后备，不使用计时。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let after = ready_now(notice.notified()).await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "notice.notify_waiters();",
+    "to": "notice.notify_one();",
+    "prompt": "只把广播改为单次通知，保持两个 Future 的创建顺序和固定检查顺序。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "before=[true, false] after=false one=true\n"
+    }
+  },
+  "quiz": {
+    "question": "notify_waiters 调用后才创建的 Future 能消费这次广播吗？",
+    "options": [
+      "不能，广播不保存未来许可",
+      "能，所有通知都留下一个许可",
+      "能，只要它首次 poll 很快"
+    ],
+    "answer": 0,
+    "explanation": "创建时点属于广播契约，不靠调度快慢决定。"
+  },
+  "references": [
+    {
+      "title": "Tokio · notify_waiters",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/struct.Notify.html#method.notify_waiters"
+    },
+    {
+      "title": "Tokio · Notified::enable",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/futures/struct.Notified.html#method.enable"
+    }
+  ],
+  "topic": "通知许可与注册"
+}

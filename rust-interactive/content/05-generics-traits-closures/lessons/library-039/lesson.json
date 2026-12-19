@@ -1,0 +1,75 @@
+{
+  "id": "library-039",
+  "title": "只读捕获通常实现 Fn",
+  "category": "函数值与闭包",
+  "domain": "05-generics-traits-closures",
+  "question": "闭包只读取外层 String 时，怎样捕获并反复调用？",
+  "prerequisites": [
+    "library-038",
+    "traits-017",
+    "ownership-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-039-rule",
+      "text": "闭包只读取捕获值时可通过共享借用调用，实现 Fn、FnMut 与 FnOnce；捕获的借用在最后一次使用前仍约束原值的操作。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "默认共享捕获",
+      "text": "||是无参数闭包。体内text.len只读取String字节长度，所以默认共享捕获text。Fn通过共享访问调用，FnMut通过可变访问调用，FnOnce按值调用；本例可满足三者，不因接口可按值调用就只允许一次。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let length = || text.len();"
+      }
+    },
+    {
+      "title": "借用约束持续到最后调用",
+      "text": "调用两次不会消费 text，也无需把闭包绑定声明为 mut。只要闭包以后还会读取 text，共享捕获就仍在使用，此期间不能直接可变借用 text。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"second={}\", length());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"second={}\", length());",
+    "to": "text.push_str(\"?\");\n    println!(\"second={}\", length());",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。在第二次调用前修改 text，预测借用错误。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0502"
+    }
+  },
+  "quiz": {
+    "question": "外层有配置 String，闭包只读其长度且调用多次，哪个判断正确？",
+    "options": [
+      "通常共享捕获并实现 Fn，捕获期间不能独占修改配置",
+      "必然移动配置且只能调用一次",
+      "必须把闭包绑定声明 mut"
+    ],
+    "answer": 0,
+    "explanation": "只读捕获需要共享访问，Fn 可以反复调用；最后调用前的共享借用仍约束所有者。"
+  },
+  "references": [
+    {
+      "title": "ch13-01-closures.html#capturing-references-or-moving-ownership",
+      "url": "https://doc.rust-lang.org/book/ch13-01-closures.html#capturing-references-or-moving-ownership"
+    },
+    {
+      "title": "ops/trait.Fn.html",
+      "url": "https://doc.rust-lang.org/std/ops/trait.Fn.html"
+    }
+  ],
+  "topic": "语法与捕获"
+}

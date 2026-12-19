@@ -1,0 +1,82 @@
+{
+  "id": "engineering-107",
+  "title": "macro_rules 的 literal 与 expr 片段",
+  "domain": "08-engineering",
+  "category": "声明宏",
+  "question": "literal 片段能匹配表达式 2 + 3 吗？",
+  "prerequisites": [
+    "engineering-023",
+    "traits-037"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-107-0",
+      "text": "literal匹配字面量形式（可含数字前的负号），不能匹配2+3或变量。stringify展示输入token文本，字符串字面量通常保引号；不把它当稳定源码序列化契约。"
+    },
+    {
+      "key": "engineering-107-1",
+      "text": "expr按定义edition匹配表达式；本宏用format按Display展示求值结果，生成代码仍需对应类型满足Display，不能因匹配成功跳过类型检查。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "literal 保留字符串原文",
+      "text": "show_literal!(\"hi\") 展开 stringify!(\"hi\") 输出 \"hi\"（带引号）。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"lit={}\", show_literal!(\"hi\"));"
+      }
+    },
+    {
+      "title": "literal 接受数字",
+      "text": "show_literal!(42) 输出 42。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"lit_num={}\", show_literal!(42));"
+      }
+    },
+    {
+      "title": "expr 求值",
+      "text": "show_expr!(2 + 3) 先求值 5 再格式化；show_expr!(\"hi\") 输出 hi。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"expr_num={}\", show_expr!(2 + 3));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"lit={}\", show_literal!(\"hi\"));",
+    "to": "println!(\"lit={}\", show_literal!(2 + 3));",
+    "prompt": "只把 literal 实参改成表达式 2 + 3，先预测编译诊断。",
+    "expect": {
+      "exit_code": 1,
+      "stderr_contains": "no rules expected"
+    }
+  },
+  "quiz": {
+    "question": "literal 片段能匹配表达式 2 + 3 吗？",
+    "options": [
+      "不能，literal 只匹配字面量记号；expr 才能匹配表达式",
+      "能，会自动求值",
+      "能，但只返回字符串"
+    ],
+    "answer": 0,
+    "explanation": "literal匹配字面量形式，也可有数字前负号；2+3是表达式，应使用expr。不保证每个literal只由单token组成。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · macro fragment specifiers",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html#metavariables"
+    }
+  ],
+  "topic": "匹配与转写"
+}

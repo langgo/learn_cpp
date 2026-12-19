@@ -1,0 +1,77 @@
+{
+  "id": "supplements-048",
+  "title": "用 MatchedPath 记录路由模板",
+  "category": "中间件与正文流",
+  "domain": "15-axum-web",
+  "question": "不同报表 ID 的请求如何共享同一个路由指标标签？",
+  "prerequisites": [
+    "supplements-049",
+    "web-nested-router"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-048-1",
+      "text": "Axum 匹配路由后，可从请求扩展读取 MatchedPath。它保存路由模板，例如 /reports/{id}。原始 URI 则包含实际 ID，可包含查询串。 nest子路由/{id}挂reports后模板包含完整/reports/{id}；请求实际ID或查询串不进入模板。"
+    },
+    {
+      "key": "supplements-048-2",
+      "text": "未匹配路由的请求可能没有 MatchedPath。中间件仍可把请求交给后续处理，并在扩展缺失时省略标签。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "从请求扩展提取模板",
+      "text": "在调用 next.run 之前，从请求借出 MatchedPath 并转换成拥有的 HeaderValue，以便在取得响应后添加观测标头。 当前路由用nest注册，模板带挂载前缀而不是仅/{id}。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let label = request.extensions().get::<MatchedPath>()"
+      }
+    },
+    {
+      "title": "在内存里比较三次请求",
+      "text": "前两个请求使用同一个路由定义，标签都是 /reports/{id}。最后一个请求走未匹配路径，返回 404，没有指标标头。示例只使用内存请求，不开启监听端口。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for path in [\"/reports/7\", \"/reports/8?view=brief\", \"/missing\"] {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"/reports/8?view=brief\"",
+    "to": "\"/other/8?view=brief\"",
+    "prompt": "只把第二个请求换到另一个路径。先预测它是否仍有模板标签，再运行检查状态与响应头。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "/reports/7 status=200 label=/reports/{id} body=\"report\"\n/other/8?view=brief status=404 label=<none> body=\"\"\n/missing status=404 label=<none> body=\"\"\n"
+    }
+  },
+  "quiz": {
+    "question": "请求 /reports/8?view=brief 匹配 /reports/{id} 后，指标标签使用什么？",
+    "options": [
+      "/reports/8?view=brief",
+      "/reports/{id}"
+    ],
+    "answer": 1,
+    "explanation": "MatchedPath 返回注册的路由模板。报表 ID 和查询串不进入这个模板。"
+  },
+  "references": [
+    {
+      "title": "Axum 0.8.9 · MatchedPath",
+      "url": "https://docs.rs/axum/0.8.9/axum/extract/struct.MatchedPath.html"
+    },
+    {
+      "title": "Axum 0.8.9 · Router::layer",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.layer"
+    }
+  ],
+  "topic": "包裹顺序与请求传递"
+}

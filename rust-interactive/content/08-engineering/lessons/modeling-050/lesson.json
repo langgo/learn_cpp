@@ -1,0 +1,82 @@
+{
+  "id": "modeling-050",
+  "title": "non_exhaustive 为外部枚举匹配保留未来分支",
+  "category": "模块与crate",
+  "domain": "08-engineering",
+  "question": "库枚举已列出全部当前变体，为什么外部程序仍要写通配分支？",
+  "prerequisites": [
+    "engineering-014",
+    "engineering-022",
+    "modeling-018",
+    "modeling-021"
+  ],
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs",
+    "src/main.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-050-rule",
+      "text": "enum 上的 #[non_exhaustive] 允许定义 crate 继续穷尽当前变体，但要求外部 crate 的 match 保留通配分支以接住未来变体。这个枚举属性不禁止外部构造当前公开变体；结构变体自身的同名属性才会另行限制外部结构表达式构造。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在定义 crate 匹配当前全部变体",
+      "text": "src/lib.rs 是定义 Mode 的库 crate，因此 width 可按当前 Fast 与 Sized 两种变体穷尽匹配；non_exhaustive 不要求定义 crate 内的这个 match 写通配分支。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "#[non_exhaustive]"
+      }
+    },
+    {
+      "title": "在外部 crate 接住未来变体",
+      "text": "同一 package 的 src/main.rs 仍属于另一个二进制 crate。这个外部 crate 能构造当前公开的 Fast 与 Sized，但 label 的 match 必须保留 _ 分支；将来库增加变体时，旧二进制源码仍有明确处理路径。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "_ => \"future\","
+      }
+    },
+    {
+      "title": "区分枚举属性和变体属性",
+      "text": "这里属性写在 enum 上，不在 Sized 变体上，所以当前公开变体可由外部构造。若结构变体本身标 non_exhaustive，外部使用字段结构表达式还会受到额外限制。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "Mode::Sized { width: 8 }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "        _ => \"future\",\n",
+    "to": "",
+    "prompt": "只删除外部 label 的通配分支。先判断当前两个显式分支是否足以让外部 crate 穷尽，再编译。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0004"
+    }
+  },
+  "quiz": {
+    "question": "库在 enum 上标 non_exhaustive 后，外部代码还能构造当前公开的 Unit 变体吗？",
+    "options": [
+      "能；枚举属性主要要求外部匹配保留未知分支",
+      "不能；任何当前变体都不可构造",
+      "只能在 unsafe 中构造"
+    ],
+    "answer": 0,
+    "explanation": "enum 级属性要求外部 match 为未来变体保留分支，但当前公开的 Unit 变体仍可构造。结构变体自身的 non_exhaustive 才有另一套构造限制。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · non_exhaustive",
+      "url": "https://doc.rust-lang.org/reference/attributes/type_system.html#the-non_exhaustive-attribute"
+    }
+  ],
+  "topic": "公开路径与封装"
+}

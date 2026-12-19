@@ -1,0 +1,74 @@
+{
+  "id": "modeling-032",
+  "title": "判断绑定位置能否接受可反驳模式",
+  "category": "条件模式与成功绑定",
+  "domain": "04-data-patterns",
+  "question": "为什么普通 let 不能直接绑定多变体枚举中的一种？",
+  "prerequisites": [
+    "modeling-018",
+    "foundations-026",
+    "control-039"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-032-contract",
+      "text": "普通 let、函数参数和 for 绑定要求不可反驳模式；多变体枚举的单一变体模式可失败，应使用 match、if let 或 let else 处理失败。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "使用不可反驳模式",
+      "text": "固定二元组模式对该二元组类型总会匹配；普通 let、函数参数以及 for 的绑定都要求这种不会失败的模式。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (left, right) = pair;"
+      }
+    },
+    {
+      "title": "为可失败模式提供条件",
+      "text": "Reading 还有 Missing，Value(number) 可被反驳。if let 只在成功时建立 number，失败跳过；match 与 let else 也能处理失败。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if let Reading::Value(number) = reading"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "    if let Reading::Value(number) = reading {\n        println!(\"{}\", number);\n    }",
+    "to": "    let Reading::Value(number) = reading;\n    println!(\"{}\", number);",
+    "prompt": "先预测：只把条件绑定改成普通 let，Reading::Missing 还能有合法失败路径吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0005"
+    }
+  },
+  "quiz": {
+    "question": "函数参数 fn use_value(Choice::Yes(n): Choice) 中 Choice 还有 No，为什么不合法？",
+    "options": [
+      "所有参数模式都禁止解构",
+      "枚举不能作为函数参数",
+      "参数模式可失败，函数参数要求不可反驳"
+    ],
+    "answer": 2,
+    "explanation": "函数调用需要每次都为形参建立绑定；存在另一个变体时这个参数模式无法保证成功。"
+  },
+  "references": [
+    {
+      "title": "book/ch19-02-refutability.html",
+      "url": "https://doc.rust-lang.org/book/ch19-02-refutability.html"
+    },
+    {
+      "title": "reference/patterns.html#refutability",
+      "url": "https://doc.rust-lang.org/reference/patterns.html#refutability"
+    }
+  ]
+}

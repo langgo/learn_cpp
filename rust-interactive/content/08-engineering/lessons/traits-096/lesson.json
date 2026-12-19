@@ -1,0 +1,85 @@
+{
+  "id": "traits-096",
+  "title": "sealed trait 用私有父 trait 限制外部实现",
+  "domain": "08-engineering",
+  "category": "模块与crate",
+  "question": "sealed trait 如何阻止外部 crate 实现公开 trait？",
+  "prerequisites": [
+    "engineering-017",
+    "engineering-021",
+    "traits-028"
+  ],
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs",
+    "src/main.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-096-0",
+      "text": "sealed trait 模式让公开 trait 以私有模块中的父 trait 作为 supertrait；只有实现私有父 trait 的类型才能实现公开 trait。"
+    },
+    {
+      "key": "traits-096-1",
+      "text": "私有父 trait 对下游 crate 不可见且无法实现，因此公开 trait 的实现集合被密封在当前 crate 内；同 crate 内类型未实现 Sealed 时尝试实现 Public 会报 E0277。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "私有模块阻断下游父接口",
+      "text": "private::Sealed自身pub，但private模块路径对二进制crate不可达，不可通过该路径实现父trait。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "mod private {"
+      }
+    },
+    {
+      "title": "库选择允许类型",
+      "text": "Allowed同时实现Sealed/Public，二进制通过公开trait调用label。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "impl private::Sealed for Allowed"
+      }
+    },
+    {
+      "title": "外部类型仍须满足父接口",
+      "text": "Public:Sealed是实际约束。main定义的External不具有Sealed，不能仅写Public实现。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "use lesson::Public;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "use lesson::Public;",
+    "to": "use lesson::Public;\nstruct External;\nimpl Public for External { fn label(&self) -> String { String::from(\"external\") } }",
+    "prompt": "只在下游crate为自定义类型实现Public，不提供不可达Sealed。预测父trait约束。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "sealed trait 如何阻止外部 crate 实现公开 trait？",
+    "options": [
+      "让公开 trait 继承私有模块中的父 trait，外部无法实现父 trait",
+      "用 #[sealed] 属性",
+      "把公开 trait 标成 unsafe"
+    ],
+    "answer": 0,
+    "explanation": "父 trait 位于私有模块，外部无法实现它，因此无法满足公开 trait 的 supertrait 约束。"
+  },
+  "references": [
+    {
+      "title": "Rust API Guidelines · sealed traits",
+      "url": "https://rust-lang.github.io/api-guidelines/future-proofing.html"
+    }
+  ],
+  "topic": "公开路径与封装"
+}

@@ -1,0 +1,70 @@
+{
+  "id": "traits-020",
+  "title": "覆盖默认方法会替换该实现",
+  "category": "trait声明与实现",
+  "prerequisites": [
+    "traits-019",
+    "traits-029"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Log 覆盖了 trait 的默认 write，<Log as Writer>::write 会调用哪一个？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-020",
+      "text": "impl 中定义同名 trait 方法会替换默认行为；Rust 没有通过 fully qualified syntax 调回已经被覆盖的 trait 默认方法的机制。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分默认与覆盖",
+      "text": "Quiet 没写 level，使用默认的 1；Loud 给出同名方法体，替换该类型的默认行为。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Tone for Quiet {}"
+      }
+    },
+    {
+      "title": "限定路径仍选择当前实现",
+      "text": "<Loud as Tone>::level 明确选择 Loud 的 Tone 实现，因此结果为 9。限定路径不会绕过覆盖去调用默认体；需要复用基础逻辑时应另写辅助函数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "<Loud as Tone>::level(&Loud)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn level(&self) -> u32 { 9 }",
+    "to": "",
+    "prompt": "只删去 Loud 的覆盖方法。先预测两种调用会怎样变化，再运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "quiet=1\nloud=1\n"
+    }
+  },
+  "quiz": {
+    "question": "Log 覆盖了 trait 的默认 write，<Log as Writer>::write 会调用哪一个？",
+    "options": [
+      "随机选择两者",
+      "Log 的覆盖实现",
+      "trait 中原始默认体"
+    ],
+    "answer": 1,
+    "explanation": "<Log as Writer>::write 指定 Log 的 Writer 实现，而这个实现已经用自己的 write 覆盖默认体，因此调用覆盖后的方法。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-02-traits.html#default-implementations"
+    }
+  ],
+  "topic": "关联项与实现选择"
+}

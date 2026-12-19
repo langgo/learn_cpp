@@ -1,0 +1,74 @@
+{
+  "id": "concurrency-015",
+  "title": "try_recv 区分空队列与已断开",
+  "category": "消息通道",
+  "domain": "11-threads-network",
+  "question": "不等待的接收怎样表示暂时无消息？",
+  "prerequisites": [
+    "concurrency-011",
+    "modeling-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-015-main-rule",
+      "text": "try_recv 不等待，立即返回。返回 Err(Empty) 表示缓冲区为空，但仍有发送端；返回 Err(Disconnected) 表示缓冲区为空，并且所有发送端都已释放。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保留发送端时先探测",
+      "text": "第一次 rx.try_recv() 时队列为空，tx 仍然存在，所以返回 Err(Empty)，matches! 得到 true。tx.send(5) 之后，第二次 try_recv 立即取到 5。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"初始空 {}\","
+      }
+    },
+    {
+      "title": "排空后再检查连接状态",
+      "text": "close 为 true 时，drop(tx) 释放唯一的发送端。此时队列为空，rx.try_recv() 返回 Err(Disconnected)，打印 已断开。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match rx.try_recv()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let close = true;",
+    "to": "let close = false;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let close = true; → let close = false;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "初始空 true\n取值 5\n暂时空\n"
+    }
+  },
+  "quiz": {
+    "question": "事件循环遇到 Empty 应当立刻认定生产端永久结束吗？",
+    "options": [
+      "应当，Empty 和 Disconnected 同义",
+      "不应，Empty 只描述现在为空且仍连接",
+      "应当，try_recv 会自动关闭 Sender"
+    ],
+    "answer": 1,
+    "explanation": "try_recv 用两个错误值区分两种状态：Empty 表示之后仍可能有消息，Disconnected 表示所有发送端都已释放并且缓冲区为空。"
+  },
+  "references": [
+    {
+      "title": "Receiver::try_recv：非等待接收",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/struct.Receiver.html#method.try_recv"
+    },
+    {
+      "title": "TryRecvError：Empty 与 Disconnected",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/enum.TryRecvError.html"
+    }
+  ],
+  "topic": "所有权、关闭与非阻塞接收"
+}

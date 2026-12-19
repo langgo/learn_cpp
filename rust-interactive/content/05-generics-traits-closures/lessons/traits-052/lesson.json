@@ -1,0 +1,72 @@
+{
+  "id": "traits-052",
+  "title": "trait 默认类型参数可被显式替换",
+  "category": "trait声明与实现",
+  "prerequisites": [
+    "traits-011",
+    "traits-017",
+    "traits-026",
+    "traits-029"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "trait Merge<R=Self> 为 A 同时实现 Merge 和 Merge<B>，两者是重复实现吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-052",
+      "text": "trait Combine<Rhs = Self> 在省略参数时使用 Self，显式选择 Rhs 则得到另一项实现；默认泛型参数不等同于关联类型。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "省略时选择 Self",
+      "text": "Rhs 是 trait 类型参数，默认取实现类型 Self。impl Combine for Weight 等于 Combine<Weight>，要求 rhs 为 &Weight。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "trait Combine<Rhs = Self>"
+      }
+    },
+    {
+      "title": "显式实参区分另一项实现",
+      "text": "Combine<u32> 是另一个 trait 实例，可以为相同 Weight 实现。与关联类型由一项实现固定不同，这个实参是区分实现的一部分。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Combine<u32> for Weight"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "<Weight as Combine<u32>>::combine",
+    "to": "<Weight as Combine>::combine",
+    "prompt": "只把第二次调用路径改成默认参数的实现。先预测 &8 能否满足 &Weight，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "trait Merge<R=Self> 为 A 同时实现 Merge 和 Merge<B>，两者是重复实现吗？",
+    "options": [
+      "是，trait 名相同就重复",
+      "不是，因为默认参数不参与类型检查",
+      "不是，分别是 Merge<A> 与 Merge<B>"
+    ],
+    "answer": 2,
+    "explanation": "默认参数展开为 Self，显式 B 选择不同 trait 实参，两项实现由不同参数区分；仍须各自满足一致性规则。"
+  },
+  "references": [
+    {
+      "title": "Rust Book：trait默认类型参数",
+      "url": "https://doc.rust-lang.org/book/ch20-02-advanced-traits.html#default-generic-type-parameters-and-operator-overloading"
+    }
+  ],
+  "topic": "关联项与实现选择"
+}

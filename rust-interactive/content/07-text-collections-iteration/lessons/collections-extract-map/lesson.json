@@ -1,0 +1,72 @@
+{
+  "id": "collections-extract-map",
+  "title": "按条件抽取条目并限制本轮数量",
+  "question": "提前丢弃extract_if是否会像drain删完整集合？",
+  "domain": "07-text-collections-iteration",
+  "category": "映射与集合",
+  "prerequisites": [
+    "library-025",
+    "library-051",
+    "library-048",
+    "collections-collect"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "references": [
+    {
+      "title": "extract_if",
+      "url": "https://doc.rust-lang.org/std/collections/struct.HashMap.html#method.extract_if"
+    }
+  ],
+  "rules": [
+    {
+      "key": "collections-extract-map-0",
+      "text": "HashMap::extract_if移出已经访问且满足条件的条目，未访问项保留。take约束产出数量；抽取顺序不保证，不固定取出的具体id。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "条件抽取交出拥有项",
+      "text": "闭包收到&key和&mut value，true选择该条目；collect的Vec拥有键值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "jobs.extract_if"
+      }
+    },
+    {
+      "title": "提前结束保留未访问条目",
+      "text": "take2只交两过期项，剩一过期一有效。values/filter是对剩余布尔引用计数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let still_expired"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": ".take(2)",
+    "to": ".take(1)",
+    "prompt": "只减少本轮抽取上限，预测计数，不猜HashMap顺序。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "claimed=1 expired=2 active=1\n"
+    }
+  },
+  "quiz": {
+    "question": "提前丢弃extract_if是否会像drain删完整集合？",
+    "options": [
+      "不会，未访问条目保留",
+      "会删除全部过期",
+      "会只剩有效且不返条目"
+    ],
+    "answer": 0,
+    "explanation": "不会，未访问条目保留；按本节的接口契约判断，不把一次观察扩大成额外保证。"
+  },
+  "topic": "键值查询更新"
+}

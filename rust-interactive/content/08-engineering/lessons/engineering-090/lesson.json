@@ -1,0 +1,73 @@
+{
+  "id": "engineering-090",
+  "title": "转发 expr 片段保留不透明的语法结构",
+  "domain": "08-engineering",
+  "category": "声明宏",
+  "question": "外层 expr 转发后，内层能用字面 token 3 规则重新识别它吗？",
+  "prerequisites": [
+    "engineering-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-090-0",
+      "text": "外层宏捕获 expr 后再转发给另一个 macro_rules!，内层收到的是不透明的表达式语法片段。内层可以用 expr 再接收，但不能把它当作原始 token 用字面量规则拆开匹配。"
+    },
+    {
+      "key": "engineering-090-1",
+      "text": "ident、lifetime 和 tt 是可用字面 token 再匹配的例外。tt 捕获一个 token tree，例如一个字面量或一组带定界符的 token；它的捕获范围与完整 expr 不同。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "直接调用先匹配字面 token",
+      "text": "inner!(3) 直接提供原始 token 3，先匹配 (3)，结果为 literal-token。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "(3) => { \"literal-token\" };"
+      }
+    },
+    {
+      "title": "转发后按片段类型接收",
+      "text": "forward 先用 expr 捕获 3，再转发给 inner。内层字面量规则不能匹配这个不透明片段，随后 expr 规则接收它，结果为 expression。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "macro_rules! forward { ($value:expr) => { inner!($value) }; }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "($value:expr) => { \"expression\" };",
+    "to": "(4) => { \"other-token\" };",
+    "prompt": "只将内层 expr 接收规则换成字面 token 4，预测外层转发是否还能匹配。",
+    "expect": {
+      "exit_code": 1,
+      "stderr_contains": "no rules expected"
+    }
+  },
+  "quiz": {
+    "question": "外层 expr 转发后，内层能用字面 token 3 规则重新识别它吗？",
+    "options": [
+      "不能，应使用同类片段接收",
+      "能，只要原输入是 3",
+      "能，只要该规则写在最前面"
+    ],
+    "answer": 0,
+    "explanation": "expr 转发保留不透明语法结构，原始 token 的规则不适用。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 宏片段转发",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html#forwarding-a-matched-fragment"
+    }
+  ],
+  "topic": "匹配与转写"
+}

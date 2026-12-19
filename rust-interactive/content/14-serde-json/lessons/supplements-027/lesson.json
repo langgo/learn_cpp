@@ -1,0 +1,73 @@
+{
+  "id": "supplements-027",
+  "title": "区分 JSON 语法错误与目标类型错误",
+  "category": "JSON文本与类型读取",
+  "prerequisites": [
+    "supplements-025",
+    "supplements-026"
+  ],
+  "domain": "14-serde-json",
+  "question": "字段类型错误、输入被截断和 JSON 语法错误，分别属于哪一类错误？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-027",
+      "text": "serde_json::Error::classify 把错误分为四类：Syntax、Data、Eof 和 Io。JSON 语法正确但字段类型不匹配属于 Data；输入在结尾处被截断属于 Eof；JSON 语法错误属于 Syntax。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分三种输入错误",
+      "text": "第一个输入 {\"id\":\"wrong\"} 的语法正确，但 id 是字符串，不是 u32，属于 Data。第二个输入 {\"id\":1 缺少右括号，输入不完整，属于 Eof。第三个输入 {\"id\":@} 中的 @ 不符合 JSON 语法，属于 Syntax。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for input in [r#\"{\"id\":\"wrong\"}\"#, r#\"{\"id\":1\"#, r#\"{\"id\":@}\"#] {"
+      }
+    },
+    {
+      "title": "使用分类和位置排查",
+      "text": "classify返回Io/Syntax/Data/Eof；line从1计，column在某些I/O错误可为0，不能推广所有错误都有正列数。本例三份固定输入has_position均true，是当前实际结果。Io表示读写底层流失败，从字符串解析无底层读取Io。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{:?} has_position={}\", error.classify(), error.line() > 0 && error.column() > 0);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "r#\"{\"id\":\"wrong\"}\"#",
+    "to": "r#\"{\"id\":false}\"#",
+    "prompt": "只把错误类型从字符串改成布尔值，预测错误分类是否改变。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "Data has_position=true\nEof has_position=true\nSyntax has_position=true\nvalid=4\n"
+    }
+  },
+  "quiz": {
+    "question": "目标字段为u32，输入给它字符串\"7\"，JSON语法正确但反序列化失败，属于哪类？",
+    "options": [
+      "Data，目标数据类型不匹配",
+      "Syntax，任何解析失败都语法非法",
+      "Io，数字与字符串不同就是文件错误"
+    ],
+    "answer": 0,
+    "explanation": "这是确定的字段类型错，不用数组/struct一般概括：派生struct可按字段序列接受JSON数组。"
+  },
+  "references": [
+    {
+      "title": "serde_json · serde_json / struct.Error.html#method.classify",
+      "url": "https://docs.rs/serde_json/latest/serde_json/struct.Error.html#method.classify"
+    },
+    {
+      "title": "serde_json · serde_json / error / enum.Category.html",
+      "url": "https://docs.rs/serde_json/latest/serde_json/error/enum.Category.html"
+    }
+  ]
+}

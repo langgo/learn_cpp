@@ -1,0 +1,78 @@
+{
+  "id": "supplements-073",
+  "title": "Tokio Mutex 的排队、尝试取锁与 panic",
+  "domain": "13-tokio",
+  "category": "异步锁与会合",
+  "question": "Tokio Mutex 在任务持锁 panic 后成功取锁，就代表数据已修复吗？",
+  "prerequisites": [
+    "supplements-068",
+    "concurrency-023"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-073-0",
+      "text": "Tokio Mutex::lock 按已登记调用的先后采用 FIFO 等待；取消等待会失去队列位置。创建尚未 poll 的 Future 不等于已排队。try_lock 和 Arc 上的 try_lock_owned 不等待，取不到锁时返回 TryLockError。"
+    },
+    {
+      "key": "supplements-073-1",
+      "text": "Tokio Mutex 没有标准库 Mutex 的 poisoning。任务 panic 展开时守卫释放锁，后续仍可取锁，但数据可能只更新了一部分；应用必须自行维护或修复数据不变量。普通守卫借用锁，拥有守卫保存 Arc，二者 Drop 都解锁。"
+    },
+    {
+      "key": "supplements-073-guard-bounds",
+      "text": "Tokio 的 MutexGuard 和 OwnedMutexGuard 在 T:Send 时可以 Send，在 T:Send+Sync 时可以 Sync。拥有守卫保存 Arc 不放宽这些条件；借用守卫的寿命仍受锁的引用限制，跨任务还要满足 spawn 的 static 要求。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用非阻塞接口观察占用",
+      "text": "主任务已有 guard，try_lock 因锁被占用返回 Err。主任务先 drop 释放锁，随后启动工作任务，由它取得拥有守卫。 当前代码只实测占用和释放，不验证FIFO次序；FIFO依实际排队不是Future创建。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"held_try_error={}\", shared.try_lock().is_err());"
+      }
+    },
+    {
+      "title": "区分释放锁与恢复数据",
+      "text": "工作任务先写 -1，再 panic。JoinError 报告任务 panic，守卫展开释放；try_lock_owned 随后成功，但值仍是 -1，没有自动回滚。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let owned = Arc::clone(&shared).try_lock_owned().unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "*guard = -1;",
+    "to": "*guard = 7;",
+    "prompt": "只改变 panic 前保存的数据，预测后续取锁结果与观测值。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "held_try_error=true\ntask_panicked=true\nafter_panic=7\n"
+    }
+  },
+  "quiz": {
+    "question": "Tokio Mutex 在任务持锁 panic 后成功取锁，就代表数据已修复吗？",
+    "options": [
+      "不代表，数据不会自动回滚",
+      "代表，锁替调用者修复数据",
+      "代表，Tokio 自动恢复旧值"
+    ],
+    "answer": 0,
+    "explanation": "无 poisoning 与数据状态正确是两项不同判断。"
+  },
+  "references": [
+    {
+      "title": "Tokio 1.54.2 · Mutex",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/struct.Mutex.html"
+    }
+  ],
+  "topic": "锁的选择与守卫"
+}

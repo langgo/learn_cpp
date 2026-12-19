@@ -1,0 +1,70 @@
+{
+  "id": "traits-005",
+  "title": "泛型枚举的空变体仍需确定参数",
+  "category": "类型身份与泛型基础",
+  "prerequisites": [
+    "traits-003",
+    "modeling-029",
+    "modeling-056"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "缓存状态 Cache<T> 的 Miss 无字段，为什么独立创建 Miss 仍可能需要写 Cache<User>？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-005",
+      "text": "枚举的类型参数属于整个枚举，未携带 T 的变体也需要由上下文确定 T。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "类型属于整个枚举",
+      "text": "Full 携带 T，Empty 不携带值，但两者都属于 Parcel<T>。Empty 没有内部值可以帮助推断 T。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "enum Parcel<T>"
+      }
+    },
+    {
+      "title": "从上下文确定空值类型",
+      "text": "注解选定 Parcel<u32>。matches! 宏检查是否符合所给模式，返回 bool；if let 则绑定 Full 中的值，只在该变体执行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let empty: Parcel<u32>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let empty: Parcel<u32>",
+    "to": "let empty",
+    "prompt": "只删去 Empty 变量的注解。先预测编译器能否从模式检查确定 T，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0282"
+    }
+  },
+  "quiz": {
+    "question": "缓存状态 Cache<T> 的 Miss 无字段，为什么独立创建 Miss 仍可能需要写 Cache<User>？",
+    "options": [
+      "只有 Hit 才是泛型类型",
+      "T 属于整个 Cache，Miss 没有载荷可用来推断 T",
+      "Miss 会自动变成 Cache<()>"
+    ],
+    "answer": 1,
+    "explanation": "空变体没有提供 T 的值；具体的 Cache<User> 仍必须确定，变量注解或其他上下文可提供信息。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-01-syntax.html#in-enum-definitions"
+    }
+  ]
+}

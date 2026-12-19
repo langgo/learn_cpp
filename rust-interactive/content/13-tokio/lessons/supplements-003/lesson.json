@@ -1,0 +1,79 @@
+{
+  "id": "supplements-003",
+  "title": "由 Tokio runtime 驱动异步入口",
+  "category": "运行时与异步调用",
+  "prerequisites": [
+    "supplements-001",
+    "engineering-026",
+    "engineering-032"
+  ],
+  "domain": "13-tokio",
+  "question": "async fn main 的函数体由谁执行？yield_now 之后，后面的语句还会执行吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-003",
+      "text": "#[tokio::main] 把 async fn main 作为入口：先创建 Tokio runtime，再由 runtime 驱动 main 的 Future。使用 Tokio 的计时器和网络功能，还需要在 Cargo.toml 中启用对应的 feature。"
+    },
+    {
+      "key": "supplements-003-config",
+      "text": "本课使用已有Tokio1.54.2，Cargo依赖精确版本并启用full和test-util；full包含macros/rt/rt-multi-thread/time/sync/io-util/net等本章功能，test-util用于后面的暂停计时。tokio::main是属性过程宏，把异步入口包装为普通main创建运行时并block_on。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "建立执行环境",
+      "text": "#[tokio::main(flavor = \"current_thread\")] 创建 runtime，并在当前线程上运行异步任务。main 中的 println!(\"入口开始\") 在函数体开始执行时输出。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[tokio::main(flavor = \"current_thread\")]"
+      }
+    },
+    {
+      "title": "入口完成才退出",
+      "text": ".await在async正文中取得Future的输出，尚未就绪时可挂起当前计算让运行时继续推进；这里yield_now().await让出一次机会后继续。入口两次打印仍按语句顺序，不保证另外任务先运行，也不保证join/select内每次yield都传递到执行器。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "tokio::task::yield_now().await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "flavor = \"current_thread\"",
+    "to": "flavor = \"multi_thread\", worker_threads = 2",
+    "prompt": "只切换 runtime 配置。先判断入口内的先后关系是否改变。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "入口开始\n入口完成\n"
+    }
+  },
+  "quiz": {
+    "question": "计时程序只有 async fn main 而没有 runtime，能直接使用 Tokio 计时器吗？",
+    "options": [
+      "需要 runtime 及计时驱动",
+      "async 关键字已自动提供计时驱动",
+      "线程数为二才支持任何 await"
+    ],
+    "answer": 0,
+    "explanation": "async fn 只创建 Future，需要 runtime 来执行。Tokio 的计时器需要启用了计时功能的 runtime，与线程数量无关。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / attr.main.html",
+      "url": "https://docs.rs/tokio/latest/tokio/attr.main.html"
+    },
+    {
+      "title": "tokio · tokio / runtime / index.html",
+      "url": "https://docs.rs/tokio/latest/tokio/runtime/index.html"
+    }
+  ],
+  "topic": "入口、等待与捕获"
+}

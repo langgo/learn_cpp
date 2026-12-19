@@ -1,0 +1,92 @@
+{
+  "id": "foundations-044",
+  "title": "整数按位运算逐位处理",
+  "category": "位运算",
+  "domain": "01-foundations",
+  "question": "整数位运算和布尔短路有什么区别？",
+  "prerequisites": [
+    "foundations-011",
+    "foundations-013",
+    "foundations-018",
+    "foundations-042",
+    "foundations-043"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-044",
+      "text": "整数&、|、^、!分别逐位求与、或、异或、取反，结果保留整数类型；&和|用于bool时求值两侧，不能当作短路操作符。混写时加法强于移位，按位&强于^、^强于|，按位操作强于比较；常用掩码判断写成(value & mask) == mask明确意图。"
+    },
+    {
+      "key": "foundations-044-bool-xor",
+      "text": "bool 同样支持 &、|、^：分别表示两者都真、至少一个真、真假不同。三者都按普通二元规则求值两侧；^ 不属于短路操作符。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "逐位计算整数结果",
+      "text": "&、|、^ 分别逐位与、或、异或，! 对 u8 的全部八位取反。1100 与 1010 的与为 1000 即 8，!12 为 243。结果仍是 u8。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "a & b, a | b, a ^ b, !a"
+      }
+    },
+    {
+      "title": "让布尔 & 执行两侧",
+      "text": "布尔 & 和 | 也能计算真假，但会求值两侧。右侧块先打印再返回 true，所以即使左侧 false，也出现 right evaluated；&& 和 || 才会短路。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "false & { println!(\"right evaluated\"); true }"
+      }
+    },
+    {
+      "title": "对布尔值求异或",
+      "text": "true ^ false 得到 true；两个相同的 true 异或得到 false。这里使用 bool 的逻辑规则，没有把 bool 转成整数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"bool_xor={} equal_xor={}\", true ^ false, true ^ true);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "false & {",
+    "to": "false && {",
+    "prompt": "只把布尔 & 改为 &&，先预测哪些输出行会消失。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "and=8 or=14 xor=6 not=243\neager=false\nbool_xor=true equal_xor=false\n"
+    }
+  },
+  "quiz": {
+    "question": "用 true | 会打印消息并返回 false 的右侧块，消息会出现吗？",
+    "options": [
+      "不会；与 || 一样在 true 时短路",
+      "不会；| 只能用于整数",
+      "会；单个 | 对 bool 也求值两侧"
+    ],
+    "answer": 2,
+    "explanation": "bool 支持非短路的 & 和 |，右侧执行规则与 && 和 || 不同。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators"
+    },
+    {
+      "title": "reference/expressions/operator-expr.html#negation-operators",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#negation-operators"
+    },
+    {
+      "title": "reference/expressions/operator-expr.html#lazy-boolean-operators",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#lazy-boolean-operators"
+    }
+  ]
+}

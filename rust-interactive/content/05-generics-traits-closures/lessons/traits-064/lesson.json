@@ -1,0 +1,79 @@
+{
+  "id": "traits-064",
+  "title": "newtype 需要显式委托所需行为",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-063",
+    "traits-048",
+    "ownership-057"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Name(String)只需要自定义bytes和AsRef视图，是否必须加入指针式Deref转换？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-064",
+      "text": "wrapper 不自动继承内层方法或 trait 实现；可只暴露少量固有方法并手写 trait 委托，是否实现 Deref 应根据是否需要指针式转换决定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只暴露所需固有方法",
+      "text": "Name包装String，但不自动继承内层方法。bytes是显式固有方法，内部String.len返回字节数；它与标准AsRef委托是两种不同接口。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn bytes(&self)"
+      }
+    },
+    {
+      "title": "显式委托 trait 行为",
+      "text": "AsRef实现显式提供借读视图。普通包装不必实现Deref这个指针式转换trait，也不自动有String全部方法；完整指针式方法查找在资源章讲解。只暴露需要的接口，不为普通包装扩大API。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl AsRef<str> for Name"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "impl AsRef<str> for Name {\n    fn as_ref(&self) -> &str { &self.0 }\n}",
+    "to": "",
+    "prompt": "只删除 AsRef 委托。先预测内层 String 已实现该 trait 能否代替 Name 的实现，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "Name(String)只需要自定义bytes和AsRef视图，是否必须加入指针式Deref转换？",
+    "options": [
+      "必须，所有 newtype 都要 Deref",
+      "不必，因为 Secret 已自动拥有 String 全部接口",
+      "不必，可只提供所需方法并显式委托 trait"
+    ],
+    "answer": 2,
+    "explanation": "wrapper 不自动继承内层接口。可用少量固有方法控制暴露行为，Deref 只应在需要指针式语义时提供。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch20-02-advanced-traits.html#using-the-newtype-pattern-to-implement-external-traits"
+    },
+    {
+      "title": "Effective Rust",
+      "url": "https://effective-rust.com/newtype.html"
+    },
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/ops/trait.Deref.html#when-to-implement-deref-or-derefmut"
+    }
+  ],
+  "topic": "显示与构造"
+}

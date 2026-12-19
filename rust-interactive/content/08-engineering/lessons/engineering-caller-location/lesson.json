@@ -1,0 +1,96 @@
+{
+  "id": "engineering-caller-location",
+  "title": "诊断位置由track_caller链传递",
+  "category": "诊断与测试边界",
+  "prerequisites": [
+    "engineering-037",
+    "engineering-033",
+    "ownership-062"
+  ],
+  "domain": "08-engineering",
+  "question": "未标记中间函数会保留最外层调用位置吗？",
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs",
+    "tests/location.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-037-track-caller",
+      "text": "#[track_caller] 让函数取得调用方的位置。连续标注公开入口和辅助函数时，Location::caller() 沿调用链使用外层调用点。遇到未标注的函数，位置从其中的调用点重新算起。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把外层调用位置传给帮助函数",
+      "text": "rejection_site 调用 diagnostic_site，两者都有 #[track_caller]。Location::caller() 返回调用 rejection_site 的位置。普通函数调用不会继续传递先前的位置。如果 diagnostic_site 没有标注，Location::caller() 就读到 diagnostic_site 内部这一行。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "Location::caller()"
+      }
+    },
+    {
+      "title": "在另一个 crate 核对文件和行号",
+      "text": "集成测试用 line!() 取得当前行号，再加 1 得到下一行调用 rejection_site 的位置。site.file() 用来核对报出的是 tests/location.rs，site.line() 用来核对具体调用行。",
+      "focus": {
+        "file": "tests/location.rs",
+        "needle": "let site = rejection_site();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "#[track_caller]\nfn diagnostic_site",
+    "to": "fn diagnostic_site",
+    "prompt": "只去帮助函数的track_caller，原位置断言会通过吗？",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": "reports_call_site_in_external_crate ... FAILED"
+    }
+  },
+  "quiz": {
+    "question": "未标记中间函数保最外层位置吗？",
+    "options": [
+      "不保，链在未标记函数中断，需按实际调用点核对",
+      "总保",
+      "只由文件名决定"
+    ],
+    "answer": 0,
+    "explanation": "不保，链在未标记函数中断，需按实际调用点核对"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · track_caller",
+      "url": "https://doc.rust-lang.org/reference/attributes/codegen.html#the-track_caller-attribute"
+    },
+    {
+      "title": "标准库 · Location::caller",
+      "url": "https://doc.rust-lang.org/std/panic/struct.Location.html#method.caller"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--test",
+        "location",
+        "--",
+        "--test-threads=1"
+      ],
+      "cwd": "."
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "reports_call_site_in_external_crate ... ok",
+      "1 passed"
+    ]
+  }
+}

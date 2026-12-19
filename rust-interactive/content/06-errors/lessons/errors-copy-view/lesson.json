@@ -1,0 +1,74 @@
+{
+  "id": "errors-copy-view",
+  "title": "从可选引用复制或克隆出拥有值",
+  "category": "Option与缺失值",
+  "domain": "06-errors",
+  "question": "复制引用与复制引用指向的内部值有何区别？",
+  "prerequisites": [
+    "modeling-036",
+    "ownership-003",
+    "ownership-005"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "errors-copy-view",
+      "text": "Option<&T>::copied在T:Copy时复制所指值，cloned在T:Clone时克隆所指值，返回Option<T>。None仍为None，原来源不移走；它们是Option方法，不是Iterator同名适配器。Option<&mut T>也可复制所指Copy值，不代表可变引用本身Copy。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "复制目标值而非改变来源",
+      "text": "borrowed为Option<&i32>，copied返回Option<i32>。number不改变；复制共享引用本身则仍是指向原值的引用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let copied: Option<i32>"
+      }
+    },
+    {
+      "title": "显式克隆非Copy值",
+      "text": "Some(&text).cloned产生拥有的String，text仍由原绑定持有。None没有目标值，copied返回None，不自动填零。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let cloned: Option<String>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let number = 7_i32;",
+    "to": "let number = 9_i32;",
+    "prompt": "只改变被借读的整数，预测复制结果与缺值路径。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "copied=Some(9) number=9 cloned=Some(\"draft\") text=draft\nabsent=None\n"
+    }
+  },
+  "quiz": {
+    "question": "Option<&String>::cloned返回什么？",
+    "options": [
+      "Option<String>，克隆所指String，原来源仍有效",
+      "Option<&String>，只复制引用",
+      "String，None自动变空串"
+    ],
+    "answer": 0,
+    "explanation": "该方法将引用指向的值克隆为拥有值，保留Option有无值形态。"
+  },
+  "references": [
+    {
+      "title": "Option::copied",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.copied"
+    },
+    {
+      "title": "Option::cloned",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.cloned"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "id": "modeling-014",
+  "title": "方法返回的引用继续借用接收者",
+  "category": "方法与关联函数",
+  "domain": "04-data-patterns",
+  "question": "返回字段引用后，修改实例需要等待什么？",
+  "prerequisites": [
+    "modeling-008",
+    "ownership-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-014-contract",
+      "text": "&self方法返回省略生命周期的引用时，输出借用关联接收者。返回值只是字段引用，不拥有独立String；引用仍要使用时不能冲突修改实例。多个输入的显式生命周期关系在后章讲解。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借出字段而非复制文本",
+      "text": "&self借读Label，&self.text借出字段引用。返回类型&String与已有共享引用相同；省略的输出有效期关联self。方法返回不会自动结束仍由返回引用保持的借用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn read(&self) -> &String"
+      }
+    },
+    {
+      "title": "沿返回引用读取",
+      "text": "view指向label已有的String，不取得独立拥有值。println是view的最后使用；若此前冲突修改label，仍要使用的view会受到影响，借用检查会拒绝。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let view = label.read();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let view = label.read();",
+    "to": "let view = label.read();\n    label.text.push_str(\"!\");",
+    "prompt": "只在取得字段引用后增加对源字段的修改，保留后面的view读取。先预测借用是否重叠。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0502"
+    }
+  },
+  "quiz": {
+    "question": "方法返回&String，调用者稍后仍要读取它。此时能冲突修改原实例吗？",
+    "options": [
+      "不能，返回引用保持接收者借用",
+      "能，方法返回时所有借用必定结束",
+      "能，返回引用是独立String副本"
+    ],
+    "answer": 0,
+    "explanation": "返回的字段引用继续指向实例数据，其使用仍受借用规则约束。"
+  },
+  "references": [
+    {
+      "title": "reference/lifetime-elision.html#lifetime-elision-in-functions",
+      "url": "https://doc.rust-lang.org/reference/lifetime-elision.html#lifetime-elision-in-functions"
+    }
+  ]
+}

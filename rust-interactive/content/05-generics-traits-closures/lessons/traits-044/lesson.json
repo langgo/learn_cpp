@@ -1,0 +1,76 @@
+{
+  "id": "traits-044",
+  "title": "Hash 必须尊重相等关系",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-039",
+    "traits-040",
+    "traits-027",
+    "traits-023"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Record 的 Eq 忽略标签，而 Hash 加入标签，两个同 id 不同标签可能散列不同，合法吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-044",
+      "text": "相等的值必须产生相等散列结果；不能加入让相等值散列不同的数据。只对相等关系使用的字段散列是清楚的充分写法，不是唯一允许实现。不相等值允许碰撞，不固定跨版本散列数值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让散列使用相等所用字段",
+      "text": "use把标准库名字引入本文件作用域；Hash声明泛型方法hash<H:Hasher>，把选定字段写入散列器state。eq只按id，hash也按id是清楚的充分方案，相等值散列必须一致。Hasher::finish取得当前散列结果，不是持久化ID。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn hash<H: Hasher>"
+      }
+    },
+    {
+      "title": "只核对稳定的性质",
+      "text": "DefaultHasher 建立标准散列器，finish 取得结果。本例比较两个结果是否相同，不固定跨版本具体数值；不相等值允许碰撞，所以相同散列不能反推相等。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut state = DefaultHasher::new();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn eq(&self, other: &Self) -> bool { self.id == other.id }",
+    "to": "fn eq(&self, other: &Self) -> bool { self.id == other.id && self.note == other.note }",
+    "prompt": "只把 note 纳入相等关系。先预测不同 note 的两个值是否相等及是否仍可同散列，再运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "left right\nequal=false, same_hash=true\n"
+    }
+  },
+  "quiz": {
+    "question": "Record 的 Eq 忽略标签，而 Hash 加入标签，两个同 id 不同标签可能散列不同，合法吗？",
+    "options": [
+      "合法，只要不同标签不同时插入",
+      "不合法，相等值必须产生相等散列",
+      "合法，Hash 可任意选择字段"
+    ],
+    "answer": 1,
+    "explanation": "相等意味着散列必须一致，否则基于散列的查找会失去语义保证。相反，不相等值产生同散列是允许的碰撞。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/hash/trait.Hash.html#hash-and-eq"
+    },
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/hash/trait.Hash.html#portability"
+    }
+  ],
+  "topic": "相等顺序和散列"
+}

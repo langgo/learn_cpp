@@ -1,0 +1,74 @@
+{
+  "id": "resources-053",
+  "title": "安全包装函数必须为所有安全调用维护条件",
+  "category": "安全包装与实现契约",
+  "domain": "12-unsafe-layout",
+  "question": "安全函数接收切片和任意索引，再用 unsafe 读取元素，应由谁保证索引合法？",
+  "prerequisites": [
+    "unsafe-slice-borrow",
+    "control-008",
+    "resources-012"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-053-rule",
+      "text": "安全函数内部使用 unsafe 时，函数必须保证任何安全调用都满足 unsafe 操作的条件，不能要求调用者遵守签名中没有写出的规则。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用安全参数取得有效存储的保证",
+      "text": "checked 是安全函数，调用者只需要传入一个 i32 切片和一个索引。切片保证其中的 i32 已经初始化、对齐，并且在函数执行期间存活。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn checked(values: &[i32], index: usize)"
+      }
+    },
+    {
+      "title": "检查边界再执行指针访问",
+      "text": "index 大于或等于 values.len() 时，checked 返回 None。index 在范围内时，values.as_ptr().add(index) 得到对应元素的指针，解引用读取这个元素。任何切片和索引都先经过边界检查，所以 unsafe 块中的读取总是有效。实际代码可以直接使用 values.get(index)。 .add(index)移动的是元素数，不是字节数；i32是Copy，读取只复制一个整数，原元素仍在切片中。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if index >= values.len()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "checked(&values, 1)",
+    "to": "checked(&values, 2)",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "selected=None\noutside=None\n"
+    }
+  },
+  "quiz": {
+    "question": "安全函数接收切片和任意索引，再用 unsafe 读取元素，应由谁保证索引合法？",
+    "options": [
+      "安全调用者自行保证，无需写入签名",
+      "包装函数检查索引或采用安全接口",
+      "unsafe 块负责自动检查边界"
+    ],
+    "answer": 1,
+    "explanation": "安全函数必须保证所有安全调用都满足内部 unsafe 操作的条件；调用者没有 unsafe 义务，所以索引检查必须由函数完成。"
+  },
+  "references": [
+    {
+      "title": "Rust Rustonomicon · safe-unsafe-meaning.html",
+      "url": "https://doc.rust-lang.org/nomicon/safe-unsafe-meaning.html"
+    },
+    {
+      "title": "Rust Book · ch20-01-unsafe-rust.html#creating-a-safe-abstraction-over-unsafe-code",
+      "url": "https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html#creating-a-safe-abstraction-over-unsafe-code"
+    }
+  ]
+}

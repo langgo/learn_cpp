@@ -1,0 +1,81 @@
+{
+  "id": "engineering-071",
+  "title": "deprecated 标记旧 API 并触发 lint 诊断",
+  "category": "诊断与测试边界",
+  "domain": "08-engineering",
+  "question": "给库函数标上 deprecated 后，旧调用还能构建吗，怎样让检查失败？",
+  "prerequisites": [
+    "engineering-006",
+    "engineering-030"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-071",
+      "text": "#[deprecated] 保留函数定义，在调用处产生弃用诊断；默认级别为警告。用 #![deny(deprecated)] 或向 rustc 传 -D deprecated 可将该诊断提升为错误，使构建失败。 since是API版本说明，不决定Rust编译器版本；不自动切实现。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "旧 API 仍被定义",
+      "text": "old 被标记为 deprecated，但仍然有函数体，返回值与 next 相同。属性不会删除函数，只是让使用处收到诊断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn old(value: u16)"
+      }
+    },
+    {
+      "title": "默认仅警告",
+      "text": "main 调用 old(4)。若没有 allow，编译器会发出 use of deprecated function 的警告，但程序仍可构建并输出 next 5。本例先用 allow 让原例保持无警告输出。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"next {}\", old(4));"
+      }
+    },
+    {
+      "title": "把 lint 提升为错误",
+      "text": "把文件开头的 allow 改成 deny 后，同一个调用会变成编译错误，程序不再生成可运行文件。命令行可对特定构建传 -D deprecated，效果与在该次编译中把 lint 设为 deny 相同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#![allow(deprecated)]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "#![allow(deprecated)]",
+    "to": "#![deny(deprecated)]",
+    "prompt": "只把 allow 改为 deny。预测构建是否成功，以及是否还能运行程序。",
+    "expect": {
+      "exit_code": 1,
+      "stderr_contains": "use of deprecated function"
+    }
+  },
+  "quiz": {
+    "question": "一个函数仍被标为 #[deprecated]，但调用它的构建没有报错。最可能的原因是什么？",
+    "options": [
+      "deprecated 会自动删除函数",
+      "调用点没有把 deprecation lint 提升为错误",
+      "deprecated 只能用于类型"
+    ],
+    "answer": 1,
+    "explanation": "deprecated 默认产生警告，仍允许构建；需要严格拒绝时使用 -D deprecated 或 deny。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · deprecated attribute",
+      "url": "https://doc.rust-lang.org/reference/attributes/diagnostics.html#the-deprecated-attribute"
+    },
+    {
+      "title": "rustc Book · lint levels",
+      "url": "https://doc.rust-lang.org/rustc/lints/levels.html#via-compiler-flag"
+    }
+  ]
+}

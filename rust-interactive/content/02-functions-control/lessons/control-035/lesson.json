@@ -1,0 +1,74 @@
+{
+  "id": "control-035",
+  "title": "嵌套 fn 不能读取外层函数的局部变量",
+  "category": "局部作用域",
+  "domain": "02-functions-control",
+  "question": "把 fn 定义在另一个函数里，是否能直接捕获外层变量？",
+  "prerequisites": [
+    "control-001",
+    "control-004",
+    "control-031"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-035-rule",
+      "text": "函数体内定义的 fn 仍是函数项，它不能捕获外层函数的参数或局部变量；需要的数据应通过它自己的参数传入。块内fn项的名字从该块起点可见，声明前调用也能找到它，且可遮蔽外层同名函数；let绑定的可见范围从声明完成后开始，不能把fn项规则推广为所有局部名字。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "嵌套 fn 仍是独立函数项",
+      "text": "fn add 定义在 main 的块内，它的名字在这里可见，但其函数体不能捕获 main 的局部 base。文本嵌套并不代表共享外层函数的局部环境。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn add(value: i32) -> i32"
+      }
+    },
+    {
+      "title": "通过自己的形参传数据",
+      "text": "add(base) 在调用处读取 base，再把整数 4 交给 add 的 value。函数内部只使用自己的形参和整数 2，返回 6。嵌套 fn 如果需要外层数据，也必须通过自己的形参接收。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "add(base)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "value + 2",
+    "to": "value + base",
+    "prompt": "先预测：只把嵌套函数中的 2 改成外层 base，fn 能否自动读取外层局部绑定？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0434"
+    }
+  },
+  "quiz": {
+    "question": "fn outer(n:i32) 中定义 fn inner()->i32 { n }，应怎样修复这类捕获错误？",
+    "options": [
+      "把 n 改成 mut 即可",
+      "让 inner 声明自己的参数，并在调用时传入 n",
+      "把 inner 移得离 n 更近"
+    ],
+    "answer": 1,
+    "explanation": "嵌套 fn 无法捕获外层函数参数。应通过 inner 自己的参数显式传递需要的数据，声明顺序与 mut 都不改变这条规则。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · scopes.html#pattern-binding-scopes",
+      "url": "https://doc.rust-lang.org/reference/names/scopes.html#pattern-binding-scopes"
+    },
+    {
+      "title": "Rust Reference · statements.html#declaration-statements",
+      "url": "https://doc.rust-lang.org/reference/statements.html#declaration-statements"
+    }
+  ]
+}

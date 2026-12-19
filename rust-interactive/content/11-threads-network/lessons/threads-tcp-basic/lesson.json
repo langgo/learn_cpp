@@ -1,0 +1,78 @@
+{
+  "id": "threads-tcp-basic",
+  "title": "TCP 监听端、连接与字节流读取",
+  "category": "本地网络通信",
+  "domain": "11-threads-network",
+  "question": "TCP的一次read保证等于一次write消息吗？",
+  "prerequisites": [
+    "engineering-059",
+    "io-write-basic",
+    "library-077"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-tcp-basic-0",
+      "text": "TcpListener::bind回环端口0由系统分配空闲端口，local_addr给实际地址；TcpStream连接后accept获得另一端。TCP是有序字节流，不保消息边界，一次read不保证等于一次write。"
+    },
+    {
+      "key": "threads-tcp-basic-1",
+      "text": "本例连接已建立后才accept，单个已知本机连接；读写有500ms预算且固定4字节，read_exact填满，所有句柄由作用域结束释放。服务可能失败仍需处理Result，不称所有网络必成功。 accept前已成功建立唯一客户端连接，固定本机无外部客户端干扰条件；若需要独立服务持续接收，应使用后节非阻塞／截止收尾。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先连接已监听端点",
+      "text": "回环是当前主机，端口0非远端端口；连接成功后accept取得peer。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (mut peer,_)=listener.accept()?;"
+      }
+    },
+    {
+      "title": "固定帧用read_exact",
+      "text": "Writeall只保证字节提交流接口，不保网络消息框；readexact4实现本协议。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "peer.read_exact(&mut request)?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "client.write_all(b\"ping\")?;",
+    "to": "client.write_all(b\"pong\")?;",
+    "prompt": "只改4字节请求，预测流中读取。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "request=pong\n"
+    }
+  },
+  "quiz": {
+    "question": "TCP的一次read保证等于一次write消息吗？",
+    "options": [
+      "不保证消息边界，需要协议与read_exact等完整读取",
+      "保证writeall就是一次完整read",
+      "只要是回环保证每次read4字节"
+    ],
+    "answer": 0,
+    "explanation": "不保证消息边界，需要协议与read_exact等完整读取"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/net/struct.TcpListener.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/net/struct.TcpStream.html"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "id": "concurrency-003",
+  "title": "join 的线程失败与正常业务错误",
+  "category": "线程创建与回收",
+  "domain": "11-threads-network",
+  "question": "返回业务 Err 与线程 panic 在 join 中是一回事吗？",
+  "prerequisites": [
+    "concurrency-001",
+    "resources-027",
+    "modeling-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-003-0",
+      "text": "闭包正常返回Err值时join为Ok(Err)，线程panic展开才外层Err。abort策略不会展开或返回join，本课不运行abort。"
+    },
+    {
+      "key": "concurrency-003-1",
+      "text": "Cleanup在本线程中执行Drop，panicking只查当前展开状态，正常业务Err是false；本例保默认panic hook，处理外层Err不意味着stderr安静。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "明确业务返回类型",
+      "text": "Result_i32_str内层是任务数据，外层join另处理线程展开失败。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let handle=thread::spawn"
+      }
+    },
+    {
+      "title": "资源清理与结果分别核",
+      "text": "Cleanup在工作线程正常返回时析构，受控panic展开时panicking为true；不能依赖所有可能路径必析构。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Drop for Cleanup"
+      }
+    },
+    {
+      "title": "处理两层结果",
+      "text": "OkErr是业务错误，Err为线程panic。复杂Any载荷随后单独讲。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match handle.join()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Err(\"输入无效\")",
+    "to": "panic!(\"工作失败\")",
+    "prompt": "只把正常业务Err改为受控panic，预测清理与外层结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "cleanup_panicking=true\n线程panic\n",
+      "stderr_contains": "工作失败"
+    }
+  },
+  "quiz": {
+    "question": "下载线程返回 Err(\"404\")，与解析时 panic，调用方该如何分类？",
+    "options": [
+      "二者都只会是 join 的外层 Err",
+      "404 属于 Ok(Err)，panic 展开属于外层 Err",
+      "正常返回 Err 会自动触发 panic"
+    ],
+    "answer": 1,
+    "explanation": "线程返回的 Result 包含在 join 返回的 Ok 中；只有线程 panic 并展开时，join 才返回外层的 Err。"
+  },
+  "references": [
+    {
+      "title": "thread::spawn：panic 与 join",
+      "url": "https://doc.rust-lang.org/std/thread/fn.spawn.html"
+    },
+    {
+      "title": "JoinHandle::join：panic payload",
+      "url": "https://doc.rust-lang.org/std/thread/struct.JoinHandle.html#method.join"
+    },
+    {
+      "title": "标准库 · thread::panicking",
+      "url": "https://doc.rust-lang.org/std/thread/fn.panicking.html"
+    }
+  ],
+  "topic": "创建、结果与失败"
+}

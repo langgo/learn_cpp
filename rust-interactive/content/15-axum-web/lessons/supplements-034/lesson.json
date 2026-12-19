@@ -1,0 +1,91 @@
+{
+  "id": "supplements-034",
+  "title": "IntoResponse 把业务错误映射到明确状态码",
+  "category": "响应状态与表示",
+  "prerequisites": [
+    "supplements-032",
+    "supplements-033",
+    "traits-021"
+  ],
+  "domain": "15-axum-web",
+  "question": "怎样把空标题和无记录两类业务错误映射到约定状态及正文？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-034",
+      "text": "业务错误类型实现 IntoResponse 后，可以作为 handler 返回的 Result 的错误类型。IntoResponse 决定每种错误对应的状态码和正文。提取器的拒绝响应由框架决定，不会自动使用这个实现。"
+    },
+    {
+      "key": "supplements-034-status-placement",
+      "text": "(StatusCode, R) 先将 R 转成响应，再把最终状态设为外层的 StatusCode。R 是 Result 时，外层状态同样覆盖 Err 生成的响应。需要根据成功或失败使用不同状态时，把各状态分别放在 Ok 与 Err 的值里。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用错误类型区分业务失败",
+      "text": "AppError 有两个变体：EmptyTitle 表示标题为空，Missing 表示记录不存在。impl IntoResponse for AppError 规定每个变体生成的响应。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl IntoResponse for AppError {"
+      }
+    },
+    {
+      "title": "只映射明确的对外信息",
+      "text": "EmptyTitle 生成状态码 400 和正文 title required，Missing 生成状态码 404 和正文 task missing。Json 提取失败时的响应由框架决定，不会经过 AppError 的 IntoResponse 实现。 main实际收集并核正文，不只看状态。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Self::Missing => (StatusCode::NOT_FOUND, \"task missing\"),"
+      }
+    },
+    {
+      "title": "把成功状态留在成功分支",
+      "text": "outer 将本来是 409 的错误响应改成 201，正文仍然是 already stored。branch 把状态放进具体分支，没有外层状态覆盖，因此保留错误的 409。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let outer = (StatusCode::CREATED, conflict).into_response();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "StatusCode::NOT_FOUND, \"task missing\"",
+    "to": "StatusCode::BAD_REQUEST, \"task missing\"",
+    "prompt": "只把无记录的错误映射为 400。预测它是否仍符合查询接口契约。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "status=400 body=title required\nstatus=400 body=task missing\nouter=201 branch=409\n"
+    }
+  },
+  "quiz": {
+    "question": "应用实现了 IntoResponse 业务错误，错误 Content-Type 会自动走这个实现吗？",
+    "options": [
+      "不会，框架提取拒绝需要另行处理或保留",
+      "会，所有请求错误都自动转成该 enum",
+      "会，所有失败都应映射为 400"
+    ],
+    "answer": 0,
+    "explanation": "IntoResponse 只决定这个错误类型如何生成响应；提取器有自己的拒绝响应和默认状态码。"
+  },
+  "references": [
+    {
+      "title": "axum · axum / response / trait.IntoResponse.html",
+      "url": "https://docs.rs/axum/latest/axum/response/trait.IntoResponse.html"
+    },
+    {
+      "title": "axum · axum / error_handling / index.html",
+      "url": "https://docs.rs/axum/latest/axum/error_handling/index.html"
+    },
+    {
+      "title": "Axum · IntoResponse 的响应组合",
+      "url": "https://docs.rs/axum/latest/axum/response/index.html"
+    }
+  ],
+  "topic": "业务错误与JSON"
+}

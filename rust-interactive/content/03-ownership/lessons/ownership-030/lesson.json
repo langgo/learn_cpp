@@ -1,0 +1,74 @@
+{
+  "id": "ownership-030",
+  "title": "重借用：暂时借出父引用的目标",
+  "category": "引用值的移动与重借用",
+  "domain": "03-ownership",
+  "question": "通过 &mut *parent 重借用时，父引用什么时候能恢复访问？",
+  "prerequisites": [
+    "ownership-022",
+    "ownership-025",
+    "ownership-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-030-rule",
+      "text": "&mut *parent 从父可变引用建立子可变借用，不移动 parent。&*parent 建立共享子借用，let shared: &String = parent 也可在目标类型处发生共享重借用。子引用仍在使用时，父引用不能冲突访问同一目标。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "显式建立较短的重借用",
+      "text": "*parent 表示 parent 指向的 String 位置，&mut *parent 对这个位置建立较短的可变重借用，child 保存得到的子引用。这里没有把 parent 引用值直接移动给 child。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let child = &mut *parent;"
+      }
+    },
+    {
+      "title": "子借用结束后恢复父引用",
+      "text": "child最后使用后，parent可以继续修改String；这时恢复的是父引用访问，不是重新取得String所有权。&*parent可产生共享子借用，只有读取权限，活跃时限制父引用写入。重借用不复制String，也不绕过借用冲突。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "parent.push_str(\"P\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"parent={}\", parent);",
+    "to": "println!(\"child again={}\", child);",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只让子引用在父引用修改之后再次读取。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0499"
+    }
+  },
+  "quiz": {
+    "question": "从 &mut r 建立 &mut *r 的子借用，父引用何时可继续修改？",
+    "options": [
+      "子借用不再使用后",
+      "两者可随时一起修改",
+      "父引用已永久移动失效"
+    ],
+    "answer": 0,
+    "explanation": "显式重借用建立子区间；父引用在子区间内受限制，结束后恢复可用。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Type Coercions · coercion types",
+      "url": "https://doc.rust-lang.org/reference/type-coercions.html#coercion-types"
+    },
+    {
+      "title": "Rust Reference · Pointer Types · mutable references mut",
+      "url": "https://doc.rust-lang.org/reference/types/pointer.html#mutable-references-mut"
+    }
+  ]
+}

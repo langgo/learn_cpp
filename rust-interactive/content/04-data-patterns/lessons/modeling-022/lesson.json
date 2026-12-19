@@ -1,0 +1,97 @@
+{
+  "id": "modeling-022",
+  "title": "匹配借用值时取得字段引用",
+  "category": "借用模式与字段访问",
+  "domain": "04-data-patterns",
+  "question": "匹配 &value 与 &mut value 时，字段绑定会不会移出 String？",
+  "prerequisites": [
+    "modeling-020",
+    "ownership-015",
+    "ownership-019",
+    "ownership-024",
+    "ownership-025",
+    "ownership-017"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-022-contract",
+      "text": "用非引用结构模式匹配&value或&mut value时，默认绑定模式会调整为共享或可变借用，字段绑定取得引用而非移出数据。在拥有的位置上，ref name和ref mut name可显式借用字段，不改变字段本身的类型。Rust 2024中，默认绑定模式已借用时不能直接再添mut/ref/ref mut或引用模式；可省去冗余标记，或写完整外层引用模式后在默认move位置显式借用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "匹配共享引用",
+      "text": "非引用Note模式匹配&note，默认绑定调整为共享借用，text是&String；匹配&mut note则得到&mut String。显式类型标注核对这两种绑定，原字段未移出。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let Note { text } = &note;"
+      }
+    },
+    {
+      "title": "经字段引用修改原值",
+      "text": "push_str需要可变引用，直接修改note.text。shared已最后使用，才可建立后面的可变借用；打印源字段时editable也已最后使用。引用不拥有独立String，不能直接移走字段；若要取走并保留原值完整，须用替换操作留下合法新值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "editable.push_str(\"!\")"
+      }
+    },
+    {
+      "title": "在拥有的位置上显式借用字段",
+      "text": "匹配对象是拥有的note，外层没有隐含跨过引用，默认绑定方式仍为move。ref explicit借出&String；ref mut changed借出&mut String，经引用追加?而保留note。这里ref改变本次绑定，不把text字段声明改成引用；普通名字按值取得String则遵守移动规则。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let Note { text: ref mut changed } = note;"
+      }
+    },
+    {
+      "title": "明确Rust 2024的适用位置",
+      "text": "最初Note模式匹配&note时已经隐含借用，不应再直接添ref等标记。末尾&Note显式匹配外层引用，使字段位置的默认绑定仍为move，ref fully_spelled因此合法；它仍借读同一String。也可以沿用最初不写冗余ref的方式，两个写法都不转移字段所有权。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let &Note { text: ref fully_spelled } = &note;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let shared: &String = text;",
+    "to": "let shared: String = text;",
+    "prompt": "先预测：只把类型断言改成拥有的 String，共享匹配会按值移出字段吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "匹配 &mut Record 得到其 String 字段 name，未显式写 ref mut。name 能修改字段吗？",
+    "options": [
+      "不能，默认模式只会共享借用",
+      "能，绑定类型按默认模式成为 &mut String",
+      "不能，没写 ref mut 就始终拥有 String"
+    ],
+    "answer": 1,
+    "explanation": "非引用结构模式与 &mut Record 匹配时自动调整绑定方式；这里得到原字段的可变引用。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 显式绑定方式",
+      "url": "https://doc.rust-lang.org/1.100.1/reference/patterns.html#identifier-patterns"
+    },
+    {
+      "title": "Rust 2024 Edition Guide · 匹配人体工学",
+      "url": "https://doc.rust-lang.org/1.100.1/edition-guide/rust-2024/match-ergonomics.html"
+    },
+    {
+      "title": "reference/patterns.html#binding-modes",
+      "url": "https://doc.rust-lang.org/reference/patterns.html#binding-modes"
+    }
+  ]
+}

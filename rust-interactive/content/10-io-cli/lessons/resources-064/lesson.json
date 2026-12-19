@@ -1,0 +1,91 @@
+{
+  "id": "resources-064",
+  "title": "复制前判断两个路径是否指向同一个文件",
+  "category": "文件与目录",
+  "domain": "10-io-cli",
+  "question": "源和目标的名字不同，怎样避免把报表复制到它自己的硬链接上？",
+  "prerequisites": [
+    "io-hard-link",
+    "resources-011"
+  ],
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-064-1",
+      "text": "在 Unix 本地文件系统上，设备编号 dev 与 inode 编号 ino 一起标识文件。硬链接可让不同路径拥有相同的这两个编号。"
+    },
+    {
+      "key": "resources-064-2",
+      "text": "本例在源和目标路径保持稳定的条件下检查文件身份。目标缺失可以继续复制，其他元数据错误立即返回。复制到同一个文件可能截断原内容。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先跟随路径取得文件身份",
+      "text": "metadata 读取路径所指文件的元数据。两个路径的 dev 与 ino 都相同时，返回 InvalidInput，此时还未调用 fs::copy。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if original.dev() == other.dev() && original.ino() == other.ino() {"
+      }
+    },
+    {
+      "title": "分别处理目标缺失与查询失败",
+      "text": "目标文件尚不存在时，NotFound 让函数继续复制。普通文件后面拼接子路径时，查询返回 NotADirectory，复制不会继续。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err(error) if error.kind() == io::ErrorKind::NotFound => {}"
+      }
+    },
+    {
+      "title": "用独立文件核对复制结果",
+      "text": "root由create_dir独占取得；report/alias/archive都是该目录内自己建立或尚不存在的文件。相同身份返回错误不截断原数据，正常/失败后都清理本次root。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let count = copy_report(&source,&archive)?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let archive = root.join(\"archive.txt\");",
+    "to": "let archive = root.join(\"same-report.txt\");",
+    "prompt": "只把第二次复制的目标改为已存在的硬链接。先预测复制返回结果，再实跑。",
+    "expect": {
+      "exit_code": 1,
+      "stderr_contains": "same file",
+      "stdout": "shared=Err(InvalidInput) contents=daily\n"
+    }
+  },
+  "quiz": {
+    "question": "在 Unix 上，仅比较两个文件的 inode 编号足以判断它们是同一个文件吗？",
+    "options": [
+      "足够，inode 编号跨所有文件系统唯一",
+      "需要同时比较设备和 inode 编号"
+    ],
+    "answer": 1,
+    "explanation": "同一个 inode 编号可以出现在不同设备上。将两份元数据的两个编号一起比较，才能识别本例的文件身份。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Unix MetadataExt",
+      "url": "https://doc.rust-lang.org/std/os/unix/fs/trait.MetadataExt.html"
+    },
+    {
+      "title": "标准库 · fs::copy",
+      "url": "https://doc.rust-lang.org/std/fs/fn.copy.html"
+    },
+    {
+      "title": "标准库 · fs::metadata",
+      "url": "https://doc.rust-lang.org/std/fs/fn.metadata.html"
+    }
+  ],
+  "topic": "目录、链接与权限"
+}

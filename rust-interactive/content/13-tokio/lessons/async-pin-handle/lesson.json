@@ -1,0 +1,75 @@
+{
+  "id": "async-pin-handle",
+  "title": "转交固定目标的拥有句柄",
+  "domain": "13-tokio",
+  "category": "Future与固定",
+  "prerequisites": [
+    "traits-099",
+    "library-015",
+    "resources-051"
+  ],
+  "question": "Pin<Box<Ticket>>放进Vec再取出，会移动Ticket目标吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "async-pin-handle-0",
+      "text": "移动Pin<Box<T>>拥有句柄不移动堆上T；Vec保存的是句柄而非内嵌Ticket。PhantomPinned让Ticket不自动Unpin，目标固定保证继续有效。"
+    },
+    {
+      "key": "async-pin-handle-1",
+      "text": "as_ref把固定拥有指针借成Pin<&T>，get_ref取得共享引用；读取字段不移出T。普通get_mut要求T:Unpin，不能用安全接口移出该Ticket。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "记录目标身份",
+      "text": "from_ref产生只比较而不解引用的指针，before未建立额外目标可变访问；Ticket存活到拥有句柄析构。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let before = std::ptr::from_ref(ticket.as_ref().get_ref());"
+      }
+    },
+    {
+      "title": "转交拥有关系再借读",
+      "text": "push/pop只移动Pin<Box<Ticket>>，再借读目标并比较身份；不打印固定地址。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let accepted = received.pop().unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let accepted = received.pop().unwrap();",
+    "to": "let mut accepted = received.pop().unwrap();\n    let _mutable = accepted.as_mut().get_mut();",
+    "prompt": "只尝试恢复普通可变目标引用，预测Unpin边界。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "Pin<Box<Ticket>>放进Vec再取出，会移动Ticket目标吗？",
+    "options": [
+      "不移动目标，只转交拥有指针",
+      "移动目标，Vec会拷贝Ticket",
+      "解除固定后再固定"
+    ],
+    "answer": 0,
+    "explanation": "堆上目标与Vec里的拥有指针是不同对象。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Pin",
+      "url": "https://doc.rust-lang.org/std/pin/index.html"
+    }
+  ],
+  "topic": "构造与目标"
+}

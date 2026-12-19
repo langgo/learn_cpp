@@ -1,0 +1,74 @@
+{
+  "id": "concurrency-013",
+  "title": "关闭全部发送端后排空缓冲",
+  "category": "消息通道",
+  "domain": "11-threads-network",
+  "question": "为什么最后一个发送句柄不释放，接收迭代器就不结束？",
+  "prerequisites": [
+    "concurrency-012",
+    "library-068"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-013-main-rule",
+      "text": "对 Receiver 使用 for 循环时，只有所有发送端都已释放并且缓冲区为空，循环才会结束。只要还有一个发送端没有释放，循环就不会结束。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "关闭每一份发送所有权",
+      "text": "extra 是 tx.clone()，extra 和 tx 是同一个队列的两个发送端。main 先用 tx 发送 2，再用 extra 发送 1，所以队列中的顺序是 2、1。drop(extra) 和 drop(tx) 释放两个发送端，队列中的两个整数仍然可以接收。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if close { drop(tx); }"
+      }
+    },
+    {
+      "title": "用有限探测验证未关闭分支",
+      "text": "close 为 true 时，rx.iter() 在两个发送端都释放后取出队列中的全部消息，然后结束。values 是 [2, 1]，排序后打印 排空 [1, 2]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut values: Vec<_> = rx.iter().collect();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let close = true;",
+    "to": "let close = false;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let close = true; → let close = false;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "消息 2 1\n仍连接 true\n"
+    }
+  },
+  "quiz": {
+    "question": "主线程留着一个 Sender 克隆作备用，worker 已退出，for message in receiver 能自然结束吗？",
+    "options": [
+      "能，worker 退出就是关闭",
+      "不能，须释放备用 Sender 并排空缓冲",
+      "能，把接收结果排序就会关闭"
+    ],
+    "answer": 1,
+    "explanation": "接收端不会把暂时没有消息当作结束；只有所有发送端都已释放并且缓冲区为空，循环才结束。"
+  },
+  "references": [
+    {
+      "title": "Sender::clone：所有发送端须销毁",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/struct.Sender.html#method.clone"
+    },
+    {
+      "title": "Receiver::iter：等待消息直到断开",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/struct.Receiver.html#method.iter"
+    }
+  ],
+  "topic": "所有权、关闭与非阻塞接收"
+}

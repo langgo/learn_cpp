@@ -1,0 +1,69 @@
+{
+  "id": "resources-061",
+  "title": "Rust 2024 的 unsafe attribute 带有链接义务",
+  "category": "外部调用、链接与环境",
+  "domain": "12-unsafe-layout",
+  "question": "函数带有 #[unsafe(no_mangle)]。如果函数体中加入解引用原始指针的操作，还需要 unsafe 块吗？",
+  "prerequisites": [
+    "resources-055",
+    "engineering-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-061-rule",
+      "text": "Rust 2024 中，no_mangle、export_name 和 link_section 必须写成 #[unsafe(...)]。这些属性要求作者保证符号和链接方面的安全条件。属性不影响函数体：函数体中的 unsafe 操作仍然需要 unsafe 块。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "对链接层属性写出安全理由",
+      "text": "#[unsafe(no_mangle)] 表示链接时保留 rust_course_resources_061_value 这个函数名，不做名称修饰。作者必须保证没有其他符号使用相同的名字。export_name 和 link_section 也是与链接相关的属性，同样要求 #[unsafe(...)] 写法。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[unsafe(no_mangle)]"
+      }
+    },
+    {
+      "title": "属性与函数体的 unsafe 独立",
+      "text": "函数体只返回整数 6，main 中的调用是普通调用，不需要 unsafe 块。#[unsafe(no_mangle)] 只与链接有关，不会让函数体中的解引用原始指针或调用 unsafe 函数自动合法。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "pub extern \"C\" fn rust_course_resources_061_value()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "#[unsafe(no_mangle)]",
+    "to": "#[no_mangle]",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "unsafe attribute used without unsafe"
+    }
+  },
+  "quiz": {
+    "question": "函数已带 #[unsafe(no_mangle)]，其函数体新加入原始指针解引用，还需 unsafe 块吗？",
+    "options": [
+      "需要；链接属性不代替操作自身的 unsafe 许可",
+      "不需要；unsafe 属性覆盖整个函数",
+      "不需要；extern C 函数体不受检查"
+    ],
+    "answer": 0,
+    "explanation": "#[unsafe(...)] 属性负责符号和链接方面的义务；函数体中的操作仍然遵守各自的 unsafe 规则。"
+  },
+  "references": [
+    {
+      "title": "Rust Edition Guide · unsafe-attributes.html",
+      "url": "https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-attributes.html"
+    }
+  ]
+}

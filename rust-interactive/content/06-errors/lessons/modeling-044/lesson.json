@@ -1,0 +1,81 @@
+{
+  "id": "modeling-044",
+  "title": "把 Result 的指定分支转成 Option",
+  "category": "缺失失败的层次转换",
+  "domain": "06-errors",
+  "question": "只保留成功值时，Result 的错误数据会怎样？",
+  "prerequisites": [
+    "modeling-041",
+    "modeling-034"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-044-contract",
+      "text": "ok 与 err 按值把目标分支转为 Some，把另一分支转为 None，并丢弃另一分支所携带的数据。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "选择成功载荷",
+      "text": "ok 按值把 Result<T,E> 转成 Option<T>：Ok(v) 得 Some(v)，Err 得 None。返回的 Option<T> 保存成功载荷或缺值状态，不是表示成功与否的 bool。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "first.ok()"
+      }
+    },
+    {
+      "title": "丢弃非目标载荷",
+      "text": "Err(\"blocked\") 变 None，其错误文字被丢弃。需要报告错误时不应仅靠 ok 保留信息。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "second.ok()"
+      }
+    },
+    {
+      "title": "对称地选择错误载荷",
+      "text": "err 返回 Option<E>，Err(e) 得 Some(e)，Ok 得 None 并丢弃成功值。两者均消费原 Result，能否再次用原值取决于 Copy 规则。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "third.err()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "first.ok()",
+    "to": "first.err()",
+    "prompt": "先预测：只把 first 的提取方向换成 err，Ok 的整数会到哪里去？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "None\nNone\nSome(\"offline\")\n"
+    }
+  },
+  "quiz": {
+    "question": "读取文件的 Result<String, IOError> 调用 ok 后得到 None，还能从这项 Option 查询原错误原因吗？",
+    "options": [
+      "能，None 内仍保存错误",
+      "能，调用 err() 就能恢复",
+      "不能，错误载荷已被丢弃"
+    ],
+    "answer": 2,
+    "explanation": "ok 的 None 不携带 E；要保留失败原因应处理或保存原 Result 的错误分支。"
+  },
+  "references": [
+    {
+      "title": "std/result/enum.Result.html#method.ok",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.ok"
+    },
+    {
+      "title": "std/result/enum.Result.html#method.err",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.err"
+    }
+  ]
+}

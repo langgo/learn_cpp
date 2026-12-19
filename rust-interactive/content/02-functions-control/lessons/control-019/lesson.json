@@ -1,0 +1,72 @@
+{
+  "id": "control-019",
+  "title": "未标标签的 break 只退出最内层循环",
+  "category": "标签与跳转目标",
+  "domain": "02-functions-control",
+  "question": "嵌套循环中的普通 break 退出哪一层？",
+  "prerequisites": [
+    "control-016"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-019-rule",
+      "text": "循环嵌套时，未带标签的 break 作用于最内层循环，外层循环仍可继续。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先离开最近的循环",
+      "text": "内层的 break; 没有标签，只结束最近包围 break 的内层 loop。因此每次外层迭代只把 inner_total 加一，之后还能执行外层条件。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "inner_total += 1;"
+      }
+    },
+    {
+      "title": "单独结束外层",
+      "text": "if outer==2 中的 break 位于外层循环体，最近包围这个 break 的是外层 loop。两轮结束后两个计数都是 2。内层 break 不会自动退出所有循环。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if outer == 2 {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "outer == 2",
+    "to": "outer == 3",
+    "prompt": "先预测：只把外层结束条件改为 3，内层 break 会不会在第一轮就结束外层？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "outer=3 inner=3\n"
+    }
+  },
+  "quiz": {
+    "question": "两层循环中，内层执行普通 break 后，外层紧接着还有 println!(\"after\")。该语句会执行吗？",
+    "options": [
+      "会，内层结束后继续外层本轮",
+      "不会，break 总是退出全部循环",
+      "不会，break 等同于 return"
+    ],
+    "answer": 0,
+    "explanation": "无标签 break 只退出最内层的循环。控制流回到内层循环之后，因此外层本轮剩余语句继续执行。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch03-05-control-flow.html#disambiguating-with-loop-labels",
+      "url": "https://doc.rust-lang.org/book/ch03-05-control-flow.html#disambiguating-with-loop-labels"
+    },
+    {
+      "title": "Rust Reference · loop-expr.html#break-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/loop-expr.html#break-expressions"
+    }
+  ]
+}

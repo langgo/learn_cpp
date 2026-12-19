@@ -1,0 +1,74 @@
+{
+  "id": "traits-023",
+  "title": "where 把复杂约束写到签名末尾",
+  "category": "trait声明与实现",
+  "prerequisites": [
+    "traits-022",
+    "foundations-024"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "where (T,U):Width 要求的是哪种能力？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-023",
+      "text": "where 子句表达与参数列表中 bounds 相同的要求，并可约束复合类型；移到 where 不会增加或放宽能力。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把约束写到签名末尾",
+      "text": "where 表达与 <T:Width+Height> 相同的要求，让较长签名更易读。where 也可直接约束复合类型，例如要求整个 (T,U) 实现某个 trait，而不仅约束裸 T。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "where\n    T: Width + Height"
+      }
+    },
+    {
+      "title": "能力仍由界限决定",
+      "text": "函数体可以调用 width 和 height，因为 where 中明确保证了 Width 与 Height 两种行为。把约束移到 where 不会增加能力，也不会让缺少实现的类型自动符合要求。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "item.width() * item.height()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "T: Width + Height,",
+    "to": "T: Width,",
+    "prompt": "只删除 where 中的 Height。先预测函数体哪一次调用失去保证，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0599"
+    }
+  },
+  "quiz": {
+    "question": "where (T,U):Width 要求的是哪种能力？",
+    "options": [
+      "只要求元组中有两个值，与 trait 无关",
+      "复合元组类型 (T,U) 实现 Width，不赋予 T 任意方法",
+      "T 和 U 的所有固有方法都自动开放"
+    ],
+    "answer": 1,
+    "explanation": "where 可约束复合类型。这里约束目标是整个 (T,U) 元组，Width 只承诺其规定的行为，不开放 T 或 U 的任意方法。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-02-traits.html#clearer-trait-bounds-with-where-clauses"
+    },
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/trait-bounds.html"
+    }
+  ],
+  "topic": "基本行为和约束"
+}

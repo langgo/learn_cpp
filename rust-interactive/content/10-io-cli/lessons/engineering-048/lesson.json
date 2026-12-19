@@ -1,0 +1,98 @@
+{
+  "id": "engineering-048",
+  "title": "启动自己子程序并分别检查退出码与输出",
+  "category": "参数、环境与进程",
+  "prerequisites": [
+    "engineering-043",
+    "resources-022",
+    "library-081",
+    "library-077",
+    "modeling-025"
+  ],
+  "domain": "10-io-cli",
+  "question": "写stderr会自动使子进程退出状态失败吗？",
+  "files": [
+    "main.rs",
+    "managed.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-048-0",
+      "text": "Command直接启动程序，arg一项、args逐项，不通过shell。output含ExitStatus/stdout/stderr，错误文字不自动决定状态；main正常返回ExitCode保析构。"
+    },
+    {
+      "key": "engineering-048-1",
+      "text": "本例只启动自己可执行文件的有限子模式，每个结果量有界；managed用try_wait检查750ms预算，超时kill后wait并检查清理错误。它不是任意大输出进程管理器，不能先等退出再读无限管道输出。"
+    },
+    {
+      "key": "bounded-child-scope",
+      "text": "managed只用于本课已审读的有限子模式和固定小输出。等待期限750ms在内部收尾，不放宽网页2秒预算；超时/查询错误尝试kill与wait。大输出需要同时读取管道，不可复用本辅助。写入许可也仅固定1字节，不能推广任意大输入。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "选择自身子模式和参数",
+      "text": "绝对current_exe路径不由子cwd解释，child标记和invalidCode是协议项，剩余切片长度决定业务分支。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let args:Vec<_>=input.collect();"
+      }
+    },
+    {
+      "title": "三项结果分别检查",
+      "text": "code断言与实际stdout/stderr分开，返回ExitCode而非process::exit，Guard在正常返回时析构。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert_eq!(output.status.code()"
+      }
+    },
+    {
+      "title": "保存句柄到真正回收",
+      "text": "finish轮询有限子程序，sleep仅避免忙等不证明顺序；超时或查询错仍终止并等待，不丢Child。",
+      "focus": {
+        "file": "managed.rs",
+        "needle": "match child.try_wait()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let invalid_code:u8=3;",
+    "to": "let invalid_code:u8=0;",
+    "prompt": "只改变非法单项的退出码，预测stderr和success是否自动关联。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "args=[] code=2 success=false stdout=\"\" stderr=\"missing argument\\ndropped\\n\"\nargs=[\"ready\"] code=0 success=true stdout=\"accepted ready\\n\" stderr=\"dropped\\n\"\nargs=[\"bad\"] code=0 success=true stdout=\"\" stderr=\"invalid bad\\ndropped\\n\"\nargs=[\"a\", \"b\"] code=2 success=false stdout=\"\" stderr=\"too many arguments\\ndropped\\n\"\n"
+    }
+  },
+  "quiz": {
+    "question": "写stderr会自动使子进程退出状态失败吗？",
+    "options": [
+      "不会；状态与错误流分别定义",
+      "会只要输出错误就失败",
+      "会stdout空就是失败"
+    ],
+    "answer": 0,
+    "explanation": "不会；状态与错误流分别定义"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/process/struct.Command.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/process/struct.ExitCode.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/process/struct.Child.html#method.try_wait"
+    }
+  ],
+  "topic": "启动与输入"
+}

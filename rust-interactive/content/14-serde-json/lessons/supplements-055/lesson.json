@@ -1,0 +1,90 @@
+{
+  "id": "supplements-055",
+  "title": "serde try_from 让反序列化经过校验",
+  "category": "反序列化校验",
+  "domain": "14-serde-json",
+  "question": "带范围校验的百分比类型派生反序列化后，越界数字能绕过检查吗？",
+  "prerequisites": [
+    "supplements-025",
+    "traits-047",
+    "modeling-021"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-055-derive",
+      "text": "#[derive(Deserialize)] 会生成直接构造字段的代码；对私有字段的新类型，它仍可在定义模块内直接构造，从而绕过 TryFrom 或私有构造函数的不变量。"
+    },
+    {
+      "key": "supplements-055-try-from",
+      "text": "#[serde(try_from = \"u8\")] 让反序列化先读取 u8，再调用 TryFrom<u8> 构造目标类型；越界值返回反序列化错误，不生成非法值。 错误类型须Display，u8读取还会拒绝超过255／负值；私有字段不证明同模块任意构造都满足百分比约束。"
+    },
+    {
+      "key": "supplements-055-private",
+      "text": "私有字段只限制外部模块直接构造，不阻止同模块 derive 生成代码；需要校验入口时必须显式让 serde 走 TryFrom。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "TryFrom 定义范围校验",
+      "text": "Percent 的字段是私有 u8，TryFrom<u8> 在 value <= 100 时构造 Ok，否则返回 Err(\"out of range\")。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if value <= 100 {"
+      }
+    },
+    {
+      "title": "让 serde 走 TryFrom",
+      "text": "#[serde(try_from = \"u8\")] 告诉 serde 先把 JSON 数字读成 u8，再调用 TryFrom<u8>；80 得到 ok=80，150 在反序列化阶段报错。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[serde(try_from = \"u8\")]"
+      }
+    },
+    {
+      "title": "私有字段与校验入口分别处理",
+      "text": "私有字段限制外部模块直接构造 Percent。Deserialize 派生代码在定义模块内生成，仍能访问该字段；本例用 try_from 属性把反序列化入口连接到范围校验。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Percent(u8);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "#[serde(try_from = \"u8\")]\n",
+    "to": "",
+    "prompt": "只删掉 try_from 属性。先预测 150 是否还能被拒绝。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "ok=80\nok=150\n"
+    }
+  },
+  "quiz": {
+    "question": "对含私有字段的 Percent 派生 Deserialize，会自动调用 TryFrom<u8> 吗？",
+    "options": [
+      "不会，需显式写 #[serde(try_from = \"u8\")]",
+      "会，derive 自动发现 TryFrom 实现",
+      "只有字段为 pub 时才自动调用"
+    ],
+    "answer": 0,
+    "explanation": "derive 生成的代码会直接构造字段，不自动走 TryFrom；需要校验时必须加 #[serde(try_from = \"u8\")]，让反序列化调用 TryFrom。"
+  },
+  "references": [
+    {
+      "title": "Serde · container attributes (try_from)",
+      "url": "https://serde.rs/container-attrs.html#try_from"
+    },
+    {
+      "title": "标准库 · TryFrom",
+      "url": "https://doc.rust-lang.org/std/convert/trait.TryFrom.html"
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "id": "foundations-024",
+  "title": "元组按位置保存不同类型",
+  "category": "复合值",
+  "domain": "01-foundations",
+  "question": "元组各位置必须使用相同类型吗？",
+  "prerequisites": [
+    "foundations-004",
+    "foundations-011",
+    "foundations-015",
+    "foundations-018",
+    "foundations-021"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-024",
+      "text": "元组把固定数量的值按位置组合，每个位置可有不同类型；用 .0、.1 等固定字段编号访问对应元素。单元素元组的值和类型都要写尾逗号，例如(9,)和(u8,)；(9)只是整数表达式的分组，不会建立元组。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把固定位置组合成一个值",
+      "text": "元组这里有三个字段，依次是 u8、bool 和 &str。类型标注的字段数量与初值数量一致，允许不同字段使用不同类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let record: (u8, bool, &str)"
+      }
+    },
+    {
+      "title": "按字段编号读取",
+      "text": "record.0、record.1、record.2 分别读取第一、第二、第三字段。字段编号必须直接写在源码中；元组不接受运行时计算出的任意整数作为索引。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "record.0, record.1, record.2"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "record.2);",
+    "to": "record.3);",
+    "prompt": "只将名称字段编号改为 3，先预测三字段元组的合法编号。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0609"
+    }
+  },
+  "quiz": {
+    "question": "元组 (false, 12u16) 的 .0 与 .1 分别是什么类型？",
+    "options": [
+      "bool 与 u16；类型由各位置决定",
+      "都为 u16；元组元素必须同型",
+      "都为 bool；第一个字段决定整组类型"
+    ],
+    "answer": 0,
+    "explanation": "元组的类型按字段逐项描述，固定字段编号选择对应类型的值。"
+  },
+  "references": [
+    {
+      "title": "reference/types/tuple.html",
+      "url": "https://doc.rust-lang.org/reference/types/tuple.html"
+    },
+    {
+      "title": "book/ch03-02-data-types.html#the-tuple-type",
+      "url": "https://doc.rust-lang.org/book/ch03-02-data-types.html#the-tuple-type"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "id": "ownership-012",
+  "title": "用 drop 提前释放 String",
+  "category": "作用域与释放责任",
+  "domain": "03-ownership",
+  "question": "调用 drop(text) 以后，为什么不能再从 text 读取 String？",
+  "prerequisites": [
+    "ownership-006",
+    "ownership-010"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-012-rule",
+      "text": "std::mem::drop 按值接收参数。调用 drop(text) 时，String 的所有权从 text 移到函数参数。函数返回前释放这个 String。后续再读取已移出的值会被编译器拒绝。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把 String 移入 drop 的参数",
+      "text": "drop(text) 调用普通函数 drop。函数参数取得 String 的所有权，离开函数时释放该 String。此前由 text 持有的值已被移走。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::mem::drop(text);"
+      }
+    },
+    {
+      "title": "观察释放后的执行位置",
+      "text": "打印 after drop 时，drop 已返回，String 已经释放。这里打印固定文字，程序继续执行后面的语句。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"after drop\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"after drop\");",
+    "to": "println!(\"after={}\", text);",
+    "prompt": "先预测输出或编译诊断，再只改这一处。在 drop 后尝试打印原 String。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "需要提前释放一个大 String，调用 drop(buffer) 后还能通过 buffer 打印原文本吗？",
+    "options": [
+      "可以，drop 只结束借用",
+      "不可以，String 已移入 drop 并被释放",
+      "可以，只要还有作用域"
+    ],
+    "answer": 1,
+    "explanation": "drop 按值移动并释放 String，作用域还在也不能读取已移动的值。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · std::mem::drop",
+      "url": "https://doc.rust-lang.org/std/mem/fn.drop.html"
+    }
+  ]
+}

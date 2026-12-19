@@ -1,0 +1,72 @@
+{
+  "id": "json-unknown-fields",
+  "title": "未知字段忽略或拒绝的策略",
+  "category": "字段名、缺省与可选值",
+  "domain": "14-serde-json",
+  "question": "正确必需字段之外还有extra，默认会失败吗？",
+  "prerequisites": [
+    "supplements-041"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "json-unknown-fields-0",
+      "text": "JSON派生结构体默认忽略未知字段，deny_unknown_fields改成遇未知字段失败；不替代字段类型或必需字段检查。"
+    },
+    {
+      "key": "json-unknown-fields-1",
+      "text": "严格拒未知键时不能再忽略extra；当前只一个必需字段user，不把未知键当JSON语法错误。flatten展开字段与deny_unknown_fields组合不支持，此处只说明限制，不实现新展开机制。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先按默认规则读取",
+      "text": "user有效而extra未知默认忽略；name仍取Lin。缺user或user错类型并不因忽略unknown而成功。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[derive(Debug, Deserialize)]"
+      }
+    },
+    {
+      "title": "按业务需要收紧策略",
+      "text": "本例原例默认忽略extra。若采用deny_unknown_fields容器属性，未知键会导致Err，但user字段类型不变；is_ok检查接受与拒绝，不把错误字符串当协议。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let accepted = serde_json::from_str::<Request>(r#\"{\"user\":\"Lin\",\"extra\":true}\"#);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "#[derive(Debug, Deserialize)]",
+    "to": "#[derive(Debug, Deserialize)]\n#[serde(deny_unknown_fields)]",
+    "prompt": "只启用未知字段拒绝，预测额外extra的影响。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "accepted=false name=None\n"
+    }
+  },
+  "quiz": {
+    "question": "正确必需字段之外还有extra，默认会失败吗？",
+    "options": [
+      "不会，默认忽略extra；可明确拒绝",
+      "一定失败，任何extra都是Syntax",
+      "不会，任何错误字段都自动忽略"
+    ],
+    "answer": 0,
+    "explanation": "未知字段与缺失／错误类型独立。"
+  },
+  "references": [
+    {
+      "title": "Serde · deny_unknown_fields",
+      "url": "https://serde.rs/container-attrs.html#deny_unknown_fields"
+    }
+  ]
+}

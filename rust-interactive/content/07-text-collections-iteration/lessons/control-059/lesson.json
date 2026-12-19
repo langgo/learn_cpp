@@ -1,0 +1,84 @@
+{
+  "id": "control-059",
+  "title": "while let 链在条件失败时消耗当前项",
+  "domain": "07-text-collections-iteration",
+  "category": "迭代变换",
+  "question": "while let 链条件失败时失败项去哪了？",
+  "prerequisites": [
+    "library-058",
+    "library-044",
+    "modeling-030",
+    "control-023"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-059-0",
+      "text": "Rust 2024 的 while 条件支持 let 链：先匹配 let 模式，成功后继续求值 && 后的布尔条件；任一条件失败即退出循环。"
+    },
+    {
+      "key": "control-059-1",
+      "text": "next尝试取下一项，Some时该项已取出，随后布尔条件失败也不会放回。None表示本次无项，一般迭代器不保证以后永远None；本例数组迭代器结束后collect只取得剩余项。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "let 链匹配并检查",
+      "text": "while let Some(x) = iter.next() && x > 0 每轮先取一项，x > 0 才执行循环体。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "while let Some(x) = iter.next() && x > 0 {"
+      }
+    },
+    {
+      "title": "失败项已被消耗",
+      "text": "取到 0 时 x > 0 为假，循环退出，但 0 已经从迭代器取出，不会出现在剩余里。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let rest: Vec<i32> = iter.collect();"
+      }
+    },
+    {
+      "title": "剩余元素收集",
+      "text": "seen 是 [2, 4]，rest 是 [6]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"seen={seen:?} rest={rest:?}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "&& x > 0",
+    "to": "&& x >= 0",
+    "prompt": "只把条件改成 x >= 0，先预测 seen 与 rest 输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "seen=[2, 4, 0, 6] rest=[]\n"
+    }
+  },
+  "quiz": {
+    "question": "while let 链条件失败时失败项去哪了？",
+    "options": [
+      "已被 next 取出并丢弃，循环结束后的 collect 只剩后续元素",
+      "仍留在迭代器里等待下次取出",
+      "被放回迭代器开头"
+    ],
+    "answer": 0,
+    "explanation": "let 链先调用 next 再检查布尔条件，失败项已消费。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · while expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/loop-expr.html#while-condition-chains"
+    }
+  ],
+  "topic": "停止融合与预读"
+}

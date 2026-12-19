@@ -1,0 +1,73 @@
+{
+  "id": "web-body-kind",
+  "title": "String与Bytes提取不同正文",
+  "category": "请求提取",
+  "prerequisites": [
+    "supplements-028"
+  ],
+  "domain": "15-axum-web",
+  "question": "String正文提取需要text/plain媒体类型吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "web-body-kind-0",
+      "text": "String要求正文UTF8，默认不要求text/plain；Bytes给出原始字节不检查UTF8。两个都消费正文，放最后且只能一个，其他不消费提取器按参数顺序执行。"
+    },
+    {
+      "key": "web-body-kind-1",
+      "text": "拒绝在handler之前产生，正文限制与文本有效性独立。响应正文是流，into_body消费响应，to_bytes(body,limit)有限收集后才能按UTF8读取。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "相同字节不同提取器",
+      "text": "文本ok无头或octet都可String，0xff无法UTF8；Bytes仍可接该原始字节。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "async fn raw(body: Bytes)"
+      }
+    },
+    {
+      "title": "只收集固定小响应",
+      "text": "to_bytes限制1024只针对响应收集，不修改请求提取限制，状态先复制再consume。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let bytes = to_bytes(response.into_body(), 1024).await.unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "(\"/text\",None,b\"\\xff\".as_slice())",
+    "to": "(\"/text\",None,b\"x\".as_slice())",
+    "prompt": "只改首个无效文本样本为ASCII，预测String与Bytes两路径。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "/text None 201 ok\n/text Some(\"application/octet-stream\") 201 ok\n/text None 201 x\n/raw None 200 raw:1\n"
+    }
+  },
+  "quiz": {
+    "question": "String正文提取需要text/plain媒体类型吗？",
+    "options": [
+      "不需要，检查UTF8而非固定mime",
+      "需要，否则415",
+      "不需要，所以任何字节都可String"
+    ],
+    "answer": 0,
+    "explanation": "文本编码与媒体类型检查由具体提取器决定。"
+  },
+  "references": [
+    {
+      "title": "Axum · 提取器",
+      "url": "https://docs.rs/axum/0.8.9/axum/extract/index.html"
+    }
+  ],
+  "topic": "正文与类型拒绝"
+}

@@ -1,0 +1,78 @@
+{
+  "id": "resources-049",
+  "title": "forget对unsafe抽象的析构假设",
+  "category": "初始化与析构边界",
+  "domain": "12-unsafe-layout",
+  "question": "安全调用者能forget guard，unsafe抽象还可把必执行Drop作为安全条件吗？",
+  "prerequisites": [
+    "resources-048",
+    "resources-059",
+    "resources-073"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-049-rule",
+      "text": "std::mem::forget 取得值的所有权，但不调用 Drop::drop，并且 forget 是安全函数。因此，安全代码可以跳过析构、泄漏资源。泄漏本身不是未定义行为，unsafe 代码不能假设每个值一定会执行 Drop::drop。 非Copy值被消费后原绑定不能继续用，是否析构与是否移动不同。本例Mark只记录回调，没有外部资源分配，不能称实际文件泄漏；与09普通forget对照，这里聚焦unsafe契约。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "安全地消费值并省略析构",
+      "text": "std::mem::forget(marker) 取得 marker 的所有权，但不调用 Mark 的 Drop::drop，所以程序不打印 drop marker。forget 是安全函数，不需要 unsafe。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::mem::forget(marker)"
+      }
+    },
+    {
+      "title": "不能把一定析构作为 unsafe 前提",
+      "text": "forget 返回后，main 继续执行，打印 continued。任何安全代码都可以调用 forget，所以 unsafe 代码即使在 Drop::drop 没有执行时也必须保持内存安全。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"continued\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "std::mem::forget(marker);",
+    "to": "std::mem::drop(marker);",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "drop marker\ncontinued\n"
+    }
+  },
+  "quiz": {
+    "question": "unsafe 抽象依赖调用者一定执行 guard 的 Drop 来防止未定义行为，这个前提可靠吗？",
+    "options": [
+      "不可靠；安全调用者可 forget guard，抽象需另行保证安全",
+      "可靠；Rust 禁止安全代码省略析构",
+      "可靠；只要 Drop 写了正确清理"
+    ],
+    "answer": 0,
+    "explanation": "forget 是安全函数；Rc 强引用环和进程终止也会跳过清理。unsafe 代码必须在 Drop::drop 没有执行时仍然保持内存安全。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · fn.forget.html#safety",
+      "url": "https://doc.rust-lang.org/std/mem/fn.forget.html#safety"
+    },
+    {
+      "title": "Rust Rustonomicon · leaking.html",
+      "url": "https://doc.rust-lang.org/nomicon/leaking.html"
+    },
+    {
+      "title": "Rust Reference · destructors.html#not-running-destructors",
+      "url": "https://doc.rust-lang.org/reference/destructors.html#not-running-destructors"
+    }
+  ]
+}

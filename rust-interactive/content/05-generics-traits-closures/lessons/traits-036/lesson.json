@@ -1,0 +1,72 @@
+{
+  "id": "traits-036",
+  "title": "Debug 提供开发时的结构化显示",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-017",
+    "traits-021",
+    "foundations-060",
+    "modeling-001"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "把 Customer 的 {:?} 文本写进长期交换文件，Debug 是否保证以后可按固定字段格式解析？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-036",
+      "text": "派生 Debug 要求字段可 Debug，并为 {:?} 提供结构化表示；其输出格式不是跨版本稳定的序列化契约。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让字段参与开发显示",
+      "text": "derive 生成结构化 Debug 输出，要求每个字段可 Debug。i32 满足要求，本例 {:?} 展示类型名、字段名和值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[derive(Debug)]"
+      }
+    },
+    {
+      "title": "区分调试表示与数据协议",
+      "text": "{:?} 选择 Debug，{} 通常选择 Display，两者是不同 trait。此 Debug 文本是当前工具链的观察结果，不是跨版本稳定的序列化格式；sum 则由字段数值计算。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{:?}\", point);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"{:?}\", point);",
+    "to": "println!(\"{}\", point);",
+    "prompt": "只改格式选择为 Display。先预测 Debug 派生是否自动提供 Display，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "把 Customer 的 {:?} 文本写进长期交换文件，Debug 是否保证以后可按固定字段格式解析？",
+    "options": [
+      "不保证，Debug 面向开发显示",
+      "保证，只要使用 derive",
+      "保证，Debug 就是 JSON"
+    ],
+    "answer": 0,
+    "explanation": "Debug 格式不是稳定的数据协议。长期存储需明确格式契约，不能把当前派生输出当作序列化保证。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/fmt/trait.Debug.html"
+    }
+  ],
+  "topic": "显示与构造"
+}

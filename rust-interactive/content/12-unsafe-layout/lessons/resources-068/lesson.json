@@ -1,0 +1,90 @@
+{
+  "id": "resources-068",
+  "title": "泄漏文本的static特例与代价",
+  "category": "初始化与析构边界",
+  "domain": "12-unsafe-layout",
+  "question": "运行时文本一定要泄漏才能长期保存吗？",
+  "prerequisites": [
+    "resources-049",
+    "resources-box-leak",
+    "library-003"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-068-leak",
+      "text": "Box::leak通用地返回&'a mut T，要求T:'a；只有T不含限制更短寿命的借用时才可选择static。本例Box<str>拥有全部字节，返回static可成立，泄漏不延长内部借用。"
+    },
+    {
+      "key": "resources-068-runtime",
+      "text": "运行时构造的 String 是局部拥有值；直接返回它的切片会借用局部变量，变量销毁后引用悬垂，编译器拒绝。"
+    },
+    {
+      "key": "resources-068-cost",
+      "text": "本例特意不回收底层存储，代价是不会自动析构或释放。常规配置表应保存String／拥有容器或改借用API，不把intern当通用驻留缓存；选择static不等数据被复制到静态区。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把运行时文本变成盒子",
+      "text": "format! 在运行时构造 String。into_boxed_str 把文本缓冲区转为 Box<str>，盒子拥有这块存储。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Box::leak(text.into_boxed_str())"
+      }
+    },
+    {
+      "title": "泄漏后得到 static 引用",
+      "text": "Box::leak 放弃释放这个盒子，返回指向其内部存储的 &'static mut str。这里立即作为 &'static str 返回，intern 结束后引用仍有效。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn intern(text: String) -> &'static str {"
+      }
+    },
+    {
+      "title": "将存储寿命与返回引用对齐",
+      "text": "返回引用必须有足够长且有效的存储支撑。当前函数选择消耗拥有文本并不自动释放，static来自存储与内部类型满足条件，不是修改生命周期标注即可延长局部对象寿命。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let kept = intern(name);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Box::leak(text.into_boxed_str())",
+    "to": "text.as_str()",
+    "prompt": "只把泄漏改成直接返回局部 String 的切片。先预测能否通过借用检查。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0515"
+    }
+  },
+  "quiz": {
+    "question": "运行时文本一定要泄漏才能长期保存吗？",
+    "options": [
+      "不一定，优先拥有String或调整借用API；泄漏须接受代价",
+      "一定，只能把全部字符串leak",
+      "不一定，直接把局部引用标成static"
+    ],
+    "answer": 0,
+    "explanation": "返回static是当前拥有文本示例的特例，不是长期保存文本唯一方法。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Box::leak",
+      "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.leak"
+    },
+    {
+      "title": "标准库 · String::into_boxed_str",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#method.into_boxed_str"
+    }
+  ]
+}

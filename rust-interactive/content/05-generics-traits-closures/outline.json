@@ -1,0 +1,1645 @@
+[
+  {
+    "id": "traits-062",
+    "title": "type alias 保留原来的类型身份",
+    "category": "类型身份与泛型基础",
+    "rule": "type Alias = Original 只是同一种类型的另一名称，两者可直接互换；别名不能区分单位或绕过针对原类型的实现限制。",
+    "prerequisites": [
+      "foundations-004"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch20-03-advanced-types.html#creating-type-synonyms-with-type-aliases",
+      "https://doc.rust-lang.org/reference/items/type-aliases.html"
+    ]
+  },
+  {
+    "id": "traits-001",
+    "title": "同一个 T 要求同一种具体类型",
+    "category": "类型身份与泛型基础",
+    "rule": "函数签名中多处出现同一个类型参数 T 时，单次调用只能为 T 选择一种具体类型。",
+    "prerequisites": [
+      "control-001",
+      "control-004",
+      "foundations-001"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-01-syntax.html#in-function-definitions"
+    ]
+  },
+  {
+    "id": "traits-002",
+    "title": "用 T 和 U 表达两种独立类型",
+    "category": "类型身份与泛型基础",
+    "rule": "不同类型参数可以分别推断为不同具体类型；只有需要相同类型时才复用同一个参数名。",
+    "prerequisites": [
+      "traits-001",
+      "foundations-024",
+      "foundations-026"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-01-syntax.html#in-function-definitions"
+    ]
+  },
+  {
+    "id": "traits-003",
+    "title": "让调用上下文推断类型参数",
+    "category": "类型身份与泛型基础",
+    "rule": "泛型实参由参数和期望返回类型共同推断；信息不足时可用类型注解或 ::<类型> 明确选择。",
+    "prerequisites": [
+      "traits-001",
+      "traits-002",
+      "modeling-016",
+      "modeling-018"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/paths.html#paths-in-expressions",
+      "https://doc.rust-lang.org/book/ch10-01-syntax.html"
+    ]
+  },
+  {
+    "id": "traits-004",
+    "title": "把类型参数放进结构体字段",
+    "category": "类型身份与泛型基础",
+    "rule": "结构体实例的具体类型包含其类型实参；同一泛型结构体的不同实例可使用不同实参。",
+    "prerequisites": [
+      "traits-001",
+      "traits-002",
+      "modeling-001",
+      "modeling-002"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-01-syntax.html#in-struct-definitions"
+    ]
+  },
+  {
+    "id": "traits-005",
+    "title": "泛型枚举的空变体仍需确定参数",
+    "category": "类型身份与泛型基础",
+    "rule": "枚举的类型参数属于整个枚举，未携带 T 的变体也需要由上下文确定 T。",
+    "prerequisites": [
+      "traits-003",
+      "modeling-029",
+      "modeling-056"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-01-syntax.html#in-enum-definitions"
+    ]
+  },
+  {
+    "id": "traits-006",
+    "title": "在 impl 后重新声明类型参数",
+    "category": "类型身份与泛型基础",
+    "rule": "impl<T> 为整个实现块声明 T；类型定义中的参数不会自动进入另一个 impl 的作用域。",
+    "prerequisites": [
+      "traits-004",
+      "modeling-014"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-01-syntax.html#in-method-definitions",
+      "https://doc.rust-lang.org/reference/items/implementations.html#generic-implementations"
+    ]
+  },
+  {
+    "id": "traits-007",
+    "title": "方法可以引入自己的类型参数",
+    "category": "类型身份与泛型基础",
+    "rule": "泛型类型的方法可以另外声明 U；方法的 U 与实现块的 T 分别由各自使用位置确定。",
+    "prerequisites": [
+      "traits-002",
+      "traits-003",
+      "traits-006",
+      "foundations-026",
+      "modeling-010"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-01-syntax.html#in-method-definitions"
+    ]
+  },
+  {
+    "id": "traits-008",
+    "title": "只为一个具体类型添加固有方法",
+    "category": "类型身份与泛型基础",
+    "rule": "impl Wrapper<u32> 定义的方法只属于这个具体实例类型，不会自动出现在 Wrapper<其他类型> 上。",
+    "prerequisites": [
+      "traits-004",
+      "traits-006",
+      "modeling-008"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-01-syntax.html#in-method-definitions"
+    ]
+  },
+  {
+    "id": "modeling-074",
+    "title": "类型参数状态：publish 消费草稿返回新类型",
+    "category": "类型身份与泛型基础",
+    "rule": "类型参数可表示状态：Article<Draft> 与 Article<Published> 是不同类型，只在对应状态的 impl 上提供方法。 publish(self) 按值消费旧状态并构造新类型返回；方法调用后旧状态类型不能再调用其专属方法，状态转换由类型系统检查。",
+    "prerequisites": [
+      "traits-004",
+      "traits-008",
+      "modeling-010",
+      "modeling-011"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-01-syntax.html"
+    ]
+  },
+  {
+    "id": "traits-009",
+    "title": "用常量参数保留数组长度",
+    "category": "常量参数与声明作用域",
+    "rule": "const N: usize 可让函数和结构体接受不同长度的数组；N 仍是类型的一部分，长度不相同的数组类型不同。",
+    "prerequisites": [
+      "traits-004",
+      "traits-006",
+      "foundations-027"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/generics.html#const-generics"
+    ]
+  },
+  {
+    "id": "traits-010",
+    "title": "区分常量实参和泛型常量表达式",
+    "category": "常量参数与声明作用域",
+    "rule": "稳定 Rust 中常量参数可用于运行时表达式，但类型或数组重复长度中通常只能作为独立参数使用；N + 1 不能按普通表达式直接替代长度。",
+    "prerequisites": [
+      "traits-009",
+      "foundations-028"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/generics.html#const-generics"
+    ]
+  },
+  {
+    "id": "traits-011",
+    "title": "为泛型结构体设置默认类型参数",
+    "category": "常量参数与声明作用域",
+    "rule": "结构体默认类型参数用于在类型位置省略该类型实参；构造表达式仍受类型推断约束，默认参数不保证消除所有歧义。",
+    "prerequisites": [
+      "traits-003",
+      "traits-004",
+      "foundations-004"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/generics.html"
+    ]
+  },
+  {
+    "id": "traits-076",
+    "title": "嵌套函数需要声明自己的泛型参数",
+    "category": "常量参数与声明作用域",
+    "rule": "函数体中的 fn 仍是独立函数项，不继承外层函数声明的泛型参数。需要泛型时，必须在自己的签名中声明。 内外两处同名 T 分别属于各自的函数项；调用时由实参确定内层类型。类型通过调用对应，两个参数的作用域没有合并。",
+    "prerequisites": [
+      "traits-001",
+      "control-035",
+      "ownership-006"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/error_codes/E0401.html"
+    ]
+  },
+  {
+    "id": "ownership-056",
+    "title": "返回局部数据的引用会悬垂",
+    "category": "借用期与类型关系",
+    "rule": "函数不能返回借用局部 String 的引用，因为函数结束时所有者被释放；返回拥有的 String 是合法的安全对照。",
+    "prerequisites": [
+      "ownership-008",
+      "ownership-010",
+      "control-004"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#dangling-references"
+    ],
+    "topic": "输入输出的有效关系"
+  },
+  {
+    "id": "ownership-057",
+    "title": "一个引用输入可省略输出生命周期",
+    "category": "借用期与类型关系",
+    "rule": "函数只有一个引用输入生命周期时，返回引用的省略生命周期与该输入关联；省略是签名规则，不是把返回引用变成独立所有者。",
+    "prerequisites": [
+      "ownership-056",
+      "ownership-015"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/lifetime-elision.html#lifetime-elision-in-functions"
+    ],
+    "topic": "输入输出的有效关系"
+  },
+  {
+    "id": "ownership-059",
+    "title": "显式生命周期：描述输入与返回的关系",
+    "category": "借用期与类型关系",
+    "rule": "多个引用输入的自由函数不能省略不明确的返回关系。fn choose<'a>(x: &'a str, y: &'a str) -> &'a str 把返回引用关联到两输入共同有效区间。标注只描述关系，不延长任何所有者的寿命。",
+    "prerequisites": [
+      "ownership-057",
+      "control-012"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#generic-lifetimes-in-functions",
+      "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#lifetime-annotation-syntax",
+      "https://doc.rust-lang.org/reference/lifetime-elision.html#lifetime-elision-in-functions"
+    ],
+    "topic": "输入输出的有效关系"
+  },
+  {
+    "id": "ownership-060",
+    "title": "分别命名生命周期可只约束选定输入",
+    "category": "借用期与类型关系",
+    "rule": "返回值只借自第一个参数时，签名可以让第二个参数具有独立生命周期；第二个所有者先释放后，返回值仍可在第一个输入有效时使用。",
+    "prerequisites": [
+      "ownership-059",
+      "control-031"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#generic-lifetimes-in-functions",
+      "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#lifetime-annotation-syntax"
+    ],
+    "topic": "输入输出的有效关系"
+  },
+  {
+    "id": "ownership-062",
+    "title": "字符串字面量可提供 'static 引用",
+    "category": "借用期与类型关系",
+    "rule": "字符串字面量可提供&'static str，文本存储有效期覆盖程序。局部String的引用不能仅靠标注static延长目标寿命；这个局部引用与字面量文本是两种不同来源。",
+    "prerequisites": [
+      "ownership-056",
+      "foundations-021"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#the-static-lifetime"
+    ],
+    "topic": "输入输出的有效关系"
+  },
+  {
+    "id": "ownership-063",
+    "title": "返回可变引用会延续输入借用",
+    "category": "借用期与类型关系",
+    "rule": "函数返回与 &mut 输入关联的可变引用后，可变借用会延续到返回引用的最后一次使用；在此之前，调用者不能直接访问原 String。",
+    "prerequisites": [
+      "ownership-026",
+      "ownership-031",
+      "ownership-057"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/lifetime-elision.html#lifetime-elision-in-functions",
+      "https://doc.rust-lang.org/reference/types/pointer.html#mutable-references-mut"
+    ],
+    "topic": "输入输出的有效关系"
+  },
+  {
+    "id": "ownership-064",
+    "title": "直接借用临时值可以延长其作用域",
+    "category": "借用期与类型关系",
+    "rule": "let r = &String::from(...) 中的直接借用可把临时 String 的作用域延长到所在块；改成 String::from(...).as_str() 的方法调用形式通常会因临时值过早释放而失败，不能把延长规则泛化到任意表达式。",
+    "prerequisites": [
+      "ownership-010",
+      "ownership-056"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/destructors.html#temporary-lifetime-extension"
+    ],
+    "topic": "输入输出的有效关系"
+  },
+  {
+    "id": "traits-012",
+    "title": "同时声明生命周期和类型参数",
+    "category": "借用期与类型关系",
+    "rule": "生命周期参数必须写在类型和常量参数之前；生命周期参数描述借用关系，类型参数描述被借用值的类型。",
+    "prerequisites": [
+      "traits-001",
+      "traits-009",
+      "ownership-059"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/generics.html#generic-parameters",
+      "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html"
+    ],
+    "topic": "泛型借用与标记关系"
+  },
+  {
+    "id": "traits-013",
+    "title": "让借用字段同时保留 T 和生命周期",
+    "category": "借用期与类型关系",
+    "rule": "View<'a, T> 中的 &'a T 同时限制被借用值的类型和借用有效期；实例不能借助泛型保存已经失效的引用。",
+    "prerequisites": [
+      "traits-004",
+      "traits-012",
+      "modeling-001"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#lifetime-annotations-in-struct-definitions",
+      "https://doc.rust-lang.org/reference/trait-bounds.html#implied-bounds"
+    ],
+    "topic": "泛型借用与标记关系"
+  },
+  {
+    "id": "traits-014",
+    "title": "T: 'a 约束类型里的引用",
+    "category": "借用期与类型关系",
+    "rule": "T: 'a 表示 T 内部携带的引用都至少对 'a 有效，并不要求一个 T 值实际存活到作用域末尾。",
+    "prerequisites": [
+      "traits-013",
+      "ownership-062"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/trait-bounds.html#lifetime-bounds"
+    ],
+    "topic": "泛型借用与标记关系"
+  },
+  {
+    "id": "traits-015",
+    "title": "用 'a: 'b 表达生命周期长短关系",
+    "category": "借用期与类型关系",
+    "rule": "'a: 'b 表示 'a 至少覆盖 'b；这允许把较长借用用于较短借用所需的位置，不会延长原值寿命。",
+    "prerequisites": [
+      "traits-012",
+      "ownership-060"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/trait-bounds.html#lifetime-bounds"
+    ],
+    "topic": "泛型借用与标记关系"
+  },
+  {
+    "id": "traits-016",
+    "title": "方法的借用期可以独立于结构体参数",
+    "category": "借用期与类型关系",
+    "rule": "泛型结构体的方法可声明新的生命周期参数；返回字段中的引用与返回新传入引用应使用各自真实的生命周期关系。",
+    "prerequisites": [
+      "traits-013",
+      "traits-015",
+      "modeling-014"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#lifetime-annotations-in-method-definitions",
+      "https://doc.rust-lang.org/reference/items/generics.html"
+    ],
+    "topic": "泛型借用与标记关系"
+  },
+  {
+    "id": "traits-017",
+    "title": "用 trait 声明类型必须提供的行为",
+    "category": "trait声明与实现",
+    "rule": "trait 声明方法签名，impl Trait for Type 为具体类型提供实现；缺少必需方法或签名不匹配会被编译器拒绝。",
+    "prerequisites": [
+      "modeling-006",
+      "modeling-008",
+      "control-004"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-02-traits.html#defining-a-trait",
+      "https://doc.rust-lang.org/reference/items/traits.html"
+    ],
+    "topic": "基本行为和约束"
+  },
+  {
+    "id": "traits-018",
+    "title": "trait 接收者决定借用或消费",
+    "category": "trait声明与实现",
+    "rule": "trait 方法的 &self、&mut self 和 self 分别要求共享借用、独占借用和按值接收；实现必须遵守声明的接收方式。",
+    "prerequisites": [
+      "traits-017",
+      "modeling-009",
+      "modeling-010",
+      "ownership-006"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/associated-items.html#methods"
+    ],
+    "topic": "基本行为和约束"
+  },
+  {
+    "id": "traits-019",
+    "title": "默认方法可以调用必需方法",
+    "category": "trait声明与实现",
+    "rule": "trait 中带方法体的默认实现可调用同一 trait 的必需方法，具体类型只实现必需部分即可复用默认行为。",
+    "prerequisites": [
+      "traits-017",
+      "modeling-006",
+      "ownership-057"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-02-traits.html#default-implementations"
+    ],
+    "topic": "基本行为和约束"
+  },
+  {
+    "id": "traits-021",
+    "title": "泛型函数只能使用已声明的行为",
+    "category": "trait声明与实现",
+    "rule": "T: Trait 让函数体可以调用该 trait 承诺的方法。某个具体实参即使恰好还有其他固有方法，泛型函数没有相应约束时也不能调用这些额外方法。",
+    "prerequisites": [
+      "traits-001",
+      "traits-017",
+      "ownership-015"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-02-traits.html#traits-as-parameters",
+      "https://doc.rust-lang.org/reference/trait-bounds.html#trait-and-lifetime-bounds",
+      "https://effective-rust.com/use-types-2.html"
+    ],
+    "topic": "基本行为和约束"
+  },
+  {
+    "id": "traits-022",
+    "title": "用加号组合多个 trait 约束",
+    "category": "trait声明与实现",
+    "rule": "T: First + Second 要求同一个 T 同时实现两种行为，两个约束都在函数体中可用。",
+    "prerequisites": [
+      "traits-021",
+      "modeling-006"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-02-traits.html#specifying-multiple-trait-bounds-with-the--syntax"
+    ],
+    "topic": "基本行为和约束"
+  },
+  {
+    "id": "traits-023",
+    "title": "where 把复杂约束写到签名末尾",
+    "category": "trait声明与实现",
+    "rule": "where 子句表达与参数列表中 bounds 相同的要求，并可约束复合类型；移到 where 不会增加或放宽能力。",
+    "prerequisites": [
+      "traits-022",
+      "foundations-024"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-02-traits.html#clearer-trait-bounds-with-where-clauses",
+      "https://doc.rust-lang.org/reference/trait-bounds.html"
+    ],
+    "topic": "基本行为和约束"
+  },
+  {
+    "id": "traits-025",
+    "title": "约束决定某组方法是否存在",
+    "category": "trait声明与实现",
+    "rule": "在 impl<T: Bound> Wrapper<T> 中定义的方法，只能由满足 Bound 的实例调用；结构体本身可以保留更宽的适用类型范围。",
+    "prerequisites": [
+      "traits-006",
+      "traits-021",
+      "modeling-002"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-02-traits.html#using-trait-bounds-to-conditionally-implement-methods"
+    ],
+    "topic": "基本行为和约束"
+  },
+  {
+    "id": "traits-024",
+    "title": "用 blanket impl 覆盖满足条件的类型",
+    "category": "trait声明与实现",
+    "rule": "impl<T: Bound> Trait for T 为所有满足条件的 T 提供实现；调用者无需逐个写相同实现。",
+    "prerequisites": [
+      "traits-006",
+      "traits-021",
+      "traits-023"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-02-traits.html#using-trait-bounds-to-conditionally-implement-methods",
+      "https://doc.rust-lang.org/reference/items/implementations.html"
+    ],
+    "topic": "基本行为和约束"
+  },
+  {
+    "id": "traits-028",
+    "title": "supertrait 是实现要求",
+    "category": "trait声明与实现",
+    "rule": "trait Child: Parent 要求 Child 的实现类型也实现 Parent，使 Child 的默认方法能使用 Parent 行为；supertrait 约束不会自动生成 Parent 实现或继承字段。",
+    "prerequisites": [
+      "traits-019",
+      "traits-021"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch20-02-advanced-traits.html#using-supertraits-to-require-one-traits-functionality-within-another-trait",
+      "https://doc.rust-lang.org/reference/items/traits.html#supertraits"
+    ],
+    "topic": "基本行为和约束"
+  },
+  {
+    "id": "traits-029",
+    "title": "用显式限定选择同名方法",
+    "category": "trait声明与实现",
+    "rule": "<Type as Trait>::method 明确选择某个 trait 实现，避免固有方法、不同 trait 方法或无接收者关联函数之间的同名歧义。",
+    "prerequisites": [
+      "traits-017",
+      "traits-018",
+      "modeling-011"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch20-02-advanced-traits.html#disambiguating-between-identically-named-methods",
+      "https://doc.rust-lang.org/reference/paths.html#qualified-paths"
+    ],
+    "topic": "关联项与实现选择"
+  },
+  {
+    "id": "traits-020",
+    "title": "覆盖默认方法会替换该实现",
+    "category": "trait声明与实现",
+    "rule": "impl 中定义同名 trait 方法会替换默认行为；Rust 没有通过 fully qualified syntax 调回已经被覆盖的 trait 默认方法的机制。",
+    "prerequisites": [
+      "traits-019",
+      "traits-029"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-02-traits.html#default-implementations"
+    ],
+    "topic": "关联项与实现选择"
+  },
+  {
+    "id": "modeling-067",
+    "title": "接收者候选顺序决定点号调用选哪个方法",
+    "category": "trait声明与实现",
+    "rule": "本例Job值的候选先含Job，再含&Job、&mut Job；每个候选处先找固有方法，再找可见trait方法。&Job匹配到trait的&self，早于需要&mut Job的固有方法。完整Deref候选链在资源应用中解释，不能泛称所有固有方法总优先。 对可变的 Job 值调用 job.label() 时，&Job 候选先于 &mut Job，因此接收 &self 的 trait 方法被选中，固有方法不会被调用。显式写 (&mut job).label() 让可变引用候选最先匹配，才选中固有方法。 限定路径 Job::label(&mut job) 与 Label::label(&job) 直接指定实现，不经过候选比较。",
+    "prerequisites": [
+      "traits-017",
+      "traits-029",
+      "modeling-013",
+      "ownership-020"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/method-call-expr.html",
+      "https://doc.rust-lang.org/reference/paths.html#qualified-paths"
+    ],
+    "topic": "关联项与实现选择"
+  },
+  {
+    "id": "modeling-070",
+    "title": "同一 impl 内不能同名定义关联函数与方法",
+    "category": "trait声明与实现",
+    "rule": "同一 impl 块内所有项共享命名空间，不能同时定义同名关联函数与实例方法，即使接收者不同也报 E0592。 固有实现与 trait 实现属于不同 impl，可以同名共存；不同 trait 提供同名关联函数时直接写 Type::name 有歧义（E0034），需用完全限定语法 <Type as Trait>::name 选择。",
+    "prerequisites": [
+      "traits-017",
+      "traits-029",
+      "modeling-011"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/error_codes/E0592.html"
+    ],
+    "topic": "关联项与实现选择"
+  },
+  {
+    "id": "traits-026",
+    "title": "关联类型固定一次实现的输出类型",
+    "category": "trait声明与实现",
+    "rule": "trait 的关联类型由每个实现确定；调用者可用 Trait<Item = u32> 约束关联类型 Item。泛型 trait 的类型实参则可用于区分同一类型的不同实现。",
+    "prerequisites": [
+      "traits-017",
+      "traits-021",
+      "traits-023",
+      "modeling-006"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch20-02-advanced-traits.html#associated-types",
+      "https://doc.rust-lang.org/reference/items/associated-items.html#associated-types"
+    ],
+    "topic": "关联项与实现选择"
+  },
+  {
+    "id": "traits-027",
+    "title": "关联常量由实现提供固定值",
+    "category": "trait声明与实现",
+    "rule": "trait 关联常量声明名称和类型，具体实现提供值；调用者可通过实现类型或明确的 trait 路径访问关联常量，无需先创建实例。",
+    "prerequisites": [
+      "traits-017",
+      "modeling-006",
+      "foundations-010"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/associated-items.html#associated-constants"
+    ],
+    "topic": "关联项与实现选择"
+  },
+  {
+    "id": "traits-074",
+    "title": "关联常量默认值可以由具体实现覆盖",
+    "category": "trait声明与实现",
+    "rule": "trait 的关联常量可在声明处给默认值；具体实现省略该常量时使用默认值，也可以提供自己的值。 默认方法通过 Self::常量 读取当前实现选择的常量。覆盖常量不要求同时覆盖使用它的默认方法。",
+    "prerequisites": [
+      "traits-019",
+      "traits-027"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/associated-items.html#associated-constants"
+    ],
+    "topic": "关联项与实现选择"
+  },
+  {
+    "id": "traits-078",
+    "title": "trait 实现只能定义已声明的关联项",
+    "category": "trait声明与实现",
+    "rule": "impl Trait for Type 只能定义该 trait 声明的关联项；必需项要实现，有默认实现的项可以省略或重写。不能在 trait 实现里另添未声明的辅助方法。 只属于具体类型的辅助方法写在 impl Type 中，称为固有方法。两种实现块可以同时存在，各自限定自己的合同。",
+    "prerequisites": [
+      "traits-017",
+      "traits-019",
+      "traits-027",
+      "modeling-006"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/implementations.html#trait-implementations"
+    ],
+    "topic": "关联项与实现选择"
+  },
+  {
+    "id": "traits-052",
+    "title": "trait 默认类型参数可被显式替换",
+    "category": "trait声明与实现",
+    "rule": "trait Combine<Rhs = Self> 在省略参数时使用 Self，显式选择 Rhs 则得到另一项实现；默认泛型参数不等同于关联类型。",
+    "prerequisites": [
+      "traits-011",
+      "traits-017",
+      "traits-026",
+      "traits-029"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch20-02-advanced-traits.html#default-generic-type-parameters-and-operator-overloading"
+    ],
+    "topic": "关联项与实现选择"
+  },
+  {
+    "id": "traits-082",
+    "title": "两个 trait 的同名关联类型需要显式声明相等",
+    "category": "trait声明与实现",
+    "rule": "两个 trait 都声明关联类型 Item 时，泛型签名里的 T::Item 有歧义，编译器报 E0221。限定路径 <T as Source>::Item 只说明取哪一边，不表示两边的关联类型相等。 要在泛型函数里把 Source::Item 传给 Sink::write，需在约束里写 Sink<Item = <T as Source>::Item>，显式声明两个关联类型相等。泛型函数体按声明的约束检查，某个具体类型恰好两边相同不足以替代约束。",
+    "prerequisites": [
+      "traits-026",
+      "traits-021",
+      "traits-029"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/associated-items.html#associated-types",
+      "https://doc.rust-lang.org/reference/trait-bounds.html",
+      "https://doc.rust-lang.org/error_codes/E0221.html"
+    ],
+    "topic": "关联项与实现选择"
+  },
+  {
+    "id": "traits-031",
+    "title": "重叠实现会被一致性检查拒绝",
+    "category": "trait声明与实现",
+    "rule": "同一 trait 的两个实现只要可能适用于同一具体类型就构成重叠；blanket impl 不能与覆盖其中某个类型的实现自由并存。",
+    "prerequisites": [
+      "traits-024",
+      "modeling-006"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/implementations.html#trait-implementation-coherence"
+    ],
+    "topic": "关联项与实现选择"
+  },
+  {
+    "id": "traits-105",
+    "title": "泛型上下文只暴露 trait 约束的方法",
+    "category": "trait声明与实现",
+    "rule": "泛型函数在编译时只知道 T: Label，因此只能调用 trait 约束中可见的方法；具体类型上额外的固有方法在泛型体内不可见。 具体值点号调用按接收者候选顺序解析；本例同名方法都接收&self，在同一候选处固有方法优先。泛型体的额外固有能力不能靠本次实参类型来补足。",
+    "prerequisites": [
+      "traits-021",
+      "traits-029",
+      "traits-074"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/functions.html#generic-functions"
+    ],
+    "topic": "关联项与实现选择"
+  },
+  {
+    "id": "control-009",
+    "title": "用函数指针参数接收具名函数",
+    "category": "函数值与闭包",
+    "rule": "fn(i32) -> i32 这样的函数指针参数可接收签名兼容的普通函数，并通过该参数调用；这里只使用非泛型函数。 每个函数项有自己的类型。同签名的两个函数项仍各有具体类型。编译器在期望 fn 指针的地方可转换签名匹配的函数项。",
+    "prerequisites": [
+      "control-002",
+      "control-004",
+      "foundations-034"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch20-04-advanced-functions-and-closures.html#function-pointers",
+      "https://doc.rust-lang.org/reference/types/function-pointer.html",
+      "https://doc.rust-lang.org/reference/types/function-item.html",
+      "https://doc.rust-lang.org/reference/type-coercions.html#coercion-types"
+    ],
+    "topic": "语法与捕获"
+  },
+  {
+    "id": "library-038",
+    "title": "闭包的参数类型由使用确定",
+    "category": "函数值与闭包",
+    "rule": "闭包可用 |参数| 表达式定义，未标注类型会根据首次约束确定，不能把同一个闭包再当作接受另一参数类型的泛型函数。非捕获且非async的闭包可转为兼容签名的fn指针；捕获外部绑定的闭包需要环境，不能如此转换。具名函数指针用法已在control-009讲解，函数表的具体推断不作为闭包初识前置。",
+    "prerequisites": [
+      "control-005",
+      "traits-001",
+      "control-009"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch13-01-closures.html#closure-type-inference-and-annotation",
+      "https://doc.rust-lang.org/1.100.1/reference/types/closure.html#call-traits-and-coercions"
+    ],
+    "topic": "语法与捕获"
+  },
+  {
+    "id": "control-049",
+    "title": "闭包里的 return 只结束当前闭包调用",
+    "category": "函数值与闭包",
+    "rule": "return 的目标是最近的函数体或闭包体。闭包体内的 return 只结束当前这次闭包调用，外层函数继续执行后续语句。 闭包调用正常返回本次调用的值；省略 return 的尾表达式同样作为该次调用的返回值。let _ = -1; 计算并忽略整数值后继续执行后续语句，因此闭包会继续到后面的尾表达式；它不是提前返回。",
+    "prerequisites": [
+      "library-038",
+      "control-008",
+      "control-010"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/return-expr.html",
+      "https://doc.rust-lang.org/reference/expressions/closure-expr.html"
+    ],
+    "topic": "语法与捕获"
+  },
+  {
+    "id": "library-039",
+    "title": "只读捕获通常实现 Fn",
+    "category": "函数值与闭包",
+    "rule": "闭包只读取捕获值时可通过共享借用调用，实现 Fn、FnMut 与 FnOnce；捕获的借用在最后一次使用前仍约束原值的操作。",
+    "prerequisites": [
+      "library-038",
+      "traits-017",
+      "ownership-024"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch13-01-closures.html#capturing-references-or-moving-ownership",
+      "https://doc.rust-lang.org/std/ops/trait.Fn.html"
+    ],
+    "topic": "语法与捕获"
+  },
+  {
+    "id": "library-040",
+    "title": "修改捕获值需要 FnMut 调用能力",
+    "category": "函数值与闭包",
+    "rule": "闭包修改捕获的 total 而不移出该值时，实现 FnMut 与 FnOnce；调用需要可变访问闭包，捕获的可变借用不能与对 total 的其他访问重叠。",
+    "prerequisites": [
+      "library-039",
+      "ownership-026"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch13-01-closures.html#moving-captured-values-out-of-closures-and-the-fn-traits",
+      "https://doc.rust-lang.org/std/ops/trait.FnMut.html"
+    ],
+    "topic": "语法与捕获"
+  },
+  {
+    "id": "library-041",
+    "title": "移出捕获值的闭包只能调用一次",
+    "category": "函数值与闭包",
+    "rule": "闭包体把捕获的非 Copy 值移出时只实现 FnOnce，调用消费闭包；第二次调用是使用已移动值的编译错误。",
+    "prerequisites": [
+      "library-040",
+      "ownership-006"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch13-01-closures.html#moving-captured-values-out-of-closures-and-the-fn-traits",
+      "https://doc.rust-lang.org/std/ops/trait.FnOnce.html"
+    ],
+    "topic": "语法与捕获"
+  },
+  {
+    "id": "library-042",
+    "title": "move 捕获不等于只能调用一次",
+    "category": "函数值与闭包",
+    "rule": "move 要求按值捕获环境，是否实现 Fn 或 FnMut 仍由闭包体怎样使用捕获值决定；只读拥有的 String 可以反复调用。",
+    "prerequisites": [
+      "library-039",
+      "library-041",
+      "ownership-012"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch13-01-closures.html#capturing-references-or-moving-ownership",
+      "https://doc.rust-lang.org/book/ch13-01-closures.html#moving-captured-values-out-of-closures-and-the-fn-traits"
+    ],
+    "topic": "语法与捕获"
+  },
+  {
+    "id": "library-043",
+    "title": "FnMut 的重复调用与输入借用",
+    "category": "函数值与闭包",
+    "rule": "只调用一次的接口可接受 FnOnce，反复调用且允许修改状态的接口需要 FnMut；更强的 Fn 约束会排除本可满足任务的修改状态闭包。 FnMut 调用时通过 &mut self 访问闭包环境。返回类型无法关联这一次 &mut self 的借用，因此闭包不能把这次从自有捕获值借出的引用交给调用者。要返回从调用者数据借出的引用，可以让闭包显式接收引用参数，并让输出引用关联该参数。",
+    "prerequisites": [
+      "library-040",
+      "library-041",
+      "traits-023",
+      "traits-012"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch13-01-closures.html#moving-captured-values-out-of-closures-and-the-fn-traits",
+      "https://doc.rust-lang.org/std/ops/trait.FnOnce.html",
+      "https://doc.rust-lang.org/std/ops/trait.FnMut.html#tymethod.call_mut",
+      "https://doc.rust-lang.org/reference/types/closure.html#call-traits-and-coercions"
+    ],
+    "topic": "回调接口与复制能力"
+  },
+  {
+    "id": "modeling-058",
+    "title": "枚举元组变体构造器可以作为函数项",
+    "category": "函数值与闭包",
+    "rule": "枚举元组变体在值命名空间定义构造器。只写 Event::Count 得到构造器函数项，可转换为签名匹配的 fn 指针；写 Event::Count(值) 才构造枚举值。 具名字段变体用结构体表达式构造。需要构造回调时，可以用非捕获闭包包装该表达式。",
+    "prerequisites": [
+      "library-038",
+      "control-009",
+      "modeling-016",
+      "modeling-017"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/enumerations.html#constructor-names",
+      "https://doc.rust-lang.org/reference/types/function-item.html"
+    ],
+    "topic": "回调接口与复制能力"
+  },
+  {
+    "id": "traits-036",
+    "title": "Debug 提供开发时的结构化显示",
+    "category": "标准trait契约",
+    "rule": "派生 Debug 要求字段可 Debug，并为 {:?} 提供结构化表示；其输出格式不是跨版本稳定的序列化契约。",
+    "prerequisites": [
+      "traits-017",
+      "traits-021",
+      "foundations-060",
+      "modeling-001"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fmt/trait.Debug.html"
+    ],
+    "topic": "显示与构造"
+  },
+  {
+    "id": "traits-037",
+    "title": "Display 由类型选择面向读者的表示",
+    "category": "标准trait契约",
+    "rule": "Display的fmt方法控制{}表示，通常手写实现，不承诺解析回原值。Formatter是格式化接收端，fmt::Result表达成功或格式化错误；本例原样返回write!产生的结果，不在此系统展开错误恢复。",
+    "prerequisites": [
+      "traits-017",
+      "ownership-057",
+      "traits-036"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fmt/trait.Display.html",
+      "https://effective-rust.com/std-traits.html",
+      "https://doc.rust-lang.org/std/fmt/struct.Formatter.html#method.pad"
+    ],
+    "topic": "显示与构造"
+  },
+  {
+    "id": "traits-072",
+    "title": "自定义 Debug 输出脱敏字段",
+    "category": "标准trait契约",
+    "rule": "为类型手动实现 Debug 可以控制 {:?} 输出；敏感字段可以在自定义实现中替换为固定占位文本。 派生 Debug 逐字段使用各字段类型的 Debug 实现，不会根据 password 等字段名自动隐藏内容。可为敏感字段的类型手写 Debug，让外层派生实现复用脱敏格式。 脱敏只影响 Debug 输出；显式业务读取方法仍可返回真实值。",
+    "prerequisites": [
+      "traits-036",
+      "traits-037",
+      "modeling-006"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fmt/trait.Debug.html",
+      "https://doc.rust-lang.org/std/fmt/struct.DebugTuple.html"
+    ],
+    "topic": "显示与构造"
+  },
+  {
+    "id": "traits-038",
+    "title": "Display 自动带来 ToString",
+    "category": "标准trait契约",
+    "rule": "标准库为实现 Display 的类型提供 ToString 的 blanket impl；通常实现 Display 即可获得 to_string，无需另写冲突实现。",
+    "prerequisites": [
+      "traits-024",
+      "traits-031",
+      "traits-037"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/string/trait.ToString.html"
+    ],
+    "topic": "显示与构造"
+  },
+  {
+    "id": "traits-035",
+    "title": "Default 提供约定的初始值",
+    "category": "标准trait契约",
+    "rule": "Default::default 构造类型约定的默认值，结构体派生实现要求并依次使用每个字段的 Default；枚举派生要求用 #[default] 标出一个单元变体，带数据变体即使字段可 Default 也不能直接标记。默认值不等同于业务上的有效值或任意类型的全零表示。",
+    "prerequisites": [
+      "traits-017",
+      "traits-036",
+      "modeling-029"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/default/trait.Default.html",
+      "https://effective-rust.com/std-traits.html"
+    ],
+    "topic": "显示与构造"
+  },
+  {
+    "id": "traits-063",
+    "title": "newtype 建立本地的新类型身份",
+    "category": "标准trait契约",
+    "rule": "单字段 tuple struct 创建与内层不同的新类型，不能直接混用；包装外部类型后可为本地 wrapper 实现外部 trait，需显式解包或转换。",
+    "prerequisites": [
+      "traits-062",
+      "traits-037",
+      "modeling-006"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch20-02-advanced-traits.html#using-the-newtype-pattern-to-implement-external-traits",
+      "https://effective-rust.com/newtype.html"
+    ],
+    "topic": "显示与构造"
+  },
+  {
+    "id": "traits-048",
+    "title": "AsRef 借出已有数据的视图",
+    "category": "标准trait契约",
+    "rule": "AsRef<T> 提供廉价且不失败的 &T 视图，适合借出一个字段；as_ref 不转移所有权。标准库也没有为任意 T 自动提供 AsRef<T> 的反身 blanket impl。",
+    "prerequisites": [
+      "traits-017",
+      "traits-023",
+      "ownership-057"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/convert/trait.AsRef.html",
+      "https://doc.rust-lang.org/std/convert/trait.AsRef.html#reflexivity"
+    ],
+    "topic": "显示与构造"
+  },
+  {
+    "id": "traits-064",
+    "title": "newtype 需要显式委托所需行为",
+    "category": "标准trait契约",
+    "rule": "wrapper 不自动继承内层方法或 trait 实现；可只暴露少量固有方法并手写 trait 委托，是否实现 Deref 应根据是否需要指针式转换决定。",
+    "prerequisites": [
+      "traits-063",
+      "traits-048",
+      "ownership-057"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch20-02-advanced-traits.html#using-the-newtype-pattern-to-implement-external-traits",
+      "https://effective-rust.com/newtype.html",
+      "https://doc.rust-lang.org/std/ops/trait.Deref.html#when-to-implement-deref-or-derefmut"
+    ],
+    "topic": "显示与构造"
+  },
+  {
+    "id": "traits-032",
+    "title": "Clone 的重复值不保证独立底层数据",
+    "category": "标准trait契约",
+    "rule": "Clone 显式创建新值，克隆引用仍指向同一数据；实现 Clone 的类型可以自定义复制行为，不能把所有 clone 理解为深拷贝。",
+    "prerequisites": [
+      "traits-017",
+      "ownership-015"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/clone/trait.Clone.html"
+    ],
+    "topic": "复制与派生界限"
+  },
+  {
+    "id": "traits-077",
+    "title": "Clone 派生要求每个字段支持 Clone",
+    "category": "标准trait契约",
+    "rule": "derive(Clone) 为结构体逐字段调用 Clone。字段类型必须满足 Clone；外层产生新值，不代表所有底层数据都独立。 共享引用 &T 实现 Clone，无需 T 本身实现 Clone，结果仍指向原目标。可变引用 &mut T 不实现 Clone，不能通过派生复制独占访问。",
+    "prerequisites": [
+      "traits-032",
+      "traits-013"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/clone/trait.Clone.html#derivable"
+    ],
+    "topic": "复制与派生界限"
+  },
+  {
+    "id": "traits-033",
+    "title": "Copy 必须同时满足 Clone 契约",
+    "category": "标准trait契约",
+    "rule": "Copy 是无自定义复制方法的隐式按位复制能力，要求类型也实现 Clone；Copy 类型的 Clone 行为应与复制一致，且类型不能实现 Drop。 实现 Drop 的类型不能实现 Copy；同时为同一类型实现或派生 Copy 与 Drop 会编译失败并报 E0184。需要显式复制带析构逻辑的值时，保留 Drop 并实现 Clone。",
+    "prerequisites": [
+      "traits-032",
+      "traits-028",
+      "ownership-016"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/marker/trait.Copy.html",
+      "https://doc.rust-lang.org/std/clone/trait.Clone.html#clone-and-partialeqeq"
+    ],
+    "topic": "复制与派生界限"
+  },
+  {
+    "id": "traits-034",
+    "title": "字段决定结构体能否实现 Copy",
+    "category": "标准trait契约",
+    "rule": "结构体只有在全部字段都可 Copy 时才可实现 Copy；共享引用字段可 Copy，即使被引用类型不可 Copy，独占引用则不可 Copy。",
+    "prerequisites": [
+      "traits-033",
+      "traits-013"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/marker/trait.Copy.html#when-can-my-type-be-copy",
+      "https://doc.rust-lang.org/std/marker/trait.Copy.html#when-cant-my-type-be-copy"
+    ],
+    "topic": "复制与派生界限"
+  },
+  {
+    "id": "traits-051",
+    "title": "泛型派生可能添加字段不需要的约束",
+    "category": "标准trait契约",
+    "rule": "泛型结构体derive(Clone)可能给T增加字段实际不需要的Clone界限。本例函数指针只需要复制指针，手写Clone不要求其返回类型T可Clone。Default的空容器应用在集合章对应讲解，不声称本例已执行。",
+    "prerequisites": [
+      "traits-006",
+      "traits-032",
+      "control-009"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/clone/trait.Clone.html#how-can-i-implement-clone",
+      "https://doc.rust-lang.org/std/marker/trait.Copy.html#how-can-i-implement-copy",
+      "https://doc.rust-lang.org/std/default/trait.Default.html#derivable"
+    ],
+    "topic": "复制与派生界限"
+  },
+  {
+    "id": "traits-079",
+    "title": "Copy 派生可能收紧泛型参数条件",
+    "category": "标准trait契约",
+    "rule": "derive(Copy) 为泛型结构体生成的实现会要求相关泛型参数满足 Copy。对只存 &T 的包装，这可能比字段需要的条件更严格；共享引用本身不要求 T:Copy。 手写 Copy 可以只依赖字段真正提供的能力，但仍必须实现 Clone。这里 Clone 返回 *self，与 Copy 的复制行为一致；复制的是引用，不复制底层 String。",
+    "prerequisites": [
+      "traits-033",
+      "traits-034",
+      "traits-051"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/marker/trait.Copy.html#how-can-i-implement-copy"
+    ],
+    "topic": "复制与派生界限"
+  },
+  {
+    "id": "traits-088",
+    "title": "闭包的 Copy 与 Clone 取决于捕获的值",
+    "category": "标准trait契约",
+    "rule": "本例move闭包捕获i32而实现Copy，可以按值传入两次；另一个move闭包捕获String而实现Clone、不实现Copy。此结论限定本例捕获方式，不表示所有读取String的闭包都拥有String，也不排除它还实现Fn等调用能力。 把非 Copy 闭包按值传入一次后原绑定被移走，再次使用报 E0382；需要复用先调用 clone()。",
+    "prerequisites": [
+      "library-042",
+      "library-041",
+      "traits-033",
+      "traits-077"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/closure.html"
+    ],
+    "topic": "复制与派生界限"
+  },
+  {
+    "id": "traits-039",
+    "title": "PartialEq 可以定义自己的相等含义",
+    "category": "标准trait契约",
+    "rule": "PartialEq 的 eq 决定 ==，派生实现逐字段比较；手写实现必须保持对称性及适用时的传递性，!= 应与 == 一致。",
+    "prerequisites": [
+      "traits-017",
+      "ownership-062"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/cmp/trait.PartialEq.html"
+    ],
+    "topic": "相等顺序和散列"
+  },
+  {
+    "id": "traits-084",
+    "title": "派生 PartialEq 检查所有字段的相等关系",
+    "category": "标准trait契约",
+    "rule": "派生PartialEq要求对应字段都相等。本例相同id、不同label，因此不相等。不要把编译器当前生成的比较副作用调用顺序当跨实现保证；比较顺序若业务可观察，应显式设计接口。",
+    "prerequisites": [
+      "traits-039"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/attributes/derive.html",
+      "https://doc.rust-lang.org/std/cmp/trait.PartialEq.html"
+    ],
+    "topic": "相等顺序和散列"
+  },
+  {
+    "id": "traits-040",
+    "title": "Eq 额外承诺自反性",
+    "category": "标准trait契约",
+    "rule": "Eq 是建立在 PartialEq 之上的无方法标记，承诺 a == a；浮点 NaN 不满足这一点，所以浮点类型不实现 Eq。",
+    "prerequisites": [
+      "traits-028",
+      "traits-039",
+      "foundations-059"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/cmp/trait.Eq.html"
+    ],
+    "topic": "相等顺序和散列"
+  },
+  {
+    "id": "traits-041",
+    "title": "PartialOrd 允许两个值不可比较",
+    "category": "标准trait契约",
+    "rule": "PartialOrd::partial_cmp 返回 Option<Ordering>，None表示不可比较，不能当作Equal。元组按字典序逐项比较，仅前项相等才继续；到达NaN字段时才可能None，前项已经确定大小时不比较后面的NaN。trait实现取决于元素类型，不取决于某次值是否含NaN。",
+    "prerequisites": [
+      "traits-039",
+      "foundations-059",
+      "control-040"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/cmp/trait.PartialOrd.html",
+      "https://doc.rust-lang.org/std/primitive.tuple.html"
+    ],
+    "topic": "相等顺序和散列"
+  },
+  {
+    "id": "traits-042",
+    "title": "Ord 必须给出一致的全序",
+    "category": "标准trait契约",
+    "rule": "Ord::cmp 为每一对值给出 Ordering，并与 Eq、PartialEq 和 PartialOrd 保持一致；编译成功不能证明手写实现满足这些契约。",
+    "prerequisites": [
+      "traits-040",
+      "traits-041"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/cmp/trait.Ord.html"
+    ],
+    "topic": "相等顺序和散列"
+  },
+  {
+    "id": "traits-043",
+    "title": "派生顺序按字段和枚举判别值比较",
+    "category": "标准trait契约",
+    "rule": "派生 Ord 对结构体按字段声明顺序做字典序比较；枚举先比较判别值再比较字段，因此改变声明顺序或判别值可能改变排序含义。",
+    "prerequisites": [
+      "traits-042",
+      "modeling-015"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/cmp/trait.Ord.html#derivable"
+    ],
+    "topic": "相等顺序和散列"
+  },
+  {
+    "id": "traits-044",
+    "title": "Hash 必须尊重相等关系",
+    "category": "标准trait契约",
+    "rule": "相等的值必须产生相等散列结果；不能加入让相等值散列不同的数据。只对相等关系使用的字段散列是清楚的充分写法，不是唯一允许实现。不相等值允许碰撞，不固定跨版本散列数值。",
+    "prerequisites": [
+      "traits-039",
+      "traits-040",
+      "traits-027",
+      "traits-023"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/hash/trait.Hash.html#hash-and-eq",
+      "https://doc.rust-lang.org/std/hash/trait.Hash.html#portability"
+    ],
+    "topic": "相等顺序和散列"
+  },
+  {
+    "id": "traits-067",
+    "title": "泛型比较需要约束且只借用操作数",
+    "category": "标准trait契约",
+    "rule": "<、<=、>、>= 要求 PartialOrd，==、!= 要求 PartialEq；比较表达式隐式共享借用两个操作数，不消费 left 或 right。泛型函数可在比较后返回拥有的非 Copy 参数。",
+    "prerequisites": [
+      "traits-021",
+      "traits-041",
+      "ownership-024"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#comparison-operators",
+      "https://doc.rust-lang.org/std/cmp/trait.PartialOrd.html"
+    ],
+    "topic": "相等顺序和散列"
+  },
+  {
+    "id": "traits-045",
+    "title": "From 适用于不会失败的值转换",
+    "category": "标准trait契约",
+    "rule": "From<T> 表达不会失败、语义无损且保留值含义的转换；可能失败或只是恰好不panic的转换不应据此实现From。标准库具体提供From<u32> for f64：f64::from(n)精确保留所有u32整数值，不只是本次小值；u64到f64则可能丢精度，不能从From通用要求推定任意转换都存在。",
+    "prerequisites": [
+      "traits-017",
+      "traits-018",
+      "modeling-006",
+      "modeling-011"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/convert/trait.From.html#when-to-implement-from",
+      "https://effective-rust.com/casts.html",
+      "https://doc.rust-lang.org/1.100.1/std/primitive.f64.html#impl-From%3Cu32%3E-for-f64"
+    ],
+    "topic": "转换与运算接口"
+  },
+  {
+    "id": "traits-046",
+    "title": "实现 From 即可获得 Into",
+    "category": "标准trait契约",
+    "rule": "标准库由 U: From<T> 自动提供 T: Into<U>；实现侧通常写 From，接收侧使用 Into<U> 约束并由目标类型确定转换方向。",
+    "prerequisites": [
+      "traits-023",
+      "traits-024",
+      "traits-045",
+      "ownership-006"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/convert/trait.Into.html",
+      "https://effective-rust.com/casts.html"
+    ],
+    "topic": "转换与运算接口"
+  },
+  {
+    "id": "traits-073",
+    "title": "实现 From 不会改变 as 的转换规则",
+    "category": "标准trait契约",
+    "rule": "as 只执行语言允许的转换类别，不调用用户的 From、Into 或 TryFrom 实现。自定义结构体不会因为实现 From 而成为可用的 as 目标。 From<T>::from 按具体实现构造目标值；也可由 From 得到 Into，再通过期望类型选择转换。",
+    "prerequisites": [
+      "traits-046",
+      "modeling-006",
+      "foundations-046"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#type-cast-expressions",
+      "https://doc.rust-lang.org/std/convert/trait.From.html"
+    ],
+    "topic": "转换与运算接口"
+  },
+  {
+    "id": "traits-add-assign",
+    "title": "Add 与 AddAssign 分别返回新值和更新目标",
+    "category": "标准trait契约",
+    "rule": "Add::add按值接收左侧，返回关联Output；AddAssign::add_assign取得左侧可变引用并更新目标。两个trait需分别实现，+可用不自动使+=可用；本例右侧借用Weight不移走extra。",
+    "prerequisites": [
+      "traits-052",
+      "traits-026",
+      "ownership-006",
+      "ownership-019"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/ops/trait.Add.html",
+      "https://doc.rust-lang.org/std/ops/trait.AddAssign.html"
+    ],
+    "topic": "转换与运算接口"
+  },
+  {
+    "id": "traits-086",
+    "title": "为 T 实现 Add 不覆盖引用操作数",
+    "category": "标准trait契约",
+    "rule": "impl Add for Meters使用默认Rhs=Self，覆盖Meters+Meters；它不自动提供引用操作数组合。显式Add<Rhs>可选择其他右侧类型，不能把默认情形泛化为所有Add实现。 标准整数的引用组合可用，是标准库显式提供了引用转发实现（forward_ref_binop），不是语言对引用的自动转换。",
+    "prerequisites": [
+      "traits-052",
+      "traits-add-assign",
+      "traits-036"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/ops/trait.Add.html"
+    ],
+    "topic": "转换与运算接口"
+  },
+  {
+    "id": "traits-092",
+    "title": "为自定义类型实现 Neg 让一元负号可用",
+    "category": "标准trait契约",
+    "rule": "为自定义类型实现 std::ops::Neg 后，一元负号 -value 会调用 neg(self)，返回关联类型 Output 指定的结果。 Neg for Offset按值接收self，调用时非Copy输入会移走；在neg函数内部借用不能恢复调用者所有权。要保留原值可显式clone、使用Copy类型，或为&Offset设计Neg实现并传引用操作数。",
+    "prerequisites": [
+      "traits-026",
+      "traits-add-assign",
+      "traits-036"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/ops/trait.Neg.html"
+    ],
+    "topic": "转换与运算接口"
+  },
+  {
+    "id": "traits-095",
+    "title": "PhantomData 标记没有实际字段存储的类型关系",
+    "category": "标记类型与方差",
+    "rule": "PhantomData<T>是零大小、对齐为1的标记，声明逻辑类型关系，不实际存一个T。它影响泛型类型的检查和方差等规则；Send/Sync与销毁检查在对应线程/资源应用中解释，不把零大小当任意安全保证。",
+    "prerequisites": [
+      "traits-004",
+      "traits-009"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/marker/struct.PhantomData.html"
+    ]
+  },
+  {
+    "id": "traits-100",
+    "title": "PhantomData 与函数指针方差",
+    "category": "标记类型与方差",
+    "rule": "PhantomData<fn() -> &'a str> 只把 'a 放在返回位置，因此类型对 'a 协变，可把 Producer<'static> 缩短为 Producer<'a>。 PhantomData<fn(&'a str)>中借用期位于函数参数位置，对'a逆变。当'long覆盖'short时，可把Consumer<'short>用于Consumer<'long>的位置；不允许按协变方向随意缩短。Consumer<'a>到Consumer<'static>的方向本身无需额外'a: 'static，这不把局部文本延长为static。",
+    "prerequisites": [
+      "traits-095",
+      "ownership-062",
+      "traits-015",
+      "control-009"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/subtyping.html#variance"
+    ]
+  },
+  {
+    "id": "traits-053",
+    "title": "参数位置的 impl Trait 是独立匿名泛型",
+    "category": "隐藏返回类型与借用对象",
+    "rule": "两个 impl Trait 参数分别对应独立的匿名类型参数，可以接收不同具体类型；这两个匿名参数不像复用同一个 T 那样要求类型相同，也不能由调用者逐个显式指定。",
+    "prerequisites": [
+      "traits-021",
+      "traits-003"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/impl-trait.html#anonymous-type-parameters",
+      "https://doc.rust-lang.org/book/ch10-02-traits.html#traits-as-parameters"
+    ],
+    "topic": "匿名泛型和隐藏结果"
+  },
+  {
+    "id": "traits-054",
+    "title": "返回位置的 impl Trait 隐藏一种具体类型",
+    "category": "隐藏返回类型与借用对象",
+    "rule": "返回 impl Trait 时，函数选择一个固定具体类型并只公开声明的行为；不同分支不能返回不同实现类型来充当同一个返回类型。",
+    "prerequisites": [
+      "traits-021",
+      "traits-053",
+      "control-013"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/impl-trait.html#abstract-return-types",
+      "https://doc.rust-lang.org/book/ch10-02-traits.html#returning-types-that-implement-traits"
+    ],
+    "topic": "匿名泛型和隐藏结果"
+  },
+  {
+    "id": "traits-081",
+    "title": "不同声明的 impl Trait 返回不同隐藏类型",
+    "category": "隐藏返回类型与借用对象",
+    "rule": "每个返回位置的 impl Trait 声明都引入一个独立的隐藏具体类型，即使两个函数的隐藏类型恰好相同、公开的 trait 也相同。 同一函数的所有正常返回路径须同型；两个独立返回impl Trait的结果不直接统一。可以用已教枚举或适当的共同借用对象类型处理异构需求，不在此提前使用Iterator或Box。",
+    "prerequisites": [
+      "traits-054"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/impl-trait.html",
+      "https://doc.rust-lang.org/error_codes/E0308.html"
+    ],
+    "topic": "匿名泛型和隐藏结果"
+  },
+  {
+    "id": "traits-066",
+    "title": "Rust 2024 可精确指定 impl Trait 捕获",
+    "category": "隐藏返回类型与借用对象",
+    "rule": "Rust 2024 的返回位置 impl Trait 默认可捕获作用域生命周期；use<...> 限制精确捕获。返回不依赖输入引用的拥有值时，可排除无关生命周期以避免延长借用；声明必须与真实隐藏类型一致。",
+    "prerequisites": [
+      "traits-054",
+      "traits-012",
+      "ownership-024"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/edition-guide/rust-2024/rpit-lifetime-capture.html",
+      "https://doc.rust-lang.org/reference/types/impl-trait.html#precise-capturing"
+    ],
+    "topic": "匿名泛型和隐藏结果"
+  },
+  {
+    "id": "traits-055",
+    "title": "借用 trait 对象及其父接口",
+    "category": "隐藏返回类型与借用对象",
+    "rule": "&dyn Trait 是指向某个实现值的共享引用，调用行为在运行时由实际类型选择；同一个引用绑定可先后指向不同实现类型，而不复制这些实现值。 NamedSound: Sound提供父接口约束，&dyn NamedSound可向上转换为&dyn Sound，仍指向同一实现值。稳定Rust1.86起支持此转换；拥有指针与可变引用转换在相应资源/借用应用中再对照。",
+    "prerequisites": [
+      "traits-017",
+      "traits-028",
+      "ownership-015"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/trait-object.html",
+      "https://doc.rust-lang.org/book/ch18-02-trait-objects.html",
+      "https://doc.rust-lang.org/reference/type-coercions.html#unsized-coercions"
+    ],
+    "topic": "dyn接口与大小界限"
+  },
+  {
+    "id": "traits-060",
+    "title": "用 ?Sized 放宽泛型的隐含大小约束",
+    "category": "隐藏返回类型与借用对象",
+    "rule": "类型参数默认要求 Sized，T: Trait + ?Sized 配合 &T 可接收 dyn Trait 等动态大小类型；?Sized 只放宽大小约束，不赋予按值存放未知大小值的能力。",
+    "prerequisites": [
+      "traits-021",
+      "traits-055"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/trait-bounds.html#sized",
+      "https://doc.rust-lang.org/reference/dynamically-sized-types.html",
+      "https://doc.rust-lang.org/book/ch20-03-advanced-types.html#dynamically-sized-types-and-the-sized-trait",
+      "https://doc.rust-lang.org/std/fmt/trait.Write.html",
+      "https://doc.rust-lang.org/std/io/trait.Write.html"
+    ],
+    "topic": "dyn接口与大小界限"
+  },
+  {
+    "id": "traits-056",
+    "title": "dyn compatibility 限制可分发的接口",
+    "category": "隐藏返回类型与借用对象",
+    "rule": "可用作 trait 对象的 trait 必须满足 dyn compatibility。trait 不能整体要求 Self: Sized，也不能含关联常量；可分发方法不能带类型参数，也不能在接收者之外使用 Self。生命周期参数本身不因此被禁止。",
+    "prerequisites": [
+      "traits-055",
+      "traits-060",
+      "traits-012"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/traits.html#dyn-compatibility"
+    ],
+    "topic": "dyn接口与大小界限"
+  },
+  {
+    "id": "traits-057",
+    "title": "dyn trait 也要固定关联类型",
+    "category": "隐藏返回类型与借用对象",
+    "rule": "普通关联类型不会直接禁止 trait 对象，但使用 dyn Trait 时需指定关联类型，如 dyn Source<Item = u32>；这不同于被排除的泛型关联类型。",
+    "prerequisites": [
+      "traits-026",
+      "traits-055",
+      "traits-056"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/trait-object.html",
+      "https://doc.rust-lang.org/reference/items/traits.html#dyn-compatibility"
+    ],
+    "topic": "dyn接口与大小界限"
+  },
+  {
+    "id": "traits-058",
+    "title": "Self: Sized 可排除一个对象不可调用的方法",
+    "category": "隐藏返回类型与借用对象",
+    "rule": "在不兼容的关联函数或方法上加 where Self: Sized，可将该成员排除在 trait 对象的可调用接口之外；满足其余条件的 trait 仍可用于 dyn，具体类型仍能调用被排除的成员。",
+    "prerequisites": [
+      "traits-060",
+      "traits-056",
+      "modeling-011"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/traits.html#dyn-compatibility",
+      "https://effective-rust.com/generics.html"
+    ],
+    "topic": "dyn接口与大小界限"
+  },
+  {
+    "id": "traits-059",
+    "title": "按异构需求选择静态或动态分发",
+    "category": "隐藏返回类型与借用对象",
+    "rule": "泛型与 impl Trait 保留具体类型并进行单态化，dyn Trait 擦除具体类型并动态分发；固定类型调用与同一数组容纳不同实现是不同需求，不能仅凭一次计时比较优劣。",
+    "prerequisites": [
+      "traits-053",
+      "traits-054",
+      "traits-055",
+      "foundations-027"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch10-01-syntax.html#performance-of-code-using-generics",
+      "https://effective-rust.com/generics.html",
+      "https://doc.rust-lang.org/book/ch18-02-trait-objects.html#trait-objects-perform-dynamic-dispatch"
+    ],
+    "topic": "dyn接口与大小界限"
+  },
+  {
+    "id": "traits-061",
+    "title": "trait 对象的生命周期约束内部借用",
+    "category": "隐藏返回类型与借用对象",
+    "rule": "dyn Trait + 'a 限制对象实现值内部引用的有效期，与外层引用的借用期是不同关系；借用位置常能推断对象生命周期，不能因此假定所有 dyn 对象都是 static。",
+    "prerequisites": [
+      "traits-014",
+      "traits-015",
+      "traits-055"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/trait-object.html#trait-object-lifetime-bounds",
+      "https://doc.rust-lang.org/reference/lifetime-elision.html#default-trait-object-lifetimes"
+    ],
+    "topic": "dyn接口与大小界限"
+  },
+  {
+    "id": "traits-104",
+    "title": "为 dyn Trait 实现 Debug 并区分具体类型",
+    "category": "隐藏返回类型与借用对象",
+    "rule": "为dyn Role + '_实现Debug可为借用trait对象提供显示；'_不要求对象内部引用一概static。具体类型仍用自身Debug。Box拥有对象的委托在资源应用中对照。 具体类型按静态分派走自己的 Debug 实现，不受 trait 对象实现影响。",
+    "prerequisites": [
+      "traits-055",
+      "traits-037",
+      "traits-036"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fmt/trait.Debug.html",
+      "https://doc.rust-lang.org/reference/types/trait-object.html#trait-object-lifetime-bounds"
+    ],
+    "topic": "dyn接口与大小界限"
+  },
+  {
+    "id": "engineering-105",
+    "title": "std::any::Any 与 TypeId 做运行时类型识别",
+    "category": "隐藏返回类型与借用对象",
+    "rule": "std::any::Any 为所有 'static 类型提供运行时类型识别；Box<dyn Any>、&dyn Any 可通过 is/downcast_ref/downcast_mut/downcast 检查并取回具体类型。 TypeId 是编译期类型在运行时的唯一标识，可比较；type_name 返回类型名字符串，但仅用于诊断显示，不保证跨编译器版本稳定。",
+    "prerequisites": [
+      "traits-014",
+      "traits-055",
+      "traits-003"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/any/trait.Any.html"
+    ],
+    "topic": "dyn接口与大小界限"
+  }
+]

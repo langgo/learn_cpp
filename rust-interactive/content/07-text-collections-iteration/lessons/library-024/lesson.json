@@ -1,0 +1,83 @@
+{
+  "id": "library-024",
+  "title": "按操作成本选择 Vec、VecDeque 或 LinkedList",
+  "category": "顺序容器更新",
+  "domain": "07-text-collections-iteration",
+  "question": "链表的拆分拼接能力，是否意味着常规顺序存储一定更快？",
+  "prerequisites": [
+    "library-098",
+    "library-021",
+    "library-022"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-024-rule",
+      "text": "默认优先 Vec，频繁两端操作考虑 VecDeque；LinkedList 提供链表拆分和拼接能力，但节点分配与缓存局部性使它通常不比前两者快，不能仅凭插删名称选择。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "拆成两个拥有的链表",
+      "text": "split_off(1)把索引 1 及以后的节点分给新的 LinkedList，原链表留下前缀。按索引找到拆分位置仍需遍历。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut right = left.split_off(1);"
+      }
+    },
+    {
+      "title": "移动节点后来源清空",
+      "text": "append 接上另一链表的节点，right 仍是有效空容器。节点可拼接不等于所有操作都快，节点分配和缓存局部性有成本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "left.append(&mut right);"
+      }
+    },
+    {
+      "title": "按任务选择容器",
+      "text": "普通顺序存储默认优先 Vec，频繁两端操作考虑 VecDeque。LinkedList 的选择应来自具体节点操作需求，不能以一次运行耗时作结论。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"joined={left:?}, right_len={}\", right.len());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "left.split_off(1)",
+    "to": "left.split_off(2)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。改变拆分位置，预测拆分状态与最终拼接状态。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "left=[1, 2], right=[3]\njoined=[1, 2, 3], right_len=0\n"
+    }
+  },
+  "quiz": {
+    "question": "主要工作是按索引读取、连续遍历、偶尔尾部追加，默认应优先哪项？",
+    "options": [
+      "Vec，连续布局与索引操作更符合任务",
+      "LinkedList，因为名字里有链表",
+      "LinkedList，所有插入删除都是常数时间"
+    ],
+    "answer": 0,
+    "explanation": "容器选择看实际操作与布局成本；链表的节点操作优势不能覆盖索引访问和分配成本。"
+  },
+  "references": [
+    {
+      "title": "collections/index.html#use-a-linkedlist-when",
+      "url": "https://doc.rust-lang.org/std/collections/index.html#use-a-linkedlist-when"
+    },
+    {
+      "title": "collections/linked_list/struct.LinkedList.html",
+      "url": "https://doc.rust-lang.org/std/collections/linked_list/struct.LinkedList.html"
+    }
+  ],
+  "topic": "空间管理与双端队列"
+}

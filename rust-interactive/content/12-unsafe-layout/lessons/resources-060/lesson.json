@@ -1,0 +1,74 @@
+{
+  "id": "resources-060",
+  "title": "union 字段共享存储但没有有效变体标签",
+  "category": "共享存储与位解释",
+  "domain": "12-unsafe-layout",
+  "question": "union 先写入字段 unsigned，再读取字段 signed。编译器会像检查 enum 变体一样拒绝这次读取吗？",
+  "prerequisites": [
+    "resources-056",
+    "resources-052",
+    "modeling-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-060-rule",
+      "text": "union字段共享存储且没有enum式活动标签，具体位置受表示规则影响；本例repr(C)保证字段都在偏移0。直接给字段赋值是安全操作，读取字段需要unsafe且所得位模式须对字段类型有效。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "多个字段使用同一块存储",
+      "text": "Bits 是 union。#[repr(C)] 让 unsigned 和 signed 都从偏移 0 开始。Bits { unsigned: 7 } 向这块共享存储写入一个 u32。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[repr(C)]"
+      }
+    },
+    {
+      "title": "读字段时承担类型有效性义务",
+      "text": "读取 bits.signed 需要 unsafe。这里已用同样宽度的 u32 写满共享存储，而 i32 接受所有已初始化的位模式。这次读取得到 7。随后 bits.signed = -3 写入新值，下一次读取同一字段得到 -3。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"signed={}\", unsafe { bits.signed })"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"signed={}\", unsafe { bits.signed });",
+    "to": "println!(\"signed={}\", bits.signed);",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0133"
+    }
+  },
+  "quiz": {
+    "question": "union 最后写了字段 a，再读字段 b，语言会像 enum 一样拒绝错误变体吗？",
+    "options": [
+      "会；自动检查当前活动变体",
+      "不会；所以任何字段类型的位模式都合法",
+      "不会；没有变体标签，读者须保证所得位模式对 b 有效"
+    ],
+    "answer": 2,
+    "explanation": "union 共用存储，没有变体标签；读取字段时必须保证读出的位模式对字段类型有效。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · unions.html",
+      "url": "https://doc.rust-lang.org/reference/items/unions.html"
+    },
+    {
+      "title": "Rust Reference · Union 的 C 布局",
+      "url": "https://doc.rust-lang.org/reference/type-layout.html#reprc-unions"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "id": "foundations-008",
+  "title": "不可变绑定与 mut 的更新权限",
+  "category": "绑定与初始化",
+  "domain": "01-foundations",
+  "question": "mut 的赋值权限和类型约束分别是什么？",
+  "prerequisites": [
+    "foundations-004",
+    "foundations-007"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-006",
+      "text": "未使用 mut 的绑定在初始化后不能再次赋值，即使新旧数值相同；重复赋值是编译错误 E0384。let mut 允许更新同一个绑定，但不改变其类型。"
+    },
+    {
+      "key": "foundations-008",
+      "text": "let mut 允许对已初始化绑定再次赋值，但新值仍须满足该绑定已经确定的类型。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "允许更新已有绑定",
+      "text": "let 默认建立不可变绑定。这里加 mut 后，count 可以再次赋值；去掉 mut 会在 count = 4 处产生 E0384，即使赋入原来的数值也一样。println! 先读取旧值，更新后再读取新值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut count: i32 = 3;"
+      }
+    },
+    {
+      "title": "更新仍受原类型限制",
+      "text": "count 已固定为 i32 整数。4 是同类型整数，可以赋入；4.5 是浮点数值，不会因为 mut 而变成整数。可变权限与类型是否相容是两项编译检查，浮点类型将在后面讲解。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "count = 4;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "count = 4;",
+    "to": "count = 4.5;",
+    "prompt": "只把更新值改成浮点数。先预测 mut 能不能允许类型改变。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "let limit = 10; 后再写 limit = 10;，数值没有变化，赋值是否合法？",
+    "options": [
+      "不合法；初始化后再次赋值仍需要 mut",
+      "合法；只有数值变化才算赋值",
+      "合法；所有整数绑定都可变"
+    ],
+    "answer": 0,
+    "explanation": "可变权限约束赋值操作本身，与第二次值是否相同无关。mut 也不允许改变绑定的类型。"
+  },
+  "references": [
+    {
+      "title": "book/ch03-01-variables-and-mutability.html",
+      "url": "https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html"
+    },
+    {
+      "title": "error_codes/E0384.html",
+      "url": "https://doc.rust-lang.org/error_codes/E0384.html"
+    }
+  ]
+}

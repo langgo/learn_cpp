@@ -1,0 +1,70 @@
+{
+  "id": "traits-039",
+  "title": "PartialEq 可以定义自己的相等含义",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-017",
+    "ownership-062"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Session 的相等定义为相同 key，而描述字段不同，== 应如何判断？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-039",
+      "text": "PartialEq 的 eq 决定 ==，派生实现逐字段比较；手写实现必须保持对称性及适用时的传递性，!= 应与 == 一致。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "定义业务相等条件",
+      "text": "PartialEq::eq 决定 ==。本例把用户身份设为 id，label 改名不改变相等；派生实现则会逐字段比较。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "self.id == other.id"
+      }
+    },
+    {
+      "title": "保持相等关系一致",
+      "text": "相等应对称，适用时传递，默认 != 与 == 取反一致。这里同 id 是等价关系；如果 eq 只检查单边属性，就可能破坏这些契约，而编译器不会自动证明手写逻辑满足它们。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "a == b, a != b"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "self.id == other.id",
+    "to": "self.id == other.id && self.label == other.label",
+    "prompt": "只把 label 纳入相等条件。先预测相同 id 不同 label 的判断，再运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "old -> new\nequal=false, unequal=true\n"
+    }
+  },
+  "quiz": {
+    "question": "Session 的相等定义为相同 key，而描述字段不同，== 应如何判断？",
+    "options": [
+      "相等，eq 忽略描述且按 key 比较",
+      "不相等，所有结构体必须逐字段相等",
+      "随机，手写 PartialEq 不受规则约束"
+    ],
+    "answer": 0,
+    "explanation": "相等含义可由类型选择，但必须满足对称性及适用的传递性。该定义只按 key，所以描述改变不影响 ==。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/cmp/trait.PartialEq.html"
+    }
+  ],
+  "topic": "相等顺序和散列"
+}

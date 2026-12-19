@@ -1,0 +1,75 @@
+{
+  "id": "traits-063",
+  "title": "newtype 建立本地的新类型身份",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-062",
+    "traits-037",
+    "modeling-006"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Meter(u32) 与 Second(u32) 能因内层同为 u32 就互相赋值吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-063",
+      "text": "单字段 tuple struct 创建与内层不同的新类型，不能直接混用；包装外部类型后可为本地 wrapper 实现外部 trait，需显式解包或转换。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "创建独立类型身份",
+      "text": "单字段元组结构体是 newtype，UserId 与 u64 不同。UserId(42) 显式包装，.0 显式解包，不因布局简单就允许混用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct UserId(u64);"
+      }
+    },
+    {
+      "title": "为本地类型实现外部 trait",
+      "text": "UserId 是本地类型，可为其实现标准库 Display，符合实现入口规则。直接为外部 u64 实现外部 Display 没有这个本地入口。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl std::fmt::Display for UserId"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "lookup(id)",
+    "to": "lookup(42_u64)",
+    "prompt": "只把函数实参换成裸 u64。先预测数值相同是否等于类型相同，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "Meter(u32) 与 Second(u32) 能因内层同为 u32 就互相赋值吗？",
+    "options": [
+      "不能，需要明确包装、解包或转换",
+      "能，newtype 只是别名",
+      "能，运行时数值相同就兼容"
+    ],
+    "answer": 0,
+    "explanation": "两个 struct 创建两种独立类型，内层类型一致不改变外层身份。该区分可用于防止单位混用。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch20-02-advanced-traits.html#using-the-newtype-pattern-to-implement-external-traits"
+    },
+    {
+      "title": "Effective Rust",
+      "url": "https://effective-rust.com/newtype.html"
+    }
+  ],
+  "topic": "显示与构造"
+}

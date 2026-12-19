@@ -1,0 +1,168 @@
+{
+  "id": "engineering-033",
+  "title": "区分单元测试、集成测试与 Cargo 示例",
+  "category": "测试组织",
+  "prerequisites": [
+    "engineering-032",
+    "engineering-011",
+    "engineering-014"
+  ],
+  "domain": "08-engineering",
+  "question": "cargo test --lib 已通过，是否代表 tests/api.rs 的集成测试也执行过？",
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs",
+    "tests/api.rs",
+    "sample-inputs/Cargo.toml",
+    "sample-inputs/src/lib.rs",
+    "examples/check_length.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-033",
+      "text": "tests/*.rs 中的集成测试是独立 crate，只能按库的公开 API 调用；src/main.rs 不自动提供库 API。cargo test --lib 只选择库的测试目标，默认 cargo test 还选择符合默认条件的集成等目标；通过前者不能代替后者。 [dev-dependencies] 为测试、示例和基准提供依赖。常规库目标不会使用这类依赖，正式 API 使用的依赖应在 [dependencies]。"
+    },
+    {
+      "key": "engineering-033-example-target",
+      "text": "Cargo 默认会在 cargo test 中编译 examples/ 下的普通示例，以检查示例还能构建。不会自动运行这些示例的 main。cargo run --example 名称 才会选择并执行指定示例。"
+    },
+    {
+      "key": "engineering-033-check-targets",
+      "text": "未指定目标时，cargo check 检查所选包的库与二进制目标。cargo check --all-targets 同时选择示例、测试和基准等目标。两条 check 命令都只检查编译，不执行示例的 main。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "从外部 crate 调用公开 API",
+      "text": "tests/api.rs 独立编译成集成测试 crate。它通过 lesson::length 调用 src/lib.rs 中的公开函数。本例用 rust 验证 length 返回 4 个字节。",
+      "focus": {
+        "file": "tests/api.rs",
+        "needle": "lesson::length(\"rust\")"
+      }
+    },
+    {
+      "title": "给库本身添加单元测试",
+      "text": "#[cfg(test)] 在库以测试目标编译时启用 tests 模块。internal_length 从开发依赖 sample_inputs 取得 go，再调用父模块的 length，核对字节数为 2。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "fn internal_length()"
+      }
+    },
+    {
+      "title": "比较两条命令的目标范围",
+      "text": "cargo test --lib 执行库目标中的 internal_length。本例使用默认清单，随后执行的 cargo test 还会运行 tests/api.rs 中的 external_api，并检查库的文档测试。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "#[cfg(test)]"
+      }
+    },
+    {
+      "title": "用 --test 选择一个集成测试目标",
+      "text": "cargo test --test api 只选择 tests/api.rs 的集成测试目标，运行 external_api。--lib 和 --test 都是 Cargo 的目标选项，写在 -- 之前。-- 后面的参数才交给测试程序，例如 --exact。",
+      "focus": {
+        "file": "tests/api.rs",
+        "needle": "assert_eq!(lesson::length(\"rust\"), 4);"
+      }
+    },
+    {
+      "title": "声明只在测试中使用的依赖",
+      "text": "sample_inputs 放在 dev-dependencies。单元测试编译时可以调用 short_word；普通库中的公开 length 不使用它。若业务实现也要调用 sample_inputs，应改用 dependencies，以便正常 cargo check 时能找到它。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "[dev-dependencies]"
+      }
+    },
+    {
+      "title": "选择检查或运行示例",
+      "text": "默认 cargo test 会编译 check_length。在导出项目的根目录执行 cargo check 时，普通示例不在默认目标内。cargo check --all-targets 会检查 examples/check_length.rs 的类型和依赖。cargo run --example check_length 执行该文件的 main，得到 example length=4。",
+      "focus": {
+        "file": "examples/check_length.rs",
+        "needle": "assert_eq!(lesson::length(\"Rust\"), 4);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "tests/api.rs",
+    "from": "assert_eq!(lesson::length(\"rust\"), 4);",
+    "to": "assert_eq!(lesson::length(\"rust\"), 5);",
+    "prompt": "先预测两条命令各自能否通过。只改集成测试的一项断言，核对 --lib 与默认 cargo test 的实际结果。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": "external_api ... FAILED"
+    }
+  },
+  "quiz": {
+    "question": "库的单元测试通过，但 tests/format.rs 有一条失败断言。只执行 cargo test --lib 能验收整个包吗？",
+    "options": [
+      "能，--lib 自动包含调用该库的集成测试",
+      "不能，--lib 未选择集成测试；应另运行默认 cargo test 或相应集成目标",
+      "能，集成测试失败一定会阻止所有库编译"
+    ],
+    "answer": 1,
+    "explanation": "测试目标选择与代码依赖不同。--lib 只运行库目标，集成测试是独立目标；默认 cargo test 在本例会同时覆盖它们。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch11-03-test-organization.html#integration-tests"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/book/ch11-03-test-organization.html#integration-tests-for-binary-crates"
+    },
+    {
+      "title": "Cargo test：Target Selection",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-test.html#target-selection"
+    },
+    {
+      "title": "Cargo Book · 开发依赖",
+      "url": "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#development-dependencies"
+    },
+    {
+      "title": "Cargo Book · Examples",
+      "url": "https://doc.rust-lang.org/cargo/reference/cargo-targets.html#examples"
+    },
+    {
+      "title": "Cargo check · 目标选择",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-check.html#target-selection"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib"
+      ]
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "test"
+      ]
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--test",
+        "api"
+      ]
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--example",
+        "check_length",
+        "--quiet"
+      ]
+    }
+  ],
+  "topic": "目标选择与共享源码"
+}

@@ -1,0 +1,76 @@
+{
+  "id": "resources-051",
+  "title": "创建原始指针不等于允许解引用",
+  "category": "原始指针与实际访问",
+  "domain": "12-unsafe-layout",
+  "question": "std::ptr::null::<i32>() 成功返回，是否证明可以读取 *pointer？",
+  "prerequisites": [
+    "ownership-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-051-rule",
+      "text": "本例&raw const存活局部或ptr::null在安全代码形成裸指针，不创建指向目标的引用、不给目标增加所有者。指针可以为空或日后悬垂；is_null只比较空值，不检查分配存活／访问权限／对齐／初始化。&raw操作仍要求其place表达式合法，不能概括任何无效place都可构造。 place（位置表达式）如本例value表示一个存储位置，仍需合法求值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在安全代码里创建原始指针",
+      "text": "&raw const value 得到类型为 *const i32 的原始指针，这一步不需要 unsafe。pointer 指向存活的局部变量 value。本节只用 is_null 检查指针是否为空。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "&raw const value"
+      }
+    },
+    {
+      "title": "空指针可创建但不可据此解引用",
+      "text": "std::ptr::null() 返回空指针，is_null() 对空指针返回 true。is_null 是安全方法，不需要 unsafe。创建空指针和比较指针都不访问内存，所以创建成功不能说明指针指向的位置可以读取。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::ptr::null()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let pointer = &raw const value;",
+    "to": "let pointer = { let _borrow = &value; std::ptr::null::<i32>() };",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "pointer null=true; empty null=true\n"
+    }
+  },
+  "quiz": {
+    "question": "std::ptr::null::<i32>() 成功返回，是否证明可以读取 *pointer？",
+    "options": [
+      "能；创建原始指针同时验证内存",
+      "能；只需把读取包进 unsafe",
+      "不能；空指针值可存在，解引用另有有效性条件"
+    ],
+    "answer": 2,
+    "explanation": "创建原始指针不会检查指针能否解引用；空指针不指向有效的 i32，放进 unsafe 块也不能解引用。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch20-01-unsafe-rust.html#dereferencing-a-raw-pointer",
+      "url": "https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html#dereferencing-a-raw-pointer"
+    },
+    {
+      "title": "Rust Reference · operator-expr.html#raw-borrow-operators",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#raw-borrow-operators"
+    },
+    {
+      "title": "Rust 标准库 · index.html",
+      "url": "https://doc.rust-lang.org/std/ptr/index.html"
+    }
+  ]
+}

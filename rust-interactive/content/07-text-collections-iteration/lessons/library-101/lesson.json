@@ -1,0 +1,90 @@
+{
+  "id": "library-101",
+  "title": "escape_default 与 escape_debug 按不同规则转义文本",
+  "domain": "07-text-collections-iteration",
+  "category": "文本编辑与解析",
+  "question": "escape_debug 是否自动给完整结果加一对包围引号？",
+  "prerequisites": [
+    "library-003",
+    "traits-037"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-101-0",
+      "text": "str::escape_default 按默认字符转义规则产生迭代器，非 ASCII 字符使用 Unicode 转义。escape_debug 按调试风格转义，保留可打印汉字，转义控制字符和双引号。"
+    },
+    {
+      "key": "library-101-1",
+      "text": "它们处理字符串内容，不自行在完整结果外添加包围引号。这些转义迭代器可用 Display 展示，也可收集为字符串。"
+    },
+    {
+      "key": "library-101-common-controls",
+      "text": "两种接口对常用控制字符使用相同的短转义：换行写为 \\n，回车写为 \\r，制表符写为 \\t。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "准备三个待观察字符",
+      "text": "text 依次含汉字、换行和双引号。Rust 源码中的转义用于写出字符，接口随后对实际字符再次进行展示转义。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let text = \"中\\n\\\"\";"
+      }
+    },
+    {
+      "title": "分别展示内容转义",
+      "text": "default 把汉字展示为 Unicode 转义；debug 保留可打印汉字。两种结果都把换行和双引号转义。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"default={}\", text.escape_default());"
+      }
+    },
+    {
+      "title": "区分内容与外层格式",
+      "text": "println 的前缀由本程序添加。两个接口不替结果添加完整字符串的外层引号，空内容也保持为空。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"empty={}\", \"\".escape_default());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "中",
+    "to": "A",
+    "prompt": "只把字符串中的汉字改为 ASCII 字母 A。预测两行转义结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "default=A\\n\\\"\ndebug=A\\n\\\"\nempty=\n"
+    }
+  },
+  "quiz": {
+    "question": "escape_debug 是否自动给完整结果加一对包围引号？",
+    "options": [
+      "不会",
+      "会",
+      "只对空字符串会"
+    ],
+    "answer": 0,
+    "explanation": "接口转义内容；外层展示格式由调用方提供。"
+  },
+  "references": [
+    {
+      "title": "标准库 · str::escape_default",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.escape_default"
+    },
+    {
+      "title": "标准库 · str::escape_debug",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.escape_debug"
+    }
+  ],
+  "topic": "原地编辑与替换"
+}

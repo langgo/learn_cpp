@@ -1,0 +1,70 @@
+{
+  "id": "traits-015",
+  "title": "用 'a: 'b 表达生命周期长短关系",
+  "category": "借用期与类型关系",
+  "prerequisites": [
+    "traits-012",
+    "ownership-060"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "已有 &'long str 要作为 &'short str 返回，签名需要哪一方向？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-015",
+      "text": "'a: 'b 表示 'a 至少覆盖 'b；这允许把较长借用用于较短借用所需的位置，不会延长原值寿命。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明覆盖关系",
+      "text": "'a:'b 表示 'a 至少覆盖 'b。较长的共享引用可用于需要较短引用的位置，函数返回 &'b str。marker 只提供另一个借用期的上下文。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn shorten<'a: 'b, 'b>"
+      }
+    },
+    {
+      "title": "缩短使用承诺",
+      "text": "返回的是 text 的视图，并没有复制或延长数据。只有原借用 'a 至少覆盖输出借用期 'b 时，签名的返回关系才成立。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let view = shorten"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn shorten<'a: 'b, 'b>",
+    "to": "fn shorten<'a, 'b>",
+    "prompt": "只删除 a:b 关系。先预测函数体返回 value 是否仍能证明对 b 有效，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "lifetime may not live long enough"
+    }
+  },
+  "quiz": {
+    "question": "已有 &'long str 要作为 &'short str 返回，签名需要哪一方向？",
+    "options": [
+      "'long: 'short",
+      "'short: 'long",
+      "两者完全无关"
+    ],
+    "answer": 0,
+    "explanation": "源引用必须至少覆盖输出借用期，因此 long 覆盖 short；反向约束不能证明输出引用仍有效。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/trait-bounds.html#lifetime-bounds"
+    }
+  ],
+  "topic": "泛型借用与标记关系"
+}

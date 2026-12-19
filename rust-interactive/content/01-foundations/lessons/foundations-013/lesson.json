@@ -1,0 +1,70 @@
+{
+  "id": "foundations-013",
+  "title": "整数的进制、分隔符与后缀",
+  "category": "整数与字面量",
+  "domain": "01-foundations",
+  "question": "不同进制和分隔符会改变整数值吗？",
+  "prerequisites": [
+    "foundations-004",
+    "foundations-011",
+    "foundations-012"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-013",
+      "text": "十进制以及 0b/0o/0x 前缀表示整数的不同进制，数字中的下划线只帮助阅读，整数类型后缀决定字面量的类型。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按进制解释数字",
+      "text": "0b、0o 和 0x 分别选二进制、八进制、十六进制。42、0b0010_1010、0o52、0x2A 是同一个值的四种写法。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let binary = 0b0010_1010u16;"
+      }
+    },
+    {
+      "title": "让后缀指定类型",
+      "text": "u16 后缀让这些字面量具有相同类型；数字内部的下划线只是视觉分隔。println! 的普通显示仍输出十进制。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let hex = 0x2Au16;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "0b0010_1010u16",
+    "to": "0b0010_1011u16",
+    "prompt": "只改变二进制末位。先换算十进制，再运行核对。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "42 43 42 42\n"
+    }
+  },
+  "quiz": {
+    "question": "0xFFu16 与 255u16 的数值和类型是什么关系？",
+    "options": [
+      "数值相同，但 0x 会使类型变成 u8",
+      "数值和类型都相同，只是字面量进制不同",
+      "数值不同，因为前缀会保存在数值中"
+    ],
+    "answer": 1,
+    "explanation": "0x 表示如何解释后续数字；u16 表示类型。255 的十六进制正是 FF。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/literal-expr.html#integer-literal-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/literal-expr.html#integer-literal-expressions"
+    }
+  ]
+}

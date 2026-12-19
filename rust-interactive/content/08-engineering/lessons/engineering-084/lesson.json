@@ -1,0 +1,74 @@
+{
+  "id": "engineering-084",
+  "title": "枚举变体字段共享枚举的可见性",
+  "domain": "08-engineering",
+  "category": "模块与crate",
+  "question": "pub 枚举的字段需要再写 pub 才能从外部解构吗？",
+  "prerequisites": [
+    "engineering-022",
+    "modeling-017"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-084-0",
+      "text": "枚举变体及其字段共享枚举的可见性，不能为变体或变体字段另加 pub 等可见性限定。"
+    },
+    {
+      "key": "engineering-084-1",
+      "text": "能否访问仍要核对路径；枚举可达时，其变体字段不遵循普通结构体字段默认私有的规则。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "公开枚举类型",
+      "text": "events 在本文件的父模块中可达，Event 声明为 pub。Sent 和 id 共享 Event 的可见性。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "pub enum Event { Sent { id: u32 } }"
+      }
+    },
+    {
+      "title": "从模块外构造并解构",
+      "text": "main 位于 events 之外，仍能给 Sent 的 id 赋值并按变体模式取得它。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let events::Event::Sent { id } = event;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Sent { id: u32 }",
+    "to": "Sent { pub id: u32 }",
+    "prompt": "只给变体字段增加 pub。预测编译器是否接受这个位置的限定。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0449"
+    }
+  },
+  "quiz": {
+    "question": "pub 枚举的字段需要再写 pub 才能从外部解构吗？",
+    "options": [
+      "不需要，并且不允许另写",
+      "需要，否则字段私有",
+      "只允许 pub(crate)"
+    ],
+    "answer": 0,
+    "explanation": "枚举变体字段共享整个枚举的可见性。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 可见性",
+      "url": "https://doc.rust-lang.org/reference/visibility-and-privacy.html"
+    }
+  ],
+  "topic": "公开路径与封装"
+}

@@ -1,0 +1,71 @@
+{
+  "id": "traits-038",
+  "title": "Display 自动带来 ToString",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-024",
+    "traits-031",
+    "traits-037"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Report 已实现 Display，再手写 ToString 想提供另一种文本，可以吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-038",
+      "text": "标准库为实现 Display 的类型提供 ToString 的 blanket impl；通常实现 Display 即可获得 to_string，无需另写冲突实现。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先实现 Display",
+      "text": "标准库有针对所有 Display 类型的 ToString blanket impl。自定义 Code 实现 Display 后就满足条件，无须再手写 ToString。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl std::fmt::Display for Code"
+      }
+    },
+    {
+      "title": "构造拥有的文本",
+      "text": "to_string 按 Display 的表示生成 String。本例调用 fmt 得到 C12；格式化过程只借用 Code，不会因此自动获得从文本解析回 Code 的能力。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Code(12).to_string()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn main() {",
+    "to": "impl ToString for Code {\n    fn to_string(&self) -> String { String::from(\"manual\") }\n}\nfn main() {",
+    "prompt": "只新增 Code 的直接 ToString 实现。先预测这个实现与标准库已有的 ToString blanket impl 是否重叠，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0119"
+    }
+  },
+  "quiz": {
+    "question": "Report 已实现 Display，再手写 ToString 想提供另一种文本，可以吗？",
+    "options": [
+      "可以，Display 和 ToString 永不相关",
+      "通常不可以，会与标准库 blanket impl 冲突",
+      "可以，手写实现自动优先"
+    ],
+    "answer": 1,
+    "explanation": "Report 已满足标准库 ToString 实现的条件，再实现同一 trait 构成重叠。应改 Display 表示或提供命名的转换方法。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/string/trait.ToString.html"
+    }
+  ],
+  "topic": "显示与构造"
+}

@@ -1,0 +1,2599 @@
+[
+  {
+    "id": "ownership-036",
+    "title": "数组整体赋值：元素类型决定复制或移动",
+    "category": "数组与切片",
+    "prerequisites": [
+      "ownership-003",
+      "foundations-027",
+      "foundations-029"
+    ],
+    "rule": "固定长度数组只有元素类型为 Copy 才是 Copy。整数数组整体赋值会复制，原数组仍可读；含 String 的数组会整体移动。长度固定不等于可以复制。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.array.html"
+    ],
+    "topic": "拥有数组与构造"
+  },
+  {
+    "id": "ownership-038",
+    "title": "数组元素：借用、克隆与按值解构",
+    "category": "数组与切片",
+    "prerequisites": [
+      "ownership-036",
+      "ownership-005",
+      "control-037"
+    ],
+    "rule": "数组索引不能直接移出非 Copy 元素。只读时借用，需要独立副本时 clone；拥有固定数组时也可用 let [a, b] = values 按值解构，移动各元素。",
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/array-expr.html#array-and-slice-indexing-expressions",
+      "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types",
+      "https://doc.rust-lang.org/reference/patterns.html#slice-patterns"
+    ],
+    "topic": "拥有数组与构造"
+  },
+  {
+    "id": "library-100",
+    "title": "数组 map 移动元素，each_ref 借出每项引用",
+    "category": "数组与切片",
+    "prerequisites": [
+      "ownership-038",
+      "library-039",
+      "foundations-027"
+    ],
+    "rule": "数组自己的 map 按值接收 [T; N]，闭包接收每个 T，返回相同长度的 [U; N]。它与 Iterator::map 是不同接口。 each_ref 借用数组，得到 [&T; N]。再对这个引用数组调用 map，只移动引用项，不移动原数组中的 String。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.array.html#method.map",
+      "https://doc.rust-lang.org/std/primitive.array.html#method.each_ref"
+    ],
+    "topic": "拥有数组与构造"
+  },
+  {
+    "id": "library-129",
+    "title": "array::from_fn 按索引构造定长数组",
+    "category": "数组与切片",
+    "prerequisites": [
+      "library-100",
+      "library-040",
+      "foundations-046",
+      "traits-037"
+    ],
+    "rule": "std::array::from_fn 接收一个以 usize 索引为参数的闭包，按目标数组类型 [T; N] 的长度 N 逐项调用闭包构造元素。 from_fn 的结果保持数组类型与固定长度；闭包可以捕获外部变量，map 对数组逐元素变换仍返回同长度数组。",
+    "references": [
+      "https://doc.rust-lang.org/std/array/fn.from_fn.html"
+    ],
+    "topic": "拥有数组与构造"
+  },
+  {
+    "id": "ownership-039",
+    "title": "切片是半开区间的借用视图",
+    "category": "数组与切片",
+    "prerequisites": [
+      "ownership-015",
+      "ownership-036",
+      "control-026",
+      "foundations-029"
+    ],
+    "rule": "&array[start..end] 借用半开区间，不复制元素。切片从零计索引，长度为 end-start；省略起点或终点分别表示 0 或源长度。len..len 是合法空切片，越界或反向范围会 panic。",
+    "references": [
+      "https://doc.rust-lang.org/book/ch04-03-slices.html#other-slices",
+      "https://doc.rust-lang.org/reference/types/slice.html#slice-types"
+    ],
+    "topic": "借用视图与安全拆分"
+  },
+  {
+    "id": "ownership-041",
+    "title": "可变切片的修改作用于原数组",
+    "category": "数组与切片",
+    "prerequisites": [
+      "ownership-039",
+      "ownership-019",
+      "ownership-025"
+    ],
+    "rule": "&mut array[start..end] 借用原数组选定区间，经切片写入会改变对应元素；切片不是独立拥有的新数组。",
+    "references": [
+      "https://doc.rust-lang.org/book/ch04-03-slices.html#other-slices",
+      "https://doc.rust-lang.org/reference/types/slice.html#slice-types"
+    ],
+    "topic": "借用视图与安全拆分"
+  },
+  {
+    "id": "ownership-043",
+    "title": "split_at_mut 返回可同时使用的两片",
+    "category": "数组与切片",
+    "prerequisites": [
+      "ownership-041",
+      "ownership-025",
+      "foundations-026"
+    ],
+    "rule": "普通范围索引不能证明同一数组的两次可变借用互不重叠。需要同时操作两边时，用 split_at_mut 返回不重叠的两片；分割点允许等于长度，超过长度会 panic。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.split_at_mut"
+    ],
+    "topic": "借用视图与安全拆分"
+  },
+  {
+    "id": "ownership-066",
+    "title": "目标类型决定引用强制转换的位置",
+    "category": "数组与切片",
+    "prerequisites": [
+      "ownership-039",
+      "ownership-030",
+      "control-001"
+    ],
+    "rule": "显式类型的绑定和函数参数提供目标类型，允许把数组引用隐式转换为切片引用；不复制元素。普通绑定推断仍保留具体数组引用类型，不会为后续赋值主动改成切片类型。",
+    "references": [
+      "https://doc.rust-lang.org/reference/type-coercions.html#coercion-sites",
+      "https://doc.rust-lang.org/reference/type-coercions.html#unsized-coercions"
+    ],
+    "topic": "借用视图与安全拆分"
+  },
+  {
+    "id": "library-128",
+    "title": "slice::split_first 与 split_last",
+    "category": "数组与切片",
+    "prerequisites": [
+      "ownership-039",
+      "modeling-035",
+      "modeling-037"
+    ],
+    "rule": "slice::split_first 在空切片返回 None，非空时返回 Some((&first, rest))，其中 rest 是去掉首项后的子切片；单元素切片的 rest 为空切片。 slice::split_last 对称地返回最后一个元素与前面部分；两者都只借用原切片，不复制或移动元素。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.split_first"
+    ],
+    "topic": "借用视图与安全拆分"
+  },
+  {
+    "id": "library-102",
+    "title": "split_at_checked 用 Option 表示切片拆分越界",
+    "category": "数组与切片",
+    "prerequisites": [
+      "ownership-043",
+      "modeling-035",
+      "foundations-031"
+    ],
+    "rule": "slice::split_at_checked 在位置不超过 len 时返回 Some((左片, 右片))，两片是对原切片的共享引用；位置大于 len 时返回 None。 位置 0 与 len 都有效，一侧为空。它不因索引越界 panic，与 split_at 的错误处理方式不同。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.split_at_checked"
+    ],
+    "topic": "借用视图与安全拆分"
+  },
+  {
+    "id": "library-015",
+    "title": "Vec 的长度与容量含义不同",
+    "category": "Vec构造与状态",
+    "prerequisites": [
+      "ownership-039",
+      "modeling-034",
+      "foundations-027"
+    ],
+    "rule": "Vec<T>是可增长的同类型序列。len统计已初始化元素，capacity表示无需重新分配可容纳的元素数；with_capacity只预留至少指定容量，不创建元素。不能据capacity索引。clear移除全部元素、长度变零且保留容量。",
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.with_capacity",
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.len",
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.capacity",
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.clear"
+    ],
+    "topic": "构造与初始化"
+  },
+  {
+    "id": "library-114",
+    "title": "vec! 重复形式按运行期数量创建元素",
+    "category": "Vec构造与状态",
+    "prerequisites": [
+      "library-015",
+      "foundations-028",
+      "control-002",
+      "ownership-019"
+    ],
+    "rule": "vec![value; count] 创建恰好 count 个元素，count 可以是运行时确定的 usize。元素表达式只求值一次，然后被克隆或复制到其余元素；元素类型必须满足 Clone。 vec![a, b, ...] 逐个列出元素，各表达式按书写顺序分别求值。两种写法都能建立 Vec，但求值次数不同。 数组的 [value; N] 重复形式要求 N 是编译期常量，而 vec! 的重复数量可以是运行时值。",
+    "references": [
+      "https://doc.rust-lang.org/std/macro.vec.html",
+      "https://doc.rust-lang.org/std/clone/trait.Clone.html"
+    ],
+    "topic": "构造与初始化"
+  },
+  {
+    "id": "collections-empty-default",
+    "title": "空Vec的Default不要求元素Default",
+    "category": "Vec构造与状态",
+    "prerequisites": [
+      "library-015",
+      "traits-035",
+      "traits-051"
+    ],
+    "rule": "Vec<T>::default是空Vec，不构造T。Queue<T>含Vec<T>时手写Default可不要求T:Default；derive(Default)却会为泛型参数添加Default界限。",
+    "references": [
+      "https://doc.rust-lang.org/std/default/trait.Default.html#derivable",
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#impl-Default-for-Vec%3CT,+A%3E"
+    ],
+    "topic": "构造与初始化"
+  },
+  {
+    "id": "library-016",
+    "title": "Vec 尾部入栈与空栈出栈",
+    "category": "Vec构造与状态",
+    "prerequisites": [
+      "library-015",
+      "modeling-034",
+      "control-002"
+    ],
+    "rule": "push 在尾部添加元素，pop 移出最后一个元素并返回 Option<T>；空 Vec 的 pop 返回 None，成功取出后长度减少。",
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.push",
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.pop"
+    ],
+    "topic": "元素借读与长度变化"
+  },
+  {
+    "id": "library-017",
+    "title": "Vec 借用元素时显式处理越界",
+    "category": "Vec构造与状态",
+    "prerequisites": [
+      "library-016",
+      "modeling-030",
+      "ownership-024",
+      "ownership-041"
+    ],
+    "rule": "get返回Option<&T>，get_mut返回Option<&mut T>；越界返回None，索引越界panic。first是首项get(0)用途，空容器None；copied/cloned取拥有值已有06规则。活跃元素借用不能与Vec的可变操作交叠，不依本次实际重分配决定。 as_mut_slice 借用 Vec 的整段已初始化元素，返回 &mut [T]；修改切片元素就是修改原 Vec。引用活跃时不能另用 Vec 修改或重分配缓冲，切片的长度也不提供追加容量。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.get",
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.get_mut",
+      "https://doc.rust-lang.org/book/ch08-01-vectors.html",
+      "https://doc.rust-lang.org/1.100.1/std/primitive.slice.html#method.first",
+      "https://doc.rust-lang.org/1.100.1/std/option/enum.Option.html#method.copied"
+    ],
+    "topic": "元素借读与长度变化"
+  },
+  {
+    "id": "collections-resize",
+    "title": "resize_with只为新增位置调用构造",
+    "category": "Vec构造与状态",
+    "prerequisites": [
+      "library-015",
+      "library-040"
+    ],
+    "rule": "resize_with增长时为每个新增位置调用闭包；相同长度不调用，缩短移除尾部元素。不根据capacity决定调用次数。",
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.resize_with"
+    ],
+    "topic": "元素借读与长度变化"
+  },
+  {
+    "id": "library-044",
+    "title": "next一次推进并返回可选Item",
+    "category": "迭代器起步",
+    "prerequisites": [
+      "traits-026",
+      "modeling-034",
+      "foundations-027"
+    ],
+    "rule": "Iterator的关联Item指定每项类型，next通过&mut self推进，返回Option<Item>。Some携带本次项，None表示本次无项。一般Iterator不保证永久None；数组迭代器耗尽后没有更多项。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#tymethod.next",
+      "https://doc.rust-lang.org/book/ch13-02-iterators.html",
+      "https://effective-rust.com/iterators.html"
+    ],
+    "topic": "推进与输入所有权"
+  },
+  {
+    "id": "library-045",
+    "title": "iter、iter_mut 与 into_iter 的所有权",
+    "category": "迭代器起步",
+    "prerequisites": [
+      "library-044",
+      "library-017",
+      "ownership-019",
+      "ownership-030"
+    ],
+    "rule": "Vec::iter产生&T，iter_mut产生&mut T，拥有Vec的into_iter产生T并消费Vec。对引用调用into_iter不等于消费拥有集合；for通过IntoIterator取得迭代器。 直接把不可Copy的&mut切片变量传for会移动引用；需要保留该引用时写view.iter_mut()或&mut *view作短暂重借用。此规则应用已教重借用，不因引用目标是数组就Copy。",
+    "references": [
+      "https://doc.rust-lang.org/book/ch13-02-iterators.html",
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.iter",
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.iter_mut",
+      "https://doc.rust-lang.org/reference/expressions/loop-expr.html#iterator-loops",
+      "https://doc.rust-lang.org/std/iter/trait.IntoIterator.html"
+    ],
+    "topic": "推进与输入所有权"
+  },
+  {
+    "id": "control-057",
+    "title": "for 模式解出引用与 Copy 值",
+    "category": "迭代器起步",
+    "prerequisites": [
+      "library-045",
+      "control-032",
+      "ownership-016"
+    ],
+    "rule": "for x in &arr 的 x 是 &T，for x in &mut arr 的 x 是 &mut T；引用模式&x / &mut x在x按值取得整个元素时需要Copy；使用&_忽略非Copy元素不移动它，不能把限制推广到所有引用模式。 非 Copy 元素不能通过 &x 从共享引用移出，报 E0507；需要所有权时按值遍历或使用引用。 for 的 pattern 决定绑定类型与可变性：&mut x 绑定得到复制值，修改要写 for x in &mut arr 再解引用。",
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/loop-expr.html#iterator-loops"
+    ],
+    "topic": "推进与输入所有权"
+  },
+  {
+    "id": "library-046",
+    "title": "适配器只在消费时推进",
+    "category": "迭代器起步",
+    "prerequisites": [
+      "library-044",
+      "library-038",
+      "library-040"
+    ],
+    "rule": "map 等适配器创建时不执行逐项转换，next、for 或终结操作才驱动计算；只消费前缀时，后续元素的闭包调用也不会发生。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.map",
+      "https://doc.rust-lang.org/book/ch13-02-iterators.html#methods-that-produce-other-iterators"
+    ],
+    "topic": "惰性转换与最小收集"
+  },
+  {
+    "id": "collections-collect",
+    "title": "用目标类型收集迭代项",
+    "category": "迭代器起步",
+    "prerequisites": [
+      "library-044",
+      "library-015"
+    ],
+    "rule": "collect消费迭代器，通过目标的FromIterator构造结果；Vec保当前流顺序和重复项。未能推断目标时需注解或collect::<Vec<_>>()，不自动改变已确定Item类型。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.collect"
+    ],
+    "topic": "惰性转换与最小收集"
+  },
+  {
+    "id": "library-058",
+    "title": "copied 与 cloned 将借用项变为拥有值",
+    "category": "迭代器起步",
+    "prerequisites": [
+      "collections-collect",
+      "library-045",
+      "errors-copy-view",
+      "ownership-005"
+    ],
+    "rule": "copied 把 &T 转为 T 且要求 T: Copy，cloned 则调用 Clone；直接 collect 一个引用迭代器得到的仍可能是引用集合，不会隐式克隆元素。Option<&T>::cloned是另一个具体方法，要求T: Clone：Some(&value)得到Some(value.clone())，None仍为None，结果为Option<T>。它不移动来源，得到的值是否共享底层数据仍取决于T的Clone实现。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.copied",
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.cloned",
+      "https://doc.rust-lang.org/1.100.1/std/option/enum.Option.html#method.cloned"
+    ],
+    "topic": "惰性转换与最小收集"
+  },
+  {
+    "id": "library-047",
+    "title": "map 按值接收当前 Item",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-046",
+      "collections-collect",
+      "library-045",
+      "ownership-016"
+    ],
+    "rule": "map 的闭包取得当前 Item 并产生新的 Item；输入是 &T 时只移动引用，输入是拥有的 T 时可以移出其内容，元素数量与源一一对应。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.map",
+      "https://doc.rust-lang.org/1.100.1/src/core/ops/arith.rs.html#341-359"
+    ],
+    "topic": "变换筛选与展开"
+  },
+  {
+    "id": "library-048",
+    "title": "filter 借用 Item 判断并保留原值",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-047",
+      "ownership-016"
+    ],
+    "rule": "filter 判断函数接收 &Item，满足条件时产出原 Item；源为 &T 时判断参数是 &&T，过滤不会自动把引用变为拥有值。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.filter"
+    ],
+    "topic": "变换筛选与展开"
+  },
+  {
+    "id": "library-049",
+    "title": "filter_map 用 Option 表示保留或跳过",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-047",
+      "library-048",
+      "modeling-035"
+    ],
+    "rule": "filter_map 的闭包取得 Item 并返回 Option<U>，Some 输出 U、None 丢弃当前项；可以同时变换与过滤，但不保留被丢弃项的失败原因。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.filter_map"
+    ],
+    "topic": "变换筛选与展开"
+  },
+  {
+    "id": "library-050",
+    "title": "flat_map 将每项展开为零个或多个结果",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-047",
+      "library-045",
+      "modeling-041"
+    ],
+    "rule": "flat_map 的闭包返回一个可转换为迭代器的值。适配器按外层顺序依次消费每个内层序列。内层没有元素时，适配器继续处理下一个外层元素。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.flat_map",
+      "https://doc.rust-lang.org/std/result/index.html#iterating-over-result"
+    ],
+    "topic": "变换筛选与展开"
+  },
+  {
+    "id": "library-126",
+    "title": "Iterator::flatten 展开嵌套并丢弃 None/Err",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-050",
+      "collections-collect",
+      "modeling-042"
+    ],
+    "rule": "Iterator::flatten 要求 Item: IntoIterator，按项展开后顺序连接所有子迭代器产生的元素。 Option 与 Result 实现 IntoIterator：Some/Ok 贡献一个元素，None/Err 贡献零个元素；collect 到 Result<Vec<_>, E> 在首个 Err 处短路。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.flatten"
+    ],
+    "topic": "变换筛选与展开"
+  },
+  {
+    "id": "library-051",
+    "title": "take 限制消费数量",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-046",
+      "collections-collect",
+      "control-026"
+    ],
+    "rule": "take(n) 最多输出前 n 项，n 为零时不推进源；源不足 n 项时只输出已有项。take 可限制无限输入的输出数量，但不能保证前置 filter 最终能找到足够的匹配项。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.take"
+    ],
+    "topic": "前缀位置与连接"
+  },
+  {
+    "id": "library-052",
+    "title": "skip 丢弃前缀仍会执行其计算",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-051",
+      "library-048"
+    ],
+    "rule": "skip(n) 在开始输出前消费并丢弃 n 项，前缀上的 map 等闭包仍执行；超过有限源长度得到空序列，先 filter 还是先 skip 会改变被跳过的项。 nth(n) 从迭代器当前位置消费并丢弃前 n 项，再消费并返回下一项；缺项时返回 None。每次调用都会推进状态，不是针对原始序列的随机索引。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.skip",
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.nth"
+    ],
+    "topic": "前缀位置与连接"
+  },
+  {
+    "id": "library-065",
+    "title": "by_ref 让消费操作临时借用迭代器",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-051",
+      "collections-collect",
+      "ownership-030"
+    ],
+    "rule": "by_ref 返回迭代器的可变借用；对这个 &mut Iterator 使用 take 或 collect 后，仍可继续使用原迭代器。适配器消费的是借用，但已经取走的项不会重新出现。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.by_ref"
+    ],
+    "topic": "前缀位置与连接"
+  },
+  {
+    "id": "library-053",
+    "title": "zip 在较短输入结束时停止",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-045",
+      "collections-collect",
+      "foundations-026"
+    ],
+    "rule": "zip 逐对产出两输入的 Item 元组，任一输入结束就停止且不补齐；空输入使结果为空，不能据结果数量假定另一输入没有额外被推进。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.zip"
+    ],
+    "topic": "前缀位置与连接"
+  },
+  {
+    "id": "library-054",
+    "title": "enumerate 的序号属于当前迭代序列",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-048",
+      "library-047",
+      "foundations-026"
+    ],
+    "rule": "enumerate从零为当前输出项编号。放在filter前能携带源序号，放在filter后是连续结果序号；它不自动保存原集合索引。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.enumerate"
+    ],
+    "topic": "前缀位置与连接"
+  },
+  {
+    "id": "library-055",
+    "title": "chain 顺序连接相同 Item 的输入",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-045",
+      "collections-collect"
+    ],
+    "rule": "chain 先产出第一序列再产出第二序列，要求两者 Item 类型相同；空第一序列直接进入第二序列，不负责合并排序或去重。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.chain"
+    ],
+    "topic": "前缀位置与连接"
+  },
+  {
+    "id": "library-093",
+    "title": "skip_while 只跳过开头满足条件的项",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-052",
+      "library-048",
+      "ownership-008"
+    ],
+    "rule": "skip_while 只在开头连续满足条件时跳过项；遇到第一个不满足条件的项后停止跳过，之后即使再次满足也保留。 filter 会检查所有项并删除所有不满足条件的项，与 skip_while 只跳过前缀不同。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.skip_while"
+    ],
+    "topic": "前缀位置与连接"
+  },
+  {
+    "id": "library-107",
+    "title": "step_by 按当前输入的位置取样",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-051",
+      "library-048",
+      "collections-collect"
+    ],
+    "rule": "step_by(step) 从首项开始，随后按步长在输入迭代器中取样。step 必须大于零，零步长会 panic。 上游 filter 改变 step_by 收到的序列和位置。先取样后过滤保留原取样位置，两种顺序可能得到不同的项。被跳过项的精确求值时机不由本例承诺。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.step_by"
+    ],
+    "topic": "前缀位置与连接"
+  },
+  {
+    "id": "control-059",
+    "title": "while let 链在条件失败时消耗当前项",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-058",
+      "library-044",
+      "modeling-030",
+      "control-023"
+    ],
+    "rule": "Rust 2024 的 while 条件支持 let 链：先匹配 let 模式，成功后继续求值 && 后的布尔条件；任一条件失败即退出循环。 next尝试取下一项，Some时该项已取出，随后布尔条件失败也不会放回。None表示本次无项，一般迭代器不保证以后永远None；本例数组迭代器结束后collect只取得剩余项。",
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/loop-expr.html#while-condition-chains"
+    ],
+    "topic": "停止融合与预读"
+  },
+  {
+    "id": "collections-fused",
+    "title": "普通None与永久结束分开",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-044",
+      "traits-026"
+    ],
+    "rule": "普通Iterator允许None后恢复；fuse在首次None后永久返回None。FusedIterator承诺首次None后始终None，不由某次短输出推断。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#tymethod.next",
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.fuse"
+    ],
+    "topic": "停止融合与预读"
+  },
+  {
+    "id": "library-105",
+    "title": "scan 的 None 结束当前遍历，filter_map 跳过当前项",
+    "category": "迭代变换",
+    "prerequisites": [
+      "collections-fused",
+      "library-065",
+      "library-049",
+      "library-040"
+    ],
+    "rule": "scan 的闭包收到可变状态和当前项，返回Option输出项。下游collect等遍历在它首次返回None时停止；filter_map的None只跳过该输入。 scan本身不必是融合迭代器。当前遍历停止后再次next仍可能产生Some，需永久停止时可用fuse。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.scan",
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.filter_map"
+    ],
+    "topic": "停止融合与预读"
+  },
+  {
+    "id": "library-120",
+    "title": "map_while与take_while的停止条件和融合保证",
+    "category": "迭代变换",
+    "prerequisites": [
+      "collections-fused",
+      "library-105",
+      "library-065"
+    ],
+    "rule": "map_while 在闭包返回 None 时结束当前 for/collect 遍历，产生 None 的元素已被取走不返回；但 MapWhile 未实现 FusedIterator，首个 None 之后再调用 next 的行为未指定（1.100.1 实际继续返回后续元素）。 take_while在谓词false后永久停止且失败项已取走；源本次返回None不等于谓词false，之后能否恢复取决于源。只有源Fused时TakeWhile才具有对应FusedIterator实现；需要首次任意None后永久停止可加fuse。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.map_while",
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.take_while"
+    ],
+    "topic": "停止融合与预读"
+  },
+  {
+    "id": "library-117",
+    "title": "Peekable 的 peek 与 next_if 消费规则和末尾空段",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-044",
+      "library-058",
+      "library-016",
+      "modeling-037"
+    ],
+    "rule": "Peekable::peek可先向底层next取项缓存，但不消费包装器逻辑位置；重复peek读同一缓存。next_if只在谓词true时消费，否则None且缓存项保留；next消费下一逻辑项。 循环按分隔符切分时，连续分隔符产生空段，末尾分隔符也会留下末尾空段。改成只在非空时 push 会同时去掉中间空段和末尾空段。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/struct.Peekable.html#method.next_if",
+      "https://doc.rust-lang.org/std/iter/struct.Peekable.html#method.peek"
+    ],
+    "topic": "停止融合与预读"
+  },
+  {
+    "id": "collections-peek-prefix",
+    "title": "预读后决定是否接收边界项",
+    "category": "迭代变换",
+    "prerequisites": [
+      "library-117",
+      "control-059"
+    ],
+    "rule": "peek可能向底层next取一项缓存，但不推进Peekable逻辑位置；确认接收再next。若先map_while取项再返回None，边界项已经离开底层。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/struct.Peekable.html#method.peek"
+    ],
+    "topic": "停止融合与预读"
+  },
+  {
+    "id": "library-056",
+    "title": "fold 从初值按顺序累积",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-047",
+      "library-043"
+    ],
+    "rule": "fold 反复将累积值与当前 Item 交给闭包，空输入返回给定初值；非交换运算会体现迭代顺序，累积类型可以不同于 Item。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.fold"
+    ],
+    "topic": "累积与全部存在"
+  },
+  {
+    "id": "library-095",
+    "title": "reduce 没有初值，空输入返回 None",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-056",
+      "library-058",
+      "modeling-034"
+    ],
+    "rule": "Iterator::reduce 用首个元素作为初始累积值；没有元素时不调用闭包，直接返回 None。 Iterator::fold 使用调用者提供的初值，空输入直接返回该初值；非空输入按顺序把累积值和当前项交给闭包。 reduce 的闭包返回下一累积值，整体结果是 Option<T>；非空输入得到 Some，空输入得到 None。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.reduce",
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.fold"
+    ],
+    "topic": "累积与全部存在"
+  },
+  {
+    "id": "library-059",
+    "title": "Sum 的输入类型与汇总结果",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-056",
+      "library-047",
+      "foundations-052"
+    ],
+    "rule": "数值 sum 的空输入结果为零、product 为一，结果类型需推断或标注；整数累积仍受溢出规则约束，不能把空结果或溢出误作未找到元素。 当前标准库的整数Sum实现接收该整数类型本身或它的引用，不提供u16的Sum<u8>。输入Item已经确定时，结果类型标注不转换这些项；需要扩宽累计时，先用map转换每项。自定义Sum允许不同的Self与Item。 未加后缀的整数字面量可以由使用上下文确定类型，这是推断，不是转换已确定的u8项。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.sum",
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.product",
+      "https://doc.rust-lang.org/std/iter/trait.Sum.html#tymethod.sum"
+    ],
+    "topic": "累积与全部存在"
+  },
+  {
+    "id": "library-063",
+    "title": "收集 Result 在首个 Err 处短路",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "collections-collect",
+      "library-046",
+      "modeling-042"
+    ],
+    "rule": "collect::<Result<Vec<T>,E>>() 将全体 Ok 收集成 Ok(Vec<T>)，首个 Err 使整体返回该错误并停止推进；空输入为 Ok(空集合)，先前成功值不会随错误一起返回。",
+    "references": [
+      "https://doc.rust-lang.org/std/result/enum.Result.html#impl-FromIterator%3CResult%3CT,+E%3E%3E-for-Result%3CV,+E%3E",
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.collect"
+    ],
+    "topic": "累积与全部存在"
+  },
+  {
+    "id": "library-064",
+    "title": "收集 Option 要求每项都存在",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-063",
+      "library-049",
+      "collections-collect"
+    ],
+    "rule": "collect::<Option<Vec<T>>>() 在全部 Some 时返回 Some(集合)，首个 None 使整体为 None；空输入返回 Some(空集合)，与 filter_map 跳过 None 的语义不同。",
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#impl-FromIterator%3COption%3CT%3E%3E-for-Option%3CV%3E"
+    ],
+    "topic": "累积与全部存在"
+  },
+  {
+    "id": "library-084",
+    "title": "try_fold 失败后继续使用剩余迭代器",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-056",
+      "library-065",
+      "modeling-042"
+    ],
+    "rule": "try_fold 以可变借用推进迭代器；Result 闭包返回 Ok 时继续累计，返回 Err 时立即短路并返回该错误。触发失败的项已被取出，后续项仍可继续迭代；需要保留部分累计值时，闭包须把累计值放进错误载荷。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.try_fold"
+    ],
+    "topic": "累积与全部存在"
+  },
+  {
+    "id": "library-099",
+    "title": "partition 按谓词把元素分入两个集合",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-047",
+      "collections-collect",
+      "library-100",
+      "traits-035"
+    ],
+    "rule": "Iterator::partition 消耗迭代器，谓词为 true 的元素进入返回元组的第一项，false 的进入第二项。目标集合需要 Default 和 Extend<Item>。 谓词接收 &Item，即使迭代器产生拥有的 String，谓词也只是借读待分类元素；元素随后移入选中的目标集合。 本例目标为 Vec，按迭代顺序追加元素，所以每组保留输入中的相对顺序。换用其他集合时，应按其接口判断顺序，不能把 Vec 的行为推广到所有集合。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.partition",
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#impl-Extend%3CT%3E-for-Vec%3CT,+A%3E"
+    ],
+    "topic": "累积与全部存在"
+  },
+  {
+    "id": "library-060",
+    "title": "find 返回首个匹配 Item 并停下",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-048",
+      "library-044",
+      "modeling-034"
+    ],
+    "rule": "find 的判断闭包借用 Item，成功返回原 Item，失败返回 None；只检查到首个匹配项，使用可变迭代器时其后剩余项可以继续读取。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.find"
+    ],
+    "topic": "查询搜索与比较"
+  },
+  {
+    "id": "collections-position",
+    "title": "查找相对位置与保留原行号",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-060",
+      "library-054",
+      "library-065"
+    ],
+    "rule": "position从当前剩余迭代器零点计数并消耗匹配项；保留原行号需先enumerate再跳过/查找。find接收&Item，position接收Item。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.position"
+    ],
+    "topic": "查询搜索与比较"
+  },
+  {
+    "id": "library-061",
+    "title": "any 遇到首个真值就停止",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-060",
+      "library-046"
+    ],
+    "rule": "any 将 Item 交给判断闭包，遇到 true 立即返回 true；空输入返回 false，短路之后的项不会进入判断函数。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.any"
+    ],
+    "topic": "查询搜索与比较"
+  },
+  {
+    "id": "library-062",
+    "title": "all 的空输入结果为真",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-061"
+    ],
+    "rule": "all 将 Item 交给判断闭包，遇到 false 立即停止；空输入返回 true，若业务要求至少有一个满足项，不能只检查 all。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.all"
+    ],
+    "topic": "查询搜索与比较"
+  },
+  {
+    "id": "library-119",
+    "title": "Iterator::eq 在首个不等处短路并比较长度",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-053",
+      "library-062",
+      "library-065"
+    ],
+    "rule": "Iterator::eq 逐个比较两侧元素，在首个不等处短路返回 false，同时消耗两侧迭代器；两侧长度不同也返回 false。 zip().all() 只比较到较短一侧，长度不同仍可能为 true；需要比较后继续使用迭代器时先用 by_ref 保留。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.eq"
+    ],
+    "topic": "查询搜索与比较"
+  },
+  {
+    "id": "library-123",
+    "title": "Iterator::cmp 按字典序比较两条迭代流",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-119",
+      "traits-042"
+    ],
+    "rule": "Iterator::cmp 按字典序比较两个迭代器，返回首个不相等元素的 Ordering；一方是另一方前缀时较短者 Less，两者完全相同返回 Equal。 Iterator::eq 判断两个迭代器产生的元素序列是否完全相等，长度不同或任一元素不等都返回 false。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.cmp"
+    ],
+    "topic": "查询搜索与比较"
+  },
+  {
+    "id": "library-089",
+    "title": "用 ExactSizeIterator 查询剩余项数",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-044",
+      "library-058",
+      "traits-054",
+      "traits-066"
+    ],
+    "rule": "ExactSizeIterator::len 返回准确的剩余项数。返回 impl Trait 的函数需要在签名公开这个约束，调用者才可调用 len。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.ExactSizeIterator.html",
+      "https://doc.rust-lang.org/std/iter/struct.Copied.html#impl-ExactSizeIterator-for-Copied%3CI%3E"
+    ],
+    "topic": "双端数量与重复"
+  },
+  {
+    "id": "library-103",
+    "title": "size_hint 是剩余数量的界限，count 才是实际计数",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-089",
+      "library-048"
+    ],
+    "rule": "Iterator::size_hint 返回剩余项数的下界与可选上界，不是一般意义上的精确长度。None 表示没有已知上界。查询提示不消费迭代项。 filter 的实际产出取决于谓词。输入迭代器有上界，不代表每项都会保留；count 消费迭代器并统计真正产出的项。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.size_hint",
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.count"
+    ],
+    "topic": "双端数量与重复"
+  },
+  {
+    "id": "library-066",
+    "title": "rev 需要双端迭代能力",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-044",
+      "collections-collect"
+    ],
+    "rule": "rev 交换前端与后端取项方向，要求 DoubleEndedIterator；不是每个 Iterator 都能反转，混合 next 与 next_back 时两端共享同一剩余区间。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.rev",
+      "https://doc.rust-lang.org/std/iter/trait.DoubleEndedIterator.html"
+    ],
+    "topic": "双端数量与重复"
+  },
+  {
+    "id": "library-115",
+    "title": "rev 放在适配器前后的结果与双端能力",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-066",
+      "library-051",
+      "library-093",
+      "library-089",
+      "library-054"
+    ],
+    "rule": "rev 交换迭代器前端与后端的取项方向，不改变元素集合；rev 放在 take/enumerate/filter 之前或之后会改变命中的元素和编号。 rev 要求迭代器实现 DoubleEndedIterator。Take<I> 在 I: DoubleEndedIterator + ExactSizeIterator 时保留该能力，所以 take(2).rev() 可编译；skip_while 以及 filter 之后的 take 不满足该条件，后面接 rev 报 E0277。需要反转时先 collect 到 Vec 等双端容器再 rev。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.DoubleEndedIterator.html",
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.rev"
+    ],
+    "topic": "双端数量与重复"
+  },
+  {
+    "id": "library-096",
+    "title": "max_by_key 与 min_by_key 的并列选择",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-066",
+      "traits-042",
+      "modeling-037"
+    ],
+    "rule": "Iterator::max_by_key 遇到并列最大值时返回最后一个元素。 Iterator::min_by_key 遇到并列最小值时返回第一个元素。 rev 反转迭代顺序后，并列元素的前后关系也反转；需要自定义并列规则时可用 max_by 或 min_by 显式比较。 max_by_key 和 min_by_key 返回 Option<Item>，空迭代器返回 None；本例输入非空，才能用 unwrap 取出选中的记录。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.max_by_key",
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.min_by_key"
+    ],
+    "topic": "双端数量与重复"
+  },
+  {
+    "id": "library-136",
+    "title": "cycle 无限重复序列，空输入立即结束",
+    "category": "迭代消费与能力",
+    "prerequisites": [
+      "library-051",
+      "library-052",
+      "library-054",
+      "collections-collect"
+    ],
+    "rule": "cycle需要源迭代器Clone，非空有限源可不断重复。收集前限制消费：take约束产出数但不保证上游及时产出；zip还需要另一侧在有限步内结束，两个无限流zip仍可能无限。 输入为空时 cycle 不产生任何元素，直接结束；单个元素时序列就是该元素的无限重复。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.cycle"
+    ],
+    "topic": "双端数量与重复"
+  },
+  {
+    "id": "ownership-044",
+    "title": "从 String 取得字符串切片 &str",
+    "category": "文本与编码",
+    "prerequisites": [
+      "ownership-015",
+      "ownership-039"
+    ],
+    "rule": "String::as_str 返回指向原字符串内容的 &str 共享引用；str 是字符串切片类型，文本存储仍由源 String 拥有。",
+    "references": [
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.as_str",
+      "https://doc.rust-lang.org/book/ch04-03-slices.html#string-slices"
+    ],
+    "topic": "拥有文本与借用视图"
+  },
+  {
+    "id": "ownership-045",
+    "title": "用 &str 参数接收两种字符串来源",
+    "category": "文本与编码",
+    "prerequisites": [
+      "ownership-044",
+      "control-001",
+      "foundations-021"
+    ],
+    "rule": "参数为 &str 的函数可以接收字符串字面量，也能接收由 &String 强转得到的字符串切片引用；调用不会取得调用者 String 的所有权。",
+    "references": [
+      "https://doc.rust-lang.org/book/ch04-03-slices.html#string-slices-as-parameters"
+    ],
+    "topic": "拥有文本与借用视图"
+  },
+  {
+    "id": "ownership-050",
+    "title": "把 str 转成独立拥有的 String",
+    "category": "文本与编码",
+    "prerequisites": [
+      "ownership-044",
+      "ownership-010",
+      "control-005"
+    ],
+    "rule": "str::to_owned 复制文本为独立 String；新 String 可在来源字符串的作用域结束后继续使用，借用的 &str 则不能。",
+    "references": [
+      "https://doc.rust-lang.org/std/borrow/trait.ToOwned.html#tymethod.to_owned"
+    ],
+    "topic": "拥有文本与借用视图"
+  },
+  {
+    "id": "library-006",
+    "title": "push 与 push_str 原地追加文本",
+    "category": "文本与编码",
+    "prerequisites": [
+      "ownership-045",
+      "ownership-024",
+      "foundations-019",
+      "modeling-034"
+    ],
+    "rule": "push 追加一个 char，push_str 追加借用文本；两者修改同一 String 且不转移输入 &str 的所有权，可能增长容量。String::pop 移除末尾的整个 Unicode 标量值并返回 Option<char>：非空时 Some(取出的 char)，空字符串时 None。不是删除一个 UTF-8 字节，也不保证一次删除整个可见字形。",
+    "references": [
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.push",
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.push_str",
+      "https://doc.rust-lang.org/1.100.1/std/string/struct.String.html#method.pop"
+    ],
+    "topic": "拥有文本与借用视图"
+  },
+  {
+    "id": "library-007",
+    "title": "加号拼接会消费左侧 String",
+    "category": "文本与编码",
+    "prerequisites": [
+      "library-006",
+      "traits-037",
+      "ownership-006"
+    ],
+    "rule": "String + &str 消费左侧 String 并返回拼接结果，右侧只被借用；format! 创建新 String，适合需要继续保留原字符串的拼接。",
+    "references": [
+      "https://doc.rust-lang.org/std/string/struct.String.html#impl-Add%3C%26str%3E-for-String",
+      "https://doc.rust-lang.org/book/ch08-02-strings.html"
+    ],
+    "topic": "拥有文本与借用视图"
+  },
+  {
+    "id": "library-003",
+    "title": "区分 bytes、chars 与可见字形",
+    "category": "文本与编码",
+    "prerequisites": [
+      "ownership-044",
+      "foundations-020",
+      "foundations-051",
+      "library-044"
+    ],
+    "rule": "bytes 产生 UTF-8 字节，chars 产生 Unicode 标量值；一个可见字形可能包含多个标量值，标准库没有字素簇分割接口。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.bytes",
+      "https://doc.rust-lang.org/std/primitive.str.html#method.chars",
+      "https://doc.rust-lang.org/std/primitive.str.html#method.len",
+      "https://doc.rust-lang.org/std/primitive.str.html#method.chars"
+    ],
+    "topic": "UTF8计数边界与校验"
+  },
+  {
+    "id": "ownership-047",
+    "title": "字符串索引：字节范围与 UTF-8 边界",
+    "category": "文本与编码",
+    "prerequisites": [
+      "ownership-039",
+      "library-003"
+    ],
+    "rule": "String 和 str 不提供单个整数的字符索引。&text[start..end] 使用字节范围，端点必须在长度内且落在 UTF-8 字符边界；截入多字节字符内部会 panic。",
+    "references": [
+      "https://doc.rust-lang.org/book/ch08-02-strings.html#slicing-strings",
+      "https://doc.rust-lang.org/book/ch08-02-strings.html#indexing-into-strings"
+    ],
+    "topic": "UTF8计数边界与校验"
+  },
+  {
+    "id": "ownership-049",
+    "title": "保留字符串切片会延长源的共享借用",
+    "category": "文本与编码",
+    "prerequisites": [
+      "ownership-047",
+      "ownership-024",
+      "library-006"
+    ],
+    "rule": "由 String 取得的 &str 切片还会读取时，源 String 不能执行要求 &mut self 的修改；禁止修改不依赖此次操作是否真的重新分配。",
+    "references": [
+      "https://doc.rust-lang.org/book/ch04-03-slices.html#string-slices",
+      "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#mutable-references"
+    ],
+    "topic": "UTF8计数边界与校验"
+  },
+  {
+    "id": "library-004",
+    "title": "字符串切片的 UTF-8 边界与原地追加",
+    "category": "文本与编码",
+    "prerequisites": [
+      "ownership-047",
+      "modeling-034",
+      "library-006"
+    ],
+    "rule": "文本范围按字节定位且两端必须是 UTF-8 边界；get 在越界或边界无效时返回 None，直接范围索引会 panic，不支持整数索引取得 char。 String::extend_from_within 把字符串内的有效字节范围追加到同一个 String 末尾。调用需要可变引用。先用 get 检查范围，在借用结束后再追加，内容无需存进另一个 String。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.get",
+      "https://doc.rust-lang.org/std/primitive.str.html#method.is_char_boundary",
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.extend_from_within"
+    ],
+    "topic": "UTF8计数边界与校验"
+  },
+  {
+    "id": "library-133",
+    "title": "split_at_checked 对非字符边界返回 None",
+    "category": "文本与编码",
+    "prerequisites": [
+      "library-004",
+      "library-102"
+    ],
+    "rule": "str::split_at_checked 在字节位置是合法 UTF-8 字符边界且不超过 len 时返回 Some((左, 右))，落在字符中间或越界返回 None。 str::split_at 要求位置是合法字符边界，落在多字节字符中间会 panic；需要可失败结果时使用 split_at_checked。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.split_at_checked"
+    ],
+    "topic": "UTF8计数边界与校验"
+  },
+  {
+    "id": "library-001",
+    "title": "from_utf8 检查字节后借出字符串",
+    "category": "文本与编码",
+    "prerequisites": [
+      "ownership-044",
+      "ownership-039",
+      "modeling-042",
+      "foundations-031"
+    ],
+    "rule": "str::from_utf8校验借来的字节切片，成功返回指向原字节的&str，不复制；错误含有效前缀位置，非法编码不自动替换。拥有Vec校验与取回字节在下一课说明。",
+    "references": [
+      "https://doc.rust-lang.org/std/str/fn.from_utf8.html",
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.from_utf8",
+      "https://doc.rust-lang.org/std/string/struct.FromUtf8Error.html#method.into_bytes",
+      "https://doc.rust-lang.org/std/str/struct.Utf8Error.html#method.error_len"
+    ],
+    "topic": "UTF8计数边界与校验"
+  },
+  {
+    "id": "library-012",
+    "title": "UTF-8 字符串和字节向量之间转移所有权",
+    "category": "文本与编码",
+    "prerequisites": [
+      "library-001",
+      "library-015",
+      "library-003",
+      "ownership-006"
+    ],
+    "rule": "String::from_utf8 接收 Vec<u8> 的所有权并验证编码，合法空字节序列得到空 String；失败返回包含原字节的 FromUtf8Error，可以取回字节，不能把错误字节当作 str 使用。 String::as_bytes 借出字节切片，原变量继续拥有 String。String::into_bytes 消耗 String，将原来的字节缓冲区交给 Vec<u8>，过程中不复制内容。获得向量后可以直接修改字节；以后的扩容可能改变缓冲区地址。 String::from_utf8 验证成功后使用原 Vec 的字节缓冲区。验证失败时，FromUtf8Error 保留原向量，into_bytes 按值交回它。",
+    "references": [
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.from_utf8",
+      "https://doc.rust-lang.org/std/string/struct.FromUtf8Error.html#method.into_bytes",
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.as_bytes",
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.into_bytes"
+    ],
+    "topic": "UTF8计数边界与校验"
+  },
+  {
+    "id": "library-005",
+    "title": "char_indices给出真实UTF8字节起点",
+    "category": "文本与编码",
+    "prerequisites": [
+      "library-003",
+      "library-004",
+      "foundations-026"
+    ],
+    "rule": "char_indices 返回每个 Unicode 标量值及其起始字节偏移。这个偏移是 UTF-8 字节位置，不是第几个字符；结合下一偏移或文本长度才能取得完整字符切片。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.char_indices",
+      "https://doc.rust-lang.org/std/primitive.char.html#method.len_utf16"
+    ],
+    "topic": "UTF16与定位换算"
+  },
+  {
+    "id": "collections-utf16-columns",
+    "title": "把UTF16列号转换为UTF8字节边界",
+    "category": "文本与编码",
+    "prerequisites": [
+      "library-005",
+      "modeling-042"
+    ],
+    "rule": "UTF16列按代码单元计数，char::len_utf16返回1或2。代理对中间列没有对应UTF8边界；函数分别返回InsideSurrogate或PastEnd，不猜字符每个固定字节数。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.char.html#method.len_utf16"
+    ],
+    "topic": "UTF16与定位换算"
+  },
+  {
+    "id": "library-137",
+    "title": "String::from_utf16 解码代理对，孤立代理按 lossy 替换",
+    "category": "文本与编码",
+    "prerequisites": [
+      "collections-utf16-columns",
+      "library-003",
+      "modeling-042"
+    ],
+    "rule": "String::from_utf16 把 UTF-16 码元序列解码为 UTF-8 字符串，遇到未配对的代理码元返回 Err。 String::from_utf16_lossy 把每个未配对的代理码元替换为 U+FFFD，再编码为 UTF-8；替换后字符数与字节数按实际标量计算。",
+    "references": [
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.from_utf16",
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.from_utf16_lossy"
+    ],
+    "topic": "UTF16与定位换算"
+  },
+  {
+    "id": "library-002",
+    "title": "remove 用字节位置取走完整字符",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-006",
+      "ownership-047",
+      "foundations-019"
+    ],
+    "rule": "String::remove 的索引必须是有效 UTF-8 字符边界；remove 会删除并返回从该边界开始的一个 char，后续字节位置随文本缩短。索引越界或位于字符中间会 panic。",
+    "references": [
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.remove"
+    ],
+    "topic": "原地编辑与替换"
+  },
+  {
+    "id": "library-086",
+    "title": "insert_str 的位置必须是 UTF-8 字符边界",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-004",
+      "library-006",
+      "library-003"
+    ],
+    "rule": "String::insert_str 在字节位置插入借用文本；位置必须不大于 len 且位于 UTF-8 字符边界，否则运行时 panic。位置合法只说明插入点，不会删除原文本。",
+    "references": [
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.insert_str"
+    ],
+    "topic": "原地编辑与替换"
+  },
+  {
+    "id": "library-118",
+    "title": "String::drain 的字节范围与字符边界",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-086",
+      "collections-collect",
+      "library-044"
+    ],
+    "rule": "String::drain按合法字节范围建立借出String的Drain迭代器，迭代项char；collect为String收集被移除文本。正常丢弃Drain会删除全部指定范围，即使未取完；期间不能另外修改原String。 范围落在多字节字符内部时 panic（byte index is not a char boundary），字符串保持原样；可先用 is_char_boundary 检查端点。",
+    "references": [
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.drain"
+    ],
+    "topic": "原地编辑与替换"
+  },
+  {
+    "id": "library-013",
+    "title": "replace 返回新的文本",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-003",
+      "library-004"
+    ],
+    "rule": "replace 替换所有不重叠匹配并返回新 String，原文本保留；没有匹配时内容相同，空模式会在每个字符边界匹配。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.replace"
+    ],
+    "topic": "原地编辑与替换"
+  },
+  {
+    "id": "library-014",
+    "title": "小写转换可能改变文本长度",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-003",
+      "library-100",
+      "library-038"
+    ],
+    "rule": "to_lowercase 与 to_uppercase 返回新的 String；Unicode 大小写转换可能一对多，不能假设字节数或标量值数量不变。ASCII 的 \"hi\".to_uppercase() 得到 \"HI\"；这些方法不等同于完整 Unicode case folding。 to_ascii_lowercase只改ASCII大写，非ASCII保持原样；不等于Unicode归一化。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.to_lowercase",
+      "https://doc.rust-lang.org/std/primitive.str.html#method.to_uppercase"
+    ],
+    "topic": "原地编辑与替换"
+  },
+  {
+    "id": "library-101",
+    "title": "escape_default 与 escape_debug 按不同规则转义文本",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-003",
+      "traits-037"
+    ],
+    "rule": "str::escape_default 按默认字符转义规则产生迭代器，非 ASCII 字符使用 Unicode 转义。escape_debug 按调试风格转义，保留可打印汉字，转义控制字符和双引号。 它们处理字符串内容，不自行在完整结果外添加包围引号。这些转义迭代器可用 Display 展示，也可收集为字符串。 两种接口对常用控制字符使用相同的短转义：换行写为 \\n，回车写为 \\r，制表符写为 \\t。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.escape_default",
+      "https://doc.rust-lang.org/std/primitive.str.html#method.escape_debug"
+    ],
+    "topic": "原地编辑与替换"
+  },
+  {
+    "id": "library-116",
+    "title": "String::retain 逐字符过滤，Vec::retain 按整项决定",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-006",
+      "library-040",
+      "library-015",
+      "library-044"
+    ],
+    "rule": "String::retain 的闭包收到 char，逐个决定字符去留，可删掉字符串内部的空白字符。 Vec<T>::retain 的闭包收到 &T（String 时为 &String），只决定整条是否保留，不能改写保留项内部字符；标签内部空格原样保留，visited 对每个元素调用一次。",
+    "references": [
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.retain",
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.retain"
+    ],
+    "topic": "原地编辑与替换"
+  },
+  {
+    "id": "library-008",
+    "title": "按 Unicode 或 ASCII 空白切分文本",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-003",
+      "collections-collect",
+      "library-015",
+      "library-044"
+    ],
+    "rule": "split_whitespace 按 Unicode 空白分割且不产生空字段；空输入、连续空白和首尾空白都不会增加词数。这个方法只识别空白，不处理标点，也不执行自然语言分词。 split_ascii_whitespace 只用 ASCII 空白切分，如空格和制表符。U+00A0 是 Unicode 不换行空格，由 split_whitespace 识别为分隔符，使用 ASCII 接口时留在片段中。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.split_whitespace",
+      "https://doc.rust-lang.org/std/primitive.str.html#method.split_ascii_whitespace"
+    ],
+    "topic": "行空白与分隔策略"
+  },
+  {
+    "id": "library-010",
+    "title": "lines 处理换行与末尾空行",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-044",
+      "library-003",
+      "control-025"
+    ],
+    "rule": "lines 去掉 LF 或 CRLF 行结束符；空文本不产生行，末尾单个行结束符不额外产生空行，孤立 CR 不作为行结束符。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.lines"
+    ],
+    "topic": "行空白与分隔策略"
+  },
+  {
+    "id": "library-009",
+    "title": "固定分隔符保留空字段",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-010",
+      "modeling-034",
+      "control-025"
+    ],
+    "rule": "split按每个分隔符切分，首尾和相邻分隔符保留空字段；split_terminator省略末尾的空字段，其余空字段仍保留。空输入用split返回一个空字段，而split_terminator不产生字段。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.split",
+      "https://doc.rust-lang.org/std/primitive.str.html#method.split_terminator",
+      "https://doc.rust-lang.org/std/primitive.str.html#method.split_once"
+    ],
+    "topic": "行空白与分隔策略"
+  },
+  {
+    "id": "library-109",
+    "title": "用空分隔符按字符边界切分字符串",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-009",
+      "library-003"
+    ],
+    "rule": "split 的空字符串分隔符在 UTF-8 字符边界匹配，得到每个 Unicode 标量对应的字符串片段，并保留开头和末尾的空字段。它不在字符内部的任意字节处切开。 空输入用空分隔符仍产生两个空字段；用非空且未匹配的分隔符时，完整输入作为唯一字段。chars 遍历标量，不产生这两个端点空字段。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.split"
+    ],
+    "topic": "行空白与分隔策略"
+  },
+  {
+    "id": "library-130",
+    "title": "split_inclusive 把分隔符留在前一段末尾",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-009",
+      "collections-collect"
+    ],
+    "rule": "split_inclusive 在每个匹配分隔符处切分，并把分隔符保留在前一段末尾；最后没有分隔符的尾部也作为一段输出。 split 保留末尾空字段，split_terminator 去掉末尾空字段；split_inclusive 不产生空的末尾段（末尾分隔符附在最后一段上）。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.split_inclusive"
+    ],
+    "topic": "行空白与分隔策略"
+  },
+  {
+    "id": "library-104",
+    "title": "rsplitn 从末端拆出有限段数",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-009",
+      "library-044"
+    ],
+    "rule": "str::rsplitn(count, pattern) 从末端查找分隔符，按从右到左的顺序给出最多 count 段。最后一段保留剩余所有内容和内部未拆分的分隔符。 splitn 从起始端拆分。count 是最多段数，不是最多分隔符数；两种接口都借出原文本的切片。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.rsplitn",
+      "https://doc.rust-lang.org/std/primitive.str.html#method.splitn"
+    ],
+    "topic": "行空白与分隔策略"
+  },
+  {
+    "id": "library-124",
+    "title": "rsplit_once 按最后一个分隔符切一次",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-009",
+      "library-104",
+      "modeling-034"
+    ],
+    "rule": "str::split_once 按第一个匹配分隔符切开，rsplit_once 按最后一个匹配分隔符切开；两者都返回 Option<(&str, &str)>，无匹配返回 None。 空分隔符匹配字符串开头或结尾，split_once(\"\") 返回 (\"\", s)，rsplit_once(\"\") 返回 (s, \"\")。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.rsplit_once"
+    ],
+    "topic": "行空白与分隔策略"
+  },
+  {
+    "id": "collections-match-direction",
+    "title": "从左右选择不重叠文本匹配",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-005",
+      "library-124",
+      "library-047",
+      "collections-collect"
+    ],
+    "rule": "match_indices/rmatch_indices按各自方向选择不重叠匹配，返回字节偏移和匹配片段。重叠候选时选中的位置可以不同；倒排左扫结果不会重新选匹配。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.rmatch_indices"
+    ],
+    "topic": "行空白与分隔策略"
+  },
+  {
+    "id": "library-011",
+    "title": "trim 只移除首尾空白",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "ownership-049",
+      "library-008"
+    ],
+    "rule": "trim 返回借用的子切片，按 Unicode 空白移除两端而保留内部字符；全空白文本得到空切片，原 String 内容不变。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.trim"
+    ],
+    "topic": "首尾清理与数字解析"
+  },
+  {
+    "id": "library-122",
+    "title": "strip 系列只删一次，trim_*_matches 反复删",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-011",
+      "library-124",
+      "resources-002"
+    ],
+    "rule": "strip_prefix 与 strip_suffix 最多删除一次匹配的前缀/后缀，返回 Option<&str>；不匹配返回 None。 trim_start_matches/trim_end_matches反复删除首尾非空模式匹配，返回&str而不是Option；空字符串模式不改变文本，并非重复strip到不匹配。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.trim_start_matches"
+    ],
+    "topic": "首尾清理与数字解析"
+  },
+  {
+    "id": "library-125",
+    "title": "parse 拒绝首尾空白与千位分隔符",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-122",
+      "library-011",
+      "traits-091",
+      "modeling-042"
+    ],
+    "rule": "整数与浮点 parse 不跳过首尾空白，也不接受千位分隔符或下划线；格式不匹配返回 Err。 超出目标整数范围时parse返回Err，而不是截断或回绕。from_str_radix按指定进制解析字符与范围，不接受源码的0x/0b前缀或下划线；有符号类型接受开头正负号，无符号只接受加号。失败保留在Result，不称为已经解析成功。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.parse"
+    ],
+    "topic": "首尾清理与数字解析"
+  },
+  {
+    "id": "collections-radix",
+    "title": "先处理数字前缀再选进制",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-122",
+      "library-125",
+      "resources-002"
+    ],
+    "rule": "整数parse默认十进制，from_str_radix按指定进制校验数字和范围，不自动去掉0x。前缀与严格符号策略由调用者明确选择。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.u16.html#method.from_str_radix"
+    ],
+    "topic": "首尾清理与数字解析"
+  },
+  {
+    "id": "collections-nonzero-parse",
+    "title": "文本解析也需满足非零约束",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "modeling-052",
+      "traits-091",
+      "library-125"
+    ],
+    "rule": "NonZeroU16的FromStr校验数值与非零约束，0为Err；普通u16允许0。parse不自动创造有效业务值，也不说明Option布局。",
+    "references": [
+      "https://doc.rust-lang.org/std/num/type.NonZeroU16.html"
+    ],
+    "topic": "首尾清理与数字解析"
+  },
+  {
+    "id": "collections-borrow-fields",
+    "title": "借用字段解析关联输入有效期",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "traits-047",
+      "traits-091",
+      "library-124",
+      "traits-009"
+    ],
+    "rule": "TryFrom<&'a str>可将输入借用期关联到Fields<'a>。FromStr::from_str参数借用期不与Self关联，不能据此让结果字段借用任意临时输入；需拥有String字段或显式借用接口。",
+    "references": [
+      "https://doc.rust-lang.org/std/convert/trait.TryFrom.html",
+      "https://doc.rust-lang.org/std/str/trait.FromStr.html"
+    ],
+    "topic": "首尾清理与数字解析"
+  },
+  {
+    "id": "traits-097",
+    "title": "ToOwned允许不同的拥有类型",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "traits-026",
+      "traits-060",
+      "ownership-050",
+      "library-015",
+      "traits-032"
+    ],
+    "rule": "ToOwned的关联Owned要求能Borrow<Self>，str的拥有形式String；元素T:Clone时[T]的拥有形式Vec<T>。Clone的返回Self与此不同；不要求所有借用形式都是Sized。 Clone要求Self:Sized并返回Self；可Clone类型有同型ToOwned实现。Cow使用ToOwned的拥有形式，具体Cow在后面应用，不把此源未使用的Cow当已演示。",
+    "references": [
+      "https://doc.rust-lang.org/std/borrow/trait.ToOwned.html"
+    ],
+    "topic": "借用拥有转换"
+  },
+  {
+    "id": "library-074",
+    "title": "Cow 在需要修改借用数据时才克隆",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "traits-097",
+      "library-006",
+      "library-012",
+      "modeling-019"
+    ],
+    "rule": "Cow 同时表示 Borrowed 与 Owned，读取可沿用借用；to_mut 在 Borrowed 时克隆为拥有值，在 Owned 时直接修改已有值，into_owned 也只在仍借用时克隆。 String::from_utf8_lossy 对合法 UTF-8 借出文本，对非法序列使用替换字符 U+FFFD 并生成拥有型 String。",
+    "references": [
+      "https://doc.rust-lang.org/std/borrow/enum.Cow.html#method.to_mut",
+      "https://doc.rust-lang.org/std/borrow/enum.Cow.html#method.into_owned",
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.from_utf8_lossy"
+    ],
+    "topic": "借用拥有转换"
+  },
+  {
+    "id": "library-121",
+    "title": "from_utf8_lossy 按最大非法子部替换",
+    "category": "文本编辑与解析",
+    "prerequisites": [
+      "library-074",
+      "library-003",
+      "library-047",
+      "collections-collect"
+    ],
+    "rule": "from_utf8_lossy 按“最大非法子部”替换为 U+FFFD：截断的多字节前缀合为一个替换字符，独立坏字节各自替换一个。 前缀后跟非续字节时只替换该前缀，后续合法 ASCII 原样保留；合法 UTF-8 输入返回 Cow::Borrowed 不复制。",
+    "references": [
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.from_utf8_lossy"
+    ],
+    "topic": "借用拥有转换"
+  },
+  {
+    "id": "library-018",
+    "title": "插入和移除保持其余元素顺序",
+    "category": "顺序容器更新",
+    "prerequisites": [
+      "library-016",
+      "library-017"
+    ],
+    "rule": "insert 允许索引等于长度并移动后续元素；remove 要求索引小于长度且保持剩余元素相对顺序，两者在中间操作需要线性移动。",
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.insert",
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.remove"
+    ],
+    "topic": "保序删除与移动"
+  },
+  {
+    "id": "library-019",
+    "title": "swap_remove 用顺序换取常数移除",
+    "category": "顺序容器更新",
+    "prerequisites": [
+      "library-018"
+    ],
+    "rule": "swap_remove 将最后元素填到被移除位置，不保持剩余顺序；索引必须小于长度，适合元素位置没有业务含义的集合。",
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.swap_remove"
+    ],
+    "topic": "保序删除与移动"
+  },
+  {
+    "id": "library-020",
+    "title": "retain 根据条件原地保留元素",
+    "category": "顺序容器更新",
+    "prerequisites": [
+      "library-018",
+      "control-009",
+      "ownership-016"
+    ],
+    "rule": "retain 恰好访问每个原元素一次，并按原顺序保留满足条件的元素；retain 在原 Vec 上删除元素，不产生新 Vec，空 Vec 也不会调用判断函数。",
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.retain"
+    ],
+    "topic": "保序删除与移动"
+  },
+  {
+    "id": "library-090",
+    "title": "retain_mut 在筛选时修改元素",
+    "category": "顺序容器更新",
+    "prerequisites": [
+      "library-020",
+      "ownership-019"
+    ],
+    "rule": "正常遍历时，retain_mut 按原顺序给每个原元素提供一次可变引用。返回 true 的元素保留更新后的值及原相对顺序。retain 则给判断函数提供共享引用。",
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.retain_mut",
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.retain"
+    ],
+    "topic": "保序删除与移动"
+  },
+  {
+    "id": "library-021",
+    "title": "append 移动全部元素并清空来源",
+    "category": "顺序容器更新",
+    "prerequisites": [
+      "library-016",
+      "ownership-019",
+      "ownership-006"
+    ],
+    "rule": "Vec::append 将来源 Vec 的元素依次移到目标尾部并把来源长度变为零；来源容器仍可继续使用，不要求元素实现 Clone。",
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.append"
+    ],
+    "topic": "保序删除与移动"
+  },
+  {
+    "id": "library-098",
+    "title": "split_off 在索引处拆成两个 Vec",
+    "category": "顺序容器更新",
+    "prerequisites": [
+      "library-015",
+      "library-021"
+    ],
+    "rule": "Vec::split_off(at) 把 [at, len) 的元素移入新分配的 Vec；原 Vec 保留 [0, at) 的元素和原容量。元素不需要实现 Clone。 at 等于 len 时返回空 Vec；at 等于 0 时移出全部元素，原 Vec 仍保留原容量；at 大于 len 时 panic。 split_off 返回拥有元素的新 Vec。若只需两个引用视图，可使用切片的 split_at；若要取走全部内容和容量，可用 std::mem::take。",
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.split_off",
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.split_at"
+    ],
+    "topic": "保序删除与移动"
+  },
+  {
+    "id": "library-088",
+    "title": "移出或替换 Vec 的一个区间",
+    "category": "顺序容器更新",
+    "prerequisites": [
+      "library-098",
+      "library-044",
+      "ownership-012"
+    ],
+    "rule": "Vec::drain 和 Vec::splice 都返回移出旧元素的迭代器，期间独占借用向量。提前丢弃迭代器仍移除整个区间。splice 还会插入替换序列，空区间只插入。",
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.drain",
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.splice"
+    ],
+    "topic": "保序删除与移动"
+  },
+  {
+    "id": "library-110",
+    "title": "reserve 为当前长度预留追加空间",
+    "category": "顺序容器更新",
+    "prerequisites": [
+      "library-015",
+      "modeling-041"
+    ],
+    "rule": "reserve(additional) 准备空间，使容量至少为当前 len+additional；已初始化元素和 len 保持不变。已有容量足够时不增长，容量不足时允许多预留，不能把 additional 当作在 capacity 上累加。 reserve_exact 同样保证 len+additional，尽量不额外预留，但分配器可能给更多空间，不承诺结果恰好等于目标。with_capacity 的参数也只是下限。 try_reserve 使用同样的追加容量含义，以 Result 报告容量溢出或分配失败。本例 u16 的 usize::MAX 项已无法满足字节容量上限，直接返回 Err，不申请这一巨大元素区。",
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.reserve",
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.reserve_exact"
+    ],
+    "topic": "空间管理与双端队列"
+  },
+  {
+    "id": "library-022",
+    "title": "VecDeque 支持队列两端操作",
+    "category": "顺序容器更新",
+    "prerequisites": [
+      "library-016",
+      "library-015"
+    ],
+    "rule": "VecDeque 在两端插入和移除，push_back 与 pop_front 组成先进先出队列；空队列移除返回 None，顺序取决于选择的操作端。 with_capacity 只预留空间，最终保留的元素上限需要由调用方控制。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/vec_deque/struct.VecDeque.html#method.push_back",
+      "https://doc.rust-lang.org/std/collections/vec_deque/struct.VecDeque.html#method.pop_front",
+      "https://doc.rust-lang.org/std/collections/struct.VecDeque.html#method.with_capacity"
+    ],
+    "topic": "空间管理与双端队列"
+  },
+  {
+    "id": "library-023",
+    "title": "环形队列的逻辑顺序与存储切片",
+    "category": "顺序容器更新",
+    "prerequisites": [
+      "library-022",
+      "ownership-043",
+      "control-025"
+    ],
+    "rule": "VecDeque 的逻辑序列可能分为两段，as_slices 返回按顺序拼接的两个切片；make_contiguous 只重新组织存储，不改变逻辑顺序。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/vec_deque/struct.VecDeque.html#method.as_slices",
+      "https://doc.rust-lang.org/std/collections/vec_deque/struct.VecDeque.html#method.make_contiguous"
+    ],
+    "topic": "空间管理与双端队列"
+  },
+  {
+    "id": "library-024",
+    "title": "按操作成本选择 Vec、VecDeque 或 LinkedList",
+    "category": "顺序容器更新",
+    "prerequisites": [
+      "library-098",
+      "library-021",
+      "library-022"
+    ],
+    "rule": "默认优先 Vec，频繁两端操作考虑 VecDeque；LinkedList 提供链表拆分和拼接能力，但节点分配与缓存局部性使它通常不比前两者快，不能仅凭插删名称选择。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/index.html#use-a-linkedlist-when",
+      "https://doc.rust-lang.org/std/collections/linked_list/struct.LinkedList.html"
+    ],
+    "topic": "空间管理与双端队列"
+  },
+  {
+    "id": "traits-065",
+    "title": "Borrow 对相等和哈希的要求比 AsRef 更强",
+    "category": "映射与集合",
+    "prerequisites": [
+      "traits-039",
+      "traits-044",
+      "traits-048",
+      "traits-042",
+      "ownership-045"
+    ],
+    "rule": "Borrow 要求拥有值与借出视图的 Eq/Ord/Hash 行为等价，可支撑集合用借用键查询；AsRef 只承诺廉价引用转换，不具有这些等价契约。",
+    "references": [
+      "https://doc.rust-lang.org/std/borrow/trait.Borrow.html"
+    ],
+    "topic": "键值查询更新"
+  },
+  {
+    "id": "library-025",
+    "title": "HashMap相等键插入替换旧值",
+    "category": "映射与集合",
+    "prerequisites": [
+      "modeling-034",
+      "traits-044",
+      "traits-040"
+    ],
+    "rule": "HashMap::insert 对相等键替换值并返回旧值，首次插入返回 None；替换已有条目时原存储键保留，键相等由 Eq 与 Hash 契约共同决定。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/hash_map/struct.HashMap.html#method.insert"
+    ],
+    "topic": "键值查询更新"
+  },
+  {
+    "id": "library-026",
+    "title": "用借用键查询 HashMap",
+    "category": "映射与集合",
+    "prerequisites": [
+      "library-025",
+      "traits-065",
+      "modeling-035"
+    ],
+    "rule": "HashMap<String,V>可用&str查询而不创建String，get返回Option<&V>，缺键时None且不插入。remove同样接受符合Borrow约束的&str，借用键的Hash/Eq须与拥有键一致；存在时删除条目并返回拥有的Some(V)，不存在时返回None。返回旧值不是引用，删除后get再查询此键得到None，集合仍可用。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/hash_map/struct.HashMap.html#method.get",
+      "https://doc.rust-lang.org/1.100.1/std/collections/struct.HashMap.html#method.remove",
+      "https://doc.rust-lang.org/std/collections/struct.HashMap.html#method.get_disjoint_mut"
+    ],
+    "topic": "键值查询更新"
+  },
+  {
+    "id": "collections-disjoint-map",
+    "title": "一次取得多个不同键的可变引用",
+    "category": "映射与集合",
+    "prerequisites": [
+      "library-026",
+      "ownership-043",
+      "control-037",
+      "modeling-030"
+    ],
+    "rule": "get_disjoint_mut检查实际返回的可变引用不重叠，各项为Option<&mut V>，缺键None；重复查询到同一存在键时panic。重复缺失键没有可变目标，本机返回多个None，不能误称它们必panic。两个独立get_mut不能交叠使用同一map的独占借用。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/struct.HashMap.html#method.get_disjoint_mut"
+    ],
+    "topic": "键值查询更新"
+  },
+  {
+    "id": "library-027",
+    "title": "用 Entry 读取已有值并按需生成默认值",
+    "category": "映射与集合",
+    "prerequisites": [
+      "library-026",
+      "library-040",
+      "ownership-025"
+    ],
+    "rule": "entry 按一个键取得 Occupied 或 Vacant 状态，or_insert 返回已有值或新默认值的可变借用；在该借用有效期间不能再次可变借用 map。 or_insert 在调用前就会计算默认值。or_insert_with 接收闭包，只有键不存在时才调用闭包并插入返回值。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/hash_map/struct.HashMap.html#method.entry",
+      "https://doc.rust-lang.org/std/collections/hash_map/enum.Entry.html#method.or_insert",
+      "https://doc.rust-lang.org/std/collections/hash_map/enum.Entry.html#method.or_insert_with"
+    ],
+    "topic": "键值查询更新"
+  },
+  {
+    "id": "library-028",
+    "title": "HashMap 遍历顺序不构成契约",
+    "category": "映射与集合",
+    "prerequisites": [
+      "library-025",
+      "library-015",
+      "ownership-016",
+      "traits-042"
+    ],
+    "rule": "HashMap 的迭代顺序任意且不承诺插入顺序；业务结果需要固定顺序时必须显式排序或选有序容器，不能把某次打印顺序写成标准保证。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/hash_map/struct.HashMap.html#method.iter",
+      "https://doc.rust-lang.org/std/collections/index.html#iterators"
+    ],
+    "topic": "键值查询更新"
+  },
+  {
+    "id": "library-029",
+    "title": "BTreeMap 按键排序遍历",
+    "category": "映射与集合",
+    "prerequisites": [
+      "library-028",
+      "traits-042",
+      "foundations-026"
+    ],
+    "rule": "BTreeMap按Ord的键顺序迭代，同键只保存一个值，顺序不取决于插入时间。get(&key)按键查找，返回Option<&V>；get_mut(&key)返回Option<&mut V>，可经引用修改原值。两者缺键时返回None，不插入条目。查询键可用满足Borrow的视图，视图排序须与拥有键一致；这些是BTreeMap的具体接口，不由HashMap同名方法推定。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/btree_map/struct.BTreeMap.html#method.iter",
+      "https://doc.rust-lang.org/1.100.1/std/collections/struct.BTreeMap.html#method.get_mut",
+      "https://doc.rust-lang.org/std/collections/btree_map/struct.BTreeMap.html#method.insert"
+    ],
+    "topic": "键值查询更新"
+  },
+  {
+    "id": "library-030",
+    "title": "BTreeMap 的范围查询有界限条件",
+    "category": "映射与集合",
+    "prerequisites": [
+      "library-029",
+      "control-026",
+      "foundations-026"
+    ],
+    "rule": "range 根据包含或排除的键边界返回有序借用条目；没有命中得到空迭代器，起点大于终点或相等且两端均排除会 panic。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/btree_map/struct.BTreeMap.html#method.range",
+      "https://doc.rust-lang.org/std/ops/enum.Bound.html"
+    ],
+    "topic": "键值查询更新"
+  },
+  {
+    "id": "library-139",
+    "title": "BTreeMap::split_off 的键归属与可变绑定",
+    "category": "映射与集合",
+    "prerequisites": [
+      "library-030",
+      "collections-collect",
+      "ownership-019"
+    ],
+    "rule": "BTreeMap::split_off(&key) 把键大于或等于 key 的条目移入新 map，原 map 保留更小的键；key 本身不必存在。 键不必实际存在，例如10/30/50在25处分成10与30/50；不从本次3已存在推必须存在。 split_off 接收 &mut self，要对结果再次切分时，中间变量必须声明为 let mut。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/struct.BTreeMap.html#method.split_off"
+    ],
+    "topic": "键值查询更新"
+  },
+  {
+    "id": "library-091",
+    "title": "用 BTreeMap::append 合并两张表",
+    "category": "映射与集合",
+    "prerequisites": [
+      "library-029",
+      "ownership-006"
+    ],
+    "rule": "BTreeMap::append 将来源表的条目合并到接收表，并清空来源表。遇到相等键，采用来源表的值。两个表仍可继续使用；移动条目不要求键和值实现 Clone。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/struct.BTreeMap.html#method.append"
+    ],
+    "topic": "键值查询更新"
+  },
+  {
+    "id": "library-131",
+    "title": "or_insert_with_key 把键传给闭包",
+    "category": "映射与集合",
+    "prerequisites": [
+      "library-029",
+      "library-027",
+      "library-047"
+    ],
+    "rule": "Entry::or_insert_with_key 在键不存在时把键的引用传给闭包，用键构造初始值；键已存在时保留原值不调用闭包。 or_insert_with闭包无形式参数，但可捕获外部键信息；with_key提供已进入Entry的键引用，免为闭包另复制键。不是只有with_key才能生成依键值。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/btree_map/enum.Entry.html#method.or_insert_with_key"
+    ],
+    "topic": "键值查询更新"
+  },
+  {
+    "id": "collections-extract-map",
+    "title": "按条件抽取条目并限制本轮数量",
+    "category": "映射与集合",
+    "prerequisites": [
+      "library-025",
+      "library-051",
+      "library-048",
+      "collections-collect"
+    ],
+    "rule": "HashMap::extract_if移出已经访问且满足条件的条目，未访问项保留。take约束产出数量；抽取顺序不保证，不固定取出的具体id。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/struct.HashMap.html#method.extract_if"
+    ],
+    "topic": "键值查询更新"
+  },
+  {
+    "id": "library-031",
+    "title": "HashSet 的插入结果表示成员是否新增",
+    "category": "映射与集合",
+    "prerequisites": [
+      "library-025",
+      "traits-040",
+      "traits-044",
+      "modeling-034"
+    ],
+    "rule": "HashSet::insert 在新增成员时返回 true、已有等价成员时返回 false，重复插入不替换原成员；需要替换代表值时使用replace。HashSet::remove按等价成员删除，原本存在且实际删除返回true，否则返回false；可借用键查询，Hash/Eq须与成员一致。它修改本集合，之后contains反映删除后的成员状态，不从BTreeSet同名方法推定该契约。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/hash_set/struct.HashSet.html#method.insert",
+      "https://doc.rust-lang.org/std/collections/hash_set/struct.HashSet.html#method.replace",
+      "https://doc.rust-lang.org/1.100.1/std/collections/struct.HashSet.html#method.remove"
+    ],
+    "topic": "集合成员与关系"
+  },
+  {
+    "id": "library-032",
+    "title": "集合并集交集与有向差集",
+    "category": "映射与集合",
+    "prerequisites": [
+      "library-031",
+      "library-028",
+      "library-058",
+      "collections-collect"
+    ],
+    "rule": "difference有方向，只保留左独有；intersection保共同成员；union保任一来源的成员且等价项只一次。三者借用来源不修改，HashSet输出顺序不保证；空集合为并集单位元。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/hash_set/struct.HashSet.html#method.difference",
+      "https://doc.rust-lang.org/std/collections/hash_set/struct.HashSet.html#method.intersection",
+      "https://doc.rust-lang.org/std/collections/struct.HashSet.html#method.union"
+    ],
+    "topic": "集合成员与关系"
+  },
+  {
+    "id": "library-034",
+    "title": "BTreeSet 提供有序成员与范围查询",
+    "category": "映射与集合",
+    "prerequisites": [
+      "library-029",
+      "library-030",
+      "library-031"
+    ],
+    "rule": "BTreeSet 依据 Ord 去重并按值排序迭代，range 可在有序成员中选择区间；空命中仍为空，边界有效性与 BTreeMap::range 相同。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/btree_set/struct.BTreeSet.html#method.iter",
+      "https://doc.rust-lang.org/std/collections/btree_set/struct.BTreeSet.html#method.range"
+    ],
+    "topic": "集合成员与关系"
+  },
+  {
+    "id": "library-085",
+    "title": "BTreeSet 差集与交集的元素来源",
+    "category": "映射与集合",
+    "prerequisites": [
+      "library-034",
+      "library-032",
+      "library-048",
+      "library-047",
+      "traits-042",
+      "ownership-024"
+    ],
+    "rule": "BTreeSet::difference 借用两个集合，按 Ord 升序产出左侧存在而右侧不存在的成员，不修改任一来源；BTreeSet::remove 删除等价成员并返回是否原本存在。差集迭代器仍会使用时，对来源集合的可变删除与其共享借用冲突。 intersection 遍历两个集合共有的等价项。两个元素比较相等但其他字段不同时，返回的引用可来自任一集合。需要指定来源时，遍历所需集合并用另一份集合的 contains 筛选。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/struct.BTreeSet.html#method.difference",
+      "https://doc.rust-lang.org/std/collections/struct.BTreeSet.html#method.remove",
+      "https://doc.rust-lang.org/std/collections/struct.BTreeSet.html#method.intersection"
+    ],
+    "topic": "集合成员与关系"
+  },
+  {
+    "id": "library-106",
+    "title": "集合子集与无交集回答不同问题",
+    "category": "映射与集合",
+    "prerequisites": [
+      "library-034",
+      "library-085"
+    ],
+    "rule": "is_subset 判断左集合的全部成员是否都包含在右集合中；is_disjoint 判断双方是否没有共同成员。部分重叠既不是子集，也不是无交集。 空集合是任意集合的子集，也与任意集合无交集。判断全部权限是否满足时，使用 required.is_subset(&granted)。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/struct.BTreeSet.html#method.is_subset"
+    ],
+    "topic": "集合成员与关系"
+  },
+  {
+    "id": "library-112",
+    "title": "HashSet 交集的返回引用来源没有保证",
+    "category": "映射与集合",
+    "prerequisites": [
+      "library-032",
+      "library-085",
+      "traits-044",
+      "library-062"
+    ],
+    "rule": "HashSet::intersection 产出两个集合共有的等价项，但返回的引用来自哪一边没有保证。当两个元素按 Eq 相等而其他字段不同时，结果可能带左集合或右集合的代表。 需要固定来源时，遍历指定集合并用另一集合的 contains 筛选；不要依赖 intersection 的返回引用来自哪边。输出顺序同样不固定。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/struct.HashSet.html#method.intersection"
+    ],
+    "topic": "集合成员与关系"
+  },
+  {
+    "id": "traits-093",
+    "title": "跨类型相等需要各方向实现与一致契约",
+    "category": "映射与集合",
+    "prerequisites": [
+      "traits-039",
+      "library-031",
+      "foundations-048"
+    ],
+    "rule": "PartialEq<Rhs>只提供声明方向，反向需另实现。若有双向或比较链，结果必须对称、传递；近似容差不应伪装这些相等保证。此例按精确共同厘米单位比较，u64扩宽避免u32乘100越界。 Vec::contains要求元素PartialEq<Self>，仅跨类型比较不足。本例derive的自比较与跨类型精确换算一致。",
+    "references": [
+      "https://doc.rust-lang.org/std/cmp/trait.PartialEq.html"
+    ],
+    "topic": "集合成员与关系"
+  },
+  {
+    "id": "library-057",
+    "title": "collect 的目标类型决定构造结果",
+    "category": "映射与集合",
+    "prerequisites": [
+      "collections-collect",
+      "library-034"
+    ],
+    "rule": "collect 通过目标类型的 FromIterator 消费所有项，必须能推断或显式指定结果类型；收集到集合保留其自身的顺序和去重契约，不保证照搬源容器性质。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.collect",
+      "https://doc.rust-lang.org/std/iter/trait.FromIterator.html"
+    ],
+    "topic": "集合成员与关系"
+  },
+  {
+    "id": "library-035",
+    "title": "BinaryHeap 默认优先取最大值",
+    "category": "优先队列",
+    "prerequisites": [
+      "library-016",
+      "traits-042"
+    ],
+    "rule": "BinaryHeap::peek 借用最大值，pop 移出最大值，空堆均返回 None；默认是最大堆，其优先级由 Ord 定义。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/binary_heap/struct.BinaryHeap.html#method.peek",
+      "https://doc.rust-lang.org/std/collections/binary_heap/struct.BinaryHeap.html#method.pop"
+    ]
+  },
+  {
+    "id": "library-036",
+    "title": "Reverse 将最大堆改成最小优先",
+    "category": "优先队列",
+    "prerequisites": [
+      "library-035",
+      "modeling-030"
+    ],
+    "rule": "用 Reverse<T> 包装元素会反转 Ord，BinaryHeap<Reverse<T>> 因而先取原值最小的元素；相同优先级没有先进先出保证。",
+    "references": [
+      "https://doc.rust-lang.org/std/cmp/struct.Reverse.html",
+      "https://doc.rust-lang.org/std/collections/binary_heap/struct.BinaryHeap.html"
+    ]
+  },
+  {
+    "id": "library-037",
+    "title": "堆遍历与排序取出是不同操作",
+    "category": "优先队列",
+    "prerequisites": [
+      "library-035",
+      "library-058",
+      "collections-collect",
+      "traits-032"
+    ],
+    "rule": "BinaryHeap::iter 和 into_iter 不按大小排序；反复 pop 按最大优先取出，into_sorted_vec 消费堆并按升序返回 Vec，不能混淆这三种顺序。",
+    "references": [
+      "https://doc.rust-lang.org/std/collections/binary_heap/struct.BinaryHeap.html#method.iter",
+      "https://doc.rust-lang.org/std/collections/binary_heap/struct.BinaryHeap.html#method.into_sorted_vec"
+    ]
+  },
+  {
+    "id": "library-067",
+    "title": "windows 与 chunks 的分组边界",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-045",
+      "ownership-039",
+      "library-044"
+    ],
+    "rule": "windows(n) 产生重叠且长度恰为 n 的窗口，chunks(n) 产生不重叠块且末块可以不足 n；n 为零会 panic，空切片没有分组。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.windows",
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.chunks",
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.chunks_exact"
+    ],
+    "topic": "分组与窗口位置"
+  },
+  {
+    "id": "library-127",
+    "title": "slice::chunk_by 按相邻元素谓词分组",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-067",
+      "library-047",
+      "collections-collect"
+    ],
+    "rule": "slice::chunk_by 从首元素开始分组，只要相邻两个元素满足谓词就留在当前组，谓词返回 false 时开始新组；返回连续的 &[T] 序列。 chunk_by 保留原顺序并覆盖全部元素，单元素分组也会保留；谓词比较的是相邻元素，不是与组首比较。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.chunk_by"
+    ],
+    "topic": "分组与窗口位置"
+  },
+  {
+    "id": "library-134",
+    "title": "chunks_mut借不重叠块写回原序列",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-067",
+      "ownership-041",
+      "library-059",
+      "library-045"
+    ],
+    "rule": "chunks_mut(n) 把可变切片分成不重叠的连续可变子切片，每块长度 n，最后一块可不足 n；n 为 0 时 panic。 每块都是独立的 &mut [T]，可以在同一轮循环中修改；分块修改直接写回原切片。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.chunks_mut"
+    ],
+    "topic": "分组与窗口位置"
+  },
+  {
+    "id": "library-135",
+    "title": "rchunks 从末尾向前分组",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-067",
+      "library-047",
+      "collections-collect"
+    ],
+    "rule": "rchunks(n) 从切片末尾向前按 n 个一组，组按末尾到开头依次产出，不足 n 的组留在最后产出。 chunks从开头向后分组。n>len且输入非空时两者各给一个整片；空片无组，n=0时panic。每块内部仍按原元素顺序，不会逐元素反转。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.rchunks"
+    ],
+    "topic": "分组与窗口位置"
+  },
+  {
+    "id": "library-132",
+    "title": "enumerate 遍历 windows 的起点下标",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-067",
+      "library-054",
+      "library-048"
+    ],
+    "rule": "windows(k) 产生 n-k+1 个长度为 k 的重叠窗口，k > n 时为空，k == 0 时 panic。 enumerate仍是当前窗口流从零开始的序号；本例windows每次滑动一项、先编号后筛选，所以序号恰等于原切片窗口起点。若先skip/过滤再编号，不保证对应原下标。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.windows"
+    ],
+    "topic": "分组与窗口位置"
+  },
+  {
+    "id": "library-068",
+    "title": "稳定排序保留同键记录的相对顺序",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-038",
+      "traits-042",
+      "ownership-019"
+    ],
+    "rule": "sort 保留比较相等元素的原相对顺序，sort_unstable 不提供该保证；两者原地排序并需要全序，不能靠一次运行观察证明不稳定排序会或不会交换等价项。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.sort",
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.sort_unstable",
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by_key",
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by_cached_key"
+    ],
+    "topic": "排序范围与选择"
+  },
+  {
+    "id": "collections-cached-sort",
+    "title": "缓存排序键避免重复计算",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-068",
+      "library-011",
+      "library-014",
+      "library-062",
+      "library-100"
+    ],
+    "rule": "sort_by_cached_key的键函数至多对每个元素调用一次，保存键再排序；同键记录保原相对顺序。不承诺键函数调用次序。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by_cached_key"
+    ],
+    "topic": "排序范围与选择"
+  },
+  {
+    "id": "collections-select-nth",
+    "title": "按名次分区不等于全部排序",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-068",
+      "library-062",
+      "ownership-043"
+    ],
+    "rule": "select_nth_unstable(k)把排序后位于从0起索引k的元素放到切点（第k+1小），左侧不大于切点，右侧不小于切点，两侧内部不保证有序。k须小于len，重复值可分居两侧。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.select_nth_unstable"
+    ],
+    "topic": "排序范围与选择"
+  },
+  {
+    "id": "library-069",
+    "title": "浮点排序必须明确 NaN 的比较规则",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-068",
+      "traits-041",
+      "foundations-059",
+      "control-012"
+    ],
+    "rule": "f64 不实现 Ord，partial_cmp 遇到 NaN 返回 None；sort_by 可使用 total_cmp 建立包含 NaN 与正负零的全序，该顺序的相等含义不同于浮点 ==。 正零与负零用 == 比较时相等。保留一位小数时，负零显示为 -0.0，正零显示为 0.0。若显示规则要求零值统一，可在 value == 0.0 的分支使用正零作为显示值，并保留原样本用于符号判断。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.f64.html#method.total_cmp",
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by",
+      "https://doc.rust-lang.org/std/primitive.f64.html#method.is_sign_negative"
+    ],
+    "topic": "排序范围与选择"
+  },
+  {
+    "id": "library-079",
+    "title": "Ordering 在主条件相等时比较次条件",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-068",
+      "traits-042",
+      "foundations-026"
+    ],
+    "rule": "cmp 返回 Less、Equal 或 Greater，Ordering::then 仅在主比较为 Equal 时采用次比较；组合比较可明确同分顺序，reverse 反转比较方向而不改变相等关系。",
+    "references": [
+      "https://doc.rust-lang.org/std/cmp/enum.Ordering.html#method.then",
+      "https://doc.rust-lang.org/std/cmp/enum.Ordering.html#method.reverse",
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by"
+    ],
+    "topic": "排序范围与选择"
+  },
+  {
+    "id": "library-078",
+    "title": "范围边界、contains 和 RangeBounds",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "control-026",
+      "control-027",
+      "library-048",
+      "library-058",
+      "traits-053"
+    ],
+    "rule": "Range 是左闭右开，RangeInclusive 包含双端；contains 检查成员关系而不推进范围，反向范围和排除右端的相等范围为空，不把表达式的终点当成最后产出值。 RangeBounds<T> 为半开范围、闭合范围、单边无界范围以及 (Bound<T>, Bound<T>) 提供统一的边界查询。Included 包含端点，Excluded 排除端点，Unbounded 让该侧没有限制。",
+    "references": [
+      "https://doc.rust-lang.org/std/ops/struct.Range.html#method.contains",
+      "https://doc.rust-lang.org/std/ops/struct.RangeInclusive.html#method.contains",
+      "https://doc.rust-lang.org/std/ops/trait.RangeBounds.html#method.contains"
+    ],
+    "topic": "排序范围与选择"
+  },
+  {
+    "id": "library-113",
+    "title": "RangeInclusive 耗尽后不再包含任何值",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-078",
+      "library-065"
+    ],
+    "rule": "RangeInclusive 自身实现 Iterator，next 等消费会推进其状态。耗尽后 contains 恒为 false、is_empty 恒为 true；耗尽后的 start/end 具体值未指定，不要依赖它们。 在消费前克隆区间可以保留原始范围；克隆已耗尽的区间只得到同样耗尽的状态。by_ref 借用原迭代器消费，不复制其状态。",
+    "references": [
+      "https://doc.rust-lang.org/std/ops/struct.RangeInclusive.html",
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.by_ref"
+    ],
+    "topic": "排序范围与选择"
+  },
+  {
+    "id": "library-080",
+    "title": "clamp 先要求合法的上下界",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "foundations-041",
+      "traits-042"
+    ],
+    "rule": "整数 clamp 将结果限制在包含双端的区间，等于边界时保留边界值；上下界倒置会 panic，不能据一次正常返回推断任意边界都合法。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.i32.html#method.clamp",
+      "https://doc.rust-lang.org/std/cmp/trait.Ord.html#method.clamp"
+    ],
+    "topic": "排序范围与选择"
+  },
+  {
+    "id": "library-070",
+    "title": "binary_search 返回命中位置或插入位置",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-068",
+      "modeling-042",
+      "foundations-029"
+    ],
+    "rule": "binary_search 要求切片按相同比较规则有序，Ok 是命中索引、Err 是保持有序的插入位置；重复值可命中任一等价项，空切片返回 Err(0)，未排序输入的结果无意义。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.binary_search"
+    ],
+    "topic": "排序范围与选择"
+  },
+  {
+    "id": "library-071",
+    "title": "partition_point 找到真前缀的结束位置",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-070",
+      "ownership-039",
+      "library-038"
+    ],
+    "rule": "partition_point 要求判断结果先全真后全假，返回第一个假项的位置；全真返回长度、全假或空切片返回零，任意未分区输入不能用于推断正确边界。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.partition_point"
+    ],
+    "topic": "排序范围与选择"
+  },
+  {
+    "id": "library-108",
+    "title": "copy_within 允许源与目标区间重叠",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "ownership-039",
+      "ownership-003"
+    ],
+    "rule": "slice::copy_within 把源区间的元素复制到以 dest 开始的相同长度目标区间。源与目标可以重叠，结果像先取出源元素再写入目标。 元素须T:Copy。 源范围须0<=start<=end<=len，dest+源长度不得超过len；越界或反向范围panic。空源可在dest=len处复制零项，不改长度，不把末尾边界一概拒绝。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.copy_within"
+    ],
+    "topic": "复制追加与相邻合并"
+  },
+  {
+    "id": "library-138",
+    "title": "copy_from_slice 与 extend_from_slice 的长度规则",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-108",
+      "library-016",
+      "traits-032"
+    ],
+    "rule": "copy_from_slice 要求源切片与目标切片长度相等，按元素覆写目标区域且不改变长度；长度不等时直接 panic。 元素要求Copy。 Vec::extend_from_slice将源元素克隆追加到末尾，增长长度并要求T:Clone；数组长度固定，无该方法。这里只对比Vec与数组，不把接口存在范围泛化到所有可变长容器。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.copy_from_slice",
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.extend_from_slice"
+    ],
+    "topic": "复制追加与相邻合并"
+  },
+  {
+    "id": "library-073",
+    "title": "切片原地旋转有合法位移范围",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "ownership-039",
+      "ownership-019",
+      "ownership-024"
+    ],
+    "rule": "rotate_left 或 rotate_right 按指定数量原地循环移位，位移零或等于长度合法，超过长度会 panic；空切片只允许零位移。",
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.rotate_left",
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.rotate_right"
+    ],
+    "topic": "复制追加与相邻合并"
+  },
+  {
+    "id": "library-072",
+    "title": "dedup 只去掉相邻重复值",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-068",
+      "library-016",
+      "traits-039",
+      "traits-032"
+    ],
+    "rule": "Vec::dedup 移除相邻连续重复项并保留每组首项；非相邻重复值仍保留，先排序再去重会改变原顺序，不能当作保序全局去重。",
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.dedup"
+    ],
+    "topic": "复制追加与相邻合并"
+  },
+  {
+    "id": "library-087",
+    "title": "dedup_by_key 只合并相邻的相同键",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-072",
+      "library-068",
+      "library-038"
+    ],
+    "rule": "Vec::dedup_by_key 只删除键连续相同的后续元素并保留每组第一项；dedup_by_key 不记忆更早的非相邻键。先按同一键稳定排序可聚拢相同键，并保留等键记录的原相对顺序；不稳定排序不保证留下原序列最早项。",
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.dedup_by_key",
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by_key"
+    ],
+    "topic": "复制追加与相邻合并"
+  },
+  {
+    "id": "library-092",
+    "title": "dedup_by 先收到待删后项再收到保留前项",
+    "category": "分组排序与序列算法",
+    "prerequisites": [
+      "library-087",
+      "library-040"
+    ],
+    "rule": "Vec::dedup_by 的闭包接收两个 &mut 参数：第一个是待删除的后项，第二个是保留的前项；返回 true 时删除第一个参数。 合并信息必须写入第二个参数（保留的前项）；第一个参数会被移除，修改它的值不会留在结果中。 dedup_by 只合并相邻的重复项；非相邻的相同标签不会被合并。",
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.dedup_by"
+    ],
+    "topic": "复制追加与相邻合并"
+  },
+  {
+    "id": "traits-071",
+    "title": "切片转定长数组要求长度精确匹配",
+    "category": "泛型集合与迭代接口",
+    "prerequisites": [
+      "ownership-039",
+      "traits-047",
+      "modeling-042"
+    ],
+    "rule": "&[u8] 转 [u8; N] 的 TryInto 只在切片长度恰好为 N 时成功，并把元素复制进数组。 长度小于或大于 N 都返回 Err(TryFromSliceError)，不会截断多余元素，也不会用零补齐；对 Err 调用 unwrap 会 panic。 直接写 bytes[..4] 会先检查切片范围，越界时 panic；TryInto 则把长度不匹配作为 Result 返回。",
+    "references": [
+      "https://doc.rust-lang.org/std/convert/trait.TryInto.html",
+      "https://doc.rust-lang.org/std/array/struct.TryFromSliceError.html"
+    ]
+  },
+  {
+    "id": "traits-068",
+    "title": "用 Index 和 IndexMut 提供读写下标",
+    "category": "泛型集合与迭代接口",
+    "prerequisites": [
+      "traits-026",
+      "traits-028",
+      "ownership-019",
+      "ownership-036"
+    ],
+    "rule": "读取下标使用 Index，赋值位置使用 IndexMut。IndexMut 继承 Index，index_mut 通过 &mut self 返回 &mut Output。泛型需要能写入下标时用 IndexMut 约束，容器本身能被可变借用只是调用 index_mut 的前提。",
+    "references": [
+      "https://doc.rust-lang.org/std/ops/trait.Index.html",
+      "https://doc.rust-lang.org/std/ops/trait.IndexMut.html",
+      "https://doc.rust-lang.org/reference/expressions/array-expr.html#array-and-slice-indexing-expressions"
+    ]
+  },
+  {
+    "id": "traits-090",
+    "title": "实现 Iterator 的 next 与 IntoIterator 按引用遍历",
+    "category": "泛型集合与迭代接口",
+    "prerequisites": [
+      "traits-026",
+      "library-044",
+      "library-059",
+      "library-045"
+    ],
+    "rule": "实现Iterator需声明Item并提供next；sum/collect是默认方法，但仍须其目标满足Sum<Item>/FromIterator<Item>。Iterator有通用IntoIterator实现，for可使用它；为自定义容器借用需另实现IntoIterator。 for 循环对表达式调用 IntoIterator::into_iter；为 &Bag 实现 IntoIterator 后可以按引用遍历，原值仍可用。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Iterator.html"
+    ]
+  },
+  {
+    "id": "collections-intoiterator",
+    "title": "分别为拥有容器和共享引用实现遍历",
+    "category": "泛型集合与迭代接口",
+    "prerequisites": [
+      "traits-090",
+      "library-045",
+      "traits-026"
+    ],
+    "rule": "IntoIterator的Item指定每项，IntoIter指定返回的迭代器类型。为Tags与&Tags分别实现，for按实际输入类型选择；共享实现不移走原String。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.IntoIterator.html"
+    ]
+  },
+  {
+    "id": "collections-sum",
+    "title": "Sum的结果类型与输入Item可不同",
+    "category": "泛型集合与迭代接口",
+    "prerequisites": [
+      "library-059",
+      "library-056",
+      "traits-026"
+    ],
+    "rule": "Iterator::sum要求结果类型实现Sum<Item>，自定义Sum可以选择不同结果与Item。默认方法存在不免除此界限；空输入结果由具体Sum实现决定。",
+    "references": [
+      "https://doc.rust-lang.org/std/iter/trait.Sum.html"
+    ]
+  },
+  {
+    "id": "traits-070",
+    "title": "trait 方法返回 impl Iterator 时各实现可选不同类型",
+    "category": "泛型集合与迭代接口",
+    "prerequisites": [
+      "traits-054",
+      "library-045",
+      "library-058",
+      "library-059"
+    ],
+    "rule": "trait 方法可以声明返回 impl Iterator<Item = ...>；每个实现分别选择一个具体的隐藏迭代器类型，调用方只依赖 Iterator 行为。 返回位置impl Trait在trait方法中稳定于Rust1.75。 不同 trait 实现可以返回各自不同的具体迭代器类型；这与单个函数的不同分支必须返回同一具体类型不同。 泛型调用方通过 Source 约束调用 values()，并使用 Iterator 的 sum 等消费方法，无需知道隐藏类型名称或使用 Box。",
+    "references": [
+      "https://doc.rust-lang.org/reference/types/impl-trait.html#abstract-return-types",
+      "https://doc.rust-lang.org/reference/items/traits.html"
+    ]
+  },
+  {
+    "id": "traits-083",
+    "title": "Fn(&str) -> &str 的省略返回与输入同寿命",
+    "category": "泛型集合与迭代接口",
+    "prerequisites": [
+      "library-011",
+      "traits-079",
+      "traits-082",
+      "library-039",
+      "ownership-050"
+    ],
+    "rule": "Fn(&str)->&str的省略相当于for<'a> Fn(&'a str)->&'a str，需对任意输入借用期提供覆盖该期的返回引用，不强制物理借自输入；'static输出也可满足。 Fn(&str)->&'outer str把返回期关联外层，输入期独立。本例返回局部tag引用的捕获闭包满足后一种，不满足任意输入期的前一种；具体E0597不推广全部不满足场景。",
+    "references": [
+      "https://doc.rust-lang.org/reference/types/trait-object.html",
+      "https://doc.rust-lang.org/reference/lifetime-elision.html"
+    ]
+  },
+  {
+    "id": "traits-085",
+    "title": "GAT 借出 self 数据需要 where Self: 'a",
+    "category": "泛型集合与迭代接口",
+    "prerequisites": [
+      "traits-026",
+      "traits-057",
+      "traits-070",
+      "library-017",
+      "resources-011",
+      "collections-collect"
+    ],
+    "rule": "泛型关联类型（GAT）可以带生命周期参数：type Borrowed<'a> where Self: 'a; 表示对每个满足 Self: 'a 的 'a 选择一个关联类型。 这类关联输出要随本次&mut self借用期选择不同引用类型，普通单一关联类型不能表达该族。trait声明的Self:a是本接口必需良构约束；Words没有内部借用、对所有a满足条件，因此实现别名无需重复，不推广到所有实现。",
+    "references": [
+      "https://doc.rust-lang.org/reference/items/associated-items.html#associated-types"
+    ]
+  },
+  {
+    "id": "modeling-054",
+    "title": "配置更新保留未知项和原顺序",
+    "category": "组合实践",
+    "prerequisites": [
+      "library-124",
+      "library-010",
+      "library-047",
+      "collections-collect",
+      "library-017",
+      "resources-017",
+      "library-028",
+      "library-029",
+      "library-061",
+      "library-008"
+    ],
+    "rule": "自编配置任务：按输入行顺序存全部键值，包括未知键。parse拒空键、缺冒号、重复键和去掉正常行结束符后残留的回车，不静默丢行；值允许冒号且保文本。set先校验键和值不含换行、键不含冒号，再原位更新或尾部追加。失败不修改。 Vec条目保顺序，render逐项连接为key:value。空输入为空配置，空行视缺冒号而拒绝；不把此简化格式冒通用配置语法。",
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html",
+      "https://doc.rust-lang.org/std/primitive.str.html#method.split_once"
+    ]
+  },
+  {
+    "id": "modeling-057",
+    "title": "改挂上级前检查会不会形成环",
+    "category": "组合实践",
+    "prerequisites": [
+      "library-015",
+      "library-017",
+      "modeling-034",
+      "modeling-042",
+      "control-023",
+      "resources-011",
+      "traits-094",
+      "control-025",
+      "modeling-029"
+    ],
+    "rule": "自编索引树：new建立无环初态，parents仅经校验修改。先检查child/parent有效，再沿拟设置上级链查是否到child，失败不写。最多检查节点数count次，不在损坏有环链上无限等待。 正常内部状态索引有效且无环；parent查询只用于固定已验证索引。本例不实现通用图平台或允许外部直接改parents。成功才写，错误分类保留。",
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html",
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.is_some_and"
+    ]
+  }
+]

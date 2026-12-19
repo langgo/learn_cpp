@@ -1,0 +1,82 @@
+{
+  "id": "concurrency-058",
+  "title": "AtomicU32::from_mut 借用普通整数共享同一存储",
+  "domain": "11-threads-network",
+  "category": "原子操作",
+  "question": "AtomicU32::from_mut(&mut value) 之后通过 value 读到什么？",
+  "prerequisites": [
+    "concurrency-043",
+    "concurrency-033"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-058-0",
+      "text": "AtomicU32::from_mut 接收 &mut u32 并返回 &AtomicU32，不复制数据，原子视图与原绑定指向同一存储，且无需 unsafe。 自Rust1.98稳定，仅在对应原子与u32基础对齐兼容且目标支持原子访问时可用。这个原子借用结束后才直接用原值，不提供混合共享普通写入的许可。"
+    },
+    {
+      "key": "concurrency-058-1",
+      "text": "通过原子视图做 fetch_add 后，原绑定或原容器读到更新后的值；fetch_add 返回操作前的旧值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "from_mut 借用同一存储",
+      "text": "atomic 是 &AtomicU32，指向 value 所在位置；随后通过 value 读到更新结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let atomic = AtomicU32::from_mut(&mut value);"
+      }
+    },
+    {
+      "title": "fetch_add 返回旧值",
+      "text": "old 得到 5，写入后 value 变为 8。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let old = atomic.fetch_add(3, Ordering::Relaxed);"
+      }
+    },
+    {
+      "title": "数组元素同样适用",
+      "text": "from_mut(&mut cells[1]) 后 cells 变成 [1, 12]，第二个元素被更新。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let second = AtomicU32::from_mut(&mut cells[1]);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "atomic.fetch_add(3, Ordering::Relaxed)",
+    "to": "atomic.fetch_add(5, Ordering::Relaxed)",
+    "prompt": "只把加数从 3 改成 5，先预测第一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "old=5 value=10\ncells=[1, 12]\n"
+    }
+  },
+  "quiz": {
+    "question": "AtomicU32::from_mut(&mut value) 之后通过 value 读到什么？",
+    "options": [
+      "原子视图写入后的新值，两者共享同一存储",
+      "仍是写入前的旧值，因为复制了一份",
+      "编译错误，需要 unsafe"
+    ],
+    "answer": 0,
+    "explanation": "from_mut 只是把同一个位置重新解释为原子视图，写入对原绑定可见。"
+  },
+  "references": [
+    {
+      "title": "Rust · AtomicU32::from_mut",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/type.AtomicU32.html#method.from_mut"
+    }
+  ],
+  "topic": "读写、更新与位运算"
+}

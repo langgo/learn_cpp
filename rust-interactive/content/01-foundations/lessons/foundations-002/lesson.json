@@ -1,0 +1,100 @@
+{
+  "id": "foundations-002",
+  "title": "用 Cargo 创建并运行最小项目",
+  "category": "首次运行与诊断",
+  "domain": "01-foundations",
+  "question": "Cargo 项目的入口文件在哪里，检查与运行各完成什么？",
+  "prerequisites": [
+    "foundations-001"
+  ],
+  "files": [
+    "Cargo.toml",
+    "src/main.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-002",
+      "text": "Cargo.toml 描述包，src/main.rs 是默认可执行入口。edition=\"2024\" 选择 Rust 2024 语法规则，不表示编译器版本。cargo check 不执行程序，cargo build 生成产物；原生 cargo run 构建并启动程序。网页的运行是构建后直接执行产物，不是原生 cargo run。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "识别项目与版本",
+      "text": "在自己的练习目录中用 cargo new hello 创建项目，再用 cd hello 进入它。Cargo.toml 的 package 表包含名称、版本和 edition；2024 选择语言规则，实际编译器仍需支持该 edition。cargo init 用于已有目录，项目组织与目标选择以后集中讲解。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "edition = \"2024\""
+      }
+    },
+    {
+      "title": "区分检查与构建",
+      "text": "src/main.rs 是默认入口。先执行 cargo check，再执行 cargo build；这两步都不执行 println!。网页下方逐步回执列出本次检查、构建和直接运行，不能把编译器进度算成程序输出。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "fn main()"
+      }
+    },
+    {
+      "title": "运行生成的程序",
+      "text": "最后一步直接运行刚生成的产物，才输出 Cargo ready。终端可用 cargo run 启动；原生 Cargo 会设置一些运行环境，网页直接执行路径不会完整复制它，这里只观察同一个入口输出。程序参数在原生 cargo run 的 -- 之后传入，网页参数框直接填写程序参数的 JSON 数组；参数读取将在 CLI 中讲解。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "println!(\"Cargo ready\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "Cargo ready",
+    "to": "project running",
+    "prompt": "只改入口中的输出文字。先预测检查会不会产生程序输出，再选择运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "project running\n"
+    }
+  },
+  "quiz": {
+    "question": "新建工具项目后，只执行 cargo check，为什么没有看到 main 中的欢迎文字？",
+    "options": [
+      "Cargo 会忽略所有 println!",
+      "需要把 src/main.rs 移到项目根目录",
+      "check 只做编译检查，还需要 cargo run 执行"
+    ],
+    "answer": 2,
+    "explanation": "Cargo 约定默认入口是 src/main.rs；check 不执行入口，run 才启动构建出的程序。"
+  },
+  "references": [
+    {
+      "title": "book/ch01-03-hello-cargo.html",
+      "url": "https://doc.rust-lang.org/book/ch01-03-hello-cargo.html"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "check",
+        "--quiet",
+        "--message-format=json"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "build",
+        "--quiet"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "run-binary",
+      "args": []
+    }
+  ]
+}

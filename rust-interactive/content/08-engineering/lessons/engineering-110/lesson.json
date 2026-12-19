@@ -1,0 +1,83 @@
+{
+  "id": "engineering-110",
+  "title": "module_path! 报告 crate 名与模块路径",
+  "domain": "08-engineering",
+  "category": "模块与crate",
+  "question": "在 main 里调用 inner::path()，其中 inner 模块定义 module_path!()，返回值是什么？",
+  "prerequisites": [
+    "engineering-020",
+    "engineering-014"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-110-0",
+      "text": "module_path!给书写位置所在模块的路径，首段为实际crate名。Cargo库默认由包名规范化，但[lib] name可覆盖；二进制由bin目标名确定。此单文件rustc未指定crate-name，取文件stem main，不泛称库总取包名。"
+    },
+    {
+      "key": "engineering-110-1",
+      "text": "嵌套模块的路径以 :: 连接，函数体内调用时报告该函数所在模块，而不是调用点。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "根模块路径",
+      "text": "main.rs 是二进制目标 main，根模块调用 module_path! 输出 main。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{}\", module_path!());"
+      }
+    },
+    {
+      "title": "一层子模块",
+      "text": "inner::path 在 mod inner 内展开，得到 main::inner。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{}\", inner::path());"
+      }
+    },
+    {
+      "title": "多层嵌套",
+      "text": "a::b::path 报告 main::a::b；路径来自定义位置，与调用点无关。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{}\", a::b::path());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"{}\", a::b::path());",
+    "to": "let _ = a::b::path(); println!(\"{}\", inner::path());",
+    "prompt": "只把第三次打印换为inner路径，额外读取并忽略a::b路径，预测实际输出；避免与路径规则无关的dead_code。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "main\nmain::inner\nmain::inner\n"
+    }
+  },
+  "quiz": {
+    "question": "在 main 里调用 inner::path()，其中 inner 模块定义 module_path!()，返回值是什么？",
+    "options": [
+      "main::inner，路径取定义位置的模块",
+      "main，因为调用点在根模块",
+      "inner"
+    ],
+    "answer": 0,
+    "explanation": "module_path! 在书写位置展开，报告该函数所在模块路径，根模块名取 crate 名。"
+  },
+  "references": [
+    {
+      "title": "Rust · module_path!",
+      "url": "https://doc.rust-lang.org/std/macro.module_path.html"
+    }
+  ],
+  "expected": "main\nmain::inner\nmain::a::b\n",
+  "topic": "根与模块树"
+}

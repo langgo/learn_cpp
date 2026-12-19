@@ -1,0 +1,79 @@
+{
+  "id": "library-044",
+  "title": "next一次推进并返回可选Item",
+  "category": "迭代器起步",
+  "domain": "07-text-collections-iteration",
+  "question": "迭代器怎样按顺序取得一项而不是直接索引？",
+  "prerequisites": [
+    "traits-026",
+    "modeling-034",
+    "foundations-027"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-044-0",
+      "text": "Iterator的关联Item指定每项类型，next通过&mut self推进，返回Option<Item>。Some携带本次项，None表示本次无项。一般Iterator不保证永久None；数组迭代器耗尽后没有更多项。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "从数组取得拥有迭代器",
+      "text": "into_iter创建逐项移交数组元素的迭代器，此处Item=i32；创建本身不取第一项。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut values ="
+      }
+    },
+    {
+      "title": "推进与返回分开",
+      "text": "next需要可变迭代状态，每次取一项；Option不是整数，需匹配或其他已教可选方法。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"second={:?}\""
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "[10, 20]",
+    "to": "[10, 20, 30]",
+    "prompt": "只给数组追加第三项，预测第三次next是否结束。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "first=Some(10)\nsecond=Some(20)\nend=Some(30)\n"
+    }
+  },
+  "quiz": {
+    "question": "next返回什么？",
+    "options": [
+      "Option<Item>，Some携带项，None表示本次无项",
+      "总是Item",
+      "源集合的索引"
+    ],
+    "answer": 0,
+    "explanation": "Option<Item>，Some携带项，None表示本次无项；按本节的接口契约判断，不把一次观察扩大成额外保证。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#tymethod.next",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#tymethod.next"
+    },
+    {
+      "title": "ch13-02-iterators.html",
+      "url": "https://doc.rust-lang.org/book/ch13-02-iterators.html"
+    },
+    {
+      "title": "iterators.html",
+      "url": "https://effective-rust.com/iterators.html"
+    }
+  ],
+  "topic": "推进与输入所有权"
+}

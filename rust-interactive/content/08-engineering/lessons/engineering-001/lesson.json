@@ -1,0 +1,137 @@
+{
+  "id": "engineering-001",
+  "title": "新建项目与初始化已有目录",
+  "category": "Cargo与构建",
+  "prerequisites": [
+    "foundations-002",
+    "engineering-014"
+  ],
+  "domain": "08-engineering",
+  "question": "一个已有文件的目录中想加入 Rust 程序，应该用哪个 Cargo 命令？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-001",
+      "text": "cargo new 在新目录中创建 Cargo 项目，cargo init 在已有目录中创建 Cargo 项目。两个命令都生成 Cargo.toml 和 src/main.rs。Cargo.toml 保存包的信息，src/main.rs 是程序的入口。 当前只在自有fixture目录验证已有note不被init删除，不说它能修复任意现有清单或覆盖已有main。 创建命令是一次性操作：目标已存在时new拒绝，已是Cargo项目时init拒绝，不为重复运行自动删除已有目录；导出后创建新项目时用新的练习目录。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "检查项目清单",
+      "text": "cargo new创建新目录；init用于已有目录。命令先在initialized写note.txt让目录真实存在，init后检查该文件还在，避免把不存在路径的init当已有材料保真验证。新目录都在本次自有运行fixture中，不触用户目录。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "name = \"lesson\""
+      }
+    },
+    {
+      "title": "运行程序入口",
+      "text": "两次写入相同src/main入口，网页Cargo run操作构建后直接执行，原生Cargo运行由导出精确命令验证；生成包名均lesson，输出来自main。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "fn main()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "created",
+    "to": "ready",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "ready\nready\n"
+    }
+  },
+  "quiz": {
+    "question": "已有目录里放着笔记，想加入 Rust 程序，应选择什么？",
+    "options": [
+      "在该目录执行 cargo init，再检查新清单和入口",
+      "cargo new 会自动把所有笔记编译成 Rust",
+      "只增加 Cargo.toml 就会自动生成 main"
+    ],
+    "answer": 0,
+    "explanation": "init 面向已有目录；new 面向新目录。生成项目骨架后仍需检查实际源码。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/cargo/guide/creating-a-new-project.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-init.html"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "new",
+        "created",
+        "--vcs",
+        "none",
+        "--name",
+        "lesson"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "write",
+      "file": "created/src/main.rs",
+      "from_file": "src/main.rs"
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet"
+      ],
+      "cwd": "created"
+    },
+    {
+      "action": "write",
+      "file": "initialized/note.txt",
+      "content": "existing note\n"
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "init",
+        "initialized",
+        "--vcs",
+        "none",
+        "--name",
+        "lesson"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "assert-file",
+      "file": "initialized/note.txt",
+      "contains": "existing note"
+    },
+    {
+      "action": "write",
+      "file": "initialized/src/main.rs",
+      "from_file": "src/main.rs"
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet"
+      ],
+      "cwd": "initialized"
+    }
+  ],
+  "topic": "项目创建与构建目标"
+}

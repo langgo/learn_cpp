@@ -1,0 +1,145 @@
+{
+  "id": "engineering-056",
+  "title": "词频项目八：验收缺失的次级排序",
+  "category": "词频 CLI 项目",
+  "prerequisites": [
+    "engineering-055",
+    "engineering-034"
+  ],
+  "domain": "10-io-cli",
+  "question": "只比较次数的实现能保证同频词的固定顺序吗？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/lib.rs",
+    "tests/contract.rs",
+    "starter/Cargo.toml",
+    "starter/src/main.rs",
+    "starter/src/lib.rs",
+    "starter/tests/contract.rs",
+    "starter/README.txt"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-056",
+      "text": "端到端验收须同时检查状态、stdout和stderr，正常输出应独立于HashMap遍历顺序。只按次数排序遗漏同频词比较，结果可能偶然通过一个输入，不能当完整实现。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "验收遗漏的次级比较",
+      "text": "starter的compare_counts只比较次数。同频时该函数返回Equal，直接comparator测试用z/a应得Greater，确定拒绝遗漏，不靠HashMap偶然顺序。sort_counts使用同一个函数，不是测试另写比较器。",
+      "focus": {
+        "file": "tests/contract.rs",
+        "needle": "fn comparator_uses_the_word_when_counts_are_equal()"
+      }
+    },
+    {
+      "title": "真实二进制与三项回执",
+      "text": "env!(CARGO_BIN_EXE_wordfreq)在集成测试编译期取得当前二进制绝对路径，Command启动它。good核状态/输出/空stderr，bad核参数或读取错误非零与空stdout；写失败前缀另直接测试。",
+      "focus": {
+        "file": "tests/contract.rs",
+        "needle": "env!(\"CARGO_BIN_EXE_wordfreq\")"
+      }
+    },
+    {
+      "title": "先修复指定函数再运行全部契约",
+      "text": "本节15个真实test body，有限输入和进程deadline不证明任意大输出安全。starter独立工程按README运行，实际比较器与端到端同时验，不重复stage5的反向词序起点。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "pub fn compare_counts"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0))",
+    "to": "a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0))",
+    "prompt": "只把主排序方向改反，预测重复词输入能否通过；不靠随机同频排列失败。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": [
+        "test result: FAILED",
+        "normal_text_and_repeated_lines"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "只比较次数的实现能保证同频词的固定顺序吗？",
+    "options": [
+      "不能，必须显式词序；HashMap偶然顺序不算保证",
+      "能stable sort就足够",
+      "能单例通过就足够"
+    ],
+    "answer": 0,
+    "explanation": "直接比较真实compare_counts和端到端测试共同拒绝遗漏或反向次级规则。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://github.com/kyclark/command-line-rust/blob/main/02_echor/tests/cli.rs"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/std/process/struct.Command.html"
+    },
+    {
+      "title": "Rust 官方资料 3",
+      "url": "https://doc.rust-lang.org/std/process/struct.Stdio.html"
+    },
+    {
+      "title": "Rust 官方资料 4",
+      "url": "https://doc.rust-lang.org/cargo/reference/environment-variables.html#environment-variables-cargo-sets-for-crates"
+    },
+    {
+      "title": "Cargo Reference · 集成测试二进制路径",
+      "url": "https://doc.rust-lang.org/cargo/reference/environment-variables.html#environment-variables-cargo-sets-for-crates"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "running 15 tests",
+      "15 passed; 0 failed"
+    ]
+  },
+  "project": {
+    "kind": "wordfreq",
+    "stage": 8,
+    "starter_manifest": "starter/Cargo.toml",
+    "editable": [
+      "src/lib.rs"
+    ],
+    "reference": [
+      "tests/contract.rs"
+    ]
+  },
+  "challenge": {
+    "goal": "修复遗漏词比较的compare_counts，保证同频词按字典序，并用真实端到端/直接比较契约验收。",
+    "hint": "只按次数得到Equal不足；比较器仍需要已约定词序。",
+    "starter_dir": "starter",
+    "entry": "src/lib.rs",
+    "test_action": "test",
+    "readonly_files": [
+      "tests/contract.rs"
+    ]
+  },
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--test",
+        "contract",
+        "--",
+        "--test-threads=1"
+      ]
+    }
+  ],
+  "topic": "输出与验收"
+}

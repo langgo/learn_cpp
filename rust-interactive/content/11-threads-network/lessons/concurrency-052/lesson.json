@@ -1,0 +1,83 @@
+{
+  "id": "concurrency-052",
+  "title": "Mutex::get_mut 取得可变引用但不加锁",
+  "domain": "11-threads-network",
+  "category": "互斥与共享数据",
+  "question": "Mutex::get_mut 需要什么接收者，会尝试加锁吗？",
+  "prerequisites": [
+    "concurrency-023",
+    "concurrency-022",
+    "library-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-052-0",
+      "text": "Mutex::get_mut 接收 &mut Mutex<T>，靠编译期独占借用直接取得 LockResult<&mut T>，不尝试加锁；已中毒时返回 Err(PoisonError<&mut T>)，可用 into_inner 取回 &mut T。 get_mut不补救被forget的guard留下的锁状态，不能从独占引用推以前所有运行时锁都已释放。"
+    },
+    {
+      "key": "concurrency-052-1",
+      "text": "共享 &Mutex<T> 不能调用 get_mut（E0596）；try_lock 是运行时获取，已持锁返回 WouldBlock，中毒返回 Poisoned。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "独占借用下取得可变引用",
+      "text": "m 声明为 mut，get_mut() 返回 Ok(&mut Vec)，push 3 后得到 [1, 2, 3]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let v = m.get_mut().unwrap();"
+      }
+    },
+    {
+      "title": "持锁时 try_lock 返回 WouldBlock",
+      "text": "g 持有锁期间同一线程 try_lock 返回 Err(WouldBlock)；drop(g) 后 try_lock 成功。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let g = m.lock().unwrap();"
+      }
+    },
+    {
+      "title": "共享引用不能 get_mut",
+      "text": "若 m 是不可变绑定或通过 &Mutex 调用 get_mut，报 E0596 不能作为可变借用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut m = Mutex::new(vec![1, 2]);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut m = Mutex::new(vec![1, 2]);",
+    "to": "let m = Mutex::new(vec![1, 2]);",
+    "prompt": "只去掉 m 的 mut，保留 get_mut 调用，先预测能否取得可变引用。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0596"
+    }
+  },
+  "quiz": {
+    "question": "Mutex::get_mut 需要什么接收者，会尝试加锁吗？",
+    "options": [
+      "需要 &mut Mutex，不加锁但仍检查中毒并返回 LockResult",
+      "需要 &Mutex，会加锁",
+      "需要 &mut Mutex，会阻塞加锁"
+    ],
+    "answer": 0,
+    "explanation": "get_mut 靠独占借用直接访问，不加锁但检查中毒标志。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Mutex::get_mut",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.get_mut"
+    }
+  ],
+  "topic": "毒化与拥有访问"
+}

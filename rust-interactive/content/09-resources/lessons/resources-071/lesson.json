@@ -1,0 +1,82 @@
+{
+  "id": "resources-071",
+  "title": "unwrap_or_clone 从 Rc 取得拥有值",
+  "domain": "09-resources",
+  "category": "引用计数所有权",
+  "question": "unwrap_or_clone 返回什么？",
+  "prerequisites": [
+    "resources-rc-extract",
+    "traits-032"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-071-0",
+      "text": "Rc::unwrap_or_clone 消耗一个 Rc<T> 并返回 T。只有一个强引用时取出原值；还有其他强引用时调用 Clone，返回克隆值。"
+    },
+    {
+      "key": "resources-071-1",
+      "text": "弱引用不迫使这个接口克隆。取出唯一拥有值后，原分配没有强引用，旧 Weak 不能升级；仍被共享时，其他强引用继续保有原值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "通过 Clone 输出观察复制",
+      "text": "Draft 的 Clone 实现输出标记，并克隆内部 String，创建另一份 Draft。Rc::clone 则增加原分配的强引用计数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn clone(&self) -> Self { println!(\"clone={}\", self.0); Self(self.0.clone()) }"
+      }
+    },
+    {
+      "title": "唯一强引用时取出",
+      "text": "unique 只有一个强引用，weak 不增加强引用数。取出的 owned 是 Draft，原 weak 随后不能升级。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let owned = Rc::unwrap_or_clone(unique);"
+      }
+    },
+    {
+      "title": "仍被共享时复制",
+      "text": "other 保留原共享值，unwrap_or_clone 调用一次 Draft::clone 得到另一份拥有值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value = Rc::unwrap_or_clone(shared);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let weak = Rc::downgrade(&unique);",
+    "to": "let _keep = Rc::clone(&unique);\n    let weak = Rc::downgrade(&unique);",
+    "prompt": "只在 unique 场景中保留另一个强引用。预测 Clone 标记和 weak_alive。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "clone=unique\nunique=unique weak_alive=true\nclone=shared\nshared=shared other=shared\n"
+    }
+  },
+  "quiz": {
+    "question": "unwrap_or_clone 返回什么？",
+    "options": [
+      "拥有的 T",
+      "&mut T",
+      "原来的 Rc<T>"
+    ],
+    "answer": 0,
+    "explanation": "接口把值交给调用方，共享时用 Clone 取得拥有值。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Rc::unwrap_or_clone",
+      "url": "https://doc.rust-lang.org/std/rc/struct.Rc.html#method.unwrap_or_clone"
+    }
+  ],
+  "topic": "Rc 与弱观察者"
+}

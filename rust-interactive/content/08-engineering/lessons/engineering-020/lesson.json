@@ -1,0 +1,74 @@
+{
+  "id": "engineering-020",
+  "title": "用 crate self 与 super 定位模块路径",
+  "category": "模块与crate",
+  "prerequisites": [
+    "engineering-016",
+    "engineering-019"
+  ],
+  "domain": "08-engineering",
+  "question": "函数从 tree 移到 tree::leaf 后，crate::settings::read 会改变目标吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-020",
+      "text": "路径开头的 crate 表示当前 crate 的根，self 表示当前模块，super 表示父模块。模块路径只在编译时使用，与程序运行时的工作目录无关。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "选择根与父模块",
+      "text": "read 定义在模块 branch::leaf 中。crate::root() 从 crate 根开始查找 root。super::local() 从 leaf 的父模块 branch 中查找 local。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "crate::root() + super::local()"
+      }
+    },
+    {
+      "title": "定位当前模块",
+      "text": "self::extra() 表示当前模块 leaf 中的 extra。self::local() 会在 leaf 中查找 local，但 local 定义在 branch 中，所以 self::local() 无法编译。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn extra()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "super::local()",
+    "to": "self::local()",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0425"
+    }
+  },
+  "quiz": {
+    "question": "函数从 tree 移到 tree::leaf 后，crate::settings::read 会改变目标吗？",
+    "options": [
+      "不会，crate 路径仍从 crate 根开始",
+      "会，crate 会变成 leaf",
+      "取决于运行目录"
+    ],
+    "answer": 0,
+    "explanation": "crate 路径从 crate 根开始，代码移动到其他模块后仍然指向同一个条目；super 路径随代码所在的模块变化，移动后需要重新核对。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch07-03-paths-for-referring-to-an-item-in-the-module-tree.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/reference/paths.html#path-qualifiers"
+    }
+  ],
+  "topic": "根与模块树"
+}

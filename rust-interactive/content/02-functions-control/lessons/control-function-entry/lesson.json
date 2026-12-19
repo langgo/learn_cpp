@@ -1,0 +1,84 @@
+{
+  "id": "control-function-entry",
+  "title": "用另一个函数名提供简短入口",
+  "category": "函数与表达式",
+  "domain": "02-functions-control",
+  "question": "普通函数能按参数个数省略调用实参吗？",
+  "prerequisites": [
+    "control-002"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-function-entry",
+      "text": "普通函数调用需要提供声明的全部参数。要提供少参数入口，可以另定义一个函数并在内部补固定值；同一作用域中的两个自由函数不能只靠参数数量区分同名定义。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保留一个计算实现",
+      "text": "difference需要两个参数，按位置计算差值。普通函数没有根据缺失实参自动补零的规则。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn difference(left: i32, right: i32) -> i32"
+      }
+    },
+    {
+      "title": "用自己的入口补值",
+      "text": "from_zero只有一个参数，内部显式传入0和right调用difference。它使用另一个名字，不是定义同名重载；模块与名称查找稍后集中讲解。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn from_zero(right: i32) -> i32"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn from_zero(right: i32)",
+    "to": "fn difference(right: i32)",
+    "prompt": "只把简短入口的定义改为同名difference。先判断参数数量不同是否能区分两个定义。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0428"
+    }
+  },
+  "quiz": {
+    "question": "已有fn sum(a:i32,b:i32)，想提供一个固定b=1的入口，哪种做法合适？",
+    "options": [
+      "另写fn with_one(a:i32)并调用sum(a,1)",
+      "直接调用sum(3)，编译器自动补1",
+      "再定义同名fn sum(a:i32)，靠参数数量区分"
+    ],
+    "answer": 0,
+    "explanation": "普通函数参数没有隐式缺省或按个数重载；另一个名字的入口可以显式提供固定值。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch03-03-how-functions-work.html#parameters",
+      "url": "https://doc.rust-lang.org/book/ch03-03-how-functions-work.html#parameters"
+    },
+    {
+      "title": "Rust Reference · call-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/call-expr.html"
+    },
+    {
+      "title": "Rust Reference · 值命名空间",
+      "url": "https://doc.rust-lang.org/reference/names/namespaces.html"
+    },
+    {
+      "title": "Rustc E0428 · 同一命名空间中的重复定义",
+      "url": "https://doc.rust-lang.org/error_codes/E0428.html"
+    },
+    {
+      "title": "Rust Reference · 操作数求值顺序",
+      "url": "https://doc.rust-lang.org/reference/expressions.html#evaluation-order-of-operands"
+    }
+  ]
+}

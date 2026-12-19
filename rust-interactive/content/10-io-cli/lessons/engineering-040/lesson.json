@@ -1,0 +1,74 @@
+{
+  "id": "engineering-040",
+  "title": "OsString 转成 String 必须处理失败",
+  "category": "路径与原生文本",
+  "prerequisites": [
+    "library-076"
+  ],
+  "domain": "10-io-cli",
+  "question": "文件名不能转为 UTF-8，into_string 的 Err 能否用于继续打开文件？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-040",
+      "text": "OsString 保存平台原生的字符串，不保证是有效的 UTF-8。into_string 把 OsString 转成 String，返回 Result：内容是有效 UTF-8 时返回 Ok(String)，否则返回 Err，Err 中保留原来的 OsString。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "处理原生字符串转换",
+      "text": "OsString::from(\"text\").into_string() 的内容是有效的 UTF-8，返回 Ok(String)，unwrap 取出这个 String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "OsString::from(\"text\").into_string()"
+      }
+    },
+    {
+      "title": "在 Unix 核对非法字节",
+      "text": "在 Unix 上，OsString::from_vec 可以用任意字节创建 OsString。字节 0xff 不是有效的 UTF-8，所以 into_string 返回 Err。Err 中的 OsString 仍然保存原来的字节。#[cfg(unix)] 让这段代码只在 Unix 上编译。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let raw = OsString::from_vec"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "vec![0xff]",
+    "to": "vec![b'A']",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "text\nvalid\n"
+    }
+  },
+  "quiz": {
+    "question": "文件名不能转为 UTF-8，into_string 的 Err 能否用于继续打开文件？",
+    "options": [
+      "能，它保留原来的 OsString，可转 PathBuf",
+      "不能，原值已永久丢失",
+      "能，但必须删除非法字节"
+    ],
+    "answer": 0,
+    "explanation": "转换失败时，Err 中保留原来的 OsString，可以继续把它用作路径。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/std/ffi/struct.OsString.html#method.into_string"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/std/os/unix/ffi/trait.OsStringExt.html"
+    }
+  ],
+  "platform": "unix",
+  "topic": "系统文本与原样检查"
+}

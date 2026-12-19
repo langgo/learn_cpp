@@ -1,0 +1,102 @@
+{
+  "id": "modeling-006",
+  "title": "用元组结构体区分同形数据",
+  "category": "结构体构造与更新",
+  "domain": "04-data-patterns",
+  "question": "Metres 和 Seconds 都包装 i32，怎样让类型系统阻止两者混用？",
+  "prerequisites": [
+    "foundations-024",
+    "foundations-032",
+    "control-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-006-contract",
+      "text": "元组结构体按位置构造并用.0访问；同形但名称不同的结构体仍是独立类型。struct Ready;定义无字段的单元结构体，Ready构造其值；它与单元类型()不是同一类型。type别名的类型身份与构造器区别在抽象机制章节讲解。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "定义两种元组结构体",
+      "text": "元组结构体没有字段名称，使用 Type(value) 构造。Metres 与 Seconds 是两个独立类型，即使字段都是 i32。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Metres(i32);"
+      }
+    },
+    {
+      "title": "按位置读取字段",
+      "text": "位置从 0 开始；.0 读取唯一字段。show_distance 的参数类型明确要求 Metres。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value.0"
+      }
+    },
+    {
+      "title": "检查名义类型",
+      "text": "show_distance要求Metres，不能因Seconds也包装i32就自动互换。要使用目标类型必须明确构造它，函数不会自动拆包再包装。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let distance = Metres(7);"
+      }
+    },
+    {
+      "title": "用无字段类型表达标记",
+      "text": "struct Ready;声明无字段类型，let state = Ready构造这个类型的值，不用括号。announce参数仍要求Ready，不能传()或另一个无字段类型；_state是普通参数名，前导下划线仅抑制未使用警告。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn announce(_state: Ready)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let distance = Metres(7);",
+    "to": "let distance = Seconds(7);",
+    "prompt": "先预测：只换构造器名称，字段形状相同能否通过类型检查？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "UserId(u64) 与 OrderId(u64) 的字段类型一致。接收 UserId 的函数可传 OrderId 吗？",
+    "options": [
+      "不可以，两者是独立类型",
+      "可以，因为数字类型相同",
+      "可以，函数自动解包再包装"
+    ],
+    "answer": 0,
+    "explanation": "元组结构体按类型名称区分。要转换需要明确拆出并构造目标类型，而非隐式互换。"
+  },
+  "references": [
+    {
+      "title": "book/ch05-01-defining-structs.html#creating-different-types-with-tuple-structs",
+      "url": "https://doc.rust-lang.org/book/ch05-01-defining-structs.html#creating-different-types-with-tuple-structs"
+    },
+    {
+      "title": "Rust Reference · 类型别名",
+      "url": "https://doc.rust-lang.org/reference/items/type-aliases.html"
+    },
+    {
+      "title": "Rust Reference · 类型与值命名空间",
+      "url": "https://doc.rust-lang.org/reference/names/namespaces.html"
+    },
+    {
+      "title": "Rust Book · 单元结构体",
+      "url": "https://doc.rust-lang.org/book/ch05-01-defining-structs.html#defining-unit-like-structs"
+    },
+    {
+      "title": "reference/types/struct.html",
+      "url": "https://doc.rust-lang.org/reference/types/struct.html"
+    }
+  ]
+}

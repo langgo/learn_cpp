@@ -1,0 +1,83 @@
+{
+  "id": "engineering-108",
+  "title": "宏调用与函数调用属于不同命名空间",
+  "domain": "08-engineering",
+  "category": "声明宏",
+  "question": "同名宏 answer!() 与函数 answer() 能同时存在吗？",
+  "prerequisites": [
+    "engineering-023",
+    "modeling-008",
+    "control-002"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-108-0",
+      "text": "macro_rules! 定义的宏与函数位于不同命名空间：同名宏 answer!() 与函数 answer() 可以共存，带感叹号调用宏、不带感叹号调用函数。"
+    },
+    {
+      "key": "engineering-108-1",
+      "text": "方法调用只在接收者类型的方法集合和 trait 中查找，不会与同名自由函数或宏冲突。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "宏与函数同名",
+      "text": "answer!() 调用宏展开为 41，answer() 调用函数返回 42。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{}\", answer!() + answer() + Probe.answer());"
+      }
+    },
+    {
+      "title": "方法独立解析",
+      "text": "Probe.answer() 调用固有方法返回 40，与同名自由函数和宏互不干扰。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Probe {"
+      }
+    },
+    {
+      "title": "相加结果",
+      "text": "41 + 42 + 40 得到 123。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "macro_rules! answer { () => { 41 }; }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "macro_rules! answer { () => { 41 }; }",
+    "to": "macro_rules! answer { () => { 43 }; }",
+    "prompt": "只把宏展开结果改成 43，先预测输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "125\n"
+    }
+  },
+  "quiz": {
+    "question": "同名宏 answer!() 与函数 answer() 能同时存在吗？",
+    "options": [
+      "能，宏与函数位于不同命名空间，调用语法不同",
+      "不能，会报重复定义",
+      "只有方法可以同名"
+    ],
+    "answer": 0,
+    "explanation": "宏调用带 ! 属于宏命名空间，函数调用属于值命名空间，可以同名共存。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · macro_rules",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html"
+    }
+  ],
+  "topic": "名称卫生与导出"
+}

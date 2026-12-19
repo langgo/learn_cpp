@@ -1,0 +1,79 @@
+{
+  "id": "engineering-087",
+  "title": "相对符号链接目标以链接目录为基准（Unix）",
+  "domain": "10-io-cli",
+  "category": "文件与目录",
+  "question": "read_link 得到相对路径后，直接按当前目录打开一定正确吗？",
+  "prerequisites": [
+    "io-link-metadata",
+    "library-075"
+  ],
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-087-0",
+      "text": "read_link 返回符号链接保存的目标路径，不自动规范化。Unix 的相对链接目标相对于链接所在目录，而不是调用进程的当前目录。"
+    },
+    {
+      "key": "engineering-087-1",
+      "text": "要按返回的相对目标打开文件，需结合链接的父目录。若目标已经是绝对路径，Path::join 会采用绝对目标。示例只在独立运行目录创建和清理自己的 fixture。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "准备两份同名示例文件",
+      "text": "独占root下准备两份同名文件，example-links为链接目录；不预删旧链接。raw模拟从root直接解释相对返回值，resolved从链接parent解释，二者内容不同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "symlink(\"example-report.txt\", &link)?;"
+      }
+    },
+    {
+      "title": "按正确基准解释目标",
+      "text": "raw显式以本次root作为错误基准读同名文件；resolved以链接所在parent为基准读目标。未切进程cwd，不冒称当前源码raw就是裸当前目录打开。read_link返回拥有PathBuf，display只展示。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"resolved={}\", fs::read_to_string(parent.join(&target))?);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "parent.join(&target)",
+    "to": "root.join(&target)",
+    "prompt": "只把resolved的基准由链接parent换成本次root，预测同名文件内容。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "target=example-report.txt\nraw=CWD-FILE\nresolved=CWD-FILE\n"
+    }
+  },
+  "quiz": {
+    "question": "read_link 得到相对路径后，直接按当前目录打开一定正确吗？",
+    "options": [
+      "不一定，应按链接所在目录解释",
+      "一定，read_link 已经规范化",
+      "只有当前目录不可写时才不正确"
+    ],
+    "answer": 0,
+    "explanation": "相对目标的解释基准属于链接本身。"
+  },
+  "references": [
+    {
+      "title": "标准库 · read_link",
+      "url": "https://doc.rust-lang.org/std/fs/fn.read_link.html"
+    },
+    {
+      "title": "标准库 · Unix symlink",
+      "url": "https://doc.rust-lang.org/std/os/unix/fs/fn.symlink.html"
+    }
+  ],
+  "topic": "目录、链接与权限"
+}

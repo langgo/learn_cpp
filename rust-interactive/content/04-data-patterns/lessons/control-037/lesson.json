@@ -1,0 +1,70 @@
+{
+  "id": "control-037",
+  "title": "用固定数组模式绑定元素",
+  "category": "解构与基本匹配",
+  "domain": "04-data-patterns",
+  "question": "固定数组如何用模式一次取出全部元素？",
+  "prerequisites": [
+    "foundations-026",
+    "foundations-027",
+    "foundations-060"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-037-rule",
+      "text": "固定数组可用 [a, b, c] 等模式解构；没有剩余模式时，模式元素数量必须与数组的静态长度相同。数组和元组同层至多用一个..忽略中间连续位置，例如[head,..,tail]取首尾；剩余位置可以为空。固定数组基础不要求先使用动态切片、引用模式或Vec。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按位置建立两个绑定",
+      "text": "let 左边的 [left,right] 是数组模式，右边 [3,7] 是数组值。模式把第一个元素交给 left，第二个交给 right；与元组解构一样按位置对应。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let [left, right] = [3, 7];"
+      }
+    },
+    {
+      "title": "让模式长度与静态数组长度相同",
+      "text": "这个数组类型的固定长度为 2。没有 .. 剩余模式时，数组模式必须恰好写两个位置；_ 可以忽略某一位置的值，但它本身仍占一个模式位置。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"left={} right={}\", left, right);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let [left, right]",
+    "to": "let [left, right, _]",
+    "prompt": "先预测：只给数组模式再添加一个 _ 位置，两元素数组能否被三位置模式解构？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0527"
+    }
+  },
+  "quiz": {
+    "question": "let [a,b]=[1,2,3]; 能否只取前两个数组元素？",
+    "options": [
+      "可以，剩余元素自动忽略",
+      "不可以，没有剩余模式时长度必须一致",
+      "可以，但 b 会得到 3"
+    ],
+    "answer": 1,
+    "explanation": "完整数组模式必须匹配该固定数组的全部位置。需要忽略剩余位置时应显式使用 ..，不会自动省略。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · patterns.html#slice-patterns",
+      "url": "https://doc.rust-lang.org/reference/patterns.html#slice-patterns"
+    }
+  ]
+}

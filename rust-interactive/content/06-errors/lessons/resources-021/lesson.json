@@ -1,0 +1,74 @@
+{
+  "id": "resources-021",
+  "title": "main 返回 Result 时怎样表示失败",
+  "category": "Result与成功失败",
+  "domain": "06-errors",
+  "question": "main 打印“失败”后仍返回 Ok(())，外部脚本能依靠退出状态判断失败吗？",
+  "prerequisites": [
+    "modeling-042",
+    "traits-036"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-021-rule",
+      "text": "main 可以返回 Result<(), E>，其中 E: Debug。返回 Ok(()) 时进程以成功状态结束；返回 Err(e) 时，标准库把 e 的 Debug 输出写到标准错误，进程以失败状态结束。失败状态是一个非零值，具体数值由实现决定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让 main 返回 Termination 支持的结果",
+      "text": "main 返回 Result<(), ExitError> 时，进程的退出状态由 Result 决定。Ok(()) 表示成功；Err(error) 表示失败，标准库用 {:?} 打印 error，所以 ExitError 需要实现 Debug。ExitError 不需要实现 Display。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn main() -> Result<(), ExitError>"
+      }
+    },
+    {
+      "title": "比较正常出口与失败出口",
+      "text": "failed 为 false 时，main 打印 done 并返回 Ok(())，进程以成功状态结束。failed 为 true 时，main 执行 return Err(ExitError)，不执行 println!，进程以失败状态结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if failed { return Err(ExitError); }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let failed = false;",
+    "to": "let failed = true;",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 1,
+      "stdout": "",
+      "stderr_contains": "Error: ExitError"
+    }
+  },
+  "quiz": {
+    "question": "main 打印“失败”后仍返回 Ok(())，外部脚本能依靠退出状态判断失败吗？",
+    "options": [
+      "能；标准输出里有失败文字就会变成非零",
+      "能；实现 Debug 就总返回失败",
+      "不能；返回 Ok(()) 时进程仍以成功状态结束"
+    ],
+    "answer": 2,
+    "explanation": "退出状态由 main 的返回值决定；打印的文字不改变退出状态。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch09-02-recoverable-errors-with-result.html#where-the--operator-can-be-used",
+      "url": "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html#where-the--operator-can-be-used"
+    },
+    {
+      "title": "Rust 标准库 · trait.Termination.html",
+      "url": "https://doc.rust-lang.org/std/process/trait.Termination.html"
+    }
+  ]
+}

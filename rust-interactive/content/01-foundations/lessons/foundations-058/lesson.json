@@ -1,0 +1,88 @@
+{
+  "id": "foundations-058",
+  "title": "移位次数越界也是溢出条件",
+  "category": "整数运算边界",
+  "domain": "01-foundations",
+  "question": "普通移位次数达到位宽时会怎样？",
+  "prerequisites": [
+    "foundations-014",
+    "foundations-045",
+    "foundations-052",
+    "foundations-053"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-058",
+      "text": "普通移位次数为负或达到左操作数位宽时属于溢出检查范围；wrapping_shl 明确将次数按位宽取模，且不因次数越界触发这项检查。不能把 wrapping_shl 的方法契约套到普通移位上，普通移位需按当前检查配置判断。"
+    },
+    {
+      "key": "foundations-058-detail-1",
+      "text": "本例使用 rustc 默认的开发检查配置，这个配置会检查普通算术运算的溢出。wrapping_shl 的取模语义不依赖溢出检查是否开启。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在位宽内对照两种移位",
+      "text": "u8 的位宽为 8，次数 7 在允许范围内，普通左移和 wrapping_shl 都得到 128。black_box 让次数作为运行时值参与检查。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::hint::black_box(7u32)"
+      }
+    },
+    {
+      "title": "让回绕方法明确处理次数",
+      "text": "wrapping_shl将次数按位宽取模；普通移位则依赖自己的检查配置。移位次数是否合法，与合法移位中是否有高位被移出是两个判断；高位移出不会自动扩大整数类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value.wrapping_shl(distance)"
+      }
+    },
+    {
+      "title": "读取失败前已经输出的行",
+      "text": "程序先打印回绕移位的结果，再计算普通移位。先前已经写出的行会在后续发生panic时保留；本节不提前使用返回Option的checked_shl。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value << distance"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "black_box(7u32)",
+    "to": "black_box(8u32)",
+    "prompt": "只改变 distance 的值。先预测 wrapping 和 ordinary 各自的行为，再运行核对。",
+    "expect": {
+      "exit_code": 101,
+      "stdout": "wrapping=1\n",
+      "stderr_contains": "attempt to shift left with overflow"
+    }
+  },
+  "quiz": {
+    "question": "对 u8 调用 1u8.wrapping_shl(9)，次数如何处理，结果是多少？",
+    "options": [
+      "次数 9 超界，总会 panic",
+      "9 按 8 取模为 1，结果 2",
+      "次数被限制在 7，结果 128"
+    ],
+    "answer": 1,
+    "explanation": "wrapping_shl 先用次数 9 对位宽 8 取模，得到实际次数 1，因此结果是 2。它不会把 9 简单改成最大普通次数 7。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#overflow",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#overflow"
+    },
+    {
+      "title": "std/primitive.u8.html#method.wrapping_shl",
+      "url": "https://doc.rust-lang.org/std/primitive.u8.html#method.wrapping_shl"
+    }
+  ]
+}

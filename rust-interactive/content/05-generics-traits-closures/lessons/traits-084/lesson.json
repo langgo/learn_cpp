@@ -1,0 +1,73 @@
+{
+  "id": "traits-084",
+  "title": "派生 PartialEq 检查所有字段的相等关系",
+  "domain": "05-generics-traits-closures",
+  "category": "标准trait契约",
+  "question": "派生相等时，相同id但不同label的记录相等吗？",
+  "prerequisites": [
+    "traits-039"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-084",
+      "text": "派生PartialEq要求对应字段都相等。本例相同id、不同label，因此不相等。不要把编译器当前生成的比较副作用调用顺序当跨实现保证；比较顺序若业务可观察，应显式设计接口。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按全部字段定义派生相等",
+      "text": "derive(PartialEq)使用字段相等关系，不按字段名id猜它是身份键。u32和String都提供相等能力，first与second只在label不同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[derive(PartialEq)]"
+      }
+    },
+    {
+      "title": "与手写身份关系对照",
+      "text": "同id为true，派生整体相等为false。前面的手写实现可选择只比较id，但仍需满足契约；不能因通过编译推断所有自定义比较都正确。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "first == second"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "String::from(\"done\")",
+    "to": "String::from(\"draft\")",
+    "prompt": "只把第二记录的label变成相同文本，预测全部字段相等的结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "same_id=true equal=true\n"
+    }
+  },
+  "quiz": {
+    "question": "派生PartialEq的记录id相同但label不同，整体相等吗？",
+    "options": [
+      "不相等，派生实现检查对应全部字段",
+      "相等，id字段自动有优先权",
+      "相等，只需要第一个字段相等"
+    ],
+    "answer": 0,
+    "explanation": "不相等，派生实现检查对应全部字段；依据本节的类型或借用规则判断，不由一次输出替代该规则。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 派生 trait",
+      "url": "https://doc.rust-lang.org/reference/attributes/derive.html"
+    },
+    {
+      "title": "标准库 · PartialEq",
+      "url": "https://doc.rust-lang.org/std/cmp/trait.PartialEq.html"
+    }
+  ],
+  "topic": "相等顺序和散列"
+}

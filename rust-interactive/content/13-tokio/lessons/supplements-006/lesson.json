@@ -1,0 +1,74 @@
+{
+  "id": "supplements-006",
+  "title": "spawn 提交由 runtime 独立调度的任务",
+  "category": "任务与回收",
+  "prerequisites": [
+    "supplements-005",
+    "modeling-042"
+  ],
+  "domain": "13-tokio",
+  "question": "调用 spawn 之后，还没有 await 返回的句柄，任务可以开始执行吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-006",
+      "text": "tokio::spawn 把一个 Future 提交给 runtime，作为独立的任务运行，并立即返回 JoinHandle。任务的运行不依赖调用者是否 await 这个句柄。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "提交为独立任务",
+      "text": "tokio::spawn 提交 async move 块，返回 JoinHandle。async move 把发送端 tx 移入任务。oneshot 是只能发送一次的通道，tx.send(9) 不需要 await。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let handle = tokio::spawn(async move {"
+      }
+    },
+    {
+      "title": "分别等确认和返回值",
+      "text": "oneshot::channel创建一次发送端和接收Future，send消费发送端且不await，rx.await返回值或通道关闭Err。先保存回执Result，再await有限任务句柄，最后检查两结果，不因回执失败丢句柄。收到确认只证明send之前语句已执行，任务最终返回另由joined核对。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let receipt = rx.await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "tx.send(9).unwrap();",
+    "to": "tx.send(4).unwrap();",
+    "prompt": "只修改任务发出的确认值。先判断未 await handle 时任务能否执行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "确认=4\n返回=18\n"
+    }
+  },
+  "quiz": {
+    "question": "后台任务发送确认，主任务先等待确认后等待句柄，会阻止后台任务开始吗？",
+    "options": [
+      "不会，spawn 已把它提交给 runtime",
+      "会，必须先 await 句柄才能运行",
+      "一定会换到另一个系统线程"
+    ],
+    "answer": 0,
+    "explanation": "spawn 创建的任务由 runtime 调度。main 等待 rx 时，runtime 可以运行这个任务；current_thread 的 runtime 也可以在任务之间切换。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / task / fn.spawn.html",
+      "url": "https://docs.rs/tokio/latest/tokio/task/fn.spawn.html"
+    },
+    {
+      "title": "Tokio 官方教程 · spawning",
+      "url": "https://tokio.rs/tokio/tutorial/spawning"
+    }
+  ],
+  "topic": "提交与类型条件"
+}

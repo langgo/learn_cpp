@@ -1,0 +1,88 @@
+{
+  "id": "library-008",
+  "title": "按 Unicode 或 ASCII 空白切分文本",
+  "category": "文本编辑与解析",
+  "domain": "07-text-collections-iteration",
+  "question": "连续空白与全角空格会产生空词吗？",
+  "prerequisites": [
+    "library-003",
+    "collections-collect",
+    "library-015",
+    "library-044"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-008-rule",
+      "text": "split_whitespace 按 Unicode 空白分割且不产生空字段；空输入、连续空白和首尾空白都不会增加词数。这个方法只识别空白，不处理标点，也不执行自然语言分词。"
+    },
+    {
+      "key": "library-008-ascii-whitespace",
+      "text": "split_ascii_whitespace 只用 ASCII 空白切分，如空格和制表符。U+00A0 是 Unicode 不换行空格，由 split_whitespace 识别为分隔符，使用 ASCII 接口时留在片段中。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "识别 Unicode 空白",
+      "text": "\\t 为制表符，\\u{3000}为全角空格。split_whitespace 按 Unicode 空白切分，连续空白与两端空白都被跳过。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text.split_whitespace()"
+      }
+    },
+    {
+      "title": "仅借出词片段",
+      "text": "每个 word 都是借自原文本的 &str 片段，for 逐个读取并计数。split_whitespace 不会去掉 C++ 中的标点，也不会把没有空格的中文自动分词。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"word={word}\");"
+      }
+    },
+    {
+      "title": "按输入约定选择空白集合",
+      "text": "labels 在 East 与 Garden 之间有 U+00A0。Unicode 规则把它视为分隔符，共三项。ASCII 规则只在制表符处分隔，得到两项，第一项仍含 U+00A0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let ascii: Vec<_> = labels.split_ascii_whitespace().collect();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"  Rust\\tGo\\u{3000}C++  \"",
+    "to": "\" \\t\\u{3000} \"",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把输入改成全空白，预测循环次数与最终计数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "words=0\nunicode=3 ascii=2 kept_nbsp=true\n"
+    }
+  },
+  "quiz": {
+    "question": "文本“red,blue green”按 split_whitespace 分割得到几个词？",
+    "options": [
+      "3，所有标点都是分隔符",
+      "1，只有普通 ASCII 空格可识别",
+      "2，逗号保留在第一个词中"
+    ],
+    "answer": 2,
+    "explanation": "方法只识别空白，red,blue 为一个词，green 为另一个词。"
+  },
+  "references": [
+    {
+      "title": "primitive.str.html#method.split_whitespace",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.split_whitespace"
+    },
+    {
+      "title": "Rust 标准库 · split_ascii_whitespace",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.split_ascii_whitespace"
+    }
+  ],
+  "topic": "行空白与分隔策略"
+}

@@ -1,0 +1,71 @@
+{
+  "id": "foundations-041",
+  "title": "比较操作产生 bool 结果",
+  "category": "算术、比较与逻辑",
+  "domain": "01-foundations",
+  "question": "比较结果是什么类型，能直接连写数学不等式吗？",
+  "prerequisites": [
+    "foundations-011",
+    "foundations-015",
+    "foundations-018",
+    "foundations-034"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-041",
+      "text": "==、!=、<、<=、>、>= 对可比较的数值产生 bool；数学式 a < b < c 不能直接连写，必须分别比较后组合。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "分别进行两个比较",
+      "text": "< 比较数值大小并返回 bool。low < value 与 value < high 都为 true，输出分别展示两项判断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "low < value, value < high"
+      }
+    },
+    {
+      "title": "避免连写比较",
+      "text": "Rust 不接受 low < value < high 这种数学连写，比较操作符不能直接串联。需要用下一节的 && 组合两个独立 bool 判断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let high = 10;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "low < value, value < high",
+    "to": "low < value < high, value < high",
+    "prompt": "只把第一项表达式改成连写不等式。先预测编译规则。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "comparison operators cannot be chained"
+    }
+  },
+  "quiz": {
+    "question": "数值 x 不小于 3 的判断 x >= 3，结果能赋给 i32 吗？",
+    "options": [
+      "能；比较总得到整数 0 或 1",
+      "能；只在比较为 true 时可以",
+      "不能；结果是 bool，不是整数 0 或 1"
+    ],
+    "answer": 2,
+    "explanation": "内建数值比较产生 bool。真假与整数是不同类型，不能把比较结果当作整数直接接收。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#comparison-operators",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#comparison-operators"
+    }
+  ]
+}

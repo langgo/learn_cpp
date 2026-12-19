@@ -1,0 +1,76 @@
+{
+  "id": "collections-borrow-fields",
+  "title": "借用字段解析关联输入有效期",
+  "question": "保存输入片段时可以只实现FromStr并借出临时参数吗？",
+  "domain": "07-text-collections-iteration",
+  "category": "文本编辑与解析",
+  "prerequisites": [
+    "traits-047",
+    "traits-091",
+    "library-124",
+    "traits-009"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "references": [
+    {
+      "title": "TryFrom",
+      "url": "https://doc.rust-lang.org/std/convert/trait.TryFrom.html"
+    },
+    {
+      "title": "FromStr",
+      "url": "https://doc.rust-lang.org/std/str/trait.FromStr.html"
+    }
+  ],
+  "rules": [
+    {
+      "key": "collections-borrow-fields-0",
+      "text": "TryFrom<&'a str>可将输入借用期关联到Fields<'a>。FromStr::from_str参数借用期不与Self关联，不能据此让结果字段借用任意临时输入；需拥有String字段或显式借用接口。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "片段来自输入存储",
+      "text": "split_once只切一次，两个片段都借输入；没有等号给明确错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (key, value) ="
+      }
+    },
+    {
+      "title": "在类型上关联借用期",
+      "text": "实现的&'a str和Fields<'a>用同一'a，来源须覆盖最后使用。FromStr没有该关联，拥有String字段可保存副本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl<'a> TryFrom<&'a str>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "String::from(\"mode=fast\")",
+    "to": "String::from(\"mode=fast=local\")",
+    "prompt": "只加入另一个等号，预测一次切分后value。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "key=mode value=fast=local\n"
+    }
+  },
+  "quiz": {
+    "question": "保存输入片段时可以只实现FromStr并借出临时参数吗？",
+    "options": [
+      "不能据FromStr参数借用期让Self保存任意借片段",
+      "可以自动延长输入",
+      "可以只加static标注"
+    ],
+    "answer": 0,
+    "explanation": "不能据FromStr参数借用期让Self保存任意借片段；按本节的接口契约判断，不把一次观察扩大成额外保证。"
+  },
+  "topic": "首尾清理与数字解析"
+}

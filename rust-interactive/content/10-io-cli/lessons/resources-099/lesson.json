@@ -1,0 +1,82 @@
+{
+  "id": "resources-099",
+  "title": "PathBuf::push 遇到绝对路径时替换整个路径",
+  "domain": "10-io-cli",
+  "category": "路径与原生文本",
+  "question": "对 PathBuf::from(\"/data\") 调用 push(\"/etc/hosts\") 后路径是什么？",
+  "prerequisites": [
+    "library-075",
+    "resources-084"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-099-0",
+      "text": "PathBuf::push 与 Path::join 遇到绝对路径参数时用该参数替换原有路径；相对参数才追加到末尾。 当前采用Unix路径拼写；Windows的根/盘符前缀有额外规则，不能把这里的字符串输出作跨平台保证。"
+    },
+    {
+      "key": "resources-099-1",
+      "text": "push 与 pop 只做路径组件拼接和删除，不访问文件系统，也不消解 .. 或符号链接。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "相对路径追加",
+      "text": "push(\"2024\") 追加到 /data/reports 后面，得到 /data/reports/2024。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "path.push(\"2024\");"
+      }
+    },
+    {
+      "title": "绝对路径替换",
+      "text": "push(\"/etc/hosts\") 是绝对路径，直接替换整个路径，得到 /etc/hosts。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "path.push(\"/etc/hosts\");"
+      }
+    },
+    {
+      "title": "pop 只删最后组件",
+      "text": "pop 删除 hosts 返回 true 留下 /etc；嵌套路径 push(\"..\") 保留原样，得到 data/../other。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let removed = path.pop();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "path.push(\"/etc/hosts\");",
+    "to": "path.push(\"etc/hosts\");",
+    "prompt": "把绝对参数改成相对参数，先预测第一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "/data/reports/2024/etc/hosts\ntrue /data/reports/2024/etc\ndata/../other\n"
+    }
+  },
+  "quiz": {
+    "question": "对 PathBuf::from(\"/data\") 调用 push(\"/etc/hosts\") 后路径是什么？",
+    "options": [
+      "/etc/hosts，绝对参数替换原路径",
+      "/data/etc/hosts，总是追加",
+      "编译错误，push 不接受绝对路径"
+    ],
+    "answer": 0,
+    "explanation": "本题采用Unix绝对路径拼写；push是路径值操作，不查询目标或提供目录隔离。"
+  },
+  "references": [
+    {
+      "title": "Rust · PathBuf::push",
+      "url": "https://doc.rust-lang.org/std/path/struct.PathBuf.html#method.push"
+    }
+  ],
+  "topic": "路径值与名称"
+}

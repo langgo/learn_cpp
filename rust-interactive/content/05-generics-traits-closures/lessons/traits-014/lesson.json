@@ -1,0 +1,70 @@
+{
+  "id": "traits-014",
+  "title": "T: 'a 约束类型里的引用",
+  "category": "借用期与类型关系",
+  "prerequisites": [
+    "traits-013",
+    "ownership-062"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "后台接口要求 T:'static，局部创建的 String 是否必须泄漏才能传入？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-014",
+      "text": "T: 'a 表示 T 内部携带的引用都至少对 'a 有效，并不要求一个 T 值实际存活到作用域末尾。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "检查类型内部的引用",
+      "text": "T:'static 表示 T 内部引用没有短于 static 的限制；不要求传入的值活到程序结束。对一般 T:'a 也一样：要求其内部引用至少对 a 有效。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn accept_static<T: 'static>"
+      }
+    },
+    {
+      "title": "拥有值可满足长生命周期界限",
+      "text": "String 自己拥有字符串数据，类型内部没有借来的短期引用，所以满足此约束；本地 owned 仍在 main 末尾正常释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let owned = accept_static"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "accept_static(text)",
+    "to": "accept_static(&text)",
+    "prompt": "只把实参从拥有的text改成对text的共享引用。先预测类型内部借用能否满足static。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0597"
+    }
+  },
+  "quiz": {
+    "question": "后台接口要求 T:'static，局部创建的 String 是否必须泄漏才能传入？",
+    "options": [
+      "必须改成 &String 才能延长寿命",
+      "不必；拥有 String 不携带短期借用",
+      "必须，因为这个 String 值创建于局部作用域"
+    ],
+    "answer": 1,
+    "explanation": "生命周期界限约束类型内部引用，String 可被移动并正常释放。短期 &String 反而不能满足 static。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/trait-bounds.html#lifetime-bounds"
+    }
+  ],
+  "topic": "泛型借用与标记关系"
+}

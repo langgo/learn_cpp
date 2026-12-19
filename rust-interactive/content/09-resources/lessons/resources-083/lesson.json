@@ -1,0 +1,98 @@
+{
+  "id": "resources-083",
+  "title": "io::Error::new 包装自定义错误并保留外层类别",
+  "domain": "09-resources",
+  "category": "拥有 trait 对象与错误",
+  "question": "io::Error::new 包装自定义错误后，kind() 返回什么？",
+  "prerequisites": [
+    "resources-020",
+    "resources-any-owned",
+    "resources-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-083-0",
+      "text": "io::Error::new(kind, error) 用指定的 ErrorKind 包装一个自定义错误载荷；kind() 返回外层指定的类别，get_ref() 借出载荷，into_inner() 取出拥有的载荷 Box。 自定义载荷须可转换到Box<dyn Error + Send + Sync>，即通常满足Error+Send+Sync+'static；本例字段只有u16而满足。不把普通Box<dyn Error>自动视为可跨线程的载荷。"
+    },
+    {
+      "key": "resources-083-1",
+      "text": "io::Error 的 Error::source 委托给内部载荷自己的 source 实现，而不是把载荷本身当作 source 返回。"
+    },
+    {
+      "key": "resources-083-2",
+      "text": "Display 文本相同不代表 kind 相同；按错误类别重试时，要看外层 kind 或恢复自定义载荷后判断。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "包装自定义载荷并指定类别",
+      "text": "Deadline 实现 Display 和 Error。io::Error::new 返回外层类别 TimedOut 的 io::Error，显示文本来自内部 Deadline。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "io::Error::new(io::ErrorKind::TimedOut, Deadline { at: 3 })"
+      }
+    },
+    {
+      "title": "读取和取回载荷",
+      "text": "get_ref返回Option借出自定义载荷，into_inner返回Option交出拥有Box；本例两者Some，无载荷错误可能None，必须处理。downcast成功得到Box<Deadline>读at3，失败在Err交回原Box。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "wrapped.get_ref().expect(\"payload\")"
+      }
+    },
+    {
+      "title": "观察 source 委托",
+      "text": "ReadFailure 的 source 返回 cause。外层 io::Error 的 source 调用 ReadFailure 的 source，得到 deadline 4 的文本；它不直接返回 ReadFailure。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "outer.source().map(|e| e.to_string())"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Some(&self.cause)",
+    "to": "None",
+    "prompt": "只把 ReadFailure::source 改成返回 None，保留其余代码，先预测 outer_source 一项。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "kind=TimedOut\ndisplay=deadline 3\npayload=deadline 3\nouter_kind=Other\nouter_source=None\ninner_at=3\n"
+    }
+  },
+  "quiz": {
+    "question": "io::Error::new 包装自定义错误后，kind() 返回什么？",
+    "options": [
+      "构造时传入的外层 ErrorKind",
+      "内部错误自动提供的 ErrorKind",
+      "总是 Other，与参数无关"
+    ],
+    "answer": 0,
+    "explanation": "new 使用传入的 kind 作为外层类别，并保留自定义载荷。"
+  },
+  "references": [
+    {
+      "title": "标准库 · io::Error::new",
+      "url": "https://doc.rust-lang.org/std/io/struct.Error.html#method.new"
+    },
+    {
+      "title": "标准库 · io::Error::get_ref",
+      "url": "https://doc.rust-lang.org/std/io/struct.Error.html#method.get_ref"
+    },
+    {
+      "title": "标准库 · io::Error::into_inner",
+      "url": "https://doc.rust-lang.org/std/io/struct.Error.html#method.into_inner"
+    },
+    {
+      "title": "标准库 · Error::source",
+      "url": "https://doc.rust-lang.org/std/error/trait.Error.html#method.source"
+    }
+  ]
+}

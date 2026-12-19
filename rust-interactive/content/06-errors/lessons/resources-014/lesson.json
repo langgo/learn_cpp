@@ -1,0 +1,73 @@
+{
+  "id": "resources-014",
+  "title": "为错误实现面向使用者的 Display",
+  "category": "问号与可失败转换",
+  "domain": "06-errors",
+  "question": "错误类型修改 Display 文案后，枚举变体或结构体中的错误数据会自动变化吗？",
+  "prerequisites": [
+    "resources-013",
+    "traits-037"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-014-rule",
+      "text": "实现 Display 后，{} 按 fmt 中写入的文字显示错误；{:?} 按 Debug 显示。fmt 只负责生成文字，不修改错误数据，文字也不表示错误的类别。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "实现面向读者的格式化",
+      "text": "fmt 通过共享引用读取 self，把文字写入参数 f，并返回 fmt::Result。write! 同样返回 fmt::Result，这里直接作为 fmt 的返回值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn fmt(&self, f: &mut fmt::Formatter"
+      }
+    },
+    {
+      "title": "分别使用 Display 与 Debug",
+      "text": "{} 调用 Display 的 fmt，{:?} 调用 derive 生成的 Debug。两种输出都读取同一个 limit 字段的值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"debug={error:?}\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"must be at most {}\"",
+    "to": "\"limit must not exceed {}\"",
+    "prompt": "只改变Display模板文字，保留错误的数据字段。预测Debug是否随之改变。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "display=limit must not exceed 10\ndebug=LimitError { limit: 10 }\n"
+    }
+  },
+  "quiz": {
+    "question": "错误类型修改 Display 文案后，枚举变体或结构体中的错误数据会自动变化吗？",
+    "options": [
+      "会；Display 定义了错误的真实类型",
+      "不会；Display 只规定显示方式",
+      "Debug 也必须与 Display 输出完全相同"
+    ],
+    "answer": 1,
+    "explanation": "Display 和 Debug 是两种格式化接口；错误的类别和数据由类型本身定义。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · trait.Display.html",
+      "url": "https://doc.rust-lang.org/std/fmt/trait.Display.html"
+    },
+    {
+      "title": "Rust Effective Rust · errors.html#the-error-trait",
+      "url": "https://www.lurklurk.org/effective-rust/errors.html#the-error-trait"
+    }
+  ]
+}

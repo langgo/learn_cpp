@@ -1,0 +1,74 @@
+{
+  "id": "engineering-044",
+  "title": "read_line 追加到缓冲区并保留换行",
+  "category": "缓冲读取",
+  "prerequisites": [
+    "io-cursor-basic",
+    "library-012",
+    "library-003"
+  ],
+  "domain": "10-io-cli",
+  "question": "复用 String 连读三行却不 clear，会得到什么？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-044",
+      "text": "BufRead::read_line把读到的一行追加到String，保留LF或CRLF，返回本次字节数；0表示当前末尾。复用需按任务clear，不以String已有长度当本次读取量。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "读取数量是本次字节数",
+      "text": "Cursor::new(\"中\\nA\\n\".as_bytes()) 用一段固定的字节创建读取器。第一次 read_line 读到 \"中\\n\"，返回 4：\"中\" 占 3 个 UTF-8 字节，加上换行共 4 个字节。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first = input.read_line"
+      }
+    },
+    {
+      "title": "清空复用缓冲区",
+      "text": "read_line 在 line 末尾追加内容，不替换 line 中已有的内容。line.clear() 清空 line，所以第二次读取后 line 只包含 \"A\\n\"。第三次读取时已经没有内容，返回 0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "line.clear();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "line.clear();",
+    "to": "// 保留上一行",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "first=4 \"中\\n\"\nsecond=2 \"中\\nA\\n\"\neof=0\n"
+    }
+  },
+  "quiz": {
+    "question": "复用 String 连读三行却不 clear，会得到什么？",
+    "options": [
+      "缓冲区累积旧行，但每次返回本次字节数",
+      "自动替换旧行",
+      "返回总字符数量且丢掉换行"
+    ],
+    "answer": 0,
+    "explanation": "read_line 把内容追加到传入的 String 中；返回值只表示本次读取的字节数，与 String 中已有的内容无关。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/std/io/trait.BufRead.html#method.read_line"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/std/io/struct.Cursor.html"
+    }
+  ]
+}

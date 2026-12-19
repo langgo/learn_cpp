@@ -1,0 +1,75 @@
+{
+  "id": "traits-012",
+  "title": "同时声明生命周期和类型参数",
+  "category": "借用期与类型关系",
+  "prerequisites": [
+    "traits-001",
+    "traits-009",
+    "ownership-059"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "fn inspect<T,const N:usize,'b>(x:&'b T) 的声明顺序如何改？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-012",
+      "text": "生命周期参数必须写在类型和常量参数之前；生命周期参数描述借用关系，类型参数描述被借用值的类型。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先写生命周期再写类型",
+      "text": "'a 描述输入引用和输出引用的有效期关系，T 描述引用目标的类型。泛型参数中生命周期声明必须在类型与常量参数之前。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn borrow<'a, T>"
+      }
+    },
+    {
+      "title": "返回原借用",
+      "text": "本次 T=u32，引用来自 number；标注不会新建数据或延长 number 的生存时间，只让输出与输入借用保持关系。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let view = borrow"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn borrow<'a, T>",
+    "to": "fn borrow<T, 'a>",
+    "prompt": "只交换泛型声明顺序。先预测这属于哪种签名规则，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "lifetime parameters must be declared prior"
+    }
+  },
+  "quiz": {
+    "question": "fn inspect<T,const N:usize,'b>(x:&'b T) 的声明顺序如何改？",
+    "options": [
+      "把 'b 移到 T 和 N 前面",
+      "把 'b 改成类型参数 B",
+      "顺序不影响语法"
+    ],
+    "answer": 0,
+    "explanation": "生命周期参数描述借用关系，并要求先声明；正确顺序是 <'b,T,const N:usize>。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/generics.html#generic-parameters"
+    },
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html"
+    }
+  ],
+  "topic": "泛型借用与标记关系"
+}

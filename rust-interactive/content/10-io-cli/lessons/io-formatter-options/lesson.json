@@ -1,0 +1,78 @@
+{
+  "id": "io-formatter-options",
+  "title": "Formatter 的宽度、填充和精度传递",
+  "domain": "10-io-cli",
+  "category": "文本格式与标准流",
+  "question": "包装Display的write会自动传外层宽度吗？",
+  "prerequisites": [
+    "traits-037",
+    "library-012",
+    "traits-014"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-formatter-options-0",
+      "text": "Display接收调用方Formatter，其宽度、填充、对齐和文本精度可通过f.pad处理。直接把同一个Formatter交给内层Display::fmt也保留选项。"
+    },
+    {
+      "key": "io-formatter-options-1",
+      "text": "write!(f,\"{}\",self.0)内部模板使用默认显示选项，不自动传外层宽度精度。这里文本精度按Unicode标量而非UTF8字节，宽度不表示终端列宽。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "使用外层格式选项",
+      "text": ">5右对齐，_^6居中下划线填充，.1取文本一个标量；pad使用原Formatter。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "f.pad(self.0)"
+      }
+    },
+    {
+      "title": "委托同一个Formatter",
+      "text": "Delegated直接调用str的Display::fmt，保外层选项，不创建第二模板。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::fmt::Display::fmt(self.0,f)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "f.pad(self.0)",
+    "to": "write!(f,\"{}\",self.0)",
+    "prompt": "只用内部默认模板代替pad，预测Label的宽度和精度。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "|猫虎|猫虎|猫虎|猫虎|\n|   猫虎|猫|\n"
+    }
+  },
+  "quiz": {
+    "question": "包装Display的write自动传外层宽度吗？",
+    "options": [
+      "不会，可pad或委托原Formatter",
+      "会所有模板都继承",
+      "只有ASCII会"
+    ],
+    "answer": 0,
+    "explanation": "不会，可pad或委托原Formatter"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fmt/struct.Formatter.html#method.pad"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fmt/trait.Display.html"
+    }
+  ]
+}

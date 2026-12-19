@@ -1,0 +1,83 @@
+{
+  "id": "traits-105",
+  "title": "泛型上下文只暴露 trait 约束的方法",
+  "domain": "05-generics-traits-closures",
+  "category": "trait声明与实现",
+  "question": "泛型函数 fn show<T: Label>(t: &T) 内能调用 T 的固有方法吗？",
+  "prerequisites": [
+    "traits-021",
+    "traits-029",
+    "traits-074"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-105-0",
+      "text": "泛型函数在编译时只知道 T: Label，因此只能调用 trait 约束中可见的方法；具体类型上额外的固有方法在泛型体内不可见。"
+    },
+    {
+      "key": "traits-105-1",
+      "text": "具体值点号调用按接收者候选顺序解析；本例同名方法都接收&self，在同一候选处固有方法优先。泛型体的额外固有能力不能靠本次实参类型来补足。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "具体值点调用选固有方法",
+      "text": "d为具体Doc，同候选处优先使用固有name；show的泛型体只依Label约束。String::from构造拥有文字，format!返回格式化String不直接输出，标签来源是固定字面量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{} {}\", d.name(), show(&d));"
+      }
+    },
+    {
+      "title": "泛型体只看约束",
+      "text": "show<T: Label> 的 T 只有 Label 约束，t.name() 只能调用 trait 方法，输出 trait:doc。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn show<T: Label>(t: &T) -> String {"
+      }
+    },
+    {
+      "title": "约束决定可见方法",
+      "text": "即使 Doc 有固有 name，泛型体也看不到它；要让泛型体调用必须写进约束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "t.name()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "t.name()",
+    "to": "Label::name(t)",
+    "prompt": "只把泛型体中的点号调用改为明确的trait路径调用。先预测同一行的两段输出是否改变。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "inherent trait:doc\n"
+    }
+  },
+  "quiz": {
+    "question": "泛型函数 fn show<T: Label>(t: &T) 内能调用 T 的固有方法吗？",
+    "options": [
+      "不能，泛型体只知道 trait 约束里的方法",
+      "能，编译器会按实参类型补全固有方法",
+      "能，只要方法名相同就自动解析"
+    ],
+    "answer": 0,
+    "explanation": "泛型体按约束检查方法可见性，固有方法不在约束里，无法调用。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Generic functions",
+      "url": "https://doc.rust-lang.org/reference/items/functions.html#generic-functions"
+    }
+  ],
+  "topic": "关联项与实现选择"
+}

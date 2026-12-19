@@ -1,0 +1,78 @@
+{
+  "id": "resources-043",
+  "title": "RefCell 的借用持续到 guard 被释放",
+  "category": "RefCell 与守卫",
+  "domain": "09-resources",
+  "question": "RefCell 的 Ref 已经读完，但保存 Ref 的变量还没有释放。这时 try_borrow_mut 什么时候才能成功？",
+  "prerequisites": [
+    "resources-041",
+    "resources-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-043-rule",
+      "text": "动态借用持续到Ref/RefMut守卫实际释放，不因最后一次读取自动结束。drop或离开作用域是常见释放方式，移交给消费它的函数也可释放；重新借用还须没有其他冲突守卫。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "最后读取不等于 guard 析构",
+      "text": "最后一次读取后read仍拥有Ref守卫，动态共享借用存在。普通引用的借用区间可在最后使用后结束，不意味所有拥有值提前析构。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"before drop={}\", value.try_borrow_mut().is_ok())"
+      }
+    },
+    {
+      "title": "显式释放才解除借用",
+      "text": "drop(read) 释放 Ref，共享借用结束。此后 value.try_borrow_mut() 返回 Ok，after drop 为 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(read)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "drop(read);",
+    "to": "let _keep = read;",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "last read=5\nbefore drop=false\nafter drop=false\n"
+    }
+  },
+  "quiz": {
+    "question": "RefCell 的 Ref 最后一次读取已结束，但 guard 变量仍活着，何时才允许冲突方向的新借用？",
+    "options": [
+      "guard 被 drop 或其作用域结束后",
+      "最后一次解引用结束时立即允许",
+      "只要变量名以下划线开头就允许"
+    ],
+    "answer": 0,
+    "explanation": "运行时借用由 Ref 的生命周期决定；编译器对最后使用位置的分析不会提前释放 Ref。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · struct.Ref.html",
+      "url": "https://doc.rust-lang.org/std/cell/struct.Ref.html"
+    },
+    {
+      "title": "Rust 标准库 · struct.RefMut.html",
+      "url": "https://doc.rust-lang.org/std/cell/struct.RefMut.html"
+    },
+    {
+      "title": "Rust 标准库 · struct.RefCell.html#method.try_borrow_mut",
+      "url": "https://doc.rust-lang.org/std/cell/struct.RefCell.html#method.try_borrow_mut"
+    }
+  ],
+  "topic": "动态借用与投影"
+}

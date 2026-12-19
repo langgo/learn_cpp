@@ -1,0 +1,74 @@
+{
+  "id": "modeling-025",
+  "title": "用 @ 同时筛选和保留匹配值",
+  "category": "守卫与组合模式",
+  "domain": "04-data-patterns",
+  "question": "范围模式通过后，怎样保留匹配到的实际数字？",
+  "prerequisites": [
+    "modeling-019",
+    "control-045",
+    "control-043"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-025-contract",
+      "text": "name @ subpattern 既要求子模式匹配，又把该子模式匹配的值绑定给 name；name 保存实际值，不是子模式描述的范围。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "同时约束与绑定",
+      "text": "@ 左边创建 code 绑定，右边是子模式。3..=7 要求整数处于闭区间；code 得到满足条件的实际整数，绝非 Range 对象。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "code @ 3..=7"
+      }
+    },
+    {
+      "title": "处理范围之外的值",
+      "text": "第一分支范围未匹配时，后续分支接住其他 Code。@ 子模式只限制本分支，不会覆盖全部 u32。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Request::Code(code) =>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Request::Code(4)",
+    "to": "Request::Code(8)",
+    "prompt": "先预测：只把请求值改为 8，子模式能否通过，后续绑定保存什么？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "other 8\n"
+    }
+  },
+  "quiz": {
+    "question": "match age 中写 n @ 18..=65，age 是 42。n 是什么？",
+    "options": [
+      "布尔值 true",
+      "整数 42",
+      "范围 18..=65"
+    ],
+    "answer": 1,
+    "explanation": "@ 子模式筛选是否匹配，同时把实际被匹配值绑定给 n。"
+  },
+  "references": [
+    {
+      "title": "book/ch19-03-pattern-syntax.html#-bindings",
+      "url": "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#-bindings"
+    },
+    {
+      "title": "reference/patterns.html#identifier-patterns",
+      "url": "https://doc.rust-lang.org/reference/patterns.html#identifier-patterns"
+    }
+  ]
+}

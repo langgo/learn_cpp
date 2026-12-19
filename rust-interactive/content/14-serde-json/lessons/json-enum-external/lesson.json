@@ -1,0 +1,73 @@
+{
+  "id": "json-enum-external",
+  "title": "外部标签为枚举保留变体身份",
+  "category": "枚举标签与载荷",
+  "domain": "14-serde-json",
+  "question": "外部标签能表示单字段新类型变体和单元变体吗？",
+  "prerequisites": [
+    "supplements-026",
+    "modeling-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "json-enum-external-0",
+      "text": "Serde枚举默认外部标签，先标变体名再给载荷。当前标准派生与serde_json中，有载荷是单键对象、单元变体是字符串；支持结构体、元组、单字段新类型、单元各类变体。"
+    },
+    {
+      "key": "json-enum-external-1",
+      "text": "这个JSON表示不等Rust内存布局或repr属性。当前serialize只按Serialize实现，不要求Rust对象内存可直接复制为字节。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "默认标签在载荷外",
+      "text": "Created{id7}编码Created对象包id；Removed9编码Removed包数值；都由枚举Serialize派生。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "enum Event { Created { id: u32 }, Ping, Removed(u32) }"
+      }
+    },
+    {
+      "title": "单元只带身份",
+      "text": "Ping没有载荷，编码JSON字符串；要其他表示先改变Serde容器属性，而不是reprC。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"ping={}\", serde_json::to_string(&Event::Ping).unwrap());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Event::Removed(9)",
+    "to": "Event::Removed(11)",
+    "prompt": "只改新类型载荷，预测身份和数据编码。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "created={\"Created\":{\"id\":7}}\nping=\"Ping\"\nremoved={\"Removed\":11}\n"
+    }
+  },
+  "quiz": {
+    "question": "外部标签能表示单字段新类型变体和单元变体吗？",
+    "options": [
+      "能，默认表示支持各种变体",
+      "不能，任何新类型都报错",
+      "只能表示整数的Rust内存布局"
+    ],
+    "answer": 0,
+    "explanation": "外部标签在载荷外，和字段命名不冲突。"
+  },
+  "references": [
+    {
+      "title": "Serde · 外部标签",
+      "url": "https://serde.rs/enum-representations.html#externally-tagged"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "id": "modeling-060",
+  "title": "Option::xor 只保留恰好一项 Some",
+  "domain": "06-errors",
+  "category": "可选值的变换与组合",
+  "question": "xor 返回 None 时，可以只据此判定两个输入都缺失吗？",
+  "prerequisites": [
+    "modeling-034",
+    "ownership-003",
+    "foundations-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-060-0",
+      "text": "Option::xor 消耗两个 Option。恰好一项是 Some 时返回该项；两项都为 None 或都为 Some 时返回 None。"
+    },
+    {
+      "key": "modeling-060-1",
+      "text": "它只检查是否存在，不比较内部值，也不要求 PartialEq。返回 None 本身不能区分未提供输入与同时提供两个输入。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "列出四种存在组合",
+      "text": "循环依次检查都缺失、仅左存在、仅右存在、两项都存在。每个元组保存两项 Option<&str>。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for (left, right) in [(None, None), (Some(\"a\"), None),"
+      }
+    },
+    {
+      "title": "按存在性选择",
+      "text": "只有一个 Some 时保留它。最后一组两项内容相同，但仍是两项 Some，所以返回 None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "left.xor(right)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "(Some(\"a\"), Some(\"a\"))",
+    "to": "(Some(\"a\"), Some(\"b\"))",
+    "prompt": "只改最后一组右侧内容。预测最后一行的选择结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "left=None right=None selected=None\nleft=Some(\"a\") right=None selected=Some(\"a\")\nleft=None right=Some(\"b\") selected=Some(\"b\")\nleft=Some(\"a\") right=Some(\"b\") selected=None\n"
+    }
+  },
+  "quiz": {
+    "question": "xor 返回 None 时，可以只据此判定两个输入都缺失吗？",
+    "options": [
+      "不能，也可能两项都存在",
+      "可以",
+      "只有内容相同时不能"
+    ],
+    "answer": 0,
+    "explanation": "xor 把零项存在与两项存在都映射为 None。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Option::xor",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.xor"
+    }
+  ]
+}

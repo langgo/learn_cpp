@@ -1,0 +1,83 @@
+{
+  "id": "traits-091",
+  "title": "实现 FromStr 使用自定义关联错误类型",
+  "domain": "06-errors",
+  "category": "问号与可失败转换",
+  "question": "实现 FromStr 时 parse 的错误类型由谁决定？",
+  "prerequisites": [
+    "resources-011",
+    "modeling-047",
+    "modeling-046",
+    "traits-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-091-0",
+      "text": "str::parse 调用目标类型的 FromStr 实现，错误类型是关联类型 Self::Err；实现者决定解析规则与错误分类。"
+    },
+    {
+      "key": "traits-091-1",
+      "text": "FromStr::from_str 不会自动跳过空白，前后空白或不匹配的前后缀由实现自行拒绝。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "实现自定义错误",
+      "text": "Meter 的 Err 是 MeterError，parse 返回 Result<Meter, MeterError>。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl FromStr for Meter {"
+      }
+    },
+    {
+      "title": "成功与错误分支",
+      "text": "strip_suffix('m')只借读并去掉一次末尾m，匹配时返回Some(剩余文本)，没有后缀为None。ok_or把缺失变成指定错误，?传播。parse::<u32>尝试解析十进制整数，Result保成功或失败；map_err只转换错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let digits = s.strip_suffix('m').ok_or(MeterError::MissingSuffix)?;"
+      }
+    },
+    {
+      "title": "空白不被跳过",
+      "text": "去掉m后\" 12\"含前导空白，u32解析拒绝。trim借读并去掉首尾空白，不自动改变原String；这是本例新增的显式解析策略，不代表FromStr默认跳过空白。完整文本切分在下一章讲解。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{:?}\", \" 12m\".parse::<Meter>());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let value = digits.parse::<u32>().map_err(|_| MeterError::BadNumber)?;",
+    "to": "let value = digits.trim().parse::<u32>().map_err(|_| MeterError::BadNumber)?;",
+    "prompt": "只给 digits 加 trim()，先预测三行输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "Ok(Meter(12))\nErr(MissingSuffix)\nOk(Meter(12))\n"
+    }
+  },
+  "quiz": {
+    "question": "实现 FromStr 时 parse 的错误类型由谁决定？",
+    "options": [
+      "由实现的关联类型 Err 决定",
+      "固定为 ParseIntError",
+      "固定为 String"
+    ],
+    "answer": 0,
+    "explanation": "FromStr 定义关联类型 Err，parse 返回 Result<Self, Self::Err>。"
+  },
+  "references": [
+    {
+      "title": "Rust · FromStr trait",
+      "url": "https://doc.rust-lang.org/std/str/trait.FromStr.html"
+    }
+  ]
+}

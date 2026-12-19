@@ -1,0 +1,88 @@
+{
+  "id": "traits-083",
+  "title": "Fn(&str) -> &str 的省略返回与输入同寿命",
+  "domain": "07-text-collections-iteration",
+  "category": "泛型集合与迭代接口",
+  "question": "Fn(&str) -> &str 约束中省略的返回寿命关联哪个输入？",
+  "prerequisites": [
+    "library-011",
+    "traits-079",
+    "traits-082",
+    "library-039",
+    "ownership-050"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-083-0",
+      "text": "Fn(&str)->&str的省略相当于for<'a> Fn(&'a str)->&'a str，需对任意输入借用期提供覆盖该期的返回引用，不强制物理借自输入；'static输出也可满足。"
+    },
+    {
+      "key": "traits-083-1",
+      "text": "Fn(&str)->&'outer str把返回期关联外层，输入期独立。本例返回局部tag引用的捕获闭包满足后一种，不满足任意输入期的前一种；具体E0597不推广全部不满足场景。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "高阶约束接受返回输入的闭包",
+      "text": "transform_text仅调用trimmed去首尾空白，并不取首词。trim输出借自输入，满足高阶约束；更长如static输出也允许。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn transform_text(f: impl Fn(&str) -> &str, input: &str) -> String {"
+      }
+    },
+    {
+      "title": "外部寿命约束接受捕获闭包",
+      "text": "pick_outer<'a> 的返回借用来自外部 'a，与输入无关，所以捕获局部 tag 的闭包可以传入，输出 report。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn pick_outer<'a>(f: impl Fn(&str) -> &'a str, input: &str) -> String {"
+      }
+    },
+    {
+      "title": "混淆两种约束会编译失败",
+      "text": "当前局部tag不能覆盖任意输入期，传给高阶版本失败；这是本实验的E0597。不泛称任何捕获闭包或返回输入的闭包都只能满足一种接口。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Fn(&str) -> &str"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"outer={}\", pick_outer(|_s| tag.as_str(), \"ignored\"));",
+    "to": "println!(\"outer={}\", transform_text(|_s| tag.as_str(), \"ignored\"));",
+    "prompt": "只把捕获 tag 的闭包传给高阶约束的 transform_text，先预测它能否满足 for<'a>。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0597"
+    }
+  },
+  "quiz": {
+    "question": "Fn(&str) -> &str 约束中省略的返回寿命关联哪个输入？",
+    "options": [
+      "输入，等价于 for<'a> Fn(&'a str) -> &'a str",
+      "总是 'static",
+      "不关联任何输入"
+    ],
+    "answer": 0,
+    "explanation": "Fn 约束里的省略按输出关联输入的高阶寿命脱糖。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 闭包 trait 约束",
+      "url": "https://doc.rust-lang.org/reference/types/trait-object.html"
+    },
+    {
+      "title": "Rust Reference · 生命周期省略",
+      "url": "https://doc.rust-lang.org/reference/lifetime-elision.html"
+    }
+  ]
+}

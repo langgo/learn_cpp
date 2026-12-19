@@ -1,0 +1,70 @@
+{
+  "id": "foundations-028",
+  "title": "用重复形式初始化数值数组",
+  "category": "复合值",
+  "domain": "01-foundations",
+  "question": "[value; N] 与 [value, N] 有什么区别？",
+  "prerequisites": [
+    "foundations-010",
+    "foundations-011",
+    "foundations-027"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-028",
+      "text": "[value; N] 是数组的重复形式，N 是编译期确定的长度。本节用 u8 作初值，先求值一次，再复制结果填满多个元素。逗号分隔的列表从左到右分别计算每个元素。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让分号表示重复初始化",
+      "text": "[7; 4] 使用数值初值 7 生成四个同值元素。长度 4 在编译时确定，整个数组类型为 [u8; 4]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let repeated: [u8; 4] = [7; 4];"
+      }
+    },
+    {
+      "title": "让逗号表示两个元素",
+      "text": "[7u8, 4u8] 只是包含 7 和 4 的两元素列表。分号与逗号在数组初值中具有不同语义，不能互换。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let listed = [7u8, 4u8];"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "[7; 4];",
+    "to": "[7, 4];",
+    "prompt": "只把重复形式里的分号换成逗号，先预测长度能否匹配。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "let zeros: [i32; 3] = [0; 3]; 产生什么数组？",
+    "options": [
+      "[0, 3]；保存两个初值",
+      "[0, 0, 0]；一个初值形成三个元素",
+      "[3, 3, 3]；后一个数字是初值"
+    ],
+    "answer": 1,
+    "explanation": "[0; 3] 中，分号左侧的 0 是重复初值，右侧的 3 是编译时长度，因此结果为三个 0。使用逗号的 [0, 3] 才表示两个独立元素。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/array-expr.html#array-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/array-expr.html#array-expressions"
+    }
+  ]
+}

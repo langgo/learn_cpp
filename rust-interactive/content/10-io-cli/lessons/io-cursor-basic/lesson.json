@@ -1,0 +1,74 @@
+{
+  "id": "io-cursor-basic",
+  "title": "Cursor 把内存字节作为输入输出流",
+  "domain": "10-io-cli",
+  "category": "输入输出与内存流",
+  "question": "Cursor读取会删除底层已读字节吗？",
+  "prerequisites": [
+    "io-read-basic",
+    "io-write-basic"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-cursor-basic-0",
+      "text": "Cursor在拥有或借用的内存缓冲上提供Read/Write及位置。new即使有内容仍从0开始，读写推进位置不删除已读字节；into_inner消费Cursor交回完整底层值。"
+    },
+    {
+      "key": "io-cursor-basic-1",
+      "text": "本例Vec<u8>可写，XY覆盖前2字节；后续读取cd。Cursor不是磁盘文件，便于用确定输入核流接口；其他后端的可写范围后面比较。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在内存提供流接口",
+      "text": "new持有Vec，write_all从0写XY并推进到2；不先删除旧值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "cursor.write_all(b\"XY\")?;"
+      }
+    },
+    {
+      "title": "读取推进但保留全数据",
+      "text": "read_exact从2取得cd到4，into_inner仍含整个XYcdef。 read_exact是填满目标缓冲的便利方法，不足会Err；本节固定已有4剩余字节能填2，下一课系统讲短读。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let whole=cursor.into_inner();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "cursor.write_all(b\"XY\")?;",
+    "to": "cursor.write_all(b\"X\")?;",
+    "prompt": "只减少写入字节，预测随后的读取和完整缓冲。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "initial=0\nhead=[98, 99] position=3\nwhole=Xbcdef\n"
+    }
+  },
+  "quiz": {
+    "question": "Cursor读取会删除底层已读字节吗？",
+    "options": [
+      "不会，位置与底层数据分别维护",
+      "会into_inner只剩余项",
+      "只要Vec就会删除"
+    ],
+    "answer": 0,
+    "explanation": "不会，位置与底层数据分别维护"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/struct.Cursor.html"
+    }
+  ],
+  "topic": "字节读取与写入"
+}

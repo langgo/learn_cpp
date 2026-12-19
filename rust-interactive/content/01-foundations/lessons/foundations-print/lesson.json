@@ -1,0 +1,68 @@
+{
+  "id": "foundations-print",
+  "title": "用显示与调试格式观察文字",
+  "category": "首次运行与诊断",
+  "domain": "01-foundations",
+  "question": "双引号是文字本身，还是调试输出的表示？",
+  "prerequisites": [
+    "foundations-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-print",
+      "text": "println! 的格式字符串使用双引号。{} 按普通显示格式输出后面提供的值，{:?} 按调试格式输出；文字的调试表示带外层引号。格式选择在编译时检查，不会修改被显示的值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把占位符与参数对应",
+      "text": "两个占位符从左到右使用逗号后面的两个文字参数。{} 显示 Rust；格式字符串里的 display=、空格和 debug= 原样输出。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"display={} debug={:?}\", \"Rust\", \"Rust\");"
+      }
+    },
+    {
+      "title": "观察调试表示",
+      "text": "{:?} 请求调试表示，文字显示为带双引号的 \"Rust\"。这不是把双引号写入原来的文字。以后观察数组、元组时也会使用调试格式；那些值的结构会在对应课中先定义。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "\"display={} debug={:?}\""
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "debug={:?}",
+    "to": "debug={}",
+    "prompt": "只把第二个占位符改成普通显示格式。先预测调试引号是否保留。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "display=Rust debug=Rust\n"
+    }
+  },
+  "quiz": {
+    "question": "println!(\"{:?}\", \"ready\") 输出的外层双引号，说明原文字被永久修改了吗？",
+    "options": [
+      "没有，双引号属于这次调试表示",
+      "有，打印会把引号写回文字",
+      "有，任何格式都修改原值"
+    ],
+    "answer": 0,
+    "explanation": "格式决定生成的输出文字，不写回被显示的值。"
+  },
+  "references": [
+    {
+      "title": "标准库 fmt：显示与调试格式",
+      "url": "https://doc.rust-lang.org/std/fmt/index.html#usage"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "modeling-058",
+  "title": "枚举元组变体构造器可以作为函数项",
+  "domain": "05-generics-traits-closures",
+  "category": "函数值与闭包",
+  "question": "Event::Count 不带调用括号时表示什么？",
+  "prerequisites": [
+    "library-038",
+    "control-009",
+    "modeling-016",
+    "modeling-017"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-058-0",
+      "text": "枚举元组变体在值命名空间定义构造器。只写 Event::Count 得到构造器函数项，可转换为签名匹配的 fn 指针；写 Event::Count(值) 才构造枚举值。"
+    },
+    {
+      "key": "modeling-058-1",
+      "text": "具名字段变体用结构体表达式构造。需要构造回调时，可以用非捕获闭包包装该表达式。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "传入构造器函数项",
+      "text": "make 需要 fn(u8)->Event。Event::Count 的构造器签名匹配，make 内调用它才得到 Event。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let tuple = make(Event::Count);"
+      }
+    },
+    {
+      "title": "包装具名字段构造",
+      "text": "闭包接收 count，再用 Event::Named { count } 构造。它不捕获外部值，可转换到所需函数指针。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let named = make(|count| Event::Named { count });"
+      }
+    },
+    {
+      "title": "读取生成的变体",
+      "text": "value 用完整 match 读取各变体的数据，两条路径都取到 make 提供的 7。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match event { Event::Count(n) => n, Event::Named { count } => count }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "make(Event::Count)",
+    "to": "make(Event::Count(2))",
+    "prompt": "只把传入的构造器改为调用构造器的表达式。判断参数类型是否仍匹配。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "Event::Count 不带调用括号时表示什么？",
+    "options": [
+      "构造器函数项",
+      "已构造好的 Event",
+      "该变体的字段值"
+    ],
+    "answer": 0,
+    "explanation": "构造器被调用后才产生枚举值。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 枚举构造器",
+      "url": "https://doc.rust-lang.org/reference/items/enumerations.html#constructor-names"
+    },
+    {
+      "title": "Rust Reference · 函数项类型",
+      "url": "https://doc.rust-lang.org/reference/types/function-item.html"
+    }
+  ],
+  "topic": "回调接口与复制能力"
+}

@@ -1,0 +1,86 @@
+{
+  "id": "ownership-059",
+  "title": "显式生命周期：描述输入与返回的关系",
+  "category": "借用期与类型关系",
+  "domain": "05-generics-traits-closures",
+  "question": "两个输入共用生命周期参数时，返回值的使用受哪些来源限制？",
+  "prerequisites": [
+    "ownership-057",
+    "control-012"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-059-rule",
+      "text": "多个引用输入的自由函数不能省略不明确的返回关系。fn choose<'a>(x: &'a str, y: &'a str) -> &'a str 把返回引用关联到两输入共同有效区间。标注只描述关系，不延长任何所有者的寿命。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把两个输入与输出放在共同约束中",
+      "text": "<'a> 声明生命周期参数，&'a String 把引用标为同一有效期关系。两个独立引用输入没有唯一的省略输出来源，需要在签名表达关系；函数体选择 x 或 y 不代替签名。两实际所有者不必同时创建或释放，标注也不延长其寿命。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn choose<'a>(x: &'a String, y: &'a String) -> &'a String"
+      }
+    },
+    {
+      "title": "由函数逻辑选择来源",
+      "text": "分支按字节长度决定返回哪个输入，不分配或复制文本。本例确实返回 long，但调用者仍按签名检查共同约束，不能凭本次结果绕过 short 的范围。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if x.len() >= y.len()"
+      }
+    },
+    {
+      "title": "在短所有者结束前使用",
+      "text": "result 的绑定在外层声明，但原例只在 short 仍存活时读取 result，因此没有超过两个输入共同允许的使用范围。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"inside={}\", result);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"owner={}\", long);",
+    "to": "println!(\"after={}\", result);",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只把末行改成在 short 释放后读取返回引用。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0597"
+    }
+  },
+  "quiz": {
+    "question": "choose 的两个输入共用 'a，第二个 String 在内层块，返回值碰巧来自外层 String，能在块外继续用该返回引用吗？",
+    "options": [
+      "能，本次选了外层文本",
+      "不能，签名仍按两个输入共同约束",
+      "能，只要内层文本较短"
+    ],
+    "answer": 1,
+    "explanation": "借用检查按函数签名的引用关系进行，返回引用使用不能超过本次调用两个输入共同允许的范围。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 10.3 · Validating References with Lifetimes · generic lifetimes in functions",
+      "url": "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#generic-lifetimes-in-functions"
+    },
+    {
+      "title": "Rust Book 10.3 · Validating References with Lifetimes · lifetime annotation syntax",
+      "url": "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#lifetime-annotation-syntax"
+    },
+    {
+      "title": "Rust Reference · 生命周期省略",
+      "url": "https://doc.rust-lang.org/reference/lifetime-elision.html#lifetime-elision-in-functions"
+    }
+  ],
+  "topic": "输入输出的有效关系"
+}

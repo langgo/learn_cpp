@@ -1,0 +1,103 @@
+{
+  "id": "supplements-018",
+  "title": "关闭接纳、排空与丢弃缓冲",
+  "category": "异步消息通道",
+  "prerequisites": [
+    "supplements-015",
+    "supplements-084",
+    "resources-024"
+  ],
+  "domain": "13-tokio",
+  "question": "Receiver::close 与直接 drop 接收端，对已入队消息有什么不同？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-018",
+      "text": "Receiver::close 后，普通发送会失败，但已取得的发送许可仍可使用，缓冲区中已有的消息也仍可接收。recv 在缓冲排空且已有许可全部释放后返回 None。直接 drop Receiver 会关闭通道并丢弃缓冲。SendError<T> 的 .0 保存发送失败的值。接收端 close 或 drop 后，Sender::is_closed() 返回 true。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先阻止新的普通发送",
+      "text": "rx.close() 关闭通道，缓冲区中的 4 和 5 仍然保留。此后 tx.send(6) 失败，返回 Err(SendError)，rejected.0 是没有发送成功的 6。tx.is_closed() 返回 true，表示接收端已经关闭。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "rx.close();\n    let rejected = tx.send(6).await.unwrap_err();"
+      }
+    },
+    {
+      "title": "排空后才能确定退出",
+      "text": "while let Some(value) = rx.recv().await 逐个取出 4 和 5，total 是 9。本例没有尚未使用的发送许可，缓冲区排空后，rx.recv() 返回 None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "while let Some(value) = rx.recv().await { total += value; }"
+      }
+    },
+    {
+      "title": "直接丢弃接收端会丢掉缓冲",
+      "text": "第二个通道的容量是 1，drop_tx.send(Mark(9)) 之后缓冲区中有一个 Mark(9)。drop(drop_rx) 丢弃接收端，缓冲区中的 Mark(9) 也被丢弃，打印 drop=9。drop_tx.is_closed() 返回 true。drop_tx.send(Mark(10)) 失败，返回的 SendError 中保存 Mark(10)。drop(returned) 释放这个错误时，打印 drop=10。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(drop_rx);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "tx.send(5).await.unwrap();",
+    "to": "tx.send(8).await.unwrap();",
+    "prompt": "只修改关闭前已经入队的第二个值，预测关闭后的排空结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "send_rejected=true value=6 closed=true\ndrained=12\ndrop=9\ndrop_closed=true returned=10\ndrop=10\n"
+    }
+  },
+  "quiz": {
+    "question": "关闭接收端后缓冲里还有订单，怎样正常退出且保留已接纳订单？直接 drop 接收端会怎样？",
+    "options": [
+      "close 后继续 recv，直到 None",
+      "close 后立即丢 Receiver；缓冲仍会自动交给调用者",
+      "保留一个 Sender 就能让 recv 立即 None"
+    ],
+    "answer": 0,
+    "explanation": "close 之后新的发送会失败，已有的消息仍然可以接收；应当继续 recv 直到返回 None。直接 drop Receiver 会丢弃缓冲区中的消息。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / sync / mpsc / struct.Receiver.html#method.close",
+      "url": "https://docs.rs/tokio/latest/tokio/sync/mpsc/struct.Receiver.html#method.close"
+    },
+    {
+      "title": "tokio · tokio / sync / mpsc / struct.Receiver.html#method.recv",
+      "url": "https://docs.rs/tokio/latest/tokio/sync/mpsc/struct.Receiver.html#method.recv"
+    },
+    {
+      "title": "Tokio mpsc clean shutdown and SendError",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/index.html#clean-shutdown"
+    },
+    {
+      "title": "Sender::is_closed",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Sender.html#method.is_closed"
+    },
+    {
+      "title": "Tokio 1.54.2 · Receiver::try_recv",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Receiver.html#method.try_recv"
+    },
+    {
+      "title": "Tokio 1.54.2 · Permit::send",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Permit.html#method.send"
+    },
+    {
+      "title": "Tokio 1.54.2 · WeakSender",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.WeakSender.html"
+    }
+  ],
+  "topic": "关闭、许可与重试"
+}

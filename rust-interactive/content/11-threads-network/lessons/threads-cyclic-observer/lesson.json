@@ -1,0 +1,77 @@
+{
+  "id": "threads-cyclic-observer",
+  "title": "构造弱自引用后在线程中升级观察",
+  "category": "线程类型与局部状态",
+  "domain": "11-threads-network",
+  "question": "new_cyclic闭包内与构造完成后的upgrade一样吗？",
+  "prerequisites": [
+    "threads-arc-read",
+    "resources-arc-cyclic"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-cyclic-observer-0",
+      "text": "new_cyclic闭包内尚未完成拥有对象，upgrade为None；构造完成且强所有者存在时观察线程可升级。Weak不形成强环，也不保证永久可升级。"
+    },
+    {
+      "key": "threads-cyclic-observer-1",
+      "text": "主线程保registry活到worker_join后，保证该次线程升级成功；随后释放最后强句柄才None。不把WeakNone等于任何情形的T已经析构。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "完成后传弱句柄",
+      "text": "worker_probe从已构造对象复制，主仍保强拥有者。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let observed=thread::spawn"
+      }
+    },
+    {
+      "title": "等待后释放",
+      "text": "join完才dropregistry，临时升级强句柄已释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"after="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Registry{name:\"jobs\",",
+    "to": "Registry{name:\"cache\",",
+    "prompt": "只改变对象名字，预测构造期与释放后状态。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "during=false\nafter=Some(\"cache\")\nreleased=false\n"
+    }
+  },
+  "quiz": {
+    "question": "new_cyclic闭包内与构造完成后的upgrade一样吗？",
+    "options": [
+      "不同，构造闭包内None，完整构造后有强拥有者可升级",
+      "相同，分配成功就拥有值",
+      "不同，但Weak永远不能升级"
+    ],
+    "answer": 0,
+    "explanation": "不同，构造闭包内None，完整构造后有强拥有者可升级"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Arc.html#method.new_cyclic"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Weak.html#method.upgrade"
+    }
+  ]
+}

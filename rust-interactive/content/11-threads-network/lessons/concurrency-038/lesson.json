@@ -1,0 +1,86 @@
+{
+  "id": "concurrency-038",
+  "title": "Acquire 与 Release 在读取发布值时同步",
+  "category": "原子操作",
+  "domain": "11-threads-network",
+  "question": "看到发布标志后，何时可推导之前的写入可见？",
+  "prerequisites": [
+    "concurrency-035",
+    "concurrency-005"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-038-main-rule",
+      "text": "Acquire 读到 Release 写入的值，或读到由该 Release 开始的释放序列中的值时，两者建立同步。发布前的操作先于这次读取之后的操作。单独的 Relaxed 读写不建立这种同步。 当前所有data访问也是原子，不通过潜在UB验证弱排序。打印排序标记不是运行观测证据。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先写数据再发布标志",
+      "text": "工作线程先执行 data.store(42, Ordering::Relaxed)，再执行 ready.store(true, Ordering::Release)。data 和 ready 都是原子变量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "ready.store(true, Ordering::Release);"
+      }
+    },
+    {
+      "title": "在读取到发布值时同步",
+      "text": "若Acquire的ready_load读对应Release的true，后续data_load保证42。循环有限100次也可能一次都未读到true，故本输出仅声明选择的排序提供何种规则，不证明本次命中发布路径；最后42另由join给完成同步。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if ready.load(acquire) {"
+      }
+    },
+    {
+      "title": "分清两种保证来源",
+      "text": "handle.join() 返回后，工作线程已经结束，所以最后 data.load(Ordering::Relaxed) 读取到 42。这个结果来自 join，与 ready 的排序无关。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "handle.join().unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let acquire = Ordering::Acquire;",
+    "to": "let acquire = Ordering::Relaxed;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let acquire = Ordering::Acquire; → let acquire = Ordering::Relaxed;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "读取发布值的同步保证 false\n回收后数据 42\n"
+    }
+  },
+  "quiz": {
+    "question": "另一个原子变量存好数据后用 Release 标记就绪，读者 load(Relaxed) 看到就绪，能据此保证数据可见吗？",
+    "options": [
+      "能，标志值相等即可",
+      "不能，需相应 Acquire 读取到该发布值等同步关系",
+      "能，所有原子共享一条总序"
+    ],
+    "answer": 1,
+    "explanation": "Relaxed 不建立同步关系。只有 Acquire 读取到 Release 写入的值，两个线程才同步；变量是原子类型并不足够。"
+  },
+  "references": [
+    {
+      "title": "Ordering::Acquire：读到 Release 值的条件",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/enum.Ordering.html#variant.Acquire"
+    },
+    {
+      "title": "Ordering::Release：发布先前操作",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/enum.Ordering.html#variant.Release"
+    },
+    {
+      "title": "Atomics and Locks 3：Release 与 Acquire",
+      "url": "https://marabos.nl/atomics/memory-ordering.html#release-and-acquire-ordering"
+    }
+  ],
+  "topic": "条件更新与排序"
+}

@@ -1,0 +1,87 @@
+{
+  "id": "engineering-097",
+  "title": "format_args! 借用参数不能逃出作用域",
+  "domain": "08-engineering",
+  "category": "标准宏与借用格式",
+  "question": "携带局部插值参数的Arguments能任意跨出创建作用域吗？",
+  "prerequisites": [
+    "traits-009",
+    "traits-037",
+    "ownership-024",
+    "engineering-104"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-097-0",
+      "text": "format_args! 返回 std::fmt::Arguments，它是借用视图：保存格式片段和对参数/临时值的引用，不拥有数据；在 let 初始化器里可借助临时寿命延长用于当前作用域。"
+    },
+    {
+      "key": "engineering-097-1",
+      "text": "携局部参数或临时借用的Arguments必须满足来源有效期；本实验内块赋值被E0716拒绝，不能说合法编译后已经悬垂。无格式化参数时format_args!(\"ready\")可提供Arguments<'static>，是可返回特例；拥有动态结果用format生成String。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "立即使用 Arguments",
+      "text": "args 借用 name，println! 立即格式化输出 [batch]。 无格式化参数的format_args!(\"ready\")则可提供static Arguments，这不涉及局部String借用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let args = format_args!(\"[{name}]\");"
+      }
+    },
+    {
+      "title": "let 初始化器字段可用",
+      "text": "在 let holder = Holder { args: format_args!(...) } 中，临时值寿命延长到 holder 所在作用域，输出 field = [batch]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let holder = Holder { args: format_args!(\"[{name}]\") };"
+      }
+    },
+    {
+      "title": "逃出作用域失败",
+      "text": "若先在外部声明 holder 再在内层块用局部 format_args! 赋值，内层块结束后借用悬垂，报 E0716/E0597；修复用 format! 返回 String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Holder<'a> {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let holder = Holder { args: format_args!(\"[{name}]\") };",
+    "to": "let holder; { let local = format_args!(\"[{name}]\"); holder = Holder { args: local }; }",
+    "prompt": "只把字段构造改成先声明再在内层块赋值，先预测局部 Arguments 是否能逃出块。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0716"
+    }
+  },
+  "quiz": {
+    "question": "Arguments可否一概说任何函数都不能返回？",
+    "options": [
+      "不可，没有格式化实参可产生静态Arguments；携局部借用需满足来源有效期",
+      "可以一概禁止",
+      "不可所以任何局部借用都可返回"
+    ],
+    "answer": 0,
+    "explanation": "不可，没有格式化实参可产生静态Arguments；携局部借用需满足来源有效期"
+  },
+  "references": [
+    {
+      "title": "标准库 · format_args!",
+      "url": "https://doc.rust-lang.org/std/macro.format_args.html"
+    },
+    {
+      "title": "标准库 · Arguments",
+      "url": "https://doc.rust-lang.org/std/fmt/struct.Arguments.html"
+    }
+  ]
+}

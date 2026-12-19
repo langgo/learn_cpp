@@ -1,0 +1,83 @@
+{
+  "id": "supplements-082",
+  "title": "tokio::io::duplex 有界缓冲与 shutdown EOF",
+  "domain": "13-tokio",
+  "category": "同步边界与异步I/O",
+  "question": "duplex 写端 shutdown 后读端会怎样？",
+  "prerequisites": [
+    "supplements-003",
+    "io-read-basic",
+    "io-write-basic"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-082-0",
+      "text": "tokio::io::duplex(capacity) 创建一对双向异步流，写入的数据先放入容量有上限的缓冲区，读端取走后才腾出空间。"
+    },
+    {
+      "key": "supplements-082-1",
+      "text": "写端 shutdown 关闭写方向后，读端先把缓冲中剩余数据读完，再读到 EOF（read 返回 Ok(0)，read_to_end 返回已读内容）。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "写入并关闭写端",
+      "text": "AsyncWriteExt导入异步write_all/shutdown扩展方法，5字节小于容量16（实验8也足够），先写后读才有界完成；不能照搬成写超过容量却无人读取。shutdown是异步写方向关闭，不关闭另一读方向。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "client.write_all(b\"hello\").await.unwrap();"
+      }
+    },
+    {
+      "title": "读端读完剩余数据",
+      "text": "AsyncReadExt导入read_to_end/read，缓冲读尽并在写方shutdown后EOF，返回已读字节数，结果保在Vec中；与同步Read同有短读语义但方法返回Future。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "server.read_to_end(&mut buf).await.unwrap();"
+      }
+    },
+    {
+      "title": "后续读到 EOF",
+      "text": "关闭写端后再次 read 返回 Ok(0)，不会阻塞。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let n = server.read(&mut tail).await.unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let (mut client, mut server) = tokio::io::duplex(16);",
+    "to": "let (mut client, mut server) = tokio::io::duplex(8);",
+    "prompt": "只把缓冲容量改为 8，先预测程序输出是否变化（数据共 5 字节）。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "got=hello\neof_read=0\n"
+    }
+  },
+  "quiz": {
+    "question": "duplex 写端 shutdown 后读端会怎样？",
+    "options": [
+      "先读完缓冲剩余数据，再读到 EOF",
+      "立即丢失缓冲数据",
+      "读端永久阻塞"
+    ],
+    "answer": 0,
+    "explanation": "shutdown 只关闭写方向，已写入的数据仍可读，读完后返回 EOF。"
+  },
+  "references": [
+    {
+      "title": "Tokio · io::duplex",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/io/fn.duplex.html"
+    }
+  ],
+  "topic": "流、行与回环网络"
+}

@@ -1,0 +1,75 @@
+{
+  "id": "traits-013",
+  "title": "让借用字段同时保留 T 和生命周期",
+  "category": "借用期与类型关系",
+  "prerequisites": [
+    "traits-004",
+    "traits-012",
+    "modeling-001"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Entry<'a,String> 保存 &'a String，可否在源 String 的内层块结束后继续读 Entry？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-013",
+      "text": "View<'a, T> 中的 &'a T 同时限制被借用值的类型和借用有效期；实例不能借助泛型保存已经失效的引用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让字段携带借用关系",
+      "text": "View 不拥有被借用的值，只保存 &'a T。T 选定目标数据类型，'a 要求该数据在字段引用的使用期间保持有效。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct View<'a, T>"
+      }
+    },
+    {
+      "title": "在所有者有效时读取",
+      "text": "number 在 println 时仍存活，所以 view.value 可读。泛型包装不会绕过悬垂引用检查，也不会把引用变成所有权。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let view = View"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let view = View { value: &number };",
+    "to": "let view = { let local = number; View { value: &local } };",
+    "prompt": "只把构造改成引用内层局部值。先预测块结束后 view 是否可读，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0597"
+    }
+  },
+  "quiz": {
+    "question": "Entry<'a,String> 保存 &'a String，可否在源 String 的内层块结束后继续读 Entry？",
+    "options": [
+      "能，Entry 是泛型所以会复制字符串",
+      "能，生命周期标注会延长源",
+      "不能，借用字段要求源仍有效"
+    ],
+    "answer": 2,
+    "explanation": "Entry 保存的是引用。类型参数不改变所有权，生命周期只表达有效关系，不延长源数据寿命。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#lifetime-annotations-in-struct-definitions"
+    },
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/trait-bounds.html#implied-bounds"
+    }
+  ],
+  "topic": "泛型借用与标记关系"
+}

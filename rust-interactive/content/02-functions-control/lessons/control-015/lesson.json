@@ -1,0 +1,74 @@
+{
+  "id": "control-015",
+  "title": "提前 return 的分支不需要提供 if 的正常结果",
+  "category": "提前返回与不返回",
+  "domain": "02-functions-control",
+  "question": "一个分支提前 return，另一个分支可以给 if 提供整数吗？",
+  "prerequisites": [
+    "control-008",
+    "control-013",
+    "foundations-033"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-015-rule",
+      "text": "if 的一个分支若以 return 退出当前函数，该分支不会正常产生 if 的结果，可与另一条正常产出值的分支组合；return 的值仍受函数返回类型约束。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分离开函数与产生正常结果",
+      "text": "return 0; 的分支直接结束 capacity，没有正常完成这个 if。return 表达式不会返回，具有 never 类型 !，可以与正常分支的整数结果兼容。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "return 0;"
+      }
+    },
+    {
+      "title": "沿正常路径计算",
+      "text": "else 的尾值 5 成为 value，随后返回 value+1 即 6。true 路径在 return 处结束，不会给 value 赋值，也不会再加一。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value + 1"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "capacity(true)",
+    "to": "capacity(false)",
+    "prompt": "先预测：只把 stopped 的实参改为 false，会走到 value + 1 吗？给出结果再运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "capacity=6\n"
+    }
+  },
+  "quiz": {
+    "question": "let n=if invalid { return 9; } else { 2 }; 位于返回 i32 的函数里。invalid=false 时 n 是什么？",
+    "options": [
+      "9",
+      "2",
+      "()"
+    ],
+    "answer": 1,
+    "explanation": "提前返回分支不会正常产生 if 的值。invalid=false 时，else 的整数 2 成为 n；整数 9 只在 invalid=true 时作为整个函数的返回值。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · return-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/return-expr.html"
+    },
+    {
+      "title": "Rust Reference · never.html",
+      "url": "https://doc.rust-lang.org/reference/types/never.html"
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "id": "engineering-022",
+  "title": "公开类型不自动公开 struct 字段",
+  "category": "模块与crate",
+  "prerequisites": [
+    "engineering-014",
+    "engineering-017",
+    "modeling-001",
+    "modeling-008"
+  ],
+  "domain": "08-engineering",
+  "question": "库公开 Account 但 balance 字段私有，外部如何读取余额？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/lib.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-022",
+      "text": "pub struct 只公开类型名称，字段的可见性需要单独声明。pub enum 公开时，它的所有变体同时公开。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "通过构造方法建立值",
+      "text": "User 声明为 pub，但 name 字段没有 pub，所以外部不能直接读取 name。User::new 是 pub 的构造方法，外部通过它创建 User。name 方法返回 &str，让外部读取 name 字段的内容。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "pub struct User"
+      }
+    },
+    {
+      "title": "分别判断字段与变体",
+      "text": "main 调用 User::new 和 name 方法，并构造 State::Ready。State 是 pub enum，所以变体 Ready 可以直接使用。如果 main 直接访问 user.name 字段，编译器报告 E0616。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "lesson::State::Ready"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "user.name()",
+    "to": "user.name",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0616"
+    }
+  },
+  "quiz": {
+    "question": "库公开 Account 但 balance 字段私有，外部如何读取余额？",
+    "options": [
+      "调用库提供的公开读取方法",
+      "pub Account 允许直接读取所有字段",
+      "把路径写长就能绕过私有字段"
+    ],
+    "answer": 0,
+    "explanation": "struct 的字段单独控制可见性；通过方法访问字段，库可以保持对内部数据的控制。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch07-03-paths-for-referring-to-an-item-in-the-module-tree.html#making-structs-and-enums-public"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/reference/visibility-and-privacy.html"
+    }
+  ],
+  "topic": "公开路径与封装"
+}

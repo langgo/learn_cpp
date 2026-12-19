@@ -1,0 +1,74 @@
+{
+  "id": "supplements-009",
+  "title": "区分任务计算错误与 JoinError",
+  "category": "任务与回收",
+  "prerequisites": [
+    "supplements-006",
+    "modeling-042"
+  ],
+  "domain": "13-tokio",
+  "question": "任务返回 Err 和任务 panic，分别出现在 await JoinHandle 所得 Result 的哪一层？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-009",
+      "text": "await 一个 JoinHandle<Result<T, E>> 得到 Result<Result<T, E>, JoinError>。外层的 Ok 表示任务正常结束，内层的 Result 是任务的返回值。外层的 Err 是 JoinError，表示任务 panic 或被取消。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保留嵌套 Result",
+      "text": "任务返回 Result<u32, &str>。task.await 得到外层 Result，外层的 Ok 中是任务的返回值。Ok(Err(error)) 表示任务正常结束，返回值是 Err。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Ok(Err(error)) => println!(\"计算错误={error}\"),"
+      }
+    },
+    {
+      "title": "识别任务未正常结束",
+      "text": "JoinError可因panic或取消产生，分别检查is_panic/is_cancelled；内层Err只是正常返回的业务错误。当前例不把panic消息正文当固定线程名。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err(error) => println!(\"任务panic={} cancelled={}\","
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Err::<u32, &str>(\"bad input\")",
+    "to": "panic!(\"task panic\")",
+    "prompt": "只把任务的计算错误改成 panic。先预测哪一层 Result 会失败。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "任务panic=true cancelled=false\n"
+    }
+  },
+  "quiz": {
+    "question": "spawn 的解析函数返回 Err，JoinHandle.await 的外层结果通常是什么？",
+    "options": [
+      "Ok，里面包含解析 Err",
+      "总是 JoinError",
+      "自动变成取消错误"
+    ],
+    "answer": 0,
+    "explanation": "任务返回的 Err 是任务的返回值，任务正常结束，外层是 Ok。只有任务 panic 或被取消时，外层才是 JoinError。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / task / struct.JoinHandle.html",
+      "url": "https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html"
+    },
+    {
+      "title": "tokio · tokio / task / struct.JoinError.html",
+      "url": "https://docs.rs/tokio/latest/tokio/task/struct.JoinError.html"
+    }
+  ],
+  "topic": "结果、分离与取消"
+}

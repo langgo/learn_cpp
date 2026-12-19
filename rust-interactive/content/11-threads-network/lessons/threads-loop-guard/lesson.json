@@ -1,0 +1,78 @@
+{
+  "id": "threads-loop-guard",
+  "title": "while let 条件临时锁守卫延续到成功块",
+  "category": "互斥与共享数据",
+  "domain": "11-threads-network",
+  "question": "while let的任务已取出，条件guard必已释放吗？",
+  "prerequisites": [
+    "concurrency-022",
+    "modeling-039"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-loop-guard-0",
+      "text": "while let条件的临时MutexGuard在成功循环体仍可存活；任务取走不表示条件守卫已析构。用单独语句存拥有结果可使临时guard在分号处释放。"
+    },
+    {
+      "key": "threads-loop-guard-1",
+      "text": "这里只用try_lock观察忙而不再次阻塞lock，不执行持锁join的死锁路径。普通具名guard按作用域析构规则处理。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "条件临时值不立即消失",
+      "text": "queue锁guard创建于条件，成功块中trylock仍busy。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "while let Some(job)"
+      }
+    },
+    {
+      "title": "独立语句结束守卫",
+      "text": "第二queue先let任务，临时guard释放后trylock成功。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let job = queue.lock"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Mutex::new(Some(7))",
+    "to": "Mutex::new(Some(5))",
+    "prompt": "只改第一任务值，预测锁是否可取。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "job=5 while let holds lock=true\njob=9 lock available=true\n"
+    }
+  },
+  "quiz": {
+    "question": "while let的任务已取出，条件guard必已释放吗？",
+    "options": [
+      "不一定，成功分支条件临时guard可仍持锁",
+      "一定，任务已取出就解锁",
+      "一定，whilelet永不保临时值"
+    ],
+    "answer": 0,
+    "explanation": "不一定，成功分支条件临时guard可仍持锁"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/reference/destructors.html#temporary-scopes"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.try_lock"
+    }
+  ],
+  "topic": "守卫与临界区"
+}

@@ -1,0 +1,74 @@
+{
+  "id": "traits-076",
+  "title": "嵌套函数需要声明自己的泛型参数",
+  "domain": "05-generics-traits-closures",
+  "category": "常量参数与声明作用域",
+  "question": "内层 fn 写了与外层同名的 T，就自动使用外层 T 吗？",
+  "prerequisites": [
+    "traits-001",
+    "control-035",
+    "ownership-006"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-076-0",
+      "text": "函数体中的 fn 仍是独立函数项，不继承外层函数声明的泛型参数。需要泛型时，必须在自己的签名中声明。"
+    },
+    {
+      "key": "traits-076-1",
+      "text": "内外两处同名 T 分别属于各自的函数项；调用时由实参确定内层类型。类型通过调用对应，两个参数的作用域没有合并。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "分别声明两个 T",
+      "text": "handoff 与 keep 各自声明 <T>。keep 的参数和返回值使用它自己声明的 T。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn keep<T>(item: T) -> T { item }"
+      }
+    },
+    {
+      "title": "在调用处交接值",
+      "text": "keep(item) 根据本次输入确定类型；u16 和 String 都按值传入再返回。String 不需要 Clone。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "keep(item)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn keep<T>",
+    "to": "fn keep",
+    "prompt": "只删除 keep 自己声明的泛型参数，保留参数和返回类型。预测编译性质。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0401"
+    }
+  },
+  "quiz": {
+    "question": "内层 fn 写了与外层同名的 T，就自动使用外层 T 吗？",
+    "options": [
+      "不会，必须看各自的声明",
+      "会，同名就是同一参数",
+      "只对 Copy 类型会"
+    ],
+    "answer": 0,
+    "explanation": "嵌套函数项的泛型参数由自身声明。"
+  },
+  "references": [
+    {
+      "title": "rustc · E0401",
+      "url": "https://doc.rust-lang.org/error_codes/E0401.html"
+    }
+  ]
+}

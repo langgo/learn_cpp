@@ -1,0 +1,74 @@
+{
+  "id": "supplements-019",
+  "title": "取消安全取决于等待操作的具体契约",
+  "category": "异步消息通道",
+  "prerequisites": [
+    "supplements-084",
+    "supplements-014"
+  ],
+  "domain": "13-tokio",
+  "question": "select 取消容量等待时，怎样保留业务消息供下一轮重试？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-019",
+      "text": "在 select! 中，recv 被取消时不会取走消息。send(value) 被取消时，传入的 value 随 Future 一起丢弃。需要保留消息时，可在 Future 外持有消息，先 reserve 取得容量许可，再用 Permit 发送。取消 reserve 会失去发送队列里的排队位置。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在容量等待之外保存业务数据",
+      "text": "缓冲区已满，tx.reserve() 等待空位。select! 中 std::future::ready(()) 立即完成，所以 select! 选择第二个分支，acquired 为 false。reserve 被取消，message 仍然保存在 main 中。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "permit = tx.reserve() => { permit.unwrap().send(message.clone()); true },"
+      }
+    },
+    {
+      "title": "拿到许可后才移入消息",
+      "text": "rx.recv() 取走 first 之后，缓冲区有空位，tx.reserve().await 返回 Permit。permit.send(message) 用这个许可发送 message，不再等待。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "tx.reserve().await.unwrap().send(message);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "String::from(\"kept\")",
+    "to": "String::from(\"retry\")",
+    "prompt": "只修改在 reserve 外保留的消息，预测取消等待之后重试发送的值。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "reserved=false retained=retry\nfirst=first\nsecond=retry\n"
+    }
+  },
+  "quiz": {
+    "question": "select 超时取消 send(order)，下一轮还能自动取得未发送的 order 吗？",
+    "options": [
+      "不能，应在 reserve 之外保留 order，再取得许可发送",
+      "能，所有取消操作都会退还参数",
+      "只要使用 clone 的 Sender 就能退回 order"
+    ],
+    "answer": 0,
+    "explanation": "被取消的 send Future 拥有传入的消息，消息随 Future 一起被丢弃。reserve 只等待容量，消息可以保存在外部变量中。"
+  },
+  "references": [
+    {
+      "title": "Tokio · Sender::reserve",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Sender.html#method.reserve"
+    },
+    {
+      "title": "Tokio · select取消安全",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/macro.select.html#cancellation-safety"
+    }
+  ],
+  "topic": "关闭、许可与重试"
+}

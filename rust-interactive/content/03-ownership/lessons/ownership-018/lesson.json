@@ -1,0 +1,73 @@
+{
+  "id": "ownership-018",
+  "title": "共享引用不能修改 String",
+  "category": "共享引用与可变引用",
+  "domain": "03-ownership",
+  "question": "text 绑定有 mut，为什么 reference: &String 仍不能修改文本？",
+  "prerequisites": [
+    "ownership-015",
+    "ownership-005"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-018-rule",
+      "text": "let mut text 允许通过 text 修改 String；reference: &String 是共享引用，不能提供 push_str 所需的可变借用。绑定的 mut 不会改变已有引用的类型和权限。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "共享引用只授予读取",
+      "text": "let mut text 使 text 这个绑定可变。let reference = &text 创建的仍是共享引用 &String；text 上的 mut 不会把 reference 变成可变引用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let reference = &text;"
+      }
+    },
+    {
+      "title": "共享借用结束后再修改",
+      "text": "reference的最后一次使用是println!，这次共享借用可以在语句之后结束，因此后面的text.push_str可以修改String。最后使用与借用冲突将在下一类别连续展开；这里先区分共享引用权限与所有者的mut，不把已有&String自动升级为&mut String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text.push_str(\"!\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "text.push_str(\"!\");",
+    "to": "reference.push_str(\"!\");",
+    "prompt": "先预测输出或编译诊断，再只改这一处。把 push_str 的接收者从 text 改成 reference。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0596"
+    }
+  },
+  "quiz": {
+    "question": "text 是可变绑定时，reference: &String 能直接调用 push_str 吗？",
+    "options": [
+      "可以，所有者有 mut",
+      "不可以，共享引用没有普通写权限",
+      "可以，只要追加不触发分配"
+    ],
+    "answer": 1,
+    "explanation": "push_str 需要 &mut self，也就是对 String 的可变借用。reference 的类型仍是 &String；text 绑定上的 mut 不会把这个共享引用变成 &mut String。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Pointer Types · shared references ",
+      "url": "https://doc.rust-lang.org/reference/types/pointer.html#shared-references-"
+    },
+    {
+      "title": "Rust Book 4.2 · References and Borrowing · mutable references",
+      "url": "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#mutable-references"
+    }
+  ]
+}

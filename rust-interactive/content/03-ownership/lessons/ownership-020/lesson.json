@@ -1,0 +1,74 @@
+{
+  "id": "ownership-020",
+  "title": "绑定的 mut 与引用权限分开判断",
+  "category": "共享引用与可变引用",
+  "domain": "03-ownership",
+  "question": "引用绑定能否重绑定，与引用能否修改目标，分别由什么决定？",
+  "prerequisites": [
+    "ownership-018",
+    "ownership-019",
+    "foundations-008"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-020-rule",
+      "text": "绑定的 mut 控制能否重新给引用变量赋值，&T 或 &mut T 控制目标访问权限。不带 mut 的绑定也能经 &mut T 修改目标；mut r 若持有 &T，只允许换成另一个共享引用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "引用绑定不变也能写目标",
+      "text": "writable 没有 mut，仍可经 &mut String 修改目标。绑定不变表示不能把 writable 换成另一个引用值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let writable = &mut left;"
+      }
+    },
+    {
+      "title": "mut reader 只允许重绑定",
+      "text": "reader = &right 只改变引用指向，不修改 left 或 right。可变引用绑定的重新赋值同样会换目标；旧目标没有其他活跃借用时可重新访问。绑定可变性与目标权限分别判断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "reader = &right;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "reader = &right;",
+    "to": "reader.push_str(\"?\");",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只把重绑定操作改成经共享引用写入。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0596"
+    }
+  },
+  "quiz": {
+    "question": "let mut r = &name 中的 mut 允许什么？",
+    "options": [
+      "修改 name 的文本",
+      "把 r 重新绑定为另一个共享引用",
+      "自动把 r 变成 &mut String"
+    ],
+    "answer": 1,
+    "explanation": "mut 修饰 r 的绑定，而 &String 指向的目标仍只有共享读取权限。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Pointer Types · mutable references mut",
+      "url": "https://doc.rust-lang.org/reference/types/pointer.html#mutable-references-mut"
+    },
+    {
+      "title": "Rust Reference · Pointer Types · shared references ",
+      "url": "https://doc.rust-lang.org/reference/types/pointer.html#shared-references-"
+    }
+  ]
+}

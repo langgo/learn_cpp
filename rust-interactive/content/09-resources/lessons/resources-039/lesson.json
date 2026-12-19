@@ -1,0 +1,78 @@
+{
+  "id": "resources-039",
+  "title": "Cell 通过值的读写提供内部可变性",
+  "category": "Cell 与值访问",
+  "domain": "09-resources",
+  "question": "Cell<String> 可以使用 set，但不能使用 get，原因是什么？",
+  "prerequisites": [
+    "ownership-003",
+    "ownership-019",
+    "traits-021"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-039-rule",
+      "text": "通过&Cell<T>调用set/replace可以修改值，不经这些共享接口借出内部普通引用。get复制值所以要求T:Copy；拥有&mut Cell<T>时get_mut可借出&mut T，不可概括Cell所有接口都不返回内部引用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "经共享引用修改内部值",
+      "text": "shared 是 &Cell<i32>。通过这个共享引用，shared.set(7) 把内部值从 3 改成 7。shared.replace(9) 把内部值改成 9，并返回旧值 7。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "shared.set(7)"
+      }
+    },
+    {
+      "title": "用 Copy 读取值的副本",
+      "text": "shared.get() 返回内部值的副本，所以 get 要求 T: Copy，i32 满足这个要求。String 不满足 Copy，因此 Cell<String> 没有 get 方法，对 Cell<String> 调用 get 会产生编译错误 E0599。set 和 replace 不要求 T: Copy。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "shared.get()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "shared.get()",
+    "to": "Cell::new(String::from(\"text\")).get()",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0599"
+    }
+  },
+  "quiz": {
+    "question": "Cell<String> 可以使用 set，但不能使用 get，原因是什么？",
+    "options": [
+      "Cell 只能容纳整数",
+      "所有 Cell 方法都要求 Copy，set 也不能用",
+      "get 要复制内部 T，String 不是 Copy"
+    ],
+    "answer": 2,
+    "explanation": "set 传入新值，replace 返回旧值；get 返回内部值的副本，同时内部值必须保留，所以要求 T: Copy。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · struct.Cell.html#method.get",
+      "url": "https://doc.rust-lang.org/std/cell/struct.Cell.html#method.get"
+    },
+    {
+      "title": "Rust 标准库 · struct.Cell.html#method.set",
+      "url": "https://doc.rust-lang.org/std/cell/struct.Cell.html#method.set"
+    },
+    {
+      "title": "Rust 标准库 · struct.Cell.html#method.replace",
+      "url": "https://doc.rust-lang.org/std/cell/struct.Cell.html#method.replace"
+    }
+  ]
+}

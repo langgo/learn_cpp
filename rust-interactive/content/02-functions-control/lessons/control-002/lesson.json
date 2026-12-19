@@ -1,0 +1,97 @@
+{
+  "id": "control-002",
+  "title": "函数实参的数量、类型与求值顺序",
+  "category": "函数与表达式",
+  "domain": "02-functions-control",
+  "question": "两个同类型实参按什么顺序对应形参？",
+  "prerequisites": [
+    "control-001",
+    "control-004"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-002-rule",
+      "text": "调用普通函数时，实参按参数顺序对应，数量必须一致且各位置的类型必须兼容。"
+    },
+    {
+      "key": "control-002-evaluation",
+      "text": "函数调用从左到右准备各个实参。全部实参准备好后，才开始执行被调用函数。按位置传值不改变这个求值顺序；有副作用时不要凭算术分组猜测先后。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按声明顺序对应",
+      "text": "left 和 right 是两个 i32 形参。-> i32 声明返回一个整数；末行 left - right 没有分号，作为函数结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn difference(left: i32, right: i32) -> i32"
+      }
+    },
+    {
+      "title": "提供两个实参",
+      "text": "difference(9, 4) 令 left=9、right=4，所以输出 5。普通函数调用按位置传值，实参个数和类型都要符合声明，没有省略实参的默认值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "difference(9, 4)"
+      }
+    },
+    {
+      "title": "先准备实参，再进入被调用函数",
+      "text": "left_value()先打印left并返回9；right_value()随后打印right并返回4。两个值都准备好才进入difference计算。这与后面的差值输出分开，原例不需要借用、Vec或错误传播。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "difference(left_value(), right_value())"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "difference(9, 4)",
+    "to": "difference(9)",
+    "prompt": "先预测只传入一个整数时 difference 能否调用。编译核对。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0061"
+    }
+  },
+  "quiz": {
+    "question": "函数 fn subtract(a: i32, b: i32) -> i32 的结果为 a-b。subtract(2, 7) 返回什么？",
+    "options": [
+      "5，因为较大值自动放前面",
+      "-5，因为 a=2、b=7",
+      "编译失败，因为结果为负数"
+    ],
+    "answer": 1,
+    "explanation": "实参按位置绑定，调用不会按大小重排。两个 i32 相减得到 -5，结果仍是 i32。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch03-03-how-functions-work.html#parameters",
+      "url": "https://doc.rust-lang.org/book/ch03-03-how-functions-work.html#parameters"
+    },
+    {
+      "title": "Rust Reference · call-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/call-expr.html"
+    },
+    {
+      "title": "Rust Reference · 值命名空间",
+      "url": "https://doc.rust-lang.org/reference/names/namespaces.html"
+    },
+    {
+      "title": "Rustc E0428 · 同一命名空间中的重复定义",
+      "url": "https://doc.rust-lang.org/error_codes/E0428.html"
+    },
+    {
+      "title": "Rust Reference · 操作数求值顺序",
+      "url": "https://doc.rust-lang.org/reference/expressions.html#evaluation-order-of-operands"
+    }
+  ]
+}

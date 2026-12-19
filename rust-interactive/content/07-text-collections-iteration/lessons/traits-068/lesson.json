@@ -1,0 +1,87 @@
+{
+  "id": "traits-068",
+  "title": "用 Index 和 IndexMut 提供读写下标",
+  "category": "泛型集合与迭代接口",
+  "domain": "07-text-collections-iteration",
+  "question": "怎样让同一个泛型函数通过下标修改数组和自定义容器？",
+  "prerequisites": [
+    "traits-026",
+    "traits-028",
+    "ownership-019",
+    "ownership-036"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-068-contract",
+      "text": "读取下标使用 Index，赋值位置使用 IndexMut。IndexMut 继承 Index，index_mut 通过 &mut self 返回 &mut Output。泛型需要能写入下标时用 IndexMut 约束，容器本身能被可变借用只是调用 index_mut 的前提。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "为只读下标指定元素类型",
+      "text": "Index 接收 usize 下标。Output 是下标得到的元素类型，本例为 u8。index 返回数组中对应位置的共享引用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Index<usize> for Slots"
+      }
+    },
+    {
+      "title": "为可写下标返回可变引用",
+      "text": "IndexMut 继承 Index，继续使用同一个 Output。index_mut 通过 &mut self 访问数组的对应位置并返回 &mut u8，这样调用者可以在该位置写入。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl IndexMut<usize> for Slots"
+      }
+    },
+    {
+      "title": "对不同容器使用同一个写入接口",
+      "text": "clear_first 需要把 slots[0] 用作赋值目标，因此要求 T: IndexMut<usize, Output = u8>。Slots 和 [u8; 2] 都满足约束，第一个元素改为 0，第二个元素保持原值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "slots[0] = 0;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn clear_first<T: IndexMut<usize, Output = u8>>",
+    "to": "fn clear_first<T: Index<usize, Output = u8>>",
+    "prompt": "只把泛型约束改为 Index。先预测依然使用 &mut T 参数时，给 slots[0] 赋值能否通过检查。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0594"
+    }
+  },
+  "quiz": {
+    "question": "泛型函数接收 &mut T，需要对容器的第 3 个元素用下标赋值。接口还需要什么条件？",
+    "options": [
+      "T 实现 IndexMut 并具有所需的 Output 类型",
+      "只要求 T 实现 Index 就足够",
+      "T 的 Output 实现 Copy 就足够"
+    ],
+    "answer": 0,
+    "explanation": "赋值需要 index_mut 提供目标位置的可变引用，Index 只提供共享引用。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Index",
+      "url": "https://doc.rust-lang.org/std/ops/trait.Index.html"
+    },
+    {
+      "title": "标准库 · IndexMut",
+      "url": "https://doc.rust-lang.org/std/ops/trait.IndexMut.html"
+    },
+    {
+      "title": "Rust Reference · 数组与切片的索引表达式",
+      "url": "https://doc.rust-lang.org/reference/expressions/array-expr.html#array-and-slice-indexing-expressions"
+    }
+  ]
+}

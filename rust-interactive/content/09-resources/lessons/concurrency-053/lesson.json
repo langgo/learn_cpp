@@ -1,0 +1,77 @@
+{
+  "id": "concurrency-053",
+  "title": "static 保存 OnceLock 状态而不移出拥有值",
+  "domain": "09-resources",
+  "category": "一次初始化",
+  "question": "非Copy静态OnceLock能按值移出吗？",
+  "prerequisites": [
+    "concurrency-030",
+    "control-046"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-053-0",
+      "text": "OnceLock::new可常量求值，static保存同一初始化状态；初始化String闭包在运行时执行，静态锁状态构造不等于文本已编译期生成。"
+    },
+    {
+      "key": "concurrency-053-1",
+      "text": "不能从static移出非Copy OnceLock<String>。Copy静态值可按值复制，不能把“所有static只能借用”当通用规则。原static Mutex线程互斥应用完整留11。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "静态状态编译期建立",
+      "text": "new只建立空OnceLock，不执行String构造。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "static CONFIG:"
+      }
+    },
+    {
+      "title": "访问触发运行时初始化",
+      "text": "get_or_init借读静态单元；非Copy静态容器不可被调用方移走。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "CONFIG.get_or_init"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"value={}\",CONFIG.get_or_init(||String::from(\"ready\")));",
+    "to": "let owned=CONFIG; println!(\"value={owned:?}\");",
+    "prompt": "只把共享访问改为移出静态非Copy容器，预测编译结果。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0507"
+    }
+  },
+  "quiz": {
+    "question": "static OnceLock<String>可按值移出吗？",
+    "options": [
+      "不可；Copy静态值则可复制，不应把两者混同",
+      "可以因为static永远活着",
+      "所有static值均不能复制"
+    ],
+    "answer": 0,
+    "explanation": "不可；Copy静态值则可复制，不应把两者混同"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档 · struct.OnceLock.html#method.new",
+      "url": "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.new"
+    },
+    {
+      "title": "Rust 官方文档 · static-items.html",
+      "url": "https://doc.rust-lang.org/reference/items/static-items.html"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "id": "library-137",
+  "title": "String::from_utf16 解码代理对，孤立代理按 lossy 替换",
+  "domain": "07-text-collections-iteration",
+  "category": "文本与编码",
+  "question": "String::from_utf16_lossy 遇到未配对的代理码元会怎样？",
+  "prerequisites": [
+    "collections-utf16-columns",
+    "library-003",
+    "modeling-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-137-0",
+      "text": "String::from_utf16 把 UTF-16 码元序列解码为 UTF-8 字符串，遇到未配对的代理码元返回 Err。"
+    },
+    {
+      "key": "library-137-1",
+      "text": "String::from_utf16_lossy 把每个未配对的代理码元替换为 U+FFFD，再编码为 UTF-8；替换后字符数与字节数按实际标量计算。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "合法代理对",
+      "text": "0xD83D 0xDE00 是代理对，解码为 U+1F600，与两个汉字合计 3 个标量、10 字节。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "String::from_utf16(&units).unwrap()"
+      }
+    },
+    {
+      "title": "孤立代理报错",
+      "text": "0xD800 没有低位代理配对，from_utf16 返回 Err，strict_ok 为 false。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "String::from_utf16(&bad).is_ok()"
+      }
+    },
+    {
+      "title": "lossy 替换",
+      "text": "from_utf16_lossy 把孤立代理换成 U+FFFD（3 字节），得到 3 个标量、9 字节。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "String::from_utf16_lossy(&bad)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let bad = [0x4F60u16, 0xD800, 0x597D];",
+    "to": "let bad = [0x4F60u16, 0xD83D, 0xDE00];",
+    "prompt": "只把 bad 改成合法代理对，先预测后两行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "你好😀 chars=3 bytes=10\nstrict_ok=true\nlossy=你😀 chars=2 bytes=7\n"
+    }
+  },
+  "quiz": {
+    "question": "String::from_utf16_lossy 遇到未配对的代理码元会怎样？",
+    "options": [
+      "替换为 U+FFFD 并继续解码",
+      "返回 Err",
+      "跳过该码元，不产生字符"
+    ],
+    "answer": 0,
+    "explanation": "lossy 版本把孤立代理替换成替换字符 U+FFFD，严格版本才返回 Err。"
+  },
+  "references": [
+    {
+      "title": "Rust · String::from_utf16",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#method.from_utf16"
+    },
+    {
+      "title": "Rust · String::from_utf16_lossy",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#method.from_utf16_lossy"
+    }
+  ],
+  "topic": "UTF16与定位换算"
+}

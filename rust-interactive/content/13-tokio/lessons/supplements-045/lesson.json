@@ -1,0 +1,107 @@
+{
+  "id": "supplements-045",
+  "title": "用 watch 读取最新值和最后一次更新",
+  "category": "状态发布与广播",
+  "domain": "13-tokio",
+  "question": "发送端已关闭，为什么接收端仍可能读到一个新版本？",
+  "prerequisites": [
+    "supplements-018",
+    "concurrency-025",
+    "supplements-006"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-045",
+      "text": "watch 保留最新值，接收端各自记录看到的版本。borrow 只借读，borrow_and_update 还会把版本标为已读。changed 在通道关闭且最新值已读时返回错误。 没有接收者时 send 返回失败并保留旧值，send_replace 仍会更新当前值。subscribe 将订阅时的当前值视为已读。"
+    },
+    {
+      "key": "supplements-045-guard",
+      "text": "borrow 返回的 Ref 持有内部值的同步读锁。持有它等待需要写锁的发送方会形成等待环；把 Ref 留到 await 之后继续使用同样如此。需要独立值时先 clone 再结束守卫，或把守卫限制在不跨 await 的作用域内。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先等待发布端完成",
+      "text": "等待 publisher 返回后，building 和 done 都已发送，tx 也已释放。watch 只保留最新状态，所以第一次读取看到 done。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "publisher.await.unwrap();"
+      }
+    },
+    {
+      "title": "借读值和记录读进度",
+      "text": "rx.borrow() 返回当前值的共享访问句柄，用于打印，但没有标记版本。borrow_and_update 返回当前值并将本接收端的版本标为已读。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"current={}\", *rx.borrow());"
+      }
+    },
+    {
+      "title": "关闭后读最后一个未读版本",
+      "text": "changed 在最新版本未读时返回 Ok，并标记已读，即使发送端已经释放。再次调用时，通道关闭且没有未读版本，于是返回 Err，循环结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "while rx.changed().await.is_ok()"
+      }
+    },
+    {
+      "title": "没有订阅者时仍可保存最新配置",
+      "text": "最后一个接收端释放后，send(30) 返回带 30 的错误，当前值仍是 15。send_replace(45) 仍会存入 45 并返回先前的 15。稍后 subscribe 建立的新接收者用 borrow 立即读取 45，has_changed 仍为 false，因为订阅时看见的版本已经算作已读。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let previous = tx.send_replace(45);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "*rx.borrow()",
+    "to": "*rx.borrow_and_update()",
+    "prompt": "先预测第一次读取是否会改变循环次数，再改用另一种借读方法。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "current=done\nclosed\nrejected=30 current=15\nreplaced=15 current=45 changed=false\n"
+    }
+  },
+  "quiz": {
+    "question": "watch 发布 A、B 后发送端关闭。接收端尚未看到 B，此时 changed 可以返回 Ok 吗？",
+    "options": [
+      "可以，B 仍是未读版本",
+      "不能，关闭后一定先返回 Err",
+      "会返回 Ok 两次，依次读到 A 和 B"
+    ],
+    "answer": 0,
+    "explanation": "watch 不为所有历史值排队。最新版本未读时，关闭后的第一次 changed 仍可成功。"
+  },
+  "references": [
+    {
+      "title": "Tokio · watch",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/watch/index.html"
+    },
+    {
+      "title": "Tokio · watch::Receiver::changed",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/watch/struct.Receiver.html#method.changed"
+    },
+    {
+      "title": "Tokio · watch::Sender::send",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/watch/struct.Sender.html#method.send"
+    },
+    {
+      "title": "Tokio · watch::Sender::send_replace",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/watch/struct.Sender.html#method.send_replace"
+    },
+    {
+      "title": "Tokio · watch::Sender::subscribe",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/watch/struct.Sender.html#method.subscribe"
+    }
+  ],
+  "topic": "最新值与版本"
+}

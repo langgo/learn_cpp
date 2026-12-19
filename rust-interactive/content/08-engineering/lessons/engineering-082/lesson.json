@@ -1,0 +1,78 @@
+{
+  "id": "engineering-082",
+  "title": "标准测试入口必须是同步函数",
+  "domain": "08-engineering",
+  "category": "测试组织",
+  "question": "标准 test 的 async 函数没有 await，就能运行吗？",
+  "prerequisites": [
+    "engineering-081"
+  ],
+  "files": [
+    "Cargo.toml",
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-082-0",
+      "text": "内建 #[test] 标记非 async、无参数、无泛型参数的自由函数，返回类型须实现 Termination。测试体是否出现 await 不会改变 async 签名。"
+    },
+    {
+      "key": "engineering-082-1",
+      "text": "cargo test 编译测试入口并执行断言。不符合入口要求时编译器会拒绝函数；需要异步执行时须选择能驱动 Future 的测试入口。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "使用同步测试签名",
+      "text": "accepts_count 没有 async、形参或泛型参数。标准框架可以直接调用它。 async标记会使调用提供待驱动的Future，即使body没有await也仍是异步入口。这里仅比较签名是否符合标准test，不要求先运行异步任务，Tokio在13系统讲解。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn accepts_count() { assert_eq!(\"7\".parse::<u16>().unwrap(), 7); }"
+      }
+    },
+    {
+      "title": "执行解析断言",
+      "text": "测试体建立数据，parse 把 7 转成 u16。运行测试才能验证断言。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[test]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn accepts_count()",
+    "to": "async fn accepts_count()",
+    "prompt": "只给测试函数增加 async，保持测试体。预测测试编译性质。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "async functions cannot be used for tests"
+    }
+  },
+  "quiz": {
+    "question": "标准 test 的 async 函数没有 await，就能运行吗？",
+    "options": [
+      "不能，入口仍是 async",
+      "能，编译器删除 async",
+      "会被静默跳过"
+    ],
+    "answer": 0,
+    "explanation": "内建 test 检查函数签名。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · test 属性",
+      "url": "https://doc.rust-lang.org/reference/attributes/testing.html#the-test-attribute"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": "1 passed"
+  },
+  "topic": "入口与执行判断"
+}

@@ -1,0 +1,73 @@
+{
+  "id": "collections-cached-sort",
+  "title": "缓存排序键避免重复计算",
+  "question": "sort_by_cached_key会为每个元素反复构造比较键吗？",
+  "domain": "07-text-collections-iteration",
+  "category": "分组排序与序列算法",
+  "prerequisites": [
+    "library-068",
+    "library-011",
+    "library-014",
+    "library-062",
+    "library-100"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "references": [
+    {
+      "title": "cached sort",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by_cached_key"
+    }
+  ],
+  "rules": [
+    {
+      "key": "collections-cached-sort-0",
+      "text": "sort_by_cached_key的键函数至多对每个元素调用一次，保存键再排序；同键记录保原相对顺序。不承诺键函数调用次序。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "从记录生成排序键",
+      "text": "trim去两端空白后to_ascii_lowercase仅折ASCII；原name不修改。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "labels.sort_by_cached_key"
+      }
+    },
+    {
+      "title": "计数只核至多一次",
+      "text": "calls按id统计，各次数<=1；同键B/b记录保持先后。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "calls.iter().all"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "(\"b\", 2)",
+    "to": "(\"c\", 2)",
+    "prompt": "只改变第二个名称，预测id排序而不是具体调用顺序。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "cached=[3, 1, 2] once=true\n"
+    }
+  },
+  "quiz": {
+    "question": "sort_by_cached_key会为每个元素反复构造比较键吗？",
+    "options": [
+      "不会，至多一次",
+      "总是每比较调用",
+      "一次也不会调用"
+    ],
+    "answer": 0,
+    "explanation": "不会，至多一次；按本节的接口契约判断，不把一次观察扩大成额外保证。"
+  },
+  "topic": "排序范围与选择"
+}

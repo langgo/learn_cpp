@@ -1,0 +1,86 @@
+{
+  "id": "resources-024",
+  "title": "用 drop 提前结束资源的所有权",
+  "category": "析构与资源替换",
+  "domain": "09-resources",
+  "question": "为了在下一次独占访问前释放一个资源 guard，哪种写法合适？",
+  "prerequisites": [
+    "traits-050",
+    "resources-022"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-024-rule",
+      "text": "std::mem::drop 按值接收参数，并在调用处结束参数的所有权，它的 Drop::drop 立即执行。对于非Copy类型，原绑定随后不能再使用。程序不能直接调用Drop::drop。let _ = value的通配模式不复制、移动或借用已有value，不等价于drop(value)；新建临时值let _ = Resource(...)才按临时作用域在语句结束时释放。_name是普通命名绑定，仍遵守移动及作用域规则。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "提前交出所有权",
+      "text": "std::mem::drop 是标准库的泛型函数，按值接收 value。value 的所有权转移给 drop 函数，函数结束时 value 被析构。所以 drop owned 打印在 after 之前。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::mem::drop(value)"
+      }
+    },
+    {
+      "title": "区分普通函数与析构回调",
+      "text": "drop 调用结束后，main 继续执行，但 value 已经失效，不能再使用。Drop::drop 不能显式调用：value.drop() 和 Drop::drop(&mut value) 都会产生编译错误 E0040。析构过程由语言负责。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"after\")"
+      }
+    },
+    {
+      "title": "忽略名字不等于释放已有值",
+      "text": "let _ = value只忽略匹配，value仍可在下一行使用，最终在其释放作用域结束时析构。要提前交出非Copy资源，仍应调用drop；_kept会建立普通绑定，而非立即丢弃临时值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let _ = value;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "std::mem::drop(value);",
+    "to": "Drop::drop(&mut { value });",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0040"
+    }
+  },
+  "quiz": {
+    "question": "为了在下一次独占访问前释放一个资源 guard，哪种写法合适？",
+    "options": [
+      "guard.drop() 直接调用析构方法",
+      "读取 guard 后 guard 立刻析构",
+      "std::mem::drop(guard)"
+    ],
+    "answer": 2,
+    "explanation": "std::mem::drop 取得值的所有权并立即析构它。Drop::drop 不能显式调用；读取一个值也不会使它析构。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · fn.drop.html",
+      "url": "https://doc.rust-lang.org/std/mem/fn.drop.html"
+    },
+    {
+      "title": "Rust Book · ch15-03-drop.html#dropping-a-value-early-with-std-mem-drop",
+      "url": "https://doc.rust-lang.org/book/ch15-03-drop.html#dropping-a-value-early-with-std-mem-drop"
+    },
+    {
+      "title": "Rust Reference · wildcard pattern",
+      "url": "https://doc.rust-lang.org/reference/patterns.html#wildcard-pattern"
+    }
+  ],
+  "topic": "自动析构与拥有值"
+}

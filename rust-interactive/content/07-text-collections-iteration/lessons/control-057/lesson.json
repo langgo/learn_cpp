@@ -1,0 +1,87 @@
+{
+  "id": "control-057",
+  "title": "for 模式解出引用与 Copy 值",
+  "domain": "07-text-collections-iteration",
+  "category": "迭代器起步",
+  "question": "for &x in &arr 与 for x in &arr 的 x 分别是什么类型？",
+  "prerequisites": [
+    "library-045",
+    "control-032",
+    "ownership-016"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-057-0",
+      "text": "for x in &arr 的 x 是 &T，for x in &mut arr 的 x 是 &mut T；引用模式&x / &mut x在x按值取得整个元素时需要Copy；使用&_忽略非Copy元素不移动它，不能把限制推广到所有引用模式。"
+    },
+    {
+      "key": "control-057-1",
+      "text": "非 Copy 元素不能通过 &x 从共享引用移出，报 E0507；需要所有权时按值遍历或使用引用。"
+    },
+    {
+      "key": "control-057-2",
+      "text": "for 的 pattern 决定绑定类型与可变性：&mut x 绑定得到复制值，修改要写 for x in &mut arr 再解引用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "引用遍历得到引用",
+      "text": "for x in &arr 中 x 是 &i32，*x 读取元素，sum 得到 60。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for x in &arr {"
+      }
+    },
+    {
+      "title": "引用模式解出 Copy 值",
+      "text": "for &x in &arr 从 &i32 解出 i32 复制到 x，copied 同样为 60。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for &x in &arr {"
+      }
+    },
+    {
+      "title": "可变遍历与 &mut 模式区别",
+      "text": "for x in &mut values 修改原数组为 [2, 4, 6]；for &mut x in &mut values 只把每个值复制到 x，修改 x 不会写回。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for &mut x in &mut values {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut values = [1, 2, 3];",
+    "to": "let mut values = [1, 2, 4];",
+    "prompt": "只把 values 初值改为 [1, 2, 4]，先预测 mutated 与 copied_from_mut 输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "ref_sum=60\ncopied_sum=60\nmutated=[2, 4, 8]\ncopied_from_mut=4\ncopied_from_mut=8\ncopied_from_mut=16\n"
+    }
+  },
+  "quiz": {
+    "question": "for &x in &arr 与 for x in &arr 的 x 分别是什么类型？",
+    "options": [
+      "for &x in &arr的x是Copy的T；for x in &arr的x是&T。非Copy不能从共享引用按值移出。",
+      "两者都是 &T",
+      "&x 直接移出任意类型"
+    ],
+    "answer": 0,
+    "explanation": "引用遍历产出引用；&x 模式解出 Copy 值，非 Copy 元素不能从共享引用移出。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · for loops",
+      "url": "https://doc.rust-lang.org/reference/expressions/loop-expr.html#iterator-loops"
+    }
+  ],
+  "topic": "推进与输入所有权"
+}

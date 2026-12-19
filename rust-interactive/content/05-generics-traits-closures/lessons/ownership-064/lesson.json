@@ -1,0 +1,70 @@
+{
+  "id": "ownership-064",
+  "title": "直接借用临时值可以延长其作用域",
+  "category": "借用期与类型关系",
+  "domain": "05-generics-traits-closures",
+  "question": "直接借用 let 中的临时 String，为什么与 as_str 方法调用的寿命不同？",
+  "prerequisites": [
+    "ownership-010",
+    "ownership-056"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-064-rule",
+      "text": "let r = &String::from(...) 中的直接借用可把临时 String 的作用域延长到所在块；改成 String::from(...).as_str() 的方法调用形式通常会因临时值过早释放而失败，不能把延长规则泛化到任意表达式。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "直接借用 let 初始化中的临时值",
+      "text": "没有命名的 String 是临时所有者。这个 let 的直接借用初始化满足临时寿命延长规则，临时 String 可存活到所在块结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let reference = &String::from(\"held\");"
+      }
+    },
+    {
+      "title": "不要推广到任意方法调用",
+      "text": "as_str是借读String内部文本的标准方法，返回&str，不复制文本。这个方法调用形式不会因返回引用自动延长临时String；临时目标通常在本let语句结束时销毁。直接&临时值的特定let语法可延长目标，不能推广到任意调用。完整UTF-8操作在文本章讲解。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"again={}\", reference);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "&String::from(\"held\")",
+    "to": "String::from(\"held\").as_str()",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只把直接借用改为返回 &str 的方法调用，保持后续读取。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0716"
+    }
+  },
+  "quiz": {
+    "question": "let r = &String::from(\"x\") 能在下一句读取，是否说明任意产生引用的方法都能延长其临时接收者？",
+    "options": [
+      "是，返回引用都会延长",
+      "否，延长取决于特定语法形式",
+      "是，仅 Rust 2024 都会延长"
+    ],
+    "answer": 1,
+    "explanation": "临时寿命延长遵守语法规则；as_str 方法调用不因返回引用而自动延长临时 String。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Destructors · temporary lifetime extension",
+      "url": "https://doc.rust-lang.org/reference/destructors.html#temporary-lifetime-extension"
+    }
+  ],
+  "topic": "输入输出的有效关系"
+}

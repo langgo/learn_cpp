@@ -1,0 +1,70 @@
+{
+  "id": "ownership-034",
+  "title": "元组的不同字段可以分别可变借用",
+  "category": "字段位置与所有权",
+  "domain": "04-data-patterns",
+  "question": "同一元组的两个 String 字段可以分别同时可变借用吗？",
+  "prerequisites": [
+    "ownership-025",
+    "control-001",
+    "foundations-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-034-rule",
+      "text": "编译器能识别元组不同字段的位置，因此可同时持有其不同字段的可变引用；借同一字段两次仍冲突。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借用元组的第零字段",
+      "text": ".0 与 .1 分别定位两个字段。这里无需定义 struct，编译器已能识别不同字段的位置。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let left = &mut pair.0;"
+      }
+    },
+    {
+      "title": "同时借用独立字段",
+      "text": "两个 &mut 引用分别借用 .0 和 .1 两个不同字段，因此可以同时修改和读取。若两个可变引用指向同一字段，使用区间就不能重叠。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let right = &mut pair.1;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let right = &mut pair.1;",
+    "to": "let right = &mut pair.0;",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只改第二个借用的字段编号。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0499"
+    }
+  },
+  "quiz": {
+    "question": "一个元组有两个 String 字段，同时可变借用 .0 与 .1 可以吗？",
+    "options": [
+      "可以，编译器识别字段位置分离",
+      "不能，同一个元组只能一个可变引用",
+      "可以，因为 String 实现 Copy"
+    ],
+    "answer": 0,
+    "explanation": "不同字段是可区分的独立位置；这不允许同一字段被两个活跃可变引用同时借用。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Field Access Expressions · borrowing",
+      "url": "https://doc.rust-lang.org/reference/expressions/field-expr.html#borrowing"
+    }
+  ]
+}

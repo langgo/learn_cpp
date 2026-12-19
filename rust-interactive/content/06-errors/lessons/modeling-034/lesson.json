@@ -1,0 +1,95 @@
+{
+  "id": "modeling-034",
+  "title": "用 Option 表示可能缺少的值",
+  "category": "Option与缺失值",
+  "domain": "06-errors",
+  "question": "可能缺少的整数，为什么不能直接当作整数？",
+  "prerequisites": [
+    "traits-004",
+    "modeling-018",
+    "foundations-014",
+    "foundations-034"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-034-contract",
+      "text": "Option<T>具有Some(T)与None两个变体，T是内部值类型；单独None无法推断T时须给上下文类型，Option<T>不能直接当作T。内建整数的checked_add返回Option<该整数类型>：数学和可表示时Some(和)，越界时None，不回绕、不因该加法越界panic，结果不随普通overflow-checks开关改变。它不扩大整数类型；例如u8的成功或越界都明确保留为Option<u8>。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "指定可能值的内部类型",
+      "text": "Option<T> 是标准库枚举，T 表示内部值类型；这里 T 为 i32。Some(8) 携带整数 8，None 表示当前没有 i32 值。Option、Some、None 可直接使用，不需要 use。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let present: Option<i32> = Some(8);"
+      }
+    },
+    {
+      "title": "给没有载荷的 None 提供上下文",
+      "text": "单独 None 没有内部数据，不能据此推出 T；明确类型可解决。Option<i32> 与 i32 是不同类型，不能直接相加或作为整数传参。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let missing: Option<i32> = None;"
+      }
+    },
+    {
+      "title": "观察标准库枚举的表示",
+      "text": "{:?} 请求调试表示，标准库 Option 在内部类型支持时可这样打印。Some 显示载荷，None 没有载荷；这不等同于提取内部整数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{:?}\", present)"
+      }
+    },
+    {
+      "title": "让检查加法保留失败状态",
+      "text": "checked_add的参数与结果内部类型都是u8。可表示的和放入Some，超过0到255的和变None；普通算术检查配置不改变这个接口契约。None没有可继续当作u8使用的结果，不能把检查失败误当成功的零。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "count.checked_add(3)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let missing: Option<i32> = None;",
+    "to": "let missing = None;",
+    "prompt": "先预测：只删去缺值变量的类型，后续调试打印能决定内部类型吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0282"
+    }
+  },
+  "quiz": {
+    "question": "optional_age: Option<u32> 可能为 None。可否直接传给 fn admit(age: u32)？",
+    "options": [
+      "可以，Some 自动拆开",
+      "不可以，必须先区分有值与缺值",
+      "可以，None 自动视为零"
+    ],
+    "answer": 1,
+    "explanation": "Option<u32> 与 u32 不同；缺值没有整数可传，必须明确决定缺值处理。"
+  },
+  "references": [
+    {
+      "title": "book/ch06-01-defining-an-enum.html#the-option-enum",
+      "url": "https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html#the-option-enum"
+    },
+    {
+      "title": "std/option/enum.Option.html",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html"
+    },
+    {
+      "title": "Rust1.100.1 · u8::checked_add",
+      "url": "https://doc.rust-lang.org/1.100.1/std/primitive.u8.html#method.checked_add"
+    }
+  ]
+}

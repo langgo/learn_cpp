@@ -1,0 +1,89 @@
+{
+  "id": "supplements-049",
+  "title": "多层 layer 按后登记者包在外层",
+  "category": "中间件与正文流",
+  "domain": "15-axum-web",
+  "question": "给同一个 Axum 路由依次叠加两层中间件时，请求和响应各按什么顺序经过它们？",
+  "prerequisites": [
+    "supplements-036"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-049-outer",
+      "text": "对同一个 Router 依次调用 layer(a) 再 layer(b)，后登记的 b 包在 a 外层。"
+    },
+    {
+      "key": "supplements-049-order",
+      "text": "请求按外层到内层经过 b、a 再到 handler；响应按内层到外层经过 a、b 返回。"
+    },
+    {
+      "key": "supplements-049-next",
+      "text": "中间件在调用 next.run(req).await 之前记录进入，之后记录离开；await 返回后才拿到内层响应。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "后登记的层在最外层",
+      "text": "route 之后先 layer(a) 再 layer(b)。b 最后登记，包在 a 外层，因此请求先进入 b，再进入 a。",
+      "focus": {
+        "file": "main.rs",
+        "needle": ".layer(middleware::from_fn(b));"
+      }
+    },
+    {
+      "title": "进入顺序与离开顺序相反",
+      "text": "b_in 后调用 next.run，进入 a_in；a 再调用 next.run，进入 handler。返回时先回到 a 打印 a_out，再回到 b 打印 b_out。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"b_in\");"
+      }
+    },
+    {
+      "title": "内层响应返回给调用方",
+      "text": "handler返回ok，当前两个Next原样交回响应；事件顺序验证逐层进入与返回。这里只连续Router.layer，不能推广ServiceBuilder层的登记顺序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"handler\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": ".layer(middleware::from_fn(a))\n        .layer(middleware::from_fn(b));",
+    "to": ".layer(middleware::from_fn(b))\n        .layer(middleware::from_fn(a));",
+    "prompt": "只交换两层 layer 的登记顺序。先预测请求与响应的事件顺序怎样变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "a_in\nb_in\nhandler\nb_out\na_out\nstatus=200\nbody=ok\n"
+    }
+  },
+  "quiz": {
+    "question": "依次调用 .layer(a).layer(b) 后，请求先经过哪一层？",
+    "options": [
+      "b，因为后登记的层包在外层",
+      "a，因为先登记的层总在外层",
+      "只经过 a，b 被覆盖"
+    ],
+    "answer": 0,
+    "explanation": "后登记的 layer 包在已登记的层外层，因此请求先进入 b，响应最后离开 b。"
+  },
+  "references": [
+    {
+      "title": "Axum · Router::layer",
+      "url": "https://docs.rs/axum/latest/axum/struct.Router.html#method.layer"
+    },
+    {
+      "title": "Axum · middleware::from_fn",
+      "url": "https://docs.rs/axum/latest/axum/middleware/fn.from_fn.html"
+    }
+  ],
+  "topic": "包裹顺序与请求传递"
+}

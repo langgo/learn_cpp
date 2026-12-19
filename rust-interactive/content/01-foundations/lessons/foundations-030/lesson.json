@@ -1,0 +1,75 @@
+{
+  "id": "foundations-030",
+  "title": "安全数组索引总要满足边界",
+  "category": "复合值",
+  "domain": "01-foundations",
+  "question": "安全数组访问在越界时会读到什么？",
+  "prerequisites": [
+    "foundations-003",
+    "foundations-027",
+    "foundations-029"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-030",
+      "text": "安全索引要求 index 小于数组长度；超界访问会 panic，不能读取相邻内存，编译器还能提前诊断部分必然越界的表达式。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "将索引作为运行时输入",
+      "text": "std 是标准库名称；:: 按路径选择 hint 模块里的 black_box 函数，括号传入参数并执行调用。它原样返回索引，本例用它避免已知常量越界被提前诊断；它不检查索引，也不改变长度。panic 表示当前执行异常终止，不是得到默认数值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::hint::black_box(1usize)"
+      }
+    },
+    {
+      "title": "在访问时检查边界",
+      "text": "三元素数组只允许索引 0、1、2。values[index] 的安全访问会检查 index 小于长度；当 index 大于或等于 3 时，访问会 panic，不会读取相邻内存。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values[index]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "black_box(1usize)",
+    "to": "black_box(3usize)",
+    "prompt": "只将运行时索引改为 3。先预测是成功值还是运行时 panic。",
+    "expect": {
+      "exit_code": 101,
+      "stdout": "",
+      "stderr_contains": "index out of bounds"
+    }
+  },
+  "quiz": {
+    "question": "长度为 5 的数组使用运行时索引 5，能访问第五个元素吗？",
+    "options": [
+      "不能；第五个元素索引为 4，索引 5 越界并 panic",
+      "能；长度就是最后一个合法索引",
+      "不能，但安全访问会自动返回零"
+    ],
+    "answer": 0,
+    "explanation": "数组从零编号，合法范围是 0 到 length-1；安全索引失败不会返回默认值或访问相邻内存。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/array-expr.html#array-and-slice-indexing-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/array-expr.html#array-and-slice-indexing-expressions"
+    },
+    {
+      "title": "reference/types/array.html",
+      "url": "https://doc.rust-lang.org/reference/types/array.html"
+    }
+  ]
+}

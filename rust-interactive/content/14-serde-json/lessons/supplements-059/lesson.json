@@ -1,0 +1,89 @@
+{
+  "id": "supplements-059",
+  "title": "untagged 按声明顺序选择首个成功反序列化的变体",
+  "category": "枚举标签与载荷",
+  "domain": "14-serde-json",
+  "question": "untagged 的两个变体都能接受输入时，如何选择？",
+  "prerequisites": [
+    "modeling-071",
+    "json-unknown-fields"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-059-0",
+      "text": "#[serde(untagged)] 不用标签辨别枚举变体，按声明顺序尝试反序列化，返回首个成功的变体；所有变体都失败时返回错误。"
+    },
+    {
+      "key": "supplements-059-1",
+      "text": "Serde 派生结构体或结构体形式的变体默认忽略未知字段。本例 Brief 只要求 name，输入里的额外 age 不会阻止其成功；因此它与 Detailed 可以同时接受该输入。"
+    },
+    {
+      "key": "supplements-059-2",
+      "text": "变体可以接受相同数据时，声明顺序会影响选择结果。可将更具体的变体放在前面，或设计可区分的数据格式；需要拒绝未知字段时核对 deny_unknown_fields 的适用限制。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "去掉标签，依次尝试变体",
+      "text": "untagged 让 Serde 根据数据形状尝试每个变体。它不会自动把字段更多的变体优先排列。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[serde(untagged)]"
+      }
+    },
+    {
+      "title": "识别能够同时成功的输入",
+      "text": "输入包含 name 和 age。Brief 要求 name，默认忽略额外 age；Detailed 则读取两个字段。因此两个变体都能接受这份 JSON。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "serde_json::from_str(r#\"{\"name\":\"Ada\",\"age\":37}\"#)"
+      }
+    },
+    {
+      "title": "观察首次成功的结果",
+      "text": "Brief 声明在前，反序列化首先成功，match 进入 Brief 分支，打印 brief=Ada。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Record::Brief { name } => println!(\"brief={name}\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "    Brief { name: String },\n    Detailed { name: String, age: u8 },",
+    "to": "    Detailed { name: String, age: u8 },\n    Brief { name: String },",
+    "prompt": "只交换两个变体的声明顺序。预测同一份 JSON 选择哪个变体，并写出输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "detailed=Ada:37\n"
+    }
+  },
+  "quiz": {
+    "question": "untagged 的两个变体都能接受输入时，如何选择？",
+    "options": [
+      "选择声明顺序中首个成功的变体",
+      "选择字段最多的变体",
+      "报告输入有歧义"
+    ],
+    "answer": 0,
+    "explanation": "Serde 依次尝试，首个成功即返回。默认忽略额外字段时，宽泛变体可能先接受数据。"
+  },
+  "references": [
+    {
+      "title": "Serde · Untagged 枚举",
+      "url": "https://serde.rs/enum-representations.html#untagged"
+    },
+    {
+      "title": "Serde · deny_unknown_fields",
+      "url": "https://serde.rs/container-attrs.html#deny_unknown_fields"
+    }
+  ]
+}

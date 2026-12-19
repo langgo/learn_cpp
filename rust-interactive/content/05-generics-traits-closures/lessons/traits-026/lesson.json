@@ -1,0 +1,76 @@
+{
+  "id": "traits-026",
+  "title": "关联类型固定一次实现的输出类型",
+  "category": "trait声明与实现",
+  "prerequisites": [
+    "traits-017",
+    "traits-021",
+    "traits-023",
+    "modeling-006"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Counter 为 Source 实现 Item = u32，调用 read 时能把这项实现的 Item 临时选成 bool 吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-026",
+      "text": "trait 的关联类型由每个实现确定；调用者可用 Trait<Item = u32> 约束关联类型 Item。泛型 trait 的类型实参则可用于区分同一类型的不同实现。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "由实现固定关联类型",
+      "text": "trait 中 type Item 声明一个关联类型，由 Counter 的这项实现选定 u32。Self::Item 是当前实现的输出类型，不是调用时任意选择的参数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "type Item = u32;"
+      }
+    },
+    {
+      "title": "约束关联类型等式",
+      "text": "read 不仅要求 S 实现 Source，还要求 S::Item 恰好为 u32。相反，trait Convert<T> 的 T 是 trait 实参，可区分同一类型的不同实现。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn read<S: Source<Item = u32>>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Source<Item = u32>",
+    "to": "Source<Item = bool>",
+    "prompt": "只把 read 要求的关联类型等式改成 Item = bool，保持 Counter 的实现。先预测类型约束是否满足，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0271"
+    }
+  },
+  "quiz": {
+    "question": "Reader 为 Book 实现 type Record=Line，调用者能把同一项实现的 Record 临时选成 Page 吗？",
+    "options": [
+      "能，只要返回值不打印",
+      "不能，关联类型由这项实现固定",
+      "能，关联类型就是调用者的泛型参数"
+    ],
+    "answer": 1,
+    "explanation": "关联类型是实现的选择。若需为同一实现类型区分多种输出策略，可以另设计带类型参数的 trait。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch20-02-advanced-traits.html#associated-types"
+    },
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/associated-items.html#associated-types"
+    }
+  ],
+  "topic": "关联项与实现选择"
+}

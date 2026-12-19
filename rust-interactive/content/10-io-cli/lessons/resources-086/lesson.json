@@ -1,0 +1,87 @@
+{
+  "id": "resources-086",
+  "title": "默认 write_vectored 只写第一个非空片段",
+  "domain": "10-io-cli",
+  "category": "缓冲写入",
+  "question": "默认write_vectored保证全部片段都被写完吗？",
+  "prerequisites": [
+    "io-write-basic",
+    "engineering-085",
+    "library-044"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-086-0",
+      "text": "默认write_vectored把第一个非空IoSlice交给write；全部为空时仍调用write(empty)。返回值由底层write决定，允许短写或Err，不保证无条件Ok0。"
+    },
+    {
+      "key": "resources-086-1",
+      "text": "需要写完片段时按实际写入量advance_slices推进；Interrupted重试，仍有非空数据但Ok0报告WriteZero，其他错误返回。不通过break伪报完整成功。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "默认只写第一个非空片段",
+      "text": "Collector接受整个buf，所以此例第一段ab返回2；其他writer可以只写部分或失败，不由默认write_vectored保证返回2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let n = c.write_vectored(&bufs).unwrap();"
+      }
+    },
+    {
+      "title": "全空仍交给底层write",
+      "text": "默认调用write(empty)，此例Collector返回Ok0。拒绝空写的writer可Err；这不同于默认write_all(empty)不调用write直接Ok。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let all_empty = [IoSlice::new(b\"\"), IoSlice::new(b\"\")];"
+      }
+    },
+    {
+      "title": "循环推进写完所有段",
+      "text": "用 advance_slices 跳过已写字节，循环调用后总共写 6 字节，剩余 0 段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "IoSlice::advance_slices(&mut left,n);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let all_empty = [IoSlice::new(b\"\"), IoSlice::new(b\"\")];",
+    "to": "let all_empty = [IoSlice::new(b\"z\"), IoSlice::new(b\"\")];",
+    "prompt": "只把全空切片的第一段改成 z，先预测 all_empty 返回多少字节。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "write_vectored = 2, got = \"ab\"\nall_empty = 1\nloop total = 6, got = \"abcdef\", left = 0\n"
+    }
+  },
+  "quiz": {
+    "question": "底层write拒绝空请求，全空write_vectored一定Ok0吗？",
+    "options": [
+      "不一定，默认实现仍调用write(empty)并保其错误",
+      "一定，全部空时不调用write",
+      "一定，vec为空就不可能错误"
+    ],
+    "answer": 0,
+    "explanation": "默认write_vectored与默认write_all(empty)是不同契约。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Write::write_vectored",
+      "url": "https://doc.rust-lang.org/std/io/trait.Write.html#method.write_vectored"
+    },
+    {
+      "title": "标准库 · IoSlice::advance_slices",
+      "url": "https://doc.rust-lang.org/std/io/struct.IoSlice.html#method.advance_slices"
+    }
+  ],
+  "topic": "定位、行与片段"
+}

@@ -1,0 +1,90 @@
+{
+  "id": "control-051",
+  "title": "match 只求值一次匹配对象，if-else 链逐条件求值",
+  "category": "解构与基本匹配",
+  "domain": "04-data-patterns",
+  "question": "连续比较同一次读取结果时，match 和 if-else 链各会读取几次？",
+  "prerequisites": [
+    "control-002",
+    "control-011",
+    "control-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-051-match",
+      "text": "match 先求值一次匹配对象，然后按分支顺序匹配；同一 match 的各分支不会重新求值匹配对象。"
+    },
+    {
+      "key": "control-051-if",
+      "text": "if-else 链的每个条件表达式独立求值；前面的条件为 false 时，后面的条件会再次求值，可能再次产生副作用。"
+    },
+    {
+      "key": "control-051-bind",
+      "text": "条件表达式有副作用时，先用 let 绑定一次结果，再比较或 match，避免重复调用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "match 的读取只发生一次",
+      "text": "match sample()先调用一次函数，打印sample并得到1，然后匹配one。各分支不会再次调用来源；日志直接观察求值次数，不需要共享可变计数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match sample()"
+      }
+    },
+    {
+      "title": "if-else 链会逐条件重新调用",
+      "text": "第一个if调用sample得到1，不等于99；else if再次调用sample得到1并匹配second，因此出现两条sample日志。不同条件是不同求值，不是同一匹配对象被重用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if sample() == 99"
+      }
+    },
+    {
+      "title": "两种写法调用次数不同",
+      "text": "本例sample每次返回相同的1，但次数仍不同。来源若有副作用或每次返回不同值，两种写法就未必等价；需要比较同一结果时，先用let保存，再写条件或match。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "else if sample() == 1"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "match sample() {",
+    "to": "match { sample(); sample() } {",
+    "prompt": "只把匹配对象改成含两次调用的块表达式。先预测日志次数和选中分支。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "sample\nsample\nmatch=one\nsample\nsample\nif=second\n"
+    }
+  },
+  "quiz": {
+    "question": "match next() { 1 => \"one\", _ => \"other\" } 中 next() 会调用几次？",
+    "options": [
+      "1 次，match 只求值一次匹配对象",
+      "每个分支各 1 次",
+      "2 次，先算一次再匹配一次"
+    ],
+    "answer": 0,
+    "explanation": "match 先求值一次匹配对象，然后用这个值按分支顺序匹配；分支不会重新求值匹配对象。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · match expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/match-expr.html"
+    },
+    {
+      "title": "Rust Reference · if expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/if-expr.html"
+    }
+  ]
+}

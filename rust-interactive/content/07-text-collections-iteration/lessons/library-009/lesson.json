@@ -1,0 +1,79 @@
+{
+  "id": "library-009",
+  "title": "固定分隔符保留空字段",
+  "category": "文本编辑与解析",
+  "domain": "07-text-collections-iteration",
+  "question": "字段之间没有文本时，固定分隔符会不会把空字段保留下来？",
+  "prerequisites": [
+    "library-010",
+    "modeling-034",
+    "control-025"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-009-0",
+      "text": "split按每个分隔符切分，首尾和相邻分隔符保留空字段；split_terminator省略末尾的空字段，其余空字段仍保留。空输入用split返回一个空字段，而split_terminator不产生字段。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保留首尾及相邻空字段",
+      "text": "split 遇到每个逗号划分字段，开头逗号与两个相邻逗号都形成空片段。方括号让空字段可见。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text.split(',')"
+      }
+    },
+    {
+      "title": "只省略终止后的一个空字段",
+      "text": "split_terminator 不产出终止分隔符之后的最后一个空片段，其余空字段仍会保留。这个方法只调整末尾终止符行为，不会过滤所有空字段。 空输入也没有字段，不是仅在实际末尾有分隔符时才省略。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text.split_terminator(',')"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let text = \",a,,\";",
+    "to": "let text = \"a,b\";",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。取消首尾与相邻分隔符，比较两种方法的结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "split:\n[a]\n[b]\nterminator:\n[a]\n[b]\n"
+    }
+  },
+  "quiz": {
+    "question": "记录“name;;age;”用 split_terminator(';')读取，缺失的中间字段还在吗？",
+    "options": [
+      "在，只省掉末尾终止符后的最后空字段",
+      "不在，split_terminator 会删掉每个空字段",
+      "会把两处分隔符合并成一个字符"
+    ],
+    "answer": 0,
+    "explanation": "中间相邻分隔符表示空字段；terminator 仅改变末尾分隔符的处理。"
+  },
+  "references": [
+    {
+      "title": "primitive.str.html#method.split",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.split"
+    },
+    {
+      "title": "primitive.str.html#method.split_terminator",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.split_terminator"
+    },
+    {
+      "title": "标准库 · str::split_once",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.split_once"
+    }
+  ],
+  "topic": "行空白与分隔策略"
+}

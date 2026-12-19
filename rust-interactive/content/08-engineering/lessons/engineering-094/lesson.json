@@ -1,0 +1,82 @@
+{
+  "id": "engineering-094",
+  "title": "宏的重复匹配不能靠向前看保留最后一个标识符",
+  "domain": "08-engineering",
+  "category": "声明宏",
+  "question": "宏规则 ($($name:ident),* $last:ident) 为什么不能把最后一项自动留给 last？",
+  "prerequisites": [
+    "engineering-025",
+    "engineering-090"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-094-0",
+      "text": "当前位置存在重复ident与末ident两种选择时，匹配器不任意向前看来决定，报告局部歧义。只有调用输入加符号而matcher结构不分离，不能保证解歧；本例第一规则用明确分号分开，能正常匹配。"
+    },
+    {
+      "key": "engineering-094-1",
+      "text": "需要用不会与重复元素混淆的显式分隔符（如 ;）把最后一项隔开，或调整规则结构。加入可选的重复分隔符（如 $(,)?）不能消除歧义。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用显式分隔符区分最后一项",
+      "text": "分号明确结束前面的重复组，最后一个 ident 归 last。调用 separated!(x, y; z) 中 x、y 由重复捕获，z 由 last 捕获。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "($($name:ident),+ ; $last:ident)"
+      }
+    },
+    {
+      "title": "观察生成结果",
+      "text": "宏展开生成一个元组：前半是 stringify! 得到的名称列表，后半是最后一项名称。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "separated!(x, y; z)"
+      }
+    },
+    {
+      "title": "对照没有分隔符的规则",
+      "text": "第二条规则在重复组后直接跟 ident，没有分隔符。匹配器在匹配到重复项时无法决定当前 ident 属于重复还是最后一项，因此在匹配阶段报局部歧义。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "($($name:ident),* $last:ident) => {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "separated!(x, y; z)",
+    "to": "separated!(x, y, z)",
+    "prompt": "只把调用改成用逗号分隔的同一串标识符，保留两条规则，先预测匹配器能否决定最后一项。",
+    "expect": {
+      "exit_code": 1,
+      "stderr_contains": "local ambiguity"
+    }
+  },
+  "quiz": {
+    "question": "宏规则 ($($name:ident),* $last:ident) 为什么不能把最后一项自动留给 last？",
+    "options": [
+      "重复 ident 后直接跟 ident 时匹配器存在局部歧义，没有向前看保留最后 token 的规则",
+      "ident 片段只能匹配一个字面量",
+      "最后一项必须使用 expr"
+    ],
+    "answer": 0,
+    "explanation": "重复 ident 后直接跟 ident 没有分隔，匹配器无法确定重复组的结束位置。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 宏重复",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html#repetitions"
+    }
+  ],
+  "topic": "匹配与转写"
+}

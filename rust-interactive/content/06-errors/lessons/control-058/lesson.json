@@ -1,0 +1,82 @@
+{
+  "id": "control-058",
+  "title": "闭包里的 ? 只从闭包返回",
+  "domain": "06-errors",
+  "category": "问号与可失败转换",
+  "question": "闭包里的 ? 失败时会结束外层函数吗？",
+  "prerequisites": [
+    "resources-012",
+    "traits-091",
+    "control-049"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-058-0",
+      "text": "闭包里的 ? 在失败时只从闭包返回 None/Err，本例外层接收闭包结果后继续执行；外层若自己再使用?或return，仍可能向外传播。这与闭包内return的目标只属于本次闭包调用一致。"
+    },
+    {
+      "key": "control-058-1",
+      "text": "闭包的返回类型由显式标注、闭包体和使用上下文决定，不自动继承外层函数返回类型。此处闭包返回Option<i32>，?在Some时取i32，None时返回闭包的None；最后需再用Some包装成功值，不把取出的i32当作Option。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "闭包内 ? 失败只结束闭包",
+      "text": "parse::<i32>()将文本解析为整数并返回Result<i32, ParseIntError>；.ok()将Ok的值变成Some、Err变None。?从Some取出i32，None时提前返回本次闭包；最后Some包装成功结果。compute(\"x\")得到None，不把它当运行panic。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let parsed = || -> Option<i32> { Some(input.parse::<i32>().ok()?) };"
+      }
+    },
+    {
+      "title": "外层继续执行",
+      "text": "unwrap_or(0)在Some时取内部整数，None时取备用零，再加100。它丢弃缺值状态，不使外层自动提前返回；本例两次都先打印闭包结果，再由外层返回数值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value.unwrap_or(0) + 100"
+      }
+    },
+    {
+      "title": "闭包返回类型显式标注",
+      "text": "箭头后的 Option<i32> 是闭包自身的返回类型，外层函数返回 i32。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let parsed = || -> Option<i32>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let parsed = || -> Option<i32> { Some(input.parse::<i32>().ok()?) };",
+    "to": "let parsed = || -> Option<i32> { input.parse::<i32>().ok()? };",
+    "prompt": "只把闭包尾表达式改成直接返回 ok()?，先预测能否编译及闭包返回类型。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "本例compute接住parsed()的结果后，Option问号失败会怎样影响后续默认值计算？",
+    "options": [
+      "只返回当前闭包的None，compute按自己的代码采用备用值后继续",
+      "会，外层函数也提前返回",
+      "闭包内不能使用 ?"
+    ],
+    "answer": 0,
+    "explanation": "?的目标是当前闭包，compute本例显式接收其结果并使用unwrap_or。外层如果自己再用?或return，仍可继续传播；不能推广为闭包失败永远不影响外层。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · ? operator",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#the-question-mark-operator"
+    }
+  ]
+}

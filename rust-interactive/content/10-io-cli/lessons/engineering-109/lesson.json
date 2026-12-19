@@ -1,0 +1,82 @@
+{
+  "id": "engineering-109",
+  "title": "read_to_string 失败时保留目标 String",
+  "domain": "10-io-cli",
+  "category": "文件与目录",
+  "question": "read_to_string 遇到非法 UTF-8 时目标 String 会怎样？",
+  "prerequisites": [
+    "engineering-063",
+    "io-cursor-basic"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-109-0",
+      "text": "Read::read_to_string因无效UTF8返回InvalidData时，目标String不变；不规定必须采用某种临时缓冲算法，其他I/O错误按各自契约处理。目标不变不保证输入位置回退。"
+    },
+    {
+      "key": "engineering-109-1",
+      "text": "read_to_string 成功时把读到的文本追加到目标 String 末尾，并返回读入的字节数。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "失败不改动目标",
+      "text": "Cursor 中的 0xff 不是合法 UTF-8，read_to_string 返回 Err，target 仍是 keep。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = cursor.read_to_string(&mut target);"
+      }
+    },
+    {
+      "title": "成功追加文本",
+      "text": "合法输入 hi 被追加到 ok，返回 Ok(2)，ok 的内容是 hi。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "good.read_to_string(&mut ok).unwrap();"
+      }
+    },
+    {
+      "title": "与 read_to_end 对照",
+      "text": "read_to_end 不校验 UTF-8，直接把原始字节追加进 Vec。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut cursor = std::io::Cursor::new(vec![b'a', 0xff]);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "String::from(\"keep\")",
+    "to": "String::from(\"before\")",
+    "prompt": "只把初始目标改为 before，先预测失败后的 target 一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "failed=true target=before\nok=hi\n"
+    }
+  },
+  "quiz": {
+    "question": "read_to_string 遇到非法 UTF-8 时目标 String 会怎样？",
+    "options": [
+      "返回错误，目标保持调用前内容不变",
+      "返回错误并保留已读到的部分字节",
+      "panic"
+    ],
+    "answer": 0,
+    "explanation": "本题无效UTF8失败保原String；不能概括为所有I/O错误都InvalidData或全程事务。"
+  },
+  "references": [
+    {
+      "title": "Rust · Read::read_to_string",
+      "url": "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_to_string"
+    }
+  ],
+  "topic": "位置、长度与更新"
+}

@@ -1,0 +1,74 @@
+{
+  "id": "modeling-037",
+  "title": "明确 unwrap 和 expect 的失败条件",
+  "category": "Option与缺失值",
+  "domain": "06-errors",
+  "question": "unwrap 与 expect 遇到缺值时会返回默认值吗？",
+  "prerequisites": [
+    "modeling-035",
+    "ownership-003"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-037-contract",
+      "text": "unwrap 与 expect 按值取得 Some 内部值，遇到 None 会 panic；expect 只为 panic 添加预期说明，不提供可恢复的缺值分支。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "取出已确认的 Some",
+      "text": "unwrap 按值返回 Some 内部值，遇到 None 会 panic。unwrap 不提供默认值，也不会把缺值变成可恢复的返回结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "first.unwrap()"
+      }
+    },
+    {
+      "title": "为失败写明预期",
+      "text": "expect 同样按值消费 Option，成功返回 String；失败 panic 时带上此消息。这里 first 为 Copy，second 的 String 会移动。预期文本应说明为什么值本应存在。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "second.expect(\"second value must exist\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Some(4)",
+    "to": "None",
+    "prompt": "先预测：只把 first 的初值换成 None，后面的 ready 还能打印吗？",
+    "expect": {
+      "exit_code": 101,
+      "stdout": "",
+      "stderr_contains": "called `Option::unwrap()` on a `None` value"
+    }
+  },
+  "quiz": {
+    "question": "配置来源允许缺值，直接 expect(\"required\") 能否提供正常的缺值处理？",
+    "options": [
+      "能，expect 会忽略 None",
+      "不能，缺值会 panic 并终止这条正常路径",
+      "能，返回消息作为默认配置"
+    ],
+    "answer": 1,
+    "explanation": "expect 是成功假设的强制提取；若缺值是正常情况，应使用匹配等明确分支。"
+  },
+  "references": [
+    {
+      "title": "std/option/enum.Option.html#method.unwrap",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.unwrap"
+    },
+    {
+      "title": "std/option/enum.Option.html#method.expect",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.expect"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "id": "supplements-010",
+  "title": "丢弃 JoinHandle 后任务仍可继续",
+  "category": "任务与回收",
+  "prerequisites": [
+    "supplements-017",
+    "resources-024",
+    "resources-005"
+  ],
+  "domain": "13-tokio",
+  "question": "丢弃 JoinHandle 之后，任务还能继续执行并发送完成确认吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-010",
+      "text": "Drop JoinHandle只是detach，不取消任务，也不等待结束。runtime继续驱动时任务仍可推进；未完成、调度或停止运行时都不保证必然完成。当前特意放弃唯一句柄，不能再声称取得join回执；用有限许可、业务回执与资源Drop通知验证该例。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "丢句柄只放弃返回值",
+      "text": "当前线程在spawn后尚未await，不能声称任务已到wait；drop句柄只detach。任务无许可不能发送完成，随后主任务发许可才使它继续。本例有Drop通知，但已放弃唯一join句柄。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(handle);"
+      }
+    },
+    {
+      "title": "由任务本身发送完成确认",
+      "text": "release许可控制继续；receipt结果区分业务是否完成，cleanup由mark的Drop发送，确认本例资源释放。提前关闭接收不会panic退出导致遗弃工作，所有通道都有当前有限收尾。Drop通知不等取得任务返回值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let completed = receipt.await.ok();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "drop(handle);",
+    "to": "handle.abort();\n    let _ = handle.await;",
+    "prompt": "只把 detach 改成 abort 并等待回收。任务会发出完成确认吗？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "permitted=false completed=None released=true\n"
+    }
+  },
+  "quiz": {
+    "question": "页面关闭后只丢弃下载任务句柄，runtime 仍运行，下载一定被取消了吗？",
+    "options": [
+      "没有，任务被 detach，仍可能完成",
+      "一定取消且已完成析构",
+      "句柄丢弃会等待下载完"
+    ],
+    "answer": 0,
+    "explanation": "丢弃 JoinHandle 不会取消任务。要取消任务，需要调用 abort 并等待任务结束。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / task / struct.JoinHandle.html",
+      "url": "https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html"
+    }
+  ],
+  "topic": "结果、分离与取消"
+}

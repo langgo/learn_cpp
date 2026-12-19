@@ -1,0 +1,74 @@
+{
+  "id": "concurrency-046",
+  "title": "fetch_xor 原子翻转并返回旧状态",
+  "domain": "11-threads-network",
+  "category": "原子操作",
+  "question": "fetch_xor(true,...) 返回什么？",
+  "prerequisites": [
+    "concurrency-034",
+    "concurrency-005"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-046-0",
+      "text": "AtomicBool::fetch_xor 将旧值与参数进行异或，原子地写入结果并返回操作之前的值。参数true使布尔状态翻转，false不改变它。 随后的load在有其他写者时可能已看到再更新，本例只把具体操作返回的旧值作为该次回执。"
+    },
+    {
+      "key": "concurrency-046-1",
+      "text": "两次原子翻转形成确定的状态序列，但哪个线程先执行不固定。join后可以按回执集合与最终状态验收，不依赖线程身份或调度。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让两个线程各翻转一次",
+      "text": "共享引用调用原子接口，两次操作不会拆成独立的load/store。Relaxed只用于这里的布尔状态，没有其他数据发布。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first = scope.spawn(|| flag.fetch_xor(true, Ordering::Relaxed));"
+      }
+    },
+    {
+      "title": "等待后检查回执集合",
+      "text": "从false开始，两次操作分别取得旧false与旧true，最终回到false。排序消除句柄顺序与执行顺序的差别。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "previous.sort();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "AtomicBool::new(false)",
+    "to": "AtomicBool::new(true)",
+    "prompt": "只把初始状态改为true。预测回执集合和最终状态。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "previous=[false, true] final=true\n"
+    }
+  },
+  "quiz": {
+    "question": "fetch_xor(true,...) 返回什么？",
+    "options": [
+      "翻转前的值",
+      "翻转后的值",
+      "固定返回true"
+    ],
+    "answer": 0,
+    "explanation": "返回原子读改写之前的状态。"
+  },
+  "references": [
+    {
+      "title": "标准库 · AtomicBool::fetch_xor",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/type.AtomicBool.html#method.fetch_xor"
+    }
+  ],
+  "topic": "读写、更新与位运算"
+}

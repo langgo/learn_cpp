@@ -1,0 +1,75 @@
+{
+  "id": "resources-035",
+  "title": "强引用环会阻止引用计数回到零",
+  "category": "RefCell 与守卫",
+  "domain": "09-resources",
+  "question": "父节点强拥有子节点，子节点只需要查询父节点，回指如何避免所有权环？",
+  "prerequisites": [
+    "resources-044",
+    "resources-034",
+    "modeling-036"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-035-rule",
+      "text": "两个 Rc 互相强引用时，双方的强引用计数都不会回到 0，两个值都不会析构。不需要所有权的回指应当使用 Weak。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只让向下连接拥有子节点",
+      "text": "parent 的 child 字段保存指向子节点的 Rc，表示父节点拥有子节点。子节点的 parent 字段保存指向父节点的 Weak，不拥有父节点。字段类型是 RefCell<...>，所以初始化后可以用 borrow_mut() 修改字段；这里每条赋值语句结束时 borrow_mut() 返回的借用就结束。 本课安排在RefCell守卫和Rc<RefCell>后；RefMut赋值结束释放，不能由Rc共享自动忽略借用冲突。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "*parent.child.borrow_mut()"
+      }
+    },
+    {
+      "title": "弱回指避免形成强所有权环",
+      "text": "如果子节点的 parent 字段也保存 Rc，父节点和子节点互相拥有，强引用计数都不会回到 0，drop(parent) 和 drop(child) 之后两个值都不会析构。使用 Weak 时，父节点的强引用计数仍然是 1。drop(parent) 后父节点析构，父节点的 child 字段随之释放，子节点随后析构。let back_link = ... 先把 upgrade 的结果存成 bool，upgrade 产生的临时 Rc 在这条语句结束时释放，所以下一句读取的强引用计数是 1。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "*child.parent.borrow_mut()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Rc::downgrade(&parent)",
+    "to": "Weak::new()",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "back link=false; parent owners=1\ndrop parent\ndrop child\n"
+    }
+  },
+  "quiz": {
+    "question": "父节点强拥有子节点，子节点只需要查询父节点，回指如何避免所有权环？",
+    "options": [
+      "保存 Rc，离开作用域必定自动拆环",
+      "保存 Weak，访问时 upgrade 并处理 None",
+      "保存 Rc，但不调用 clone 就不计数"
+    ],
+    "answer": 1,
+    "explanation": "Weak 不增加父节点强计数，父节点可以先析构；查询必须处理 upgrade 失败。Rc 不自动检测或拆解强环。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch15-06-reference-cycles.html",
+      "url": "https://doc.rust-lang.org/book/ch15-06-reference-cycles.html"
+    },
+    {
+      "title": "Rust Rustonomicon · leaking.html",
+      "url": "https://doc.rust-lang.org/nomicon/leaking.html"
+    }
+  ],
+  "topic": "共享可变值与弱回指"
+}

@@ -1,0 +1,75 @@
+{
+  "id": "control-001",
+  "title": "用参数类型说明函数接收什么",
+  "category": "函数与表达式",
+  "domain": "02-functions-control",
+  "question": "函数声明如何说明它接收一个整数？",
+  "prerequisites": [
+    "foundations-001",
+    "foundations-004",
+    "foundations-011",
+    "foundations-print"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-001-rule",
+      "text": "普通函数的每个参数都要在签名中声明类型，不能依靠某一次调用来推断参数类型。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明函数接收的值",
+      "text": "fn 定义函数。括号内 size: i32 声明一个形参：名字是 size，类型是有符号整数 i32。这里没有 ->，函数正常返回单元值 ()。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn show_size(size: i32)"
+      }
+    },
+    {
+      "title": "从调用进入函数",
+      "text": "show_size(8) 把整数实参 8 交给形参 size。函数体通过 println! 输出这个绑定；{} 用来显示后面提供的整数。实参必须与声明的类型匹配。执行show_size(8)时，先准备实参，再进入show_size的函数体；函数结束后回到main继续执行。形参size只在被调用函数体中可见，不会成为main的局部名字。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "show_size(8);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "size: i32",
+    "to": "size: bool",
+    "prompt": "先预测：只把形参类型 i32 改为 bool，调用 show_size(8) 还能通过检查吗？读类型不匹配的诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "发送次数的函数声明为 fn send(count: u32)。调用 send(true) 怎样？",
+    "options": [
+      "编译失败，bool 与 u32 不匹配",
+      "编译成功，true 自动转换成 1",
+      "编译成功，形参自动变成 bool"
+    ],
+    "answer": 0,
+    "explanation": "send 的 count 形参在签名中固定为 u32；调用 send(true) 不会把形参改成 bool。Rust 也不会把 true 隐式转成整数。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch03-03-how-functions-work.html#parameters",
+      "url": "https://doc.rust-lang.org/book/ch03-03-how-functions-work.html#parameters"
+    },
+    {
+      "title": "Rust Reference · functions.html#function-parameters",
+      "url": "https://doc.rust-lang.org/reference/items/functions.html#function-parameters"
+    }
+  ]
+}

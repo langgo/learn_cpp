@@ -1,0 +1,83 @@
+{
+  "id": "modeling-036",
+  "title": "借用 Option 而保留原有值",
+  "category": "Option与缺失值",
+  "domain": "06-errors",
+  "question": "怎样查看与修改 Option 内部文本，同时保留槽位？",
+  "prerequisites": [
+    "modeling-034",
+    "modeling-035",
+    "ownership-024",
+    "ownership-025"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-036-contract",
+      "text": "as_ref 与 as_mut 把借用的 Option<T> 投影成 Option<&T> 与 Option<&mut T>，可匹配或修改内部值而不移走原 Option。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把借用投影成另一 Option",
+      "text": "as_ref 共享借用 Option<String>，返回 Option<&String>；返回枚举只保存内部值的引用，不移动原槽位。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let shared = note.as_ref();"
+      }
+    },
+    {
+      "title": "投影可变内部引用",
+      "text": "as_mut 取得可变借用并返回 Option<&mut String>；上一次 shared 最后打印后，共享借用已经结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let editable = note.as_mut();"
+      }
+    },
+    {
+      "title": "按投影的变体操作",
+      "text": "Some 分支取得 &mut String，通过 push_str 追加文本；None 分支返回 () 不修改。最后原 note 仍可整体使用，且内容已改变。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Some(text) => text.push_str(\"!\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let shared = note.as_ref();",
+    "to": "let shared = note;",
+    "prompt": "先预测：只把第一次投影换成直接赋值，原 Option 会不会被移走？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "slot: Option<String> 需要保留到后面，同时取其文本引用，应选什么？",
+    "options": [
+      "slot.as_ref() 得到 Option<&String>",
+      "把 slot 按值赋给另一个变量",
+      "slot.unwrap() 再把结果当引用"
+    ],
+    "answer": 0,
+    "explanation": "as_ref 借用原槽位，只投影内部引用；按值赋值或 unwrap 会消费非 Copy 的 Option。"
+  },
+  "references": [
+    {
+      "title": "std/option/enum.Option.html#method.as_ref",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.as_ref"
+    },
+    {
+      "title": "std/option/enum.Option.html#method.as_mut",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.as_mut"
+    }
+  ]
+}

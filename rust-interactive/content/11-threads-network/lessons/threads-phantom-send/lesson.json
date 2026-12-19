@@ -1,0 +1,77 @@
+{
+  "id": "threads-phantom-send",
+  "title": "零大小 PhantomData 仍影响线程类型能力",
+  "category": "线程类型与局部状态",
+  "domain": "11-threads-network",
+  "question": "PhantomData<Rc<()>>不存数据就一定Send吗？",
+  "prerequisites": [
+    "concurrency-008",
+    "traits-095"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-phantom-send-0",
+      "text": "PhantomData<T>是零大小标记，不存实际T却让类型按T的自动Send/Sync参与推导。Rc标记使包装类型不能Send，String标记仍可Send，不因标记为空忽略线程契约。"
+    },
+    {
+      "key": "threads-phantom-send-1",
+      "text": "本例只有静态类型检查，不启动线程。原泛型PhantomData基础在05，布局数值与dropcheck后章，不以实际标记空证明所有包装同布局。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "标记不需真实Rc值",
+      "text": "NotSend只有PhantomData_Rc但仍不可Send；Owning_String可Send。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "require_send::<Owning<String>>();"
+      }
+    },
+    {
+      "title": "观察只看本例标记大小",
+      "text": "只核标记本身0，线程能力仍独立类型判断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"value="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "require_send::<Owning<String>>();",
+    "to": "require_send::<NotSend>();",
+    "prompt": "只改类型检查对象为Rc标记，编译是否满足Send？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "PhantomData<Rc<()>>不存数据就一定Send吗？",
+    "options": [
+      "不一定，零大小Rc标记仍影响Send/Sync",
+      "一定，不存数据就总Send",
+      "不一定，因为会堆上分配Rc"
+    ],
+    "answer": 0,
+    "explanation": "不一定，零大小Rc标记仍影响Send/Sync"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/marker/struct.PhantomData.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/marker/trait.Send.html"
+    }
+  ]
+}

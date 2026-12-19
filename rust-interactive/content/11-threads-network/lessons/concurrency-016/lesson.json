@@ -1,0 +1,74 @@
+{
+  "id": "concurrency-016",
+  "title": "recv_timeout 区分等待到期与关闭",
+  "category": "消息通道",
+  "domain": "11-threads-network",
+  "question": "接收超时会不会取消生产者或关闭通道？",
+  "prerequisites": [
+    "concurrency-015",
+    "library-077"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-016-main-rule",
+      "text": "recv_timeout使用指定等待预算，Timeout只结束本次等待不关闭通道；Disconnected是发送端全部释放且队列空。实际返回时间受调度等影响，不是严格实时上界，不assert精确毫秒。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "构造有界等待",
+      "text": "Duration::from_millis(1) 表示最多等待 1 毫秒。close 为 false 时，tx 保存在 sender 中，仍然存在；队列中没有消息，所以 recv_timeout 等待到期后返回 Err(Timeout)，打印 等待到期。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "rx.recv_timeout(Duration::from_millis(1))"
+      }
+    },
+    {
+      "title": "到期后继续使用通道",
+      "text": "Timeout 只结束这一次等待，通道仍然可以使用。sender 是 Some(tx)，所以 tx.send(8) 发送消息，rx.recv() 取出 8，打印 随后 8。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if let Some(tx) = sender"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let close = false;",
+    "to": "let close = true;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let close = false; → let close = true;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "已断开\n"
+    }
+  },
+  "quiz": {
+    "question": "消费者等待任务超时后，生产线程还在计算，能假定计算已经被取消吗？",
+    "options": [
+      "能，超时会停止对应线程",
+      "不能，超时只结束这次接收等待",
+      "能，Duration 会销毁 Sender"
+    ],
+    "answer": 1,
+    "explanation": "recv_timeout 不控制发送端线程的运行；要取消发送端的工作，需要另外约定。"
+  },
+  "references": [
+    {
+      "title": "Receiver::recv_timeout：超时与断开",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/struct.Receiver.html#method.recv_timeout"
+    },
+    {
+      "title": "RecvTimeoutError：两种失败",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/enum.RecvTimeoutError.html"
+    }
+  ],
+  "topic": "容量与等待"
+}

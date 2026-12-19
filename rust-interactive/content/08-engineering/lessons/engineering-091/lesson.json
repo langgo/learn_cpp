@@ -1,0 +1,136 @@
+{
+  "id": "engineering-091",
+  "title": "Cargo 的 panic 配置与标准测试策略",
+  "domain": "08-engineering",
+  "category": "诊断与测试边界",
+  "question": "profile.dev设abort，是否足以断言标准cargo test也中止而不展开？",
+  "prerequisites": [
+    "engineering-038",
+    "resources-029",
+    "resources-030",
+    "engineering-013"
+  ],
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/lib.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-091-0",
+      "text": "Cargo 的 profile panic 选择正常目标的展开或中止策略；稳定版标准测试框架要求unwind，忽略这个profile设置。测试、基准、构建脚本和proc macro属于该设置的例外。 基准目标用于性能测量，构建脚本在编译中准备产物，过程宏在编译时变换代码；本例只演示普通程序与标准测试。"
+    },
+    {
+      "key": "test-policy",
+      "text": "标准测试忽略profile的panic设置而要求unwind，catch_unwind可捕获展开。AssertUnwindSafe不改变策略也不回滚；具体Drop清理在资源章应用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "普通目标按profile选择",
+      "text": "main只打印策略，不触abort；标准test另外编译和运行。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "cfg!(panic = \"abort\")"
+      }
+    },
+    {
+      "title": "测试实际捕获unwind",
+      "text": "catch_unwind捕获受控panic，AssertUnwindSafe不回滚state；无需Cell/Drop，资源清理在09再对照。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "assert!(caught.is_err())"
+      }
+    },
+    {
+      "title": "目标策略分别核对",
+      "text": "测试断言其策略不是abort，输出标记证明body执行。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "println!(\"test_abort="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "Cargo.toml",
+    "from": "panic = \"abort\"",
+    "to": "panic = \"unwind\"",
+    "prompt": "只修改开发配置的panic值，先预测普通入口和标准测试的策略标记。",
+    "expect": {
+      "exit_code": 0,
+      "commands": [
+        {
+          "stdout": "main_abort=false\n"
+        },
+        {
+          "stdout_contains": [
+            "standard_test_unwinds",
+            "test_abort=false caught=true state=1",
+            "1 passed"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "profile.dev设abort，是否足以断言标准cargo test也中止而不展开？",
+    "options": [
+      "不够，标准测试忽略这项策略设置",
+      "足够，同一清单所有目标相同",
+      "足够，只要测试函数会panic"
+    ],
+    "answer": 0,
+    "explanation": "目标类别影响实际编译策略，cfg查询和真实捕获各有证据。"
+  },
+  "references": [
+    {
+      "title": "Cargo · panic配置",
+      "url": "https://doc.rust-lang.org/cargo/reference/profiles.html#panic"
+    },
+    {
+      "title": "Rust Reference · panic条件编译",
+      "url": "https://doc.rust-lang.org/reference/conditional-compilation.html#panic"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib",
+        "--",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "cwd": "."
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "commands": [
+      {
+        "stdout": "main_abort=true\n"
+      },
+      {
+        "stdout_contains": [
+          "standard_test_unwinds",
+          "test_abort=false caught=true state=1",
+          "1 passed"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "id": "traits-090",
+  "title": "实现 Iterator 的 next 与 IntoIterator 按引用遍历",
+  "domain": "07-text-collections-iteration",
+  "category": "泛型集合与迭代接口",
+  "question": "实现 Iterator 后 for 和 sum 需要额外实现哪些方法？",
+  "prerequisites": [
+    "traits-026",
+    "library-044",
+    "library-059",
+    "library-045"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-090-0",
+      "text": "实现Iterator需声明Item并提供next；sum/collect是默认方法，但仍须其目标满足Sum<Item>/FromIterator<Item>。Iterator有通用IntoIterator实现，for可使用它；为自定义容器借用需另实现IntoIterator。"
+    },
+    {
+      "key": "traits-090-1",
+      "text": "for 循环对表达式调用 IntoIterator::into_iter；为 &Bag 实现 IntoIterator 后可以按引用遍历，原值仍可用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "自定义 Iterator",
+      "text": "Countdown(4) 的 next 依次返回 3、2、1、0，sum 得到 6。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"sum={}\", Countdown(4).sum::<u32>());"
+      }
+    },
+    {
+      "title": "默认方法",
+      "text": "sum由默认方法提供，但u32结果仍须有Sum<u32>；不必逐个手写适配器，不等于任意Item都可求和。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Iterator for Countdown {"
+      }
+    },
+    {
+      "title": "按引用实现 IntoIterator",
+      "text": "(&bag).into_iter() 产生 &i32，累加 1+2 得 3，bag 仍保留长度为 2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl<'a> IntoIterator for &'a Bag {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let total: i32 = (&bag).into_iter().sum();",
+    "to": "let total: i32 = std::iter::IntoIterator::into_iter(bag).sum();",
+    "prompt": "只把按引用迭代改成按值调用 IntoIterator::into_iter(bag)，先预测编译诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "实现 Iterator 后 for 和 sum 需要额外实现哪些方法？",
+    "options": [
+      "需声明Item和next；默认sum仍要结果Sum<Item>，for通过IntoIterator",
+      "需要实现 sum 与 collect",
+      "必须实现全部适配器"
+    ],
+    "answer": 0,
+    "explanation": "实现Iterator需声明Item并提供next；sum/collect是默认方法，但仍须其目标满足Sum<Item>/FromIterator<Item>。Iterator有通用IntoIterator实现，for可使用它；为自定义容器借用需另实现IntoIterator。"
+  },
+  "references": [
+    {
+      "title": "Rust · Iterator trait",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html"
+    }
+  ]
+}

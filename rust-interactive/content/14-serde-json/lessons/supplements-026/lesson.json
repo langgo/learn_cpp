@@ -1,0 +1,77 @@
+{
+  "id": "supplements-026",
+  "title": "把 Rust 数据序列化为 JSON 并核对字段值",
+  "category": "JSON文本与类型读取",
+  "prerequisites": [
+    "json-value",
+    "traits-019"
+  ],
+  "domain": "14-serde-json",
+  "question": "序列化为 JSON 后，怎样核对数值和带引号的文本没有被改变？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-026",
+      "text": "serde_json::to_string 把 Rust 数据转换成 JSON 字符串。数值仍然是数值，字符串中的引号等字符会被转义。要核对序列化的结果，可以把 JSON 字符串重新解析，再比较字段的值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "由类型产生 JSON",
+      "text": "#[derive(Serialize)] 让 Task 可以被序列化。serde_json::to_string(&task) 通过共享引用读取 task，id 保持为数值，title 中的引号被转义。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let encoded = serde_json::to_string(&task).unwrap();"
+      }
+    },
+    {
+      "title": "核对语义字段值",
+      "text": "serde_json::from_str(&encoded) 把 JSON 字符串解析为 Value。value[\"id\"].as_u64() 等于 task.id，value[\"title\"].as_str() 等于 task.title，说明序列化保留了原来的值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"id_number={} title={}\", value[\"id\"].is_number(), value[\"title\"].as_str().unwrap());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "String::from(\"read \\\"Rust\\\"\")",
+    "to": "String::from(\"read \\\"Serde\\\"\")",
+    "prompt": "只改引号中的文本。预测重新解析后的字段值，而不是对象键顺序。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "id_number=true title=read \"Serde\"\n"
+    }
+  },
+  "quiz": {
+    "question": "发送含换行的标题后，客户端再解析 JSON，字段里会是什么？",
+    "options": [
+      "原来的换行字符，序列化转义保证文本可传输",
+      "必须是反斜杠和字母 n 两个字符",
+      "标题会被自动截断到第一行"
+    ],
+    "answer": 0,
+    "explanation": "序列化时换行符被转义，反序列化后恢复为原来的换行符；应当比较解析后的字段值，而不是 JSON 文本的样子。"
+  },
+  "references": [
+    {
+      "title": "Serde / Axum 官方文档 · derive.html",
+      "url": "https://serde.rs/derive.html"
+    },
+    {
+      "title": "serde_json · serde_json / fn.to_string.html",
+      "url": "https://docs.rs/serde_json/latest/serde_json/fn.to_string.html"
+    },
+    {
+      "title": "serde_json1.0.157 · Value::as_str和JSON显示",
+      "url": "https://docs.rs/serde_json/1.0.157/serde_json/enum.Value.html#method.as_str"
+    }
+  ]
+}

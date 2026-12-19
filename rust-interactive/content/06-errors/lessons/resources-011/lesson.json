@@ -1,0 +1,73 @@
+{
+  "id": "resources-011",
+  "title": "在 Result 函数中用问号提前返回",
+  "category": "问号与可失败转换",
+  "domain": "06-errors",
+  "question": "辅助函数收到 Err，用 ? 提前返回后，调用它的 main 一定停止吗？",
+  "prerequisites": [
+    "modeling-042",
+    "control-008"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-011-rule",
+      "text": "对 Result 使用 ? 时，Ok 取出成功值并继续执行下一句；Err 从所在函数提前返回，函数内后续语句不再执行。? 的效果等同于对 Result 做 match。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在返回 Result 的函数内解包",
+      "text": "value 的类型是 Result<i32, &str>。value 为 Ok 时，? 取出其中的 i32 并赋给 number；value 为 Err 时，? 从 triple 提前返回这个错误。triple 的参数和返回值使用同一种错误类型 &str，所以 ? 不需要转换错误类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let number = value?"
+      }
+    },
+    {
+      "title": "核对提前返回的实际边界",
+      "text": "只有 value 为 Ok 时，triple 才会执行 println! 和乘法。? 等价于 match value { Ok(v) => v, Err(e) => return Err(e) }。提前返回的只是 triple；main 收到 Result 后继续执行 println!。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"continued\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "triple(Ok(4))",
+    "to": "triple(Err(\"stopped\"))",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "result=Err(\"stopped\")\n"
+    }
+  },
+  "quiz": {
+    "question": "辅助函数读文件失败，用 ? 返回 Err 后，调用它的 main 一定停止吗？",
+    "options": [
+      "一定；? 会终止整个进程",
+      "不一定；? 只提前返回所在函数，main 按收到的 Result 继续处理",
+      "不停止；失败也会继续辅助函数后续语句"
+    ],
+    "answer": 1,
+    "explanation": "? 的作用范围是所在函数；? 不会 panic，也不会结束进程。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch09-02-recoverable-errors-with-result.html#propagating-errors",
+      "url": "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html#propagating-errors"
+    },
+    {
+      "title": "Rust Reference · operator-expr.html#the-try-propagation-expression",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#the-try-propagation-expression"
+    }
+  ]
+}

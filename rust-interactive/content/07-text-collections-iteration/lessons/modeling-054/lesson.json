@@ -1,0 +1,93 @@
+{
+  "id": "modeling-054",
+  "title": "配置更新保留未知项和原顺序",
+  "category": "组合实践",
+  "domain": "07-text-collections-iteration",
+  "question": "更新已知配置项并重新写出时，怎样让模型保留顺序不变的未知扩展项？",
+  "prerequisites": [
+    "library-124",
+    "library-010",
+    "library-047",
+    "collections-collect",
+    "library-017",
+    "resources-017",
+    "library-028",
+    "library-029",
+    "library-061",
+    "library-008"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-054-0",
+      "text": "自编配置任务：按输入行顺序存全部键值，包括未知键。parse拒空键、缺冒号、重复键和去掉正常行结束符后残留的回车，不静默丢行；值允许冒号且保文本。set先校验键和值不含换行、键不含冒号，再原位更新或尾部追加。失败不修改。"
+    },
+    {
+      "key": "modeling-054-1",
+      "text": "Vec条目保顺序，render逐项连接为key:value。空输入为空配置，空行视缺冒号而拒绝；不把此简化格式冒通用配置语法。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "解析所有条目或返回错误",
+      "text": "lines去掉正常LF/CRLF行结束符；split_once只剥第一个冒号，ok_or/?传播错误，any检查重复。再拒键和值的残留回车，避免render后它被当成新的CRLF而丢失。当前格式不静默跳坏行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "line.split_once(':')"
+      }
+    },
+    {
+      "title": "先校验再更新",
+      "text": "contains字符数组模式检查任意所列分隔符，拒会破坏行格式的键和值；已有键原位改，不删除未知项。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if key.is_empty() ||"
+      }
+    },
+    {
+      "title": "按顺序写出并核对失败",
+      "text": "map格式每项、collect为Vec<String>再join换行；先记录before验证失败不改，并显式测试重复/坏行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let before = config.render();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": ".collect::<Vec<_>>().join(\"\\n\")",
+    "to": ".rev().collect::<Vec<_>>().join(\"\\n\")",
+    "prompt": "只反转render中输出项顺序；预测未知项和已知项的位置，错误拒绝与状态不变检查是否仍成立。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "owner:ops\ntheme:dark\nname:new\nrejected=Err(\"invalid setting\") unchanged=true\nduplicate=true\nmalformed=true\n"
+    }
+  },
+  "quiz": {
+    "question": "必须保未知项与原顺序的配置，更新某键应怎样处理？",
+    "options": [
+      "保完整有序条目，先验证后原位替换；错误返回且状态不变",
+      "只保已知键",
+      "用HashMap迭代即保原序"
+    ],
+    "answer": 0,
+    "explanation": "保完整有序条目，先验证后原位替换；错误返回且状态不变"
+  },
+  "references": [
+    {
+      "title": "Vec与自编有序配置示例",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html"
+    },
+    {
+      "title": "str::split_once",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.split_once"
+    }
+  ]
+}

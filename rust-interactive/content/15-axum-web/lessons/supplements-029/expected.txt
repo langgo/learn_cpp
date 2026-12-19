@@ -1,0 +1,8 @@
+default GET /hello 200 "hello"
+default HEAD /hello 200 ""
+default POST /hello 405 ""
+default GET /missing 404 ""
+custom GET /hello 200 "hello"
+custom HEAD /hello 200 ""
+custom POST /hello 405 "method missing"
+custom GET /missing 404 "route missing"

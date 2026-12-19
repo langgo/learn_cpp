@@ -1,0 +1,74 @@
+{
+  "id": "async-receive-batch",
+  "title": "recv_many追加与结束条件",
+  "category": "异步消息通道",
+  "prerequisites": [
+    "supplements-016",
+    "library-015"
+  ],
+  "domain": "13-tokio",
+  "question": "recv_many上限0返回0能证明队列结束吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "async-receive-batch-0",
+      "text": "recv_many在现有Vec末尾追加消息，返回当次追加条数。limit0立即返回0不改队列和Vec，不表示结束。"
+    },
+    {
+      "key": "async-receive-batch-1",
+      "text": "limit正时0代表关闭且无消息，已有容量许可也影响结束；本例drop唯一sender后两项可排空。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "零上限不取消息",
+      "text": "jobs已有40，队列含41/42；limit0返回0，jobs不变。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let paused = rx.recv_many(&mut jobs, 0).await;"
+      }
+    },
+    {
+      "title": "正上限追加与关闭结束",
+      "text": "释放sender再取2追加两项，第二次取2为0才表示当前队列结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let drained = rx.recv_many(&mut jobs, 2).await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let paused = rx.recv_many(&mut jobs, 0).await;",
+    "to": "let paused = rx.recv_many(&mut jobs, 1).await;",
+    "prompt": "只使首次接收最多一项，预测后续追加数量。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "paused=1 jobs=[40, 41]\nreceived=1 drained=0 jobs=[40, 41, 42]\n"
+    }
+  },
+  "quiz": {
+    "question": "recv_many上限0返回0能证明队列结束吗？",
+    "options": [
+      "不能，limit0总立即返回0",
+      "能，任何0都关闭",
+      "能，Vec原有数据不会影响"
+    ],
+    "answer": 0,
+    "explanation": "结束条件要求正上限，0上限只是暂停取消息。"
+  },
+  "references": [
+    {
+      "title": "Tokio · Receiver::recv_many",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Receiver.html#method.recv_many"
+    }
+  ],
+  "topic": "消息与容量"
+}

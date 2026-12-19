@@ -1,0 +1,74 @@
+{
+  "id": "concurrency-006",
+  "title": "作用域线程修改互不重叠的切片",
+  "category": "线程创建与回收",
+  "domain": "11-threads-network",
+  "question": "作用域线程能同时修改一个数组的不同区域吗？",
+  "prerequisites": [
+    "concurrency-005",
+    "ownership-043"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-006-main-rule",
+      "text": "thread::scope 中的线程可以借用局部数据，但借用规则不变：同一个数据同一时间只能有一个可变引用。split_at_mut 把一个可变切片分成互不重叠的两段，每段可以分别交给一个线程。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先得到不交叠的独占视图",
+      "text": "data.split_at_mut(2) 把 data 分成两个可变切片：left 是 [1, 2]，right 是 [3, 4]。left 和 right 指向 data 中不同的位置，所以两个可变引用可以同时存在。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "data.split_at_mut(2)"
+      }
+    },
+    {
+      "title": "每个线程拥有一份可变引用",
+      "text": "move 把 left 移入第一个闭包，把 right 移入第二个闭包，每个线程拥有一个可变引用。scope 返回之前等待两个线程结束，所以 println! 打印的是修改后的数组。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "scope.spawn(move || right[0] += 20);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "right[0] += 20",
+    "to": "left[0] += 20",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：right[0] += 20 → left[0] += 20。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "把图片的上半和下半交给两个线程原地修改，哪种准备方式合适？",
+    "options": [
+      "给两个线程复制同一个 &mut 切片",
+      "先 split_at_mut，再把两份引用分别交给 scoped 线程",
+      "scope 内可以任意重叠可变借用"
+    ],
+    "answer": 1,
+    "explanation": "split_at_mut 提供互不重叠的可变切片；scope 保证线程在数据失效之前结束。"
+  },
+  "references": [
+    {
+      "title": "thread::scope：局部变量可变借用",
+      "url": "https://doc.rust-lang.org/std/thread/fn.scope.html#example"
+    },
+    {
+      "title": "slice::split_at_mut：不重叠可变切片",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.split_at_mut"
+    }
+  ],
+  "topic": "拥有捕获与作用域"
+}

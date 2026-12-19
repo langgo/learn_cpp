@@ -1,0 +1,73 @@
+{
+  "id": "control-043",
+  "title": "match 中的普通名称会建立新绑定",
+  "category": "解构与基本匹配",
+  "domain": "04-data-patterns",
+  "question": "match 模式写外层局部变量名，是比较还是建立新绑定？",
+  "prerequisites": [
+    "control-040",
+    "control-032"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-043-rule",
+      "text": "match模式中未解析为常量/变体路径的普通名称会建立新绑定，匹配任意同类型值，并在分支内遮蔽外层同名let绑定。这里expected解析为绑定，模式不会读取外层let变量做相等比较；若名字解析为常量/变体路径则按路径模式匹配，单段LIMIT也可如此。常量路径模式优先于同名绑定解释，不能概括为所有裸名都建立新绑定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "普通名称是绑定模式",
+      "text": "分支中的 expected 是新绑定模式，匹配任意剩余整数，并把 actual 的 3 绑定到这个分支局部名称。外层 expected=7 在该分支中被同名新绑定遮蔽。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "expected => expected,"
+      }
+    },
+    {
+      "title": "遮蔽只发生在选中的分支内",
+      "text": "=> 右侧使用的是新绑定的 3。match 分支结束后，外层 expected 仍为 7。需要将待匹配值与运行时变量比较时，应写明确的条件，而不是把变量名直接当作值模式。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"chosen={} outer={}\", chosen, expected);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "expected => expected,",
+    "to": "_ => expected,",
+    "prompt": "先预测：只把分支模式中的 expected 改为 _，右侧 expected 将读取哪一个绑定？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "chosen=7 outer=7\n"
+    }
+  },
+  "quiz": {
+    "question": "let target=10; match 4 { target=>println!(\"{}\",target) } 会打印什么？",
+    "options": [
+      "10，因为模式引用外层 target",
+      "4，因为模式建立新绑定 target",
+      "不执行，因为 4 不等于 10"
+    ],
+    "answer": 1,
+    "explanation": "模式位置的 target 建立新的捕获绑定，把待匹配值 4 绑定到分支内的 target，并遮蔽外层 target=10，因此打印 4。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch19-03-pattern-syntax.html#matching-named-variables",
+      "url": "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#matching-named-variables"
+    },
+    {
+      "title": "Rust Reference · patterns.html#identifier-patterns",
+      "url": "https://doc.rust-lang.org/reference/patterns.html#identifier-patterns"
+    }
+  ]
+}

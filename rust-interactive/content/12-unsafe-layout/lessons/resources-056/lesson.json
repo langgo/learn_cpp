@@ -1,0 +1,77 @@
+{
+  "id": "resources-056",
+  "title": "repr C 约束布局而不放宽值的有效性",
+  "category": "类型表示与字节协议",
+  "domain": "12-unsafe-layout",
+  "question": "给包含 String 的结构体添加 repr(C)，是否自动成为可直接交给 C 操作的字符串结构？",
+  "prerequisites": [
+    "modeling-064",
+    "control-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-056-rule",
+      "text": "#[repr(C)] 让结构体按 C 语言的规则排列字段。repr(C) 只决定布局，不会把 String、引用或 enum 转换成 C 能处理的类型。与 C 共享的结构体，字段类型必须与 C 一致。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按 C 表示规则布局整数结构体",
+      "text": "Pair 标有 #[repr(C)]，两个字段 left 和 right 都是 c_int。按 C 的布局规则，Pair 的大小至少是两个 c_int 的大小，Pair 的对齐与 c_int 相同。 c_int是std::ffi提供的目标C int对应整数类型；ABI是函数传参／返回等二进制约定，和字段内存布局有区别。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[repr(C)]"
+      }
+    },
+    {
+      "title": "分别核对 ABI 和值有效性",
+      "text": "extern \"C\" fn是本例在Rust中定义的普通安全函数，\"C\"选择调用约定，不是声明外部库。total按该约定接收Pair并求和，只用小数无溢出；这不是已编译C客户端的互操作验证。repr(C)不改变String等字段的所有权或表示，也不把任意Rust结构自动变成C可以管理的数据。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "extern \"C\" fn total"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "left: 2, right: 3",
+    "to": "left: 4, right: 5",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "sum=9\nsize at least fields=true\nalignment matches c_int=true\n"
+    }
+  },
+  "quiz": {
+    "question": "给包含 String 的结构体添加 repr(C)，是否自动成为可直接交给 C 操作的字符串结构？",
+    "options": [
+      "是；所有字段都会转换为 C 类型",
+      "不是；布局属性不改变 String 的有效性和外部接口契约",
+      "是；repr(C) 自动提供内存管理函数"
+    ],
+    "answer": 1,
+    "explanation": "repr(C) 只规定布局，不改变字段的类型和所有权；与 C 共享数据时，字段类型必须与 C 兼容。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · type-layout.html#the-c-representation",
+      "url": "https://doc.rust-lang.org/reference/type-layout.html#the-c-representation"
+    },
+    {
+      "title": "Rust Reference · behavior-considered-undefined.html",
+      "url": "https://doc.rust-lang.org/reference/behavior-considered-undefined.html"
+    },
+    {
+      "title": "Rust Rustonomicon · ffi.html#interoperability-with-foreign-code",
+      "url": "https://doc.rust-lang.org/nomicon/ffi.html#interoperability-with-foreign-code"
+    }
+  ]
+}

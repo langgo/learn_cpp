@@ -1,0 +1,83 @@
+{
+  "id": "library-118",
+  "title": "String::drain 的字节范围与字符边界",
+  "domain": "07-text-collections-iteration",
+  "category": "文本编辑与解析",
+  "question": "String::drain(2..3) 作用在 \"aéb\" 上会怎样？",
+  "prerequisites": [
+    "library-086",
+    "collections-collect",
+    "library-044"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-118-0",
+      "text": "String::drain按合法字节范围建立借出String的Drain迭代器，迭代项char；collect为String收集被移除文本。正常丢弃Drain会删除全部指定范围，即使未取完；期间不能另外修改原String。"
+    },
+    {
+      "key": "library-118-1",
+      "text": "范围落在多字节字符内部时 panic（byte index is not a char boundary），字符串保持原样；可先用 is_char_boundary 检查端点。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按字节删除一段",
+      "text": "abcdef 上 drain(1..3) 取出 bc，剩余 adef；Drain 收集成 String 得到被删除内容。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "s.drain(1..3)"
+      }
+    },
+    {
+      "title": "多字节字符边界",
+      "text": "a\\u{e9}bc 中 é 占字节 1..3，drain(1..3) 正好删掉 é，剩余 abc，没有 panic。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "t.drain(1..3)"
+      }
+    },
+    {
+      "title": "范围落在字符内部",
+      "text": "合法范围不等于任意小于len的位置，两端仍需UTF8边界。无效范围在创建迭代器时失败，不产生非法str；判断根据字节边界，不执行危险行为。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let removed2: String = t.drain(1..3).collect();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "t.drain(1..3)",
+    "to": "t.drain(2..3)",
+    "prompt": "只把起点改成 2（é 的中间字节），先预测编译还是运行时 panic。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "is_char_boundary"
+    }
+  },
+  "quiz": {
+    "question": "String::drain(2..3) 作用在 \"aéb\" 上会怎样？",
+    "options": [
+      "运行时 panic，因为 2 落在 é 的字节内部",
+      "删除 é 的一部分，保留非法 UTF-8",
+      "编译错误"
+    ],
+    "answer": 0,
+    "explanation": "drain 的范围端点必须是 UTF-8 字符边界，否则 panic 且不修改。"
+  },
+  "references": [
+    {
+      "title": "标准库 · String::drain",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#method.drain"
+    }
+  ],
+  "topic": "原地编辑与替换"
+}

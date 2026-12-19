@@ -1,0 +1,83 @@
+{
+  "id": "foundations-033",
+  "title": "永不正常返回的函数使用 never 类型",
+  "category": "提前返回与不返回",
+  "domain": "02-functions-control",
+  "question": "返回 () 和声明永不正常返回有什么区别？",
+  "prerequisites": [
+    "control-004",
+    "control-007",
+    "control-010"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-033",
+      "text": "never 类型 ! 没有任何值；函数返回位置的 -> ! 声明该函数不会正常返回，panic! 这样的计算与返回单元值 () 不同。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明不会正常返回的函数",
+      "text": "fn 定义函数，-> 后写返回类型。! 是没有任何值的 never 类型，stop 的函数体不能正常结束并交出一个普通值。它与正常返回单元值()的函数不同；控制流不会继续回到调用点。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn stop() -> !"
+      }
+    },
+    {
+      "title": "识别中止计算",
+      "text": "panic! 中止当前线程的正常执行，因此 stop 不会到达正常返回点，满足 -> ! 的要求。never 类型没有可返回的值；() 则是函数正常结束时可以返回的单元值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "panic!(\"stop requested\");"
+      }
+    },
+    {
+      "title": "只执行选中的分支",
+      "text": "fail为false时跳过分支中的stop()，接着打印ready。black_box原样返回传入的bool，只用于让本例保留运行时判断。被选中且不正常返回的分支不会继续执行后面的输出。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if fail { stop(); }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "black_box(false)",
+    "to": "black_box(true)",
+    "prompt": "只改变条件bool。先预测被选中的路径是否正常返回、后面的ready会不会输出。",
+    "expect": {
+      "exit_code": 101,
+      "stdout": "",
+      "stderr_contains": "stop requested"
+    }
+  },
+  "quiz": {
+    "question": "一个声明 -> ! 的函数仅执行 println!(\"done\"); 然后正常结束，满足返回约定吗？",
+    "options": [
+      "不满足；正常结束会返回单元值，而 ! 没有值",
+      "满足；不显式写 return 就不会返回",
+      "满足；! 是 () 的另一种写法"
+    ],
+    "answer": 0,
+    "explanation": "-> ! 承诺函数没有正常返回路径。只打印再结束的函数会正常返回 ()，不能满足 never 类型。"
+  },
+  "references": [
+    {
+      "title": "reference/types/never.html",
+      "url": "https://doc.rust-lang.org/reference/types/never.html"
+    },
+    {
+      "title": "std/macro.panic.html",
+      "url": "https://doc.rust-lang.org/std/macro.panic.html"
+    }
+  ]
+}

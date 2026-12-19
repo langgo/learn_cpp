@@ -1,0 +1,74 @@
+{
+  "id": "library-041",
+  "title": "移出捕获值的闭包只能调用一次",
+  "category": "函数值与闭包",
+  "domain": "05-generics-traits-closures",
+  "question": "闭包返回拥有的捕获 String 后，第二次调用为什么不合法？",
+  "prerequisites": [
+    "library-040",
+    "ownership-006"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-041-rule",
+      "text": "闭包体把捕获的非 Copy 值移出时只实现 FnOnce，调用消费闭包；第二次调用是使用已移动值的编译错误。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "返回表达式移出 String",
+      "text": "|| text 按值返回非 Copy 的 String。闭包必须拥有 text；调用时，String 从闭包环境移出，因此这个闭包只实现 FnOnce。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let take = || text;"
+      }
+    },
+    {
+      "title": "调用消费闭包",
+      "text": "take()按值消费闭包并把 String 交给 owned。闭包已被移动，第二次调用属于编译错误，不能用运行结果解释。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let owned = take();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let owned = take();",
+    "to": "let owned = take();\n    let _again = take();",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。增加第二次 take 调用，预测移动诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "一次性回调把拥有的文件名 String 交给调用者，必须接受哪种能力？",
+    "options": [
+      "Fn，保证无限次返回同一 String",
+      "FnMut，自动复制移出的 String",
+      "FnOnce，调用会消费回调环境"
+    ],
+    "answer": 2,
+    "explanation": "回调返回捕获的 String 时，会把 String 移出闭包环境。环境中不再有同一个值可供第二次返回，因此接口应接受 FnOnce。"
+  },
+  "references": [
+    {
+      "title": "ch13-01-closures.html#moving-captured-values-out-of-closures-and-the-fn-traits",
+      "url": "https://doc.rust-lang.org/book/ch13-01-closures.html#moving-captured-values-out-of-closures-and-the-fn-traits"
+    },
+    {
+      "title": "ops/trait.FnOnce.html",
+      "url": "https://doc.rust-lang.org/std/ops/trait.FnOnce.html"
+    }
+  ],
+  "topic": "语法与捕获"
+}

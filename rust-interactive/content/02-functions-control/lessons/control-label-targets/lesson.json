@@ -1,0 +1,75 @@
+{
+  "id": "control-label-targets",
+  "title": "标签选择下一轮循环或退出普通块",
+  "category": "标签与跳转目标",
+  "domain": "02-functions-control",
+  "question": "带标签的continue和break可以指向同一种目标吗？",
+  "prerequisites": [
+    "control-020",
+    "control-021",
+    "control-025",
+    "control-005"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-label-targets",
+      "text": "continue 'label跳过目标循环本轮剩余代码，再开始该循环下一轮。break 'label value可以退出带标签的普通块并提供结果；continue不能指向普通块。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "跳到指定循环的下一轮",
+      "text": "内层column==1时continue rows跳过内层和外层本轮剩余语句。外层开始下一轮row；这里两个外层值都触发跳过，所以kept是0，循环仍有界。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "continue 'rows;"
+      }
+    },
+    {
+      "title": "退出带标签的普通块",
+      "text": "answer为普通块标签。break answer 7让该块返回7，不退出整个main。普通块没有下一轮，不能成为continue目标。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = 'answer:"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "break 'answer 7;",
+    "to": "continue 'answer;",
+    "prompt": "只把普通块里的break改为continue。先判断普通块是否有下一轮。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0696"
+    }
+  },
+  "quiz": {
+    "question": "内层循环中的continue外层标签，随后外层本轮还有输出语句。该语句会执行吗？",
+    "options": [
+      "不会；开始指定外层循环的下一轮",
+      "会；continue只跳过内层一条语句",
+      "不会；整个函数已经返回"
+    ],
+    "answer": 0,
+    "explanation": "continue跳过指定循环本轮未完成的操作，不结束函数或整个循环。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch03-05-control-flow.html#disambiguating-with-loop-labels",
+      "url": "https://doc.rust-lang.org/book/ch03-05-control-flow.html#disambiguating-with-loop-labels"
+    },
+    {
+      "title": "Rust Reference · loop-expr.html#loop-labels",
+      "url": "https://doc.rust-lang.org/reference/expressions/loop-expr.html#loop-labels"
+    }
+  ]
+}

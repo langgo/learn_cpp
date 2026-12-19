@@ -1,0 +1,77 @@
+{
+  "id": "resources-052",
+  "title": "原始指针读写必须满足有效性条件",
+  "category": "原始指针与实际访问",
+  "domain": "12-unsafe-layout",
+  "question": "原始指针不为空，能否仅凭这一点在 unsafe 内解引用？",
+  "prerequisites": [
+    "resources-050",
+    "layout-alignment"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-052-rule",
+      "text": "用原始指针读写时，要分别检查访问范围、对齐和别名限制。读取还要求相应字节已初始化，并且能表示所读取类型的有效值。向未初始化的位置写入时，应选用适合该存储状态的写入操作。对已经释放的分配或悬垂位置进行加载/存储属于未定义行为（UB），不是保证会返回Err或panic；不能据某次运行声称它必定打印某个整数。unsafe不保活分配，也不豁免这些条件；危险行为只静态审查，不运行。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "从已知合法位置得到指针",
+      "text": "value 是已经初始化的 i32。pointer 由 &raw mut value 得到，指向 value 的开头，满足对齐要求。value在整个使用期间都存活，pointer不会悬垂，也不会越界。形成裸指针本身不取得源的所有权；如果源分配已释放，后续经该指针加载就违反存活条件并构成UB。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let pointer = &raw mut value"
+      }
+    },
+    {
+      "title": "逐项满足实际读写契约",
+      "text": "*pointer += 3 先读取 pointer 指向的值，再加 3，最后写回。读取和写入期间没有其他引用访问 value，计算结果 8 也没有超出 i32 的范围，所以这次访问满足有效性条件。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "*pointer += 3"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "*pointer += 3;",
+    "to": "*pointer += 7;",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "value=12\n"
+    }
+  },
+  "quiz": {
+    "question": "原始指针不为空，能否仅凭这一点在 unsafe 内解引用？",
+    "options": [
+      "不能；还须满足存活、边界、对齐、初始化及别名等实际访问条件",
+      "能；is_null 是完整有效性检查",
+      "能；unsafe 自动补齐这些条件"
+    ],
+    "answer": 0,
+    "explanation": "指针不为空只是条件之一；访问时还必须满足存活、边界、对齐、初始化和别名等全部条件。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · index.html#safety",
+      "url": "https://doc.rust-lang.org/std/ptr/index.html#safety"
+    },
+    {
+      "title": "Rust Reference · behavior-considered-undefined.html",
+      "url": "https://doc.rust-lang.org/reference/behavior-considered-undefined.html"
+    },
+    {
+      "title": "Rust 1.100.1 · from_raw_parts 安全条件",
+      "url": "https://doc.rust-lang.org/1.100.1/std/slice/fn.from_raw_parts.html#safety"
+    }
+  ]
+}

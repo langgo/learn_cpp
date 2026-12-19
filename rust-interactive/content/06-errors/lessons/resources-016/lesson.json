@@ -1,0 +1,74 @@
+{
+  "id": "resources-016",
+  "title": "用 From 定义底层错误到业务错误的转换",
+  "category": "问号与可失败转换",
+  "domain": "06-errors",
+  "question": "实现 From<ParseIntError> 后，直接调用 from 是否会从当前函数提前返回？",
+  "prerequisites": [
+    "traits-045",
+    "resources-013",
+    "resources-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-016-rule",
+      "text": "为业务错误实现 From<底层错误> 后，可以用 from 或 into 把底层错误转换成业务错误，并把原错误保存到变体中。From 只转换值，不会失败，也不改变控制流。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "定义不会失败的错误包装",
+      "text": "from 取得 ParseIntError 的所有权，用 Parse 变体保存这个错误，返回 ReadError。from 的返回类型是 Self，不是 Result。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl From<ParseIntError> for ReadError"
+      }
+    },
+    {
+      "title": "转换与控制流分别发生",
+      "text": "ReadError::from(cause) 只产生一个 ReadError 值，main 随后继续执行 match。实现 From<ParseIntError> for ReadError 后，标准库自动提供 Into<ReadError> for ParseIntError，所以也可以写 cause.into()。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let error = ReadError::from(cause)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "ReadError::from(cause)",
+    "to": "cause.into()",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "kind=InvalidDigit\n"
+    }
+  },
+  "quiz": {
+    "question": "实现 From<ParseIntError> 后，直接调用 from 是否会从当前函数提前返回？",
+    "options": [
+      "不会；from 只产生转换后的错误值",
+      "会；所有错误转换都会提前返回",
+      "会；只有在 main 中例外"
+    ],
+    "answer": 0,
+    "explanation": "From 定义值转换；return 或 ? 决定控制流，两者职责独立。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · trait.From.html#examples",
+      "url": "https://doc.rust-lang.org/std/convert/trait.From.html#examples"
+    },
+    {
+      "title": "Rust Effective Rust · errors.html",
+      "url": "https://www.lurklurk.org/effective-rust/errors.html"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "id": "library-040",
+  "title": "修改捕获值需要 FnMut 调用能力",
+  "category": "函数值与闭包",
+  "domain": "05-generics-traits-closures",
+  "question": "闭包修改外部计数器时，为什么调用闭包也需要 mut？",
+  "prerequisites": [
+    "library-039",
+    "ownership-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-040-rule",
+      "text": "闭包修改捕获的 total 而不移出该值时，实现 FnMut 与 FnOnce；调用需要可变访问闭包，捕获的可变借用不能与对 total 的其他访问重叠。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "独占捕获可修改状态",
+      "text": "闭包捕获 total 的可变借用，每次调用更新 total。闭包体不移出捕获值，因此这个闭包实现 FnMut 和 FnOnce。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "total += 1;"
+      }
+    },
+    {
+      "title": "调用需要可变闭包访问",
+      "text": "FnMut 通过 &mut self 调用，所以绑定 bump 必须 mut。最后调用后捕获借用结束，才能直接读 total。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut bump = ||"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut bump = ||",
+    "to": "let bump = ||",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。去掉闭包绑定 mut，预测是调用方式错误还是运行失败。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0596"
+    }
+  },
+  "quiz": {
+    "question": "回调每次累加外部统计值 total，怎样保存并调用这个回调？",
+    "options": [
+      "只要求 Fn 并禁止可变闭包",
+      "以 mut 绑定闭包，用允许 FnMut 的接口调用",
+      "闭包修改状态后会自动变成 FnOnce"
+    ],
+    "answer": 1,
+    "explanation": "修改捕获值需要独占闭包调用访问，但未移出捕获值仍可反复调用。"
+  },
+  "references": [
+    {
+      "title": "ch13-01-closures.html#moving-captured-values-out-of-closures-and-the-fn-traits",
+      "url": "https://doc.rust-lang.org/book/ch13-01-closures.html#moving-captured-values-out-of-closures-and-the-fn-traits"
+    },
+    {
+      "title": "ops/trait.FnMut.html",
+      "url": "https://doc.rust-lang.org/std/ops/trait.FnMut.html"
+    }
+  ],
+  "topic": "语法与捕获"
+}

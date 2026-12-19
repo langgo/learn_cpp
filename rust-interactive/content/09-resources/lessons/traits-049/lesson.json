@@ -1,0 +1,74 @@
+{
+  "id": "traits-049",
+  "title": "Deref 让引用按 Target 自动转换",
+  "category": "Box 与间接存储",
+  "prerequisites": [
+    "resources-019",
+    "traits-026",
+    "traits-038"
+  ],
+  "domain": "09-resources",
+  "question": "包装类型实现Deref，是否自动满足目标的Display约束？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-049",
+      "text": "Deref<Target = U> 让 &T 在适用位置转换成 &U 并影响方法查找；这种指针式行为不会让 T 自动实现 U 已实现的所有 trait。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "提供指针式目标引用",
+      "text": "Deref 的 Target=str，deref 借出内层字符串视图。参数位置 read(&title) 可由 &Title 转到 &str；方法查找也可沿 Deref 找到 str::len。 关联类型Target固定目标类型，返回&str让借用位置可转换；具体Box机制已先演示。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl std::ops::Deref for Title"
+      }
+    },
+    {
+      "title": "区分转换与 trait 实现",
+      "text": "泛型 display 要求 T:Display，此处 T=String，符合要求。Deref 不让 Title 自动实现 str 或 String 的所有 trait；应按类型是否需要指针式行为决定是否提供 Deref。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "display(&title.0)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "display(&title.0)",
+    "to": "display(&title)",
+    "prompt": "只把泛型实参从内层 String 改成 wrapper。先预测 Deref 是否能代替 Title 的 Display 实现，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "Title实现Deref<Target=str>后，会自动满足str的所有trait吗？",
+    "options": [
+      "会，这是接口继承",
+      "会，只要没有可变字段",
+      "不会，引用转换与trait约束不同"
+    ],
+    "answer": 2,
+    "explanation": "Deref借出目标引用，不为包装类型复制目标trait实现。泛型Display检查Title自身。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/ops/trait.Deref.html#deref-coercion"
+    },
+    {
+      "title": "Effective Rust",
+      "url": "https://effective-rust.com/traits.html"
+    }
+  ]
+}

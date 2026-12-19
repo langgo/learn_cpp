@@ -1,0 +1,76 @@
+{
+  "id": "traits-046",
+  "title": "实现 From 即可获得 Into",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-023",
+    "traits-024",
+    "traits-045",
+    "ownership-006"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Amount 实现 From<u8> 后，接受 impl Into<Amount> 的函数能接收 u8 吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-046",
+      "text": "标准库由 U: From<T> 自动提供 T: Into<U>；实现侧通常写 From，接收侧使用 Into<U> 约束并由目标类型确定转换方向。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "由 From 自动获得 Into",
+      "text": "标准库在 U:From<T> 时实现 T:Into<U>。这里 Count:From<u16> 自动带来 u16:Into<Count>，不应再为同一对类型重复实现 Into。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl From<u16> for Count"
+      }
+    },
+    {
+      "title": "接收侧限制目标类型",
+      "text": "Into<Count> 保证输入可转换成 Count，注解也固定目标类型。转换接走 input，方向从 T 到 Count，不是反向转换。标准库还为每个 T 提供 From<T> for T：同一类型转换只返回传入的值。因此 Count 本身也满足 Into<Count>，第二次调用无需新增实现。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let count: Count = input.into();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "12_u16",
+    "to": "12_u32",
+    "prompt": "只改变 consume 的输入类型。先预测 u32 是否自动满足 Into<Count>，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "Amount 实现 From<u8> 后，接受 impl Into<Amount> 的函数能接收 u8 吗？",
+    "options": [
+      "不能，必须再手写 Into",
+      "能，而且 Amount 也自动 Into<u8>",
+      "能，From<u8> for Amount 会自动提供 u8: Into<Amount>"
+    ],
+    "answer": 2,
+    "explanation": "自动实现的方向是 u8 到 Amount。From<u8> for Amount 不提供逆方向，也不要求重复手写 Into。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/convert/trait.Into.html"
+    },
+    {
+      "title": "Effective Rust",
+      "url": "https://effective-rust.com/casts.html"
+    }
+  ],
+  "topic": "转换与运算接口"
+}

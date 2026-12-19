@@ -1,0 +1,73 @@
+{
+  "id": "library-036",
+  "title": "Reverse 将最大堆改成最小优先",
+  "category": "优先队列",
+  "domain": "07-text-collections-iteration",
+  "question": "怎样让最大堆先输出原值最小的项？",
+  "prerequisites": [
+    "library-035",
+    "modeling-030"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-036-rule",
+      "text": "用 Reverse<T> 包装元素会反转 Ord，BinaryHeap<Reverse<T>> 因而先取原值最小的元素；相同优先级没有先进先出保证。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "包装而不改变原数值",
+      "text": "Reverse<T> 反转内层类型的 Ord。BinaryHeap 仍取包装值中的最大项，而这个最大 Reverse 值对应原数值最小的成员。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "heap.push(Reverse(value));"
+      }
+    },
+    {
+      "title": "拆开包装取得原值",
+      "text": "while let 匹配 Some 并解构 Reverse，pop 按值移出项。相同优先级不保证先进先出，要稳定先后需额外序号比较。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "while let Some(Reverse(value)) = heap.pop()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "for value in [3, 1, 5]",
+    "to": "for value in [3, 1, 0]",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把 5 改为 0，预测新的最小优先顺序。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "next=0\nnext=1\nnext=3\n"
+    }
+  },
+  "quiz": {
+    "question": "截止时间越早越优先，使用 BinaryHeap<Reverse<时间值>>会先取哪项？",
+    "options": [
+      "原时间值最小的任务",
+      "原时间值最大的任务",
+      "一定按入队时间先后"
+    ],
+    "answer": 0,
+    "explanation": "Reverse 把时间 Ord 方向反过来，最大堆就优先取原时间最小值；相等优先级没有 FIFO 保证。"
+  },
+  "references": [
+    {
+      "title": "cmp/struct.Reverse.html",
+      "url": "https://doc.rust-lang.org/std/cmp/struct.Reverse.html"
+    },
+    {
+      "title": "collections/binary_heap/struct.BinaryHeap.html",
+      "url": "https://doc.rust-lang.org/std/collections/binary_heap/struct.BinaryHeap.html"
+    }
+  ]
+}

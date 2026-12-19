@@ -1,0 +1,74 @@
+{
+  "id": "io-path-name",
+  "title": "按原样输入限制单个普通名称",
+  "category": "路径与原生文本",
+  "domain": "10-io-cli",
+  "question": "file_name返回Some就证明输入只有一个名称吗？",
+  "prerequisites": [
+    "library-075",
+    "library-076"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-path-name-0",
+      "text": "file_name只取末尾普通组件，可忽略前面的组件或尾部分隔符。要求输入原样就是单个普通名称时，比较返回OsStr与整个原输入；Some本身不是限制证明。"
+    },
+    {
+      "key": "io-path-name-1",
+      "text": "本例Unix宿主路径语法：report及隐藏名成立，./前缀、尾斜杠、目录路径不成立，..不是普通末尾名称。纯路径比较不访问文件系统，也不防符号链接或竞态。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "比对原始系统文本",
+      "text": "file_name只借出最后名称，必须与OsStr原输入整体比较。 本例额外明确使用保留接口或变量而不改变输出，避免单改实验产生无关未使用诊断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let plain ="
+      }
+    },
+    {
+      "title": "路径与末尾名称不同",
+      "text": "仅拿Some无法排除old/report，严格检查在join之前。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for name in"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Path::new(name).file_name() == Some(OsStr::new(name))",
+    "to": "Path::new(name).file_name().is_some()",
+    "prompt": "只把严格原样比较换成Some检查，预测带目录和尾分隔符。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "name=\"report.txt\" single=true\nname=\".hidden\" single=true\nname=\"./report.txt\" single=true\nname=\"report.txt/\" single=true\nname=\"old/report.txt\" single=true\nname=\"..\" single=false\n"
+    }
+  },
+  "quiz": {
+    "question": "file_name为Some(report.txt)，能证明输入原样就是单名称吗？",
+    "options": [
+      "不能，可能含目录或尾斜杠，需与完整原输入比较",
+      "能，Some排除了目录",
+      "能，file_name自动访问文件系统验证"
+    ],
+    "answer": 0,
+    "explanation": "不能，可能含目录或尾斜杠，需与完整原输入比较"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/path/struct.Path.html#method.file_name"
+    }
+  ],
+  "topic": "系统文本与原样检查"
+}

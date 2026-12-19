@@ -1,0 +1,75 @@
+{
+  "id": "supplements-011",
+  "title": "请求 abort 后等待任务的取消回执",
+  "category": "任务与回收",
+  "prerequisites": [
+    "supplements-010",
+    "concurrency-032",
+    "resources-024"
+  ],
+  "domain": "13-tokio",
+  "question": "abort 之后怎样确认取消结束，并验证任务持有的资源已析构？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-011",
+      "text": "JoinHandle::abort 请求取消任务。abort 之后需要 await 句柄，才能确认任务已经结束、任务中的值已经释放。已经完成的任务调用 abort 不会改变它的结果。 abort不抢占无让出机会的代码，也不能停止已经开始的spawn_blocking闭包。当前任务无其他阻塞点，在受控pending上取消；资源析构在观察句柄完成前结束。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先确认任务已有资源",
+      "text": "任务创建_mark后发送entered，随后有限控制协议让它等待永远不Ready的pending。收到信号证明已执行send，不单凭信号推已经进入下一await；无论是否到达pending，该任务都不能自行完成。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let entered = receipt.await;"
+      }
+    },
+    {
+      "title": "等待取消与析构的回执",
+      "text": "receipt.await 取得信号后，main 调用 task.abort()。task.await 返回 Err，unwrap_err 取出 JoinError。任务结束时 _mark 被释放，Mark 的 Drop::drop 把 dropped 设为 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let joined = task.await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "AtomicBool::new(false)",
+    "to": "AtomicBool::new(true)",
+    "prompt": "只把初始析构标记设为 true。预测输出，并判断它还能否单独证明析构发生。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "cancelled=true dropped=true\n"
+    }
+  },
+  "quiz": {
+    "question": "任务可能早已完成，调用 abort 后 await 一定返回 is_cancelled 吗？",
+    "options": [
+      "不一定，已经完成的结果可以正常返回",
+      "一定，因为 abort 会覆盖完成结果",
+      "不需要 await 就能证明资源回收"
+    ],
+    "answer": 0,
+    "explanation": "abort 不会改变已经完成的任务的结果；需要 await 句柄，才能知道任务是否被取消。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / task / struct.JoinHandle.html#method.abort",
+      "url": "https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html#method.abort"
+    },
+    {
+      "title": "tokio · tokio / task / struct.JoinError.html#method.is_cancelled",
+      "url": "https://docs.rs/tokio/latest/tokio/task/struct.JoinError.html#method.is_cancelled"
+    }
+  ],
+  "topic": "结果、分离与取消"
+}

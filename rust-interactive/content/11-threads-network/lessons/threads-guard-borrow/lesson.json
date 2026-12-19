@@ -1,0 +1,74 @@
+{
+  "id": "threads-guard-borrow",
+  "title": "守卫不可 Send 但可按条件共享借读",
+  "category": "互斥与共享数据",
+  "domain": "11-threads-network",
+  "question": "MutexGuard不Send就连&guard也不能跨scope吗？",
+  "prerequisites": [
+    "concurrency-020",
+    "concurrency-009"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-guard-borrow-0",
+      "text": "MutexGuard自身不Send，T:Sync时Guard可Sync，所以&guard可被作用域线程借读；不可让子线程持有此guard后再等同锁。"
+    },
+    {
+      "key": "threads-guard-borrow-1",
+      "text": "主线程保guard在scope内存活，worker只从共享借用读取5，不重新lock。借用期与Send/Sync是分别条件。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只借读已持守卫",
+      "text": "worker没有move整个Guard，不进行额外lock。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let observed = std::thread::scope"
+      }
+    },
+    {
+      "title": "类型条件不同",
+      "text": "&guard引用可Send需GuardSync，i32符合；Guard自身不能Send。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let guard = value.lock"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "scope.spawn(|| *guard)",
+    "to": "scope.spawn(move || *guard)",
+    "prompt": "只尝试把守卫本身移入线程，Send检查是否允许？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "MutexGuard不Send就连&guard也不能跨scope吗？",
+    "options": [
+      "可以按GuardSync与借用期条件借读&guard，不移动Guard",
+      "不可以，Send与Sync完全相同",
+      "可以，scope使Guard自身变Send"
+    ],
+    "answer": 0,
+    "explanation": "可以按GuardSync与借用期条件借读&guard，不移动Guard"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/sync/struct.MutexGuard.html"
+    }
+  ],
+  "topic": "守卫与临界区"
+}

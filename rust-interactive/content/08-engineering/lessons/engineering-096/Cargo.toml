@@ -1,0 +1,11 @@
+[package]
+name = "lesson"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+members = ["shared", "mac"]
+
+[dependencies]
+shared = { path = "shared" }
+mac = { path = "mac" }

@@ -1,0 +1,73 @@
+{
+  "id": "control-031",
+  "title": "分支内的局部变量不能在 if 之后直接使用",
+  "category": "局部作用域",
+  "domain": "02-functions-control",
+  "question": "分支肯定执行，为什么分支里的名字仍不能在外面直接使用？",
+  "prerequisites": [
+    "control-012",
+    "foundations-004"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-031-rule",
+      "text": "if 分支块里建立的局部绑定只在该块的范围内可见；即使知道该分支会执行，也不能在 if 之后直接使用这个绑定名。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "名称属于声明所在的块",
+      "text": "let inside=7 建立分支块的局部绑定。在该块内，println! 可以读取 inside。inside 的可见范围由源码中的块决定，不由运行时是否执行决定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let inside = 7;"
+      }
+    },
+    {
+      "title": "在块边界之后检查名称",
+      "text": "if 块结束后，inside 已不在可见范围。即使条件是 true，在块外读取 inside 仍会得到找不到名字的 E0425。需要把值带出来时，可让 if else 产生值并绑定在外层。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"after\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"after\");",
+    "to": "println!(\"after={}\", inside);",
+    "prompt": "先预测：只把 if 后的输出改为读取 inside，条件恒为 true 能让名称在块外可见吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0425"
+    }
+  },
+  "quiz": {
+    "question": "if ready { let token=3; } 后直接 println!(\"{}\",token)，即使 ready 一定为 true，怎样？",
+    "options": [
+      "编译失败，token 不在外层可见范围",
+      "成功，编译器知道 ready 为 true",
+      "成功，let 默认是全局"
+    ],
+    "answer": 0,
+    "explanation": "局部名称的作用域由声明所在块限定。执行分支不会把内部绑定提升到外层。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · scopes.html#pattern-binding-scopes",
+      "url": "https://doc.rust-lang.org/reference/names/scopes.html#pattern-binding-scopes"
+    },
+    {
+      "title": "Rust Reference · block-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/block-expr.html"
+    }
+  ]
+}

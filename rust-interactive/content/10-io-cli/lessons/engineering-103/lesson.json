@@ -1,0 +1,91 @@
+{
+  "id": "engineering-103",
+  "title": "env! 编译期读取环境变量，std::env::var 读取运行时环境",
+  "domain": "10-io-cli",
+  "category": "参数、环境与进程",
+  "question": "env!、option_env! 与 std::env::var 分别在哪一刻读取环境变量？CARGO_PKG_NAME 与运行时变量输出什么？",
+  "prerequisites": [
+    "engineering-047",
+    "engineering-029"
+  ],
+  "files": [
+    "Cargo.toml",
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-103-0",
+      "text": "env! 在编译期读取环境变量，缺失时编译失败；option_env! 在编译期读取，缺失时返回 None。"
+    },
+    {
+      "key": "engineering-103-1",
+      "text": "std::env::var读取当前运行进程环境。Cargo原生run/test会提供相应Cargo环境；网页先build再直接执行复制产物，不保证CARGO_PKG_NAME存在。当前网页unset是该执行路径结果，不是Cargo通用规则。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "编译期读取包名",
+      "text": "Cargo 编译时提供 CARGO_PKG_NAME，env!(\"CARGO_PKG_NAME\") 得到包名 engineering-103。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"built_for={}\", env!(\"CARGO_PKG_NAME\"));"
+      }
+    },
+    {
+      "title": "option_env! 返回 Option",
+      "text": "option_env!(\"CARGO_PKG_NAME\") 返回 Some(\"engineering-103\")，变量缺失时为 None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "option_env!(\"CARGO_PKG_NAME\")"
+      }
+    },
+    {
+      "title": "运行时环境不同",
+      "text": "网页路径是build后directexec，未继承用户同名变量时runtime=unset，flag=missing。导出原生cargo run可读到engineering-103，不能拿网页结果冒原生Cargo保证；不人为注入假环境伪造路径一致。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::env::var(\"CARGO_PKG_NAME\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let runtime_env = std::env::var(\"LESSON_RUNTIME_FLAG\").unwrap_or_else(|_| \"missing\".to_string());",
+    "to": "let runtime_env = \"fixed\".to_string();",
+    "prompt": "只把运行时变量读取改成固定字符串，先预测 flag 一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "built_for=engineering-103\noptional=Some(\"engineering-103\")\nruntime=unset\nflag=fixed\n"
+    }
+  },
+  "quiz": {
+    "question": "env! 与 std::env::var 读取时机有何不同？",
+    "options": [
+      "env! 编译期读取并嵌入常量；std::env::var 运行时读取进程环境",
+      "两者都在运行时读取",
+      "env! 只在测试时可用"
+    ],
+    "answer": 0,
+    "explanation": "env!/option_env! 在编译期读取 rustc 环境；std::env::var 在运行时读取进程环境。"
+  },
+  "references": [
+    {
+      "title": "Rust · env!",
+      "url": "https://doc.rust-lang.org/std/macro.env.html"
+    },
+    {
+      "title": "Rust · std::env::var",
+      "url": "https://doc.rust-lang.org/std/env/fn.var.html"
+    },
+    {
+      "title": "Cargo 运行环境",
+      "url": "https://doc.rust-lang.org/cargo/reference/environment-variables.html#environment-variables-cargo-sets-for-crates"
+    }
+  ],
+  "topic": "参数、环境与Cargo路径"
+}

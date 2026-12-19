@@ -1,0 +1,79 @@
+{
+  "id": "traits-051",
+  "title": "泛型派生可能添加字段不需要的约束",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-006",
+    "traits-032",
+    "control-009"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Generator<T> 只有 fn()->T 字段，T 不可 Clone，克隆 Generator 是否本质上必须克隆 T？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-051",
+      "text": "泛型结构体derive(Clone)可能给T增加字段实际不需要的Clone界限。本例函数指针只需要复制指针，手写Clone不要求其返回类型T可Clone。Default的空容器应用在集合章对应讲解，不声称本例已执行。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "检查字段本身的复制能力",
+      "text": "普通函数指针 fn()->T 可 Copy、Clone，不要求返回类型 T 实现 Clone。字段的期望类型让 product 函数项转为函数指针保存；(factory.create)() 调用这个函数指针，得到 Product 后再读取 .0。克隆 Factory 只复制函数指针，不会创建或克隆 Product。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "create: fn() -> T"
+      }
+    },
+    {
+      "title": "手写保持较宽适用范围",
+      "text": "手写 clone 只复制函数指针，不加 T:Clone。对这类泛型类型 derive(Clone) 通常会给 T 加 Clone 约束，可能比字段实际需要更强；可检查生成实现再决定是否手写。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl<T> Clone for Factory<T>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "struct Factory<T> {\n    create: fn() -> T,\n}\nimpl<T> Clone for Factory<T> {\n    fn clone(&self) -> Self { Self { create: self.create } }\n}",
+    "to": "#[derive(Clone)]\nstruct Factory<T> {\n    create: fn() -> T,\n}",
+    "prompt": "只把 Factory 的手写 Clone 换成派生 Clone。先预测 Product 不可 Clone 是否会影响工厂克隆，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0599"
+    }
+  },
+  "quiz": {
+    "question": "Generator<T> 只有 fn()->T 字段，T 不可 Clone，克隆 Generator 是否本质上必须克隆 T？",
+    "options": [
+      "不必，复制函数指针即可，需避免多余派生界限",
+      "必须，泛型参数总要 Clone",
+      "不必，所以任何 derive 都不会约束 T"
+    ],
+    "answer": 0,
+    "explanation": "字段复制不创建或复制 T 值。手写 Clone 可不要求 T:Clone，而派生实现可能增加这样的保守约束。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/clone/trait.Clone.html#how-can-i-implement-clone"
+    },
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/marker/trait.Copy.html#how-can-i-implement-copy"
+    },
+    {
+      "title": "标准库 · Default 的派生实现",
+      "url": "https://doc.rust-lang.org/std/default/trait.Default.html#derivable"
+    }
+  ],
+  "topic": "复制与派生界限"
+}

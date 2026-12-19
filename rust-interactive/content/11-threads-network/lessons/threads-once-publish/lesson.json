@@ -1,0 +1,79 @@
+{
+  "id": "threads-once-publish",
+  "title": "发布成功回执与 OnceLock 等待读取",
+  "category": "条件等待与阶段会合",
+  "domain": "11-threads-network",
+  "question": "OnceLock::wait是否自带初始化失败超时？",
+  "prerequisites": [
+    "concurrency-016",
+    "concurrency-005",
+    "concurrency-030"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-once-publish-0",
+      "text": "OnceLock::wait等待成功初始化，不自带失败或超时结果。不能对可能初始化失败的程序单凭wait保证结束；本例先确认发布回执及join，随后wait只借读已发布值，不冒称观察到阻塞。"
+    },
+    {
+      "key": "threads-once-publish-1",
+      "text": "完成通道使用500ms预算，初始化线程任务是有限set＋send；join确认线程结束，set第二候选Err返回自己的String。原始wait在发布期间等待的接口语义保说明，失败路径需单独协议。 join对有限worker本身仍需完成，本回执预算不提供取消任意卡死初始化函数的能力；当前worker没有等待其他许可。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "记录是否成功发布",
+      "text": "done是scope回调内部新建发送端，不能让scoped线程借用它直到scope内部更长期限。move取得done所有权，并只捕获config外层引用；worker先set再发送回执，scope本身不保证发布成功。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let worker=scope.spawn"
+      }
+    },
+    {
+      "title": "核回执和线程结束后读",
+      "text": "completion有等待预算，join后检查结果；wait只对已确认单元调用，不声明本次实际阻塞。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"published="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "String::from(\"port=8\")",
+    "to": "String::from(\"port=9\")",
+    "prompt": "只改变第二次未采用候选，预测已发布内容。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "published=port=7\nkept=port=7 returned=port=9\n"
+    }
+  },
+  "quiz": {
+    "question": "OnceLock::wait是否自带初始化失败超时？",
+    "options": [
+      "没有失败超时接口，需另外协议确认初始化结果",
+      "有，500ms自动返回Err",
+      "有，只要workerpanic就None"
+    ],
+    "answer": 0,
+    "explanation": "没有失败超时接口，需另外协议确认初始化结果"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.wait"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.set"
+    }
+  ],
+  "topic": "会合与初始化应用"
+}

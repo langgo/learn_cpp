@@ -1,0 +1,78 @@
+{
+  "id": "concurrency-020",
+  "title": "MutexGuard 提供临界区访问并负责解锁",
+  "category": "互斥与共享数据",
+  "domain": "11-threads-network",
+  "question": "Mutex怎样给整数提供独占的读写访问？",
+  "prerequisites": [
+    "resources-024",
+    "traits-049"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-020-main-rule",
+      "text": "Mutex::lock返回锁guard的Result，取得后可经Deref访问内部值，可变guard可修改。Guard实际释放时解锁，最后读取不自动提前释放。当前基本例无其他线程。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "从锁取得 guard",
+      "text": "value.lock().unwrap() 返回 MutexGuard<i32>，取得 guard 表示当前代码持有锁。guard 声明为 mut，*guard += 3 把 Mutex 中的整数从 2 改成 5。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut guard = value.lock().unwrap();"
+      }
+    },
+    {
+      "title": "用析构释放权限",
+      "text": "离开内层块时，guard 被释放，锁随之解开。所以主线程可以再次调用 value.lock()，读取到的值是 5。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"重取值 {}\", *value.lock().unwrap());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "*guard += 3;",
+    "to": "drop(guard); *guard += 3;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：*guard += 3; → drop(guard); *guard += 3;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "把 MutexGuard 存在变量中，数据修改完后离开它的块，谁负责解锁？",
+    "options": [
+      "必须调用额外 unlock 函数",
+      "guard 的 Drop 负责解锁",
+      "最后一次读取自动立即解锁"
+    ],
+    "answer": 1,
+    "explanation": "MutexGuard 释放时自动解锁；离开 guard 所在的块或者显式 drop guard，都会释放锁。"
+  },
+  "references": [
+    {
+      "title": "Mutex：只能通过 guard 访问",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html"
+    },
+    {
+      "title": "MutexGuard：解引用与 Drop 解锁",
+      "url": "https://doc.rust-lang.org/std/sync/struct.MutexGuard.html"
+    },
+    {
+      "title": "Rust Book 16.3：互斥访问",
+      "url": "https://doc.rust-lang.org/book/ch16-03-shared-state.html#controlling-access-with-mutexes"
+    }
+  ],
+  "topic": "守卫与临界区"
+}

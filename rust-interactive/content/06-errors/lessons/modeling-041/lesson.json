@@ -1,0 +1,82 @@
+{
+  "id": "modeling-041",
+  "title": "用 Result 区分成功值与错误值",
+  "category": "Result与成功失败",
+  "domain": "06-errors",
+  "question": "成功整数与错误文字，怎样放在一个明确的返回类型中？",
+  "prerequisites": [
+    "traits-002",
+    "modeling-018",
+    "foundations-021"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-041-contract",
+      "text": "Result<T, E> 有 Ok(T) 与 Err(E) 两个变体；T 和 E 分别约束成功与错误数据，可用明确类型构造任一结果，不要求自定义错误 trait。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "分别指定成功与错误类型",
+      "text": "Result<T, E> 是标准库枚举：Ok 携带 T，Err 携带 E。此处 T 为 u32，E 为借用的字符串；错误类型不要求实现 Error trait 才能构造。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let success: Result<u32, &str>"
+      }
+    },
+    {
+      "title": "构造成功分支",
+      "text": "Ok 只有成功载荷，不同时存一项错误数据；明确的 Result 类型为另一侧类型提供上下文。Result、Ok、Err 可直接使用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Ok(5)"
+      }
+    },
+    {
+      "title": "构造错误并观察分支",
+      "text": "Err 的文本属于错误载荷，与成功整数相互独立。{:?} 显示标准库 Result 的调试表示，不能代替分支处理。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err(\"denied\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Err(\"denied\")",
+    "to": "Err(8)",
+    "prompt": "先预测：只把 Err 载荷从 &str 换成整数，Ok 载荷也是整数能否使两个变体共用同一载荷类型？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "Result<String, u16> 的 Err 能携带 String 吗？",
+    "options": [
+      "能，因为 String 是成功类型",
+      "能，因为错误类型总能自动转换",
+      "不能，Err 的载荷必须满足 u16"
+    ],
+    "answer": 2,
+    "explanation": "Result 两个类型参数各约束所属变体；Ok 使用 String，Err 使用 u16。"
+  },
+  "references": [
+    {
+      "title": "book/ch09-02-recoverable-errors-with-result.html",
+      "url": "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html"
+    },
+    {
+      "title": "std/result/enum.Result.html",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html"
+    }
+  ]
+}

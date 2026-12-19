@@ -1,0 +1,74 @@
+{
+  "id": "control-040",
+  "title": "match 按顺序选择第一个匹配的整数分支",
+  "category": "解构与基本匹配",
+  "domain": "04-data-patterns",
+  "question": "match 如何按模式选择一个整数分支？",
+  "prerequisites": [
+    "control-010",
+    "foundations-021",
+    "foundations-060"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-040-rule",
+      "text": "match 将待匹配的整数依次与分支模式比较，只执行第一个成功匹配的分支，后续分支不会继续执行。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按顺序检查分支模式",
+      "text": "match count 读取待匹配值。=> 左边是模式，右边是该分支表达式，分支用逗号分隔。整数模式 0、2 分别比较对应数值；原例跳过 0，选中 2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let label = match count {"
+      }
+    },
+    {
+      "title": "用通配模式接住其余值",
+      "text": "_ 是通配模式，匹配前面分支没有接住的任何整数，但不建立绑定。每次只执行第一个成功匹配的分支；原例先匹配整数 2，因此 label 为 two，再由 println! 输出。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "_ => \"other\","
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let count = 2;",
+    "to": "let count = 5;",
+    "prompt": "先预测：只把 count 改为 5，按顺序哪一支先匹配成功？只有该支会产生 label。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "label=other\n"
+    }
+  },
+  "quiz": {
+    "question": "match code { 0=>\"ok\", 1=>\"retry\", _=>\"unknown\" } 中 code=1，执行哪个分支？",
+    "options": [
+      "0 和 1 两支",
+      "只执行 1 分支",
+      "总是执行 _ 分支"
+    ],
+    "answer": 1,
+    "explanation": "match 按分支顺序寻找第一个匹配。1 分支已经成功，后面的 _ 不再执行；_ 不会覆盖先前选中的结果。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · match-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/match-expr.html"
+    },
+    {
+      "title": "Rust Book · ch19-03-pattern-syntax.html#matching-literals",
+      "url": "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#matching-literals"
+    }
+  ]
+}

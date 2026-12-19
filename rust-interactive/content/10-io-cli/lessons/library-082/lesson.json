@@ -1,0 +1,81 @@
+{
+  "id": "library-082",
+  "title": "SystemTime 的先后比较可能失败",
+  "category": "时间与经过时长",
+  "domain": "10-io-cli",
+  "question": "SystemTime 的 duration_since 失败时，错误中的时长是什么意思？",
+  "prerequisites": [
+    "library-081",
+    "modeling-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-082-rule",
+      "text": "SystemTime 是系统时钟时间，duration_since 在被减时间晚于当前值时返回错误；不能用系统时钟差代替总是非负的单调经过时间。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "系统时间与日历基准相关",
+      "text": "UNIX_EPOCH 是系统时间基准，两次整数秒偏移构造可复现的 SystemTime。这里没有读取会跳变的真实时钟。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let earlier = UNIX_EPOCH + Duration::from_secs(5);"
+      }
+    },
+    {
+      "title": "正向成功，反向错误",
+      "text": "duration_since 返回 Result<Duration,SystemTimeError>，当前时间点早于被减时间点时为 Err；error.duration 给出差多少，不能表示成负 Duration。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match earlier.duration_since(later)"
+      }
+    },
+    {
+      "title": "不要替代单调测量",
+      "text": "SystemTime::now 读取系统时钟，可能被校时回拨，前后读数的差可能失败。测经过时间用 Instant，日历与纪元时间使用 SystemTime。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match later.duration_since(earlier)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Duration::from_secs(9)",
+    "to": "Duration::from_secs(12)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。只增加 later 的受控偏移，预测正反向差值。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "forward_s=7\nreverse_error_s=7\n"
+    }
+  },
+  "quiz": {
+    "question": "两次系统时钟读取后，后一次 duration_since 前一次返回 Err，应如何理解？",
+    "options": [
+      "必定是程序未运行",
+      "后读数在系统时间上更早，错误含反向差的非负时长",
+      "Rust 已经产生负 Duration 但放进 Err"
+    ],
+    "answer": 1,
+    "explanation": "系统时钟可能调整，duration_since 以 Result 表达前后顺序不满足条件；错误中的 Duration 仍非负。"
+  },
+  "references": [
+    {
+      "title": "time/struct.SystemTime.html#method.duration_since",
+      "url": "https://doc.rust-lang.org/std/time/struct.SystemTime.html#method.duration_since"
+    },
+    {
+      "title": "SystemTimeError duration",
+      "url": "https://doc.rust-lang.org/std/time/struct.SystemTimeError.html#method.duration"
+    }
+  ]
+}

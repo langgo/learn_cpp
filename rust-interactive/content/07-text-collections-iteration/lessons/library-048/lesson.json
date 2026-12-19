@@ -1,0 +1,70 @@
+{
+  "id": "library-048",
+  "title": "filter 借用 Item 判断并保留原值",
+  "category": "迭代变换",
+  "domain": "07-text-collections-iteration",
+  "question": "iter 之后的 filter 判断参数，为什么有两层引用？",
+  "prerequisites": [
+    "library-047",
+    "ownership-016"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-048-rule",
+      "text": "filter 判断函数接收 &Item，满足条件时产出原 Item；源为 &T 时判断参数是 &&T，过滤不会自动把引用变为拥有值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "判断函数借用当前 Item",
+      "text": "iter 的 Item 是 &i32，filter 把 &Item 交给判断闭包，所以 value 是 &&i32，**value 得到整数用于判断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "filter(|value| **value % 2 == 0)"
+      }
+    },
+    {
+      "title": "输出仍是原 Item",
+      "text": "判断为 true 时 filter 产出原来的 &i32；collect 得到 Vec<&i32>，不自动复制源整数，也不修改 values。结果借用期受 values 限制。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let kept: Vec<&i32>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "**value % 2 == 0",
+    "to": "**value % 2 != 0",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。只反转奇偶条件，预测输出项类型是否变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "kept=[1, 3]\nsource=[1, 2, 3, 4]\n"
+    }
+  },
+  "quiz": {
+    "question": "Iterator<Item=String>经过 filter 后，成功项的类型是什么？",
+    "options": [
+      "仍为 String；判断闭包接收 &String",
+      "变为 &String，因为判断用了引用",
+      "变为 bool"
+    ],
+    "answer": 0,
+    "explanation": "filter 只是借用 Item 决定保留与否，成功时产出原 Item，不改变元素类型。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.filter",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.filter"
+    }
+  ],
+  "topic": "变换筛选与展开"
+}

@@ -1,0 +1,74 @@
+{
+  "id": "concurrency-002",
+  "title": "回收所有线程后汇总结果",
+  "category": "线程创建与回收",
+  "domain": "11-threads-network",
+  "question": "怎样确认一组工作线程全部结束？",
+  "prerequisites": [
+    "concurrency-001",
+    "library-047"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-002-main-rule",
+      "text": "要确认所有线程都已结束，需要保存每个线程的 JoinHandle，然后对每个句柄调用 join。join 的顺序只决定取结果的顺序，不决定线程的执行顺序。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先创建全部线程",
+      "text": "collect真正调用map里的spawn并保存每个句柄，move保存本次整数n；不是惰性map建立时都已开始。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let handles:Vec<_>="
+      }
+    },
+    {
+      "title": "先回收所有句柄再处理错误",
+      "text": "把每次join的Result都收集起来，任一失败不在尚有句柄时unwrap。全部回收后汇总，join顺序不决定执行顺序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let results:Vec<_>="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let count=2;",
+    "to": "let count=3;",
+    "prompt": "只增加线程数，预测全部回收后的总和。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "线程 3 总和 60\n"
+    }
+  },
+  "quiz": {
+    "question": "有三个文件转换线程，只 join 最后一个句柄，能确认另两个已结束吗？",
+    "options": [
+      "能，后启动的线程总是后结束",
+      "不能，应保存并回收每个句柄",
+      "能，Vec 析构会等待线程"
+    ],
+    "answer": 1,
+    "explanation": "线程的执行顺序由操作系统调度决定。丢弃 JoinHandle 不会等待线程结束，所以必须对每个句柄调用 join。"
+  },
+  "references": [
+    {
+      "title": "JoinHandle::join：完成后建立 happens-before",
+      "url": "https://doc.rust-lang.org/std/thread/struct.JoinHandle.html#method.join"
+    },
+    {
+      "title": "Rust Book 16.3：保存并回收多个句柄",
+      "url": "https://doc.rust-lang.org/book/ch16-03-shared-state.html"
+    }
+  ],
+  "topic": "创建、结果与失败"
+}

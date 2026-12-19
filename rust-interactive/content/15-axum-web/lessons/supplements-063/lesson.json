@@ -1,0 +1,74 @@
+{
+  "id": "supplements-063",
+  "title": "响应元组头部可覆盖 Json 的默认媒体类型",
+  "domain": "15-axum-web",
+  "category": "响应状态与表示",
+  "question": "把 Json 媒体类型覆盖为自定义值，会取消 JSON 序列化吗？",
+  "prerequisites": [
+    "supplements-042",
+    "supplements-071"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-063-0",
+      "text": "响应元组末项先生成响应；前面的头部部分随后应用到响应，可以替换同名头部。Json 设置的默认 Content-Type 因此也可以被覆盖。"
+    },
+    {
+      "key": "supplements-063-1",
+      "text": "头部修改不会把 Rust 值重新编码成另一种正文。Json 仍执行 JSON 序列化，状态和正文需与媒体类型分别核对。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "组成头部和正文",
+      "text": "末项 Json(3_u8) 生成 JSON 正文 3 及默认成功响应；前面的头部指定自定义媒体类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let response = ([(\"content-type\", \"application/vnd.report+json\")], Json(3_u8)).into_response();"
+      }
+    },
+    {
+      "title": "分别核对响应三部分",
+      "text": "状态为 200，媒体类型是显式头部的值。to_bytes 读取的正文仍为数字 3 的 JSON 字节。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"body={}\", std::str::from_utf8(&body).unwrap());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "[(\"content-type\",",
+    "to": "[(\"x-report-type\",",
+    "prompt": "只把显式头部的字段名改为 x-report-type，预测原 Content-Type 与正文。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "status=200\nmedia=application/json\nbody=3\n"
+    }
+  },
+  "quiz": {
+    "question": "把 Json 媒体类型覆盖为自定义值，会取消 JSON 序列化吗？",
+    "options": [
+      "不会，只改变响应头",
+      "会，返回原 Rust 值",
+      "会，自动改成普通字符串"
+    ],
+    "answer": 0,
+    "explanation": "头部和正文生成是分别执行的部分。"
+  },
+  "references": [
+    {
+      "title": "Axum · response",
+      "url": "https://docs.rs/axum/0.8.9/axum/response/index.html"
+    }
+  ],
+  "topic": "媒体类型与HEAD"
+}

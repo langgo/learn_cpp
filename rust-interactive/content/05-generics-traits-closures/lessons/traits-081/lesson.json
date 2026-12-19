@@ -1,0 +1,77 @@
+{
+  "id": "traits-081",
+  "title": "不同声明的 impl Trait 返回不同隐藏类型",
+  "domain": "05-generics-traits-closures",
+  "category": "隐藏返回类型与借用对象",
+  "question": "两个不同函数都返回impl Amount且底层都是u8，能直接作为同一if的两支结果吗？",
+  "prerequisites": [
+    "traits-054"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-081-0",
+      "text": "每个返回位置的 impl Trait 声明都引入一个独立的隐藏具体类型，即使两个函数的隐藏类型恰好相同、公开的 trait 也相同。"
+    },
+    {
+      "key": "traits-081-1",
+      "text": "同一函数的所有正常返回路径须同型；两个独立返回impl Trait的结果不直接统一。可以用已教枚举或适当的共同借用对象类型处理异构需求，不在此提前使用Iterator或Box。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "各声明有独立隐藏身份",
+      "text": "first与second的底层都选择u8，公开同一Amount接口；每个返回impl Amount的声明仍有独立隐藏类型身份，不因底层相同合并。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn first() -> impl Amount"
+      }
+    },
+    {
+      "title": "同一来源可统一分支",
+      "text": "if两支都调用first，其返回身份相同。second单独使用没有问题，但不能因为也返回impl Amount就当成first返回类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let chosen = if flag { first() } else { first() };"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "} else { first() }",
+    "to": "} else { second() }",
+    "prompt": "只把另一支改为调用second。两个底层都u8，预测隐藏类型身份是否相同。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "两个不同函数都返回impl Amount且底层都是u8，能直接作为同一if的两支结果吗？",
+    "options": [
+      "不能，各返回声明的隐藏类型身份独立",
+      "能，底层相同就同型",
+      "能，trait名称相同就相同类型"
+    ],
+    "answer": 0,
+    "explanation": "不能，各返回声明的隐藏类型身份独立；依据本节的类型或借用规则判断，不由一次输出替代该规则。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 返回位置的 impl Trait",
+      "url": "https://doc.rust-lang.org/reference/types/impl-trait.html"
+    },
+    {
+      "title": "rustc · E0308",
+      "url": "https://doc.rust-lang.org/error_codes/E0308.html"
+    }
+  ],
+  "topic": "匿名泛型和隐藏结果"
+}

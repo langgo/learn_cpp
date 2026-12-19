@@ -1,0 +1,89 @@
+{
+  "id": "concurrency-044",
+  "title": "call_once_force 重试中毒的 Once 初始化",
+  "domain": "09-resources",
+  "category": "一次初始化",
+  "question": "force 回调正常完成后再 call_once，会重做初始化吗？",
+  "prerequisites": [
+    "concurrency-031",
+    "resources-029"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-044-0",
+      "text": "Once 只控制初始化动作是否完成。call_once 的回调 panic 会令 Once 中毒，后续普通 call_once 也会 panic。"
+    },
+    {
+      "key": "concurrency-044-1",
+      "text": "call_once_force 可忽略先前中毒并调用回调。回调正常返回后完成初始化；回调自身 panic 则仍中毒。完成后普通或强制调用都不重复执行回调。"
+    },
+    {
+      "key": "concurrency-044-2",
+      "text": "catch_unwind 捕获展开并返回 Err；默认 panic hook 仍可能向标准错误输出。不能用标准错误是否安静判断捕获是否成功。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "捕获首次初始化失败",
+      "text": "first 接住回调展开，is_err 为 true；Once 尚未完成。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first = catch_unwind(|| once.call_once(|| { panic!(\"first\"); }));"
+      }
+    },
+    {
+      "title": "普通调用与强制重试",
+      "text": "普通调用接到中毒失败，不执行 ordinary 的打印。force 回调看到已中毒状态，本例正常返回并恢复完成。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "once.call_once_force(|state| println!(\"poisoned={}\", state.is_poisoned()));"
+      }
+    },
+    {
+      "title": "已完成后不再执行",
+      "text": "最后一次 call_once 不打印 repeat，is_completed 返回 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "once.call_once(|| println!(\"repeat\"));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "panic!(\"first\");",
+    "to": "println!(\"first_ok\");",
+    "prompt": "只把首次回调的 panic 改为正常打印。预测后续回调是否执行与完成状态。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "first_ok\nfirst_failed=false\nordinary_failed=false\ncompleted=true\n"
+    }
+  },
+  "quiz": {
+    "question": "force 回调正常完成后再 call_once，会重做初始化吗？",
+    "options": [
+      "不会",
+      "会",
+      "只有曾中毒才会"
+    ],
+    "answer": 0,
+    "explanation": "Once 已完成时，不再执行初始化回调。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Once::call_once_force",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Once.html#method.call_once_force"
+    },
+    {
+      "title": "标准库 · Once::call_once",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Once.html#method.call_once"
+    }
+  ]
+}

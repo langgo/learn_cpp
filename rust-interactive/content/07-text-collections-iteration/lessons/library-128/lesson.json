@@ -1,0 +1,83 @@
+{
+  "id": "library-128",
+  "title": "slice::split_first 与 split_last",
+  "domain": "07-text-collections-iteration",
+  "category": "数组与切片",
+  "question": "空切片调用 split_first 返回什么？",
+  "prerequisites": [
+    "ownership-039",
+    "modeling-035",
+    "modeling-037"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-128-0",
+      "text": "slice::split_first 在空切片返回 None，非空时返回 Some((&first, rest))，其中 rest 是去掉首项后的子切片；单元素切片的 rest 为空切片。"
+    },
+    {
+      "key": "library-128-1",
+      "text": "slice::split_last 对称地返回最后一个元素与前面部分；两者都只借用原切片，不复制或移动元素。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "split_first 分开首项",
+      "text": "items类型[&str;3]，first为&&str、rest为&[&str]，只借读；打印a不是按值移出String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (first, rest) = items.split_first().unwrap();"
+      }
+    },
+    {
+      "title": "split_last 分开末项",
+      "text": "last为&&str、before为&[&str]，借出末项c和前缀，不消费原数组。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (last, before) = items.split_last().unwrap();"
+      }
+    },
+    {
+      "title": "单元素与空切片",
+      "text": "单元素切片 rest 为空；空切片 split_first 返回 None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"empty_none={}\", empty.split_first().is_none());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let single = [\"only\"];",
+    "to": "let single = [\"only\", \"two\"];",
+    "prompt": "只把 single 增加一个元素，先预测 head 与 empty 输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "first=a rest=[\"b\", \"c\"]\nlast=c before=[\"a\", \"b\"]\nhead=only empty=false\nempty_none=true\n"
+    }
+  },
+  "quiz": {
+    "question": "空切片调用 split_first 返回什么？",
+    "options": [
+      "None",
+      "Some((&[], &[]))",
+      "panic"
+    ],
+    "answer": 0,
+    "explanation": "split_first 在空切片返回 None，非空返回首项与剩余切片。"
+  },
+  "references": [
+    {
+      "title": "Rust · slice::split_first",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.split_first"
+    }
+  ],
+  "topic": "借用视图与安全拆分"
+}

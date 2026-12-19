@@ -1,0 +1,70 @@
+{
+  "id": "resources-029",
+  "title": "catch_unwind 只捕获展开的 panic",
+  "category": "断言panic与恢复边界",
+  "domain": "06-errors",
+  "question": "catch_unwind 返回 Err 后，stderr 仍有 panic 信息，能由此判断捕获失败吗？",
+  "prerequisites": [
+    "library-038",
+    "resources-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-029-rule",
+      "text": "catch_unwind 执行一个闭包：闭包正常返回时，catch_unwind 返回 Ok(返回值)；闭包 panic 并展开时，catch_unwind 返回 Err(panic 载荷)。catch_unwind 不能捕获 abort。panic 发生时，panic hook 先运行，然后才开始展开。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "设置捕获展开的闭包边界",
+      "text": "catch_unwind执行闭包，正常返回为Ok，panic展开为Err载荷。展开会清理经历的普通局部值，但不是事务回滚；abort不展开，不能被捕获。此课不需要先实现自定义Drop，后续资源章再做具体清理示例。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "panic::catch_unwind(||"
+      }
+    },
+    {
+      "title": "捕获不取消 panic hook",
+      "text": "panic 发生时，默认的 panic hook 先把 panic 信息写到标准错误，然后 catch_unwind 才捕获 panic。所以 catch_unwind 返回 Err 时，标准错误中仍然有 panic 信息。catch_unwind 用于隔离 panic 的展开边界；可以恢复的失败应当用 Result 处理。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if failed { panic!(\"caught failure\"); }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let failed = false;",
+    "to": "let failed = true;",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "caught=true\n",
+      "stderr_contains": "caught failure"
+    }
+  },
+  "quiz": {
+    "question": "catch_unwind 返回 Err 后，stderr 仍有 panic 信息，能由此判断捕获失败吗？",
+    "options": [
+      "能；成功捕获就必定没有 stderr",
+      "不能；panic hook 可在捕获之前报告信息",
+      "能；Err 表示捕获函数自己 panic"
+    ],
+    "answer": 1,
+    "explanation": "catch_unwind 捕获展开的 panic；默认 panic hook 在捕获之前运行，所以标准错误中仍有 panic 信息。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · fn.catch_unwind.html",
+      "url": "https://doc.rust-lang.org/std/panic/fn.catch_unwind.html"
+    }
+  ]
+}

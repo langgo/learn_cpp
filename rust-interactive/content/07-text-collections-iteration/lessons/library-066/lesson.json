@@ -1,0 +1,74 @@
+{
+  "id": "library-066",
+  "title": "rev 需要双端迭代能力",
+  "category": "迭代消费与能力",
+  "domain": "07-text-collections-iteration",
+  "question": "rev 后的 next 与 next_back 会重复取到同一项吗？",
+  "prerequisites": [
+    "library-044",
+    "collections-collect"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-066-rule",
+      "text": "rev 交换前端与后端取项方向，要求 DoubleEndedIterator；不是每个 Iterator 都能反转，混合 next 与 next_back 时两端共享同一剩余区间。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "反转两端取项方向",
+      "text": "数组拥有迭代器实现 DoubleEndedIterator。rev 把前后端交换，next 从原末尾取 4，next_back 从原开头取 1。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "[1, 2, 3, 4].into_iter().rev()"
+      }
+    },
+    {
+      "title": "两端共享剩余区间",
+      "text": "取走两端后只剩 3、2，collect 按反向前端顺序消费；同一项不会同时留在两端。只有实现双端能力的 Iterator 才可 rev。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let rest: Vec<i32> = reversed.collect();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "[1, 2, 3, 4]",
+    "to": "[1, 2, 3, 4, 5]",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。给源数组增加末项 5，预测两端读取与剩余区间。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "front=Some(5)\nback=Some(1)\nrest=[4, 3, 2]\n"
+    }
+  },
+  "quiz": {
+    "question": "某自定义 Iterator 只有 next，没有 DoubleEndedIterator，能否直接 rev？",
+    "options": [
+      "不能，rev 要求双端迭代能力",
+      "能，rev 会自动缓存全部输入",
+      "能，只要 Item 实现 Copy"
+    ],
+    "answer": 0,
+    "explanation": "反向适配器依赖 next_back 能力，并非自动收集输入后反转。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.rev",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.rev"
+    },
+    {
+      "title": "iter/trait.DoubleEndedIterator.html",
+      "url": "https://doc.rust-lang.org/std/iter/trait.DoubleEndedIterator.html"
+    }
+  ],
+  "topic": "双端数量与重复"
+}

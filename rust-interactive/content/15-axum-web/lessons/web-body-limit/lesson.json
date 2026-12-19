@@ -1,0 +1,74 @@
+{
+  "id": "web-body-limit",
+  "title": "正文限制按字节而非字符",
+  "category": "请求提取",
+  "prerequisites": [
+    "web-body-kind",
+    "supplements-029"
+  ],
+  "domain": "15-axum-web",
+  "question": "DefaultBodyLimit4是否允许两个é？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "web-body-limit-0",
+      "text": "DefaultBodyLimit对基于Bytes的String/Json等提取器限制请求正文字节，超过则413，未超仍需满足UTF8/JSON要求。它不是所有任意自制Body读取的全局安全上限。"
+    },
+    {
+      "key": "web-body-limit-1",
+      "text": "é的UTF8两字节，éé正好4，追加x为5；本例固定有效输入，超限和invalid分开。不直接执行不受控大输入。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "限制请求提取器",
+      "text": "DefaultBodyLimitmax4置于指定路由层；当前先注册post再layer，无需手写分配。 本例MethodRouter.layer给该路由服务包装限制，与后节Router级layer作用范围分开。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "post(text).layer(DefaultBodyLimit::max(4))"
+      }
+    },
+    {
+      "title": "分别检查长度与编码",
+      "text": "两é为4字节，额外x超限，0xff不超限但非法UTF8；都用status核对拒绝阶段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for (name,bytes) in"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "DefaultBodyLimit::max(4)",
+    "to": "DefaultBodyLimit::max(5)",
+    "prompt": "只提高请求上限一字节，预测超限与UTF8错误。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "at 201\nover 201\ninvalid 400\n"
+    }
+  },
+  "quiz": {
+    "question": "DefaultBodyLimit4是否允许两个é？",
+    "options": [
+      "允许，两é总共4字节",
+      "不允许，字符超限",
+      "允许，所以0xff也201"
+    ],
+    "answer": 0,
+    "explanation": "字符数与字节数不同，合法编码另检查。"
+  },
+  "references": [
+    {
+      "title": "Axum · DefaultBodyLimit",
+      "url": "https://docs.rs/axum/0.8.9/axum/extract/struct.DefaultBodyLimit.html"
+    }
+  ],
+  "topic": "正文与类型拒绝"
+}

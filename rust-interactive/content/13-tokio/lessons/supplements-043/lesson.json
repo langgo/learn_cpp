@@ -1,0 +1,82 @@
+{
+  "id": "supplements-043",
+  "title": "在 LocalSet 中运行持有 Rc 的子任务",
+  "category": "任务与回收",
+  "domain": "13-tokio",
+  "question": "单线程 runtime 上，怎样让非 Send 的 Future 成为独立任务？",
+  "prerequisites": [
+    "supplements-008",
+    "resources-033"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-043",
+      "text": "tokio::spawn 始终要求任务 Future 满足 Send。非 Send 的任务可用 spawn_local 提交到 LocalSet，在同一线程上运行，并通过 JoinHandle 取得结果。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让任务拥有自己的 Rc",
+      "text": "Rc::clone 让主任务与子任务共同拥有 String。task_label 在 yield_now().await 后才读取，所以 Rc 仍保存在挂起状态中，不满足 Send。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let task_label = Rc::clone(&label);"
+      }
+    },
+    {
+      "title": "在本地任务上下文调用 spawn_local",
+      "text": "LocalSet::run_until接收并驱动一个Future（本例async块），不是普通闭包。它建立LocalSet上下文推进其中本地任务；spawn_local仍要求static但不要求Send，仅普通current_thread运行时直接调用没有该上下文会panic。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let handle = task::spawn_local(async move {"
+      }
+    },
+    {
+      "title": "等待子任务的返回值",
+      "text": "handle.await 等到子任务结束。主任务持有自己的 Rc，还能打印 label。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "handle.await.unwrap()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "task::spawn_local(async move",
+    "to": "tokio::spawn(async move",
+    "prompt": "先判断改动后编译器检查的是运行器的线程数，还是提交接口的泛型约束。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "future cannot be sent between threads safely"
+    }
+  },
+  "quiz": {
+    "question": "在 #[tokio::main(flavor = \"current_thread\")] 入口直接调用 spawn_local，未建立 LocalSet 或本地运行器，会怎样？",
+    "options": [
+      "能正常运行，因为只有一个线程",
+      "调用能够编译，但运行时会因缺少本地上下文 panic",
+      "spawn_local 把 Rc 自动克隆为 Arc"
+    ],
+    "answer": 1,
+    "explanation": "spawn_local 允许非 Send 的 Future，但调用时需要本地任务上下文。"
+  },
+  "references": [
+    {
+      "title": "Tokio · LocalSet::run_until",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/task/struct.LocalSet.html#method.run_until"
+    },
+    {
+      "title": "Tokio · spawn_local",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/task/fn.spawn_local.html"
+    }
+  ],
+  "topic": "提交与类型条件"
+}

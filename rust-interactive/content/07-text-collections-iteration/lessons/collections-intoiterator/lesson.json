@@ -1,0 +1,70 @@
+{
+  "id": "collections-intoiterator",
+  "title": "分别为拥有容器和共享引用实现遍历",
+  "question": "同一容器可以同时提供拥有遍历和借读遍历吗？",
+  "domain": "07-text-collections-iteration",
+  "category": "泛型集合与迭代接口",
+  "prerequisites": [
+    "traits-090",
+    "library-045",
+    "traits-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "references": [
+    {
+      "title": "IntoIterator",
+      "url": "https://doc.rust-lang.org/std/iter/trait.IntoIterator.html"
+    }
+  ],
+  "rules": [
+    {
+      "key": "collections-intoiterator-0",
+      "text": "IntoIterator的Item指定每项，IntoIter指定返回的迭代器类型。为Tags与&Tags分别实现，for按实际输入类型选择；共享实现不移走原String。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "拥有实现交出元素",
+      "text": "Self是Tags，Vec的拥有IntoIter逐项交出String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl IntoIterator for Tags"
+      }
+    },
+    {
+      "title": "借读实现关联引用期",
+      "text": "Self是&'a Tags，Item=&'a String，Iter<'a,String>借读原Vec，返回借用覆盖本次使用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl<'a> IntoIterator for &'a Tags"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "for tag in &tags {",
+    "to": "for tag in tags {",
+    "prompt": "只把第一次for改为按值输入，预测第二次是否还能使用tags。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "同一容器可以同时提供拥有遍历和借读遍历吗？",
+    "options": [
+      "可以，分别实现Tags与&Tags的IntoIterator",
+      "不可以Item必须同型",
+      "可以所以按值for也自动借读"
+    ],
+    "answer": 0,
+    "explanation": "可以，分别实现Tags与&Tags的IntoIterator；按本节的接口契约判断，不把一次观察扩大成额外保证。"
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "id": "supplements-077",
+  "title": "current_thread 运行时中 block_in_place 会 panic",
+  "domain": "13-tokio",
+  "category": "同步边界与异步I/O",
+  "question": "current_thread 运行时里 block_in_place 会怎样？",
+  "prerequisites": [
+    "supplements-021"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-077-0",
+      "text": "tokio::task::spawn_blocking 把闭包交给阻塞线程池，在 current_thread 和 multi_thread 运行时都可用。"
+    },
+    {
+      "key": "supplements-077-1",
+      "text": "block_in_place 要求 multi_thread 运行时；在 current_thread 运行时调用会 panic（can call blocking only when running on the multi-threaded runtime）。需要阻塞计算时用 spawn_blocking，或在 multi_thread 运行时使用 block_in_place。 多线程允许block_in_place不代表同任务join内其他分支可同时推进；同步函数仍须有限或合作退出，取消不抢占同步代码。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "spawn_blocking 在 current_thread 可用",
+      "text": "spawn_blocking 返回 JoinHandle，await 得到 42。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let h = tokio::task::spawn_blocking(|| 21 * 2);"
+      }
+    },
+    {
+      "title": "block_in_place 触发 panic",
+      "text": "current_thread 运行时不允许 block_in_place，调用时 panic，后续打印不执行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let done = tokio::task::block_in_place(|| 1 + 1);"
+      }
+    },
+    {
+      "title": "multi_thread 运行时可用",
+      "text": "把入口改为 multi_thread 后，block_in_place 可让出工作线程并返回值 2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[tokio::main(flavor = \"current_thread\")]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "#[tokio::main(flavor = \"current_thread\")]",
+    "to": "#[tokio::main(flavor = \"multi_thread\", worker_threads = 2)]",
+    "prompt": "只把运行时改为 multi_thread，先预测 block_in_place 是否还 panic。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "spawn_blocking = 42\nblock_in_place = 2\n"
+    }
+  },
+  "quiz": {
+    "question": "current_thread 运行时里 block_in_place 会怎样？",
+    "options": [
+      "panic；应改用 spawn_blocking 或 multi_thread 运行时",
+      "正常让出工作线程",
+      "返回 Pending"
+    ],
+    "answer": 0,
+    "explanation": "block_in_place 只在 multi_thread 运行时可用。"
+  },
+  "references": [
+    {
+      "title": "Tokio · block_in_place",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/task/fn.block_in_place.html"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 101,
+    "stdout": "spawn_blocking = 42\n",
+    "stderr_contains": "can call blocking only when running on the multi-threaded runtime"
+  },
+  "topic": "阻塞桥接"
+}

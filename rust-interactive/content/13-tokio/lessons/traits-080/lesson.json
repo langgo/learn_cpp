@@ -1,0 +1,95 @@
+{
+  "id": "traits-080",
+  "title": "在 trait 中声明 Future 的 Send 条件",
+  "domain": "13-tokio",
+  "category": "异步trait接口",
+  "question": "给来源S增加Send+Sync，就能保证它的方法返回Future也Send吗？",
+  "prerequisites": [
+    "supplements-005",
+    "async-future-poll",
+    "concurrency-009",
+    "traits-054"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-080-0",
+      "text": "Send 是标准标记 trait，表示该值的类型能安全在线程间转移。Future 的 Output 是完成后的值类型；Send 要求的是 Future 本身，不由来源 S 或完成输出 u16 自动带来。 Future的初始捕获状态也计入Send判断，不是只有await保存区影响；即使来源本身Send+Sync，接口仍须单独承诺返回Future。"
+    },
+    {
+      "key": "traits-080-1",
+      "text": "trait 方法返回 impl Future 时，各实现可以选择不同的隐藏 Future 类型。泛型调用只能依赖接口承诺；在返回签名加 +Send，才为所有实现的 Future 明确这项条件。稳定 Rust 从1.75支持这种返回位置impl Trait与async trait方法。"
+    },
+    {
+      "key": "traits-080-2",
+      "text": "具体 Fixed 调用产生的隐藏类型可由编译器检查其自动 trait。Fixed 只含 u16，满足共享引用所需的 Sync，本例 Future 可 Send；泛型 S 不能仅从这个实现得到同样保证。Send 不延长引用寿命。"
+    },
+    {
+      "key": "traits-080-sync-reference",
+      "text": "Sync 表示类型可以在线程之间安全共享引用；&T 满足 Send 需要 T:Sync。Fixed 只含 u16，满足这个条件。本例只检查这些类型条件，不启动线程；返回 Future 的保证仍由 Source 接口单独声明。 Send、Sync属于自动trait，编译器通常根据类型成员的能力判断实现；本例Fixed只有u16字段。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明返回值自己的条件",
+      "text": "Output=u16 规定完成后的值，+Send 规定返回的 Future 类型。Fixed 的 async 方法保留相同完成类型，并满足这个返回契约。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn fetch(&self) -> impl Future<Output = u16> + Send;"
+      }
+    },
+    {
+      "title": "区分具体调用与泛型接口",
+      "text": "concrete 知道 Fixed。generic 只知道 S:Source，依赖接口声明的返回保证。require_send 的泛型约束在编译时检查 Future 类型；它的函数体为空，运行时不推进这个 Future。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn generic<S: Source>(source: &S) { require_send(source.fetch()); }"
+      }
+    },
+    {
+      "title": "观察创建与执行的差别",
+      "text": "两次 fetch 都产生 Future 并交给类型检查函数，没有被 poll，所以只打印 type_checked。self.0 的读取和 future body 属于异步函数体。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"type_checked=true\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "impl Future<Output = u16> + Send",
+    "to": "impl Future<Output = u16>",
+    "prompt": "只去掉 trait 返回值的 Send 条件，保留 Fixed 实现和两个调用，预测泛型检查。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "给来源S增加Send+Sync，就能保证它的方法返回Future也Send吗？",
+    "options": [
+      "不能，返回Future有独立的类型条件",
+      "能，Future就是S",
+      "能，只要Output是整数"
+    ],
+    "answer": 0,
+    "explanation": "返回状态机可能保存其它值，接口应明确返回值所需条件。"
+  },
+  "references": [
+    {
+      "title": "Rust官方 · async fn与RPITIT",
+      "url": "https://blog.rust-lang.org/2023/12/21/async-fn-rpit-in-traits/"
+    },
+    {
+      "title": "标准库 · Future",
+      "url": "https://doc.rust-lang.org/std/future/trait.Future.html"
+    }
+  ]
+}

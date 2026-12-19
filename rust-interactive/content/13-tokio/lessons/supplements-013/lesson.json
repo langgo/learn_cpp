@@ -1,0 +1,75 @@
+{
+  "id": "supplements-013",
+  "title": "timeout 限制等待并丢弃所包装的 Future",
+  "category": "任务与回收",
+  "prerequisites": [
+    "supplements-012",
+    "supplements-011",
+    "async-future-poll"
+  ],
+  "domain": "13-tokio",
+  "question": "timeout 等待一个任务句柄超时，后台任务是否也已取消？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-013",
+      "text": "tokio::time::timeout 到期会返回 Err(Elapsed)。丢弃包装器会丢弃它所拥有的 Future。包装的是 &mut JoinHandle 时，丢弃的是对句柄的借用，后台任务仍可继续。不让出执行权的代码不会被计时器抢占。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "限制对句柄的等待",
+      "text": "timeout借&mut task，完成时Ok中保存joined结果；此时不能再await已完成句柄。超时只释放等待借用，task仍在，当前pending不能自行结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match tokio::time::timeout(Duration::from_secs(1), &mut task).await {"
+      }
+    },
+    {
+      "title": "单独取消后台任务",
+      "text": "task.abort() 请求取消任务，task.await 等待任务结束，返回的 JoinError 的 is_cancelled() 为 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "task.abort();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "tokio::spawn(std::future::pending::<()>())",
+    "to": "tokio::spawn(async {})",
+    "prompt": "只把独立任务改成可立即完成，预测 timeout 和回收路径。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "timeout=false completed=true\n"
+    }
+  },
+  "quiz": {
+    "question": "timeout 包装后台上传的 &mut JoinHandle 后超时，上传已保证停止吗？",
+    "options": [
+      "没有，仍需显式取消并回收任务",
+      "保证停止，所有 Future 都是同一任务",
+      "超时会杀死整个 runtime"
+    ],
+    "answer": 0,
+    "explanation": "超时只结束对句柄的等待，不会取消任务；要停止任务，需要调用 abort 并等待任务结束。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / time / fn.timeout.html",
+      "url": "https://docs.rs/tokio/latest/tokio/time/fn.timeout.html"
+    },
+    {
+      "title": "tokio · tokio / task / struct.JoinHandle.html#cancel-safety",
+      "url": "https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html#cancel-safety"
+    }
+  ],
+  "topic": "等待预算与资源"
+}

@@ -1,0 +1,79 @@
+{
+  "id": "io-read-partial",
+  "title": "读取失败后的已追加字节与显式回退",
+  "category": "输入输出与内存流",
+  "prerequisites": [
+    "engineering-065",
+    "library-051",
+    "resources-011"
+  ],
+  "domain": "10-io-cli",
+  "question": "read_to_end失败会自动删除已追加字节吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-read-partial-0",
+      "text": "read_to_end失败前已读字节可留在Vec。记录original_len后显式truncate只回退目标新增部分，不回退源位置，不把保前缀叫事务。"
+    },
+    {
+      "key": "io-read-partial-1",
+      "text": "本例chain先提供ab再遇受控错误，原saved前缀保留。若应避免部分输出，先读取临时Vec、成功后合并；不要filter掉读取错误。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保留错误和实际字节",
+      "text": "chain先读ab，第二源失败，result为Err但report有saved:ab。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = stream.read_to_end"
+      }
+    },
+    {
+      "title": "只回退目标新增部分",
+      "text": "truncate(original_len)删新增ab，不重读源。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "report.truncate(original_len);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "report.truncate(original_len);",
+    "to": "report.truncate(original_len + 1);",
+    "prompt": "只改回退长度，观察保留前缀。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "failed=true partial=saved:ab\nrestored=saved:a\n"
+    }
+  },
+  "quiz": {
+    "question": "读取失败目标Vec自动回退吗？",
+    "options": [
+      "不会，本例需按原长度显式truncate",
+      "会自动",
+      "只有chain才自动"
+    ],
+    "answer": 0,
+    "explanation": "不会，本例需按原长度显式truncate"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_to_end"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.truncate"
+    }
+  ],
+  "topic": "字节读取与写入"
+}

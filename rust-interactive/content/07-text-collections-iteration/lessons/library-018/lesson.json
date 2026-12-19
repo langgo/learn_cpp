@@ -1,0 +1,74 @@
+{
+  "id": "library-018",
+  "title": "插入和移除保持其余元素顺序",
+  "category": "顺序容器更新",
+  "domain": "07-text-collections-iteration",
+  "question": "中间插入和移除后，其余元素的相对顺序能保留吗？",
+  "prerequisites": [
+    "library-016",
+    "library-017"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-018-rule",
+      "text": "insert 允许索引等于长度并移动后续元素；remove 要求索引小于长度且保持剩余元素相对顺序，两者在中间操作需要线性移动。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "插入让后续元素右移",
+      "text": "insert(1,20)把 20 置于索引 1，原 30 后移。insert 允许索引等于 len，此时等同尾部插入；大于 len 会 panic。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values.insert(1, 20);"
+      }
+    },
+    {
+      "title": "返回移出的值并左移剩余项",
+      "text": "remove(0)按值返回 10，剩余 20、30 的相对顺序保留。remove 要求索引严格小于 len；中间操作需要移动后续元素。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let removed = values.remove(0);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "values.remove(0)",
+    "to": "values.remove(1)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。仅把移除位置由 0 改 1，预测被取走的值与尾部插入后的状态。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "insert=[10, 20, 30]\nremoved=20, remaining=[10, 30]\ntail=[10, 30, 40]\n"
+    }
+  },
+  "quiz": {
+    "question": "有序播放列表删除第二首后，要保持剩余歌曲顺序，应选哪项？",
+    "options": [
+      "Vec::remove(1)",
+      "Vec::swap_remove(1)保证保序",
+      "将 capacity 减少 1"
+    ],
+    "answer": 0,
+    "explanation": "remove 移出指定元素并依次左移后续项，保持剩余相对顺序；容量调整不等于删除元素。"
+  },
+  "references": [
+    {
+      "title": "vec/struct.Vec.html#method.insert",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.insert"
+    },
+    {
+      "title": "vec/struct.Vec.html#method.remove",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.remove"
+    }
+  ],
+  "topic": "保序删除与移动"
+}

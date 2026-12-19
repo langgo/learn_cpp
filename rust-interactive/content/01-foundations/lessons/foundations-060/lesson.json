@@ -1,0 +1,76 @@
+{
+  "id": "foundations-060",
+  "title": "{} 与 {:?} 使用不同表示",
+  "category": "复合值",
+  "domain": "01-foundations",
+  "question": "为什么数组通常用 {:?} 而不用 {} 显示？",
+  "prerequisites": [
+    "foundations-003",
+    "foundations-021",
+    "foundations-024",
+    "foundations-027",
+    "foundations-032"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-060",
+      "text": "{} 请求面向使用者的显示，{:?} 请求调试表示；整数两者都支持，元组和数组通常用 {:?}，不支持的格式会在编译时被拒绝。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "选择面向使用者或调试表示",
+      "text": "{} 使用 Display 显示格式，{:?} 使用 Debug 调试格式。整数支持二者，这里都显示 7；不是在运行时临时将任意值转成字符串。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"number={} debug={:?}\", number, number);"
+      }
+    },
+    {
+      "title": "对复合值选择受支持的格式",
+      "text": "普通元组和数组支持 Debug，调试表示保留括号与元素信息。这些复合类型通常没有实现 Display；对它们使用 {} 会在编译时被拒绝。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"values={values:?}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "{values:?}",
+    "to": "{values}",
+    "prompt": "只删除数组占位符中的 :?。先预测这个数组能否使用 {} 编译，核对 Display 相关 E0277。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "给 (1, false) 使用 println!(\"{}\", value) 是否可以自动获得括号表示？",
+    "options": [
+      "不能；该元组不支持 Display，应使用调试格式",
+      "能；{} 自动选择可用格式",
+      "能；格式检查只在运行时发生"
+    ],
+    "answer": 0,
+    "explanation": "{} 在编译时要求参数类型实现 Display，{:?} 则要求 Debug。元组实现 Debug，不会因此自动获得 Display。"
+  },
+  "references": [
+    {
+      "title": "std/fmt/index.html#usage",
+      "url": "https://doc.rust-lang.org/std/fmt/index.html#usage"
+    },
+    {
+      "title": "std/fmt/index.html#formatting-traits",
+      "url": "https://doc.rust-lang.org/std/fmt/index.html#formatting-traits"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "id": "library-071",
+  "title": "partition_point 找到真前缀的结束位置",
+  "category": "分组排序与序列算法",
+  "domain": "07-text-collections-iteration",
+  "question": "partition_point 返回哪一段的边界，输入对给定判断必须先满足什么排列条件？",
+  "prerequisites": [
+    "library-070",
+    "ownership-039",
+    "library-038"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-071-rule",
+      "text": "partition_point 要求判断结果先全真后全假，返回第一个假项的位置；全真返回长度、全假或空切片返回零，任意未分区输入不能用于推断正确边界。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "判断结果必须已分区",
+      "text": "本升序数组按<3 判断为 true、true、true、false，满足真前缀后接假后缀。方法不会为任意乱序输入先做分区。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let boundary = values.partition_point(|value| *value < 3);"
+      }
+    },
+    {
+      "title": "边界等于真前缀长度",
+      "text": "结果 3 是首个 false 的位置，可用于分离两段切片。全 true 返回 len，全 false 和空输入返回 0；partition_point 返回边界，不表示某个匹配元素的索引。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "&values[..boundary], &values[boundary..]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let boundary = values.partition_point(|value| *value < 3);",
+    "to": "let boundary = values.partition_point(|value| *value < 2);",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把门槛从 3 改 2，预测两段切片边界。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "boundary=1\nprefix=[1], suffix=[2, 2, 4]\nempty=0\n"
+    }
+  },
+  "quiz": {
+    "question": "已排序成绩[40,50,50,80]按“低于 60”分区，partition_point 给 3 表示什么？",
+    "options": [
+      "第 3 项成绩是 60",
+      "恰有 3 种不同成绩",
+      "前 3 项满足条件，首个不满足项从 3 开始"
+    ],
+    "answer": 2,
+    "explanation": "partition_point 返回真前缀的结束位置，因此三个低于 60 的成绩都计入前缀。返回值 3 是边界，不是不同成绩数量或等值搜索结果。"
+  },
+  "references": [
+    {
+      "title": "primitive.slice.html#method.partition_point",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.partition_point"
+    }
+  ],
+  "topic": "排序范围与选择"
+}

@@ -1,0 +1,71 @@
+{
+  "id": "library-060",
+  "title": "find 返回首个匹配 Item 并停下",
+  "category": "迭代消费与能力",
+  "domain": "07-text-collections-iteration",
+  "question": "find 成功后，可变迭代器从哪里继续？",
+  "prerequisites": [
+    "library-048",
+    "library-044",
+    "modeling-034"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-060-rule",
+      "text": "find 的判断闭包借用 Item，成功返回原 Item，失败返回 None；只检查到首个匹配项，使用可变迭代器时其后剩余项可以继续读取。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借用 Item 判断，返回原 Item",
+      "text": "当前 Item 是 i32，find 闭包 value 是 &i32。判断命中后返回 Some(2)，没有匹配返回 None；输出 Item 类型不被判断引用改变。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let found = values.find(|value|"
+      }
+    },
+    {
+      "title": "在首个匹配处停止",
+      "text": "find 测试 1 和 2 后停下，后缀未进入判断函数。find 借用迭代器，下一次 next 从 3 继续。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"remaining={:?}\", values.next());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "*value >= 2",
+    "to": "*value >= 3",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。提高命中门槛，预测判断次数与下一项。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "test=1\ntest=2\ntest=3\nfound=Some(3)\nremaining=Some(4)\n"
+    }
+  },
+  "quiz": {
+    "question": "连续流里 find 找到了第三条匹配记录，随后 next 会读到什么？",
+    "options": [
+      "第四条尚未消费的记录",
+      "再次读到刚匹配的第三条",
+      "自动从头重新开始"
+    ],
+    "answer": 0,
+    "explanation": "find 消费直到并包含首个匹配 Item，借用的迭代器仍保留之后的剩余区间。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.find",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.find"
+    }
+  ],
+  "topic": "查询搜索与比较"
+}

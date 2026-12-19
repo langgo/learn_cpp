@@ -1,0 +1,86 @@
+{
+  "id": "resources-094",
+  "title": "UnsafeCell 是内部可变性的底层原语",
+  "domain": "12-unsafe-layout",
+  "category": "内部可变性的底层边界",
+  "question": "UnsafeCell<T> 的关键作用是什么？",
+  "prerequisites": [
+    "resources-052",
+    "resources-039",
+    "concurrency-009"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-094-0",
+      "text": "UnsafeCell<T> 是标准库唯一允许通过共享引用 &UnsafeCell<T> 修改内部值的原语，Cell、RefCell、Mutex 等内部可变性类型都建立在它之上。"
+    },
+    {
+      "key": "resources-094-1",
+      "text": "UnsafeCell仅放宽共享引用下内部值的不可变要求，不放宽&mut的唯一性；单线程也不能建立冲突引用。UnsafeCell<T>本身不Sync，不提供同步或动态借用检查，跨线程冲突未同步访问仍UB，不运行。"
+    },
+    {
+      "key": "resources-094-layout",
+      "text": "UnsafeCell<T>与T同内存表示，不意味着Outer<T>与Outer<UnsafeCell<T>>同布局：内部可变性可使外包装的niche优化失效，不能据本机同大小随意转换。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "布局与 T 相同",
+      "text": "UnsafeCell<i32>与i32同布局；这里只测大小，不据此声称任意包装类型同布局，也不将零包装大小等同任何操作性能保证。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"size={} same={}\", size_of::<UnsafeCell<i32>>(), size_of::<UnsafeCell<i32>>() == size_of::<i32>());"
+      }
+    },
+    {
+      "title": "共享引用下修改",
+      "text": "cell.get() 返回裸指针 *mut i32，解引用修改需要在 unsafe 块中承担安全义务。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "*cell.get() += 5;"
+      }
+    },
+    {
+      "title": "外层负责同步",
+      "text": "Cell提供按值接口，get要求Copy但set可以接受非Copy值；RefCell检查运行时借用，Mutex同步持锁访问。UnsafeCell自身没有这些保护，内部引用仍遵守&mut唯一性。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let cell = UnsafeCell::new(10_i32);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let cell = UnsafeCell::new(10_i32);",
+    "to": "let cell = 10_i32;",
+    "prompt": "只把 cell 改成普通 i32，先预测编译结果。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0599"
+    }
+  },
+  "quiz": {
+    "question": "UnsafeCell<T> 的关键作用是什么？",
+    "options": [
+      "允许通过共享引用修改内部值，是 Cell/RefCell/Mutex 的基础；安全由外层保证",
+      "自动加锁",
+      "禁止通过共享引用访问"
+    ],
+    "answer": 0,
+    "explanation": "它只解除共享内部值的不可变保证，不解除&mut唯一性、存活初始化条件或并发内存规则。"
+  },
+  "references": [
+    {
+      "title": "Rust · UnsafeCell",
+      "url": "https://doc.rust-lang.org/std/cell/struct.UnsafeCell.html"
+    }
+  ]
+}

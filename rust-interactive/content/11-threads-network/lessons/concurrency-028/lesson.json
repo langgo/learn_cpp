@@ -1,0 +1,82 @@
+{
+  "id": "concurrency-028",
+  "title": "notify_all 唤醒后仍由谓词决定是否继续",
+  "category": "条件等待与阶段会合",
+  "domain": "11-threads-network",
+  "question": "通知全部等待者，是否让它们自动跳过业务条件？",
+  "prerequisites": [
+    "concurrency-027",
+    "concurrency-002"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-028-main-rule",
+      "text": "notify_all 唤醒所有正在等待的线程，通知本身不保存为消息。wait_while 在每次取得锁之后检查条件，条件成立时继续等待，条件不成立时返回 guard。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用 wait_while 表达循环谓词",
+      "text": "两个线程使用同一个 Mutex 和 Condvar。wait_while(guard, |count| *count < 2) 的闭包返回 true 时继续等待，返回 false 时返回 guard。所以线程在 count 小于 2 时等待，count 大于或等于 2 时继续执行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "changed.wait_while(guard, |count| *count < 2)"
+      }
+    },
+    {
+      "title": "先修改状态再通知全部",
+      "text": "main 把 count 改成 2，然后调用 notify_all()。notify_all 唤醒正在等待的线程，被唤醒的线程重新取得锁，再检查条件。如果线程在 count 已经是 2 之后才开始等待，wait_while 检查条件后直接返回，不需要等待通知。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "changed.notify_all();"
+      }
+    },
+    {
+      "title": "回收全部观察者",
+      "text": "两个线程都取得 count 的值 2，total 是 4。notify_all 不会为每个线程分配一个资源；如果资源会被消耗，线程需要在持有锁时检查剩余数量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for result in results{total+="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Mutex::new(0)",
+    "to": "Mutex::new(2)",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：Mutex::new(0) → Mutex::new(2)。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "观察总和 4\n"
+    }
+  },
+  "quiz": {
+    "question": "服务开门状态先设为真再 notify_all，后来才开始等待的线程为何也能通过？",
+    "options": [
+      "Condvar 缓存了之前的通知",
+      "它在同一锁下读到开门谓词为真，无须等通知",
+      "notify_all 会永久禁用 wait_while"
+    ],
+    "answer": 1,
+    "explanation": "条件变量的通知不会被保存。状态由 Mutex 保护，wait_while 检查状态，所以通知早于等待和等待早于通知两种情况都能正确处理。"
+  },
+  "references": [
+    {
+      "title": "Condvar::wait_while：谓词循环",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Condvar.html#method.wait_while"
+    },
+    {
+      "title": "Condvar::notify_all：不缓冲通知",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Condvar.html#method.notify_all"
+    }
+  ],
+  "topic": "谓词与超时"
+}

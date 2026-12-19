@@ -1,0 +1,97 @@
+{
+  "id": "library-115",
+  "title": "rev 放在适配器前后的结果与双端能力",
+  "domain": "07-text-collections-iteration",
+  "category": "迭代消费与能力",
+  "question": "skip_while 的结果能直接调用 rev 吗？",
+  "prerequisites": [
+    "library-066",
+    "library-051",
+    "library-093",
+    "library-089",
+    "library-054"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-115-0",
+      "text": "rev 交换迭代器前端与后端的取项方向，不改变元素集合；rev 放在 take/enumerate/filter 之前或之后会改变命中的元素和编号。"
+    },
+    {
+      "key": "library-115-1",
+      "text": "rev 要求迭代器实现 DoubleEndedIterator。Take<I> 在 I: DoubleEndedIterator + ExactSizeIterator 时保留该能力，所以 take(2).rev() 可编译；skip_while 以及 filter 之后的 take 不满足该条件，后面接 rev 报 E0277。需要反转时先 collect 到 Vec 等双端容器再 rev。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "rev 与 take 的先后",
+      "text": "rev().take(2) 先反转再取前两个得 [6, 5]；take(2).rev() 先取 [1, 2] 再反转得 [2, 1]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let a: Vec<i32> = nums.iter().copied().rev().take(2).collect();"
+      }
+    },
+    {
+      "title": "rev 与 enumerate 的先后",
+      "text": "rev().enumerate() 反转后重新编号，6 拿到 0；enumerate().rev() 先编号再反转，得到 (5,6)、(4,5)。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let d: Vec<(usize, i32)> = nums.iter().copied().enumerate().rev().take(2).collect();"
+      }
+    },
+    {
+      "title": "filter 与 take 的位置差异",
+      "text": "rev().take(3).filter(奇数) 先取 6,5,4 再筛出 5；rev().filter(奇数).take(2) 先筛出 5,3,1 再取 [5, 3]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let f: Vec<i32> = nums.iter().copied().rev().filter(|n| *n % 2 == 1).take(2).collect();"
+      }
+    },
+    {
+      "title": "非双端适配器不能 rev",
+      "text": "skip_while 和 filter 之后的 take 不满足 DoubleEndedIterator，后面接 rev 会报 E0277；先 collect 再 rev 可以。take(2).rev() 能编译是因为原迭代器同时满足 DoubleEndedIterator 与 ExactSizeIterator。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let g: Vec<i32> = nums.iter().copied().skip_while(|n| *n < 3).collect();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let g: Vec<i32> = nums.iter().copied().skip_while(|n| *n < 3).collect();",
+    "to": "let g: Vec<i32> = nums.iter().copied().skip_while(|n| *n < 3).rev().collect();",
+    "prompt": "只给 skip_while 的结果接上 rev，先预测该适配器是否保留双端迭代能力。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "skip_while 的结果能直接调用 rev 吗？",
+    "options": [
+      "不能，skip_while 适配器不是 DoubleEndedIterator",
+      "能，所有 Iterator 都能 rev",
+      "能，只要先 collect 再 rev"
+    ],
+    "answer": 0,
+    "explanation": "skip_while不提供DoubleEndedIterator；Take<I>在I同时满足DoubleEndedIterator与ExactSizeIterator时可以反向，不能泛称所有take都不可rev。"
+  },
+  "references": [
+    {
+      "title": "标准库 · DoubleEndedIterator",
+      "url": "https://doc.rust-lang.org/std/iter/trait.DoubleEndedIterator.html"
+    },
+    {
+      "title": "标准库 · Iterator::rev",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.rev"
+    }
+  ],
+  "topic": "双端数量与重复"
+}

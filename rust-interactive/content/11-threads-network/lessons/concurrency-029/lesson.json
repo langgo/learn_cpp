@@ -1,0 +1,82 @@
+{
+  "id": "concurrency-029",
+  "title": "Barrier 让固定数量线程按阶段会合",
+  "category": "条件等待与阶段会合",
+  "domain": "11-threads-network",
+  "question": "会合屏障每轮需要多少参与者，leader 怎样选？",
+  "prerequisites": [
+    "concurrency-005",
+    "concurrency-002"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-029-main-rule",
+      "text": "Barrier::wait 等到指定数量的线程都调用了 wait 才返回。每一轮中，只有一个线程的返回值表示它是 leader。Barrier 可以重复使用。哪个线程是 leader、线程通过的顺序都不确定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用同一个数量配置与创建线程",
+      "text": "participants 是 2，Barrier::new(participants) 要求每轮有 2 个线程到达。for 循环创建 participants 个线程，每个线程调用两次 barrier.wait()。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let barrier = Barrier::new(participants);"
+      }
+    },
+    {
+      "title": "每轮会合再继续",
+      "text": "barrier.wait() 在本轮的 2 个线程都到达之后返回。返回值的 is_leader() 对其中一个线程为 true，对另一个线程为 false。usize::from 把 bool 转成 1 或 0，便于相加。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first = usize::from(barrier.wait().is_leader());"
+      }
+    },
+    {
+      "title": "检查可复用的稳定性质",
+      "text": "第二次 barrier.wait() 开始下一轮。全部 join 之后，leaders.0 和 leaders.1 都是 1，表示每一轮恰好有一个 leader。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let second = usize::from(barrier.wait().is_leader());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let participants = 2;",
+    "to": "let participants = 3;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let participants = 2; → let participants = 3;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "每轮leader 1 1\n"
+    }
+  },
+  "quiz": {
+    "question": "Barrier::new(3) 只安排两个线程各调用一次 wait，会自动降低到两人吗？",
+    "options": [
+      "会，按当前活动线程计算",
+      "不会，缺少第三名参与者会使这一轮无法完成",
+      "会，join 会补足参与者"
+    ],
+    "answer": 1,
+    "explanation": "Barrier 要求每轮的参与者数量固定；参与者不足时，这一轮的 wait 不会返回。"
+  },
+  "references": [
+    {
+      "title": "Barrier::wait：重复会合与 leader",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Barrier.html#method.wait"
+    },
+    {
+      "title": "BarrierWaitResult::is_leader：每轮一个 leader",
+      "url": "https://doc.rust-lang.org/std/sync/struct.BarrierWaitResult.html#method.is_leader"
+    }
+  ],
+  "topic": "会合与初始化应用"
+}

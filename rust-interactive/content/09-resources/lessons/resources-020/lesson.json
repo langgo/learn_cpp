@@ -1,0 +1,87 @@
+{
+  "id": "resources-020",
+  "title": "用 Box dyn Error 统一异类错误",
+  "category": "拥有 trait 对象与错误",
+  "domain": "09-resources",
+  "question": "程序希望编译器强制分别处理网络错误与解析错误，Box<dyn Error> 能提供这种分类吗？",
+  "prerequisites": [
+    "resources-019",
+    "traits-069",
+    "resources-015",
+    "resources-017"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-020",
+      "text": "Box<dyn Error> 擦除静态类型，不能直接用 match 按具体错误类型分类；可以用 downcast_ref::<T>() 从共享 dyn Error 借出具体错误，再调用该类型的接口。 编译器不会检查你是否处理了每种具体错误；需要穷尽分类时应使用自定义错误枚举。"
+    },
+    {
+      "key": "resources-020-downcast",
+      "text": "downcast_ref 返回 Option<&T>；实际类型不匹配时为 None。它只借用错误对象，不消费 Box<dyn Error>。 downcast_ref 要求被下转的具体类型满足 'static，因此参数写作 &(dyn Error + 'static)。 外层错误对象可以短期借用，+'static约束被擦除实现值，不要求该借用本身static。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "统一传播不同类型的错误",
+      "text": "load 返回 Result<i32, Box<dyn Error>>。? 把 io::Error 或解析错误装入同一个 Box；调用方可以显示 error，但静态类型只有 dyn Error。 io::Error在这里是给定标准错误值，不执行文件/网络I/O；ErrorKind是类别，new创建错误，into按From转统一Box。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn load(text: &str)"
+      }
+    },
+    {
+      "title": "按具体类型借出错误",
+      "text": "retry 接收共享的 dyn Error，并尝试 downcast_ref::<io::Error>()。若实际装的是 io::Error，就得到 &io::Error，再读取 kind 判断是否为 TimedOut；不是 io::Error 时 downcast_ref 得到 None，retry 返回 false。 参数中的 + 'static 是 downcast_ref 的要求。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "error.downcast_ref::<io::Error>()"
+      }
+    },
+    {
+      "title": "比较同类错误的不同类别",
+      "text": "timeout 和 denied 都是 io::Error，但 kind 不同。retry 对前者返回 true，对后者返回 false；同一 Display 文本不会影响类型判断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "retry(&timeout)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "load(\"bad\")",
+    "to": "load(\"\")",
+    "prompt": "只把 load(\"bad\") 改为 load(\"\")，预测 error 行与两个布尔值是否变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "error=empty\ntimeout=true denied=false\n"
+    }
+  },
+  "quiz": {
+    "question": "程序希望编译器强制分别处理网络错误与解析错误，Box<dyn Error> 最直接提供这种分类吗？",
+    "options": [
+      "提供；dyn 会自动生成两个枚举变体",
+      "不提供；业务错误枚举更适合穷尽分类",
+      "提供；Display 的不同文案等于静态分类"
+    ],
+    "answer": 1,
+    "explanation": "trait 对象的静态类型被擦除，不能直接 match；downcast_ref::<T>() 能借出具体错误，但类型不匹配时要处理 None。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · trait.Error.html#impl-From%3CE%3E-for-Box%3Cdyn+Error%3E",
+      "url": "https://doc.rust-lang.org/std/error/trait.Error.html#impl-From%3CE%3E-for-Box%3Cdyn+Error%3E"
+    },
+    {
+      "title": "Rust Effective Rust · errors.html#minimal-errors",
+      "url": "https://www.lurklurk.org/effective-rust/errors.html#minimal-errors"
+    }
+  ]
+}

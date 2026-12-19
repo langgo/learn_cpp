@@ -1,0 +1,76 @@
+{
+  "id": "engineering-017",
+  "title": "公开条目的访问仍受路径可见性约束",
+  "category": "模块与crate",
+  "prerequisites": [
+    "engineering-014",
+    "engineering-015"
+  ],
+  "domain": "08-engineering",
+  "question": "库内 pub fn connect 位于私有 network 模块，外部使用 network::connect 会怎样？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/lib.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-017",
+      "text": "默认条目私有，pub改变被标注条目可见性；跨crate通过原路径调用时，该路径各模块和函数都须可达。pub use可另外建立公开路径，不由函数pub自动公开父模块。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "逐层检查可达路径",
+      "text": "main 通过 lesson::api::answer() 调用库中的函数。这条路径上的 api 模块和 answer 函数都声明为 pub，所以 main 可以访问。pub 只改变被标注的条目的可见性。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "lesson::api::answer()"
+      }
+    },
+    {
+      "title": "隐藏父模块阻断原路径",
+      "text": "如果 api 模块没有 pub，即使 answer 仍然是 pub，lesson::api 这条路径也不能从外部访问。编译器对这种路径报告 E0603。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "pub mod api"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "pub mod api",
+    "to": "mod api",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0603"
+    }
+  },
+  "quiz": {
+    "question": "库内 pub fn connect 位于私有 network 模块，外部使用 network::connect 会怎样？",
+    "options": [
+      "父模块私有导致路径不可访问",
+      "函数 pub 会自动公开所有父模块",
+      "模块名会被编译器省略"
+    ],
+    "answer": 0,
+    "explanation": "跨 crate 调用时，完整路径上的每个模块都必须可见；也可以用 pub use 提供一条可见的路径。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch07-03-paths-for-referring-to-an-item-in-the-module-tree.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/reference/visibility-and-privacy.html"
+    }
+  ],
+  "topic": "公开路径与封装"
+}

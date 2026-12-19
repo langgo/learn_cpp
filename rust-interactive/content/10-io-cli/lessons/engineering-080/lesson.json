@@ -1,0 +1,77 @@
+{
+  "id": "engineering-080",
+  "title": "BufRead::split 读取字节记录，lines 解码文本",
+  "domain": "10-io-cli",
+  "category": "缓冲读取",
+  "question": "需要保留非UTF8记录时，应选哪种接口？",
+  "prerequisites": [
+    "engineering-045",
+    "library-047"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-080-0",
+      "text": "BufRead::split按给定字节分隔输入，产生Result<Vec<u8>>，每段不含分隔字节，不要求记录是UTF8。"
+    },
+    {
+      "key": "engineering-080-1",
+      "text": "BufRead::lines产生Result<String>，需要把记录解码为有效UTF8。下游collect<Result<...>>遇首个Err停止收集。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "分别创建两个读取器",
+      "text": "两个Cursor从同一字节起点读取。split取得原字节，0xff保留在第二条记录中。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let split: Vec<_> = Cursor::new(bytes).split(b'\\n')"
+      }
+    },
+    {
+      "title": "文本记录需要编码有效",
+      "text": "lines的第二条遇非UTF8字节，collect返回InvalidData；它不把原字节伪装成String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let lines = Cursor::new(bytes).lines().collect::<Result<Vec<_>, _>>();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\\xff",
+    "to": "z",
+    "prompt": "只把无效字节改为ASCII字母z。预测字节记录与文本收集结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "split=[[97], [122], [98]]\nlines=[\"a\", \"z\", \"b\"]\n"
+    }
+  },
+  "quiz": {
+    "question": "需要保留非UTF8记录时，应选哪种接口？",
+    "options": [
+      "split取得Vec<u8>",
+      "lines取得String",
+      "两种都自动替换非法字节"
+    ],
+    "answer": 0,
+    "explanation": "字节记录接口不进行UTF8解码。"
+  },
+  "references": [
+    {
+      "title": "标准库 · BufRead::split",
+      "url": "https://doc.rust-lang.org/std/io/trait.BufRead.html#method.split"
+    },
+    {
+      "title": "标准库 · BufRead::lines",
+      "url": "https://doc.rust-lang.org/std/io/trait.BufRead.html#method.lines"
+    }
+  ]
+}

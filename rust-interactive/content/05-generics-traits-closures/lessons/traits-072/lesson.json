@@ -1,0 +1,91 @@
+{
+  "id": "traits-072",
+  "title": "自定义 Debug 输出脱敏字段",
+  "category": "标准trait契约",
+  "domain": "05-generics-traits-closures",
+  "question": "配置结构体打印调试信息时，怎样让密码字段不泄露？",
+  "prerequisites": [
+    "traits-036",
+    "traits-037",
+    "modeling-006"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-072-custom",
+      "text": "为类型手动实现 Debug 可以控制 {:?} 输出；敏感字段可以在自定义实现中替换为固定占位文本。"
+    },
+    {
+      "key": "traits-072-derive",
+      "text": "派生 Debug 逐字段使用各字段类型的 Debug 实现，不会根据 password 等字段名自动隐藏内容。可为敏感字段的类型手写 Debug，让外层派生实现复用脱敏格式。"
+    },
+    {
+      "key": "traits-072-read",
+      "text": "脱敏只影响 Debug 输出；显式业务读取方法仍可返回真实值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "为敏感类型手写 Debug",
+      "text": "Secret 手写 fmt::Debug。fmt 的参数 f 是输出接收端，write_str 写入固定的 Secret(***) 并返回 fmt::Result，不读取内部 String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "f.write_str(\"Secret(***)\")"
+      }
+    },
+    {
+      "title": "外层派生 Debug 复用脱敏结果",
+      "text": "Account 派生 Debug 时，每个字段调用自身类型的 Debug。password 字段因此显示 Secret(***)，整体仍包含 Account 的类型名和 user 字段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{account:?}\");"
+      }
+    },
+    {
+      "title": "业务读取仍返回真实值",
+      "text": "Account::password 返回内部 &str，调用方显式读取时得到 hunter2；脱敏只约束调试输出。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn password(&self) -> &str {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "f.write_str(\"Secret(***)\")",
+    "to": "write!(f, \"Secret({:?})\", self.0)",
+    "prompt": "只把 Debug 实现改成输出内部字段。先预测 account 的调试输出是否还脱敏。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "user=ada\nAccount { user: \"ada\", password: Secret(\"hunter2\") }\npassword=hunter2\n"
+    }
+  },
+  "quiz": {
+    "question": "对含 password 字段的结构体使用 #[derive(Debug)]，会隐藏密码吗？",
+    "options": [
+      "不会根据字段名自动隐藏；字段类型的 Debug 实现可以脱敏",
+      "会，derive 自动隐藏 String 字段",
+      "会，字段名含 password 时自动隐藏"
+    ],
+    "answer": 0,
+    "explanation": "外层 derive(Debug) 调用字段类型的 Debug。本例 Secret 的实现只输出固定文本，所以 Account 的派生输出也隐藏真实密码。"
+  },
+  "references": [
+    {
+      "title": "标准库 · fmt::Debug",
+      "url": "https://doc.rust-lang.org/std/fmt/trait.Debug.html"
+    },
+    {
+      "title": "标准库 · DebugTuple",
+      "url": "https://doc.rust-lang.org/std/fmt/struct.DebugTuple.html"
+    }
+  ],
+  "topic": "显示与构造"
+}

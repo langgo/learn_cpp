@@ -1,0 +1,81 @@
+{
+  "id": "modeling-039",
+  "title": "取走或替换 Option 中的值",
+  "category": "可选状态的缺省与更新",
+  "domain": "06-errors",
+  "question": "取走 Option 中的值以后，原槽位留下什么？",
+  "prerequisites": [
+    "modeling-036",
+    "ownership-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-039-contract",
+      "text": "take 与 replace 通过可变借用返回原 Option 值，并分别把槽位留下 None 或新的 Some；移动的是返回的旧值，原槽位仍有效。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "取旧值并留下 None",
+      "text": "take 通过 &mut self 取出原 Option，返回拥有的 Some(String)，并把原 slot 写成 None。槽位本身仍完整可用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let removed = slot.take();"
+      }
+    },
+    {
+      "title": "写入新的 Some 并返回原值",
+      "text": "replace 也借用 slot，返回替换前的 Option。因为 take 已留下 None，返回 replaced 为 None，slot 则成为 Some(\"new\")。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "slot.replace(String::from(\"new\"))"
+      }
+    },
+    {
+      "title": "区分返回值与修改后的槽位",
+      "text": "replace 先把旧 Option 作为返回值移出，再让原槽位拥有新的 Some。返回值与修改后的槽位分别保存旧状态和新状态。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{:?} {:?}\", replaced, slot)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "slot.take()",
+    "to": "slot.replace(String::from(\"middle\"))",
+    "prompt": "先预测：只把 take 换成 replace，第一次操作之后与第二次返回的旧值分别是什么？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "Some(\"old\") Some(\"middle\")\nSome(\"middle\") Some(\"new\")\n"
+    }
+  },
+  "quiz": {
+    "question": "连接槽位 Some(conn) 调用 take 后，怎样理解 conn 与槽位？",
+    "options": [
+      "返回值拥有旧连接，槽位有效且为 None",
+      "槽位被整体移动后不能使用",
+      "返回值借用连接，槽位仍 Some"
+    ],
+    "answer": 0,
+    "explanation": "take 明确移出内部旧值并重新初始化槽位为 None，避免留下无效的部分移动状态。"
+  },
+  "references": [
+    {
+      "title": "std/option/enum.Option.html#method.take",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.take"
+    },
+    {
+      "title": "std/option/enum.Option.html#method.replace",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.replace"
+    }
+  ]
+}

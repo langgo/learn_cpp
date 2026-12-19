@@ -1,0 +1,91 @@
+{
+  "id": "resources-067",
+  "title": "read_to_end 遇到 Interrupted 会自动重试",
+  "category": "输入输出与内存流",
+  "domain": "10-io-cli",
+  "question": "自定义读取器第一次 read 返回 Interrupted 时，直接 read 与 read_to_end 的结果分别是什么？",
+  "prerequisites": [
+    "io-read-basic",
+    "resources-011"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-067-read",
+      "text": "本例Flaky::read首次直接返回Interrupted，没有自行重试。Read::read是由具体实现提供，不能泛称所有具体读取器内部都不重试。"
+    },
+    {
+      "key": "resources-067-read-to-end",
+      "text": "Read::read_to_end 在读取循环中忽略 Interrupted 并重试，直到读到 EOF 或遇到其他错误；成功时返回本次追加的字节数。"
+    },
+    {
+      "key": "resources-067-other",
+      "text": "read_to_end 遇到 Interrupted 之外的错误会立即返回该错误；之前已读到的字节可能已追加到目标 Vec。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "直接 read 看到中断错误",
+      "text": "Flaky 第一次 read 返回 ErrorKind::Interrupted。main 直接调用 read 时得到 Err，错误种类是 Interrupted，不会自动再读。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "return Err(io::ErrorKind::Interrupted.into());"
+      }
+    },
+    {
+      "title": "read_to_end 重试读取",
+      "text": "read_to_end 内部反复调用 read。第一次得到 Interrupted 后它继续重试，第二次读到 abc，下一次 read 返回 Ok(0) 表示 EOF，最终成功返回 3。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let count = all.read_to_end(&mut bytes)?;"
+      }
+    },
+    {
+      "title": "只有 Interrupted 被特殊处理",
+      "text": "默认read_to_end特殊处理Interrupted重试，其他错误交回；已读前缀可留Vec，不因失败回滚。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "return Err(io::ErrorKind::Interrupted.into());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "return Err(io::ErrorKind::Interrupted.into());",
+    "to": "return Err(io::Error::other(\"stop\"));",
+    "prompt": "只把首次错误从 Interrupted 改成普通 I/O 错误。先预测直接 read 和 read_to_end 各自会返回什么。",
+    "expect": {
+      "exit_code": 1,
+      "stdout_contains": "direct=err:Other",
+      "stderr_contains": "stop"
+    }
+  },
+  "quiz": {
+    "question": "自定义读取器首次 read 返回 Interrupted，随后能读到数据，read_to_end 通常会怎样？",
+    "options": [
+      "自动重试并继续读完，成功返回",
+      "立刻返回 Interrupted 错误",
+      "返回 Ok(0)，把中断当成 EOF"
+    ],
+    "answer": 0,
+    "explanation": "本例采用默认read_to_end，它重试Interrupted；Flaky直接read按当前实现交回该错误。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Read::read_to_end",
+      "url": "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_to_end"
+    },
+    {
+      "title": "标准库 · ErrorKind::Interrupted",
+      "url": "https://doc.rust-lang.org/std/io/enum.ErrorKind.html#variant.Interrupted"
+    }
+  ],
+  "topic": "字节读取与写入"
+}

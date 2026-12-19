@@ -1,0 +1,77 @@
+{
+  "id": "resources-any-owned",
+  "title": "Any 的拥有 downcast 失败交回原 Box",
+  "domain": "09-resources",
+  "category": "拥有 trait 对象与错误",
+  "question": "拥有downcast失败会丢失原Box吗？",
+  "prerequisites": [
+    "resources-019",
+    "engineering-105"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-any-owned-0",
+      "text": "Any只适用于'static实现类型；拥有的String可以满足，不要求Box变量永远存活。Box<dyn Any>::downcast<T>消费Box，成功返回Box<T>，失败在Err中交回原Box。"
+    },
+    {
+      "key": "resources-any-owned-1",
+      "text": "借用downcast_ref返回Option<&T>，拥有downcast返回Result<Box<T>, Box<dyn Any>>。两者的访问权和失败形式不同，不据Display文本判断类型。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "失败返回拥有句柄",
+      "text": "当前实际是i32，尝试String失败；expect_err取回Box<dyn Any>而不是空值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value=value.downcast::<String>()"
+      }
+    },
+    {
+      "title": "重新取回具体拥有值",
+      "text": "is检测实际类型，第二次成功，number拥有Box<i32>。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let number=value.downcast::<i32>()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Box::new(42_i32)",
+    "to": "Box::new(7_i32)",
+    "prompt": "只改拥有整数值，类型检查和失败交回行为是否变化？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "returned_i32=true\nowned=7\n"
+    }
+  },
+  "quiz": {
+    "question": "拥有downcast失败会丢失原Box吗？",
+    "options": [
+      "不会，Err交回原Box；借用downcast_ref失败返回None",
+      "会销毁原值",
+      "自动转换成目标类型"
+    ],
+    "answer": 0,
+    "explanation": "不会，Err交回原Box；借用downcast_ref失败返回None"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档 · trait.Any.html",
+      "url": "https://doc.rust-lang.org/std/any/trait.Any.html"
+    },
+    {
+      "title": "Rust 官方文档 · struct.Box.html#method.downcast",
+      "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.downcast"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "id": "foundations-039",
+  "title": "用括号明确运算分组",
+  "category": "算术、比较与逻辑",
+  "domain": "01-foundations",
+  "question": "括号如何改变乘法与加法的分组？",
+  "prerequisites": [
+    "foundations-034",
+    "foundations-035",
+    "foundations-036",
+    "foundations-037"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-039",
+      "text": "乘、除、余数的优先级高于加减；同级算术按左结合分组，括号可以明确另一种分组。分组规则不等同于带副作用的操作数求值顺序。"
+    },
+    {
+      "key": "foundations-039-unary-method",
+      "text": "方法调用的优先级高于一元负号。-2_i32.pow(2) 先对正数求平方，再对结果取负。要让负数成为方法接收者，把负号和 2_i32 括起来。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先按优先级分组",
+      "text": "乘法优先级高于加法，2 + 3 * 4 分组为 2 + (3 * 4)，结果为 14。不能按从左到右书写位置先算 2 + 3。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let usual = 2 + 3 * 4;"
+      }
+    },
+    {
+      "title": "用括号明确另一种分组",
+      "text": "(2 + 3) * 4 先计算括号中的和，结果为 20。括号改变表达式结构，不改变参与计算的整数类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let grouped = (2 + 3) * 4;"
+      }
+    },
+    {
+      "title": "用括号选择方法接收者",
+      "text": "pow(2) 是整数求平方的方法。negate_square 先对正数 2 调用方法得到 4，再取负成 -4。square_negative 的括号把 -2 作为接收者，平方结果是 4。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let negate_square = -2_i32.pow(2);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let usual = 2 + 3 * 4;",
+    "to": "let usual = (2 + 3) * 4;",
+    "prompt": "只给第一条计算中的加法加括号。先预测两项结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "usual=20 grouped=20\nnegate_square=-4 square_negative=4\n"
+    }
+  },
+  "quiz": {
+    "question": "18 / 3 / 2 的默认分组与结果是什么？",
+    "options": [
+      "(18 / 3) / 2，结果 3",
+      "18 / (3 / 2)，结果 18",
+      "除法没有结合方向，结果未指定"
+    ],
+    "answer": 0,
+    "explanation": "这些除法操作符按左结合分组，先得到 6 再除以 2 得 3；表达式分组不同于操作数书写顺序的笼统猜测。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions.html#expression-precedence",
+      "url": "https://doc.rust-lang.org/reference/expressions.html#expression-precedence"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "id": "library-120",
+  "title": "map_while与take_while的停止条件和融合保证",
+  "domain": "07-text-collections-iteration",
+  "category": "迭代变换",
+  "question": "map_while 首次返回 None 后，再调用 next 一定还是 None 吗？",
+  "prerequisites": [
+    "collections-fused",
+    "library-105",
+    "library-065"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-120-0",
+      "text": "map_while 在闭包返回 None 时结束当前 for/collect 遍历，产生 None 的元素已被取走不返回；但 MapWhile 未实现 FusedIterator，首个 None 之后再调用 next 的行为未指定（1.100.1 实际继续返回后续元素）。"
+    },
+    {
+      "key": "library-120-1",
+      "text": "take_while在谓词false后永久停止且失败项已取走；源本次返回None不等于谓词false，之后能否恢复取决于源。只有源Fused时TakeWhile才具有对应FusedIterator实现；需要首次任意None后永久停止可加fuse。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "collect 在首个 None 停止",
+      "text": "values 的第三个元素 0 使闭包返回 None，collect 得到 [1, 2]，0 已被消耗。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let collected: Vec<_> = values"
+      }
+    },
+    {
+      "title": "None 之后未指定",
+      "text": "直接连续调用 next：1.100.1 在 None 之后继续从底层取元素，返回 Some(4)、Some(5)；这不是标准保证。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut iter = values"
+      }
+    },
+    {
+      "title": "take_while 永久停止",
+      "text": "take_while 遇到 0 返回 false 后恒为 None，失败项被丢弃，得到 [1, 2]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let taken: Vec<_> = values.iter().take_while(|&&x| x != 0).collect();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut iter = values\n        .iter()\n        .map_while(|&x| if x == 0 { None } else { Some(x) });",
+    "to": "let mut iter = values\n        .iter()\n        .map_while(|&x| if x == 0 { None } else { Some(x) })\n        .fuse();",
+    "prompt": "只给 map_while 加 .fuse()，先预测连续五次 next 的后三项。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "map_while collect = [1, 2]\nmap_while next x5 = [Some(1), Some(2), None, None, None]\ntake_while = [1, 2]\n"
+    }
+  },
+  "quiz": {
+    "question": "map_while 首次返回 None 后，再调用 next 一定还是 None 吗？",
+    "options": [
+      "不一定，MapWhile 未实现 FusedIterator，之后行为未指定；需要时用 .fuse()",
+      "一定，它是融合迭代器",
+      "一定，会 panic"
+    ],
+    "answer": 0,
+    "explanation": "MapWhile的首次None后行为未指定，fuse提供永久停止。TakeWhile只在谓词false后锁定停止，源None与该事件不同。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Iterator::map_while",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.map_while"
+    },
+    {
+      "title": "标准库 · Iterator::take_while",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.take_while"
+    }
+  ],
+  "topic": "停止融合与预读"
+}

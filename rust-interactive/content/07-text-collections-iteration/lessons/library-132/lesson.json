@@ -1,0 +1,83 @@
+{
+  "id": "library-132",
+  "title": "enumerate 遍历 windows 的起点下标",
+  "domain": "07-text-collections-iteration",
+  "category": "分组排序与序列算法",
+  "question": "data.windows(2).enumerate() 的 i 表示什么？",
+  "prerequisites": [
+    "library-067",
+    "library-054",
+    "library-048"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-132-0",
+      "text": "windows(k) 产生 n-k+1 个长度为 k 的重叠窗口，k > n 时为空，k == 0 时 panic。"
+    },
+    {
+      "key": "library-132-1",
+      "text": "enumerate仍是当前窗口流从零开始的序号；本例windows每次滑动一项、先编号后筛选，所以序号恰等于原切片窗口起点。若先skip/过滤再编号，不保证对应原下标。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "窗口数量与起点",
+      "text": "长度 6 的切片 windows(2) 有 5 个窗口，enumerate 下标为 0..4 对应起点元素。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let pairs: Vec<(usize, i32, i32)> = data.windows(2).enumerate().filter(|(_, w)| w[1] > w[0]).map(|(i, w)| (i, w[0], w[1])).collect();"
+      }
+    },
+    {
+      "title": "过滤上升对",
+      "text": "保留 w[1] > w[0] 的窗口，输出 (0,10,12)、(1,12,15)、(4,11,14)。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"pairs={pairs:?} windows={}\", data.windows(2).count());"
+      }
+    },
+    {
+      "title": "窗口大于长度",
+      "text": "small 长度 2 调用 windows(3) 返回空迭代器，count 为 0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"none={}\", small.windows(3).count());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let small = [1, 2];",
+    "to": "let small = [1, 2, 3];",
+    "prompt": "只把 small 改成 3 个元素，先预测 none 一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "pairs=[(0, 10, 12), (1, 12, 15), (4, 11, 14)] windows=5\nnone=1\n"
+    }
+  },
+  "quiz": {
+    "question": "data.windows(2).enumerate() 的 i 表示什么？",
+    "options": [
+      "窗口起点在 data 中的下标",
+      "窗口的序号从 1 开始",
+      "窗口内元素数量"
+    ],
+    "answer": 0,
+    "explanation": "windows 的第 i 个窗口从原切片下标 i 开始，enumerate 的序号即窗口起点下标。"
+  },
+  "references": [
+    {
+      "title": "Rust · slice::windows",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.windows"
+    }
+  ],
+  "topic": "分组与窗口位置"
+}

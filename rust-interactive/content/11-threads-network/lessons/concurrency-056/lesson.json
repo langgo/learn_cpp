@@ -1,0 +1,82 @@
+{
+  "id": "concurrency-056",
+  "title": "Mutex::into_inner 取出被保护的值",
+  "domain": "11-threads-network",
+  "category": "互斥与共享数据",
+  "question": "Mutex::into_inner 与 lock 的区别是什么？",
+  "prerequisites": [
+    "concurrency-023",
+    "ownership-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-056-0",
+      "text": "Mutex::into_inner 消费互斥锁并返回 LockResult<T>；未被毒化时得到 Ok(T)，直接取回内部值而不需要加锁。"
+    },
+    {
+      "key": "concurrency-056-1",
+      "text": "锁被毒化时 into_inner 返回 Err(PoisonError<T>)，可用 PoisonError::into_inner 取回内部值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "修改内部值",
+      "text": "持有 guard 时 push 修改内部 String 为 value!，离开块后 guard 释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "guard.push('!');"
+      }
+    },
+    {
+      "title": "消费互斥锁取值",
+      "text": "mutex.into_inner() 返回 Result<String, PoisonError<String>>，未毒化时 unwrap 得到 value!。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let inner = mutex.into_inner().unwrap();"
+      }
+    },
+    {
+      "title": "毒化时仍可取回",
+      "text": "若锁被毒化，into_inner 返回 Err，再用 PoisonError::into_inner 取回内部值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"inner={inner}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let inner = mutex.into_inner().unwrap();",
+    "to": "let inner = *mutex.lock().unwrap();",
+    "prompt": "只把 into_inner 改成对 lock 的守卫解引用取值，先预测编译诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0507"
+    }
+  },
+  "quiz": {
+    "question": "Mutex::into_inner 与 lock 的区别是什么？",
+    "options": [
+      "into_inner 消费 Mutex 直接取回内部值；毒化时返回 PoisonError",
+      "into_inner 只是再次加锁",
+      "into_inner 返回引用"
+    ],
+    "answer": 0,
+    "explanation": "into_inner 取得所有权并返回 LockResult<T>，不需要持锁；lock 借用并返回 guard。"
+  },
+  "references": [
+    {
+      "title": "Rust · Mutex::into_inner",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.into_inner"
+    }
+  ],
+  "topic": "毒化与拥有访问"
+}

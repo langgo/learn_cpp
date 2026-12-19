@@ -1,0 +1,75 @@
+{
+  "id": "resources-027",
+  "title": "panic 展开会清理经过的局部资源",
+  "category": "析构与资源替换",
+  "domain": "09-resources",
+  "question": "panic 策略为 unwind 时，函数已经创建两个实现 Drop 的局部值，随后 panic。展开时会析构这两个值吗？",
+  "prerequisites": [
+    "resources-022",
+    "resources-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-027-rule",
+      "text": "panic 策略为 unwind 时，panic 沿调用栈展开，并析构已经完成初始化的局部值。这与函数返回 Err 不同：返回 Err 时按正常控制流离开作用域。panic 策略为 abort 时不会展开。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "观察两个已初始化的局部值",
+      "text": "work 中先声明 _outer，再在内层块中声明 _inner。failed 为 false 时，程序先离开内层块，析构 _inner；再离开 work，析构 _outer。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let _inner = Mark(\"inner\")"
+      }
+    },
+    {
+      "title": "在 unwind 策略下触发展开",
+      "text": "本例使用默认的 panic 策略 unwind。panic 发生时，panic 之后的 println!(\"success\") 不再执行，程序沿调用栈展开，析构 _inner 和 _outer。如果 panic 策略是 abort，进程直接结束，不执行这些析构。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if failed { panic!(\"work failed\"); }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "work(false)",
+    "to": "work(true)",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 101,
+      "stdout": "drop inner\ndrop outer\n",
+      "stderr_contains": "work failed"
+    }
+  },
+  "quiz": {
+    "question": "采用 unwind 的函数已初始化两个 guard 后 panic，正常展开经过这两处时如何处理？",
+    "options": [
+      "跳过全部 guard，与 abort 相同",
+      "先把 panic 自动转换为 Err",
+      "析构这些 guard；未初始化的值不会被析构"
+    ],
+    "answer": 2,
+    "explanation": "unwind 会析构展开路径上已经初始化的局部值；panic 不是返回 Err；abort 策略不展开。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch09-01-unrecoverable-errors-with-panic.html#unwinding-the-stack-or-aborting-in-response-to-a-panic",
+      "url": "https://doc.rust-lang.org/book/ch09-01-unrecoverable-errors-with-panic.html#unwinding-the-stack-or-aborting-in-response-to-a-panic"
+    },
+    {
+      "title": "Rust Reference · destructors.html#drop-scopes",
+      "url": "https://doc.rust-lang.org/reference/destructors.html#drop-scopes"
+    }
+  ],
+  "topic": "替换与控制流清理"
+}

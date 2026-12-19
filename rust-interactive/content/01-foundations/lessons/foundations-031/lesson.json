@@ -1,0 +1,72 @@
+{
+  "id": "foundations-031",
+  "title": "字节字符串指向 u8 数组",
+  "category": "复合值",
+  "domain": "01-foundations",
+  "question": "字节字符串能保存不是 UTF-8 的字节吗？",
+  "prerequisites": [
+    "foundations-021",
+    "foundations-023",
+    "foundations-027",
+    "foundations-029",
+    "foundations-print"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-031",
+      "text": "b\"...\" 字节字符串产生对 [u8; N] 的共享引用，类型是 &[u8; N]，N 为实际字节数。源码中直接写出的字符必须是 ASCII；八位转义可以表示不构成合法 UTF-8 的字节。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按字节数确定数组类型",
+      "text": "b\"...\" 产生指向 u8 数组的共享引用，&[u8; 2] 表示数组中有两个字节。A 产生一个字节，八位转义 FF 产生另一个字节。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let bytes: &[u8; 2] = b\"A\\xFF\";"
+      }
+    },
+    {
+      "title": "区分字节与 UTF-8 文本",
+      "text": "调试输出直接显示字节数值。数值 255 的单个字节不能单独解码为合法 UTF-8，但字节字符串只保存字节序列，不要求整段内容是 UTF-8；源码中直接写出的字符仍必须是 ASCII。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"bytes={bytes:?}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "b\"A\\xFF\"",
+    "to": "b\"A中\"",
+    "prompt": "只把第二个字节转义换成直接的中文字符。先预测字节字符串的字符限制。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "non-ASCII character in byte string literal"
+    }
+  },
+  "quiz": {
+    "question": "b\"\\xFF\\x00\" 的类型可以是 &[u8; 2] 吗？",
+    "options": [
+      "不可以；FF 无法单独解码成 UTF-8",
+      "可以；两个八位转义产生两个字节，不要求整体 UTF-8",
+      "不可以；每个转义算四个字节"
+    ],
+    "answer": 1,
+    "explanation": "\\xFF 和 \\x00 各产生一个字节，因此数组长度为 2。转义在源码里占几个字符不会改变产生的字节数；字节字符串可以保存任意字节序列。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/literal-expr.html#byte-string-literal-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/literal-expr.html#byte-string-literal-expressions"
+    }
+  ]
+}

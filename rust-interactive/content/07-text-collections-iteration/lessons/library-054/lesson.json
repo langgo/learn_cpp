@@ -1,0 +1,71 @@
+{
+  "id": "library-054",
+  "title": "enumerate 的序号属于当前迭代序列",
+  "category": "迭代变换",
+  "domain": "07-text-collections-iteration",
+  "question": "filter 前后调用 enumerate，序号分别属于哪一个序列？",
+  "prerequisites": [
+    "library-048",
+    "library-047",
+    "foundations-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-054-0",
+      "text": "enumerate从零为当前输出项编号。放在filter前能携带源序号，放在filter后是连续结果序号；它不自动保存原集合索引。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "筛选前编号保留源位置",
+      "text": "enumerate 从 0 为原始输出编号。filter 借用(usize,i32) Item，模式(_,value)忽略序号、借用整数，筛选后保留原序号 0 与 2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let source_positions: Vec<(usize, i32)>"
+      }
+    },
+    {
+      "title": "筛选后编号得到连续结果序号",
+      "text": "先 filter 生成 10、12，再 enumerate 得到 0、1。序号属于当前迭代流，不必等于原容器索引；此整数数组是 Copy，两次 into_iter 各用一份。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result_positions: Vec<(usize, i32)>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let values = [10, 11, 12, 13];",
+    "to": "let values = [11, 12, 13, 14];",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。换成首项被过滤的输入，比较两组序号。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "source=[(1, 12), (3, 14)]\nresult=[(0, 12), (1, 14)]\n"
+    }
+  },
+  "quiz": {
+    "question": "错误报告需要标出原文件行号，应把 enumerate 放在 filter 哪一侧？",
+    "options": [
+      "放在 filter 前，让保留项携带源行号",
+      "放在 filter 后，结果号总等于源行号",
+      "位置不影响序号"
+    ],
+    "answer": 0,
+    "explanation": "筛选后编号只反映结果流的连续位置，源位置需在筛选前绑定。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.enumerate",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.enumerate"
+    }
+  ],
+  "topic": "前缀位置与连接"
+}

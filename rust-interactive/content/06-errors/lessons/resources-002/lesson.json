@@ -1,0 +1,70 @@
+{
+  "id": "resources-002",
+  "title": "用 and_then 串联可能缺失的步骤",
+  "category": "可选值的变换与组合",
+  "domain": "06-errors",
+  "question": "查到用户后，再查可选的邮箱，第二个函数返回 Option<String>，怎样得到一层 Option<String>？",
+  "prerequisites": [
+    "modeling-040",
+    "modeling-072",
+    "library-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-002-rule",
+      "text": "当后一步返回 Option 时，and_then 直接返回该 Option，避免 map 产生嵌套 Option；前一步为 None 时短路。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让第二步也返回 Option",
+      "text": "偶数分支返回 Some，奇数分支返回 None。两个分支形成同一个 Option<i32> 类型，缺失是第二步正常的结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if value % 2 == 0"
+      }
+    },
+    {
+      "title": "串联而不增加嵌套层",
+      "text": "and_then 按值接收 Some 的内部值，直接使用闭包返回的 Option；first 为 None 时不调用闭包。calls 记录是否执行第二步。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = first.and_then"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Some(8)",
+    "to": "None::<i32>",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "result=None; calls=0\n"
+    }
+  },
+  "quiz": {
+    "question": "查到用户后，再查可选的邮箱，第二个函数返回 Option<String>，怎样得到一层 Option<String>？",
+    "options": [
+      "用 map 后自然得到一层 Option",
+      "用 and_then 串联两个查询",
+      "用 and_then 保证邮箱一定存在"
+    ],
+    "answer": 1,
+    "explanation": "and_then 接收返回 Option 的函数，并将该 Option 直接作为输出。第二步仍可返回 None，因此 and_then 只负责串联，不保证一定得到邮箱。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · enum.Option.html#method.and_then",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.and_then"
+    }
+  ]
+}

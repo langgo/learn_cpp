@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Rust 交互教程</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-icon" aria-hidden="true">R</span><span>Rust <small>交互教程</small></span></a>
+    <div class="topbar-tools"><span id="toolchain" role="status">连接本机工具链…</span><button id="toggle-nav" type="button" aria-controls="sidebar" aria-expanded="false">课程目录</button><button id="help" type="button">使用说明</button></div>
+  </header>
+  <div class="layout">
+    <aside id="sidebar" class="sidebar" aria-label="课程目录">
+      <div class="sidebar-head"><h2>学习路线</h2><button id="close-nav" type="button" aria-label="收起目录">×</button></div>
+      <label class="search-label"><span>搜索知识点</span><input id="search" type="search" placeholder="标题、类别、规则或课节 ID" autocomplete="off"></label>
+      <div class="navigation-actions" role="group" aria-label="目录展开与折叠"><button id="expand-all" type="button" aria-controls="lesson-list" disabled>全部展开</button><button id="collapse-all" type="button" aria-controls="lesson-list" disabled>全部折叠</button></div>
+      <div class="progress-head"><span id="progress-text">0 / 0 已学</span><button id="clear-progress" type="button">清除进度</button></div>
+      <progress id="progress" value="0" max="1" aria-label="学习进度"></progress>
+      <p id="search-status" class="muted" role="status"></p>
+      <nav id="lesson-list" aria-label="主题、知识类别与小节"></nav>
+    </aside>
+    <div id="sidebar-resizer" class="sidebar-resizer" role="separator" tabindex="0" aria-label="调整课程目录宽度" aria-controls="sidebar" aria-orientation="vertical" aria-valuemin="180" aria-valuemax="420" aria-valuenow="250" title="拖动调整目录宽度；也可使用左右方向键"></div>
+    <main id="lesson-panel" class="lesson-panel">
+      <div id="load-error" role="alert" hidden></div>
+      <article id="lesson">
+        <div class="eyebrow"><span id="lesson-number"></span><span id="domain-name"></span></div>
+        <h1 id="lesson-title">正在读取课程…</h1>
+        <p id="lesson-question" class="question"></p>
+        <div id="prerequisites" class="prerequisites"></div>
+        <section class="lesson-section" aria-labelledby="steps-heading">
+          <div class="section-heading"><h2 id="steps-heading">跟着代码看</h2><button id="show-editor" class="mobile-jump" type="button">查看代码 ↓</button></div>
+          <p id="step-position" class="muted" role="status"></p>
+          <div id="steps" class="steps"></div>
+        </section>
+        <section id="experiment" class="experiment">
+          <h2>动手实验</h2>
+          <div class="experiment-change" aria-label="本次实验的唯一代码修改">
+            <p class="experiment-file-line">本次只改 <code id="experiment-file"></code></p>
+            <div class="experiment-diff">
+              <div><span>原代码</span><pre><code id="experiment-from"></code></pre></div>
+              <div><span>改为</span><pre><code id="experiment-to"></code></pre></div>
+            </div>
+          </div>
+          <p id="experiment-prompt"></p>
+          <label class="prediction-label">先写下预测<textarea id="prediction" rows="2" placeholder="你认为输出或编译诊断会怎样变化？"></textarea></label>
+          <button id="apply-variant" type="button">应用这一处修改 →</button>
+          <details id="variant-expected"><summary>核对实验预期</summary><pre id="experiment-expected"></pre></details>
+        </section>
+        <section id="challenge" class="experiment" hidden><h2>阶段练习</h2><p id="challenge-goal"></p><details><summary>查看提示</summary><p id="challenge-hint"></p></details><p id="challenge-status" class="muted" role="status"></p><div class="editor-actions"><button id="load-starter" type="button">加载起始代码</button><button id="run-challenge" type="button">运行验收</button></div><div class="editor-actions"><button id="show-reference" type="button" aria-expanded="false" aria-controls="challenge-reference">查看参考代码</button><button id="restore-challenge" type="button">返回原例 / 还原</button></div><details id="challenge-reference" hidden><summary>完整参考工程</summary><p>参考来自本节原例。查看不会替换当前练习；请修改当前练习工程后重新运行验收。</p><div id="reference-files"></div></details></section>
+        <section class="quiz" id="quiz"><h2>检验理解</h2><p id="quiz-question"></p><div id="quiz-options" class="quiz-options"></div><p id="quiz-feedback" role="status"></p></section>
+        <details class="references"><summary>规则与阅读出处</summary><ul id="rules"></ul><ul id="references"></ul></details>
+        <footer class="lesson-controls">
+          <button id="previous" type="button">← 上一节</button>
+          <div class="forward-actions"><button id="mark-complete" type="button">标记已学并下一节</button><button id="next" type="button">下一节 →</button></div>
+        </footer>
+      </article>
+    </main>
+    <section id="workbench" class="workbench" aria-label="可编辑代码与实际运行结果">
+      <div class="bench-head"><span>当前项目</span><div class="editor-actions"><button id="show-lesson" class="mobile-jump" type="button">返回讲解 ↑</button><button id="restore" type="button">还原</button><button id="export" type="button">导出项目</button></div></div>
+      <div id="file-tabs" class="file-tabs" role="tablist" aria-label="项目文件"></div>
+      <div id="editor-stack" class="editor-stack" role="tabpanel" aria-label="当前文件编辑器">
+        <div id="gutter" class="gutter" aria-label="代码行号与讲解定位"></div>
+        <div class="editor-layer"><pre id="highlight" aria-hidden="true"></pre><textarea id="editor" aria-label="Rust 源码" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off"></textarea></div>
+      </div>
+      <div class="bench-tools"><div class="check-tools"><button id="check" type="button">编译检查</button><label><input id="automatic" type="checkbox" checked> 自动检查</label></div><div class="run-tools"><button id="run" type="button" class="primary">▶ 运行</button><button id="test" type="button">测试</button><button id="cancel" type="button" hidden>停止</button></div></div>
+      <p class="shortcut">Ctrl / ⌘ + Enter 运行 · Tab 缩进 · 点击行号查看讲解</p>
+      <div class="diagnostics"><span id="syntax-status" role="status">等待课程加载</span><ul id="diagnostic-list"></ul></div>
+      <details id="input-detail" class="input-detail"><summary>标准输入与程序参数</summary><label>标准输入<textarea id="input" rows="3" spellcheck="false"></textarea></label><label>参数（JSON 字符串数组）<input id="args" type="text" value="[]" spellcheck="false" placeholder='["--top", "3"]'></label></details>
+      <section id="course-commands" class="input-detail" aria-labelledby="commands-heading" hidden><h2 id="commands-heading">本节操作</h2><p id="command-scope">运行按下面的顺序执行当前项目操作。此列表只读；编译检查会检查当前项目源码，但不执行这组操作。</p><ol id="command-list"></ol></section>
+      <details id="command-receipts" class="input-detail" hidden><summary>逐步执行回执</summary><div id="command-results" aria-live="polite"></div></details>
+      <div class="output-heading"><h2>实际输出</h2><span id="run-status" role="status"></span></div>
+      <pre id="output" aria-live="polite">运行当前代码后查看实际输出。</pre>
+      <pre id="runtime-error" aria-label="标准错误" hidden></pre>
+      <details class="expected"><summary>原例参考输出</summary><pre id="expected"></pre></details>
+      <p class="execution-note">源码、输入和参数发送到本机服务，由 Rust / Cargo 执行。</p>
+    </section>
+  </div>
+  <dialog id="help-dialog"><h2>从一处修改开始</h2><p>先读问题，展开讲解并定位代码。看清实验列出的唯一改动，写下预测，再应用修改并运行核对实际输出。</p><p>多文件课节通过标签切换文件。编译检查、运行、测试和导出都使用当前项目的全部文件。参数填写 JSON 字符串数组；标准输入按原文传入程序。</p><p>工程课会列出只读的项目操作顺序。运行按钮和快捷键执行本节声明的运行、测试、文档测试或检查入口，并显示真实逐步回执。编译检查按钮及自动检查只检查当前源码。</p><p>自动检查默认开启，在编辑停顿后检查类型与语法。编辑或切课会停止旧请求；停止按钮用于结束当前程序。进度保存在本浏览器，还原恢复本节全部文件、输入及操作序列。</p><p>程序以本机用户权限执行，适用于本机单人学习。请阅读代码后运行。</p><form method="dialog"><button type="submit" class="primary">开始学习</button></form></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <noscript>启用 JavaScript 后即可阅读课件、编辑代码和调用本机 Rust。</noscript>
+</body>
+</html>

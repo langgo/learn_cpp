@@ -1,0 +1,70 @@
+{
+  "id": "library-013",
+  "title": "replace 返回新的文本",
+  "category": "文本编辑与解析",
+  "domain": "07-text-collections-iteration",
+  "question": "替换会重叠匹配吗？空模式按什么边界插入？",
+  "prerequisites": [
+    "library-003",
+    "library-004"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-013-rule",
+      "text": "replace 替换所有不重叠匹配并返回新 String，原文本保留；没有匹配时内容相同，空模式会在每个字符边界匹配。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "创建新的拥有文本",
+      "text": "replace 返回 String 而不改动原 str。aa 在 aaaa 中匹配两段不重叠区域，结果为 XX；aaa 只匹配第一段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let replaced = text.replace(\"aa\", \"X\");"
+      }
+    },
+    {
+      "title": "空模式按字符边界匹配",
+      "text": "空模式在开头、字符之间和结尾匹配，不会插进中的三个 UTF-8 字节内部。没有匹配时也返回内容相同的新 String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "\"中A\".replace(\"\", \"|\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "text.replace(\"aa\", \"X\")",
+    "to": "text.replace(\"aaa\", \"X\")",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。将匹配模式从 aa 改成 aaa，预测剩余的 a。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "new=Xa, original=aaaa\nempty_pattern=|中|A|\n"
+    }
+  },
+  "quiz": {
+    "question": "文本“banana”把“ana”替换成 X，为什么结果是 bXna？",
+    "options": [
+      "所有重叠 ana 都同时替换",
+      "匹配不重叠，首个 ana 后只剩 na",
+      "replace 会原地改变原始 str"
+    ],
+    "answer": 1,
+    "explanation": "首个匹配消耗字节 1 到 4，后续搜索从匹配结束处继续，不能复用已匹配部分。"
+  },
+  "references": [
+    {
+      "title": "primitive.str.html#method.replace",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.replace"
+    }
+  ],
+  "topic": "原地编辑与替换"
+}

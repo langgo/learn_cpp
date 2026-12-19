@@ -1,0 +1,73 @@
+{
+  "id": "supplements-069",
+  "title": "HeaderName 动态构造与静态构造前提不同",
+  "domain": "15-axum-web",
+  "category": "HTTP消息与头字段",
+  "question": "动态构造可以规范化大写名字，就能给 from_static 传大写吗？",
+  "prerequisites": [
+    "supplements-066",
+    "resources-027"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-069-0",
+      "text": "HeaderName::from_bytes 和 from_str 检查动态输入并返回 Result；合法名字可以包含大写字母，保存时规范化为小写。非法字符例如空格会返回 Err。"
+    },
+    {
+      "key": "supplements-069-1",
+      "text": "HeaderName::from_static 直接返回 HeaderName，要求输入为合法的小写静态字符串。大写或非法输入会 panic；在 const 求值中会成为常量求值错误。名字构造前提与 HeaderMap 的不区分大小写查找分别判断。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "规范化动态输入",
+      "text": "X-Trace 是合法动态名字，from_bytes 得到 x-trace。它与小写静态名字相等。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let dynamic = HeaderName::from_bytes(b\"X-Trace\").unwrap();"
+      }
+    },
+    {
+      "title": "区分 Result 与直接返回",
+      "text": "动态构造用 is_err 检查含空格的输入；静态构造没有 Result，调用者必须先满足小写及合法字符前提。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let fixed = HeaderName::from_static(\"x-trace\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "HeaderName::from_static(\"x-trace\")",
+    "to": "HeaderName::from_static(\"X-Trace\")",
+    "prompt": "只把静态名字中的 x 改为大写，预测该构造路径的失败方式。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "HeaderName::from_static with invalid bytes"
+    }
+  },
+  "quiz": {
+    "question": "动态构造可以规范化大写名字，就能给 from_static 传大写吗？",
+    "options": [
+      "不能，静态构造要求小写",
+      "能，两者前提一样",
+      "只要没有空格就能"
+    ],
+    "answer": 0,
+    "explanation": "不同构造方法的前提不能互相代替。"
+  },
+  "references": [
+    {
+      "title": "http 1.6.0 · HeaderName",
+      "url": "https://docs.rs/http/1.6.0/http/header/struct.HeaderName.html"
+    }
+  ]
+}

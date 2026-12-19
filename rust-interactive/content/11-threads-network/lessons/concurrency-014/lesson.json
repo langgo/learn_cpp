@@ -1,0 +1,74 @@
+{
+  "id": "concurrency-014",
+  "title": "接收端关闭后取回未发送消息",
+  "category": "消息通道",
+  "domain": "11-threads-network",
+  "question": "接收端消失后，send 失败会丢失这次消息吗？",
+  "prerequisites": [
+    "concurrency-010",
+    "modeling-006"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-014-main-rule",
+      "text": "Receiver 释放后，send 返回 Err(SendError)，SendError 中保存这次没有发送成功的消息。send 返回 Ok 只表示发送时接收端仍然存在，不表示消息已经被处理。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "明确销毁唯一接收端",
+      "text": "close 为 true 时，drop(rx) 释放接收端，通道没有接收者。tx.send(String::from(\"未保存\")) 无法送达消息，返回 Err(SendError)。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if close { drop(rx); }"
+      }
+    },
+    {
+      "title": "从错误里取得原消息",
+      "text": "SendError 是元组结构体，error.0 是没有发送成功的消息。println!(\"取回 {}\", error.0) 打印出原来的字符串 未保存。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err(error) => println!(\"取回 {}\", error.0)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let close = true;",
+    "to": "let close = false;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let close = true; → let close = false;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "发送成功\n"
+    }
+  },
+  "quiz": {
+    "question": "日志 send 返回 Ok 后，能把它当作日志已经写盘的确认吗？",
+    "options": [
+      "能，send 代表业务提交完成",
+      "不能，需由消费者另发处理确认",
+      "能，只要消息是 String"
+    ],
+    "answer": 1,
+    "explanation": "发送成功只说明发送时接收端没有关闭；消息是否处理完成，需要接收端另外确认。"
+  },
+  "references": [
+    {
+      "title": "Sender::send：成功的限制",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/struct.Sender.html#method.send"
+    },
+    {
+      "title": "SendError<T>：携带未发送值",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/struct.SendError.html"
+    }
+  ],
+  "topic": "所有权、关闭与非阻塞接收"
+}

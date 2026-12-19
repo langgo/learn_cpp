@@ -1,0 +1,73 @@
+{
+  "id": "control-048",
+  "title": "用原始标识符引用保留关键字名称",
+  "category": "编译期与条件选择",
+  "domain": "08-engineering",
+  "question": "如何使用关键字作为保留的变量或函数名称？",
+  "prerequisites": [
+    "foundations-004",
+    "control-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-048-rule",
+      "text": "r#name 在允许的位置把关键字作为标识符，保留实际名称；Rust 2024 的 gen 等保留字需要这种写法，r# 不改变变量或函数的类型。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用原始标识符表达实际名字",
+      "text": "r#gen 是原始标识符，实际名字是 gen，r# 是允许在这里引用关键字名称的前缀。Rust 2024 保留 gen，函数声明和调用都用 r#gen；前缀不改变函数签名。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn r#gen(size: i32) -> i32"
+      }
+    },
+    {
+      "title": "变量也遵循标识符规则",
+      "text": "type 是关键字，因此变量写为 r#type。这个绑定仍保存普通整数 5，可以传给 {} 输出。原始标识符只在允许的位置使用关键字名称；self、Self、super、crate 等关键字不能用这种方式变成普通绑定名。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let r#type = r#gen(4);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn r#gen",
+    "to": "fn gen",
+    "prompt": "先预测：只删除函数声明中 gen 前的 r#，Rust 2024 会把 gen 当作普通函数名吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "expected identifier, found reserved keyword `gen`"
+    }
+  },
+  "quiz": {
+    "question": "Rust 2024 中需要声明名为 gen 的局部整数，哪种写法合法？",
+    "options": [
+      "let gen=3;",
+      "let r#gen=3;",
+      "let \"gen\"=3;"
+    ],
+    "answer": 1,
+    "explanation": "gen 在 Rust 2024 是保留关键字。r#gen 在允许的标识符位置使用实际名称 gen；引号表示字符串，不能作为该绑定的标识符。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · identifiers.html#raw-identifiers",
+      "url": "https://doc.rust-lang.org/reference/identifiers.html#raw-identifiers"
+    },
+    {
+      "title": "Rust Edition Guide · gen-keyword.html",
+      "url": "https://doc.rust-lang.org/edition-guide/rust-2024/gen-keyword.html"
+    }
+  ]
+}

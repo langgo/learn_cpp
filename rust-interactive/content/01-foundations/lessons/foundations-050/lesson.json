@@ -1,0 +1,73 @@
+{
+  "id": "foundations-050",
+  "title": "bool 可以显式转成整数",
+  "category": "数值转换",
+  "domain": "01-foundations",
+  "question": "bool 转整数与整数转 bool 是对称操作吗？",
+  "prerequisites": [
+    "foundations-018",
+    "foundations-046"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-050",
+      "text": "bool as 整数把 false 转为零、true 转为一；整数 as bool 不属于合法的 as 转换。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "显式转换布尔值",
+      "text": "bool as 整数是合法转换，true 转成一，false 转成零。number 的类型由 as u8 确定为 u8。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let number = flag as u8;"
+      }
+    },
+    {
+      "title": "检查逆向转换是否在许可范围内",
+      "text": "as 允许的转换有明确方向：bool 可以转成整数，但整数不能 as bool。需要从整数得到真假时，可用 n != 0 这样的比较直接产生 bool。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "false as i32"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "flag as u8",
+    "to": "1u8 as bool",
+    "prompt": "只把 number 的初值换成整数到 bool 的 as。先预测是否允许逆向转换。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0054"
+    }
+  },
+  "quiz": {
+    "question": "用一个计数值 n 表示是否非零，应直接写 n as bool 吗？",
+    "options": [
+      "应；零变 false，其他整数变 true",
+      "应；只要 n 是 u8 就可以",
+      "不应；整数 as bool 非法，可以比较 n != 0"
+    ],
+    "answer": 2,
+    "explanation": "合法的 bool 到整数转换不意味着存在整数到 bool 的 as；比较表达式可以明确产生 bool。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#primitive-to-integer-cast",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#primitive-to-integer-cast"
+    },
+    {
+      "title": "reference/expressions/operator-expr.html#type-cast-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#type-cast-expressions"
+    }
+  ]
+}

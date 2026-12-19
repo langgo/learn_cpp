@@ -1,0 +1,86 @@
+{
+  "id": "library-022",
+  "title": "VecDeque 支持队列两端操作",
+  "category": "顺序容器更新",
+  "domain": "07-text-collections-iteration",
+  "question": "在尾部加入任务后，应从哪一端取出才是先进先出？",
+  "prerequisites": [
+    "library-016",
+    "library-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-022-rule",
+      "text": "VecDeque 在两端插入和移除，push_back 与 pop_front 组成先进先出队列；空队列移除返回 None，顺序取决于选择的操作端。 with_capacity 只预留空间，最终保留的元素上限需要由调用方控制。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在后端加入任务",
+      "text": "VecDeque 表示可在两端操作的双端队列。push_back 依次加入 first 和 second，逻辑顺序就是加入顺序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "queue.push_back(\"second\");"
+      }
+    },
+    {
+      "title": "在前端移出任务",
+      "text": "pop_front 返回拥有的首项 Option<T>，空队列返回 None。pop_back 则从后端取出最新加入的元素，同端加入和取出会形成后进先出效果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"removed={:?}\", queue.pop_front());"
+      }
+    },
+    {
+      "title": "容量是预留空间",
+      "text": "with_capacity(1) 创建空队列并预留至少一个元素的空间。连续两次 push_back 后长度是 2。VecDeque 可以增长，也没有自动淘汰旧记录的行为。只保留最后 N 条时先处理 N 为零的情况，并在达到 N 后先弹出队首再加入新值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut queue = VecDeque::with_capacity(1);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "queue.pop_front());\n    println!(\"remaining",
+    "to": "queue.pop_back());\n    println!(\"remaining",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。只把首次取出的端点换到后端，预测剩余任务。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "queued=2\nremoved=Some(\"second\")\nremaining=[\"first\"]\nnext=Some(\"first\"), empty=None\n"
+    }
+  },
+  "quiz": {
+    "question": "打印队列依次加入 A、B、C，要求 A 先打印，选哪种操作组合？",
+    "options": [
+      "push_back 与 pop_back",
+      "push_back 与 pop_front",
+      "push_front 与 pop_front 保持同样加入顺序"
+    ],
+    "answer": 1,
+    "explanation": "新项放后端、旧项从前端取出才保留 FIFO 顺序，同端加入和取出更像栈。"
+  },
+  "references": [
+    {
+      "title": "collections/vec_deque/struct.VecDeque.html#method.push_back",
+      "url": "https://doc.rust-lang.org/std/collections/vec_deque/struct.VecDeque.html#method.push_back"
+    },
+    {
+      "title": "collections/vec_deque/struct.VecDeque.html#method.pop_front",
+      "url": "https://doc.rust-lang.org/std/collections/vec_deque/struct.VecDeque.html#method.pop_front"
+    },
+    {
+      "title": "标准库 · VecDeque::with_capacity",
+      "url": "https://doc.rust-lang.org/std/collections/struct.VecDeque.html#method.with_capacity"
+    }
+  ],
+  "topic": "空间管理与双端队列"
+}

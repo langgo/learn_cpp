@@ -1,0 +1,70 @@
+{
+  "id": "ownership-062",
+  "title": "字符串字面量可提供 'static 引用",
+  "category": "借用期与类型关系",
+  "domain": "05-generics-traits-closures",
+  "question": "字面量可提供 static 引用，局部 String 的视图为什么不能照搬？",
+  "prerequisites": [
+    "ownership-056",
+    "foundations-021"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-062-rule",
+      "text": "字符串字面量可提供&'static str，文本存储有效期覆盖程序。局部String的引用不能仅靠标注static延长目标寿命；这个局部引用与字面量文本是两种不同来源。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把字面量借用为 'static 引用",
+      "text": "字面量文本存储可持续整个程序，能提供 &'static str。'static 描述所借文本的有效期，不要求保存引用的局部绑定本身活到程序结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let permanent: &'static str = \"fixed\";"
+      }
+    },
+    {
+      "title": "局部拥有的 String 不能靠标注升级",
+      "text": "局部local拥有的String在其释放作用域结束时销毁，&local只借读它。要求该引用为static不延长目标寿命；固定字面量的长期存储与局部拥有值不同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let local = String::from(\"owned\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let permanent: &'static str = \"fixed\";",
+    "to": "let permanent: &'static String = &local;",
+    "prompt": "只把长期字面量借用改为借用局部String并要求static，预测标注能否延长目标寿命。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0597"
+    }
+  },
+  "quiz": {
+    "question": "局部变量 let r: &'static str = \"abc\" 是否必须作为变量保留到程序结束？",
+    "options": [
+      "不必，static 描述所引用文本的有效期",
+      "必须，r 不允许退出作用域",
+      "必须，否则字面量文本立刻释放"
+    ],
+    "answer": 0,
+    "explanation": "字面量存储长期有效，持有引用的局部绑定可以更早结束；这与局部 String 的存储不同。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 10.3 · Validating References with Lifetimes · the static lifetime",
+      "url": "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#the-static-lifetime"
+    }
+  ],
+  "topic": "输入输出的有效关系"
+}

@@ -1,0 +1,119 @@
+{
+  "id": "engineering-031",
+  "title": "cfg(test) 只在当前 crate 的测试编译中启用",
+  "category": "测试组织",
+  "prerequisites": [
+    "engineering-013",
+    "engineering-030",
+    "engineering-014"
+  ],
+  "domain": "08-engineering",
+  "question": "tests/api.rs 调用库内 #[cfg(test)] pub fn helper，能依赖它存在吗？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/lib.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-031",
+      "text": "#[cfg(test)] 标注的代码只在当前 crate 的测试构建中参与编译。普通构建会移除这些代码。集成测试把库当作普通依赖编译，库中的 #[cfg(test)] 代码不会参与编译。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只在当前 crate 的测试编译保留模块",
+      "text": "test_value 和 tests 模块都标注了 #[cfg(test)]。执行 cargo test 时，它们参与编译。普通构建时，它们被移除，所以 main 只能调用 value。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "#[cfg(test)]\npub fn test_value"
+      }
+    },
+    {
+      "title": "区分依赖库与测试 crate",
+      "text": "tests 目录中的集成测试是另一个 crate，它把库作为普通依赖编译，库中的 #[cfg(test)] 代码不会参与编译。main 调用 lesson::test_value() 时，test_value 已经被移除，编译器报告 E0425。即使 test_value 声明为 pub，也不能改变这个结果。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "use super::value;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "lesson::value()",
+    "to": "lesson::test_value()",
+    "prompt": "先预测正常库构建中 test_value 是否存在，再只替换调用名称运行。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0425",
+      "commands": [
+        {
+          "exit_code": 0,
+          "stdout_contains": "reads_value ... ok"
+        },
+        {
+          "exit_code": 101,
+          "diagnostic": "E0425"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "tests/api.rs 调用库内 #[cfg(test)] pub fn helper，能依赖它存在吗？",
+    "options": [
+      "不能，依赖库编译不自动启用自己的 test 配置",
+      "能，所有 cargo test 构建都启用所有库 test",
+      "能，只要 helper 是 pub"
+    ],
+    "answer": 0,
+    "explanation": "#[cfg(test)] 只对当前 crate 的测试构建生效；集成测试与它依赖的库分别编译。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch11-03-test-organization.html#the-tests-module-and-cfgtest"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/reference/conditional-compilation.html#test"
+    }
+  ],
+  "topic": "目标选择与共享源码",
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib",
+        "--",
+        "--test-threads=1"
+      ]
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet"
+      ]
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "commands": [
+      {
+        "stdout_contains": [
+          "reads_value ... ok",
+          "1 passed"
+        ]
+      },
+      {
+        "stdout": "3\n"
+      }
+    ]
+  }
+}

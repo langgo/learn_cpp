@@ -1,0 +1,74 @@
+{
+  "id": "control-012",
+  "title": "把 if else 的结果交给变量或函数",
+  "category": "条件分支与初始化",
+  "domain": "02-functions-control",
+  "question": "怎样用 if else 产生一个整数结果？",
+  "prerequisites": [
+    "control-010",
+    "control-005",
+    "foundations-018"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-012-rule",
+      "text": "if else 可以放在取值位置，选中分支的结果就是整个 if 表达式的结果。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让两个分支都产生值",
+      "text": "if 是表达式。两个分支分别用没有分号的整数 3 和 8 作为块的尾值；这两个尾值都是 i32。这里没有只输出文字的语句。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if is_member {"
+      }
+    },
+    {
+      "title": "把选中分支的值向外传递",
+      "text": "整个 if else 位于 fee 的尾部，所以选中的整数就是函数结果。main 将 fee(true) 的 3 保存为 amount。选中一个分支，不会把两个值相加。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let amount = fee(true);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fee(true)",
+    "to": "fee(false)",
+    "prompt": "先预测：只把实参 true 改为 false，哪个分支的尾值成为 fee 的结果？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "fee=8\n"
+    }
+  },
+  "quiz": {
+    "question": "let limit = if fast { 10 } else { 4 }; 中 fast=false 时 limit 是什么？",
+    "options": [
+      "4",
+      "()",
+      "true"
+    ],
+    "answer": 0,
+    "explanation": "if else 作为初始化表达式，提供选中分支的尾值。false 选择 else，其尾值为整数 4。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch03-05-control-flow.html#using-if-in-a-let-statement",
+      "url": "https://doc.rust-lang.org/book/ch03-05-control-flow.html#using-if-in-a-let-statement"
+    },
+    {
+      "title": "Rust Reference · if-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/if-expr.html"
+    }
+  ]
+}

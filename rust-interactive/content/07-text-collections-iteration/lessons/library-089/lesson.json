@@ -1,0 +1,84 @@
+{
+  "id": "library-089",
+  "title": "用 ExactSizeIterator 查询剩余项数",
+  "category": "迭代消费与能力",
+  "domain": "07-text-collections-iteration",
+  "question": "函数只声明返回 impl Iterator 时，调用者能否使用迭代器的 len？",
+  "prerequisites": [
+    "library-044",
+    "library-058",
+    "traits-054",
+    "traits-066"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-089-rule",
+      "text": "ExactSizeIterator::len 返回准确的剩余项数。返回 impl Trait 的函数需要在签名公开这个约束，调用者才可调用 len。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用同一种迭代器表示空与非空",
+      "text": "selected 决定借用整段切片还是空切片。iter().copied() 从两种切片都生成同一具体类型，逐项复制 u32。返回位置的 impl Trait 要求一个固定具体类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values[..end].iter().copied()"
+      }
+    },
+    {
+      "title": "让调用者看到精确长度",
+      "text": "声明 ExactSizeIterator 后，调用者知道 len 是准确的剩余项数。切片的 iter 有准确长度，copied 保留这个长度。若签名只公开 Iterator，调用者只能用 Iterator 的方法。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl ExactSizeIterator<Item = u32>"
+      }
+    },
+    {
+      "title": "取出一项后再次读长度",
+      "text": "整段切片初始剩 3 项，next 得到 7 后剩 2 项。空切片初始剩 0 项，next 返回 None，长度仍为 0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first = iter.next();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "impl ExactSizeIterator<Item = u32>",
+    "to": "impl Iterator<Item = u32>",
+    "prompt": "先预测缩小返回类型的公开约束后，调用方还能使用哪些方法。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0599"
+    }
+  },
+  "quiz": {
+    "question": "拿到一个只声明 impl Iterator<Item = i32> 的值，能仅凭调用方认为它来自切片就调用 len 吗？",
+    "options": [
+      "能，迭代器总有固定长度",
+      "能，编译器会公开隐藏的具体类型",
+      "不能，签名需公开 ExactSizeIterator 等相应能力"
+    ],
+    "answer": 2,
+    "explanation": "调用方只能使用签名公开的 trait 能力。Iterator 本身没有 len。"
+  },
+  "references": [
+    {
+      "title": "标准库 · ExactSizeIterator",
+      "url": "https://doc.rust-lang.org/std/iter/trait.ExactSizeIterator.html"
+    },
+    {
+      "title": "标准库 · Copied 的 ExactSizeIterator 实现",
+      "url": "https://doc.rust-lang.org/std/iter/struct.Copied.html#impl-ExactSizeIterator-for-Copied%3CI%3E"
+    }
+  ],
+  "topic": "双端数量与重复"
+}

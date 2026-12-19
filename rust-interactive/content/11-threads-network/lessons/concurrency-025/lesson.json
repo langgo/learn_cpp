@@ -1,0 +1,73 @@
+{
+  "id": "concurrency-025",
+  "title": "RwLock 允许多个读者与独占写者",
+  "category": "读写锁",
+  "domain": "11-threads-network",
+  "question": "读者可以同时持锁，为什么写者还要等？",
+  "prerequisites": [
+    "concurrency-020",
+    "concurrency-022"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-025-main-rule",
+      "text": "RwLock 有两种锁：read 返回的读 guard 可以同时存在多个，write 返回的写 guard 必须独占。读 guard 只能读取数据，写 guard 可以修改数据。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "同时取得两个只读 guard",
+      "text": "lock.read().unwrap() 返回读 guard。first 和 second 是两个同时存在的读 guard，都可以读取数据。只要还有读 guard 没有释放，lock.try_write() 就立即返回 Err(WouldBlock)。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let second = lock.read().unwrap();"
+      }
+    },
+    {
+      "title": "清空读者后取得写权限",
+      "text": "drop((first, second)) 释放两个读 guard。此后 lock.write().unwrap() 返回写 guard，*writer = 8 把数据从 3 改成 8。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut writer = lock.write().unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"读者 {} {}\", *first, *second);",
+    "to": "*first = 4; println!(\"读者 {} {}\", *first, *second);",
+    "prompt": "把赋值加入第一个读守卫的打印语句。先预测读守卫能否写入，再编译核对。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0594"
+    }
+  },
+  "quiz": {
+    "question": "缓存有两个持有 read guard 的查询，更新线程能同时得到 write guard 吗？",
+    "options": [
+      "能，因为每个查询只读",
+      "不能，要等所有读 guard 都释放",
+      "能，只要只修改一个字段"
+    ],
+    "answer": 1,
+    "explanation": "RwLock 的写 guard 与所有读 guard 互斥；读 guard 可以有多个，任何一个读 guard 都会阻止取得写 guard。"
+  },
+  "references": [
+    {
+      "title": "RwLock：读写排斥规则",
+      "url": "https://doc.rust-lang.org/std/sync/struct.RwLock.html"
+    },
+    {
+      "title": "RwLock::try_write：有读者时不能写",
+      "url": "https://doc.rust-lang.org/std/sync/struct.RwLock.html#method.try_write"
+    }
+  ]
+}

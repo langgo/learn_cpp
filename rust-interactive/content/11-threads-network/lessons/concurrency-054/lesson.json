@@ -1,0 +1,82 @@
+{
+  "id": "concurrency-054",
+  "title": "available_parallelism 返回 io::Result<NonZeroUsize>",
+  "domain": "11-threads-network",
+  "category": "线程创建与回收",
+  "question": "available_parallelism 的返回类型是什么？取 usize 要怎么做？",
+  "prerequisites": [
+    "concurrency-001",
+    "modeling-052"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-054-0",
+      "text": "std::thread::available_parallelism 返回 io::Result<NonZeroUsize>；成功值保证非零，取 usize 需要调用 .get()，查询失败时返回 Err。"
+    },
+    {
+      "key": "concurrency-054-1",
+      "text": "成功返回NonZeroUsize是默认并行度估计，不是确切物理CPU数、线程数量上限或性能保证。查询可能Err，可按需求返回错误或选后备值，不规定唯一处理。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "返回 Result<NonZeroUsize>",
+      "text": "unwrap 取出成功值，类型是 NonZeroUsize，而不是裸 usize。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let count: NonZeroUsize = std::thread::available_parallelism().unwrap();"
+      }
+    },
+    {
+      "title": "取 usize 需要 get()",
+      "text": "count.get() 得到 usize；raw 一定大于 0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let raw: usize = count.get();"
+      }
+    },
+    {
+      "title": "失败分支是 Err",
+      "text": "本机当前查询成功，其他环境可能Err，应保错误或明确后备策略；不能冒称所有环境必成功。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"raw_gt_zero={} same={}\", raw > 0, count.get() == raw);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let raw: usize = count.get();",
+    "to": "let raw: usize = count;",
+    "prompt": "只把 count.get() 改成直接使用 count，先预测类型检查结果。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "available_parallelism 的返回类型是什么？取 usize 要怎么做？",
+    "options": [
+      "io::Result<NonZeroUsize>；成功值非零，用 .get() 取 usize",
+      "直接返回 usize，失败为 0",
+      "返回 Option<usize>，0 表示失败"
+    ],
+    "answer": 0,
+    "explanation": "签名是 io::Result<NonZeroUsize>，成功值不可能为 0，取 usize 用 get()。"
+  },
+  "references": [
+    {
+      "title": "Rust · available_parallelism",
+      "url": "https://doc.rust-lang.org/std/thread/fn.available_parallelism.html"
+    }
+  ],
+  "topic": "创建、结果与失败"
+}

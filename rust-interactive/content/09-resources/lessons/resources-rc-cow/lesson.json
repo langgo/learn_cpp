@@ -1,0 +1,70 @@
+{
+  "id": "resources-rc-cow",
+  "title": "Rc 写时复制与弱关联断开",
+  "category": "引用计数所有权",
+  "domain": "09-resources",
+  "question": "只有Weak的make_mut会调用内部Clone吗？",
+  "prerequisites": [
+    "resources-036",
+    "traits-032"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-rc-cow-0",
+      "text": "make_mut需满足内部克隆能力。无其他强/弱引用时直接修改；唯一强所有者但有Weak时断开旧Weak关联，不克隆T；有其他强所有者时为当前句柄克隆T以保留旧共享值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "弱观察者不迫使复制",
+      "text": "第一次make_mut断开observer，修改当前String。旧Weak不可升级，不表示当前String被销毁。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Rc::make_mut(&mut doc).push('!');"
+      }
+    },
+    {
+      "title": "强快照保留旧值",
+      "text": "snapshot共享旧值，第二次make_mut先cloneString再改当前值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Rc::make_mut(&mut doc).push('?');"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let snapshot = Rc::clone(&doc);",
+    "to": "let snapshot = Rc::new(String::from(\"separate\"));",
+    "prompt": "只把snapshot改为独立分配，预测两个文本。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "observer=false\nedited=draft!?; old=separate\n"
+    }
+  },
+  "quiz": {
+    "question": "只有Weak的make_mut会调用内部Clone吗？",
+    "options": [
+      "不会，断开旧Weak关联；仍需满足接口的克隆能力界限",
+      "会所有分支都clone",
+      "不会且Weak随后还能升级"
+    ],
+    "answer": 0,
+    "explanation": "不会，断开旧Weak关联；仍需满足接口的克隆能力界限"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档 · struct.Rc.html#method.make_mut",
+      "url": "https://doc.rust-lang.org/std/rc/struct.Rc.html#method.make_mut"
+    }
+  ],
+  "topic": "Rc 与弱观察者"
+}

@@ -1,0 +1,78 @@
+{
+  "id": "concurrency-037",
+  "title": "try_update 用可重试闭包决定更新",
+  "category": "原子操作",
+  "domain": "11-threads-network",
+  "question": "怎样让原子更新在溢出时明确放弃？",
+  "prerequisites": [
+    "concurrency-036",
+    "modeling-034"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-037-main-rule",
+      "text": "try_update 接收一个闭包，闭包根据旧值返回 Option：返回 Some(新值) 时把原子变量更新为新值，返回 None 时不更新，try_update 返回 Err。有多个线程同时更新时，闭包可能执行多次。try_update 自 Rust 1.95 起稳定，旧名称 fetch_update 自 Rust 1.99 起弃用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用 Option 表达候选或拒绝",
+      "text": "闭包 |old| old.checked_add(1) 在 old 加 1 不溢出时返回 Some(old + 1)，在溢出时返回 None。try_update 返回 Ok 时，Ok 中是更新之前的旧值；返回 Err 时，Err 中是读取到的当前值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "|old| old.checked_add(1)"
+      }
+    },
+    {
+      "title": "让可重试闭包保持无提交副作用",
+      "text": "initial 是 7 时，7 加 1 不溢出，值更新为 8，打印 成功旧值 7 新值 8。多个线程同时更新时，闭包可能执行多次，所以不要在闭包中执行只应执行一次的操作，例如写日志或扣费。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value.try_update"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let initial = 7;",
+    "to": "let initial = usize::MAX;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let initial = 7; → let initial = usize::MAX;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "拒绝更新 保持上限 true\n"
+    }
+  },
+  "quiz": {
+    "question": "try_update 的闭包里向外部系统收费一次，再返回 Some(new)，能保证仅收费一次吗？",
+    "options": [
+      "能，整个闭包永远只执行一次",
+      "不能，闭包在竞争下可重试，副作用需另设提交协议",
+      "能，只要 failure 用 Acquire"
+    ],
+    "answer": 1,
+    "explanation": "原子更新可能多次执行闭包，闭包中的外部操作也可能执行多次；Ordering 参数不能改变这一点。"
+  },
+  "references": [
+    {
+      "title": "Atomic::try_update：可重试闭包与返回结果",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.try_update"
+    },
+    {
+      "title": "Atomic::fetch_update：自1.99弃用的旧名",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.fetch_update"
+    },
+    {
+      "title": "Atomics and Locks 2：fetch_update",
+      "url": "https://marabos.nl/atomics/atomics.html#fetch-update"
+    }
+  ],
+  "topic": "条件更新与排序"
+}

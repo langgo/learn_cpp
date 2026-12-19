@@ -1,0 +1,75 @@
+{
+  "id": "library-107",
+  "title": "step_by 按当前输入的位置取样",
+  "domain": "07-text-collections-iteration",
+  "category": "迭代变换",
+  "question": "先过滤再 step_by，仍按原输入位置取样吗？",
+  "prerequisites": [
+    "library-051",
+    "library-048",
+    "collections-collect"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-107-0",
+      "text": "step_by(step) 从首项开始，随后按步长在输入迭代器中取样。step 必须大于零，零步长会 panic。"
+    },
+    {
+      "key": "library-107-1",
+      "text": "上游 filter 改变 step_by 收到的序列和位置。先取样后过滤保留原取样位置，两种顺序可能得到不同的项。被跳过项的精确求值时机不由本例承诺。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "从首项开始取样",
+      "text": "步长 2 取得输入位置 0、2、4，因此是 10、30、50。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let sampled: Vec<_> = values.into_iter().step_by(step).collect();"
+      }
+    },
+    {
+      "title": "让过滤先改变输入",
+      "text": "过滤后的输入从 20 开始，取样得到 20、40、60。先取样再过滤只留下 30、50。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let filtered_first: Vec<_> = values.into_iter().filter(|value| *value >= 20).step_by(step).collect();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let step = 2;",
+    "to": "let step = 0;",
+    "prompt": "只将步长设为零，预测是否还能产生合法取样结果。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "step != 0"
+    }
+  },
+  "quiz": {
+    "question": "先过滤再 step_by，仍按原输入位置取样吗？",
+    "options": [
+      "不一定，步进针对过滤后的输入",
+      "一定，过滤不改变位置",
+      "只在输入是数组时一定"
+    ],
+    "answer": 0,
+    "explanation": "适配器的输入是上游已经产生的项。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Iterator::step_by",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.step_by"
+    }
+  ],
+  "topic": "前缀位置与连接"
+}

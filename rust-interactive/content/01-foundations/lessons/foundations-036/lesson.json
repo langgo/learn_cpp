@@ -1,0 +1,77 @@
+{
+  "id": "foundations-036",
+  "title": "整数除法向零截断",
+  "category": "算术、比较与逻辑",
+  "domain": "01-foundations",
+  "question": "负整数除法的商向哪个方向舍入？",
+  "prerequisites": [
+    "foundations-034",
+    "foundations-035"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-036",
+      "text": "整数/的结果向零截断，正负数都不按四舍五入或向下取整计算。无符号分页计算需要向上取整时可用div_ceil，例如10u32.div_ceil(4)为3；它仍返回整数，零除数仍会panic，不用先转浮点求商。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "读取正数的整数商",
+      "text": "7 / 3 的整数结果为 2，舍弃不能表示的小数部分。两个操作数为 i32，结果仍为 i32。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let positive = 7i32 / 3i32;"
+      }
+    },
+    {
+      "title": "对负商采用向零截断",
+      "text": "-7 / 3 的精确商介于 -3 与 -2，向零截断得到 -2，不是向下取整的 -3，也不是四舍五入。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let negative = -7i32 / 3i32;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "-7i32 / 3i32",
+    "to": "-8i32 / 3i32",
+    "prompt": "只将负被除数改为 -8，先预测向零截断的商。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "positive=2 negative=-2\n"
+    }
+  },
+  "quiz": {
+    "question": "11i32 / -4i32 的结果是什么，为什么？",
+    "options": [
+      "-2；精确商 -2.75 向零截断",
+      "-3；负商总向负无穷取整",
+      "3；整数除法忽略符号"
+    ],
+    "answer": 0,
+    "explanation": "整数除法保留商的符号并向零截断，-2.75 的整数结果是 -2。除零和最小整数的特殊边界在后面讲。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators"
+    },
+    {
+      "title": "book/ch03-02-data-types.html#numeric-operations",
+      "url": "https://doc.rust-lang.org/book/ch03-02-data-types.html#numeric-operations"
+    },
+    {
+      "title": "标准库 · u32::div_ceil",
+      "url": "https://doc.rust-lang.org/std/primitive.u32.html#method.div_ceil"
+    }
+  ]
+}

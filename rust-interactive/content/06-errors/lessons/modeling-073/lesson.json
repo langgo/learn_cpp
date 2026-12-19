@@ -1,0 +1,81 @@
+{
+  "id": "modeling-073",
+  "title": "Option::insert 替换旧值并返回可变引用",
+  "domain": "06-errors",
+  "category": "可选状态的缺省与更新",
+  "question": "Option::insert 与 get_or_insert_with 对已有 Some 的行为有何不同？",
+  "prerequisites": [
+    "modeling-039",
+    "resources-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-073-0",
+      "text": "Option::insert 无论原来是 None 还是 Some，都写入新值并返回指向新值的 &mut T；原来的 Some 值被丢弃并立即析构。"
+    },
+    {
+      "key": "modeling-073-1",
+      "text": "Option::get_or_insert_with 只在 None 时调用构造函数插入，已有 Some 时保留原值并返回其可变引用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "insert 替换旧值",
+      "text": "slot 原为 Some(\"a\")，insert(\"b\") 丢弃旧值 a，返回指向新值 b 的 &mut String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first = slot.insert(String::from(\"b\"));"
+      }
+    },
+    {
+      "title": "返回新值引用",
+      "text": "通过 first.push_str 修改后 first 与 slot 都显示 b!，旧值 a 不再存在。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "first.push_str(\"!\");"
+      }
+    },
+    {
+      "title": "get_or_insert_with 不覆盖",
+      "text": "cache 已是 Some(\"keep\")，构造函数不调用，返回原值的可变引用，push_str 后为 keep!。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let kept = cache.get_or_insert_with(|| String::from(\"default\"));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut cache: Option<String> = Some(String::from(\"keep\"));",
+    "to": "let mut cache: Option<String> = None;",
+    "prompt": "只把 cache 改为 None，先预测 cache 一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "first=b!\nslot=Some(\"b!\")\ncache=Some(\"default!\")\n"
+    }
+  },
+  "quiz": {
+    "question": "Option::insert 与 get_or_insert_with 对已有 Some 的行为有何不同？",
+    "options": [
+      "insert 总是替换并丢弃旧值；get_or_insert_with 保留已有 Some",
+      "两者都保留旧值",
+      "两者都替换旧值"
+    ],
+    "answer": 0,
+    "explanation": "insert 无条件写入新值，get_or_insert_with 只在 None 时插入。"
+  },
+  "references": [
+    {
+      "title": "Rust · Option::insert",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.insert"
+    }
+  ]
+}

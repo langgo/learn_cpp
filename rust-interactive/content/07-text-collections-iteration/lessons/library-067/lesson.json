@@ -1,0 +1,87 @@
+{
+  "id": "library-067",
+  "title": "windows 与 chunks 的分组边界",
+  "category": "分组排序与序列算法",
+  "domain": "07-text-collections-iteration",
+  "question": "重叠窗口与不重叠分块，最后一段的长度规则相同吗？",
+  "prerequisites": [
+    "library-045",
+    "ownership-039",
+    "library-044"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-067-rule",
+      "text": "windows(n) 产生重叠且长度恰为 n 的窗口，chunks(n) 产生不重叠块且末块可以不足 n；n 为零会 panic，空切片没有分组。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "窗口滑动一项",
+      "text": "windows(2)借出每段长度恰好为 2 的 &[i32]，相邻窗口重叠。输入不足 2 项时没有窗口。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for window in values.windows(2)"
+      }
+    },
+    {
+      "title": "分块不重叠",
+      "text": "chunks(2)按两项分组，末块只剩 5 也会产出。空切片两者都没有分组；组长 0 是非法参数并 panic。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for chunk in values.chunks(2)"
+      }
+    },
+    {
+      "title": "整块迭代时单独读取余下的数据",
+      "text": "chunks_exact 每次返回完整且互不重叠的块。5 项按两项分组时，只迭代出 [1, 2] 和 [3, 4]。最后的 [5] 需通过 remainder() 另取。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let exact = values.chunks_exact(2);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "values.windows(2)",
+    "to": "values.windows(0)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。将窗口长度改 0，预测是否能得到空窗口。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "window size must be non-zero"
+    }
+  },
+  "quiz": {
+    "question": "7 个采样值每 3 个分批发送，允许最后一批不足 3 个，应选哪项？",
+    "options": [
+      "windows(3)，得到不重叠 3、3、1 项",
+      "chunks(3)，得到 3、3、1 项的批次",
+      "chunks(0)，自动计算批次大小"
+    ],
+    "answer": 1,
+    "explanation": "chunks 生成不重叠块且允许短末块；windows 固定长度且重叠，零长度会 panic。"
+  },
+  "references": [
+    {
+      "title": "primitive.slice.html#method.windows",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.windows"
+    },
+    {
+      "title": "primitive.slice.html#method.chunks",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.chunks"
+    },
+    {
+      "title": "标准库 · slice::chunks_exact",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.chunks_exact"
+    }
+  ],
+  "topic": "分组与窗口位置"
+}

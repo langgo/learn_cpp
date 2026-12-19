@@ -1,0 +1,72 @@
+{
+  "id": "foundations-007",
+  "title": "声明以后先初始化再读取",
+  "category": "绑定与初始化",
+  "domain": "01-foundations",
+  "question": "先声明的局部变量什么时候才能读取？",
+  "prerequisites": [
+    "foundations-004"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-007",
+      "text": "let 可以先声明、后完成一次初始化；编译器必须能确认每次读取前已初始化，未初始化的局部变量没有可读取的默认值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明还没有产生可读值",
+      "text": "let total: i32 只声明名字与类型；局部变量不会自动填入零。声明后的第一次赋值完成初始化，不要求 mut。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let total: i32;"
+      }
+    },
+    {
+      "title": "检查读取之前的初始化",
+      "text": "读取 total 之前有 total = 9，编译器可确认已经初始化；删除该行会产生 E0381。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "total = 9;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "total = 9;",
+    "to": "// 尚未初始化。",
+    "prompt": "只删除初始化语句并保留读取。先预测是否输出默认零。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0381"
+    }
+  },
+  "quiz": {
+    "question": "let score: i32; println!(\"{score}\"); 能否读取一个未初始化的整数？",
+    "options": [
+      "能；整数局部变量默认是零",
+      "不能；读取前必须完成初始化",
+      "能；只会得到不确定的随机值"
+    ],
+    "answer": 1,
+    "explanation": "Rust 在编译时要求读取的局部变量已经初始化，不提供局部整数的默认值，也不允许把未初始化内存当作普通值读取。"
+  },
+  "references": [
+    {
+      "title": "reference/statements.html#let-statements",
+      "url": "https://doc.rust-lang.org/reference/statements.html#let-statements"
+    },
+    {
+      "title": "error_codes/E0381.html",
+      "url": "https://doc.rust-lang.org/error_codes/E0381.html"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "id": "concurrency-041",
+  "title": "thread_local 的独立实例与 with 访问范围",
+  "category": "线程类型与局部状态",
+  "domain": "11-threads-network",
+  "question": "多个线程调用同一个计数函数时，怎样让每个线程维护自己的计数？",
+  "prerequisites": [
+    "concurrency-007",
+    "resources-039",
+    "engineering-023",
+    "traits-014"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-041-contract",
+      "text": "thread_local! 声明线程局部键 LocalKey，每个访问它的线程拥有独立的值。with 将当前线程实例的共享引用短暂传给闭包。用 Cell 可通过该引用更新当前线程的计数。"
+    },
+    {
+      "key": "concurrency-041-with-lifetime",
+      "text": "LocalKey::with 把线程局部值的引用交给访问闭包。这个引用只在访问回调约定的范围内有效，不能把依赖它的文本切片返回到 with 外；需要保留结果时返回拥有的副本。线程实例仍存活不延长该访问引用的有效期。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明每个线程各自初始化的值",
+      "text": "COUNT 是线程局部键。主线程和新线程首次访问时各自得到初始值为 0 的 Cell。它们访问的是不同实例。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "static COUNT: Cell<u32> = const { Cell::new(0) };"
+      }
+    },
+    {
+      "title": "在当前线程的实例上读写",
+      "text": "with 的参数 count 是当前线程这个 Cell 的共享引用。Cell::get 复制整数，set 写回递增后的值。with 结束后，线程实例保留更新结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "COUNT.with(|count|"
+      }
+    },
+    {
+      "title": "从主线程收回结果再打印",
+      "text": "主线程先递增一次。新线程从自己的初值开始递增两次，把两次结果交回 join。主线程再次递增时从它上次保存的值继续。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let worker = std::thread::spawn"
+      }
+    },
+    {
+      "title": "把文本副本带到回调外",
+      "text": "TEXT 是当前线程的 String。with 将 &String 临时交给 text，clone 产生拥有的 String。label 不依赖回调内的访问引用，回调结束后仍可读取。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let label = TEXT.with(|text| text.clone());"
+      }
+    },
+    {
+      "title": "区分实例寿命与访问引用",
+      "text": "线程局部实例仍然存在，也不意味着回调参数能被带到外部。需要返回拥有值，或在回调内完成对文本的访问。COUNT 中返回的整数同样是复制出的值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "static TEXT: String = String::from(\"cache\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "TEXT.with(|text| text.clone())",
+    "to": "TEXT.with(|text| text.as_str())",
+    "prompt": "只把回调返回的 String 副本改为借读的 &str。预测这个引用能否在 with 外使用。",
+    "expect": {
+      "exit_code": 1,
+      "stderr_contains": "lifetime may not live long enough"
+    }
+  },
+  "quiz": {
+    "question": "需要在 with 结束后保留线程局部 String 的文本，应返回什么？",
+    "options": [
+      "拥有的 String 副本",
+      "从回调参数借出的 &str",
+      "LocalKey 的地址自动把 &str 变成 static"
+    ],
+    "answer": 0,
+    "explanation": "with 的输入引用不能随结果逃出访问范围；返回拥有值可以独立保留。"
+  },
+  "references": [
+    {
+      "title": "标准库 · thread_local!",
+      "url": "https://doc.rust-lang.org/std/macro.thread_local.html"
+    },
+    {
+      "title": "标准库 · LocalKey::with",
+      "url": "https://doc.rust-lang.org/std/thread/struct.LocalKey.html#method.with"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout": "main first=1\nworker=(1, 2)\nmain next=2\nlabel=cache\n"
+  }
+}

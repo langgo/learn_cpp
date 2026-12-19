@@ -1,0 +1,138 @@
+{
+  "id": "engineering-055",
+  "title": "词频项目七：错误只写 stderr 并返回失败",
+  "category": "词频 CLI 项目",
+  "prerequisites": [
+    "engineering-054",
+    "resources-020",
+    "engineering-048"
+  ],
+  "domain": "10-io-cli",
+  "question": "execute 返回 Err 时，main 应该怎样结束程序？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/lib.rs",
+    "tests/contract.rs",
+    "starter/Cargo.toml",
+    "starter/src/main.rs",
+    "starter/src/lib.rs",
+    "starter/tests/contract.rs",
+    "starter/README.txt"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-055",
+      "text": "main 调用 execute 完成解析、读取、统计和写出。execute 返回 Ok(()) 时，main 返回 ExitCode::SUCCESS。execute 返回 Err 时，main 把错误信息写到标准错误，并返回 ExitCode::FAILURE。 参数或读取错误在write_rows之前返回，stdout无词行；写入失败可能已输出部分前缀，不能承诺任何Err都stdout为空。main诊断写stderr且返回失败，不能回滚目标。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只实现当前阶段的边界",
+      "text": "main的Err分支写stderr后返回FAILURE。参数／读取失败时尚未调用write_rows，无词行；写入错误可已有前缀，测试用PrefixThenError独立确认，不能把报告错误当输出事务。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "ExitCode::FAILURE"
+      }
+    },
+    {
+      "title": "运行完整调用路径",
+      "text": "本节整工程提供正确参考，当前只修改指定函数。主要数据流是args→Config→read_input→words→count_words→sort_counts→write_rows→main的状态选择；其他函数是已完成上下文，可按前课定位。输出/输入/参数/退出状态分别验，不凭测试构建成功断言已执行。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "let result = lesson::execute("
+      }
+    },
+    {
+      "title": "用起始项目练习并拒绝错误实现",
+      "text": "starter是独立未完成工程，网页挑战可直接运行其readonly契约；完整测试需要实际执行14个body。fixture使用create_dir独占32候选，只清理自己目录，进程固定小输出和750ms等待；stdin写端关闭后等退出，错误也kill/wait。不是任意大输入管道测试框架。",
+      "focus": {
+        "file": "tests/contract.rs",
+        "needle": "fn output_error_may_leave_an_already_written_prefix()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "ExitCode::FAILURE",
+    "to": "ExitCode::SUCCESS",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": [
+        "test result: FAILED",
+        "failed"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "脚本收到 stderr 的读取错误，但 status.success 为 true，这个 CLI 合格吗？",
+    "options": [
+      "不合格，错误必须同时报告失败状态",
+      "合格，脚本会自动理解 stderr",
+      "合格，stdout 为空就代表失败"
+    ],
+    "answer": 0,
+    "explanation": "退出状态是可观察契约，不能要求调用者从错误文本猜测成功与失败。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch12-03-improving-error-handling-and-modularity.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/book/ch12-06-writing-to-stderr-instead-of-stdout.html"
+    },
+    {
+      "title": "Rust 官方资料 3",
+      "url": "https://doc.rust-lang.org/std/process/struct.ExitCode.html"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "running 14 tests",
+      "14 passed; 0 failed"
+    ]
+  },
+  "project": {
+    "kind": "wordfreq",
+    "stage": 7,
+    "starter_manifest": "starter/Cargo.toml",
+    "editable": [
+      "src/main.rs"
+    ],
+    "reference": [
+      "tests/contract.rs"
+    ]
+  },
+  "challenge": {
+    "goal": "修复main错误分支：stderr报告上下文且返回失败。参数或读取失败stdout无词行；写入失败允许已写前缀，不要求回滚。",
+    "hint": "错误流与退出状态独立，输出错误后应返回 ExitCode::FAILURE。",
+    "starter_dir": "starter",
+    "entry": "src/main.rs",
+    "test_action": "test",
+    "readonly_files": [
+      "tests/contract.rs"
+    ]
+  },
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--test",
+        "contract",
+        "--",
+        "--test-threads=1"
+      ]
+    }
+  ],
+  "topic": "输出与验收"
+}

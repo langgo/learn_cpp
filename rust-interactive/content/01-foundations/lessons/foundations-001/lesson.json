@@ -1,0 +1,66 @@
+{
+  "id": "foundations-001",
+  "title": "从 main 输出第一行文字",
+  "category": "首次运行与诊断",
+  "domain": "01-foundations",
+  "question": "编辑当前代码后，怎样检查并观察真实结果？",
+  "prerequisites": [],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-001",
+      "text": "可执行程序从main开始。把源码保存为main.rs，在macOS/Linux该目录的终端执行rustc --edition=2024 main.rs -o hello，再执行./hello；前一步编译生成另一份可执行文件，后一步才运行。main.rs是源文本，不是hello程序本身；修改源文本后须重新编译再运行。println!的文字出现在程序标准输出，不把编译器进度文字算作该输出。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "找到程序入口",
+      "text": "在右侧 main.rs 输入完整源码。fn 定义函数，main 是程序入口，花括号内是函数体。点击运行后，本机编译器先编译当前源码，再启动程序。在macOS/Linux终端可用rustc --edition=2024 main.rs -o hello编译，再用./hello启动；-o指定产物名，./表示当前目录。已有同名产物会被重新编译的程序替换，选择自己的练习目录。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn main()"
+      }
+    },
+    {
+      "title": "读取一行输出",
+      "text": "println! 是宏调用，感叹号是调用形式的一部分。双引号包住文字，分号结束这条语句；宏把文字和换行写到标准输出。下方运行结果显示本次实际输出，参考输出单独折叠。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"Hello, Rust!\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Hello, Rust!",
+    "to": "你好，Rust！",
+    "prompt": "只修改双引号内的文字。先预测输出，再运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "你好，Rust！\n"
+    }
+  },
+  "quiz": {
+    "question": "你把同一个程序里的文字改成“第二次运行”，只执行了编译检查。怎样让新文字出现在实际输出里？",
+    "options": [
+      "编译检查已经执行了 main，刷新参考输出即可",
+      "再运行当前程序；检查只确认源码能编译",
+      "修改源码后，上一轮结果会自动变成新文字"
+    ],
+    "answer": 1,
+    "explanation": "编译检查不执行 main。运行操作先编译当前源码，再执行生成的程序；新文字只有执行到 println! 时才写入实际输出。"
+  },
+  "references": [
+    {
+      "title": "Rust Book",
+      "url": "https://doc.rust-lang.org/book/ch01-02-hello-world.html"
+    }
+  ]
+}

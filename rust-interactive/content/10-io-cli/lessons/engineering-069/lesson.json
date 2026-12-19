@@ -1,0 +1,82 @@
+{
+  "id": "engineering-069",
+  "title": "Cursor 的可增长与固定切片写入",
+  "category": "输入输出与内存流",
+  "domain": "10-io-cli",
+  "question": "定位到内存末尾之后写入，两种 Cursor 后端会怎样处理空档？",
+  "prerequisites": [
+    "engineering-086",
+    "io-write-basic"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-069",
+      "text": "Cursor<Vec<u8>> 写入越过末尾时会扩容并用零填补空档；Cursor<&mut [u8]> 受底层切片长度限制，非空 write_all 无法写入时返回 WriteZero。seek 只设置位置，不扩展存储。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "可增长后端补零",
+      "text": "grow 的 Vec 初始只有 7 和 8。seek 到 4 后写入 9，Vec 增长到长度 5，空出的两个位置补 0；游标移到 5。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "grow.write_all(&[9])?;"
+      }
+    },
+    {
+      "title": "固定切片无法扩容",
+      "text": "fixed 指向长度 2 的数组切片。seek 到 4 成功，但 write_all 没有空间，返回 WriteZero，切片内容仍是 7 和 8，位置保持 4。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = fixed.write_all(&[9])"
+      }
+    },
+    {
+      "title": "回到切片内可以覆盖",
+      "text": "把位置设为 1 后写入 3，成功覆盖第二个字节。固定切片只允许写入已有范围内。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fixed.write_all(&[3])?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut bytes = [7_u8, 8];",
+    "to": "let mut bytes = [7_u8, 8, 0, 0, 0];",
+    "prompt": "只把固定数组长度改成 5。预测 fixed 写入是否成功，以及 inside 的内容。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "grow=[7, 8, 0, 0, 9] pos=5\nfixed=[7, 8, 0, 0, 9] pos=5 result=Ok(())\ninside=[7, 3, 0, 0, 9] pos=2\n"
+    }
+  },
+  "quiz": {
+    "question": "一个 Cursor<&mut [u8]> 已定位到切片末尾之后，调用非空 write_all 会怎样？",
+    "options": [
+      "自动扩展底层切片",
+      "返回 WriteZero，切片长度不变",
+      "返回 Ok(()) 并丢弃数据"
+    ],
+    "answer": 1,
+    "explanation": "固定切片不能增长，非空 write_all 没有进展时报告 WriteZero；位置也不会因失败而前进。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Cursor",
+      "url": "https://doc.rust-lang.org/std/io/struct.Cursor.html"
+    },
+    {
+      "title": "标准库 · Write::write_all",
+      "url": "https://doc.rust-lang.org/std/io/trait.Write.html#method.write_all"
+    }
+  ],
+  "topic": "位置与后端范围"
+}

@@ -1,0 +1,84 @@
+{
+  "id": "io-child-input",
+  "title": "写入子进程 stdin 后关闭写端形成 EOF",
+  "category": "参数、环境与进程",
+  "prerequisites": [
+    "engineering-048",
+    "engineering-043",
+    "resources-024"
+  ],
+  "domain": "10-io-cli",
+  "question": "取出Child.stdin后wait会关闭新的持有者吗？",
+  "files": [
+    "main.rs",
+    "managed.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-child-input-0",
+      "text": "Stdio::piped建立管道，spawn后Child.stdin是写端。take取出句柄后由新持有者释放，子read_to_string才能读EOF；wait不能关闭外部另持有的句柄。"
+    },
+    {
+      "key": "io-child-input-1",
+      "text": "wait_with_output会关闭仍由Child持有的stdin。此处用有界finish先显式take/drop原持有端，输出是固定短文本；写失败也cancel/wait，不能用sleep建立EOF。"
+    },
+    {
+      "key": "bounded-child-scope",
+      "text": "managed只用于本课已审读的有限子模式和固定小输出。等待期限750ms在内部收尾，不放宽网页2秒预算；超时/查询错误尝试kill与wait。大输出需要同时读取管道，不可复用本辅助。写入许可也仅固定1字节，不能推广任意大输入。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "局部写端结束",
+      "text": "input.take后局部退出关闭写端，输入是固定短UTF8。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result=(||->io::Result<()>"
+      }
+    },
+    {
+      "title": "Child持有端也先关闭",
+      "text": "finish采用trywait，在此之前dropheldstdin避免等EOF死锁。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(held.stdin.take());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"中\".as_bytes()",
+    "to": "\"文\".as_bytes()",
+    "prompt": "只改变发送的短文本，预测三个结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "default=\"\" piped=\"文\"\nheld=\"班\"\n"
+    }
+  },
+  "quiz": {
+    "question": "取出Child.stdin后wait会关闭新的持有者吗？",
+    "options": [
+      "不会，取出的句柄由新持有者负责关闭",
+      "会wait关闭所有写端",
+      "会字符串写完自动EOF"
+    ],
+    "answer": 0,
+    "explanation": "不会，取出的句柄由新持有者负责关闭"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/process/struct.Stdio.html#method.piped"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/process/struct.Child.html#method.wait_with_output"
+    }
+  ],
+  "topic": "启动与输入"
+}

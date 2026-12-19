@@ -1,0 +1,74 @@
+{
+  "id": "threads-once-reset",
+  "title": "回收借读线程后独占复位 OnceLock",
+  "category": "条件等待与阶段会合",
+  "domain": "11-threads-network",
+  "question": "借读线程结束后take可再次初始化吗？",
+  "prerequisites": [
+    "threads-once-retry",
+    "concurrency-049"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-once-reset-0",
+      "text": "OnceLock::take需要&mut self，取走已存拥有值并复位。先回收所有借读线程结束借用，才能独占访问；take不是并发共享复位接口。"
+    },
+    {
+      "key": "threads-once-reset-1",
+      "text": "本例scope的worker只读取已有值并立即返回，scope结束后才take。get_or_init计数是本线程普通变量，未共享给线程修改。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "线程只借读已发布值",
+      "text": "先初始化version1，再scope让worker只读；join使使用结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "scope.spawn"
+      }
+    },
+    {
+      "title": "独占取走再建值",
+      "text": "takeSomeversion1/空true，下一初始化version2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let taken = config.take();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let taken = config.take();",
+    "to": "let _ = &mut config; let taken = None::<String>;",
+    "prompt": "只跳过take但保留可变引用使用，预测状态及次数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "worker=version1\ntaken=None empty=false\nnext=version1 loads=1\n"
+    }
+  },
+  "quiz": {
+    "question": "借读线程结束后take可再次初始化吗？",
+    "options": [
+      "可以，take需要独占并复位，借读线程先结束",
+      "不可以，成功标记永不复位",
+      "可以，不需回收借读线程"
+    ],
+    "answer": 0,
+    "explanation": "可以，take需要独占并复位，借读线程先结束"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.take"
+    }
+  ],
+  "topic": "会合与初始化应用"
+}

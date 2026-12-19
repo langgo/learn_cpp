@@ -1,0 +1,74 @@
+{
+  "id": "control-017",
+  "title": "用 break value 取出 loop 的结果",
+  "category": "循环与范围",
+  "domain": "02-functions-control",
+  "question": "loop 怎样把结束时计算的值交给外层变量？",
+  "prerequisites": [
+    "control-016",
+    "control-005",
+    "foundations-034"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-017-rule",
+      "text": "loop 中的 break value 将 value 作为整个 loop 表达式的结果；单独break的退出结果是()。指向同一loop的所有可能break出口必须形成兼容类型，不能混用整数和()；只执行一条出口不免除其他出口的类型检查。for/while自身结果是()，指向它们的break不能带值；需要带出结果用loop或更新外层绑定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把 loop 放在表达式位置",
+      "text": "let result=loop {...}; 把整个 loop 的值保存下来。attempt 在循环外初始化，第三轮满足条件。let 末尾的分号结束绑定语句，不丢弃已经保存的结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = loop {"
+      }
+    },
+    {
+      "title": "让 break 提供值",
+      "text": "break attempt*10; 先计算整数 30，再退出 loop。break 后面的表达式就是 loop 的结果，不只是一个停止条件；分号结束 break 语句。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "break attempt * 10;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "break attempt * 10;",
+    "to": "break attempt * 2;",
+    "prompt": "先预测：只把 break 的乘数 10 改为 2，result 会得到 attempt 本身还是乘法结果？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "result=6\n"
+    }
+  },
+  "quiz": {
+    "question": "let answer=loop { break 4+5; }; 中 answer 为何是 9？",
+    "options": [
+      "break 后的表达式成为 loop 的值",
+      "loop 自动累计所有整数",
+      "break 只能返回 bool"
+    ],
+    "answer": 0,
+    "explanation": "loop 可以产生值，break 后面的 4+5 就是这个 loop 的结果表达式。4+5 在退出前求值为 9，因此 answer 得到 9。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch03-05-control-flow.html#returning-values-from-loops",
+      "url": "https://doc.rust-lang.org/book/ch03-05-control-flow.html#returning-values-from-loops"
+    },
+    {
+      "title": "Rust Reference · loop-expr.html#break-and-loop-values",
+      "url": "https://doc.rust-lang.org/reference/expressions/loop-expr.html#break-and-loop-values"
+    }
+  ]
+}

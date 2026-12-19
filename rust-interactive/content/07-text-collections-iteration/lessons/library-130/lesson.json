@@ -1,0 +1,82 @@
+{
+  "id": "library-130",
+  "title": "split_inclusive 把分隔符留在前一段末尾",
+  "domain": "07-text-collections-iteration",
+  "category": "文本编辑与解析",
+  "question": "split_inclusive 与 split_terminator 的区别是什么？",
+  "prerequisites": [
+    "library-009",
+    "collections-collect"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-130-0",
+      "text": "split_inclusive 在每个匹配分隔符处切分，并把分隔符保留在前一段末尾；最后没有分隔符的尾部也作为一段输出。"
+    },
+    {
+      "key": "library-130-1",
+      "text": "split 保留末尾空字段，split_terminator 去掉末尾空字段；split_inclusive 不产生空的末尾段（末尾分隔符附在最后一段上）。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "split 保留末尾空段",
+      "text": "\"a,b,\".split(',') 得到 [\"a\", \"b\", \"\"]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let split: Vec<&str> = text.split(',').collect();"
+      }
+    },
+    {
+      "title": "split_terminator 去掉末尾空段",
+      "text": "split_terminator 得到 [\"a\", \"b\"]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let terminated: Vec<&str> = text.split_terminator(',').collect();"
+      }
+    },
+    {
+      "title": "split_inclusive 保留分隔符",
+      "text": "split_inclusive 得到 [\"a,\", \"b,\"]，空串不产生任何段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let inclusive: Vec<&str> = text.split_inclusive(',').collect();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let text = \"a,b,\";",
+    "to": "let text = \"a,b\";",
+    "prompt": "只把 text 改成没有末尾逗号的 \"a,b\"，先预测三行输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "split=[\"a\", \"b\"]\nterminated=[\"a\", \"b\"]\ninclusive=[\"a,\", \"b\"]\nempty=[]\n"
+    }
+  },
+  "quiz": {
+    "question": "split_inclusive 与 split_terminator 的区别是什么？",
+    "options": [
+      "split_inclusive 把分隔符留在前一段末尾且不产生末尾空段；split_terminator 丢弃末尾空段",
+      "两者完全相同",
+      "split_inclusive 删除分隔符"
+    ],
+    "answer": 0,
+    "explanation": "split_inclusive 保留分隔符在前一段；split_terminator 只去掉末尾空字段。"
+  },
+  "references": [
+    {
+      "title": "Rust · str::split_inclusive",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.split_inclusive"
+    }
+  ],
+  "topic": "行空白与分隔策略"
+}

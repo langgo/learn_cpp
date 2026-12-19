@@ -1,0 +1,73 @@
+{
+  "id": "modeling-020",
+  "title": "按字段名解构并重命名绑定",
+  "category": "枚举与有效载荷",
+  "domain": "04-data-patterns",
+  "question": "解构时怎样把字段名映射成更清晰的局部变量名？",
+  "prerequisites": [
+    "modeling-001",
+    "foundations-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-020-contract",
+      "text": "Type { field: local } 模式按字段名解构并把值绑定到 local，Type { field } 是同名绑定简写；字段顺序不影响匹配。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按字段名称解构",
+      "text": "x: horizontal 把字段 x 的值绑定到局部变量 horizontal；此处冒号左右不是构造时的值表达式。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Position { y, x: horizontal }"
+      }
+    },
+    {
+      "title": "使用重命名与同名绑定",
+      "text": "y 是 y: y 的模式简写。字段书写顺序不决定绑定顺序，horizontal 仍得到 x 的 4。同样的字段模式可用在枚举结构体变体里。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{} {}\", horizontal, y)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "horizontal, y",
+    "to": "x, y",
+    "prompt": "先预测：只把输出变量改回字段名 x，解构是否也创建了 x 局部变量？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0425"
+    }
+  },
+  "quiz": {
+    "question": "let Address { zip: code, city } = address; 之后可读哪个名称？",
+    "options": [
+      "zip 与 city",
+      "zip 与 code",
+      "code 与 city"
+    ],
+    "answer": 2,
+    "explanation": "重命名模式只建立 code；city 的同名简写建立 city，不额外建立 zip。"
+  },
+  "references": [
+    {
+      "title": "book/ch19-03-pattern-syntax.html#destructuring-structs",
+      "url": "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#destructuring-structs"
+    },
+    {
+      "title": "reference/patterns.html#struct-patterns",
+      "url": "https://doc.rust-lang.org/reference/patterns.html#struct-patterns"
+    }
+  ]
+}

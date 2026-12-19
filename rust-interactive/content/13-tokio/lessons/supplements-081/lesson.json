@@ -1,0 +1,82 @@
+{
+  "id": "supplements-081",
+  "title": "TCP借用半部与拥有半部",
+  "domain": "13-tokio",
+  "category": "同步边界与异步I/O",
+  "question": "局部TcpStream的split借用半部能直接满足spawn的static吗？",
+  "prerequisites": [
+    "async-tcp-basic",
+    "supplements-007"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-081-borrow",
+      "text": "split借用原流，局部半部寿命受原流限制，当前不能转交要求static的spawn；这不是任何借用半部绝对不能spawn。当前同任务使用可成立。"
+    },
+    {
+      "key": "supplements-081-owned",
+      "text": "into_split消费流并交回拥有半部，可分别移动至满足Send/static的任务。read/write两个结果先保存并回收写任务，再传播；外层server也有界回收，不遗弃内部spawn。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借用原流",
+      "text": "reader/writer从stream.split借同一局部原流，在当前异步块顺序按协议读写，不制造独立任务。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (mut reader, mut writer) = stream.split();"
+      }
+    },
+    {
+      "title": "拥有半部转交任务",
+      "text": "into_split得到可独立拥有的读写半部；写任务与读取分开，任何读取错误都先等有限写任务，再由外层收尾server。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let write_result = write_task.await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let stream = bounded(TcpStream::connect(address)).await?;\n        let (mut reader, mut writer) = stream.into_split();",
+    "to": "let mut stream = bounded(TcpStream::connect(address)).await?;\n        let (mut reader, mut writer) = stream.split();",
+    "prompt": "改用借用半部，并按split要求把原流绑定补为mut；保持spawn写任务，预测生命周期条件。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0597"
+    }
+  },
+  "quiz": {
+    "question": "局部TcpStream的split借用半部能直接满足spawn的static吗？",
+    "options": [
+      "不能，本例原流局部借用不满足static；拥有半部可转交",
+      "能，move总延长引用",
+      "不能，所以所有借用半部永不可能spawn"
+    ],
+    "answer": 0,
+    "explanation": "条件看真实来源寿命，不把特例推广到任何借用半部。"
+  },
+  "references": [
+    {
+      "title": "Tokio · TcpStream::split",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/net/struct.TcpStream.html#method.split"
+    },
+    {
+      "title": "Tokio · TcpStream::into_split",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/net/struct.TcpStream.html#method.into_split"
+    },
+    {
+      "title": "Tokio · TcpStream::peek",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/net/struct.TcpStream.html#method.peek"
+    }
+  ],
+  "topic": "流、行与回环网络"
+}

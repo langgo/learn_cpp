@@ -1,0 +1,69 @@
+{
+  "id": "resources-040",
+  "title": "Cell take 用默认值换出非 Copy 内容",
+  "category": "Cell 与值访问",
+  "domain": "09-resources",
+  "question": "Cell<Vec<i32>> 调用 take 后，原位置是什么？",
+  "prerequisites": [
+    "resources-039",
+    "traits-035"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-040-rule",
+      "text": "Cell::take 要求 T: Default。take 用 T::default() 替换内部值，并把旧值的所有权返回给调用者。因此，通过共享引用也能取出 String 这种非 Copy 的值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "通过共享引用交出非 Copy 值",
+      "text": "shared 是 &Cell<String>。shared.take() 用 String::default() 得到的空字符串替换内部的 String，并把原来的 String 的所有权返回。first 因此拥有字符串 \"owned\"。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first = shared.take()"
+      }
+    },
+    {
+      "title": "第二次读取的是已留下的默认值",
+      "text": "第二次调用 shared.take() 时，内部值已经是空字符串，所以 second 是 \"\"。first 和 second 都是普通变量，各自拥有一个 String。take 要求 T: Default，不要求 T: Copy；get 则要求 T: Copy。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let second = shared.take()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "String::from(\"owned\")",
+    "to": "String::from(\"other\")",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "first=\"other\"; second=\"\"\n"
+    }
+  },
+  "quiz": {
+    "question": "Cell<Vec<i32>> 调用 take 后，原位置是什么？",
+    "options": [
+      "Vec::default()，即空Vec",
+      "未初始化内存，不能再访问",
+      "仍是原 Vec 的别名"
+    ],
+    "answer": 0,
+    "explanation": "take 用 T::default() 替换内部值，并返回旧值的所有权；Vec 的默认值是空的 Vec，内部值始终是已初始化的。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · struct.Cell.html#method.take",
+      "url": "https://doc.rust-lang.org/std/cell/struct.Cell.html#method.take"
+    }
+  ]
+}

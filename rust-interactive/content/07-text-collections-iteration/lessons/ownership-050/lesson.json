@@ -1,0 +1,71 @@
+{
+  "id": "ownership-050",
+  "title": "把 str 转成独立拥有的 String",
+  "category": "文本与编码",
+  "domain": "07-text-collections-iteration",
+  "question": "怎样把借自局部 String 的文本变成可跨作用域保存的独立值？",
+  "prerequisites": [
+    "ownership-044",
+    "ownership-010",
+    "control-005"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-050-rule",
+      "text": "str::to_owned 复制文本为独立 String；新 String 可在来源字符串的作用域结束后继续使用，借用的 &str 则不能。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在内层取得借读文本",
+      "text": "view 是 &str，依赖内层 local 的 String 存储。仅把这个引用带出块，不能让存储继续存在。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let view = local.as_str();"
+      }
+    },
+    {
+      "title": "复制成拥有的新 String",
+      "text": "str::to_owned 返回独立拥有文本的 String。内层 local 释放后，外层 owned 仍可使用新副本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "view.to_owned()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "view.to_owned()",
+    "to": "view",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只把块尾的拥有副本改为借用引用。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0597"
+    }
+  },
+  "quiz": {
+    "question": "从临时局部 String 借出 &str，要在局部块结束后保留文本，可以返回什么？",
+    "options": [
+      "直接返回该 &str",
+      "返回 view.to_owned() 得到的 String",
+      "给引用变量加 mut"
+    ],
+    "answer": 1,
+    "explanation": "to_owned 为 str 复制出独立 String；引用本身不能使局部所有者继续存活。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · ToOwned · tymethod.to_owned",
+      "url": "https://doc.rust-lang.org/std/borrow/trait.ToOwned.html#tymethod.to_owned"
+    }
+  ],
+  "topic": "拥有文本与借用视图"
+}

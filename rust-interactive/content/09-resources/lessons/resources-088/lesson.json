@@ -1,0 +1,86 @@
+{
+  "id": "resources-088",
+  "title": "Rc 的 PartialEq 比较内容而 ptr_eq 比较分配",
+  "domain": "09-resources",
+  "category": "引用计数所有权",
+  "question": "两个内容相同但独立构造的 Rc<String>，a == b 与 Rc::ptr_eq(&a, &b) 各是什么？",
+  "prerequisites": [
+    "resources-033",
+    "traits-092"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-088-0",
+      "text": "本例Rc<String>的==比较文本内容，独立分配也可相等；派生比较逐字段进行。一般Rc<T>在T:Eq时可对同分配直接判相等，不保证每次都调用T::eq。"
+    },
+    {
+      "key": "resources-088-1",
+      "text": "ptr_eq只判断是否同一分配，与内容相等不同。克隆句柄同分配，独立构造同内容不保证同分配。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "独立分配但内容相同",
+      "text": "a 与 b 的 title、body 都是独立 Rc::new 构造，内容相同：派生 == 为 true，Rc::ptr_eq 为 false。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"derived eq = {}\", a == b);"
+      }
+    },
+    {
+      "title": "克隆共享分配",
+      "text": "c 克隆 a 的两个 Rc：a == c 为 true，ptr_eq 也为 true，因为指向同一分配。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let c = Doc {"
+      }
+    },
+    {
+      "title": "内容与分配分别判断",
+      "text": "需要内容相等用派生 PartialEq，需要同一份分配用 Rc::ptr_eq；两者不能混用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"shared ptr_eq = {}\", Rc::ptr_eq(&a.title, &c.title));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let b = Doc {\n        title: Rc::new(String::from(\"note\")),\n        body: Rc::new(String::from(\"v1\")),\n    };",
+    "to": "let b = Doc {\n        title: Rc::new(String::from(\"note\")),\n        body: Rc::new(String::from(\"v2\")),\n    };",
+    "prompt": "只把 b.body 内容改成 v2，先预测 derived eq、title ptr_eq、shared 两行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "derived eq = false\ntitle ptr_eq = false\nshared eq = true\nshared ptr_eq = true\n"
+    }
+  },
+  "quiz": {
+    "question": "两个内容相同但独立构造的 Rc<String>，a == b 与 Rc::ptr_eq(&a, &b) 各是什么？",
+    "options": [
+      "== 为 true（比较内容），ptr_eq 为 false（不同分配）",
+      "两者都为 true",
+      "两者都为 false"
+    ],
+    "answer": 0,
+    "explanation": "Rc 的 PartialEq 比较内部值内容，ptr_eq 比较分配地址。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Rc",
+      "url": "https://doc.rust-lang.org/std/rc/struct.Rc.html#impl-PartialEq-for-Rc%3CT%3E"
+    },
+    {
+      "title": "标准库 · Rc::ptr_eq",
+      "url": "https://doc.rust-lang.org/std/rc/struct.Rc.html#method.ptr_eq"
+    }
+  ],
+  "topic": "Rc 与弱观察者"
+}

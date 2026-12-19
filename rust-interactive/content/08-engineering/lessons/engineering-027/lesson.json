@@ -1,0 +1,93 @@
+{
+  "id": "engineering-027",
+  "title": "宏的文本作用域与导出路径不同",
+  "category": "声明宏",
+  "prerequisites": [
+    "engineering-014",
+    "engineering-015",
+    "engineering-023"
+  ],
+  "domain": "08-engineering",
+  "question": "#[macro_export] 宏定义在 internal 模块，外部正确路径是什么？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/lib.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-027",
+      "text": "macro_rules! 的文本作用域从定义之后开始，可延伸到后续子模块。宏也可通过路径调用。#[macro_export] 将宏导出到 crate 根。"
+    },
+    {
+      "key": "engineering-027-shadow",
+      "text": "按文本作用域查找同名宏时，后出现的定义会遮蔽同一作用域内更早的定义。子块的同名宏也从定义处起遮蔽外层宏，离开子块后外层定义重新可用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "导出到定义 crate 的根",
+      "text": "answer 宏定义在库的 macros 模块中。#[macro_export] 把 answer 导出到库 crate 的根，所以 main 通过 lesson::answer!() 调用。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "#[macro_export]"
+      }
+    },
+    {
+      "title": "区分文本查找和路径查找",
+      "text": "本例通过路径调用宏：#[macro_export] 让 lesson::answer!() 指向库根的导出名。宏的源代码写在 macros 模块里。这个模块的名字不出现在调用路径中。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "lesson::answer!()"
+      }
+    },
+    {
+      "title": "按位置选择同名宏",
+      "text": "before 位于子块第一次声明之前，调用外层的 standard。inside 调用刚定义的 section，after 调用更晚定义的 updated。离开子块后，outside 又显示 standard。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "println!(\"inside={}\", label!());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "lesson::answer!()",
+    "to": "lesson::macros::answer!()",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0433"
+    }
+  },
+  "quiz": {
+    "question": "#[macro_export] 宏定义在 internal 模块，外部正确路径是什么？",
+    "options": [
+      "crate_name::macro_name!()",
+      "crate_name::internal::macro_name!() 必定正确",
+      "必须把宏复制到二进制文件"
+    ],
+    "answer": 0,
+    "explanation": "#[macro_export] 把宏导出到 crate 根；宏定义在哪个模块中，不影响导出路径。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html#scoping-exporting-and-importing"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html#path-based-scope"
+    },
+    {
+      "title": "Rust Reference · 声明宏的文本作用域",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html#textual-scope"
+    }
+  ],
+  "topic": "名称卫生与导出"
+}

@@ -1,0 +1,71 @@
+{
+  "id": "library-064",
+  "title": "收集 Option 要求每项都存在",
+  "category": "迭代消费与能力",
+  "domain": "07-text-collections-iteration",
+  "question": "收集 Option 序列与跳过 None，为什么是不同的需求？",
+  "prerequisites": [
+    "library-063",
+    "library-049",
+    "collections-collect"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-064-rule",
+      "text": "collect::<Option<Vec<T>>>() 在全部 Some 时返回 Some(集合)，首个 None 使整体为 None；空输入返回 Some(空集合)，与 filter_map 跳过 None 的语义不同。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "要求每一项都存在",
+      "text": "collect::<Option<Vec<_>>>() 在全部 Some 时收集内部值，遇到首个 None 时立即返回整体 None 并停止。Option 收集不会跳过 None 后继续收集后缀。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result: Option<Vec<i32>>"
+      }
+    },
+    {
+      "title": "空输入仍满足全部存在",
+      "text": "空序列没有缺失项，结果是 Some(空 Vec)。filter_map 则会跳过 None 并留下其他项，两种结果表达的成功条件不同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let empty_result: Option<Vec<i32>>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "[Some(1), None, Some(3)]",
+    "to": "[Some(1), Some(2), Some(3)]",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把 None 换成 Some(2)，预测第三项访问日志。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "visit=Some(1)\nvisit=Some(2)\nvisit=Some(3)\nresult=Some([1, 2, 3])\nempty=Some([])\n"
+    }
+  },
+  "quiz": {
+    "question": "三件商品必须全部取得价格才能报价，如何理解 Option 收集？",
+    "options": [
+      "None 自动按 0 报价",
+      "任一 None 使整体 None，只有全 Some 才能得到价格 Vec",
+      "None 被跳过后仍视为完整报价"
+    ],
+    "answer": 1,
+    "explanation": "Option 收集要求所有输入都有值；跳过缺失项会破坏全部商品定价的任务条件。"
+  },
+  "references": [
+    {
+      "title": "option/enum.Option.html#impl-FromIterator%3COption%3CT%3E%3E-for-Option%3CV%3E",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#impl-FromIterator%3COption%3CT%3E%3E-for-Option%3CV%3E"
+    }
+  ],
+  "topic": "累积与全部存在"
+}

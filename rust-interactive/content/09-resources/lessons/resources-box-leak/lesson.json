@@ -1,0 +1,75 @@
+{
+  "id": "resources-box-leak",
+  "title": "泄漏 Box 存储不延长内部借用",
+  "domain": "09-resources",
+  "category": "析构与资源替换",
+  "question": "Box<&a u32>泄漏后内部引用自动static吗？",
+  "prerequisites": [
+    "resources-019",
+    "resources-073",
+    "ownership-056"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-box-leak-0",
+      "text": "Box::leak消费Box<T>并返回选定'a的&'a mut T，要求T覆盖'a；泄漏外层分配不延长T内部引用。没有内部短借用时可选择static，不能泛称任意Box都变static。"
+    },
+    {
+      "key": "resources-box-leak-1",
+      "text": "本例一小分配在进程内不自动回收，只在number有效期间读取。普通应用优先保拥有值；需要接受泄漏代价的static文本完整对照在12，不执行悬垂访问。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "明确返回内外借用期限",
+      "text": "value是输入借用，Box只拥有该引用值而不拥有number。返回的外部存储期限仍受T内部'a约束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn leak_short<'a>"
+      }
+    },
+    {
+      "title": "只在来源有效期间读",
+      "text": "number仍有效时读7，程序结束回收进程资源，不以运行证明任意借用有效。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"value="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "->&'a mut &'a u32",
+    "to": "->&'static mut &'a u32",
+    "prompt": "只要求外层返回引用static，内部仍借用输入a，编译器是否允许？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0597"
+    }
+  },
+  "quiz": {
+    "question": "泄漏Box<&a u32>内部引用自动static吗？",
+    "options": [
+      "不会，盒子存储与内部来源寿命不同",
+      "会只改标注",
+      "会复制number到静态区"
+    ],
+    "answer": 0,
+    "explanation": "不会，盒子存储与内部来源寿命不同"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档 · struct.Box.html#method.leak",
+      "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.leak"
+    }
+  ],
+  "topic": "替换与控制流清理"
+}

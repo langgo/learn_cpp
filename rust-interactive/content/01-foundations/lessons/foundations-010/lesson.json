@@ -1,0 +1,73 @@
+{
+  "id": "foundations-010",
+  "title": "const 需要类型和常量初值",
+  "category": "绑定与初始化",
+  "domain": "01-foundations",
+  "question": "常量初值与运行时局部变量的区别是什么？",
+  "prerequisites": [
+    "foundations-004",
+    "foundations-008"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-010",
+      "text": "const 必须显式写出类型并提供能在编译时求值的初值，不能用运行时局部变量作为该初值；常量项始终不可变，名称不能出现在赋值左侧，不能用 mut 或运行时重新赋值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明有类型的常量项",
+      "text": "const LIMIT: u32 显式给出类型，整数 5 是合法常量初值。常量常用大写命名。常量项不是可在运行时重新赋值的位置，也不能加 mut。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "const LIMIT: u32 = 5;"
+      }
+    },
+    {
+      "title": "区分相同数值和常量表达式",
+      "text": "runtime 即使此例写成 5，仍是运行时局部变量。常量项不能把这个局部绑定作为初值；使用 runtime 会得到 E0435，编译器不会自动把 runtime 提升为编译时常量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let runtime: u32 = 5;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "const LIMIT: u32 = 5;",
+    "to": "const LIMIT: u32 = runtime;",
+    "prompt": "只把常量初值改成前面的局部变量。先预测两个值相同是否就能通过常量检查。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0435"
+    }
+  },
+  "quiz": {
+    "question": "let batch: usize = 8; const SIZE: usize = batch; 可以编译吗？如果 SIZE 已有合法初值，之后还能赋值吗？",
+    "options": [
+      "能；batch 没有 mut 就是常量",
+      "不能；初值不能使用运行时局部绑定，常量项之后也不能赋值",
+      "能；整数值总能自动成为 const"
+    ],
+    "answer": 1,
+    "explanation": "不可变的 batch 仍是运行时局部绑定，不能作为 SIZE 的常量初值。SIZE 是编译时常量项，有了合法初值后也不能重新赋值。"
+  },
+  "references": [
+    {
+      "title": "book/ch03-01-variables-and-mutability.html#constants",
+      "url": "https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html#constants"
+    },
+    {
+      "title": "reference/items/constant-items.html",
+      "url": "https://doc.rust-lang.org/reference/items/constant-items.html"
+    }
+  ]
+}

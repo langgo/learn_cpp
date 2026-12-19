@@ -1,0 +1,73 @@
+{
+  "id": "control-025",
+  "title": "for 逐个取得数组元素，结束后自然退出",
+  "category": "循环与范围",
+  "domain": "02-functions-control",
+  "question": "for 怎样取得数组中的每个整数，并在最后自然退出？",
+  "prerequisites": [
+    "foundations-027",
+    "foundations-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-025-rule",
+      "text": "for 可以直接按数组的迭代顺序取得元素，每轮给循环变量绑定当前元素，元素耗尽后自然退出；此处只使用整数数组。for的来源表达式只在进入时求值一次，然后从已建立的迭代状态逐项读取，不每轮重新调用来源函数；来源耗尽后继续循环后的语句。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按数组顺序取出值",
+      "text": "[2,4,6] 是含三个整数的数组。for value in 后面的表达式给出遍历来源，每轮把下一个元素交给循环变量 value；不需要手写数组索引。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for value in [2, 4, 6] {"
+      }
+    },
+    {
+      "title": "在元素耗尽后继续向后执行",
+      "text": "本例逐轮输出 2、4、6，并用 += 更新循环外的 total。三个元素取完，for 自然结束，随后输出 12；不必用 break 判断数组末尾。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "total += value;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "[2, 4, 6]",
+    "to": "[2, 4, 8]",
+    "prompt": "先预测：只把数组最后一个元素 6 改成 8，for 会执行几轮？total 是多少？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "value=2\nvalue=4\nvalue=8\ntotal=14\n"
+    }
+  },
+  "quiz": {
+    "question": "for n in [5,7] { println!(\"{}\",n); } 没有 break，会怎样？",
+    "options": [
+      "只输出 5，for 默认只执行一次",
+      "输出 5 和 7 后自然结束",
+      "输出后无限循环"
+    ],
+    "answer": 1,
+    "explanation": "数组给出有限的遍历来源。for 每轮取得一个元素，来源耗尽后退出，不需要显式 break。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch03-05-control-flow.html#looping-through-a-collection-with-for",
+      "url": "https://doc.rust-lang.org/book/ch03-05-control-flow.html#looping-through-a-collection-with-for"
+    },
+    {
+      "title": "Rust Reference · loop-expr.html#iterator-loops",
+      "url": "https://doc.rust-lang.org/reference/expressions/loop-expr.html#iterator-loops"
+    }
+  ]
+}

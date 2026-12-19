@@ -1,0 +1,71 @@
+{
+  "id": "library-065",
+  "title": "by_ref 让消费操作临时借用迭代器",
+  "category": "迭代变换",
+  "domain": "07-text-collections-iteration",
+  "question": "collect 消费适配器后，怎样继续使用同一个原迭代器？",
+  "prerequisites": [
+    "library-051",
+    "collections-collect",
+    "ownership-030"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-065-rule",
+      "text": "by_ref 返回迭代器的可变借用；对这个 &mut Iterator 使用 take 或 collect 后，仍可继续使用原迭代器。适配器消费的是借用，但已经取走的项不会重新出现。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "消费临时可变借用",
+      "text": "by_ref 返回 &mut 原迭代器，take 与 collect 消费的是该借用形成的适配器。原 values 绑定没有被移走。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values.by_ref().take(2).collect()"
+      }
+    },
+    {
+      "title": "已取走的项不会重现",
+      "text": "前两项已消费，next 从 3 继续，再 collect 只得到 4。直接 values.take(2)会按值移动迭代器，使后续 values 不可用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"next={:?}\", values.next());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "values.by_ref().take(2)",
+    "to": "values.take(2)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。去掉 by_ref，预测后续 next 会遇到哪种编译错误。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "想先读取同一行流前 10 行，再继续处理剩余行，应如何限制前缀？",
+    "options": [
+      "iter.take(10)后原 iter 一定仍可用",
+      "每次 collect 都会把 iter 重置",
+      "iter.by_ref().take(10)后消费前缀"
+    ],
+    "answer": 2,
+    "explanation": "by_ref 使适配器持有可变重借用，消费前缀后原迭代器保留已推进的状态。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.by_ref",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.by_ref"
+    }
+  ],
+  "topic": "前缀位置与连接"
+}

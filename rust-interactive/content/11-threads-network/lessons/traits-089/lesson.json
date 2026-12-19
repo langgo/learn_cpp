@@ -1,0 +1,74 @@
+{
+  "id": "traits-089",
+  "title": "Box<dyn Error> 不自动实现 Send",
+  "domain": "11-threads-network",
+  "category": "线程类型与局部状态",
+  "question": "Box<dyn Error> 能直接跨线程发送吗？",
+  "prerequisites": [
+    "concurrency-008",
+    "resources-020",
+    "resources-any-owned"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-089-0",
+      "text": "Box<dyn Error>不自动Send；要转移拥有错误，可使用Box<dyn Error+Send>且具体类型符合。单纯拥有转移不额外要求Sync；若共享引用则另检查Sync。"
+    },
+    {
+      "key": "traits-089-1",
+      "text": "trait对象自动能力也可来自其父trait，不泛称只有显式列出的能力。本例require_send只做类型检查并返回值，不启动线程；checked不是消息已跨线程。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保留Send类型信息",
+      "text": "io::Error能Send，装入Box_dynError_Send后静态检查成立；未要求共享此对象。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let err: Box<dyn Error + Send>"
+      }
+    },
+    {
+      "title": "类型检查与实际转移分开",
+      "text": "require_send不是spawn，输出checked是本线程结果，downcast_ref仍可借具体错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let moved = require_send(err);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let err: Box<dyn Error + Send>",
+    "to": "let err: Box<dyn Error>",
+    "prompt": "只移除拥有对象Send信息，静态约束是否满足？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "拥有错误只转移到另一线程，必须加Sync吗？",
+    "options": [
+      "不必，需Send和适用生命周期，共享引用另需Sync",
+      "必须Send+Sync两者总是绑定",
+      "不必，因为所有Box_dynError都Send"
+    ],
+    "answer": 0,
+    "explanation": "不必，需Send和适用生命周期，共享引用另需Sync"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · trait object",
+      "url": "https://doc.rust-lang.org/reference/types/trait-object.html"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "id": "traits-050",
+  "title": "Drop 的析构方法由 Rust 调用",
+  "category": "析构与资源替换",
+  "prerequisites": [
+    "traits-018",
+    "ownership-010"
+  ],
+  "domain": "09-resources",
+  "question": "想在长函数中提前释放变量 resource 拥有的对象，应该直接调用 resource.drop() 吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-050",
+      "text": "Drop提供自定义析构回调；语言调用回调后仍负责字段析构。不能直接调用Drop::drop，要提前销毁用std::mem::drop；完整顺序随后按局部值与字段分别讲。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "实现析构回调",
+      "text": "Drop 的 drop 是 Rust 在销毁值时调用的回调。实现处理自定义清理，Rust 仍负责随后销毁各字段，不需要自己逐个重复销毁字段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn drop(&mut self)"
+      }
+    },
+    {
+      "title": "从作用域观察调用时点",
+      "text": "内层块先打印 using，离开块时 Rust 调用析构，再执行 after block。不能直接调用 Drop::drop；要提前消费整个值，应使用 std::mem::drop。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let guard = Guard(\"inner\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"using={}\", guard.0);",
+    "to": "println!(\"using={}\", guard.0);\n        Drop::drop(&mut { guard });",
+    "prompt": "只增加一次直接 Drop::drop 调用。先预测这与正常离开作用域是否属于同一种允许操作，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0040"
+    }
+  },
+  "quiz": {
+    "question": "想在长函数中提前释放变量 resource 拥有的对象，应该直接调用 resource.drop() 吗？",
+    "options": [
+      "只要调用后不再访问，两者都合法",
+      "应使用 std::mem::drop(value) 消费对象",
+      "应调用 Drop::drop(&mut value)"
+    ],
+    "answer": 1,
+    "explanation": "析构方法由 Rust 管理，直接调用被禁止，避免手动与自动析构混淆。mem::drop 是普通按值消费函数，按所有权规则触发销毁。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/ops/trait.Drop.html"
+    },
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/ops/trait.Drop.html#you-cannot-call-dropdrop-yourself"
+    }
+  ],
+  "topic": "自动析构与拥有值"
+}

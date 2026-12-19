@@ -1,0 +1,78 @@
+{
+  "id": "resources-022",
+  "title": "Drop 在局部值离开作用域时执行",
+  "category": "析构与资源替换",
+  "domain": "09-resources",
+  "question": "同一块先声明 a，后声明 b，随后把 a 移到最后声明的 c，正常离块时哪个值先析构？",
+  "prerequisites": [
+    "traits-050",
+    "ownership-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-022-rule",
+      "text": "实现 Drop 的类型在值离开作用域时自动调用 Drop::drop。同一作用域中的局部变量按声明顺序的逆序析构。值被移动后，原绑定不再拥有这个值，也不会为它调用 Drop::drop。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "实现自动析构的回调",
+      "text": "Drop::drop 通过 &mut self 取得正在析构的值，可以在其中释放资源。本例的 Drop::drop 只打印一行文字。Drop::drop 由语言自动调用，程序不能直接调用它。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn drop(&mut self)"
+      }
+    },
+    {
+      "title": "按仍拥有值的绑定逆序释放",
+      "text": "let _moved = _first 把 Mark(\"first\") 的所有权转移给 _moved，_first 不再拥有这个值。作用域结束时，局部变量按声明的逆序析构：先析构 _moved 拥有的 Mark(\"first\")，再析构 _second 拥有的 Mark(\"second\")。_first 不触发析构。以 _ 开头但仍带名字的绑定照常拥有值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let _moved = _first"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let _moved = _first;",
+    "to": "let _moved = Mark(\"third\");",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "body\ndrop third\ndrop second\ndrop first\n"
+    }
+  },
+  "quiz": {
+    "question": "同一块先声明 a，后声明 b，随后把 a 移到最后声明的 c，正常离块时哪个值先析构？",
+    "options": [
+      "c 所拥有的原 a，再是 b",
+      "b，再是原 a 的旧绑定 a",
+      "a、b、c 各析构一次"
+    ],
+    "answer": 0,
+    "explanation": "移动把所有权交到 c；局部变量逆声明顺序析构，旧 a 不再拥有值。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch15-03-drop.html",
+      "url": "https://doc.rust-lang.org/book/ch15-03-drop.html"
+    },
+    {
+      "title": "Rust Reference · destructors.html#drop-scopes",
+      "url": "https://doc.rust-lang.org/reference/destructors.html#drop-scopes"
+    },
+    {
+      "title": "Rust Effective Rust · raii.html",
+      "url": "https://www.lurklurk.org/effective-rust/raii.html"
+    }
+  ],
+  "topic": "自动析构与拥有值"
+}

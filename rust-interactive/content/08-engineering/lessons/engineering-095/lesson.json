@@ -1,0 +1,87 @@
+{
+  "id": "engineering-095",
+  "title": "include_str! 的路径必须是字面量",
+  "domain": "08-engineering",
+  "category": "标准宏与借用格式",
+  "question": "const PATH: &str = \"a.txt\"; 之后 include_str!(PATH) 能编译吗？",
+  "prerequisites": [
+    "engineering-104",
+    "foundations-010"
+  ],
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/template.txt"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-095-0",
+      "text": "include_str! 的路径参数必须是字符串字面量，或能在宏展开时产生字面量的内建宏（如 concat!）。类型为 &str 的 const 标识符不是字面量，编译报 argument must be a string literal。"
+    },
+    {
+      "key": "engineering-095-1",
+      "text": "路径相对调用源文件，文件内容在编译期读取并嵌入；运行时工作目录不影响读取结果。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "字面量路径直接嵌入",
+      "text": "include_str!(\"template.txt\") 在编译期读取与 main.rs 同目录的 template.txt，得到静态字符串 alpha=7。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "include_str!(\"template.txt\")"
+      }
+    },
+    {
+      "title": "值相同不等于字面量",
+      "text": "PATH 的值与 \"template.txt\" 相等，但它是一个 const 标识符；宏需要的是字面量形式，运行期的值比较不能补救。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "println!(\"path_ok={}\", PATH == joined);"
+      }
+    },
+    {
+      "title": "内建宏展开产生字面量",
+      "text": "concat!(\"template\", \".txt\") 在宏展开时产生字面量，可以作为 include_str! 的输入，得到同样的内容。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "include_str!(concat!(\"template\", \".txt\"))"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "include_str!(\"template.txt\")",
+    "to": "include_str!(PATH)",
+    "prompt": "只把 const 初始化里的路径换成常量名，保留运行期值比较，先预测编译结果。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "argument must be a string literal"
+    }
+  },
+  "quiz": {
+    "question": "const PATH: &str = \"a.txt\"; 之后 include_str!(PATH) 能编译吗？",
+    "options": [
+      "不能，宏要求字符串字面量而不是 const 标识符",
+      "能，const 值在编译期已知",
+      "能，只要文件存在"
+    ],
+    "answer": 0,
+    "explanation": "include_str! 只接受字面量或展开为字面量的内建宏。"
+  },
+  "references": [
+    {
+      "title": "标准库 · include_str!",
+      "url": "https://doc.rust-lang.org/std/macro.include_str.html"
+    },
+    {
+      "title": "标准库 · concat!",
+      "url": "https://doc.rust-lang.org/std/macro.concat.html"
+    }
+  ]
+}

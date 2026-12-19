@@ -1,0 +1,77 @@
+{
+  "id": "control-044",
+  "title": "用 const 块要求表达式在编译期求值",
+  "category": "编译期与条件选择",
+  "domain": "08-engineering",
+  "question": "const 块怎样在表达式位置要求编译期计算？",
+  "prerequisites": [
+    "control-036",
+    "resources-028"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-044-rule",
+      "text": "const { ... }建立常量求值上下文。本例必经的初始化要求编译期求值成功，失败断言导致编译失败；未执行路径中的const块允许求值或不求值，不能一概保证诊断。普通块运行时panic不是同一检查阶段。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在表达式中建立常量上下文",
+      "text": "const {...} 是常量块表达式。这个块要求内部计算满足编译期求值规则，再把块尾值交给 let value。2+3 是尾表达式，因此原例保存整数 5。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value = const {"
+      }
+    },
+    {
+      "title": "让断言在编译期被检查",
+      "text": "assert!(条件) 检查 bool；false 时触发 panic，表示计算失败。在本 const 块中，失败发生于编译期，报告 E0080；不是先运行程序再输出错误。普通 { ... } 的相同断言则在执行该块时检查。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert!(2 + 3 == 5);"
+      }
+    },
+    {
+      "title": "限定本例的编译期失败结论",
+      "text": "本例在 main 中无条件初始化 value，这个 const 块会执行，因此其编译期求值必须成功。若 const 块位于不会执行的路径，例如 if false 的分支里，规范允许编译时求值或不求值，不能把本例结论直接套到所有未执行的 const 块。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn main()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "assert!(2 + 3 == 5);",
+    "to": "assert!(2 + 3 == 6);",
+    "prompt": "先预测：只把 const 块中断言的期望值 5 改成 6，会在编译还是运行阶段失败？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0080"
+    }
+  },
+  "quiz": {
+    "question": "let n=const { assert!(1>2); 8 }; 会怎样？",
+    "options": [
+      "编译成功，运行时才 panic",
+      "编译失败，常量求值中的断言失败",
+      "成功得到 8，assert! 在常量中被忽略"
+    ],
+    "answer": 1,
+    "explanation": "题中的初始化是必经路径，const块须成功求值；false断言导致编译错误。未执行路径的const块另有求值可选规则，不把本题结论推广到所有const块。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · block-expr.html#const-blocks",
+      "url": "https://doc.rust-lang.org/reference/expressions/block-expr.html#const-blocks"
+    }
+  ]
+}

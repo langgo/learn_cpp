@@ -1,0 +1,99 @@
+{
+  "id": "engineering-test-discovery",
+  "title": "函数内部test不会成为注册入口",
+  "category": "测试组织",
+  "prerequisites": [
+    "engineering-030",
+    "engineering-015"
+  ],
+  "domain": "08-engineering",
+  "question": "把test函数放进另一个函数体会注册吗？",
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-test-discovery-0",
+      "text": "标准test自由函数在模块层级可注册，函数体内test条目不能由libtest命名注册，产生unnameable_test_items警告；不是标test就必执行。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "模块入口可注册",
+      "text": "registered在模块层级，test清单显示它。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "fn registered()"
+      }
+    },
+    {
+      "title": "普通函数不是测试",
+      "text": "wrapper为普通函数，由注册测试调用；属性和可命名位置都影响注册。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "pub fn wrapper()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "pub fn wrapper() {}",
+    "to": "pub fn wrapper() { #[test] fn inner(){assert!(true);} let _ = inner as fn(); }",
+    "prompt": "只在函数内部添加test，预测清单及未注册诊断，不把构建成功当注册。",
+    "expect": {
+      "exit_code": 0,
+      "stdout_contains": "registered: test",
+      "stdout_absent": "inner: test",
+      "warnings": [
+        "cannot test inner items"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "函数体里的#[test]自动注册吗？",
+    "options": [
+      "不会，须可命名的模块层级入口",
+      "会属性保证",
+      "会只release"
+    ],
+    "answer": 0,
+    "explanation": "不会，须可命名的模块层级入口"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-test.html"
+    },
+    {
+      "title": "Rustc lint · unnameable_test_items",
+      "url": "https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#unnameable-test-items"
+    },
+    {
+      "title": "Cargo Book · cargo test 选项",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-test.html#options"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib",
+        "--",
+        "--list"
+      ],
+      "cwd": "."
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": "registered: test"
+  },
+  "topic": "入口与执行判断"
+}

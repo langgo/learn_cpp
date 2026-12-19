@@ -1,0 +1,86 @@
+{
+  "id": "traits-060",
+  "title": "用 ?Sized 放宽泛型的隐含大小约束",
+  "category": "隐藏返回类型与借用对象",
+  "prerequisites": [
+    "traits-021",
+    "traits-055"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "fn inspect<T:?Sized>(x:&T) 可接收 str，那么 fn own<T:?Sized>(x:T) 是否因此可无条件按值接收 str？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-060",
+      "text": "类型参数默认要求 Sized，T: Trait + ?Sized 配合 &T 可接收 dyn Trait 等动态大小类型；?Sized 只放宽大小约束，不赋予按值存放未知大小值的能力。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "放宽隐含的 Sized",
+      "text": "Sized表示目标的大小在编译时可知；普通类型参数隐含这项界限。?Sized只移除大小界限，仍要求Value行为。dyn Value目标大小不固定，但指向它的引用可以按已知布局传递。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn read<T: Value + ?Sized>"
+      }
+    },
+    {
+      "title": "用引用传递未知大小目标",
+      "text": "&T 自身大小已知，所以 read 可接收已知大小的 Token 或未知大小的 dyn Value。?Sized 不允许把未知大小 T 当作普通局部值按值保存。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "read(object)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Value + ?Sized",
+    "to": "Value",
+    "prompt": "只删除 ?Sized。先预测直接 read(object) 推断的 T 是否满足隐含 Sized，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "fn inspect<T:?Sized>(x:&T) 可接收 str，那么 fn own<T:?Sized>(x:T) 是否因此可无条件按值接收 str？",
+    "options": [
+      "不能，放宽约束不赋予未知大小的按值存储能力",
+      "能，?Sized 为所有 T 固定大小",
+      "能，str 实际总是一个指针"
+    ],
+    "answer": 0,
+    "explanation": "str 本身动态大小，而 &str 是有确定布局的引用。?Sized 仅移除界限，不能消除按值参数与局部变量的大小要求。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/trait-bounds.html#sized"
+    },
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/dynamically-sized-types.html"
+    },
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch20-03-advanced-types.html#dynamically-sized-types-and-the-sized-trait"
+    },
+    {
+      "title": "标准库 · fmt::Write",
+      "url": "https://doc.rust-lang.org/std/fmt/trait.Write.html"
+    },
+    {
+      "title": "Rust 标准库 · io::Write",
+      "url": "https://doc.rust-lang.org/std/io/trait.Write.html"
+    }
+  ],
+  "topic": "dyn接口与大小界限"
+}

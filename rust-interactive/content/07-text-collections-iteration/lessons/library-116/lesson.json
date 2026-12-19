@@ -1,0 +1,88 @@
+{
+  "id": "library-116",
+  "title": "String::retain 逐字符过滤，Vec::retain 按整项决定",
+  "domain": "07-text-collections-iteration",
+  "category": "文本编辑与解析",
+  "question": "想删掉 Vec<String> 中每条标签内部的空格，用 Vec::retain 能直接做到吗？",
+  "prerequisites": [
+    "library-006",
+    "library-040",
+    "library-015",
+    "library-044"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-116-0",
+      "text": "String::retain 的闭包收到 char，逐个决定字符去留，可删掉字符串内部的空白字符。"
+    },
+    {
+      "key": "library-116-1",
+      "text": "Vec<T>::retain 的闭包收到 &T（String 时为 &String），只决定整条是否保留，不能改写保留项内部字符；标签内部空格原样保留，visited 对每个元素调用一次。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "String::retain 逐字符过滤",
+      "text": "闭包参数 c 是 char，is_whitespace 判断每个字符，删掉全部空白后 text 变成 [abcd]。 char::is_whitespace识别Unicode空白；String的retain逐标量决定去留，不处理字素簇。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text.retain(|c| !c.is_whitespace());"
+      }
+    },
+    {
+      "title": "Vec::retain 只决定整条",
+      "text": "闭包参数 item 是 &String；只删掉含 draft 的那条，保留的 report one 内部空格不变，visited 按三条元素计数为 3。 contains(\"draft\")检查连续文本子串。Vec::retain接收&String，只读这条记录来决定整项是否保留；后面容器更新课再做数值筛选对照。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "items.retain(|item| {"
+      }
+    },
+    {
+      "title": "整条判断不等于改内部字符",
+      "text": "trim借出移除首尾Unicode空白的&str，原String不改；与as_str比较时只决定整项去留，不会清理内部空格。trim系统规则在后面的清理主题展开。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "first.retain(|item| item.trim() == item.as_str());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut first = vec![String::from(\"report one\")];",
+    "to": "let mut first = vec![String::from(\" report one \")];",
+    "prompt": "只给 first 的文本加首尾空格，保留 trim 判断，先预测整条是否被保留。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "text=[abcd]\nitems=[\"report one\", \"report three\"] visited=3\nfirst=[]\n"
+    }
+  },
+  "quiz": {
+    "question": "想删掉 Vec<String> 中每条标签内部的空格，用 Vec::retain 能直接做到吗？",
+    "options": [
+      "不能，Vec::retain借读整条决定去留；可以逐项用String::retain，也可用iter_mut或retain_mut明确修改。",
+      "能，闭包收到 String 可修改内部",
+      "能，只要谓词返回 false"
+    ],
+    "answer": 0,
+    "explanation": "Vec::retain 闭包收到 &String 只决定整条去留；String::retain 闭包收到 char。"
+  },
+  "references": [
+    {
+      "title": "标准库 · String::retain",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#method.retain"
+    },
+    {
+      "title": "标准库 · Vec::retain",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.retain"
+    }
+  ],
+  "topic": "原地编辑与替换"
+}

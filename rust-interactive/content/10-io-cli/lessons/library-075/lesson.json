@@ -1,0 +1,90 @@
+{
+  "id": "library-075",
+  "title": "Path 借用、PathBuf 拥有与路径拼接",
+  "category": "路径与原生文本",
+  "domain": "10-io-cli",
+  "question": "路径拼接是否总是把右侧追加到左侧后面？",
+  "prerequisites": [
+    "ownership-015",
+    "library-039"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-075-rule",
+      "text": "Path 借用路径，PathBuf 拥有路径；join 遇到绝对右路径会替换左路径，普通拼接不访问文件系统也不消解符号链接或所有 ..，平台路径语法需要明确。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借用路径与拥有结果",
+      "text": "Path::new借用路径，join产生拥有PathBuf；joined.is_relative实际检查相对路径，而非同表达式自比较。current_dir取得已存在的宿主绝对工作目录作为绝对右侧路径。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let joined = base.join(\"notes\");"
+      }
+    },
+    {
+      "title": "绝对右路径替换左侧",
+      "text": "current_dir 取得本 runner 存在的绝对工作目录，只用于构造平台正确的绝对路径。base.join(rooted)替换左侧，返回 rooted 自身。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "base.join(&rooted) == rooted"
+      }
+    },
+    {
+      "title": "拼接没有文件系统规范化",
+      "text": "join 不查询 notes 是否存在，不解符号链接，也不一般消除..。components 产生路径组件，ParentDir 明确表示..；any 检查这个组件仍在，不打印个人目录。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "base.join(\"../notes\").components().any(|part| part == std::path::Component::ParentDir)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "base.join(&rooted) == rooted",
+    "to": "base.join(&rooted).is_relative()",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把绝对拼接结果的相等检查换成 is_relative，预测布尔值。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "relative=true\nabsolute_right=false\ndotdot_kept=true\n"
+    }
+  },
+  "quiz": {
+    "question": "用户提供一个绝对输出路径，与默认目录 join 后默认目录还能约束结果吗？",
+    "options": [
+      "不能，绝对右路径会替换左侧",
+      "能，join 永远只是追加文件名",
+      "能，join 会自动检查路径存在"
+    ],
+    "answer": 0,
+    "explanation": "Path::join 按路径规则处理绝对右路径，不等于目录限制或文件系统安全校验。"
+  },
+  "references": [
+    {
+      "title": "path/struct.Path.html#method.join",
+      "url": "https://doc.rust-lang.org/std/path/struct.Path.html#method.join"
+    },
+    {
+      "title": "path/struct.PathBuf.html",
+      "url": "https://doc.rust-lang.org/std/path/struct.PathBuf.html"
+    },
+    {
+      "title": "Path components",
+      "url": "https://doc.rust-lang.org/std/path/struct.Path.html#method.components"
+    },
+    {
+      "title": "Component::ParentDir",
+      "url": "https://doc.rust-lang.org/std/path/enum.Component.html#variant.ParentDir"
+    }
+  ],
+  "topic": "路径值与名称"
+}

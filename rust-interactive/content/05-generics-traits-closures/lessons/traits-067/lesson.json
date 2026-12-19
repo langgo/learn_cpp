@@ -1,0 +1,83 @@
+{
+  "id": "traits-067",
+  "title": "泛型比较需要约束且只借用操作数",
+  "category": "标准trait契约",
+  "domain": "05-generics-traits-closures",
+  "question": "为什么不要求 Copy，也能在比较后返回一个 String？",
+  "prerequisites": [
+    "traits-021",
+    "traits-041",
+    "ownership-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "generic-comparison-borrow",
+      "text": "<、<=、>、>= 要求 PartialOrd，==、!= 要求 PartialEq；比较表达式隐式共享借用两个操作数，不消费 left 或 right。泛型函数可在比较后返回拥有的非 Copy 参数。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把比较能力写到签名",
+      "text": "T: PartialOrd 保证两个 T 可以使用 >=，泛型函数仍要对所有满足该 bound 的 T 成立。String 实参按值进入函数时会移动到形参；这次所有权传递与函数内部比较时的共享借用是两个阶段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn choose<T: PartialOrd>(left: T, right: T) -> T {"
+      }
+    },
+    {
+      "title": "比较后仍有参数所有权",
+      "text": "比较运算借用 left 和 right，没有搬走 String，所以分支可以把其中一个 T 移入返回值，不要求 Copy 或 Clone。String 按 UTF-8 字节字典序比较，land 大于 lake。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if left >= right { left } else { right }"
+      }
+    },
+    {
+      "title": "保留部分顺序的使用边界",
+      "text": "本节两个调用的值可比较。PartialOrd 也允许不可比较，例如 NaN；>=为 false 不代表数学上较小，实际算法需要明确处理这种情况，不能把 choose 概括成所有 PartialOrd 值的最大值函数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{}\", choose(String::from(\"lake\"), String::from(\"land\")));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "T: PartialOrd",
+    "to": "T",
+    "prompt": "只移除比较约束，预测泛型函数体是否仍能使用>=。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0369"
+    }
+  },
+  "quiz": {
+    "question": "函数已有 T:PartialOrd，比较后返回一个非 Copy 的拥有值，需要再加 Copy 吗？",
+    "options": [
+      "需要，比较会移走两者",
+      "不需要，比较只借用；返回再移走所选值",
+      "需要把所有值改成引用"
+    ],
+    "answer": 1,
+    "explanation": "比较操作数隐式共享借用，与按值形参和返回值的所有权传递不同。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference：比较表达式",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#comparison-operators"
+    },
+    {
+      "title": "PartialOrd",
+      "url": "https://doc.rust-lang.org/std/cmp/trait.PartialOrd.html"
+    }
+  ],
+  "topic": "相等顺序和散列"
+}

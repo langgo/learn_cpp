@@ -1,0 +1,77 @@
+{
+  "id": "resources-078",
+  "title": "区分类型、值与引用的数据大小",
+  "domain": "12-unsafe-layout",
+  "category": "大小、对齐与拥有数据",
+  "question": "size_of_val(view)与size_of_val(&view)测量同一个对象吗？",
+  "prerequisites": [
+    "ownership-039",
+    "traits-062"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-078-size",
+      "text": "size_of::<T>()查询Sized类型大小，size_of_val(&T)查询目标值的大小，不递归统计它拥有的分配。数组和切片数据大小等于元素数乘元素大小，str按UTF-8字节计；&view的目标是引用值，不是切片数据。"
+    },
+    {
+      "key": "resources-078-pointer",
+      "text": "指向Sized类型的指针／引用与usize具有相同大小和对齐。指向DST的指针自身仍Sized，大小和对齐至少达到普通指针；不要把当前双字大小观测当永久ABI保证。数组对齐与元素相同。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让类型参数与引用目标对应",
+      "text": "::<u16>明确查询类型；size_of_val(view)中view是&[u16]，目标是三项数据。size_of_val(&view)再多一层引用，目标是&[u16]这个引用值。所有查询都是安全操作，不读取填充字节。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "size_of_val(&view) == size_of::<&[u16]>()"
+      }
+    },
+    {
+      "title": "分别计元素和字节",
+      "text": "三个u16固定六字节；中a包含两个字符但四个UTF-8字节。数组与slice覆盖相同三项；只匹配确定性质，不锁定DST引用精确大小。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let text = \"中a\";"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let text = \"中a\";",
+    "to": "let text = \"中ab\";",
+    "prompt": "只多加一个ASCII字母，预测元素数与各字节数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "elements=3 array_bytes=6 slice_bytes=6 text_bytes=5\nreference_matches=true thin_matches=true array_align_matches=true\n"
+    }
+  },
+  "quiz": {
+    "question": "size_of_val(view)与size_of_val(&view)测量同一个对象吗？",
+    "options": [
+      "不同，前者测切片数据，后者测引用值",
+      "相同，多一层引用不改变目标",
+      "相同，都会递归测所有堆数据"
+    ],
+    "answer": 0,
+    "explanation": "引用层数决定本次查询的目标；函数不递归统计资源。"
+  },
+  "references": [
+    {
+      "title": "标准库 · size_of_val",
+      "url": "https://doc.rust-lang.org/std/mem/fn.size_of_val.html"
+    },
+    {
+      "title": "Rust Reference · 布局",
+      "url": "https://doc.rust-lang.org/reference/type-layout.html"
+    }
+  ]
+}

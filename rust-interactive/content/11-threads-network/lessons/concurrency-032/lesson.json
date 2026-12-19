@@ -1,0 +1,82 @@
+{
+  "id": "concurrency-032",
+  "title": "原子 load 与 store 选择合法排序",
+  "category": "原子操作",
+  "domain": "11-threads-network",
+  "question": "原子共享读写允许选择哪些内存排序？",
+  "prerequisites": [
+    "concurrency-009",
+    "traits-062"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-032-main-rule",
+      "text": "AtomicUsize 的 load 和 store 是一次原子读取和一次原子写入，通过共享引用就可以调用。load 只接受 Ordering::Relaxed、Ordering::Acquire、Ordering::SeqCst。store 只接受 Ordering::Relaxed、Ordering::Release、Ordering::SeqCst。 原子保证单次操作不可分割，Relaxed不建立其他数据发布同步；本例同线程Release/Acquire调用只示合法接口，不验证跨线程发布。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "通过共享引用修改原子值",
+      "text": "AtomicUsize 保存一个 usize，对它的 load 和 store 都是原子操作。shared.store(7, Ordering::Release) 把值写成 7，只需要共享引用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "shared.store(7, Ordering::Release);"
+      }
+    },
+    {
+      "title": "读取使用合法的排序",
+      "text": "read 把 ordering 参数交给 load。本例用 Acquire 读取刚写入的 7。load 只接受 Relaxed、Acquire 和 SeqCst。invalid_atomic_ordering 默认拒绝可静态识别的非法排序。如果非法排序传到了 load 的实际执行路径，load 会 panic。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let observed = read(shared, Ordering::Acquire);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "read(shared, Ordering::Acquire)",
+    "to": "read(shared, Ordering::Release)",
+    "prompt": "先预测：只把传给 read 的排序从 Acquire 改成 Release，程序会正常读取还是 panic？read 的排序是函数参数，因此这里实际检验 load 的运行时检查。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "there is no such thing as a release load"
+    }
+  },
+  "quiz": {
+    "question": "想用 Release 读取一个原子状态，正确接口组合是哪项？",
+    "options": [
+      "load(Release) 是合法发布读取",
+      "load 可用 Acquire，发布写入可用 store(Release)",
+      "只要变量是 AtomicUsize，所有排序都合法"
+    ],
+    "answer": 1,
+    "explanation": "Release 用于写入；load 是读取，不接受 Release。load 可以使用 Relaxed、Acquire、SeqCst，store 可以使用 Relaxed、Release、SeqCst。"
+  },
+  "references": [
+    {
+      "title": "AtomicUsize：可跨线程共享的整数",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/type.AtomicUsize.html"
+    },
+    {
+      "title": "Atomic::load：允许的 Ordering",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.load"
+    },
+    {
+      "title": "Atomic::store：允许的 Ordering",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.store"
+    },
+    {
+      "title": "Rust Reference：数据竞争属于未定义行为",
+      "url": "https://doc.rust-lang.org/reference/behavior-considered-undefined.html#r-undefined.race"
+    }
+  ],
+  "topic": "读写、更新与位运算"
+}

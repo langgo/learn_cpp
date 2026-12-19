@@ -1,0 +1,75 @@
+{
+  "id": "ownership-041",
+  "title": "可变切片的修改作用于原数组",
+  "category": "数组与切片",
+  "domain": "07-text-collections-iteration",
+  "question": "修改可变切片的某个位置，会写回原数组的哪一项？",
+  "prerequisites": [
+    "ownership-039",
+    "ownership-019",
+    "ownership-025"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-041-rule",
+      "text": "&mut array[start..end] 借用原数组选定区间，经切片写入会改变对应元素；切片不是独立拥有的新数组。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借用原数组中的可变区间",
+      "text": "view 的类型是 &mut [i32]，指向原数组中索引 1 和 2 的两个元素。view 只是可变切片，不拥有独立的数组副本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let view = &mut values[1..3];"
+      }
+    },
+    {
+      "title": "把切片索引映射回源",
+      "text": "view[1] 对应 values[2]。切片最后使用后可直接读原数组，看到该位置已改为 90。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "view[1] = 90;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "view[1] = 90;",
+    "to": "view[0] = 90;",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只改切片内部索引，预测源数组变化的位置。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "view=[90, 3]\nsource=[1, 90, 3, 4]\n"
+    }
+  },
+  "quiz": {
+    "question": "&mut array[2..5] 的 view[1] 被赋值，会修改源哪个索引？",
+    "options": [
+      "3",
+      "1",
+      "不会修改源数组"
+    ],
+    "answer": 0,
+    "explanation": "可变切片是原元素的视图；内部索引 1 加起点 2 得到源索引 3。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 4.3 · The Slice Type · other slices",
+      "url": "https://doc.rust-lang.org/book/ch04-03-slices.html#other-slices"
+    },
+    {
+      "title": "Rust Reference · Slice Types · slice types",
+      "url": "https://doc.rust-lang.org/reference/types/slice.html#slice-types"
+    }
+  ],
+  "topic": "借用视图与安全拆分"
+}

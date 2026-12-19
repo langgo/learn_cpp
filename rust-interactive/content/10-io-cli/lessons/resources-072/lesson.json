@@ -1,0 +1,75 @@
+{
+  "id": "resources-072",
+  "title": "remove_dir_all 删除目录时不跟随符号链接",
+  "domain": "10-io-cli",
+  "category": "文件与目录",
+  "question": "删除目录里的符号链接时，remove_dir_all 会进入目标目录吗？",
+  "prerequisites": [
+    "resources-069",
+    "io-link-metadata"
+  ],
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-072-0",
+      "text": "remove_dir_all 递归删除指定目录的内容，再删除目录自身。遇到符号链接时删除链接本身，不进入链接指向的目标目录。"
+    },
+    {
+      "key": "resources-072-1",
+      "text": "当前Unix符号链接接口，准备与删除均只在本次root内；外部替换路径不属于可信单用户演示假设。完成后也清理本次root，绝不预删固定旧目录。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "准备独立目标目录",
+      "text": "本次独占root下创建archive和cleanup，均非已有目录。链接相对目标从cleanup解析到同层archive。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::os::unix::fs::symlink"
+      }
+    },
+    {
+      "title": "递归删除待清理目录",
+      "text": "remove_dir_all 清掉 cleanup 及链接，archive 的目录和 note.txt 保留。另一个平台分支只说明示例条件，本次按 Unix 分支验证。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fs::remove_dir_all(&cleanup)?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fs::remove_dir_all(&cleanup)?;",
+    "to": "fs::remove_dir_all(cleanup.join(\"link\"))?;",
+    "prompt": "只把删除入口改为链接本身。预测 cleanup 目录和 archive 文件的状态。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "cleanup=true archive=true\nnote=kept\n"
+    }
+  },
+  "quiz": {
+    "question": "删除目录里的符号链接时，remove_dir_all 会进入目标目录吗？",
+    "options": [
+      "不会，删除链接本身",
+      "会删除目标内容",
+      "只要目标是目录就会"
+    ],
+    "answer": 0,
+    "explanation": "递归删除不跟随符号链接。"
+  },
+  "references": [
+    {
+      "title": "标准库 · remove_dir_all",
+      "url": "https://doc.rust-lang.org/std/fs/fn.remove_dir_all.html"
+    }
+  ],
+  "topic": "目录、链接与权限"
+}

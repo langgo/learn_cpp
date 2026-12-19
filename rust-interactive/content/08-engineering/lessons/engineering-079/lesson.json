@@ -1,0 +1,73 @@
+{
+  "id": "engineering-079",
+  "title": "forbid 阻止子作用域降低 lint 等级",
+  "domain": "08-engineering",
+  "category": "诊断与测试边界",
+  "question": "forbid与deny的关键差别是什么？",
+  "prerequisites": [
+    "engineering-013",
+    "engineering-071"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-079-0",
+      "text": "forbid与deny都会把对应lint作为错误；forbid还禁止后续属性降低该lint等级。父作用域forbid不能被子作用域allow覆盖。"
+    },
+    {
+      "key": "engineering-079-1",
+      "text": "lint等级约束在属性层级检查。函数体是安全实现，也仍受外层forbid规定的等级约束。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在crate层设定禁止",
+      "text": "unsafe_code被设为forbid。helper只进行安全整数运算，原例输出6。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#![forbid(unsafe_code)]"
+      }
+    },
+    {
+      "title": "等级约束覆盖子作用域",
+      "text": "helper继承这项限制。需要调整时应修改实际拥有规则的层级，局部allow不能降低forbid。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "mod helper {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "mod helper {",
+    "to": "#[allow(unsafe_code)]\nmod helper {",
+    "prompt": "只给子模块添加allow属性。判断父作用域forbid是否允许它降低等级。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0453"
+    }
+  },
+  "quiz": {
+    "question": "forbid与deny的关键差别是什么？",
+    "options": [
+      "forbid还禁止后续降低等级",
+      "forbid只产生警告",
+      "forbid只在release生效"
+    ],
+    "answer": 0,
+    "explanation": "禁止降低是forbid的额外约束。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · lint等级属性",
+      "url": "https://doc.rust-lang.org/reference/attributes/diagnostics.html#lint-check-attributes"
+    }
+  ]
+}

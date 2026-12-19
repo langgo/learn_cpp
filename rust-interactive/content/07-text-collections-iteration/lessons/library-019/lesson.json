@@ -1,0 +1,69 @@
+{
+  "id": "library-019",
+  "title": "swap_remove 用顺序换取常数移除",
+  "category": "顺序容器更新",
+  "domain": "07-text-collections-iteration",
+  "question": "常数时间删除一个元素，会怎样改变剩余位置？",
+  "prerequisites": [
+    "library-018"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-019-rule",
+      "text": "swap_remove 将最后元素填到被移除位置，不保持剩余顺序；索引必须小于长度，适合元素位置没有业务含义的集合。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "末尾元素填补空位",
+      "text": "swap_remove(1) 移出 20，用末尾 40 填入索引 1，长度减少。swap_remove 不会依次左移被删除位置之后的所有元素。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let removed = values.swap_remove(1);"
+      }
+    },
+    {
+      "title": "区分成员与顺序",
+      "text": "剩余成员仍是 10、30、40，但位置变为 10、40、30。删除末项无需改变其余位置；任何索引都必须小于长度。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"remaining={values:?}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "values.swap_remove(1)",
+    "to": "values.swap_remove(3)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。改为删除最后一项，判断剩余顺序是否还变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "removed=40\nremaining=[10, 20, 30]\n"
+    }
+  },
+  "quiz": {
+    "question": "任务池中任务顺序没有含义，删掉中间任务且追求少移动数据，哪项合适？",
+    "options": [
+      "swap_remove 且所有剩余索引都不变",
+      "swap_remove，但不能继续假定原索引对应相同任务",
+      "remove 与 swap_remove 都保证同样顺序"
+    ],
+    "answer": 1,
+    "explanation": "swap_remove 用末项补洞，可避免线性后移；被补洞位置的任务身份会变化。"
+  },
+  "references": [
+    {
+      "title": "vec/struct.Vec.html#method.swap_remove",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.swap_remove"
+    }
+  ],
+  "topic": "保序删除与移动"
+}

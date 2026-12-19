@@ -1,0 +1,77 @@
+{
+  "id": "modeling-045",
+  "title": "转换成功数据并保留原错误",
+  "category": "成功错误变换与恢复",
+  "domain": "06-errors",
+  "question": "Result::map 会不会在失败时运行成功转换函数？",
+  "prerequisites": [
+    "modeling-042",
+    "control-009"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-045-contract",
+      "text": "Result::map 只在 Ok 时调用转换函数，把 Result<T, E> 转成 Result<U, E>；Err 原样传递且不执行成功转换函数。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "定义成功数据的转换",
+      "text": "具名函数接收成功 u32，打印时点并返回两倍。map 接收函数名 double，不在此处写调用括号。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn double(value: u32) -> u32"
+      }
+    },
+    {
+      "title": "转换成功而保留结果形态",
+      "text": "Ok(4) 调用函数并成为 Ok(8)。通常 Result<T,E> 可转成 Result<U,E>，U 由函数返回类型确定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "success.map(double)"
+      }
+    },
+    {
+      "title": "原样传递错误",
+      "text": "Err(\"bad\") 不执行 double，错误类型和值都保留，因此只打印一次 convert ok。map 按值消费输入结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "failure.map(double)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "= Err(\"bad\");",
+    "to": "= Ok(3);",
+    "prompt": "先预测：只把 failure 的值变成 Ok，转换调用和最终分支会怎样？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "convert ok\nOk(8)\nconvert ok\nOk(6)\n"
+    }
+  },
+  "quiz": {
+    "question": "Result<u32, String> 使用 fn render(u32)->String 做 map，错误路径会变成什么？",
+    "options": [
+      "仍是同一个 Err(String)，render 不执行",
+      "错误自动交给 render",
+      "Err 变成 None"
+    ],
+    "answer": 0,
+    "explanation": "map 只改变成功类型，错误数据原样通过，不调用成功转换。"
+  },
+  "references": [
+    {
+      "title": "std/result/enum.Result.html#method.map",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.map"
+    }
+  ]
+}

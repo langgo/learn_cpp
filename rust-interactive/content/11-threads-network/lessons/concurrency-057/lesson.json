@@ -1,0 +1,82 @@
+{
+  "id": "concurrency-057",
+  "title": "fetch_nand 的与非语义与旧值返回",
+  "domain": "11-threads-network",
+  "category": "原子操作",
+  "question": "AtomicU8 当前值为 0b1100，调用 fetch_nand(0b1010, SeqCst) 后新值是什么？",
+  "prerequisites": [
+    "concurrency-034",
+    "foundations-044"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-057-0",
+      "text": "AtomicU8::fetch_nand 把当前值与参数做按位与非（先与再取反），写回结果并返回旧值。 随后的load在有其他写者时可能已看到再更新，本例只把具体操作返回的旧值作为该次回执。"
+    },
+    {
+      "key": "concurrency-057-1",
+      "text": "fetch_and 与 fetch_or 同样返回旧值；三者都接收 Ordering 参数，旧值与新值不同。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "fetch_nand 取反",
+      "text": "0b1100 与 0b1010 得 0b1000，取反为 0b11110111，返回旧值 12。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let old = flag.fetch_nand(0b1010, Ordering::SeqCst);"
+      }
+    },
+    {
+      "title": "fetch_and 不取反",
+      "text": "同样输入经 fetch_and 得到 0b00001000，返回旧值 12。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let old = mask.fetch_and(0b1010, Ordering::SeqCst);"
+      }
+    },
+    {
+      "title": "fetch_or 合并位",
+      "text": "fetch_or 把 0b1100 与 0b1010 合并为 0b1110，返回旧值 12。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let old = or.fetch_or(0b1010, Ordering::SeqCst);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let flag = AtomicU8::new(0b1100);",
+    "to": "let flag = AtomicU8::new(0b1010);",
+    "prompt": "只把第一个 AtomicU8 的初值改成 0b1010，先预测第一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "nand_old=10 new=11110101\nand_old=12 new=00001000\nor_old=12 new=00001110\n"
+    }
+  },
+  "quiz": {
+    "question": "AtomicU8 当前值为 0b1100，调用 fetch_nand(0b1010, SeqCst) 后新值是什么？",
+    "options": [
+      "0b11110111",
+      "0b00001000",
+      "0b00000111"
+    ],
+    "answer": 0,
+    "explanation": "先按位与得 0b1000，再取反得 0b11110111。"
+  },
+  "references": [
+    {
+      "title": "Rust · AtomicU8::fetch_nand",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/type.AtomicU8.html#method.fetch_nand"
+    }
+  ],
+  "topic": "读写、更新与位运算"
+}

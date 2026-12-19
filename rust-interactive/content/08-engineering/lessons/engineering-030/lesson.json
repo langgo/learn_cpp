@@ -1,0 +1,106 @@
+{
+  "id": "engineering-030",
+  "title": "写一个实际执行断言的测试",
+  "category": "测试组织",
+  "prerequisites": [
+    "foundations-002",
+    "resources-028",
+    "traits-036"
+  ],
+  "domain": "08-engineering",
+  "question": "函数和测试都编译成功，但测试断言失败，算通过吗？",
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-030-0",
+      "text": "cargo test编译后执行选中测试。#[test]注册无参数同步自由函数，body断言通过才算成功；assert_eq可用字面量格式参数补说明，不把编译成功当断言成立。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "标记测试入口",
+      "text": "checks_double没有形参，框架实际调用，无需main。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "fn checks_double()"
+      }
+    },
+    {
+      "title": "运行后检查断言",
+      "text": "double3须等于6，note以格式参数插入大括号内容，不由编译器改变正确值。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "assert_eq!"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "double(3),6",
+    "to": "double(3),7",
+    "prompt": "只改正确结果期望，预测编译与断言哪个阶段失败。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": [
+        "checks_double ... FAILED",
+        "0 passed; 1 failed"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "函数和测试都编译成功，但测试断言失败，算通过吗？",
+    "options": [
+      "不算，编译与测试执行是两个检查",
+      "算，类型正确即可",
+      "算，只有测试超时才失败"
+    ],
+    "answer": 0,
+    "explanation": "测试需要执行断言，通过编译不保证值符合预期。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch11-01-writing-tests.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-test.html"
+    },
+    {
+      "title": "Rust 标准库 · assert_eq! 的自定义说明",
+      "url": "https://doc.rust-lang.org/std/macro.assert_eq.html"
+    },
+    {
+      "title": "Cargo Book · cargo test 选项",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-test.html#options"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "checks_double ... ok",
+      "1 passed; 0 failed"
+    ]
+  },
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib",
+        "--",
+        "--test-threads=1"
+      ],
+      "cwd": "."
+    }
+  ],
+  "topic": "入口与执行判断"
+}

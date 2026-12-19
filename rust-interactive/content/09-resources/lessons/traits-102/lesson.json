@@ -1,0 +1,82 @@
+{
+  "id": "traits-102",
+  "title": "trait 方法与固有方法的点号解析顺序",
+  "domain": "09-resources",
+  "category": "Box 与间接存储",
+  "question": "Wrapper 实现 Deref 且自身有同名方法时，w.code() 调用哪个？",
+  "prerequisites": [
+    "traits-049",
+    "traits-029",
+    "modeling-067"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-102-0",
+      "text": "点号方法调用按候选接收者顺序查找：沿自动解引用得到类型，并在每项后插入共享/可变引用候选。每个候选处先查固有方法，再查可见trait方法；不是先搜完所有固有方法才搜trait。"
+    },
+    {
+      "key": "traits-102-1",
+      "text": "本例Wrapper自己的&self固有方法先被找到。移除后当前Wrapper无Tagged实现，才沿Deref找到Inner固有方法。若Wrapper有可见trait候选，该方法可能先于内层固有方法。显式限定调用可明确选择trait。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Wrapper 固有方法优先",
+      "text": "w.code() 命中 Wrapper 的固有方法，输出 wrapper-inherent，不经过 Deref。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"dot={}\", w.code());"
+      }
+    },
+    {
+      "title": "显式解引用查 Inner",
+      "text": "&*w的类型是&Inner，直接查该目标的固有code，输出inner-inherent。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"inner={}\", (&*w).code());"
+      }
+    },
+    {
+      "title": "显式 trait 调用",
+      "text": "Tagged::code(&*w) 直接调用 trait 默认实现，输出 trait-default。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"trait={}\", Tagged::code(&*w));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "impl Wrapper {\n    fn code(&self) -> &'static str { \"wrapper-inherent\" }\n}",
+    "to": "",
+    "prompt": "只删除 Wrapper 的固有 code 方法，先预测 dot 一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "dot=inner-inherent\ninner=inner-inherent\ntrait=trait-default\n"
+    }
+  },
+  "quiz": {
+    "question": "Wrapper 实现 Deref 且自身有同名方法时，w.code() 调用哪个？",
+    "options": [
+      "Wrapper 自身固有方法优先于解引用目标的方法",
+      "总是解引用目标的固有方法",
+      "总是 trait 默认方法"
+    ],
+    "answer": 0,
+    "explanation": "此例两个固有code都用&self，较早接收者候选先找到Wrapper；同候选固有优先不能扩大到所有Deref目标。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · method-call expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/method-call-expr.html"
+    }
+  ]
+}

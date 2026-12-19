@@ -1,0 +1,91 @@
+{
+  "id": "library-059",
+  "title": "Sum 的输入类型与汇总结果",
+  "category": "迭代消费与能力",
+  "domain": "07-text-collections-iteration",
+  "question": "为什么空整数序列的 sum 是 0 而 product 是 1？",
+  "prerequisites": [
+    "library-056",
+    "library-047",
+    "foundations-052"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-059-rule",
+      "text": "数值 sum 的空输入结果为零、product 为一，结果类型需推断或标注；整数累积仍受溢出规则约束，不能把空结果或溢出误作未找到元素。"
+    },
+    {
+      "key": "library-059-integer-items",
+      "text": "当前标准库的整数Sum实现接收该整数类型本身或它的引用，不提供u16的Sum<u8>。输入Item已经确定时，结果类型标注不转换这些项；需要扩宽累计时，先用map转换每项。自定义Sum允许不同的Self与Item。 未加后缀的整数字面量可以由使用上下文确定类型，这是推断，不是转换已确定的u8项。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "终结消费整条流",
+      "text": "sum 与 product 依次消费全部整数，结果类型由 i32 注解确定。这两个方法都是终结操作，不会像 map 那样返回惰性适配器。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let product: i32 = values.into_iter().product();"
+      }
+    },
+    {
+      "title": "空输入返回单位元",
+      "text": "加法单位元为 0，乘法单位元为 1；这不是发现一个实际元素。整数累积仍可能溢出，不能把溢出当作空输入。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let empty_product: i32 = empty.into_iter().product();"
+      }
+    },
+    {
+      "title": "先转换每项再汇总",
+      "text": "u16::from把每项u8扩宽为u16，才有u16的Sum<u16>实现。结果注解不自动改变已经确定的Item；自定义不同类型实现后面另讲。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let widened = counts.into_iter().map(u16::from).sum::<u16>();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "counts.into_iter().map(u16::from).sum::<u16>()",
+    "to": "counts.into_iter().sum::<u16>()",
+    "prompt": "只去掉逐项扩宽，保留u16结果类型，先预测该Sum<Item>条件是否满足。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "Sum的结果Self和输入Item一定是同一个类型吗？",
+    "options": [
+      "不一定，取决于Sum<Item>实现；标准整数和自定义类型分别核对",
+      "一定，trait语法禁止不同类型",
+      "不一定，结果标注会自动转换所有输入"
+    ],
+    "answer": 0,
+    "explanation": "一般trait合同不强制Self=Item；实际提供何种实现由对应类型决定。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.sum",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.sum"
+    },
+    {
+      "title": "iter/trait.Iterator.html#method.product",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.product"
+    },
+    {
+      "title": "标准库 · Sum::sum",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Sum.html#tymethod.sum"
+    }
+  ],
+  "topic": "累积与全部存在"
+}

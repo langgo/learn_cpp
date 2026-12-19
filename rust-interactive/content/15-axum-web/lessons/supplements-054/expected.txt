@@ -1,0 +1,2 @@
+/report?tag=a&page=2 -> 200 tag="a";page=2
+/report?tag=a&tag=b&page=2 -> 400 Failed to deserialize query string: duplicate field `tag`

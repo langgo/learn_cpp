@@ -1,0 +1,73 @@
+{
+  "id": "ownership-003",
+  "title": "整数按值赋值会复制",
+  "category": "拥有值、移动与复制",
+  "domain": "03-ownership",
+  "question": "把整数赋给另一个变量，再修改副本，会改变原值吗？",
+  "prerequisites": [
+    "ownership-001",
+    "foundations-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-003-rule",
+      "text": "内建整数、bool、char和浮点类型实现Copy：按值赋值复制值，原绑定仍可读取。Copy是类型性质，不由mut、字节大小或显示内容决定。修改一个独立副本不修改原值；这不等于建立可变引用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按值取得整数副本",
+      "text": "i32实现Copy。original与copied各持有整数值，original没有因赋值而变成不可用。内建bool、char和浮点数也支持Copy；不因类型占几字节来猜它能否复制。复合类型是否支持Copy将在相应结构与trait主题中对照。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut copied = original;"
+      }
+    },
+    {
+      "title": "只更新副本",
+      "text": "mut 只允许给 copied 重新赋值，不会改变 i32 的 Copy 性质，也不会把 original 到 copied 的按值复制变成借用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "copied += 3;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "12_i32",
+    "to": "20_i32",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只改原整数，观察两份值如何独立变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "original=20 copied=23\n"
+    }
+  },
+  "quiz": {
+    "question": "char值letter按值赋给另一个绑定，原letter还能读取吗？",
+    "options": [
+      "能，char类型支持Copy，与绑定是否mut无关",
+      "不能，四字节的值都必须移动",
+      "只有先转成字符串才可以"
+    ],
+    "answer": 0,
+    "explanation": "Copy由类型提供，内建char可以按值复制；不能用大小推导任意自定义类型的Copy性质。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 4.1 · What Is Ownership? · stack only data copy",
+      "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html#stack-only-data-copy"
+    },
+    {
+      "title": "Rust Reference · 元组类型",
+      "url": "https://doc.rust-lang.org/reference/types/tuple.html"
+    }
+  ]
+}

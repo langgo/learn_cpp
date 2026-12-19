@@ -1,0 +1,78 @@
+{
+  "id": "modeling-063",
+  "title": "Option 的 zip 与 unzip 不能恢复单侧输入",
+  "domain": "06-errors",
+  "category": "可选值的变换与组合",
+  "question": "只有起点 Some 的输入，经 zip 再 unzip 能保留起点吗？",
+  "prerequisites": [
+    "modeling-034",
+    "ownership-003",
+    "foundations-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-063-0",
+      "text": "Option::zip 仅在两边都是 Some 时得到 Some((T,U))；任一侧 None 都得到 None。它按值接收两个 Option。"
+    },
+    {
+      "key": "modeling-063-1",
+      "text": "Option<(T,U)>::unzip 把 Some 中的成对数据拆成两个 Some，把 None 拆成两个 None。zip 已丢失单侧数据时，unzip 无法恢复原先只有一侧 Some 的输入。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "核对四种输入形状",
+      "text": "两个端点分别有值或缺失，组成四种情况。u16 可 Copy，方便保留输入用于对照。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let paired = start.zip(end);"
+      }
+    },
+    {
+      "title": "比较拆开后的结果",
+      "text": "前三种输入都形成 None，再 unzip 都为 (None,None)。只有双方有值时，成对数据能完整拆回。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"input=({start:?}, {end:?}) paired={paired:?} restored={:?}\", paired.unzip());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "(Some(2_u16), None)",
+    "to": "(Some(2_u16), Some(5))",
+    "prompt": "只补齐第二组的结束端点，预测这一组的成对数据与拆分结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "input=(None, None) paired=None restored=(None, None)\ninput=(Some(2), Some(5)) paired=Some((2, 5)) restored=(Some(2), Some(5))\ninput=(None, Some(9)) paired=None restored=(None, None)\ninput=(Some(2), Some(9)) paired=Some((2, 9)) restored=(Some(2), Some(9))\n"
+    }
+  },
+  "quiz": {
+    "question": "只有起点 Some 的输入，经 zip 再 unzip 能保留起点吗？",
+    "options": [
+      "不能，单侧信息已被 zip 丢弃",
+      "能，unzip 是完全逆操作",
+      "能，只要内部类型是 Copy"
+    ],
+    "answer": 0,
+    "explanation": "None 不记录哪一侧原先有值。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Option::zip",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.zip"
+    },
+    {
+      "title": "标准库 · Option::unzip",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.unzip"
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "id": "library-078",
+  "title": "范围边界、contains 和 RangeBounds",
+  "category": "分组排序与序列算法",
+  "domain": "07-text-collections-iteration",
+  "question": "范围终点是边界，还是最后一个成员？",
+  "prerequisites": [
+    "control-026",
+    "control-027",
+    "library-048",
+    "library-058",
+    "traits-053"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-078-rule",
+      "text": "Range 是左闭右开，RangeInclusive 包含双端；contains 检查成员关系而不推进范围，反向范围和排除右端的相等范围为空，不把表达式的终点当成最后产出值。"
+    },
+    {
+      "key": "library-078-generic-bounds",
+      "text": "RangeBounds<T> 为半开范围、闭合范围、单边无界范围以及 (Bound<T>, Bound<T>) 提供统一的边界查询。Included 包含端点，Excluded 排除端点，Unbounded 让该侧没有限制。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分两种右端边界",
+      "text": "2..5 包含 2 并排除 5，2..=5 包含两端。contains 借用查询值，检查成员关系而不消费或推进范围。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let exclusive = 2..5;"
+      }
+    },
+    {
+      "title": "相等与反向范围的空含义",
+      "text": "2..2 是空的半开范围，5..2 因起点大于终点也为空；范围表达式 5..2 不表示从 5 递减到 2。contains 只检查成员关系，不改变范围状态。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"reverse_empty={}\", (5..2).is_empty());"
+      }
+    },
+    {
+      "title": "让一个函数接收多种边界写法",
+      "text": "select_values 接收实现 RangeBounds<i32> 的范围。contains 检查借来的当前数值，filter 只筛选，所以输出保留录入顺序和重复项。元组边界 (Excluded(2), Included(5)) 排除 2 并包含 5。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn select_values(bounds: impl RangeBounds<i32>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let exclusive = 2..5;",
+    "to": "let exclusive = 2..6;",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。将排除终点改 6，预测 5 的成员关系。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "exclusive_end=true\ninclusive_end=true\nexclusive_start=true\nequal_empty=true\nreverse_empty=true\nhalf_open=[2, 3, 3]\nclosed=[2, 5, 3, 3]\nunbounded=[5, 7]\nbound_pair=[5, 3, 3]\n"
+    }
+  },
+  "quiz": {
+    "question": "分页区间 0..10 表示的整数成员是否包含 10？",
+    "options": [
+      "不包含，最后一个整数成员为 9",
+      "包含，范围终点总是成员",
+      "只能靠实际遍历判断边界"
+    ],
+    "answer": 0,
+    "explanation": "Range 是左闭右开，右端仅标出结束边界；RangeInclusive 才包含右端。"
+  },
+  "references": [
+    {
+      "title": "ops/struct.Range.html#method.contains",
+      "url": "https://doc.rust-lang.org/std/ops/struct.Range.html#method.contains"
+    },
+    {
+      "title": "ops/struct.RangeInclusive.html#method.contains",
+      "url": "https://doc.rust-lang.org/std/ops/struct.RangeInclusive.html#method.contains"
+    },
+    {
+      "title": "标准库 · RangeBounds::contains",
+      "url": "https://doc.rust-lang.org/std/ops/trait.RangeBounds.html#method.contains"
+    }
+  ],
+  "topic": "排序范围与选择"
+}

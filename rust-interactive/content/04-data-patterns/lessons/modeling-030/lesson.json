@@ -1,0 +1,85 @@
+{
+  "id": "modeling-030",
+  "title": "用 while let 重复处理当前变体",
+  "category": "条件模式与成功绑定",
+  "domain": "04-data-patterns",
+  "question": "while let 怎样在状态变成另一变体后停止？",
+  "prerequisites": [
+    "modeling-016",
+    "modeling-019",
+    "modeling-029",
+    "control-023",
+    "control-012",
+    "foundations-008"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-030-contract",
+      "text": "while let 在每次循环前重新匹配条件值，匹配失败即退出；循环体须更新被匹配状态或以明确方式终止重复。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在每轮开始重新匹配",
+      "text": "Remaining 匹配成功得到 count 并执行本轮，Done 不匹配，立即结束循环。这里载荷 u32 为 Copy，没有移动需要保留的非 Copy 字段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "while let Job::Remaining(count) = job"
+      }
+    },
+    {
+      "title": "更新下一轮所见状态",
+      "text": "if 表达式返回同类型的 Job；大于 1 时减少计数，否则写 Done。没有这项进展或明确退出，本例会反复匹配同一状态。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "job = if count > 1"
+      }
+    },
+    {
+      "title": "区分循环退出与正文",
+      "text": "此行在循环后执行，无论开始就是 Done 还是经过若干轮才变成 Done，都只执行一次。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"done\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Job::Remaining(3)",
+    "to": "Job::Done",
+    "prompt": "先预测：只把初始状态换成 Done，循环正文会运行几次？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "done\n"
+    }
+  },
+  "quiz": {
+    "question": "while let Pending(n) = state 每轮输出 n 却从不更新 state，也没有 break，会怎样？",
+    "options": [
+      "只要初态匹配就持续重复",
+      "自动取走变体后退出",
+      "执行一次便停止"
+    ],
+    "answer": 0,
+    "explanation": "while let 只负责每轮检查；匹配成功本身不会改变状态，必须让循环有进展或显式终止。"
+  },
+  "references": [
+    {
+      "title": "book/ch19-01-all-the-places-for-patterns.html#while-let-conditional-loops",
+      "url": "https://doc.rust-lang.org/book/ch19-01-all-the-places-for-patterns.html#while-let-conditional-loops"
+    },
+    {
+      "title": "reference/expressions/loop-expr.html#while-let-patterns",
+      "url": "https://doc.rust-lang.org/reference/expressions/loop-expr.html#while-let-patterns"
+    }
+  ]
+}

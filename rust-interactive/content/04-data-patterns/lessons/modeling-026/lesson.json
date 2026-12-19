@@ -1,0 +1,85 @@
+{
+  "id": "modeling-026",
+  "title": "用 or 模式合并具有一致绑定的变体",
+  "category": "守卫与组合模式",
+  "domain": "04-data-patterns",
+  "question": "把两个变体合并到同一分支，需要统一哪些绑定？",
+  "prerequisites": [
+    "modeling-018",
+    "modeling-019",
+    "modeling-022",
+    "control-040",
+    "control-043",
+    "modeling-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-026-contract",
+      "text": "A(x) | B(x) 共用分支时，各替代模式必须绑定相同名称，并使对应绑定具有相同类型与绑定方式。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用 or 模式合并替代项",
+      "text": "| 写在模式中表示替代选择：左侧或右侧模式任一匹配成功，都会执行同一分支。这里的 | 属于模式语法，不执行按位运算或 || 短路运算。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Input::Left(value) | Input::Right(value)"
+      }
+    },
+    {
+      "title": "让共用分支获得稳定绑定",
+      "text": "每项必须绑定相同名称，而且对应绑定的类型与绑定方式一致。本例都按值绑定 i32 的 value；改成不同名称会让共用分支缺少一致变量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{}\", value)"
+      }
+    },
+    {
+      "title": "覆盖两个替代项",
+      "text": "两种构造均进入共同分支。若给整个 or 分支加 guard，guard 适用于整组替代项，而非仅最后一项。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "show(Input::Right(9))"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Input::Right(value) =>",
+    "to": "Input::Right(_other) =>",
+    "prompt": "先预测：只把第二个替代模式的变量改成 _other，共用分支能从两条路径都取得 value 吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0408"
+    }
+  },
+  "quiz": {
+    "question": "enum Item { Count(i32), Label(String) }，Count(x) | Label(x) 能否共享分支？",
+    "options": [
+      "能，只要变量同名",
+      "能，x 自动成为枚举类型",
+      "不能，x 的类型不一致"
+    ],
+    "answer": 2,
+    "explanation": "or 模式要求每条替代项建立相同名称、类型及绑定方式；i32 与 String 无法作为同一个 x。"
+  },
+  "references": [
+    {
+      "title": "reference/patterns.html#or-patterns",
+      "url": "https://doc.rust-lang.org/reference/patterns.html#or-patterns"
+    },
+    {
+      "title": "Rust Reference · match 守卫",
+      "url": "https://doc.rust-lang.org/reference/expressions/match-expr.html#match-guards"
+    }
+  ]
+}

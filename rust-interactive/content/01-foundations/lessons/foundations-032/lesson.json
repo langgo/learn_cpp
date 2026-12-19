@@ -1,0 +1,74 @@
+{
+  "id": "foundations-032",
+  "title": "单元类型有唯一的值 ()",
+  "category": "复合值",
+  "domain": "01-foundations",
+  "question": "单元值 () 是没有初始化的变量吗？",
+  "prerequisites": [
+    "foundations-007",
+    "foundations-024",
+    "foundations-print"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-032",
+      "text": "空元组类型 () 也叫单元类型，只有单元值 ()。这个值表示没有需要携带的结果，但它仍是已经初始化的实际值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保存唯一的单元值",
+      "text": "() 同时是单元类型的写法和该类型唯一值的写法。变量 unit 已用 () 完成初始化，只是这个值不携带其他数据。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let unit: () = ();"
+      }
+    },
+    {
+      "title": "实际值不等于未初始化",
+      "text": "调试格式显示 ()。单元类型是零大小类型，但变量仍要先初始化；let unit: (); 仅声明名字与类型，不可在初始化前读取。没有其他数据，不等于没有合法值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"unit={unit:?}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let unit: () = ();",
+    "to": "let unit: () = 0;",
+    "prompt": "只把单元值初值换成整数零。先预测“没有需要携带的结果”和数值零能否互换。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "let token: () = (); 与 let token: (); 的初始化状态相同吗？",
+    "options": [
+      "相同；单元类型不需要初始化",
+      "相同；二者都没有值",
+      "不同；前者保存单元值，后者只有声明"
+    ],
+    "answer": 2,
+    "explanation": "单元类型有一个实际值 ()。变量是否初始化，与这个类型是否携带其他数据，是两个独立判断。"
+  },
+  "references": [
+    {
+      "title": "reference/types/tuple.html#r-type.tuple.unit",
+      "url": "https://doc.rust-lang.org/reference/types/tuple.html#r-type.tuple.unit"
+    },
+    {
+      "title": "reference/types/tuple.html",
+      "url": "https://doc.rust-lang.org/reference/types/tuple.html"
+    }
+  ]
+}

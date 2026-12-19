@@ -1,0 +1,73 @@
+{
+  "id": "foundations-float-remainder",
+  "title": "浮点余数与 NaN",
+  "category": "浮点计算与特殊值",
+  "domain": "01-foundations",
+  "question": "浮点对零取余也会走整数 panic 路径吗？",
+  "prerequisites": [
+    "foundations-037",
+    "foundations-059"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-float-remainder",
+      "text": "浮点 % 与整数 % 不使用相同的零除数失败方式。有限浮点数对零取余得到 NaN；非零除数的余数不保证非负，使用 is_nan 检查 NaN。自定义类型的运算规则由其实现决定，在 trait 章节另讲。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "对浮点数求余",
+      "text": "-7.5 对 2.0 的余数是 -1.5，普通浮点余数不保证非负。两个操作数在本例都是 f64。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let remainder = dividend % 2.0f64;"
+      }
+    },
+    {
+      "title": "用分类方法检查 NaN",
+      "text": "浮点对零取余不采用整数除零 panic，得到 NaN；is_nan 判断该结果，不能用 == NAN 来检查。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "zero.is_nan()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let dividend = -7.5f64;",
+    "to": "let dividend = 7.5f64;",
+    "prompt": "只改变被除数符号。先预测普通浮点余数与对零取余的分类。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "remainder=1.5 zero_nan=true\n"
+    }
+  },
+  "quiz": {
+    "question": "一个有限浮点数对 0.0 求余，推荐如何检查结果？",
+    "options": [
+      "用 is_nan，不能按整数余数规则期待 panic",
+      "与 NaN 常量做 == 比较",
+      "期待自动返回零"
+    ],
+    "answer": 0,
+    "explanation": "浮点的零除数余数产生 NaN，应使用分类方法检查。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference：内建算术与浮点余数",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators"
+    },
+    {
+      "title": "标准库 f64::is_nan",
+      "url": "https://doc.rust-lang.org/std/primitive.f64.html#method.is_nan"
+    }
+  ]
+}

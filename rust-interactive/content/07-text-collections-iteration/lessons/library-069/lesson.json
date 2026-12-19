@@ -1,0 +1,92 @@
+{
+  "id": "library-069",
+  "title": "浮点排序必须明确 NaN 的比较规则",
+  "category": "分组排序与序列算法",
+  "domain": "07-text-collections-iteration",
+  "question": "含 NaN 与正负零的浮点值，为什么不能直接 sort？",
+  "prerequisites": [
+    "library-068",
+    "traits-041",
+    "foundations-059",
+    "control-012"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-069-rule",
+      "text": "f64 不实现 Ord，partial_cmp 遇到 NaN 返回 None；sort_by 可使用 total_cmp 建立包含 NaN 与正负零的全序，该顺序的相等含义不同于浮点 ==。"
+    },
+    {
+      "key": "library-069-signed-zero-display",
+      "text": "正零与负零用 == 比较时相等。保留一位小数时，负零显示为 -0.0，正零显示为 0.0。若显示规则要求零值统一，可在 value == 0.0 的分支使用正零作为显示值，并保留原样本用于符号判断。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "偏序允许无法比较",
+      "text": "partial_cmp 对 NaN 返回 None，f64 不实现 Ord。对这个 None 调用 unwrap 会 panic；None 表示不可比较，不能按 Equal 处理。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "f64::NAN.partial_cmp(&0.0)"
+      }
+    },
+    {
+      "title": "用 total_cmp 显式给全序",
+      "text": "sort_by 接受比较函数；total_cmp 提供包含 NaN 和正负零的顺序。此正 NaN 排在有限值后，负零先于正零，精确零判断用于展示符号而非近似计算断言。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values.sort_by(f64::total_cmp);"
+      }
+    },
+    {
+      "title": "排序相等与算术相等不同",
+      "text": "排序把 -0.0 排在 0.0 之前，二者的 == 结果仍为 true。打印 {value:.1} 时可以看到原零值的符号。只给 display 使用正零，zero_negative 保留从原 value 读取的结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value.is_sign_negative()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "values.sort_by(f64::total_cmp);",
+    "to": "values.sort();",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。改成直接 sort，预测缺少的 trait 约束。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "数值列表可能含 NaN，需要每对值都有排序结果，应怎样提供比较？",
+    "options": [
+      "用 total_cmp 并接受其明确的全序规则",
+      "用 sort，因为 f64 实现 Ord",
+      "partial_cmp(...).unwrap()对 NaN 也安全"
+    ],
+    "answer": 0,
+    "explanation": "total_cmp 为全部浮点表示定义顺序，partial_cmp 在 NaN 时返回 None，f64 没有 Ord。"
+  },
+  "references": [
+    {
+      "title": "primitive.f64.html#method.total_cmp",
+      "url": "https://doc.rust-lang.org/std/primitive.f64.html#method.total_cmp"
+    },
+    {
+      "title": "primitive.slice.html#method.sort_by",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by"
+    },
+    {
+      "title": "Rust 标准库 · f64::is_sign_negative",
+      "url": "https://doc.rust-lang.org/std/primitive.f64.html#method.is_sign_negative"
+    }
+  ],
+  "topic": "排序范围与选择"
+}

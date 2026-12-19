@@ -1,0 +1,77 @@
+{
+  "id": "resources-031",
+  "title": "abort 不展开也不保证析构",
+  "category": "断言panic与恢复边界",
+  "domain": "06-errors",
+  "question": "已用 catch_unwind 包住程序操作，里面调用 process::abort，能继续执行清理吗？",
+  "prerequisites": [
+    "resources-029",
+    "ownership-012"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-031-rule",
+      "text": "process::abort 直接结束进程，不展开调用栈。panic 策略为 abort 时，panic 同样直接结束进程。这两种情况下，都不能依赖 Drop::drop 或 catch_unwind 完成清理。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "静态核对终止边界",
+      "text": "原例terminate为false，只执行normal exit。abort分支仅静态阅读，不执行；按标准契约它立即终止进程，catch_unwind不能恢复。实验改成显式普通return，观察正常提前返回。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::process::abort()"
+      }
+    },
+    {
+      "title": "依据契约判断清理边界",
+      "text": "abort不展开、不调用析构器或panic hook；panic策略为abort时，panic hook仍可在终止前运行，但不展开。此处只引用析构契约，具体Drop在资源章介绍。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if terminate"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let terminate = false;\n    if terminate { std::process::abort(); }",
+    "to": "let terminate = true;\n    if terminate { return; }",
+    "prompt": "将关闭的abort分支改成开启的普通return。只运行普通return；预测最后一行与退出状态。abort不执行，仅核对不能捕获的标准契约。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": ""
+    }
+  },
+  "quiz": {
+    "question": "已用 catch_unwind 包住程序操作，里面调用 process::abort，能继续执行清理吗？",
+    "options": [
+      "不能；abort 终止进程，不产生可捕获的展开",
+      "能；catch_unwind 可以捕获所有终止",
+      "能；所有 Drop 都保证执行后才终止"
+    ],
+    "answer": 0,
+    "explanation": "abort 不展开调用栈；catch_unwind 只捕获展开的 panic，不能依赖每个值一定执行 Drop::drop。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · fn.abort.html",
+      "url": "https://doc.rust-lang.org/std/process/fn.abort.html"
+    },
+    {
+      "title": "Rust Book · ch09-01-unrecoverable-errors-with-panic.html#unwinding-the-stack-or-aborting-in-response-to-a-panic",
+      "url": "https://doc.rust-lang.org/book/ch09-01-unrecoverable-errors-with-panic.html#unwinding-the-stack-or-aborting-in-response-to-a-panic"
+    },
+    {
+      "title": "Rust Reference · destructors.html#not-running-destructors",
+      "url": "https://doc.rust-lang.org/reference/destructors.html#not-running-destructors"
+    }
+  ]
+}

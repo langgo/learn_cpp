@@ -1,0 +1,71 @@
+{
+  "id": "traits-004",
+  "title": "把类型参数放进结构体字段",
+  "category": "类型身份与泛型基础",
+  "prerequisites": [
+    "traits-001",
+    "traits-002",
+    "modeling-001",
+    "modeling-002"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Holder<String> 与 Holder<u64> 都只有 value 字段，可否直接互相赋值？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-004",
+      "text": "结构体实例的具体类型包含其类型实参；同一泛型结构体的不同实例可使用不同实参。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把 T 放进字段",
+      "text": "实例类型包括类型实参：Slot<u32> 与 Slot<bool> 是不同类型。字段名相同不表示结构体类型相同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Slot<T>"
+      }
+    },
+    {
+      "title": "分别构造实例",
+      "text": "count与flag两处构造独立推断T；count.value为u32，flag.value为bool，都可直接显示。类型实参是实例类型的一部分。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let flag = Slot"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let flag = Slot",
+    "to": "let flag: Slot<u32> = Slot",
+    "prompt": "只给 flag 增加 Slot<u32> 注解。先预测 bool 初值能否满足 Slot<u32> 的字段类型，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "Holder<String> 与 Holder<u64> 都只有 value 字段，可否直接互相赋值？",
+    "options": [
+      "可以，字段名相同就兼容",
+      "可以，只有运行时字段内容不同",
+      "不可以，类型实参是类型身份的一部分"
+    ],
+    "answer": 2,
+    "explanation": "泛型定义复用结构，具体实例仍具有不同类型。赋值必须满足目标的具体类型。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-01-syntax.html#in-struct-definitions"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "id": "resources-075",
+  "title": "Ref 投影失败仍返回原共享借用守卫",
+  "domain": "09-resources",
+  "category": "RefCell 与守卫",
+  "question": "Ref::filter_map 返回 Err，原共享借用一定已经结束吗？",
+  "prerequisites": [
+    "resources-ref-projection",
+    "modeling-036"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-075-0",
+      "text": "Ref::filter_map 消费一个 Ref 守卫，映射得到 Some 时返回 Ok 中的投影 Ref；映射得到 None 时把原 Ref 守卫放进 Err 交还。两种返回分支都可能继续持有共享借用。"
+    },
+    {
+      "key": "resources-075-1",
+      "text": "RefCell 仍有共享 Ref 时不能取得 RefMut。drop 最后的共享守卫才结束对应动态借用；仅观察 Result 分支不意味着已经释放守卫。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "投影已有的标题",
+      "text": "slot.borrow 取得 Ref<Option<String>>，as_ref 返回内部 String 的引用，投影成功得到 Ref<String>。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let projected = Ref::filter_map(slot.borrow(), |value| value.as_ref());"
+      }
+    },
+    {
+      "title": "由守卫寿命决定可变访问",
+      "text": "projected 仍拥有共享守卫时 try_borrow_mut 失败。drop 消费整个 Result 并释放其当前守卫，下一次尝试成功。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(projected);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "RefCell::new(Some(String::from(\"ready\")))",
+    "to": "RefCell::new(None::<String>)",
+    "prompt": "只把槽位初值改为没有标题，预测投影状态和两次可变借用尝试。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "projected=false\nbefore_drop=false\nafter_drop=true\n"
+    }
+  },
+  "quiz": {
+    "question": "Ref::filter_map 返回 Err，原共享借用一定已经结束吗？",
+    "options": [
+      "没有，Err 仍返回原守卫",
+      "已经结束，Err 没有值",
+      "只要映射闭包返回了就结束"
+    ],
+    "answer": 0,
+    "explanation": "失败分支保留原 Ref 的所有权。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Ref::filter_map",
+      "url": "https://doc.rust-lang.org/std/cell/struct.Ref.html#method.filter_map"
+    }
+  ],
+  "topic": "动态借用与投影"
+}

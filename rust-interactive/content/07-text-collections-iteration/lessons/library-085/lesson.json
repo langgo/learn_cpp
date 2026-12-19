@@ -1,0 +1,102 @@
+{
+  "id": "library-085",
+  "title": "BTreeSet 差集与交集的元素来源",
+  "category": "映射与集合",
+  "domain": "07-text-collections-iteration",
+  "question": "保留差集迭代器期间，可以删除左侧集合的成员吗？",
+  "prerequisites": [
+    "library-034",
+    "library-032",
+    "library-048",
+    "library-047",
+    "traits-042",
+    "ownership-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-085-rule",
+      "text": "BTreeSet::difference 借用两个集合，按 Ord 升序产出左侧存在而右侧不存在的成员，不修改任一来源；BTreeSet::remove 删除等价成员并返回是否原本存在。差集迭代器仍会使用时，对来源集合的可变删除与其共享借用冲突。"
+    },
+    {
+      "key": "library-085-intersection-source",
+      "text": "intersection 遍历两个集合共有的等价项。两个元素比较相等但其他字段不同时，返回的引用可来自任一集合。需要指定来源时，遍历所需集合并用另一份集合的 contains 筛选。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按方向借出左侧独有成员",
+      "text": "enabled.difference(&blocked) 只产出 enabled 中不在 blocked 的成员。返回项是引用，copied 复制 &str；BTreeSet 的 Ord 顺序使结果稳定为 alpha、gamma。collect 结束后借用结束，原集合长度仍为 3。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "enabled.difference(&blocked)"
+      }
+    },
+    {
+      "title": "读取删除是否实际发生",
+      "text": "remove(\"beta\") 找到等价成员时删除并返回 true；再次删除同一成员会返回 false。这个 bool 只表示删除前成员是否存在，不是 I/O 结果，也不携带被删除值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "enabled.remove(\"beta\")"
+      }
+    },
+    {
+      "title": "让迭代借用先结束",
+      "text": "本例先把差集收集成 Vec，再修改 enabled。若只保存 difference 迭代器，在 remove 之后还调用 next，迭代器对 enabled 的共享借用会跨过可变借用，编译器拒绝。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let allowed: Vec<_>"
+      }
+    },
+    {
+      "title": "从新版清单取出共同工单",
+      "text": "Ticket 的比较只看编号。编号 1 在两份清单中都存在，备注不同。遍历 current，并用 previous.contains 判断旧版是否包含同编号，这样唯一输出的是新版的 new-1。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let retained: Vec<_> = current.iter().filter(|ticket| previous.contains(*ticket))"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "enabled.difference(&blocked)",
+    "to": "blocked.difference(&enabled)",
+    "prompt": "只交换差集方向。先预测左侧独有成员及 enabled 后续删除是否改变。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "allowed=[\"delta\"] enabled=3\nremoved=true\nremaining={\"alpha\", \"gamma\"}\nretained=[(1, \"new-1\")]\n"
+    }
+  },
+  "quiz": {
+    "question": "let mut pending=left.difference(&right); left.remove(&key); pending.next(); 为什么会失败？",
+    "options": [
+      "pending 后续仍共享借用 left，remove 需要可变借用",
+      "difference 已清空 left，不能再删除",
+      "BTreeSet 从不允许 remove"
+    ],
+    "answer": 0,
+    "explanation": "difference 不修改集合，但迭代器保存借用；最后一次使用 pending 之前不能交叠修改 left。"
+  },
+  "references": [
+    {
+      "title": "BTreeSet::difference",
+      "url": "https://doc.rust-lang.org/std/collections/struct.BTreeSet.html#method.difference"
+    },
+    {
+      "title": "BTreeSet::remove",
+      "url": "https://doc.rust-lang.org/std/collections/struct.BTreeSet.html#method.remove"
+    },
+    {
+      "title": "标准库 · BTreeSet::intersection",
+      "url": "https://doc.rust-lang.org/std/collections/struct.BTreeSet.html#method.intersection"
+    }
+  ],
+  "topic": "集合成员与关系"
+}

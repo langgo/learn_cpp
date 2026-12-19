@@ -1,0 +1,75 @@
+{
+  "id": "library-038",
+  "title": "闭包的参数类型由使用确定",
+  "category": "函数值与闭包",
+  "domain": "05-generics-traits-closures",
+  "question": "省略闭包参数类型之后，同一个闭包能像泛型函数接收不同类型吗？",
+  "prerequisites": [
+    "control-005",
+    "traits-001",
+    "control-009"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-038-rule",
+      "text": "闭包可用 |参数| 表达式定义，未标注类型会根据首次约束确定，不能把同一个闭包再当作接受另一参数类型的泛型函数。非捕获且非async的闭包可转为兼容签名的fn指针；捕获外部绑定的闭包需要环境，不能如此转换。具名函数指针用法已在control-009讲解，函数表的具体推断不作为闭包初识前置。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "竖线内声明参数",
+      "text": "|value| value 定义接收一个参数并原样返回的闭包。没有 fn 关键字，尾表达式是本次调用结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let echo = |value| value;"
+      }
+    },
+    {
+      "title": "第一次约束固定具体类型",
+      "text": "echo(3_u32)把参数与返回类型约束为 u32，后续调用必须兼容。类型推断并不为每次调用重新生成泛型实例。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first = echo(3_u32);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "echo(7_u32)",
+    "to": "echo(\"seven\")",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把第二次实参改成 &str，预测编译诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "闭包|x| x 已用 String 调用一次，后面改用 i32 为什么失败？",
+    "options": [
+      "每个闭包只允许调用一次",
+      "闭包不能返回参数",
+      "闭包的参数类型已经固定为 String"
+    ],
+    "answer": 2,
+    "explanation": "未标注参数由使用推断成一个具体类型，同一闭包不会为另一个实参类型重新泛型化。"
+  },
+  "references": [
+    {
+      "title": "ch13-01-closures.html#closure-type-inference-and-annotation",
+      "url": "https://doc.rust-lang.org/book/ch13-01-closures.html#closure-type-inference-and-annotation"
+    },
+    {
+      "title": "Rust1.100.1 · 闭包调用与强制转换",
+      "url": "https://doc.rust-lang.org/1.100.1/reference/types/closure.html#call-traits-and-coercions"
+    }
+  ],
+  "topic": "语法与捕获"
+}

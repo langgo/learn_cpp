@@ -1,0 +1,89 @@
+{
+  "id": "supplements-054",
+  "title": "Axum Query 遇到重复查询键返回 400",
+  "category": "请求提取",
+  "domain": "15-axum-web",
+  "question": "查询串同一键出现两次时，axum::extract::Query 会自动收成列表吗？",
+  "prerequisites": [
+    "supplements-031"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-054-duplicate",
+      "text": "axum::extract::Query 基于 serde_urlencoded 反序列化；同一键出现多次时，String 字段会因 duplicate field 报错，Query 提取在进入 handler 前返回 400。"
+    },
+    {
+      "key": "supplements-054-vec",
+      "text": "把字段改成 Vec<String> 也不会自动收集重复键；serde_urlencoded 不支持把查询值反序列化为序列，单值和重复键请求都会返回 400。"
+    },
+    {
+      "key": "supplements-054-extra",
+      "text": "多值查询需选择明确支持重复键的接口或手动设计解析，官方参考指出axum_extra的可选方案；本课不新增依赖。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "单值请求正常提取",
+      "text": "Filter.tag 是 String。请求 /report?tag=a&page=2 中 tag 只出现一次，Query 提取成功，handler 输出 tag=\"a\";page=2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "tag: String,"
+      }
+    },
+    {
+      "title": "重复键在提取阶段被拒绝",
+      "text": "请求 /report?tag=a&tag=b&page=2 中 tag 出现两次。serde_urlencoded 报 duplicate field `tag`，Query 提取失败并返回 400，handler 不执行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "\"/report?tag=a&tag=b&page=2\""
+      }
+    },
+    {
+      "title": "从响应读取提取错误",
+      "text": "提取失败时 report 不执行，Router 仍返回一个响应。res.status() 取得 400，to_bytes 读取拒绝响应正文，循环打印错误后继续发送下一条请求。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let body = axum::body::to_bytes(res.into_body(), 1024).await.unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"/report?tag=a&tag=b&page=2\"",
+    "to": "\"/report?tag=a&page=2\"",
+    "prompt": "只移除第二条请求中的重复参数 tag=b。先预测两条请求的状态码与响应正文。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "/report?tag=a&page=2 -> 200 tag=\"a\";page=2\n/report?tag=a&page=2 -> 200 tag=\"a\";page=2\n"
+    }
+  },
+  "quiz": {
+    "question": "Filter.tag是String，查询同一tag出现两次，内置Query会自动选一条吗？",
+    "options": [
+      "不会，当前派生struct重复字段拒绝400",
+      "会，自动选最后一个",
+      "会，自动变成Vec"
+    ],
+    "answer": 0,
+    "explanation": "当前String字段重复失败；不能从Query名称猜自动聚合。"
+  },
+  "references": [
+    {
+      "title": "Axum 0.8.9 · Query",
+      "url": "https://docs.rs/axum/0.8.9/axum/extract/struct.Query.html"
+    },
+    {
+      "title": "serde_urlencoded",
+      "url": "https://docs.rs/serde_urlencoded/latest/serde_urlencoded/"
+    }
+  ],
+  "topic": "路径、查询与表单"
+}

@@ -1,0 +1,117 @@
+{
+  "id": "engineering-007",
+  "title": "生成带公开 API 注释的文档",
+  "category": "Cargo与构建",
+  "prerequisites": [
+    "engineering-022",
+    "engineering-021",
+    "engineering-012"
+  ],
+  "domain": "08-engineering",
+  "question": "文档页面展示 scale(value: i32) -> i32，能证明示例一定运行成功吗？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/lib.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-007",
+      "text": "cargo doc 把文档注释和代码条目生成 HTML 文档。生成文档不会运行文档中的代码，也不会验证程序的行为。 doc(hidden) 让默认生成的文档省略条目，条目的 Rust 可见性由 pub 等修饰决定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "给公开函数写文档",
+      "text": "/// 开头的注释是文档注释，说明紧随其后的 double 函数。cargo doc --no-deps 生成文档页面 target/doc/lesson/fn.double.html，页面中包含函数说明、签名和示例代码。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "/// 返回输入的两倍。"
+      }
+    },
+    {
+      "title": "调用文档中的 API",
+      "text": "生成 HTML 不会运行示例代码。main 调用 lesson::double(3) 得到 6，这是程序实际运行的结果。文档中的示例代码可以用 cargo test --doc 单独运行。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "lesson::double(3)"
+      }
+    },
+    {
+      "title": "区分文档展示和代码可见性",
+      "text": "默认生成的 API 文档省略 doc(hidden) 标记的 helper。helper 的 pub 仍有效，二进制 crate 可以用 lesson::helper 调用它，实际输出为 helper=4。要禁止其他 crate 直接调用，可将函数限制为 pub(crate)。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "#[doc(hidden)]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "返回输入的两倍。",
+    "to": "返回输入的两倍（整数）。",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "6\nhelper=4\n"
+    }
+  },
+  "quiz": {
+    "question": "文档页面展示 scale(value: i32) -> i32，能证明示例一定运行成功吗？",
+    "options": [
+      "不能；生成文档与执行文档测试不同",
+      "能；doc 会调用每个公开函数",
+      "能；只有无参数函数例外"
+    ],
+    "answer": 0,
+    "explanation": "rustdoc 的 HTML 生成与 doctest 执行是不同操作，需要分别核对。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-doc.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/rustdoc/how-to-write-documentation.html"
+    },
+    {
+      "title": "rustdoc Book · doc(hidden)",
+      "url": "https://doc.rust-lang.org/rustdoc/write-documentation/the-doc-attribute.html#hidden"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "doc",
+        "--quiet",
+        "--no-deps"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "assert-file",
+      "file": "doc/lesson/fn.double.html",
+      "artifact": true,
+      "contains": [
+        "double",
+        "返回输入"
+      ]
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet"
+      ],
+      "cwd": "."
+    }
+  ],
+  "topic": "检查文档与生成"
+}

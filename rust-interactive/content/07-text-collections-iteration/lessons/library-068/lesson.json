@@ -1,0 +1,83 @@
+{
+  "id": "library-068",
+  "title": "稳定排序保留同键记录的相对顺序",
+  "category": "分组排序与序列算法",
+  "domain": "07-text-collections-iteration",
+  "question": "只按分数排序，怎样保证同分记录保留原先顺序？",
+  "prerequisites": [
+    "library-038",
+    "traits-042",
+    "ownership-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-068-rule",
+      "text": "sort 保留比较相等元素的原相对顺序，sort_unstable 不提供该保证；两者原地排序并需要全序，不能靠一次运行观察证明不稳定排序会或不会交换等价项。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按一个键定义等价项",
+      "text": "sort_by_key 闭包借读元组并返回整数键，记录的字符串标签不参与比较。分数相等即本次排序的等价项。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "records.sort_by_key(|record| record.0);"
+      }
+    },
+    {
+      "title": "稳定排序保留原相对顺序",
+      "text": "sort_by_key 与 sort 属于稳定排序，同分 b 在 d 前、a 在 c 前。稳定排序方法会原地可变借用切片；sort_unstable 不承诺保留等价项顺序，不能用一次输出推断其保证。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut records = [(2, \"a\"), (1, \"b\"), (2, \"c\"), (1, \"d\")];"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "records.sort_by_key(|record| record.0);",
+    "to": "records.sort_by_key(|record| std::cmp::Reverse(record.0));",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。用 Reverse 反转分数方向，预测同分标签顺序是否反转。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "sorted=[(2, \"a\"), (2, \"c\"), (1, \"b\"), (1, \"d\")]\n"
+    }
+  },
+  "quiz": {
+    "question": "报名记录已按到达时间排列，按分组编号 sort_by_key 后同组到达顺序怎样变化？",
+    "options": [
+      "必然反转",
+      "任何 sort 方法都没有该保证",
+      "保持原相对顺序，这是稳定排序保证"
+    ],
+    "answer": 2,
+    "explanation": "稳定排序只重新组织比较不等的分组，比较相等的项保持原先相对顺序。"
+  },
+  "references": [
+    {
+      "title": "primitive.slice.html#method.sort",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.sort"
+    },
+    {
+      "title": "primitive.slice.html#method.sort_unstable",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.sort_unstable"
+    },
+    {
+      "title": "primitive.slice.html#method.sort_by_key",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by_key"
+    },
+    {
+      "title": "标准库 · slice::sort_by_cached_key",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by_cached_key"
+    }
+  ],
+  "topic": "排序范围与选择"
+}

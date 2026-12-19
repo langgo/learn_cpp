@@ -1,0 +1,79 @@
+{
+  "id": "web-stream-error",
+  "title": "响应头先返回，正文仍可能失败",
+  "category": "中间件与正文流",
+  "prerequisites": [
+    "supplements-036",
+    "supplements-042"
+  ],
+  "domain": "15-axum-web",
+  "question": "已取得200响应头能证明流式正文全部成功吗？",
+  "files": [
+    "main.rs",
+    "Cargo.toml"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "web-stream-error-0",
+      "text": "Body::from_stream把数据/错误流包装为响应体，响应状态头可先取得，正文由消费方逐帧poll。"
+    },
+    {
+      "key": "web-stream-error-1",
+      "text": "200不代表后续流不会失败，既有响应状态不能自动变500；需观察数据帧/错误/结束。固定两帧流不读真实外部文件，不生成无限服务。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "构造有限流而不提前消费",
+      "text": "futures_util::stream::iter把固定Result字节数组变成Stream（逐项异步流），inspect在实际轮询记录，不提前读取。已有036显式清单保futures-util依赖，不新增框架。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Body::from_stream(source)"
+      }
+    },
+    {
+      "title": "逐帧核对错误",
+      "text": "frame第一次数据，第二次明确读取错误，状态已200并非所有内容完成。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let error=body.frame().await.unwrap().unwrap_err();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"archive read failed\"",
+    "to": "\"record read failed\"",
+    "prompt": "只改流内错误原因，预测头状态和后续帧。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "download status=200 type=application/octet-stream\nbody polled\nframe=header\nbody polled\nframe_error=record read failed\n"
+    }
+  },
+  "quiz": {
+    "question": "已取得200响应头能证明流式正文全部成功吗？",
+    "options": [
+      "不能，必须读取并处理后续帧错误",
+      "能，200证明流已完全消费",
+      "不能，所以所有流都先返回500"
+    ],
+    "answer": 0,
+    "explanation": "头部与正文消费发生在不同阶段。"
+  },
+  "references": [
+    {
+      "title": "Axum · Body流",
+      "url": "https://docs.rs/axum/0.8.9/axum/body/struct.Body.html#method.from_stream"
+    },
+    {
+      "title": "BodyExt::frame",
+      "url": "https://docs.rs/http-body-util/0.1.5/http_body_util/trait.BodyExt.html#method.frame"
+    }
+  ],
+  "topic": "响应体消费"
+}

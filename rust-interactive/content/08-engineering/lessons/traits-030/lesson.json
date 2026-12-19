@@ -1,0 +1,84 @@
+{
+  "id": "traits-030",
+  "title": "外部类型的固有方法与 trait 实现",
+  "category": "模块与crate",
+  "prerequisites": [
+    "engineering-014",
+    "traits-017",
+    "traits-026",
+    "traits-037"
+  ],
+  "domain": "08-engineering",
+  "question": "为标准库 Vec<u8> 实现标准库 Display，能在自己的 crate 直接写吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-030",
+      "text": "不能直接为外部类型实现外部 trait；本地 trait 或符合规则的本地类型可成为合法实现入口，泛型实参的顺序还受未覆盖参数限制。"
+    },
+    {
+      "key": "traits-030-inherent",
+      "text": "不带 trait 名的 impl Type 是固有实现。它只能写在定义 Type 的 crate 中。需要为另一个 crate 的类型提供本地方法时，可声明本地 trait、为外部类型实现它，并在调用处让 trait 可见。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用本地 trait 实现外部类型",
+      "text": "元组 (u32, u32) 由语言提供。Area 是本文件定义的 trait，可以为这个元组实现。Area 在调用处可见，所以 (3_u32, 5_u32).area() 能调用实现中的方法，返回 15。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Area for (u32, u32)"
+      }
+    },
+    {
+      "title": "核对外部双方与泛型顺序",
+      "text": "若 trait 与目标类型都外部，通常不能实现。对外部 Trait<T1,...> for T0，要在 T0、T1 等位置找到合规本地类型；首个本地类型之前不能出现未覆盖类型参数。裸 T 是未覆盖参数，Local<T> 中的 T 被类型包住；因此 impl<T> Foreign<Local> for T 不合法，而 impl<T> Foreign<T> for Local 可满足这项顺序条件。Local 为本地结构体，Foreign 为外部 trait。普通外部容器不自动成为本地类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "trait Area"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn main() {",
+    "to": "impl std::fmt::Display for (u32, u32) {\n    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {\n        write!(f, \"{}x{}\", self.0, self.1)\n    }\n}\nfn main() {",
+    "prompt": "只新增外部 Display 的元组实现。先预测实现双方的归属，再编译并寻找孤儿规则诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0117"
+    }
+  },
+  "quiz": {
+    "question": "为标准库 Vec<u8> 实现标准库 Display，能在自己的 crate 直接写吗？",
+    "options": [
+      "不能，两者都不是本地入口",
+      "能，因为 u8 可复制",
+      "能，因为这是自己的实现代码"
+    ],
+    "answer": 0,
+    "explanation": "实现代码所在位置不会改变 trait 与类型的归属。可定义本地 wrapper 再实现 Display，或定义本地 trait。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/implementations.html#orphan-rules"
+    },
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-02-traits.html#implementing-a-trait-on-a-type"
+    },
+    {
+      "title": "Rust Reference · 固有实现所在的 crate",
+      "url": "https://doc.rust-lang.org/reference/items/implementations.html#inherent-implementations"
+    }
+  ],
+  "topic": "公开路径与封装"
+}

@@ -1,0 +1,826 @@
+[
+  {
+    "id": "foundations-026",
+    "title": "let 一次解构一个元组",
+    "category": "解构与基本匹配",
+    "rule": "let (a, b) = tuple 用位置模式分别绑定元组字段，模式的字段数量必须与元组一致。 单元素元组模式写成 (count,)；没有逗号的 (count) 只是分组模式，绑定整个元组。",
+    "prerequisites": [
+      "foundations-004",
+      "foundations-024"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/patterns.html#tuple-patterns",
+      "https://doc.rust-lang.org/book/ch03-02-data-types.html#the-tuple-type"
+    ]
+  },
+  {
+    "id": "control-037",
+    "title": "用固定数组模式绑定元素",
+    "category": "解构与基本匹配",
+    "rule": "固定数组可用 [a, b, c] 等模式解构；没有剩余模式时，模式元素数量必须与数组的静态长度相同。数组和元组同层至多用一个..忽略中间连续位置，例如[head,..,tail]取首尾；剩余位置可以为空。固定数组基础不要求先使用动态切片、引用模式或Vec。",
+    "prerequisites": [
+      "foundations-026",
+      "foundations-027",
+      "foundations-060"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/patterns.html#slice-patterns"
+    ]
+  },
+  {
+    "id": "control-039",
+    "title": "函数参数也可以用不可反驳的元组模式",
+    "category": "解构与基本匹配",
+    "rule": "函数参数可用元组模式直接解构实参，但参数模式必须匹配其类型的所有可能值，不能用仅接受某个整数的模式限定调用。",
+    "prerequisites": [
+      "control-001",
+      "control-004",
+      "foundations-026"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/functions.html#function-parameters",
+      "https://doc.rust-lang.org/book/ch19-02-refutability.html"
+    ]
+  },
+  {
+    "id": "control-040",
+    "title": "match 按顺序选择第一个匹配的整数分支",
+    "category": "解构与基本匹配",
+    "rule": "match 将待匹配的整数依次与分支模式比较，只执行第一个成功匹配的分支，后续分支不会继续执行。",
+    "prerequisites": [
+      "control-010",
+      "foundations-021",
+      "foundations-060"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/match-expr.html",
+      "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#matching-literals"
+    ]
+  },
+  {
+    "id": "control-042",
+    "title": "match 必须覆盖待匹配类型的全部可能值",
+    "category": "解构与基本匹配",
+    "rule": "match 的模式必须穷尽待匹配类型的可能值；只覆盖当前变量碰巧持有的值不够，可用 _ 补足其余情况。",
+    "prerequisites": [
+      "control-040",
+      "foundations-018"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch06-02-match.html#matches-are-exhaustive",
+      "https://doc.rust-lang.org/reference/expressions/match-expr.html"
+    ]
+  },
+  {
+    "id": "control-041",
+    "title": "match 的各分支要形成兼容的结果类型",
+    "category": "解构与基本匹配",
+    "rule": "match 是表达式，各个正常执行完毕的分支必须形成兼容结果类型；只会在运行时选择一个分支，不会免除其他分支的类型检查。",
+    "prerequisites": [
+      "control-040",
+      "control-013",
+      "foundations-021"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/match-expr.html"
+    ]
+  },
+  {
+    "id": "control-043",
+    "title": "match 中的普通名称会建立新绑定",
+    "category": "解构与基本匹配",
+    "rule": "match模式中未解析为常量/变体路径的普通名称会建立新绑定，匹配任意同类型值，并在分支内遮蔽外层同名let绑定。这里expected解析为绑定，模式不会读取外层let变量做相等比较；若名字解析为常量/变体路径则按路径模式匹配，单段LIMIT也可如此。常量路径模式优先于同名绑定解释，不能概括为所有裸名都建立新绑定。",
+    "prerequisites": [
+      "control-040",
+      "control-032"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#matching-named-variables",
+      "https://doc.rust-lang.org/reference/patterns.html#identifier-patterns"
+    ]
+  },
+  {
+    "id": "control-045",
+    "title": "用整数范围模式匹配一段值",
+    "category": "解构与基本匹配",
+    "rule": "整数 a..=b 范围模式按值覆盖两个端点之间的整数，端点须是有效的常量模式边界，不能直接使用运行时局部变量作为边界。",
+    "prerequisites": [
+      "control-027",
+      "control-040",
+      "foundations-010"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/patterns.html#range-patterns",
+      "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#matching-ranges-of-values-with-"
+    ]
+  },
+  {
+    "id": "control-051",
+    "title": "match 只求值一次匹配对象，if-else 链逐条件求值",
+    "category": "解构与基本匹配",
+    "rule": "match 先求值一次匹配对象，然后按分支顺序匹配；同一 match 的各分支不会重新求值匹配对象。 if-else 链的每个条件表达式独立求值；前面的条件为 false 时，后面的条件会再次求值，可能再次产生副作用。 条件表达式有副作用时，先用 let 绑定一次结果，再比较或 match，避免重复调用。",
+    "prerequisites": [
+      "control-002",
+      "control-011",
+      "control-040"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/match-expr.html",
+      "https://doc.rust-lang.org/reference/expressions/if-expr.html"
+    ]
+  },
+  {
+    "id": "ownership-034",
+    "title": "元组的不同字段可以分别可变借用",
+    "category": "字段位置与所有权",
+    "rule": "编译器能识别元组不同字段的位置，因此可同时持有其不同字段的可变引用；借同一字段两次仍冲突。",
+    "prerequisites": [
+      "ownership-025",
+      "control-001",
+      "foundations-024"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/field-expr.html#borrowing"
+    ]
+  },
+  {
+    "id": "ownership-052",
+    "title": "移动一个字段后其余字段仍可用",
+    "category": "字段位置与所有权",
+    "rule": "按值取出 String 字段会部分移动，未移动字段仍可用，整体不可用；取出 Copy 字段只复制。可变元组补回被移出的字段后可恢复整体。字段引用还在使用时，也不能移动整个所有者。",
+    "prerequisites": [
+      "ownership-003",
+      "ownership-001",
+      "ownership-034",
+      "foundations-024"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/field-expr.html#borrowing",
+      "https://doc.rust-lang.org/rust-by-example/scope/move/partial_move.html"
+    ]
+  },
+  {
+    "id": "modeling-001",
+    "title": "按字段构造命名结构体",
+    "category": "结构体构造与更新",
+    "rule": "struct为每个字段规定名称与类型；构造值时必须提供全部字段并匹配各字段类型，字段书写顺序不限。同名变量可简写field，等价于field: field；名称不同要明确写field: variable，简写不提供默认值。",
+    "prerequisites": [
+      "ownership-001",
+      "foundations-004"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch05-01-defining-structs.html#defining-and-instantiating-structs",
+      "https://doc.rust-lang.org/book/ch05-01-defining-structs.html#using-the-field-init-shorthand",
+      "https://doc.rust-lang.org/reference/items/structs.html"
+    ]
+  },
+  {
+    "id": "modeling-002",
+    "title": "读取与修改结构体字段",
+    "category": "结构体构造与更新",
+    "rule": "用 value.field 访问字段；直接赋值修改字段要求实例绑定可变，不能在结构体定义中把单个字段声明为 mut。",
+    "prerequisites": [
+      "modeling-001",
+      "foundations-008"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch05-01-defining-structs.html#defining-and-instantiating-structs"
+    ]
+  },
+  {
+    "id": "modeling-004",
+    "title": "用更新语法补齐未指定字段",
+    "category": "结构体构造与更新",
+    "rule": "Type { field: value, ..base } 从同类型的 base 取出其余字段；..base 写在构造字段列表末尾。",
+    "prerequisites": [
+      "modeling-001"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch05-01-defining-structs.html#creating-instances-with-struct-update-syntax",
+      "https://doc.rust-lang.org/reference/expressions/struct-expr.html#functional-update-syntax"
+    ]
+  },
+  {
+    "id": "modeling-005",
+    "title": "判断结构更新后哪些字段仍可用",
+    "category": "结构体构造与更新",
+    "rule": "结构更新只移动实际从 base 取得的非 Copy 字段；显式覆盖的原字段不被移动，Copy 字段复制后仍可用。",
+    "prerequisites": [
+      "modeling-004",
+      "ownership-052",
+      "ownership-001",
+      "ownership-003"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch05-01-defining-structs.html#creating-instances-with-struct-update-syntax"
+    ]
+  },
+  {
+    "id": "modeling-065",
+    "title": "字段初值按构造表达式的书写顺序求值",
+    "category": "结构体构造与更新",
+    "rule": "结构体表达式的字段初值按源码书写顺序从左到右求值；字段名称决定结果放进哪个字段。类型声明中的字段顺序不决定初值的求值顺序。",
+    "prerequisites": [
+      "modeling-001",
+      "control-002",
+      "ownership-019"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions.html#evaluation-order-of-operands"
+    ]
+  },
+  {
+    "id": "modeling-078",
+    "title": "结构体更新先求值显式字段再补齐 base",
+    "category": "结构体构造与更新",
+    "rule": "结构体更新表达式先求值显式写出的字段，再求值 ..base 并用未指定的字段补齐；显式覆盖的字段不从 base 移出。 ..base 只移动实际取用的非 Copy 字段，被覆盖的 base 字段和 Copy 字段仍可用；若本次取用的所有字段均为Copy，更新不移走任何字段，base仍可整体使用；这不意味着结构体自动实现Copy。单独把整个base赋值给其他绑定，是否移动仍取决于结构体自身实现。",
+    "prerequisites": [
+      "modeling-004",
+      "modeling-005"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/struct-expr.html#struct-expression"
+    ]
+  },
+  {
+    "id": "modeling-006",
+    "title": "用元组结构体区分同形数据",
+    "category": "结构体构造与更新",
+    "rule": "元组结构体按位置构造并用.0访问；同形但名称不同的结构体仍是独立类型。struct Ready;定义无字段的单元结构体，Ready构造其值；它与单元类型()不是同一类型。type别名的类型身份与构造器区别在抽象机制章节讲解。",
+    "prerequisites": [
+      "foundations-024",
+      "foundations-032",
+      "control-001"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch05-01-defining-structs.html#creating-different-types-with-tuple-structs",
+      "https://doc.rust-lang.org/reference/items/type-aliases.html",
+      "https://doc.rust-lang.org/reference/names/namespaces.html",
+      "https://doc.rust-lang.org/book/ch05-01-defining-structs.html#defining-unit-like-structs",
+      "https://doc.rust-lang.org/reference/types/struct.html"
+    ]
+  },
+  {
+    "id": "modeling-008",
+    "title": "在 impl 中用 &self 读取实例",
+    "category": "方法与关联函数",
+    "rule": "impl Type中的&self函数是方法，点号调用借读实例而不移走它。本例返回i32副本，没有留下继续使用的输出引用；若返回引用，借用可能继续保持，不能把所有方法返回都当借用结束。",
+    "prerequisites": [
+      "modeling-001",
+      "modeling-002",
+      "control-004",
+      "ownership-015",
+      "ownership-003"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch05-03-method-syntax.html#method-syntax",
+      "https://doc.rust-lang.org/reference/items/associated-items.html#methods"
+    ]
+  },
+  {
+    "id": "modeling-009",
+    "title": "用可变接收者修改实例",
+    "category": "方法与关联函数",
+    "rule": "&mut self 方法取得实例的可变借用；经普通变量调用时该变量须可变，方法内可修改字段。",
+    "prerequisites": [
+      "modeling-002",
+      "modeling-008",
+      "ownership-019",
+      "control-007",
+      "foundations-040"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch05-03-method-syntax.html#method-syntax",
+      "https://doc.rust-lang.org/reference/items/associated-items.html#methods"
+    ]
+  },
+  {
+    "id": "modeling-010",
+    "title": "用值接收者消耗实例",
+    "category": "方法与关联函数",
+    "rule": "self 接收者按值传入实例；对非 Copy 类型调用会移动实例，调用者不能再次把原实例作为完整值使用。",
+    "prerequisites": [
+      "modeling-008",
+      "ownership-006",
+      "ownership-008"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch05-03-method-syntax.html#method-syntax",
+      "https://doc.rust-lang.org/reference/items/associated-items.html#methods"
+    ]
+  },
+  {
+    "id": "modeling-011",
+    "title": "从类型调用关联构造函数",
+    "category": "方法与关联函数",
+    "rule": "没有self接收者的关联函数用Type::function调用；new只是常用函数名，不是自动生成的构造机制。在具体类型的impl中，Self表示该实现类型，可用于返回类型和构造表达式；self是方法接收者值，不是类型名称。",
+    "prerequisites": [
+      "modeling-001",
+      "modeling-008",
+      "control-002",
+      "control-004"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch05-03-method-syntax.html#associated-functions",
+      "https://doc.rust-lang.org/reference/paths.html#self-1",
+      "https://doc.rust-lang.org/reference/items/associated-items.html#associated-functions-and-methods"
+    ]
+  },
+  {
+    "id": "control-064",
+    "title": "值接收者返回 Self 串联配置步骤",
+    "category": "方法与关联函数",
+    "rule": "按值接收 self 并返回 Self 的方法会消费旧值并交出所有权，可连续调用形成链式构造（builder 风格）。 方法接收者与返回类型分别决定访问权限和调用结果。&mut self不强制返回()，也可返回&mut Self支持原地链式调用。本例只演示按值self返回Self，不声称验证了可变借用式方法对照。",
+    "prerequisites": [
+      "modeling-009",
+      "modeling-010",
+      "modeling-011",
+      "ownership-008"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch05-03-method-syntax.html"
+    ]
+  },
+  {
+    "id": "modeling-013",
+    "title": "区分方法调用的自动借用与普通传参",
+    "category": "方法与关联函数",
+    "rule": "方法调用会为匹配接收者尝试解引用和借用，所以 value.read() 可调用 &self 方法；普通函数实参不会自动补上同样的 &。",
+    "prerequisites": [
+      "modeling-008",
+      "modeling-009",
+      "ownership-015",
+      "ownership-016",
+      "control-002"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch05-03-method-syntax.html#wheres-the---operator",
+      "https://doc.rust-lang.org/reference/expressions/method-call-expr.html"
+    ]
+  },
+  {
+    "id": "modeling-014",
+    "title": "方法返回的引用继续借用接收者",
+    "category": "方法与关联函数",
+    "rule": "&self方法返回省略生命周期的引用时，输出借用关联接收者。返回值只是字段引用，不拥有独立String；引用仍要使用时不能冲突修改实例。多个输入的显式生命周期关系在后章讲解。",
+    "prerequisites": [
+      "modeling-008",
+      "ownership-024"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/lifetime-elision.html#lifetime-elision-in-functions"
+    ]
+  },
+  {
+    "id": "modeling-053",
+    "title": "两个可变方法不能同时借出不同字段",
+    "category": "方法与关联函数",
+    "rule": "直接借用结构体的不同字段时，编译器按字段位置判断借用是否重叠；不同字段可同时持有可变引用。 &mut self 方法调用借用整个实例；返回的字段引用会延长这次实例借用。两个方法的返回引用同时使用时，借用检查报告 E0499。 一个 &mut self 方法可以同时返回多个不相交字段的可变引用，调用方再分别使用这些字段。",
+    "prerequisites": [
+      "modeling-009",
+      "modeling-014",
+      "ownership-034",
+      "foundations-026"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/method-call-expr.html",
+      "https://doc.rust-lang.org/reference/expressions/field-expr.html#borrowing"
+    ]
+  },
+  {
+    "id": "modeling-015",
+    "title": "无数据枚举表示互斥状态",
+    "category": "枚举与有效载荷",
+    "rule": "enum 的每个无数据变体用 Enum::Variant 构造；不同变体的值都属于同一个枚举类型。 状态变体不是普通整数。协议需要稳定编号时，应明确制定编号规则；枚举判别值与整数转换在本章后面的编号主题中讲解，不从当前声明顺序猜外部协议。",
+    "prerequisites": [
+      "control-001",
+      "control-040",
+      "foundations-046"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html#defining-an-enum",
+      "https://doc.rust-lang.org/reference/items/enumerations.html",
+      "https://doc.rust-lang.org/reference/items/enumerations.html#discriminants",
+      "https://doc.rust-lang.org/reference/items/enumerations.html#casting"
+    ]
+  },
+  {
+    "id": "modeling-016",
+    "title": "让枚举变体携带位置数据",
+    "category": "枚举与有效载荷",
+    "rule": "元组变体用 Enum::Variant(...) 构造；不同变体可以携带不同数量和类型的数据，枚举值一次只处于一个变体。",
+    "prerequisites": [
+      "modeling-015",
+      "ownership-001",
+      "control-040"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html#enum-values",
+      "https://doc.rust-lang.org/reference/items/enumerations.html"
+    ]
+  },
+  {
+    "id": "modeling-017",
+    "title": "让枚举变体携带命名字段",
+    "category": "枚举与有效载荷",
+    "rule": "结构体变体用 Enum::Variant { field: value } 构造，字段属于该变体的有效载荷，不能脱离变体直接访问枚举字段。",
+    "prerequisites": [
+      "modeling-001",
+      "modeling-016",
+      "control-040",
+      "control-042"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html#enum-values",
+      "https://doc.rust-lang.org/reference/items/enumerations.html"
+    ]
+  },
+  {
+    "id": "modeling-018",
+    "title": "穷尽处理枚举的全部变体",
+    "category": "枚举与有效载荷",
+    "rule": "match 必须覆盖枚举所有可能变体；新增变体后，原来没有兜底分支的匹配可能因不再穷尽而编译失败。",
+    "prerequisites": [
+      "modeling-015",
+      "modeling-016",
+      "modeling-017",
+      "control-042"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch06-02-match.html#matches-are-exhaustive",
+      "https://doc.rust-lang.org/reference/expressions/match-expr.html"
+    ]
+  },
+  {
+    "id": "modeling-019",
+    "title": "从元组变体绑定有效载荷",
+    "category": "枚举与有效载荷",
+    "rule": "Enum::Variant(name) 模式只匹配指定变体并绑定其数据；按值匹配时非 Copy 有效载荷会被移动到绑定中。",
+    "prerequisites": [
+      "modeling-016",
+      "modeling-018",
+      "ownership-001",
+      "ownership-052",
+      "control-043"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch06-02-match.html#patterns-that-bind-to-values",
+      "https://doc.rust-lang.org/reference/patterns.html#tuple-struct-patterns"
+    ]
+  },
+  {
+    "id": "modeling-020",
+    "title": "按字段名解构并重命名绑定",
+    "category": "枚举与有效载荷",
+    "rule": "Type { field: local } 模式按字段名解构并把值绑定到 local，Type { field } 是同名绑定简写；字段顺序不影响匹配。",
+    "prerequisites": [
+      "modeling-001",
+      "foundations-026"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#destructuring-structs",
+      "https://doc.rust-lang.org/reference/patterns.html#struct-patterns"
+    ]
+  },
+  {
+    "id": "modeling-021",
+    "title": "在一个模式中解构嵌套变体",
+    "category": "枚举与有效载荷",
+    "rule": "嵌套模式逐层检验枚举变体与字段子模式，只有每层都匹配才进入分支；内层未覆盖的组合也须有后续分支。",
+    "prerequisites": [
+      "modeling-018",
+      "modeling-019"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#destructuring-nested-structs-and-enums",
+      "https://doc.rust-lang.org/reference/patterns.html#destructuring"
+    ]
+  },
+  {
+    "id": "modeling-022",
+    "title": "匹配借用值时取得字段引用",
+    "category": "借用模式与字段访问",
+    "rule": "用非引用结构模式匹配&value或&mut value时，默认绑定模式会调整为共享或可变借用，字段绑定取得引用而非移出数据。在拥有的位置上，ref name和ref mut name可显式借用字段，不改变字段本身的类型。Rust 2024中，默认绑定模式已借用时不能直接再添mut/ref/ref mut或引用模式；可省去冗余标记，或写完整外层引用模式后在默认move位置显式借用。",
+    "prerequisites": [
+      "modeling-020",
+      "ownership-015",
+      "ownership-019",
+      "ownership-024",
+      "ownership-025",
+      "ownership-017"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/1.100.1/reference/patterns.html#identifier-patterns",
+      "https://doc.rust-lang.org/1.100.1/edition-guide/rust-2024/match-ergonomics.html",
+      "https://doc.rust-lang.org/reference/patterns.html#binding-modes"
+    ]
+  },
+  {
+    "id": "modeling-027",
+    "title": "区分忽略字段与下划线开头的绑定",
+    "category": "借用模式与字段访问",
+    "rule": "_ 通配模式不绑定也不移动匹配字段；_name 仍是普通绑定，按值匹配非 Copy 字段会移动数据，只抑制未使用变量警告。",
+    "prerequisites": [
+      "modeling-019",
+      "modeling-020",
+      "ownership-001",
+      "ownership-052"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#ignoring-an-unused-variable-by-starting-its-name-with-_",
+      "https://doc.rust-lang.org/reference/patterns.html#wildcard-pattern"
+    ]
+  },
+  {
+    "id": "modeling-028",
+    "title": "用 .. 忽略其余字段",
+    "category": "借用模式与字段访问",
+    "rule": "结构或元组模式中的 .. 忽略未列出的字段；元组类模式至多使用一个 ..，否则无法确定其余字段位置。",
+    "prerequisites": [
+      "modeling-006",
+      "modeling-019",
+      "modeling-020",
+      "foundations-024",
+      "control-037"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#ignoring-remaining-parts-of-a-value-with-",
+      "https://doc.rust-lang.org/reference/patterns.html#rest-pattern"
+    ]
+  },
+  {
+    "id": "modeling-024",
+    "title": "给匹配分支增加 guard 条件",
+    "category": "守卫与组合模式",
+    "rule": "match guard 在模式匹配后检验条件，条件为 false 时继续后续分支；带 guard 的分支不能独自证明该变体已穷尽覆盖。",
+    "prerequisites": [
+      "modeling-018",
+      "modeling-019",
+      "foundations-041",
+      "control-040"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#extra-conditionals-with-match-guards",
+      "https://doc.rust-lang.org/reference/expressions/match-expr.html#match-guards"
+    ]
+  },
+  {
+    "id": "modeling-051",
+    "title": "守卫通过后才移交按值绑定的字段",
+    "category": "守卫与组合模式",
+    "rule": "match 在求值守卫时借读模式匹配的位置。非 Copy 字段不能在守卫中被移走；守卫通过后，才把字段移交给命中分支的按值绑定。守卫失败时，后续分支仍可取得原值。 match 的 guard 检查期间对模式绑定保持共享访问，不能在 guard 中移出非 Copy 值；选定分支后，分支体才可按模式取得该值的所有权。",
+    "prerequisites": [
+      "modeling-024",
+      "modeling-019",
+      "ownership-006",
+      "ownership-012",
+      "modeling-020"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/match-expr.html#match-guards"
+    ]
+  },
+  {
+    "id": "modeling-062",
+    "title": "match 守卫完成前不能修改模式绑定的目标",
+    "category": "守卫与组合模式",
+    "rule": "match守卫决定是否采用该分支。在守卫完成之前，模式绑定对应的位置以共享访问参与判断，不能通过绑定修改或移动它，即使绑定类型含&mut。 守卫通过后，分支体才按绑定的可变权限更新。先检查后更新能保留拒绝分支的原数据。",
+    "prerequisites": [
+      "modeling-027",
+      "modeling-024",
+      "ownership-020"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/match-expr.html#match-guards"
+    ]
+  },
+  {
+    "id": "modeling-025",
+    "title": "用 @ 同时筛选和保留匹配值",
+    "category": "守卫与组合模式",
+    "rule": "name @ subpattern 既要求子模式匹配，又把该子模式匹配的值绑定给 name；name 保存实际值，不是子模式描述的范围。",
+    "prerequisites": [
+      "modeling-019",
+      "control-045",
+      "control-043"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#-bindings",
+      "https://doc.rust-lang.org/reference/patterns.html#identifier-patterns"
+    ]
+  },
+  {
+    "id": "modeling-026",
+    "title": "用 or 模式合并具有一致绑定的变体",
+    "category": "守卫与组合模式",
+    "rule": "A(x) | B(x) 共用分支时，各替代模式必须绑定相同名称，并使对应绑定具有相同类型与绑定方式。",
+    "prerequisites": [
+      "modeling-018",
+      "modeling-019",
+      "modeling-022",
+      "control-040",
+      "control-043",
+      "modeling-024"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/patterns.html#or-patterns",
+      "https://doc.rust-lang.org/reference/expressions/match-expr.html#match-guards"
+    ]
+  },
+  {
+    "id": "modeling-056",
+    "title": "matches! 按值绑定会移动内部值",
+    "category": "守卫与组合模式",
+    "rule": "matches! 展开为 match 表达式并返回 bool；模式中按值绑定非 Copy 字段会把该字段移出原值，原值变成部分移动。 通配模式 _ 不绑定也不移动内部值；Status::Done(_) 只检查变体，原值仍可使用。 用 &value 作为匹配对象，或写 ref text，可以只借用字段而不移动原值。",
+    "prerequisites": [
+      "modeling-022",
+      "modeling-027",
+      "modeling-024",
+      "ownership-052"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/macro.matches.html",
+      "https://doc.rust-lang.org/reference/expressions/match-expr.html"
+    ]
+  },
+  {
+    "id": "control-052",
+    "title": "match 分支可混入 continue 和 break",
+    "category": "守卫与组合模式",
+    "rule": "never 类型 ! 可强制转换为任意期望类型；continue 和 break 都是发散控制流表达式，不产生正常分支值。 match 各正常完成分支的值类型必须兼容；带 continue/break 的发散分支可参与类型统一，不必提供数值。 continue 进入下一轮循环，break 结束当前循环；带守卫的分支匹配失败后继续尝试后续分支。",
+    "prerequisites": [
+      "control-041",
+      "modeling-024",
+      "control-015",
+      "control-021",
+      "control-025",
+      "foundations-033"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/match-expr.html",
+      "https://doc.rust-lang.org/reference/types/never.html"
+    ]
+  },
+  {
+    "id": "modeling-032",
+    "title": "判断绑定位置能否接受可反驳模式",
+    "category": "条件模式与成功绑定",
+    "rule": "普通 let、函数参数和 for 绑定要求不可反驳模式；多变体枚举的单一变体模式可失败，应使用 match、if let 或 let else 处理失败。",
+    "prerequisites": [
+      "modeling-018",
+      "foundations-026",
+      "control-039"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch19-02-refutability.html",
+      "https://doc.rust-lang.org/reference/patterns.html#refutability"
+    ]
+  },
+  {
+    "id": "modeling-029",
+    "title": "用 if let 处理一个目标变体",
+    "category": "条件模式与成功绑定",
+    "rule": "if let pattern = value 只在模式匹配时执行成功分支；其余变体进入 else 或被跳过，不要求列出每个变体。",
+    "prerequisites": [
+      "modeling-018",
+      "modeling-019",
+      "control-010",
+      "control-031"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch06-03-if-let.html",
+      "https://doc.rust-lang.org/reference/expressions/if-expr.html#if-let-patterns"
+    ]
+  },
+  {
+    "id": "modeling-030",
+    "title": "用 while let 重复处理当前变体",
+    "category": "条件模式与成功绑定",
+    "rule": "while let 在每次循环前重新匹配条件值，匹配失败即退出；循环体须更新被匹配状态或以明确方式终止重复。",
+    "prerequisites": [
+      "modeling-016",
+      "modeling-019",
+      "modeling-029",
+      "control-023",
+      "control-012",
+      "foundations-008"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch19-01-all-the-places-for-patterns.html#while-let-conditional-loops",
+      "https://doc.rust-lang.org/reference/expressions/loop-expr.html#while-let-patterns"
+    ]
+  },
+  {
+    "id": "modeling-031",
+    "title": "用 let else 保留成功绑定并提前离开",
+    "category": "条件模式与成功绑定",
+    "rule": "let pattern = value else { ... }; 的成功绑定进入后续作用域，else 必须发散，例如 return 或 break，不能执行完再继续。",
+    "prerequisites": [
+      "modeling-019",
+      "modeling-029",
+      "control-008",
+      "control-031",
+      "foundations-033"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch06-03-if-let.html#staying-on-the-happy-path-with-letelse",
+      "https://doc.rust-lang.org/reference/statements.html#let-statements"
+    ]
+  },
+  {
+    "id": "modeling-055",
+    "title": "if let 链的匹配、短路与连接规则",
+    "category": "条件模式与成功绑定",
+    "rule": "Rust 2024 的 if let 链用 && 连接多个 let 条件，条件按从左到右短路；前面的条件不匹配时，后面的表达式不求值。 只有全部 let 条件都匹配，才进入 then 分支并使用全部绑定；任一条件不匹配都进入 else。 let 链只在 Rust 2024 或更新 edition 可用；Rust 2021 会报 let chains are only allowed in Rust 2024 or later。 let条件用&&连接，不能用||连接两个let条件，即使整体加括号也不合法。普通布尔OR可作一个括号条件；需要任选一个变体时，用明确分支处理。",
+    "prerequisites": [
+      "modeling-029",
+      "modeling-016",
+      "foundations-042"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/if-expr.html",
+      "https://doc.rust-lang.org/edition-guide/rust-2024/index.html"
+    ]
+  },
+  {
+    "id": "modeling-066",
+    "title": "不同变体不能复用同一个判别值",
+    "category": "枚举编号与转换边界",
+    "rule": "同一枚举的不同变体不能使用相同的判别值。编译器在定义处拒绝重复编号并报告 E0081；变体是否使用、名称是否不同都不改变这项限制。 未显式写出的判别值取上一项加一。协议需要稳定编号时，为各变体写明互不相同的值；显式编号仍须落在 repr 指定类型的范围内。",
+    "prerequisites": [
+      "modeling-015"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/enumerations.html#discriminants",
+      "https://doc.rust-lang.org/error_codes/E0081.html"
+    ]
+  },
+  {
+    "id": "modeling-061",
+    "title": "含数据枚举用匹配取得类型码",
+    "category": "枚举编号与转换边界",
+    "rule": "无字段枚举可以用数值 as 取得判别值；含数据变体的枚举不允许这种转换。repr(u8) 约束表示与编号，不把含数据枚举变成整数。 需要类型码时，通过匹配每个变体明确返回编号。匹配引用可保留原枚举及其载荷。",
+    "prerequisites": [
+      "modeling-015",
+      "modeling-017",
+      "modeling-022",
+      "modeling-028",
+      "modeling-011",
+      "foundations-046"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/enumerations.html#casting",
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#type-cast-expressions"
+    ]
+  }
+]

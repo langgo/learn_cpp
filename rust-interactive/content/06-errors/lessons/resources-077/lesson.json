@@ -1,0 +1,73 @@
+{
+  "id": "resources-077",
+  "title": "as_deref 把 Option 中的拥有值投影为目标引用",
+  "domain": "06-errors",
+  "category": "缺失失败的层次转换",
+  "question": "Option<String>::as_ref 产生的类型是哪一个？",
+  "prerequisites": [
+    "modeling-036",
+    "resources-010"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-077-0",
+      "text": "Option<String>::as_ref得到Option<&String>，as_deref得到Option<&str>，借出String的标准文本视图。二者都不移走原String；完整泛型Deref目标规则在资源章展开。"
+    },
+    {
+      "key": "resources-077-1",
+      "text": "两种方法均保留原 Option 的所有权，None 仍对应 None。期望 Option<&str> 不会自动把 Option<&String> 逐项解引用；可以显式 map 内部引用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "写出返回类型",
+      "text": "String的标准文本目标为str，as_deref借出该文本视图为Option<&str>；as_ref仅借String本身为Option<&String>，外层Option不会自动逐项改变类型。完整泛型Deref保证在资源章讲解。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let view: Option<&str> = label.as_deref();"
+      }
+    },
+    {
+      "title": "借用后保留原值",
+      "text": "show 接收引用选项，不移出 String。label 仍为 Some(\"north\")，absent.as_deref 仍为 None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"owned={label:?}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let view: Option<&str> = label.as_deref();",
+    "to": "let view: Option<&str> = label.as_ref();",
+    "prompt": "只把有类型标注的投影改为 as_ref，预测返回类型是否相符。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "Option<String>::as_ref 产生的类型是哪一个？",
+    "options": [
+      "Option<&String>",
+      "Option<&str>",
+      "Option<String>"
+    ],
+    "answer": 0,
+    "explanation": "as_ref 只取内部 T 的引用，as_deref 才进一步投影 Deref 目标。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Option::as_deref",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.as_deref"
+    }
+  ]
+}

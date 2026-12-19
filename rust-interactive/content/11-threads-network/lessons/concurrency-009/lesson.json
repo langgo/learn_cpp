@@ -1,0 +1,74 @@
+{
+  "id": "concurrency-009",
+  "title": "Sync 判断共享引用能否跨线程",
+  "category": "线程类型与局部状态",
+  "domain": "11-threads-network",
+  "question": "共享引用能进入另一个线程，需要什么类型保证？",
+  "prerequisites": [
+    "concurrency-008",
+    "concurrency-005",
+    "resources-039"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-009-main-rule",
+      "text": "Sync 表示 &T 可以安全地转移到其他线程，也就是多个线程可以同时通过共享引用使用 T。T: Sync 等价于 &T: Send。Cell 和 RefCell 不满足 Sync。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "明确检查 Sync",
+      "text": "require_sync 的参数类型是 &T，要求 T: Sync。i32 满足 Sync，所以 require_sync(&value) 可以编译，shared 是指向 value 的共享引用。scope 中创建的线程通过 shared 读取 value。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn require_sync<T: Sync>"
+      }
+    },
+    {
+      "title": "区分共享 Cell 和移动 Cell",
+      "text": "Cell 允许通过共享引用修改内部的值，所以 &Cell 不能转移到其他线程，Cell 不满足 Sync。Cell<i32> 的值本身可以转移到其他线程，Cell<i32> 满足 Send。本例的 local 是单个线程内使用的 Cell。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "scope.spawn(|| { assert_eq!(*shared, 9); });"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "require_sync(&value)",
+    "to": "require_sync(&Cell::new(9))",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：require_sync(&value) → require_sync(&Cell::new(9))。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "Cell<u32> 属于 Send 但不 Sync，这对 worker 的参数意味着什么？",
+    "options": [
+      "值可以转移，但共享 &Cell<u32> 不能转移",
+      "值和引用都不能转移",
+      "只要加 Arc 就一定能共享修改"
+    ],
+    "answer": 0,
+    "explanation": "Send 决定值能否转移，Sync 决定共享引用能否转移。Arc 是否满足 Sync 取决于内部类型，Arc<Cell<u32>> 仍然不满足 Sync。"
+  },
+  "references": [
+    {
+      "title": "Sync：引用关系与 Cell/RefCell",
+      "url": "https://doc.rust-lang.org/std/marker/trait.Sync.html"
+    },
+    {
+      "title": "Atomics and Locks 1：Send and Sync",
+      "url": "https://marabos.nl/atomics/basics.html#thread-safety"
+    }
+  ]
+}

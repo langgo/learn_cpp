@@ -1,0 +1,86 @@
+{
+  "id": "modeling-052",
+  "title": "NonZero 类型把零值排除在类型之外",
+  "category": "Option与缺失值",
+  "domain": "06-errors",
+  "question": "非零整数类型如何拒绝零值，并用于固定分页分母？",
+  "prerequisites": [
+    "modeling-037",
+    "modeling-035",
+    "foundations-036"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-052",
+      "text": "NonZeroU16/NonZeroUsize只表示非零整数。new(0)返回None，非零返回Some；get取回内部整数。固定非零分母排除除零，但其他运算条件仍需检查。Option的存储表示对照在布局章讲解，不把本机Option<u16>大小当标准保证。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用类型表达非零约束",
+      "text": "use引入标准库类型。new返回Option，0没有合法NonZero值，固定8080可由expect取得；expect不是验证未知外部输入的替代。 is_none只检查当前是否为None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let zero_port = NonZeroU16::new(0);"
+      }
+    },
+    {
+      "title": "对已知非零值读取整数",
+      "text": "get返回原u16。NonZero不是新的任意精度整数，也不自动将零转换为一；仍须处理new返回的None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "port.get()"
+      }
+    },
+    {
+      "title": "以非零分母计算分页",
+      "text": "pages把per_page.get作为usize分母，div_ceil计算向上取整商。10条/4条每页需要3页。此例排除了零分母，不表示所有类型所有运算不再有错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "total.div_ceil(per_page.get())"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "NonZeroU16::new(0)",
+    "to": "NonZeroU16::new(1)",
+    "prompt": "只把零端口候选改为1，预测有无值与固定端口是否改变。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "zero_port=false port=8080\nzero_page=true pages=3\n"
+    }
+  },
+  "quiz": {
+    "question": "NonZeroU16::new(0)会返回一个值为0的NonZero整数吗？",
+    "options": [
+      "不会，它返回None，调用者需处理缺值",
+      "会，get再检查零",
+      "会，自动改为1"
+    ],
+    "answer": 0,
+    "explanation": "合法值不包含零，构造失败由Option表示，不返回伪非零值。"
+  },
+  "references": [
+    {
+      "title": "标准库 · NonZeroU16",
+      "url": "https://doc.rust-lang.org/std/num/struct.NonZeroU16.html"
+    },
+    {
+      "title": "标准库 · NonZeroUsize",
+      "url": "https://doc.rust-lang.org/std/num/struct.NonZeroUsize.html"
+    },
+    {
+      "title": "Rust Reference · 类型布局与 niche 优化",
+      "url": "https://doc.rust-lang.org/reference/type-layout.html"
+    }
+  ]
+}

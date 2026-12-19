@@ -1,0 +1,70 @@
+{
+  "id": "traits-022",
+  "title": "用加号组合多个 trait 约束",
+  "category": "trait声明与实现",
+  "prerequisites": [
+    "traits-021",
+    "modeling-006"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "校验函数要求 T:Parse+Validate，只有 Parse 的类型能传入吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-022",
+      "text": "T: First + Second 要求同一个 T 同时实现两种行为，两个约束都在函数体中可用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "要求同一个类型满足两项",
+      "text": "加号表示两个约束同时成立，不是二选一。函数只接收一个 &T，该 T 必须同时提供 width 与 height。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn area<T: Width + Height>"
+      }
+    },
+    {
+      "title": "在函数体组合行为",
+      "text": "两个方法因约束都可调用。Rect 为两个本地 trait 分别实现方法，返回 3 与 4，因此乘积为 12。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "item.width() * item.height()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "T: Width + Height",
+    "to": "T: Width",
+    "prompt": "只删除 Height 约束。先预测即使 Rect 实现 Height，泛型函数体能否调用 height()，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0599"
+    }
+  },
+  "quiz": {
+    "question": "校验函数要求 T:Parse+Validate，只有 Parse 的类型能传入吗？",
+    "options": [
+      "能，加号表示任意一个",
+      "能，Validate 会自动生成",
+      "不能，两个约束必须同时成立"
+    ],
+    "answer": 2,
+    "explanation": "多重界限同时限制一个类型；缺少其中任何一个实现，都不能满足调用的签名。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-02-traits.html#specifying-multiple-trait-bounds-with-the--syntax"
+    }
+  ],
+  "topic": "基本行为和约束"
+}

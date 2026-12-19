@@ -1,0 +1,94 @@
+{
+  "id": "engineering-023",
+  "title": "声明宏分别匹配表达式和语句",
+  "category": "声明宏",
+  "prerequisites": [
+    "control-005",
+    "foundations-034"
+  ],
+  "domain": "08-engineering",
+  "question": "宏怎样分别接收表达式与 let 语句？匹配成功就一定能当作值吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-023",
+      "text": "macro_rules! 的 matcher 匹配语法片段，transcriber 生成仍需通过 Rust 检查的代码。expr 接收表达式，可转写到值位置；stmt 接收语句，let 语句不产生可用于乘法等值位置的表达式。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用 expr 捕获表达式",
+      "text": "($value:expr) 匹配一个表达式。=> 后面的部分生成代码。twice!(3 + 1) 将 3 + 1 作为一个整体乘以 2，得到 8。生成的乘法仍要通过类型检查。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "macro_rules! twice"
+      }
+    },
+    {
+      "title": "用 stmt 捕获 let 语句",
+      "text": "($statement:stmt) 匹配一条语句。let 语句末尾的分号通常不属于匹配内容。某些本身要求分号的条目语句会连同分号一起匹配。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "($statement:stmt)"
+      }
+    },
+    {
+      "title": "在生成的块中执行语句",
+      "text": "外层花括号限定宏转写，内层花括号生成代码块。$statement 把捕获到的 let 放到语句位置，然后执行 println!。块以语句结尾，结果是 ()。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "run_statement!(let _label = \"ready\");"
+      }
+    },
+    {
+      "title": "区分匹配和类型检查",
+      "text": "编译器先按片段种类匹配宏输入，再检查生成的代码。例如字符串字面量可以匹配 expr，但生成的代码仍须满足乘法的类型要求。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"value={}\", twice!(3 + 1));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "($statement:stmt)",
+    "to": "($statement:expr)",
+    "prompt": "先预测现有的 let 调用能否匹配改动后的宏。运行后指出编译器在哪个阶段作出判断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "no rules expected keyword `let`"
+    }
+  },
+  "quiz": {
+    "question": "宏要接收 let total = 6，并随后执行日志；另一个宏要接收 2 + 4 作为乘法操作数，如何选择？",
+    "options": [
+      "前者用 stmt 并放在语句位置，后者用 expr 并放在值位置",
+      "都用 expr，let 可以作为整数值",
+      "都用 stmt，任意语句都能转成乘法操作数"
+    ],
+    "answer": 0,
+    "explanation": "stmt 能匹配 let 语句；expr 匹配可产生值的表达式。片段匹配和转写位置都要符合语法，生成代码还必须通过类型检查。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch20-05-macros.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html"
+    },
+    {
+      "title": "Rust Reference：片段种类与转写",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html#metavariables"
+    }
+  ],
+  "topic": "匹配与转写"
+}

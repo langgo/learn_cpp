@@ -1,0 +1,79 @@
+{
+  "id": "supplements-025",
+  "title": "把 JSON 输入反序列化为明确的 Rust 类型",
+  "category": "JSON文本与类型读取",
+  "prerequisites": [
+    "modeling-001",
+    "modeling-042",
+    "foundations-021",
+    "engineering-032"
+  ],
+  "domain": "14-serde-json",
+  "question": "JSON 语法正确，为什么仍然可能无法反序列化成声明的 Rust 类型？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-025",
+      "text": "serde_json::from_str::<T> 按照目标类型 T 的字段类型构造 Rust 值。JSON 语法正确，但必需字段缺失或者值的类型与字段类型不一致时，反序列化仍然失败。 当前Serde1.0.230以derive生成实现，serde_json1.0.157处理JSON；沿用已安装web运行profile仅提供依赖，不表示本例运行Axum或Tokio。JSON也有数组/布尔/null等值，不是一律对象。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明目标字段类型",
+      "text": "JSON是独立于Rust源码的数据文本：花括号表示对象，双引号包字段名和字符串值，冒号分隔名字与值，逗号分隔字段，未加引号的2是数值。r#\"...\"#是Rust原始字符串字面量，内部双引号不必转义；其值仍是&str，不是已经解析的JSON对象。use serde::Deserialize把依赖提供的名字引入本文件；#[derive(Deserialize)]为Task逐字段生成反序列化实现，不是Rust编译器自动给所有struct提供该能力。Task 的 id 是 u32，要求 JSON 中 id 的值是一个整数；title 是 String，要求 JSON 中 title 的值是一个字符串。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Task { id: u32, title: String }"
+      }
+    },
+    {
+      "title": "按目标类型读取 JSON",
+      "text": "serde_json::from_str(json) 的目标类型由 task: Task 指定。from_str 返回 Result，JSON 缺少本例必需字段或者值的类型不匹配时返回 Err。本例的JSON同时满足语法和字段类型，所以unwrap取出Ok中的Task；Result::unwrap在Err时panic，不是可恢复的业务错误处理。编译与运行要区分：JSON文本在Rust字符串中，内容错误可在运行期解析时返回Err，不等于Rust源码无法编译。这里用固定有效输入示范；理解题要求分辨缺字段与错类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let task: Task = serde_json::from_str(json).unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "r#\"{\"id\":2,\"title\":\"read\"}\"#",
+    "to": "r#\"{\"id\":\"2\",\"title\":\"read\"}\"#",
+    "prompt": "只把 JSON 数值字段改为字符串。先预测语法合法是否足够。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "invalid type"
+    }
+  },
+  "quiz": {
+    "question": "JSON 中 age 为字符串 \"18\"，目标字段为 u32，这能仅因 JSON 合法而通过吗？",
+    "options": [
+      "不能，目标字段类型也必须满足",
+      "能，反序列化总会猜测并转换字符串",
+      "只要使用 derive 就会忽略字段类型"
+    ],
+    "answer": 0,
+    "explanation": "JSON 语法正确和符合目标类型是两个要求。字符串 \"18\" 不会自动转换成 u32。"
+  },
+  "references": [
+    {
+      "title": "Serde / Axum 官方文档 · derive.html",
+      "url": "https://serde.rs/derive.html"
+    },
+    {
+      "title": "serde_json · serde_json / fn.from_str.html",
+      "url": "https://docs.rs/serde_json/latest/serde_json/fn.from_str.html"
+    },
+    {
+      "title": "serde_json · serde_json / index.html#operating-on-untyped-json-values",
+      "url": "https://docs.rs/serde_json/latest/serde_json/index.html#operating-on-untyped-json-values"
+    }
+  ]
+}

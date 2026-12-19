@@ -1,0 +1,79 @@
+{
+  "id": "resources-recursive-vec",
+  "title": "Vec 子节点也提供递归类型的间接边界",
+  "category": "Box 与间接存储",
+  "domain": "09-resources",
+  "question": "递归树的Vec子节点还必须再包Box吗？",
+  "prerequisites": [
+    "resources-032",
+    "library-015",
+    "library-039",
+    "collections-collect"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-recursive-vec-0",
+      "text": "Vec<Tree>的拥有句柄大小固定，元素不按值无限嵌进Tree本体，所以此递归枚举不需额外Box<Vec<Tree>>。Box单个后继与Vec多个子节点表达不同形态。"
+    },
+    {
+      "key": "resources-recursive-vec-1",
+      "text": "借用递归依Leaf及有限children终止。iter/map/sum使用07已有规则，布局字段顺序和ZST容量留12，不由这段程序证明。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "以容器隔开递归本体",
+      "text": "Branch保存Vec句柄，实际子节点另存；不会因子节点数改变Tree本体大小。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "enum Tree"
+      }
+    },
+    {
+      "title": "借读所有子节点",
+      "text": "Leaf返回值，Branch遍历有限子节点并求和；不移走tree。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Tree::Branch(children)=>children.iter()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Tree::Leaf(3)",
+    "to": "Tree::Leaf(8)",
+    "prompt": "只改一个叶值，预测递归访问得到的总和。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "sum=10\n"
+    }
+  },
+  "quiz": {
+    "question": "递归树用Vec<Tree>还必须再包Box吗？",
+    "options": [
+      "不必，Vec已提供有限大小的间接句柄",
+      "必须否则E0072",
+      "只要deriveClone即可去掉所有间接"
+    ],
+    "answer": 0,
+    "explanation": "不必，Vec已提供有限大小的间接句柄"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档 · struct.Vec.html#guarantees",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#guarantees"
+    },
+    {
+      "title": "Rust 官方文档 · ch15-01-box.html#enabling-recursive-types-with-boxes",
+      "url": "https://doc.rust-lang.org/book/ch15-01-box.html#enabling-recursive-types-with-boxes"
+    }
+  ]
+}

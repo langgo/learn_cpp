@@ -1,0 +1,84 @@
+{
+  "id": "library-121",
+  "title": "from_utf8_lossy 按最大非法子部替换",
+  "domain": "07-text-collections-iteration",
+  "category": "文本编辑与解析",
+  "question": "[0xE4, 0xB8] 和 [0xFF, 0xFE] 经 from_utf8_lossy 各得到几个 U+FFFD？",
+  "prerequisites": [
+    "library-074",
+    "library-003",
+    "library-047",
+    "collections-collect"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-121-0",
+      "text": "from_utf8_lossy 按“最大非法子部”替换为 U+FFFD：截断的多字节前缀合为一个替换字符，独立坏字节各自替换一个。"
+    },
+    {
+      "key": "library-121-1",
+      "text": "前缀后跟非续字节时只替换该前缀，后续合法 ASCII 原样保留；合法 UTF-8 输入返回 Cow::Borrowed 不复制。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "截断多字节前缀",
+      "text": "E4 B8 是缺少最后一个字节的三字节序列，合为一个 U+FFFD，count=1。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let truncated = [0xE4u8, 0xB8];"
+      }
+    },
+    {
+      "title": "前缀后接 ASCII",
+      "text": "E4 B8 后跟 A：E4 B8 合为一个 U+FFFD，A 保留，得到两个字符 [65533, 65]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mixed = [0xE4u8, 0xB8, b'A'];"
+      }
+    },
+    {
+      "title": "独立坏字节各一个",
+      "text": "FF 与 FE 都是非法起始字节，各自替换，count=2，chars 为两个 65533。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let standalone = [0xFFu8, 0xFE];"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let truncated = [0xE4u8, 0xB8];",
+    "to": "let truncated = [0xE4u8, 0xB8, 0x80];",
+    "prompt": "只给 truncated 补上第三个字节 0x80，先预测该行输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "truncated count=1 chars=[19968]\nmixed count=2 chars=[65533, 65]\nstandalone count=2 chars=[65533, 65533]\n"
+    }
+  },
+  "quiz": {
+    "question": "[0xE4, 0xB8] 和 [0xFF, 0xFE] 经 from_utf8_lossy 各得到几个 U+FFFD？",
+    "options": [
+      "截断前缀合为 1 个，两个独立坏字节各 1 个",
+      "每个字节都各换 1 个",
+      "非法输入直接 panic"
+    ],
+    "answer": 0,
+    "explanation": "按最大非法子部替换：不完整但前缀合法的序列合并为一个 U+FFFD，独立非法字节各一个。"
+  },
+  "references": [
+    {
+      "title": "Rust · String::from_utf8_lossy",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#method.from_utf8_lossy"
+    }
+  ],
+  "topic": "借用拥有转换"
+}

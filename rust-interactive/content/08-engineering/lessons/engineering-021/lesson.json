@@ -1,0 +1,76 @@
+{
+  "id": "engineering-021",
+  "title": "pub use 为外部 API 提供新路径",
+  "category": "模块与crate",
+  "prerequisites": [
+    "engineering-017",
+    "engineering-019"
+  ],
+  "domain": "08-engineering",
+  "question": "库重组私有 storage 模块，如何尽量保持调用者的公开 load 路径？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/lib.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-021",
+      "text": "pub use 把一个条目重新导出到当前路径。即使条目所在的模块是私有的，外部也可以通过 pub use 提供的路径访问这个条目。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "隐藏实现模块",
+      "text": "implementation 是私有模块，外部不能通过 lesson::implementation::answer 访问。answer 声明为 pub，所以可以在库根重新导出。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "mod implementation"
+      }
+    },
+    {
+      "title": "建立公开短路径",
+      "text": "库根的 pub use implementation::answer; 让外部可以通过 lesson::answer() 调用 answer，调用的仍然是 implementation 模块中的同一个函数。如果只写 use，这个名称只在库 crate 内部有效，外部不能使用。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "pub use implementation::answer;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "pub use implementation::answer;",
+    "to": "use implementation::answer;",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0603"
+    }
+  },
+  "quiz": {
+    "question": "库重组私有 storage 模块，如何尽量保持调用者的公开 load 路径？",
+    "options": [
+      "在稳定公开位置 pub use storage::load",
+      "让调用者复制私有实现",
+      "普通 use 会自动维持跨 crate API"
+    ],
+    "answer": 0,
+    "explanation": "pub use 把已有的 pub 条目重新导出，为调用者提供一条稳定的公开路径。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch07-04-bringing-paths-into-scope-with-the-use-keyword.html#re-exporting-names-with-pub-use"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/reference/items/use-declarations.html#use-visibility"
+    }
+  ],
+  "topic": "公开路径与封装"
+}

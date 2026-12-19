@@ -1,0 +1,83 @@
+{
+  "id": "library-122",
+  "title": "strip 系列只删一次，trim_*_matches 反复删",
+  "domain": "07-text-collections-iteration",
+  "category": "文本编辑与解析",
+  "question": "\"##name##\" 调用 trim_start_matches('#') 和 strip_prefix(\"##\") 各剩什么？",
+  "prerequisites": [
+    "library-011",
+    "library-124",
+    "resources-002"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-122-0",
+      "text": "strip_prefix 与 strip_suffix 最多删除一次匹配的前缀/后缀，返回 Option<&str>；不匹配返回 None。"
+    },
+    {
+      "key": "library-122-1",
+      "text": "trim_start_matches/trim_end_matches反复删除首尾非空模式匹配，返回&str而不是Option；空字符串模式不改变文本，并非重复strip到不匹配。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "strip_prefix 只删一次",
+      "text": "s.strip_prefix(\"##\") 删除开头两个 # 得到 Some(\"name##\")。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"strip_prefix={:?}\", s.strip_prefix(\"##\"));"
+      }
+    },
+    {
+      "title": "再删不匹配返回 None",
+      "text": "在 name## 上再次 strip_prefix(\"##\") 不匹配，得到 None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"strip_prefix_twice={:?}\", s.strip_prefix(\"##\").and_then(|r| r.strip_prefix(\"##\")));"
+      }
+    },
+    {
+      "title": "trim_*_matches 反复删",
+      "text": "trim_start_matches('#') 把开头两个 # 全部删掉得到 name##；trim_end_matches('#') 把结尾两个 # 删掉得到 ##name。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"trim_start={:?}\", s.trim_start_matches('#'));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"strip_prefix={:?}\", s.strip_prefix(\"##\"));",
+    "to": "println!(\"strip_prefix={:?}\", s.strip_prefix(\"#\"));",
+    "prompt": "只把 strip_prefix 的模式改成单个 #，先预测这一行输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "strip_prefix=Some(\"#name##\")\nstrip_prefix_twice=None\ntrim_start=\"name##\"\nstrip_suffix=Some(\"##name\")\ntrim_end=\"##name\"\n"
+    }
+  },
+  "quiz": {
+    "question": "\"##name##\" 调用 trim_start_matches('#') 和 strip_prefix(\"##\") 各剩什么？",
+    "options": [
+      "trim 反复删掉所有开头 # 得 name##；strip 只删一次同样得 name##，但模式不同时差异明显",
+      "两者都只删一次",
+      "trim 只删一次而 strip 反复删"
+    ],
+    "answer": 0,
+    "explanation": "strip_* 最多匹配一次并返回 Option；trim_*_matches 反复删除匹配模式并返回 &str。"
+  },
+  "references": [
+    {
+      "title": "Rust · str::trim_start_matches",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.trim_start_matches"
+    }
+  ],
+  "topic": "首尾清理与数字解析"
+}

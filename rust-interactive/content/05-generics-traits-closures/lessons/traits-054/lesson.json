@@ -1,0 +1,75 @@
+{
+  "id": "traits-054",
+  "title": "返回位置的 impl Trait 隐藏一种具体类型",
+  "category": "隐藏返回类型与借用对象",
+  "prerequisites": [
+    "traits-021",
+    "traits-053",
+    "control-013"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "fn build()->impl View 依条件返回 Html 或 Text，即使两者实现 View，为何仍可能拒绝？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-054",
+      "text": "返回 impl Trait 时，函数选择一个固定具体类型并只公开声明的行为；不同分支不能返回不同实现类型来充当同一个返回类型。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "由函数固定隐藏类型",
+      "text": "返回位置 impl Value 让实现者选择一种固定具体类型，调用者只依赖公开的 Value 行为。这与参数位置由调用者选择类型不同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn choose(flag: bool) -> impl Value"
+      }
+    },
+    {
+      "title": "各正常分支保持同型",
+      "text": "两条正常返回分支都必须产生同一个隐藏具体类型。不同类型即使都实现 Value，也不能共同充当这一个 impl Value 返回类型；异构需求可使用枚举或合适的 trait 对象。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if flag { First(10) } else { First(20) }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "First(20)",
+    "to": "Second(20)",
+    "prompt": "只把 else 的返回类型换成另一实现。先预测“都实现 Value”是否足以满足一个隐藏返回类型，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "fn build()->impl View 依条件返回 Html 或 Text，即使两者实现 View，为何仍可能拒绝？",
+    "options": [
+      "一个返回 impl View 对应固定具体类型，分支须同型",
+      "impl View 要求所有类型都 Clone",
+      "因为 trait 不能作为任何返回约束"
+    ],
+    "answer": 0,
+    "explanation": "Html 与 Text 都实现 View，只说明公开行为相同，不代表具体类型相同。返回 impl View 的各正常分支必须选择同一个具体类型。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/types/impl-trait.html#abstract-return-types"
+    },
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-02-traits.html#returning-types-that-implement-traits"
+    }
+  ],
+  "topic": "匿名泛型和隐藏结果"
+}

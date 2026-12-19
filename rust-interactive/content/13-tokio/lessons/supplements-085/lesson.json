@@ -1,0 +1,83 @@
+{
+  "id": "supplements-085",
+  "title": "tokio::sync::Barrier 汇合与唯一领导者",
+  "domain": "13-tokio",
+  "category": "异步锁与会合",
+  "question": "Tokio Barrier 每轮有几个任务的 is_leader 为 true？",
+  "prerequisites": [
+    "supplements-006",
+    "concurrency-029",
+    "library-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-085-0",
+      "text": "tokio::sync::Barrier::wait 等待指定数量的任务到达后放行本轮全部等待者，返回 BarrierWaitResult。"
+    },
+    {
+      "key": "supplements-085-1",
+      "text": "每一轮汇合中只有一个 wait 返回的 BarrierWaitResult::is_leader() 为 true；哪个任务成为 leader 不确定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "创建 Barrier",
+      "text": "Barrier::new(2) 要求每轮两个任务调用 wait。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let barrier = Arc::new(Barrier::new(2));"
+      }
+    },
+    {
+      "title": "等待汇合",
+      "text": "本轮两个wait都到达后均获放行，不承诺同一物理时刻返回；固定两个参与者、无取消的有限例，缺参与者和中途取消可能卡住的变体不运行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "tasks.push(tokio::spawn(async move { b.wait().await.is_leader() }));"
+      }
+    },
+    {
+      "title": "唯一领导者",
+      "text": "统计两个任务的 is_leader，结果为 leaders=1。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"leaders={leaders}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let barrier = Arc::new(Barrier::new(2));",
+    "to": "let barrier = Arc::new(Barrier::new(1));",
+    "prompt": "只把参与者数改为 1，先预测 leaders 输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "leaders=2\n"
+    }
+  },
+  "quiz": {
+    "question": "Tokio Barrier 每轮有几个任务的 is_leader 为 true？",
+    "options": [
+      "恰好一个",
+      "全部任务",
+      "零个"
+    ],
+    "answer": 0,
+    "explanation": "Barrier 汇合后放行全部等待者，其中恰有一个的 BarrierWaitResult 是 leader。"
+  },
+  "references": [
+    {
+      "title": "Tokio · sync::Barrier",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/struct.Barrier.html"
+    }
+  ],
+  "topic": "会合与初始化"
+}

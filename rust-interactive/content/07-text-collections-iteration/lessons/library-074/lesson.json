@@ -1,0 +1,104 @@
+{
+  "id": "library-074",
+  "title": "Cow 在需要修改借用数据时才克隆",
+  "category": "文本编辑与解析",
+  "domain": "07-text-collections-iteration",
+  "question": "先借读文本，真正修改时才取得拥有副本，怎样表达？",
+  "prerequisites": [
+    "traits-097",
+    "library-006",
+    "library-012",
+    "modeling-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-074-rule",
+      "text": "Cow 同时表示 Borrowed 与 Owned，读取可沿用借用；to_mut 在 Borrowed 时克隆为拥有值，在 Owned 时直接修改已有值，into_owned 也只在仍借用时克隆。 String::from_utf8_lossy 对合法 UTF-8 借出文本，对非法序列使用替换字符 U+FFFD 并生成拥有型 String。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Cow 包含借用或拥有两种状态",
+      "text": "Cow<str> 的 Borrowed 变体保存 &str，Owned 变体保存 String；生命周期占位符由 original 的借用推断。matches! 只检查 Cow 变体，&text 让宏借用 text 而不消费它。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut text: Cow<'_, str> = Cow::Borrowed(&original);"
+      }
+    },
+    {
+      "title": "首次修改才克隆借用内容",
+      "text": "to_mut 对 Borrowed 克隆为 String 并返回 &mut String，对 Owned 直接借出已有值。push 修改拥有副本，original 保留。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text.to_mut().push('!');"
+      }
+    },
+    {
+      "title": "取得拥有值",
+      "text": "into_owned 消费 Cow；若状态仍是 Borrowed 就克隆文本，此处已经是 Owned，所以直接移出 String。clone-on-write 只在需要从借用状态取得所有权时克隆，不会在每次读取时复制。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let owned = text.into_owned();"
+      }
+    },
+    {
+      "title": "有效和修复后的文本来自不同变体",
+      "text": "第一组字节组成 xy，得到 Borrowed。第二组含非法字节 0xff，得到 Owned，其中非法序列显示为 U+FFFD。此时两种结果都可以直接打印。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let view = String::from_utf8_lossy(&bytes);"
+      }
+    },
+    {
+      "title": "只在输入结束后保留已拥有的修复值",
+      "text": "按值匹配 view，只为 Owned(text) 取出 String。块结束时 bytes 被释放，repaired 若为 Some，里面的 String 仍可使用。合法输入返回 None，省去额外复制。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Cow::Owned(text) => Some(text),"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Cow::Borrowed(&original)",
+    "to": "Cow::Owned(original.clone())",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。将初始状态改 Owned，预测 before 状态与最终原文本。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "before_borrowed=false\nafter_owned=true\nowned=rust!, original=rust\nnow=xy\nrepaired=None\nnow=x�\nrepaired=Some(\"x�\")\n"
+    }
+  },
+  "quiz": {
+    "question": "文本多数只读取，少数需要修改，用 Cow::Borrowed 后第一次 to_mut 会怎样？",
+    "options": [
+      "直接修改被借用的原文本",
+      "每次 to_mut 都再复制一遍",
+      "克隆为拥有值后返回可变借用，原文本不改"
+    ],
+    "answer": 2,
+    "explanation": "Cow 在借用状态下无法修改共享原数据，首次写入转为拥有；后续 Owned 写入沿用已有值。"
+  },
+  "references": [
+    {
+      "title": "borrow/enum.Cow.html#method.to_mut",
+      "url": "https://doc.rust-lang.org/std/borrow/enum.Cow.html#method.to_mut"
+    },
+    {
+      "title": "borrow/enum.Cow.html#method.into_owned",
+      "url": "https://doc.rust-lang.org/std/borrow/enum.Cow.html#method.into_owned"
+    },
+    {
+      "title": "标准库 · String::from_utf8_lossy",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#method.from_utf8_lossy"
+    }
+  ],
+  "topic": "借用拥有转换"
+}

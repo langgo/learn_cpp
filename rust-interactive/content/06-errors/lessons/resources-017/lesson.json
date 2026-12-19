@@ -1,0 +1,73 @@
+{
+  "id": "resources-017",
+  "title": "问号通过 From 统一不同错误类型",
+  "category": "问号与可失败转换",
+  "domain": "06-errors",
+  "question": "函数返回 AppError，内部 ? 的错误是 io::Error，需要哪个方向的 From？",
+  "prerequisites": [
+    "resources-011",
+    "resources-016"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-017-rule",
+      "text": "标准Result的?在错误类型不同时用From<源错误> for 返回错误转换，然后从当前函数提前返回；方向相反的From不能代替。相同错误类型由反身转换支持。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "定义源错误到目标错误的方向",
+      "text": "text.parse::<i32>() 的错误类型是 ParseIntError，read 的返回错误类型是 ReadError，所以程序实现了 From<ParseIntError> for ReadError。From<ReadError> for ParseIntError 不能代替这个实现。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl From<ParseIntError> for ReadError"
+      }
+    },
+    {
+      "title": "在问号的错误分支应用转换",
+      "text": "parse 成功时，? 取出 i32 并继续执行；parse 失败时，? 相当于执行 return Err(ReadError::from(error))。如果没有 From<ParseIntError> for ReadError，? 无法得到 ReadError，编译器报告 E0277。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value = text.parse::<i32>()?"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "impl From<ParseIntError> for ReadError {\n    fn from(error: ParseIntError) -> Self { Self(error) }\n}",
+    "to": "",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "函数返回 AppError，内部 ? 的错误是 io::Error，需要哪个方向的 From？",
+    "options": [
+      "From<AppError> for io::Error",
+      "From<io::Error> for AppError",
+      "只要任一方向存在即可"
+    ],
+    "answer": 1,
+    "explanation": "? 必须将源错误转换成所在函数的返回错误；转换方向不能反用。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch09-02-recoverable-errors-with-result.html#a-shortcut-for-propagating-errors-the--operator",
+      "url": "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html#a-shortcut-for-propagating-errors-the--operator"
+    },
+    {
+      "title": "Rust 标准库 · trait.From.html#examples",
+      "url": "https://doc.rust-lang.org/std/convert/trait.From.html#examples"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "id": "resources-036",
+  "title": "Rc 的 get_mut 要求没有其他强弱引用",
+  "category": "引用计数所有权",
+  "domain": "09-resources",
+  "question": "Rc 的 strong_count 是 1，但还有一个 Weak，get_mut 能拿到 &mut T 吗？",
+  "prerequisites": [
+    "resources-034",
+    "ownership-019",
+    "modeling-029"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-036-rule",
+      "text": "Rc::get_mut 在没有其他 Rc、也没有 Weak 指向同一个值时，返回 Some(&mut T)。即使强引用计数是 1，只要还有 Weak，Rc::get_mut 就返回 None。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "唯一强引用仍受 Weak 限制",
+      "text": "owner 是唯一的 Rc，强引用计数是 1。但 weak 仍然指向这个值，所以 Rc::get_mut(&mut owner) 返回 None，with weak 为 false。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Rc::get_mut(&mut owner).is_some()"
+      }
+    },
+    {
+      "title": "释放弱指针后才独占修改",
+      "text": "drop(weak) 后，没有任何其他 Rc 或 Weak 指向这个值，Rc::get_mut 返回 Some(&mut i32)。if let 把这个可变引用交给 value，*value = 9 把内部的 5 改成 9。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if let Some(value) = Rc::get_mut"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "drop(weak);",
+    "to": "let _keep_weak = weak;",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "with weak=false\nvalue=5\n"
+    }
+  },
+  "quiz": {
+    "question": "Rc 的 strong_count 是 1，但还有一个 Weak，get_mut 能拿到 &mut T 吗？",
+    "options": [
+      "能；只检查强计数",
+      "能；Weak 只在升级后才影响 get_mut",
+      "不能；还必须没有 Weak"
+    ],
+    "answer": 2,
+    "explanation": "Rc::get_mut 要求没有其他 Rc，也没有 Weak；强引用计数为 1 还不足以得到 &mut T。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · struct.Rc.html#method.get_mut",
+      "url": "https://doc.rust-lang.org/std/rc/struct.Rc.html#method.get_mut"
+    }
+  ],
+  "topic": "Rc 与弱观察者"
+}

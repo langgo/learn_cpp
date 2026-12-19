@@ -1,0 +1,89 @@
+{
+  "id": "supplements-056",
+  "title": "serde skip_serializing_if 按条件省略字段",
+  "category": "字段名、缺省与可选值",
+  "domain": "14-serde-json",
+  "question": "配置字段为 None 时，怎样让它输出 null 或从 JSON 中省略？",
+  "prerequisites": [
+    "json-option",
+    "json-unknown-fields"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-056-null",
+      "text": "Option<T> 字段为 None 时，serde 默认仍输出该字段，JSON 值为 null。"
+    },
+    {
+      "key": "supplements-056-skip",
+      "text": "字段上的 #[serde(skip_serializing_if = \"Option::is_none\")] 在谓词返回 true 时跳过整个字段，不写入 JSON。"
+    },
+    {
+      "key": "supplements-056-serialize-only",
+      "text": "skip_serializing_if 只影响序列化输出；它不改变字段类型，也不改变反序列化时缺失字段的处理规则。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "默认把 None 序列化为 null",
+      "text": "ProfileKeep 没有字段属性。nickname 是 None，serde 仍输出键 nickname，值为 null，所以 keep 行为 {\"name\":\"ada\",\"nickname\":null}。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct ProfileKeep {"
+      }
+    },
+    {
+      "title": "按谓词跳过字段",
+      "text": "ProfileOmit 的 nickname 标注 skip_serializing_if = \"Option::is_none\"。值为 None 时谓词返回 true，整个 nickname 键被省略，输出 {\"name\":\"ada\"}。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[serde(skip_serializing_if = \"Option::is_none\")]"
+      }
+    },
+    {
+      "title": "只改变序列化输出",
+      "text": "两个结构体仍有nickname字段，当前都只派生Serialize并实际验证输出，不声称本例运行反序列化。省略不会修改None为其他值，缺省反序列化需另有Deserialize及相应规则。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let omit = ProfileOmit {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "    #[serde(skip_serializing_if = \"Option::is_none\")]\n",
+    "to": "",
+    "prompt": "只删除 skip_serializing_if 属性。先预测 omit 行的 JSON 是否还省略 nickname。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "keep={\"name\":\"ada\",\"nickname\":null}\nomit={\"name\":\"ada\",\"nickname\":null}\n"
+    }
+  },
+  "quiz": {
+    "question": "字段 Option<String> 为 None 时，加 #[serde(skip_serializing_if = \"Option::is_none\")] 会怎样？",
+    "options": [
+      "序列化时省略整个字段",
+      "把字段序列化为空字符串",
+      "字段值变成 Some(\"\")"
+    ],
+    "answer": 0,
+    "explanation": "skip_serializing_if 在谓词为真时跳过整个字段；Option::is_none 在 None 时返回 true，因此输出中没有该键。"
+  },
+  "references": [
+    {
+      "title": "Serde · field attributes (skip_serializing_if)",
+      "url": "https://serde.rs/field-attrs.html#skip_serializing_if"
+    },
+    {
+      "title": "Serde · container attributes",
+      "url": "https://serde.rs/container-attrs.html"
+    }
+  ]
+}

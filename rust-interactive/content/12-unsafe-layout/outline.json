@@ -1,0 +1,414 @@
+[
+  {
+    "id": "resources-078",
+    "title": "区分类型、值与引用的数据大小",
+    "category": "大小、对齐与拥有数据",
+    "prerequisites": [
+      "ownership-039",
+      "traits-062"
+    ],
+    "rule": "size_of::<T>()查询Sized类型大小，size_of_val(&T)查询目标值的大小，不递归统计它拥有的分配。数组和切片数据大小等于元素数乘元素大小，str按UTF-8字节计；&view的目标是引用值，不是切片数据。 指向Sized类型的指针／引用与usize具有相同大小和对齐。指向DST的指针自身仍Sized，大小和对齐至少达到普通指针；不要把当前双字大小观测当永久ABI保证。数组对齐与元素相同。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/mem/fn.size_of_val.html",
+      "https://doc.rust-lang.org/reference/type-layout.html"
+    ]
+  },
+  {
+    "id": "layout-alignment",
+    "title": "大小、对齐与零大小类型",
+    "category": "大小、对齐与拥有数据",
+    "prerequisites": [
+      "resources-078",
+      "engineering-026"
+    ],
+    "rule": "对齐n约束起始地址为n的倍数，n是至少1的二次幂。类型大小包含填充，是数组相邻元素的字节步长，大小是对齐的倍数；零仍是任意n的倍数。 repr(align(n))提高该类型对齐，不能降低已有对齐。零字段类型可以大小0、对齐8；不打印固定地址，不推所有原始数值的对齐等于大小。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/type-layout.html#size-and-alignment"
+    ]
+  },
+  {
+    "id": "layout-owned-data",
+    "title": "拥有指针值与堆数据分别测量",
+    "category": "大小、对齐与拥有数据",
+    "prerequisites": [
+      "resources-078",
+      "library-015",
+      "resources-011"
+    ],
+    "rule": "Vec值与它拥有的元素缓冲区是两种对象；size_of_val(&vec)不递归统计堆容量，as_slice只覆盖已初始化元素。 size_of_val(&boxed)测Box<[T]>这个拥有指针值，size_of_val(&*boxed)测盒中切片；两者不递归统计元素另有的分配。当前Vec值字节数作为观测，不假定字段顺序。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/mem/fn.size_of_val.html"
+    ]
+  },
+  {
+    "id": "layout-vec-storage",
+    "title": "Vec的三项状态、零大小元素与分配上限",
+    "category": "大小、对齐与拥有数据",
+    "prerequisites": [
+      "layout-owned-data",
+      "layout-alignment",
+      "library-015"
+    ],
+    "rule": "Vec保存指针、长度与容量三项，不保证字段排列顺序或稳定ABI；已初始化的非零大小元素在单独的缓冲中，不做元素内嵌的小缓冲优化。不能transmute成自定义三字段结构。 容量0或元素零大小时不分配元素缓冲；指针仍须非null并对齐，不表示可读元素。ZST容量报告usize::MAX，但len仍只计初始化项。非ZST分配最多isize::MAX字节，数量与字节分开，不尝试巨量分配。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#guarantees"
+    ]
+  },
+  {
+    "id": "layout-nonzero",
+    "title": "NonZero的Option布局保证",
+    "category": "大小、对齐与拥有数据",
+    "prerequisites": [
+      "layout-alignment",
+      "modeling-052"
+    ],
+    "rule": "NonZeroU16与u16有相同布局，但排除全零位模式。Option<NonZeroU16>与u16大小、对齐及ABI兼容是标准库保证，不是全部Option<T>的规则。 Option可利用排除的0表示None；普通Option<u16>大小仅当前实现观测，不要求固定4。不要经裸指针或transmute把0构造成NonZeroU16。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/num/struct.NonZero.html#layout-1"
+    ]
+  },
+  {
+    "id": "modeling-064",
+    "title": "结构体内存布局与字节协议分别定义",
+    "category": "类型表示与字节协议",
+    "prerequisites": [
+      "resources-078",
+      "layout-alignment",
+      "foundations-030",
+      "modeling-001"
+    ],
+    "rule": "size_of 包含目标布局所需填充，align_of 查询该目标上的对齐。协议应单独明确字节位置和端序；to_le_bytes把u32数值编码成四个小端字节，to_be_bytes以高位字节在前编码；对应from_le_bytes/from_be_bytes按约定解码，不由主机端序决定。同端序编码再解码保持原值，不应直接转存结构体内存。 默认 Rust 表示允许编译器重排字段；字段偏移、结构体大小和填充不能作为稳定协议。保证是各字段正确对齐、非零大小字段不重叠、整体对齐至少为各字段对齐的最大值；零大小字段可能共用地址。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/type-layout.html#the-rust-representation"
+    ]
+  },
+  {
+    "id": "resources-056",
+    "title": "repr C 约束布局而不放宽值的有效性",
+    "category": "类型表示与字节协议",
+    "prerequisites": [
+      "modeling-064",
+      "control-001"
+    ],
+    "rule": "#[repr(C)] 让结构体按 C 语言的规则排列字段。repr(C) 只决定布局，不会把 String、引用或 enum 转换成 C 能处理的类型。与 C 共享的结构体，字段类型必须与 C 一致。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/type-layout.html#the-c-representation",
+      "https://doc.rust-lang.org/reference/behavior-considered-undefined.html",
+      "https://doc.rust-lang.org/nomicon/ffi.html#interoperability-with-foreign-code"
+    ]
+  },
+  {
+    "id": "modeling-077",
+    "title": "repr(packed) 去掉字段间填充",
+    "category": "类型表示与字节协议",
+    "prerequisites": [
+      "resources-056",
+      "layout-alignment"
+    ],
+    "rule": "repr(C)按声明顺序放字段，各偏移向上补齐到字段对齐，尾部补齐到整体对齐。u32对齐由目标决定；当前目标对齐4才产生len偏移4、整体大小8，不保证所有目标都这组数值。 #[repr(C, packed)] 去掉字段间及尾部填充，字段紧挨排列：tag 偏移 0、len 偏移 1，总大小 5；不能创建未对齐字段的引用，这本身是未定义行为。可按值复制字段到对齐的局部变量；确需裸指针时须使用对应unaligned读写。本例只观察布局，不执行危险访问；具体size/offset是当前目标结果，不是所有目标固定值。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/type-layout.html#the-alignment-modifiers"
+    ]
+  },
+  {
+    "id": "resources-096",
+    "title": "transparent传递布局与ABI的条件",
+    "category": "类型表示与字节协议",
+    "prerequisites": [
+      "modeling-077",
+      "traits-046"
+    ],
+    "rule": "repr(transparent)允许任意多个size=0且align=1字段，除此之外至多一个其他字段。有该字段时与它同布局及ABI，无则与()相同。零大小但高对齐字段也属于其他字段；不能笼统说恰一个非零大小字段。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/type-layout.html#the-transparent-representation"
+    ]
+  },
+  {
+    "id": "resources-051",
+    "title": "创建原始指针不等于允许解引用",
+    "category": "原始指针与实际访问",
+    "prerequisites": [
+      "ownership-015"
+    ],
+    "rule": "本例&raw const存活局部或ptr::null在安全代码形成裸指针，不创建指向目标的引用、不给目标增加所有者。指针可以为空或日后悬垂；is_null只比较空值，不检查分配存活／访问权限／对齐／初始化。&raw操作仍要求其place表达式合法，不能概括任何无效place都可构造。 place（位置表达式）如本例value表示一个存储位置，仍需合法求值。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html#dereferencing-a-raw-pointer",
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#raw-borrow-operators",
+      "https://doc.rust-lang.org/std/ptr/index.html"
+    ]
+  },
+  {
+    "id": "resources-050",
+    "title": "识别需要 unsafe 的操作而非关闭借用检查",
+    "category": "原始指针与实际访问",
+    "prerequisites": [
+      "resources-051",
+      "ownership-024"
+    ],
+    "rule": "原始指针解引用须显式unsafe块，调用unsafe函数等也有相应许可和调用条件。类型与普通引用的借用检查照常生效；unsafe不是关检查的总开关。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html#unsafe-superpowers",
+      "https://doc.rust-lang.org/reference/unsafe-keyword.html",
+      "https://doc.rust-lang.org/nomicon/safe-unsafe-meaning.html"
+    ]
+  },
+  {
+    "id": "resources-052",
+    "title": "原始指针读写必须满足有效性条件",
+    "category": "原始指针与实际访问",
+    "prerequisites": [
+      "resources-050",
+      "layout-alignment"
+    ],
+    "rule": "用原始指针读写时，要分别检查访问范围、对齐和别名限制。读取还要求相应字节已初始化，并且能表示所读取类型的有效值。向未初始化的位置写入时，应选用适合该存储状态的写入操作。对已经释放的分配或悬垂位置进行加载/存储属于未定义行为（UB），不是保证会返回Err或panic；不能据某次运行声称它必定打印某个整数。unsafe不保活分配，也不豁免这些条件；危险行为只静态审查，不运行。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/ptr/index.html#safety",
+      "https://doc.rust-lang.org/reference/behavior-considered-undefined.html",
+      "https://doc.rust-lang.org/1.100.1/std/slice/fn.from_raw_parts.html#safety"
+    ]
+  },
+  {
+    "id": "unsafe-slice-borrow",
+    "title": "从借用数据构造裸指针切片",
+    "category": "原始指针与实际访问",
+    "prerequisites": [
+      "resources-052",
+      "ownership-043",
+      "ownership-039",
+      "modeling-039"
+    ],
+    "rule": "from_raw_parts(data,len)的len计元素，要求非null且正确对齐，零长度和ZST也不例外；非空数据范围须同一分配、有效初始化、存活，并符合共享借用不修改条件（内部可变性区域除外，但仍须遵守其额外规则）。总字节不大于isizeMAX，地址加法不绕回。 返回引用寿命不由裸指针自动验证；本例输入&[i32]把返回寿命绑定到实际来源，仅取前两项。普通代码优先values.get(..2)，空切片优先&[]；null+0是违反契约的UB，不运行。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/slice/fn.from_raw_parts.html#safety"
+    ]
+  },
+  {
+    "id": "resources-053",
+    "title": "安全包装函数必须为所有安全调用维护条件",
+    "category": "安全包装与实现契约",
+    "prerequisites": [
+      "unsafe-slice-borrow",
+      "control-008",
+      "resources-012"
+    ],
+    "rule": "安全函数内部使用 unsafe 时，函数必须保证任何安全调用都满足 unsafe 操作的条件，不能要求调用者遵守签名中没有写出的规则。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/nomicon/safe-unsafe-meaning.html",
+      "https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html#creating-a-safe-abstraction-over-unsafe-code"
+    ]
+  },
+  {
+    "id": "resources-054",
+    "title": "Rust 2024 要显式标出 unsafe 函数体中的操作",
+    "category": "安全包装与实现契约",
+    "prerequisites": [
+      "resources-053",
+      "resources-050"
+    ],
+    "rule": "unsafe fn 表示调用者必须满足函数的安全条件。在 Rust 2024 中，unsafe fn 函数体内的 unsafe 操作仍然要放进 unsafe 块，否则编译器发出 unsafe_op_in_unsafe_fn 警告。这个警告默认不会阻止编译。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-op-in-unsafe-fn.html",
+      "https://doc.rust-lang.org/reference/unsafe-keyword.html#unsafe-functions-unsafe-fn"
+    ]
+  },
+  {
+    "id": "resources-059",
+    "title": "unsafe trait 把不变量交给实现者",
+    "category": "安全包装与实现契约",
+    "prerequisites": [
+      "resources-054",
+      "traits-021",
+      "traits-017"
+    ],
+    "rule": "实现 unsafe trait 时必须写 unsafe impl，表示实现者保证 trait 要求的安全条件。编译器不会检查这个保证。调用 trait 中的方法是否需要 unsafe 块，由方法自己的声明决定。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/traits.html#unsafe-traits"
+    ]
+  },
+  {
+    "id": "resources-094",
+    "title": "UnsafeCell 是内部可变性的底层原语",
+    "category": "内部可变性的底层边界",
+    "prerequisites": [
+      "resources-052",
+      "resources-039",
+      "concurrency-009"
+    ],
+    "rule": "UnsafeCell<T> 是标准库唯一允许通过共享引用 &UnsafeCell<T> 修改内部值的原语，Cell、RefCell、Mutex 等内部可变性类型都建立在它之上。 UnsafeCell仅放宽共享引用下内部值的不可变要求，不放宽&mut的唯一性；单线程也不能建立冲突引用。UnsafeCell<T>本身不Sync，不提供同步或动态借用检查，跨线程冲突未同步访问仍UB，不运行。 UnsafeCell<T>与T同内存表示，不意味着Outer<T>与Outer<UnsafeCell<T>>同布局：内部可变性可使外包装的niche优化失效，不能据本机同大小随意转换。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/cell/struct.UnsafeCell.html"
+    ]
+  },
+  {
+    "id": "resources-062",
+    "title": "MaybeUninit 不提供已初始化值的保证",
+    "category": "初始化与析构边界",
+    "prerequisites": [
+      "resources-054",
+      "ownership-001"
+    ],
+    "rule": "MaybeUninit<T> 可以保存尚未初始化的存储。write 把一个有效的 T 写入存储。只有存储中已经是有效的 T 时，才能调用 assume_init 取出这个值。zeroed 得到全零的位模式，对引用等类型来说不是有效的值。 write覆盖存储不自动析构原来可能已初始化的值；MaybeUninit不会替你追踪状态或在drop时析构内部T。本例一次完整write后一次取出，不演示无效assume_init。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/mem/union.MaybeUninit.html"
+    ]
+  },
+  {
+    "id": "resources-048",
+    "title": "ManuallyDrop 只抑制自动析构",
+    "category": "初始化与析构边界",
+    "prerequisites": [
+      "resources-062",
+      "resources-024"
+    ],
+    "rule": "ManuallyDrop<T> 包含一个有效的 T，内存布局与 T 相同，但 ManuallyDrop 离开作用域时不会自动析构 T。ManuallyDrop::into_inner 取出 T，恢复普通的自动析构。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/mem/struct.ManuallyDrop.html",
+      "https://doc.rust-lang.org/std/mem/struct.ManuallyDrop.html#method.into_inner"
+    ]
+  },
+  {
+    "id": "resources-049",
+    "title": "forget对unsafe抽象的析构假设",
+    "category": "初始化与析构边界",
+    "prerequisites": [
+      "resources-048",
+      "resources-059",
+      "resources-073"
+    ],
+    "rule": "std::mem::forget 取得值的所有权，但不调用 Drop::drop，并且 forget 是安全函数。因此，安全代码可以跳过析构、泄漏资源。泄漏本身不是未定义行为，unsafe 代码不能假设每个值一定会执行 Drop::drop。 非Copy值被消费后原绑定不能继续用，是否析构与是否移动不同。本例Mark只记录回调，没有外部资源分配，不能称实际文件泄漏；与09普通forget对照，这里聚焦unsafe契约。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/mem/fn.forget.html#safety",
+      "https://doc.rust-lang.org/nomicon/leaking.html",
+      "https://doc.rust-lang.org/reference/destructors.html#not-running-destructors"
+    ]
+  },
+  {
+    "id": "resources-068",
+    "title": "泄漏文本的static特例与代价",
+    "category": "初始化与析构边界",
+    "prerequisites": [
+      "resources-049",
+      "resources-box-leak",
+      "library-003"
+    ],
+    "rule": "Box::leak通用地返回&'a mut T，要求T:'a；只有T不含限制更短寿命的借用时才可选择static。本例Box<str>拥有全部字节，返回static可成立，泄漏不延长内部借用。 运行时构造的 String 是局部拥有值；直接返回它的切片会借用局部变量，变量销毁后引用悬垂，编译器拒绝。 本例特意不回收底层存储，代价是不会自动析构或释放。常规配置表应保存String／拥有容器或改借用API，不把intern当通用驻留缓存；选择static不等数据被复制到静态区。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.leak",
+      "https://doc.rust-lang.org/std/string/struct.String.html#method.into_boxed_str"
+    ]
+  },
+  {
+    "id": "resources-098",
+    "title": "needs_drop是保守的析构优化提示",
+    "category": "初始化与析构边界",
+    "prerequisites": [
+      "resources-048",
+      "traits-095"
+    ],
+    "rule": "needs_drop可在编译期使用，但只是一种保守优化提示：false保证丢弃该类型没有析构副作用；true不证明实际有副作用，始终返回true也是合法实现。不能用本机false结果写一般保证。 当前实现观察u32/纯整数元组/ManuallyDrop/PhantomData为false、String及拥有它的结构为true；普通程序优先正常自动析构，不为这个提示自制手工容器。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/mem/fn.needs_drop.html"
+    ]
+  },
+  {
+    "id": "resources-060",
+    "title": "union 字段共享存储但没有有效变体标签",
+    "category": "共享存储与位解释",
+    "prerequisites": [
+      "resources-056",
+      "resources-052",
+      "modeling-015"
+    ],
+    "rule": "union字段共享存储且没有enum式活动标签，具体位置受表示规则影响；本例repr(C)保证字段都在偏移0。直接给字段赋值是安全操作，读取字段需要unsafe且所得位模式须对字段类型有效。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/unions.html",
+      "https://doc.rust-lang.org/reference/type-layout.html#reprc-unions"
+    ]
+  },
+  {
+    "id": "resources-095",
+    "title": "transmute 的风险与安全替代",
+    "category": "共享存储与位解释",
+    "prerequisites": [
+      "resources-060",
+      "foundations-046"
+    ],
+    "rule": "transmute按值做等大小的位搬移，源与结果都须在各自类型上有效，填充字节不保证保留；违反有效性属于UB，大小相同不是充分条件。这里u32/f32均四字节、位模式已初始化且f32合法，编译器提示优先from_bits，保留该教学警告。 f32::from_bits/to_bits表达位解释／取位；as通常做数值转换，TryFrom用于可失败转换，不能说它们都是本例等价位操作。不同大小transmute编译报E0512，不执行非法位模式。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/mem/fn.transmute.html"
+    ]
+  },
+  {
+    "id": "resources-055",
+    "title": "unsafe extern 声明由作者保证真实外部契约",
+    "category": "外部调用、链接与环境",
+    "prerequisites": [
+      "resources-054",
+      "resources-056",
+      "foundations-014"
+    ],
+    "rule": "Rust 2024 要求 extern 块写成 unsafe extern。声明外部函数时，作者必须保证函数名、调用约定、参数类型和返回类型与真实的外部函数一致，编译器不会检查这些内容。调用外部函数时，还必须满足这个函数对参数的要求。 本例依赖目标平台C库确实提供abs；缺少时需换可验证目标而不自造Rust函数冒充外部库。C abs(c_int::MIN)的绝对值不可表示属于UB，不是Err或保证panic，仅静态解释；跨非unwind ABI的展开也不能随意执行。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-extern.html",
+      "https://doc.rust-lang.org/reference/items/external-blocks.html",
+      "https://doc.rust-lang.org/nomicon/ffi.html#calling-foreign-functions",
+      "https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding"
+    ]
+  },
+  {
+    "id": "resources-061",
+    "title": "Rust 2024 的 unsafe attribute 带有链接义务",
+    "category": "外部调用、链接与环境",
+    "prerequisites": [
+      "resources-055",
+      "engineering-026"
+    ],
+    "rule": "Rust 2024 中，no_mangle、export_name 和 link_section 必须写成 #[unsafe(...)]。这些属性要求作者保证符号和链接方面的安全条件。属性不影响函数体：函数体中的 unsafe 操作仍然需要 unsafe 块。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-attributes.html"
+    ]
+  },
+  {
+    "id": "engineering-074",
+    "title": "Rust 2024 设置环境变量需要 unsafe",
+    "category": "外部调用、链接与环境",
+    "prerequisites": [
+      "resources-054",
+      "engineering-047",
+      "io-child-cwd"
+    ],
+    "rule": "Rust 2024 edition 中 std::env::set_var 和 remove_var 是 unsafe 函数；直接调用会报 E0133。 set_var/remove_var在单线程程序可满足安全条件，Windows多线程也有平台保证；其他平台多线程不应使用。实际义务是没有别的线程经环境模块以外的函数或全局变量并发读／写环境，库和DNS也可能隐式读，用你自己的互斥锁不能证明全部读取被控制。 通常仅对子进程配置环境，用Command::env（第10章）而不修改全局。当前main是自包含的单线程进程，不能复制到Tokio运行时或多线程test里再声称安全。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/env/fn.set_var.html",
+      "https://doc.rust-lang.org/edition-guide/rust-2024/newly-unsafe-functions.html",
+      "https://doc.rust-lang.org/error_codes/E0133.html"
+    ]
+  }
+]

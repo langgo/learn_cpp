@@ -1,0 +1,79 @@
+{
+  "id": "threads-static-mutex",
+  "title": "static Mutex 的编译期状态与线程修改",
+  "category": "互斥与共享数据",
+  "domain": "11-threads-network",
+  "question": "static Mutex非Copy可按值移走吗？",
+  "prerequisites": [
+    "concurrency-020",
+    "concurrency-005",
+    "control-046"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-static-mutex-0",
+      "text": "Mutex::new是constfn可构造static状态，内部T满足Send时Mutex可Sync。持锁线程各加1，scope结束后计数2，不需懒初始化。"
+    },
+    {
+      "key": "threads-static-mutex-1",
+      "text": "不能从static移出非CopyMutex，Copy静态u32可复制，不泛称所有static只能借用。本例内部访问全通过guard，未使用static_mut。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "建立固定共享锁",
+      "text": "staticCOUNT是同一存储，线程借静态锁，不移动Mutex。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "static COUNT:"
+      }
+    },
+    {
+      "title": "scope后读状态",
+      "text": "每个guard临时赋值结束解锁，最终lock不在worker持锁join期间。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"count="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"count={}\", *COUNT.lock().unwrap());",
+    "to": "let owned=COUNT;println!(\"count={owned:?}\");",
+    "prompt": "只试图把静态Mutex按值移出，预测编译诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0507"
+    }
+  },
+  "quiz": {
+    "question": "static Mutex非Copy可按值移走吗？",
+    "options": [
+      "不能移非CopyMutex，Copy静态值可复制",
+      "不能，所有static都禁止复制",
+      "能，static永不释放所以移动安全"
+    ],
+    "answer": 0,
+    "explanation": "不能移非CopyMutex，Copy静态值可复制"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.new"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/reference/items/static-items.html"
+    }
+  ],
+  "topic": "守卫与临界区"
+}

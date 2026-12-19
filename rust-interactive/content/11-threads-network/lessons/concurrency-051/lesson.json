@@ -1,0 +1,91 @@
+{
+  "id": "concurrency-051",
+  "title": "Condvar 的 wait_timeout 与 timed_out 谓词复查",
+  "domain": "11-threads-network",
+  "category": "条件等待与阶段会合",
+  "question": "Condvar::wait_timeout 返回 timed_out() 为 true 时，谓词一定不成立吗？",
+  "prerequisites": [
+    "concurrency-028",
+    "library-020",
+    "library-077"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-051-0",
+      "text": "wait_timeout允许伪唤醒，单次返回的timed_out=false不证明通知或条件成立，true不替代持锁谓词检查。不能把一次rawwait固定输出true当标准保证。"
+    },
+    {
+      "key": "concurrency-051-1",
+      "text": "wait_timeout_while在谓词true且预算未尽时继续等待，通知/伪唤醒后重新检查并用剩余预算，条件false或已知到期才返回。当前无更新的空队列用helper处理伪唤醒，允许提前通知不被保留。"
+    },
+    {
+      "key": "concurrency-051-2",
+      "text": "本例更新与等待使用同一Mutex，worker不靠sleep保证先后，状态在锁下保存。持锁退出后join，10/20ms是预算而非精确返回耗时。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "提前通知不保存",
+      "text": "无等待者时notify_one不留下消息；空队列谓词一直true，用while_timeout仍等完剩余预算，不因伪唤醒直接结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "cv.wait_timeout_while(q, Duration::from_millis(20), |q| q.is_empty())"
+      }
+    },
+    {
+      "title": "正常条件更新再唤醒",
+      "text": "worker持锁push7，早于或晚于wait都由同一状态保证。main取出后drop自己的guard再join。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut q = cv.wait_while(q, |q| q.is_empty()).unwrap();"
+      }
+    },
+    {
+      "title": "重新空队列预算",
+      "text": "helper在emptytrue时重复检查，条件不变才等到预算耗尽；不将超时当业务条件证明。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "cv.wait_timeout_while(q, Duration::from_millis(10), |q| q.is_empty())"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "cv.wait_timeout_while(q, Duration::from_millis(10), |q| q.is_empty())",
+    "to": "cv.wait_timeout_while(q, Duration::from_millis(10), |q| !q.is_empty())",
+    "prompt": "只把最后谓词反向，空队列初次检查是否会进入等待？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "early_timed_out=true empty=true\nwait_while=Some(7)\ntimed_out=false empty=true\n"
+    }
+  },
+  "quiz": {
+    "question": "Condvar::wait_timeout 返回 timed_out() 为 true 时，谓词一定不成立吗？",
+    "options": [
+      "不一定，超时只表示等待时间到，仍须重查谓词",
+      "一定，超时说明条件没满足",
+      "一定，超时后守卫已释放"
+    ],
+    "answer": 0,
+    "explanation": "超时不保证谓词为假，必须重新检查队列状态。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Condvar::wait_timeout",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Condvar.html#method.wait_timeout"
+    },
+    {
+      "title": "标准库 · WaitTimeoutResult",
+      "url": "https://doc.rust-lang.org/std/sync/struct.WaitTimeoutResult.html"
+    }
+  ],
+  "topic": "谓词与超时"
+}

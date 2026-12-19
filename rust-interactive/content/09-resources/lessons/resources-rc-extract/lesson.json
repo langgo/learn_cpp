@@ -1,0 +1,70 @@
+{
+  "id": "resources-rc-extract",
+  "title": "Rc::try_unwrap 失败交回拥有句柄",
+  "category": "引用计数所有权",
+  "domain": "09-resources",
+  "question": "仍有Weak时唯一强所有者能取出T吗？",
+  "prerequisites": [
+    "resources-034",
+    "resources-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-rc-extract-0",
+      "text": "try_unwrap消费Rc，强引用多于1时Err交回Rc；只有一个强所有者时Ok移出T，Weak不阻止。取出后旧Weak不能升级，但已移出的T仍存活。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "失败保留强所有权",
+      "text": "partner还活着，Err交回old。失败不是减少到零或销毁内部值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let old = Rc::try_unwrap(rc).unwrap_err();"
+      }
+    },
+    {
+      "title": "释放另一个强所有者后取出",
+      "text": "drop(partner)后强计数1，watch不阻碍取出String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value = Rc::try_unwrap(old).unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "drop(partner);",
+    "to": "let _retained = partner;",
+    "prompt": "只保留另一强所有者，第二次取出的unwrap是否成功？",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "called `Result::unwrap()`"
+    }
+  },
+  "quiz": {
+    "question": "仍有Weak时唯一强所有者能取出T吗？",
+    "options": [
+      "能，try_unwrap只要求唯一强所有者；Weak随后不能升级",
+      "不能，Weak总阻止取出",
+      "能且Weak可继续读取出的T"
+    ],
+    "answer": 0,
+    "explanation": "能，try_unwrap只要求唯一强所有者；Weak随后不能升级"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档 · struct.Rc.html#method.try_unwrap",
+      "url": "https://doc.rust-lang.org/std/rc/struct.Rc.html#method.try_unwrap"
+    }
+  ],
+  "topic": "Rc 与弱观察者"
+}

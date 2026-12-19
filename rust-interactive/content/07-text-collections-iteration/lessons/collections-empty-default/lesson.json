@@ -1,0 +1,75 @@
+{
+  "id": "collections-empty-default",
+  "title": "空Vec的Default不要求元素Default",
+  "question": "空队列需要为元素类型实现Default吗？",
+  "domain": "07-text-collections-iteration",
+  "category": "Vec构造与状态",
+  "prerequisites": [
+    "library-015",
+    "traits-035",
+    "traits-051"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "references": [
+    {
+      "title": "Default",
+      "url": "https://doc.rust-lang.org/std/default/trait.Default.html#derivable"
+    },
+    {
+      "title": "Vec Default",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#impl-Default-for-Vec%3CT,+A%3E"
+    }
+  ],
+  "rules": [
+    {
+      "key": "collections-empty-default-0",
+      "text": "Vec<T>::default是空Vec，不构造T。Queue<T>含Vec<T>时手写Default可不要求T:Default；derive(Default)却会为泛型参数添加Default界限。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只建立空容器",
+      "text": "Vec::new没有元素，Product不需Default；Queue的字段由空Vec初始化。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn default() -> Self"
+      }
+    },
+    {
+      "title": "手写与派生界限分开",
+      "text": "手写impl<T>对任意T成立；derive可能加入字段实际不需的T:Default。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let queue: Queue<Product>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "struct Queue<T> { items: Vec<T> }\nimpl<T> Default for Queue<T> {\n    fn default() -> Self { Self { items: Vec::new() } }\n}",
+    "to": "#[derive(Default)]\nstruct Queue<T> { items: Vec<T> }",
+    "prompt": "只把手写Default换成derive，Product仍不实现Default。预测具体约束。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "空队列需要为元素类型实现Default吗？",
+    "options": [
+      "不需要，空Vec不构造T；但泛型derive可能加多余界限",
+      "一定需要",
+      "不需要，所以任何derive都不加界限"
+    ],
+    "answer": 0,
+    "explanation": "不需要，空Vec不构造T；但泛型derive可能加多余界限；按本节的接口契约判断，不把一次观察扩大成额外保证。"
+  },
+  "topic": "构造与初始化"
+}

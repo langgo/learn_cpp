@@ -1,0 +1,86 @@
+{
+  "id": "supplements-074",
+  "title": "Html 响应设置 HTML 媒体类型且不转义正文",
+  "domain": "15-axum-web",
+  "category": "响应状态与表示",
+  "question": "把用户输入交给 Axum Html 响应，尖括号和与号会自动转义吗？",
+  "prerequisites": [
+    "supplements-042",
+    "library-003"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-074-0",
+      "text": "Axum 的 Html<T> 响应把 Content-Type 设为 text/html; charset=utf-8，并把 T 的内容作为正文；它不会对正文中的 <、>、& 自动做 HTML 转义。"
+    },
+    {
+      "key": "supplements-074-1",
+      "text": "本例只讲HTML文本节点：先转&再< >能安全显示文本。属性值、URL协议、JavaScript与事件属性都有各自上下文条件，不能套文本转义作通用防XSS；避免把不可信字符串拼入脚本。固定b标签不运行脚本，Html不做自动转义。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "构造包含尖括号和与号的标题",
+      "text": "title为固定文字，包含b标签文本与&。escaped先处理&再处理<>，插入h1文本节点时显示原文字而不让b作为标签；后两响应对照未转义HTML与纯文本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let title = \"<b>draft & notes</b>\";"
+      }
+    },
+    {
+      "title": "比较 Html 与纯文本响应",
+      "text": "Html 包装后的响应媒体类型为 text/html，正文原样包含 <b> 和 &；纯文本响应保留相同字符但媒体类型为 text/plain。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "axum::response::Html(format!(\"<h1>{title}</h1>\"))"
+      }
+    },
+    {
+      "title": "核对状态、媒体类型与正文",
+      "text": "show 分别读取状态码、Content-Type 和字节正文；同一字符串放入不同响应类型只改变媒体类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "response.headers()[\"content-type\"]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "axum::response::Html(format!(\"<h1>{title}</h1>\"))",
+    "to": "format!(\"<h1>{title}</h1>\")",
+    "prompt": "只去掉 Html 包装，保留状态码和字符串，先预测媒体类型的变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "escaped=200 text/html; charset=utf-8 <h1>&lt;b&gt;draft &amp; notes&lt;/b&gt;</h1>\nhtml=200 text/plain; charset=utf-8 <h1><b>draft & notes</b></h1>\ntext=200 text/plain; charset=utf-8 <b>draft & notes</b>\n"
+    }
+  },
+  "quiz": {
+    "question": "把用户输入交给 Axum Html 响应，尖括号和与号会自动转义吗？",
+    "options": [
+      "不会，需要调用方在构造 HTML 前转义",
+      "会，Html 自动做 HTML 转义",
+      "会，只要状态码是 200"
+    ],
+    "answer": 0,
+    "explanation": "Html 只设置媒体类型并原样写出内容。"
+  },
+  "references": [
+    {
+      "title": "Axum · Html",
+      "url": "https://docs.rs/axum/0.8.9/axum/response/struct.Html.html"
+    },
+    {
+      "title": "Axum · response",
+      "url": "https://docs.rs/axum/0.8.9/axum/response/index.html"
+    }
+  ],
+  "topic": "媒体类型与HEAD"
+}

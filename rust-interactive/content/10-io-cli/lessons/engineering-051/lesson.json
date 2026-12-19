@@ -1,0 +1,134 @@
+{
+  "id": "engineering-051",
+  "title": "词频项目三：按空白切词后逐词转小写",
+  "category": "词频 CLI 项目",
+  "prerequisites": [
+    "engineering-050",
+    "library-008",
+    "library-014"
+  ],
+  "domain": "10-io-cli",
+  "question": "输入 Rust rust Go 时，words 应该返回哪些词？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/lib.rs",
+    "tests/contract.rs",
+    "starter/Cargo.toml",
+    "starter/src/main.rs",
+    "starter/src/lib.rs",
+    "starter/tests/contract.rs",
+    "starter/README.txt"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-051",
+      "text": "words 用 split_whitespace 按空白切分文本，再把每个词转成小写，作为统计时使用的键。Rust 和 rust 转成同一个词 rust；标点保留，go! 仍然是 go!。空输入返回空的 Vec。to_lowercase 不等于完整的 Unicode case folding，例如 ß 不会变成 ss。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只实现当前阶段的边界",
+      "text": "words 的实现是 text.split_whitespace().map(str::to_lowercase).collect()。split_whitespace 按空白切分，map(str::to_lowercase) 把每个词转成小写。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "text.split_whitespace().map(str::to_lowercase).collect()"
+      }
+    },
+    {
+      "title": "运行完整调用路径",
+      "text": "本节整工程提供正确参考，当前只修改指定函数。主要数据流是args→Config→read_input→words→count_words→sort_counts→write_rows→main的状态选择；其他函数是已完成上下文，可按前课定位。输出/输入/参数/退出状态分别验，不凭测试构建成功断言已执行。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "let result = lesson::execute("
+      }
+    },
+    {
+      "title": "用起始项目练习并拒绝错误实现",
+      "text": "starter是独立未完成工程，网页挑战可直接运行其readonly契约；完整测试需要实际执行14个body。fixture使用create_dir独占32候选，只清理自己目录，进程固定小输出和750ms等待；stdin写端关闭后等退出，错误也kill/wait。不是任意大输入管道测试框架。",
+      "focus": {
+        "file": "tests/contract.rs",
+        "needle": "fn invalid_utf8_is_rejected_on_both_sources()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "text.split_whitespace().map(str::to_lowercase).collect()",
+    "to": "text.split_whitespace().map(str::to_owned).collect()",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": [
+        "test result: FAILED",
+        "failed"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "输入 Go! GO!，按本项目契约应怎样统计？",
+    "options": [
+      "一个 go!，次数 2",
+      "两个不同的大小写词",
+      "先移除标点得到 go"
+    ],
+    "answer": 0,
+    "explanation": "按空白分词后逐词转小写，标点不是本项目的分隔或清理规则。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.split_whitespace"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.to_lowercase"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "running 14 tests",
+      "14 passed; 0 failed"
+    ]
+  },
+  "project": {
+    "kind": "wordfreq",
+    "stage": 3,
+    "starter_manifest": "starter/Cargo.toml",
+    "editable": [
+      "src/lib.rs"
+    ],
+    "reference": [
+      "tests/contract.rs"
+    ]
+  },
+  "challenge": {
+    "goal": "修复 words，使每个按空白分出的词都以 to_lowercase 生成统计键，并保留标点。",
+    "hint": "分词和 Unicode 小写是两个操作，不要加入额外清理规则。",
+    "starter_dir": "starter",
+    "entry": "src/lib.rs",
+    "test_action": "test",
+    "readonly_files": [
+      "tests/contract.rs"
+    ]
+  },
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--test",
+        "contract",
+        "--",
+        "--test-threads=1"
+      ]
+    }
+  ],
+  "topic": "读取与统计"
+}

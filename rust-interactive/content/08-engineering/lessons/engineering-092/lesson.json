@@ -1,0 +1,82 @@
+{
+  "id": "engineering-092",
+  "title": "宏重复展开要求绑定次数一致",
+  "domain": "08-engineering",
+  "category": "声明宏",
+  "question": "两列独立匹配成功，但共同转写次数不同，会怎样？",
+  "prerequisites": [
+    "engineering-025",
+    "foundations-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-092-0",
+      "text": "匹配中的两个独立重复组可以各自捕获多项。转写将多个宏变量放进同一重复段时，这些变量必须在对应层级绑定相同次数，编译器才能逐次形成结果。"
+    },
+    {
+      "key": "engineering-092-1",
+      "text": "捕获与转写的重复嵌套层级要对齐；共同展开的数量不一致属于编译展开错误。程序尚未运行，没有按短列自动配对的运行时过程。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "分别捕获两个列表",
+      "text": "left 捕获两个整数表达式，right 捕获两个字符串表达式。匹配阶段分别识别两组，不把字符串内容当作宏变量数量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "([$($left:expr),*]; [$($right:expr),*]) => {"
+      }
+    },
+    {
+      "title": "在同一转写段形成元组",
+      "text": "转写每轮并列插入 left 和 right 的一项表达式，形成一个元组表达式。当前两组各两项；展开后的 Rust 代码在运行时构造 Vec。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "vec![$(($left, $right)),*]"
+      }
+    },
+    {
+      "title": "运行已经完成展开的代码",
+      "text": "pairs的调试表示包含两组值。先通过宏展开和类型检查，main才能打印结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"pairs={pairs:?}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "[\"a\", \"b\"]",
+    "to": "[\"a\"]",
+    "prompt": "只将右列表减少一项，保持匹配器与转写段，先预测匹配和展开阶段。",
+    "expect": {
+      "exit_code": 1,
+      "stderr_contains": "meta-variable `left` repeats 2 times, but `right` repeats 1 time"
+    }
+  },
+  "quiz": {
+    "question": "两列独立匹配成功，但共同转写次数不同，会怎样？",
+    "options": [
+      "编译展开失败",
+      "运行时按短列截断",
+      "未消费的列项回到调用者"
+    ],
+    "answer": 0,
+    "explanation": "同一重复展开中的绑定数量必须一致。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 宏重复",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html#repetitions"
+    }
+  ],
+  "topic": "匹配与转写"
+}

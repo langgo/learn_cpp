@@ -1,0 +1,108 @@
+{
+  "id": "library-045",
+  "title": "iter、iter_mut 与 into_iter 的所有权",
+  "category": "迭代器起步",
+  "domain": "07-text-collections-iteration",
+  "question": "迭代同一个 String 集合时，哪种入口借读、修改或移出元素？",
+  "prerequisites": [
+    "library-044",
+    "library-017",
+    "ownership-019",
+    "ownership-030"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-045-0",
+      "text": "Vec::iter产生&T，iter_mut产生&mut T，拥有Vec的into_iter产生T并消费Vec。对引用调用into_iter不等于消费拥有集合；for通过IntoIterator取得迭代器。"
+    },
+    {
+      "key": "library-045-reborrow",
+      "text": "直接把不可Copy的&mut切片变量传for会移动引用；需要保留该引用时写view.iter_mut()或&mut *view作短暂重借用。此规则应用已教重借用，不因引用目标是数组就Copy。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "共享迭代产生引用",
+      "text": "iter 的 Item 是 &String，打印只借读，values 保留。(&values).into_iter()同样产生共享引用，不等于消费拥有集合。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for word in values.iter()"
+      }
+    },
+    {
+      "title": "独占迭代修改原元素",
+      "text": "iter_mut 产生 &mut String，push_str经引用修改原内容。循环结束后独占借用释放，values 可再次读。 push_str追加借读文本，已在所有权基础中使用；系统文本API稍后集中。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for word in values.iter_mut()"
+      }
+    },
+    {
+      "title": "拥有集合按值进入迭代",
+      "text": "values.into_iter()消费 Vec，逐项交出 String 所有权。循环的 word 是拥有值，原 values 不能随后再用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for word in values.into_iter()"
+      }
+    },
+    {
+      "title": "保留可变切片引用",
+      "text": "for将输入交给IntoIterator，直接view会移动不可Copy引用。&mut *view短暂重借，结束后可再读view；不要求先求和。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for value in &mut *view"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "for word in values.iter()",
+    "to": "for word in values.into_iter()",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把第一次共享迭代换成拥有迭代，预测后续修改为何失败。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "读取 Vec<String>的每项后还要保留整个 Vec，应选哪项？",
+    "options": [
+      "values.iter()或(&values).into_iter()",
+      "values.into_iter()一定只借读",
+      "iter_mut 自动克隆所有元素"
+    ],
+    "answer": 0,
+    "explanation": "拥有 Vec 的 into_iter 消费 Vec；共享引用的 into_iter 和 iter 均借读元素。"
+  },
+  "references": [
+    {
+      "title": "ch13-02-iterators.html",
+      "url": "https://doc.rust-lang.org/book/ch13-02-iterators.html"
+    },
+    {
+      "title": "vec/struct.Vec.html#method.iter",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.iter"
+    },
+    {
+      "title": "vec/struct.Vec.html#method.iter_mut",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.iter_mut"
+    },
+    {
+      "title": "Rust Reference · for 如何取得迭代器",
+      "url": "https://doc.rust-lang.org/reference/expressions/loop-expr.html#iterator-loops"
+    },
+    {
+      "title": "Rust 标准库 · IntoIterator",
+      "url": "https://doc.rust-lang.org/std/iter/trait.IntoIterator.html"
+    }
+  ],
+  "topic": "推进与输入所有权"
+}

@@ -1,0 +1,86 @@
+{
+  "id": "engineering-100",
+  "title": "宏片段后随记号限制：ty 后不能跟 +",
+  "domain": "08-engineering",
+  "category": "声明宏",
+  "question": "为什么 macro_rules! 里写 ($a:ty + $b:ty) 或 $e:expr ? 会失败？",
+  "prerequisites": [
+    "engineering-090",
+    "engineering-107"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-100-0",
+      "text": "macro_rules! 对片段说明符限制后随记号：ty 片段后只能跟 { [ => , > = : ; | as where，不能直接跟 +；expr 片段后只能跟 => , ;，不能直接跟 ?。"
+    },
+    {
+      "key": "engineering-100-1",
+      "text": "使用允许逗号分隔，或让片段位于嵌套matcher末尾，可把外部操作记号隔离。闭合定界符表示该matcher结束，不把它当作ty/expr后随记号列表里的普通token。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "ty 片段用逗号分隔",
+      "text": "第一ty后跟允许的逗号，第二ty结束matcher。转写stringify只显示类型文本，不声明或运算这些类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "($a:ty, $b:ty) => {"
+      }
+    },
+    {
+      "title": "expr 片段加括号",
+      "text": "expr位于括号嵌套matcher末尾，外层?与该片段隔开；不是将?变成合法expr后随token。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "(($e:expr) ?) => {"
+      }
+    },
+    {
+      "title": "展开输出",
+      "text": "stringify将片段显示为文本，当前打印types=u8 + i32与expr=1 + 2?；不把该展示作为跨编译器源码序列化。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"types={}\", type_pair!(u8, i32));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "($a:ty, $b:ty) => {",
+    "to": "($a:ty + $b:ty) => {",
+    "prompt": "只把 type_pair 的分隔逗号改成加号，先预测宏定义能否编译。",
+    "expect": {
+      "exit_code": 1,
+      "stderr_contains": "is followed by `+`"
+    }
+  },
+  "quiz": {
+    "question": "为什么 macro_rules! 里写 ($a:ty + $b:ty) 或 $e:expr ? 会失败？",
+    "options": [
+      "片段说明符限制后随记号，ty 后不能跟 +，expr 后不能跟 ?；加括号或逗号可解决",
+      "因为宏不能匹配类型",
+      "因为 stringify! 不支持这些片段"
+    ],
+    "answer": 0,
+    "explanation": "ty 与 expr 片段各有允许的后随记号集合，+ 和 ? 不在集合内，需要加括号或换分隔符。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · macro fragment specifiers",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html#metavariables"
+    },
+    {
+      "title": "Macro follow-set restrictions",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html#follow-set-ambiguity-restrictions"
+    }
+  ],
+  "topic": "匹配与转写"
+}

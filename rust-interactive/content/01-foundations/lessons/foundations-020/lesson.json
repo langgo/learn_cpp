@@ -1,0 +1,73 @@
+{
+  "id": "foundations-020",
+  "title": "字符转义仍只产生一个标量值",
+  "category": "字符、文本与字节",
+  "domain": "01-foundations",
+  "question": "Unicode 转义可以指定任意 32 位数吗？",
+  "prerequisites": [
+    "foundations-019",
+    "foundations-print"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-020",
+      "text": "字符字面量中的简单转义或 Unicode 转义表示一个标量值；Unicode 转义不能使用代理项或超出 U+10FFFF 的数值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把转义还原为一个值",
+      "text": "'\\n' 是换行标量，调试显示保留转义形式，避免真正换行。转义在源码里写多个字符，产生的 char 仍只有一个标量值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let escaped = '\\n';"
+      }
+    },
+    {
+      "title": "检查 Unicode 标量范围",
+      "text": "\\u{4E2D} 指定中对应的码点。Unicode 标量范围到 U+10FFFF，并排除 U+D800 到 U+DFFF 的代理项；位数足够不能让代理项合法。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let symbol = '\\u{4E2D}';"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\\u{4E2D}",
+    "to": "\\u{D800}",
+    "prompt": "只将 Unicode 转义改为代理项 D800。先预测是否为合法 char。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "invalid unicode character escape"
+    }
+  },
+  "quiz": {
+    "question": "char 字面量写成 Unicode 转义 U+110000，是否有效？",
+    "options": [
+      "有效；char 是四字节，能表示任何 u32",
+      "有效；转义绕过字符范围检查",
+      "无效；超过 Unicode 标量上限 U+10FFFF"
+    ],
+    "answer": 2,
+    "explanation": "char 表示 Unicode 标量，受其范围限制。转义改变源码写法，不扩大合法值集合。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/literal-expr.html#character-literal-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/literal-expr.html#character-literal-expressions"
+    },
+    {
+      "title": "reference/types/char.html",
+      "url": "https://doc.rust-lang.org/reference/types/char.html"
+    }
+  ]
+}

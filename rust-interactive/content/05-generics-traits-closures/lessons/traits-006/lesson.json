@@ -1,0 +1,73 @@
+{
+  "id": "traits-006",
+  "title": "在 impl 后重新声明类型参数",
+  "category": "类型身份与泛型基础",
+  "prerequisites": [
+    "traits-004",
+    "modeling-014"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "struct Cell<X> 后写 impl Cell<X> 可以直接沿用 X 吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-006",
+      "text": "impl<T> 为整个实现块声明 T；类型定义中的参数不会自动进入另一个 impl 的作用域。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在实现块声明 T",
+      "text": "impl<T> 为这个实现块声明类型参数 T，Wrapper<T> 表示该实现适用于对应的实例类型。结构体定义处的 T 不会自动进入另一个作用域。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl<T> Wrapper<T>"
+      }
+    },
+    {
+      "title": "借读泛型字段",
+      "text": "&self 只借用实例，返回字段的共享引用。输出借读 u32，不移动字段；方法适用于所有 Wrapper<T>。 返回&T借用关联self；实例有效时使用该引用，不把get返回当字段复制。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn get(&self) -> &T"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "impl<T> Wrapper<T>",
+    "to": "impl Wrapper<T>",
+    "prompt": "只删除 impl 后的 <T> 声明。先预测哪一个名字失去作用域，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0425"
+    }
+  },
+  "quiz": {
+    "question": "struct Cell<X> 后写 impl Cell<X> 可以直接沿用 X 吗？",
+    "options": [
+      "不可以，需写 impl<X> Cell<X>",
+      "可以，X 在整个文件中有效",
+      "只有 X 为整数时可以"
+    ],
+    "answer": 0,
+    "explanation": "类型定义和实现块各有自己的泛型声明作用域。实现块必须重新声明自己使用的参数。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-01-syntax.html#in-method-definitions"
+    },
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/implementations.html#generic-implementations"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "id": "traits-079",
+  "title": "Copy 派生可能收紧泛型参数条件",
+  "domain": "05-generics-traits-closures",
+  "category": "标准trait契约",
+  "question": "包装只包含 &T，derive(Copy) 就必定不要求 T:Copy 吗？",
+  "prerequisites": [
+    "traits-033",
+    "traits-034",
+    "traits-051"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-079-0",
+      "text": "derive(Copy) 为泛型结构体生成的实现会要求相关泛型参数满足 Copy。对只存 &T 的包装，这可能比字段需要的条件更严格；共享引用本身不要求 T:Copy。"
+    },
+    {
+      "key": "traits-079-1",
+      "text": "手写 Copy 可以只依赖字段真正提供的能力，但仍必须实现 Clone。这里 Clone 返回 *self，与 Copy 的复制行为一致；复制的是引用，不复制底层 String。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分自动界限与实际字段",
+      "text": "Derived 和 Manual 都只包含共享引用。Manual 的两个手写实现没有要求 T:Copy 或 T:Clone，因此 String 也能作为参数。 impl 目标中的生命周期占位符 '_ 由编译器补全，这两个实现适用于任意引用寿命；它不表示 static。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl<T> Copy for Manual<'_, T> {}"
+      }
+    },
+    {
+      "title": "复制引用后继续使用原包装",
+      "text": "saved 接收 view 的 Copy 副本，两者都借读 text。static 类型检查没有实际创建一个 static 引用；运行例的引用寿命仍来自 text。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let saved = view;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "require_copy::<Manual<'static, String>>();",
+    "to": "require_copy::<Derived<'static, String>>();",
+    "prompt": "只将静态能力检查换成派生的包装，预测 String 是否满足生成的界限。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "包装只包含 &T，derive(Copy) 就必定不要求 T:Copy 吗？",
+    "options": [
+      "不一定，派生可能添加这个界限",
+      "一定，派生自动最小化界限",
+      "只要 T 的大小已知就一定"
+    ],
+    "answer": 0,
+    "explanation": "手写实现与派生实现可以具有不同的泛型界限。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Copy 派生",
+      "url": "https://doc.rust-lang.org/std/marker/trait.Copy.html#how-can-i-implement-copy"
+    }
+  ],
+  "topic": "复制与派生界限"
+}

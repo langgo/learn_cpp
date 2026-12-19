@@ -1,0 +1,71 @@
+{
+  "id": "traits-025",
+  "title": "约束决定某组方法是否存在",
+  "category": "trait声明与实现",
+  "prerequisites": [
+    "traits-006",
+    "traits-021",
+    "modeling-002"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Cache<T> 可存任何 T，而 impl<T:Clone> Cache<T> 提供 snapshot，不能 Clone 的 T 是否连 Cache 都不能创建？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-025",
+      "text": "在 impl<T: Bound> Wrapper<T> 中定义的方法，只能由满足 Bound 的实例调用；结构体本身可以保留更宽的适用类型范围。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让类型比方法更宽",
+      "text": "定义不要求 Value，所以 Wrapper<bool> 可存在并读取字段。构造类型和获得某组方法是两个判断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Wrapper<T>"
+      }
+    },
+    {
+      "title": "只对符合界限的实例提供方法",
+      "text": "此块里的 doubled 仅对 T:Value 成立。Coin 符合，bool 不符合；结构体名相同不会使方法自动可用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl<T: Value> Wrapper<T>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "wrapped.doubled()",
+    "to": "plain.doubled()",
+    "prompt": "只把调用接收者改成 plain。先预测合法实例是否必然拥有这个条件方法，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0599"
+    }
+  },
+  "quiz": {
+    "question": "Cache<T> 可存任何 T，而 impl<T:Clone> Cache<T> 提供 snapshot，不能 Clone 的 T 是否连 Cache 都不能创建？",
+    "options": [
+      "不能创建，impl 限制整个类型",
+      "能创建且自动获得 Clone",
+      "仍能创建，只不能用该 snapshot"
+    ],
+    "answer": 2,
+    "explanation": "约束写在方法所在的 impl 块，限制那组方法的适用性；结构体定义本身没有这个约束。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-02-traits.html#using-trait-bounds-to-conditionally-implement-methods"
+    }
+  ],
+  "topic": "基本行为和约束"
+}

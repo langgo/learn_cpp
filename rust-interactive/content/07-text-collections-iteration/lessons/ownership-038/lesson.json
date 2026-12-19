@@ -1,0 +1,79 @@
+{
+  "id": "ownership-038",
+  "title": "数组元素：借用、克隆与按值解构",
+  "category": "数组与切片",
+  "domain": "07-text-collections-iteration",
+  "question": "拥有整个 String 数组，为什么仍不能直接按值移出索引元素？",
+  "prerequisites": [
+    "ownership-036",
+    "ownership-005",
+    "control-037"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-038-rule",
+      "text": "数组索引不能直接移出非 Copy 元素。只读时借用，需要独立副本时 clone；拥有固定数组时也可用 let [a, b] = values 按值解构，移动各元素。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借用索引位置的 String",
+      "text": "索引选中数组中一个位置，& 取得共享引用，未把 String 从数组中搬出来。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first = &values[0];"
+      }
+    },
+    {
+      "title": "保留数组整体可用",
+      "text": "&values[0] 借读元素，数组仍完整；values[0].clone() 建立独立副本。若要消费整个长度 2 的数组，let [a, b] = values; 会把两项分别移给 a、b，旧数组不再完整可用。索引位置不能直接移出 String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"first={} all={:?}\", first, values);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let first = &values[0];",
+    "to": "let first = values[0];",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只去掉索引取值前的共享借用。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0508"
+    }
+  },
+  "quiz": {
+    "question": "拥有 String 数组时，let chosen = names[0] 能按值得到 String 吗？",
+    "options": [
+      "能，数组属于自己就可索引移出",
+      "不能，应借用、克隆或解构拥有数组",
+      "能，索引总复制元素"
+    ],
+    "answer": 1,
+    "explanation": "数组索引按值读取非 Copy String 被禁止；整体解构与索引借用是不同规则。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Array and Index Expressions · array and slice indexing expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/array-expr.html#array-and-slice-indexing-expressions"
+    },
+    {
+      "title": "Rust Reference · Expressions · moved and copied types",
+      "url": "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types"
+    },
+    {
+      "title": "Rust Reference · 数组模式",
+      "url": "https://doc.rust-lang.org/reference/patterns.html#slice-patterns"
+    }
+  ],
+  "topic": "拥有数组与构造"
+}

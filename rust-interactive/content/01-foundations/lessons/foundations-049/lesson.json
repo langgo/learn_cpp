@@ -1,0 +1,84 @@
+{
+  "id": "foundations-049",
+  "title": "浮点变宽与变窄的精度",
+  "category": "数值转换",
+  "domain": "01-foundations",
+  "question": "f32 变宽和 f64 变窄都能精确保留数值吗？",
+  "prerequisites": [
+    "foundations-015",
+    "foundations-017",
+    "foundations-038",
+    "foundations-047",
+    "foundations-048"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-049",
+      "text": "f32 as f64 可精确保留原浮点值；f64 as f32 可能舍入，有限值过大时变为同号无穷。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保留原 f32 的实际值",
+      "text": "f32 as f64 精确保留原来的binary32值。0.1f32已经是近似值，变宽不恢复十进制精确0.1。{wide:.17} 显示小数点后17位，只让已有近似更容易观察，不写回数值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let wide = original as f64;"
+      }
+    },
+    {
+      "title": "在变窄时舍入",
+      "text": "16_777_217.0f64 变成 f32 时舍入到 16_777_216。这个转换已经丢掉 f32 无法表示的低位信息；增加输出的小数位只能改变显示，不能恢复这些信息。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "precise as f32"
+      }
+    },
+    {
+      "title": "检测有限值变成无穷",
+      "text": "1e40 超出 f32 的有限范围，变窄产生正无穷。f64 原值仍然有限，转换不修改原绑定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "(huge as f32).is_infinite()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "1e40f64",
+    "to": "1e20f64",
+    "prompt": "只把 huge 的量级降低。先判断变窄是否仍超出 f32 有限范围。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "wide=0.10000000149011612\nrounded=16777216\nnarrow infinite=false\n"
+    }
+  },
+  "quiz": {
+    "question": "把 0.1f32 变成 f64，能补回首次存成 f32 时舍入掉的信息吗？",
+    "options": [
+      "能；f64 总会把值还原为精确 0.1",
+      "不能；变宽精确保留已有 f32 值，不重建原十进制数",
+      "能；变宽是任意精度的逆转换"
+    ],
+    "answer": 1,
+    "explanation": "0.1 先存成 f32 时已经舍入为一个 binary32 值。后续转成 f64 只能精确保留这个已舍入的值，无法重建首次舍入前的十进制 0.1。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#numeric-cast",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#numeric-cast"
+    },
+    {
+      "title": "Rust Reference · 浮点数值转换",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#type-cast-expressions"
+    }
+  ]
+}

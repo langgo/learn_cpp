@@ -1,0 +1,79 @@
+{
+  "id": "foundations-038",
+  "title": "浮点除以零产生非有限结果",
+  "category": "浮点计算与特殊值",
+  "domain": "01-foundations",
+  "question": "浮点除以零会像整数一样 panic 吗？",
+  "prerequisites": [
+    "foundations-015",
+    "foundations-016",
+    "foundations-017",
+    "foundations-036"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-038",
+      "text": "浮点除法遵循浮点规则，非零数除以零可得到无穷，零除以零得到 NaN；可用 is_infinite/is_nan 检查，不沿用整数除零的 panic 规则。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "计算非零浮点数除零",
+      "text": "1.0 / 0.0 得到正无穷。浮点除法不采用整数除零的 panic 规则；类型为 f64 的非有限值也是可计算、可检查的浮点值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value = numerator / 0.0f64;"
+      }
+    },
+    {
+      "title": "检查结果的分类",
+      "text": "is_infinite() 判断正负无穷，is_nan() 判断非数 NaN。点号从浮点值上选择方法，后面的括号执行该方法；0.0 / 0.0 的结果会被 is_nan() 识别。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value.is_infinite(), value.is_nan()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let numerator = 1.0f64;",
+    "to": "let numerator = 0.0f64;",
+    "prompt": "只把分子改成浮点零，先预测两项分类结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "infinite=false nan=true\n"
+    }
+  },
+  "quiz": {
+    "question": "-2.0f64 / 0.0f64 的结果应怎样判断？",
+    "options": [
+      "运行时整数除零式 panic",
+      "是零，is_nan 为 true",
+      "是负无穷，is_infinite 为 true"
+    ],
+    "answer": 2,
+    "explanation": "非零浮点数除正零按浮点规则得到同号无穷；is_infinite 同时识别正负无穷。"
+  },
+  "references": [
+    {
+      "title": "std/primitive.f64.html",
+      "url": "https://doc.rust-lang.org/std/primitive.f64.html"
+    },
+    {
+      "title": "std/primitive.f64.html#method.is_infinite",
+      "url": "https://doc.rust-lang.org/std/primitive.f64.html#method.is_infinite"
+    },
+    {
+      "title": "std/primitive.f64.html#method.is_nan",
+      "url": "https://doc.rust-lang.org/std/primitive.f64.html#method.is_nan"
+    }
+  ]
+}

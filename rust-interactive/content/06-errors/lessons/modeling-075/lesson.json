@@ -1,0 +1,82 @@
+{
+  "id": "modeling-075",
+  "title": "借用 Option 后 map 仍由返回值决定内部类型",
+  "domain": "06-errors",
+  "category": "可选值的变换与组合",
+  "question": "保留原Option<String>并计算长度，输出是引用还是usize？",
+  "prerequisites": [
+    "modeling-040",
+    "modeling-036",
+    "library-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-075-0",
+      "text": "Option::map 按值消费 Option，Some 时对内部值应用闭包并返回 Some(新值)，None 时直接返回 None 且不调用闭包。"
+    },
+    {
+      "key": "modeling-075-1",
+      "text": "需要保留原Option时，as_ref/as_mut先得到Option<&T>或Option<&mut T>；再map的输出为Option<U>，U由转换函数返回类型决定。本例返回长度，所以是Option<usize>，不是Option<&String>。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Some 调用闭包",
+      "text": "some.map(|v| v * 2) 调用闭包一次得到 Some(6)。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let doubled = some.map(|v| { calls += 1; v * 2 });"
+      }
+    },
+    {
+      "title": "None 不调用闭包",
+      "text": "none.map 直接返回 None，闭包不执行，calls 仍为 1。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let missing = none.map(|v| { calls += 1; v * 2 });"
+      }
+    },
+    {
+      "title": "借用后 map",
+      "text": "text.as_ref().map(|s| s.len()) 得到 Some(2)，原 text 仍可用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let len = text.as_ref().map(|s| s.len());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let len = text.as_ref().map(|s| s.len());",
+    "to": "let len = text.map(|s| s.len());",
+    "prompt": "只去掉 as_ref()，先预测编译诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "Option::map 对 None 会调用闭包吗？",
+    "options": [
+      "不会，直接返回 None 且不调用闭包",
+      "会调用并传默认值",
+      "会 panic"
+    ],
+    "answer": 0,
+    "explanation": "map 只在 Some 时执行闭包，None 短路返回 None。"
+  },
+  "references": [
+    {
+      "title": "Rust · Option::map",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.map"
+    }
+  ]
+}

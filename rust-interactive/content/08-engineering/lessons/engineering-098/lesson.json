@@ -1,0 +1,87 @@
+{
+  "id": "engineering-098",
+  "title": "dbg! 返回原值并在 stderr 打印位置",
+  "domain": "08-engineering",
+  "category": "标准宏与借用格式",
+  "question": "dbg!(expr) 会改变表达式的结果或执行次数吗？",
+  "prerequisites": [
+    "traits-036",
+    "engineering-023",
+    "control-002"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-098-0",
+      "text": "dbg! 是返回原值的表达式宏：每个参数只求值一次，在 stderr 打印文件、行号和表达式/值，并把结果作为表达式值返回；多参数返回元组。"
+    },
+    {
+      "key": "engineering-098-1",
+      "text": "dbg在release仍执行，要求参数Debug，按值取得并返回参数；非Copy输入可移动，打印到stderr，不保证整个程序完全无其他影响。当前stdout与诊断分别核对。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "单参数求值一次",
+      "text": "let a = dbg!(read()) 中 read() 只调用一次，打印一次 read called，返回 7 赋给 a。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let a = dbg!(read());"
+      }
+    },
+    {
+      "title": "多参数返回元组",
+      "text": "dbg!(a + 1, a * 2) 返回 (8, 14) 赋给 b，并在 stderr 分别打印两项。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let b = dbg!(a + 1, a * 2);"
+      }
+    },
+    {
+      "title": "嵌套表达式",
+      "text": "dbg!(1 + dbg!(2)) 先打印内层 2 再打印外层 3，返回 3 赋给 c。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let c = dbg!(1 + dbg!(2));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let c = dbg!(1 + dbg!(2));",
+    "to": "let c = dbg!(1 + 3);",
+    "prompt": "只把嵌套 dbg! 改成 1 + 3，先预测 c 的输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "read called\na = 7 b = (8, 14) c = 4\n"
+    }
+  },
+  "quiz": {
+    "question": "dbg!(expr) 会改变表达式的结果或执行次数吗？",
+    "options": [
+      "不会，参数只求值一次并返回原值，打印到 stderr",
+      "会，打印到 stdout 并返回 ()",
+      "会，求值两次"
+    ],
+    "answer": 0,
+    "explanation": "dbg! 是返回原值的表达式宏，只求值一次并打印到 stderr。"
+  },
+  "references": [
+    {
+      "title": "标准库 · dbg!",
+      "url": "https://doc.rust-lang.org/std/macro.dbg.html"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout": "read called\na = 7 b = (8, 14) c = 3\n",
+    "stderr_contains": "read() = 7"
+  }
+}

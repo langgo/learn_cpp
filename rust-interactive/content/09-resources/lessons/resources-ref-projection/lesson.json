@@ -1,0 +1,72 @@
+{
+  "id": "resources-ref-projection",
+  "title": "Ref 子字段视图仍借用整个 RefCell",
+  "category": "RefCell 与守卫",
+  "domain": "09-resources",
+  "question": "借读一个字段后能可变借用另一个字段吗？",
+  "prerequisites": [
+    "resources-043",
+    "library-003",
+    "modeling-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-ref-projection-0",
+      "text": "Ref::map消费守卫并借出子字段视图，返回的Ref继续保有同一个RefCell的共享借用，不能把动态借用拆成互不相关字段。释放视图后可再借整个Cell。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "守卫投影视图",
+      "text": "Config有names和revision，map返回名字切片守卫但借用计数仍属于整个config。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let view=Ref::map("
+      }
+    },
+    {
+      "title": "释放后修改其他字段",
+      "text": "drop(view)结束共享守卫；临时borrow_mut更新revision在语句结束释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "config.borrow_mut().revision=2;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "drop(view);",
+    "to": "let _kept=view;",
+    "prompt": "只保留投影视图，后面的可变borrow会在哪个阶段失败？",
+    "expect": {
+      "exit_code": 101,
+      "stdout": "view=[\"north\"] can_write=false\n",
+      "stderr_contains": "already borrowed"
+    }
+  },
+  "quiz": {
+    "question": "借读一个字段后能可变借用另一个字段吗？",
+    "options": [
+      "不能经同一RefCell获得冲突方向的整个守卫",
+      "能只要字段不同",
+      "map自动释放原共享借用"
+    ],
+    "answer": 0,
+    "explanation": "不能经同一RefCell获得冲突方向的整个守卫"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档 · struct.Ref.html#method.map",
+      "url": "https://doc.rust-lang.org/std/cell/struct.Ref.html#method.map"
+    }
+  ],
+  "topic": "动态借用与投影"
+}

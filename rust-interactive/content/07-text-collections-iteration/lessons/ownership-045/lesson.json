@@ -1,0 +1,71 @@
+{
+  "id": "ownership-045",
+  "title": "用 &str 参数接收两种字符串来源",
+  "category": "文本与编码",
+  "domain": "07-text-collections-iteration",
+  "question": "怎样让同一 &str 参数同时接收字面量和已有 String 的文本？",
+  "prerequisites": [
+    "ownership-044",
+    "control-001",
+    "foundations-021"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-045-rule",
+      "text": "参数为 &str 的函数可以接收字符串字面量，也能接收由 &String 强转得到的字符串切片引用；调用不会取得调用者 String 的所有权。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用字符串切片作为共享引用参数",
+      "text": "&str 参数可以直接接收字符串字面量。函数只通过共享引用读取文本，不拥有调用者的 String，也不要求调用者提供固定容量的容器。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn show(text: &str)"
+      }
+    },
+    {
+      "title": "在参数位置转换引用",
+      "text": "&owned 先创建 &String，共享引用再按参数目标类型强转为 &str。这个过程不消费 owned；若直接按值传入 owned，Rust 不会自动把 String 变成 &str 参数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "show(&owned);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "show(&owned);",
+    "to": "show(owned);",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只去掉调用参数前的 &，检查按值 String 与引用参数类型。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "fn size(s: &str) 能接收字面量和已有 String 的借读视图吗？",
+    "options": [
+      "能，字面量直接传，String 可用 &s 借读转换",
+      "不能，只能接收 String",
+      "能，String 必须被消费"
+    ],
+    "answer": 0,
+    "explanation": "&str 是借读文本的通用参数；&String 可在调用参数位置转换，String 所有权保留。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 4.3 · The Slice Type · string slices as parameters",
+      "url": "https://doc.rust-lang.org/book/ch04-03-slices.html#string-slices-as-parameters"
+    }
+  ],
+  "topic": "拥有文本与借用视图"
+}

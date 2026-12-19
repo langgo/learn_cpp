@@ -1,0 +1,72 @@
+{
+  "id": "foundations-004",
+  "title": "let 绑定与类型推断",
+  "category": "绑定与初始化",
+  "domain": "01-foundations",
+  "question": "没写类型时，变量的类型怎样确定？",
+  "prerequisites": [
+    "foundations-print"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-004",
+      "text": "let把初始值绑定到名字；未写类型时编译器根据初值及使用位置推断类型。let name: Type = value显式约束初值，无后缀整数可由上下文定型；已定型值不会因接收类型而隐式转换，绑定类型也不在运行时随值变化。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "建立名字与初值的绑定",
+      "text": "let 将 7 绑定到 count。这里的整数没有后缀，后面的使用位置也参与类型推断。println!中的{count}和{same_type}分别显示当前同名绑定的值，两个占位符之间的空格按原样输出。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let count = 7;"
+      }
+    },
+    {
+      "title": "由使用位置约束类型",
+      "text": "same_type 的 i32 标注约束 count 的类型；i32 是32位有符号整数。整数初值未带后缀时可由使用位置确定类型。u8 后缀会直接把初值定为8位无符号整数，不会自动变成 i32。诊断中的 expected 表示此处需要的类型，found 表示实际提供的类型；本次编译失败就不执行 main。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let same_type: i32 = count;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let count = 7;",
+    "to": "let count = 7u8;",
+    "prompt": "把初值从 7 改为 7u8。先预测后面的 i32 绑定能否继续编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "let amount = 9; 后面写 let small: u8 = amount;，amount 能被推断为什么类型？",
+    "options": [
+      "永远是 i32，使用位置不会参与推断",
+      "u8；使用位置为无后缀初值提供约束",
+      "先是 i32，运行时再变成 u8"
+    ],
+    "answer": 1,
+    "explanation": "无后缀的 9 会根据使用上下文定型。small: u8 = amount 要求 amount 为 u8，因此 amount 也被推断为 u8；缺少类型约束时，整数才回退为 i32。"
+  },
+  "references": [
+    {
+      "title": "reference/statements.html#let-statements",
+      "url": "https://doc.rust-lang.org/reference/statements.html#let-statements"
+    },
+    {
+      "title": "book/ch03-02-data-types.html",
+      "url": "https://doc.rust-lang.org/book/ch03-02-data-types.html"
+    }
+  ]
+}

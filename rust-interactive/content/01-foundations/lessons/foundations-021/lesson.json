@@ -1,0 +1,73 @@
+{
+  "id": "foundations-021",
+  "title": "双引号文字是字符串字面量",
+  "category": "字符、文本与字节",
+  "domain": "01-foundations",
+  "question": "双引号文本与单引号 char 的类型有什么区别？",
+  "prerequisites": [
+    "foundations-019",
+    "foundations-020"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-021",
+      "text": "双引号字符串字面量形成 UTF-8 文本的共享引用，类型写作 &str。一个 &str 可以包含多个标量值；单引号的 char 只能表示一个标量值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "建立共享文本引用",
+      "text": "双引号字面量形成 UTF-8 文本。&str 表示借读一段文本：引用指向已有文字，不取得可修改这段文字的权限。本节只读取和显示它，不要求只有一个标量值；引用和所有权在后续章节系统展开。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let text: &str = \"Rust 中\";"
+      }
+    },
+    {
+      "title": "用显示格式读取文本",
+      "text": "println! 的 {text} 把整段文本显示出来。char 使用单引号，表示一个标量值；字符串和 char 即使内容看起来相同，类型仍不同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"text={text}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"Rust 中\"",
+    "to": "'R'",
+    "prompt": "只将字符串初值换成一个合法 char，先预测 &str 是否可以接收。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "\"A\" 与 'A' 都显示字母 A，它们的类型是否相同？",
+    "options": [
+      "不同；前者是 &str 文本引用，后者是 char",
+      "相同；都是一个字节",
+      "相同；类型由显示长度决定"
+    ],
+    "answer": 0,
+    "explanation": "字面量定界形式决定这里的类型；内容只有一个字母不使字符串字面量变成 char。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/literal-expr.html#string-literal-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/literal-expr.html#string-literal-expressions"
+    },
+    {
+      "title": "reference/types/textual.html",
+      "url": "https://doc.rust-lang.org/reference/types/textual.html"
+    }
+  ]
+}

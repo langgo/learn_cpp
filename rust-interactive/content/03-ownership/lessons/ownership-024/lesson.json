@@ -1,0 +1,69 @@
+{
+  "id": "ownership-024",
+  "title": "共享与可变借用：按最后使用判断冲突",
+  "category": "借用冲突与最后使用",
+  "domain": "03-ownership",
+  "question": "共享引用还要在修改后读取时，为什么中间不能可变借用源 String？",
+  "prerequisites": [
+    "ownership-019",
+    "ownership-023"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-024-rule",
+      "text": "共享引用的借用可在最后一次使用后结束，不必等绑定所在块结束。reader 后面还要读取时，共享借用持续到那次读取，期间不能可变借用同一 String。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "确定共享引用的最后读取",
+      "text": "reader 的最后一次读取在这一行；虽然绑定仍在 main 的块内，共享借用可以在这里结束。此时text仍拥有这个String，后面可继续读取或修改它；借用结束不是销毁源值。正常情况下源值到其释放作用域结束时才释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"before={}\", reader);"
+      }
+    },
+    {
+      "title": "让写借用避开共享使用区间",
+      "text": "reader 不再使用后，可以取得 &mut String 修改 text。若后续仍要读取 reader，借用会延长到后续读取，与中间的可变借用冲突；不需要用内层块才能结束借用。诊断中的immutable borrow是共享借用，mutable borrow是可变借用，later used here表示引用后来仍被使用；结合标出的几行检查同一目标的使用区间，不把编译诊断当程序输出。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let writer = &mut text;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"after={}\", text);",
+    "to": "println!(\"after={}\", reader);",
+    "prompt": "先预测输出或编译诊断，再只改这一处。把末行输出的text换成reader，逐行检查这次改动对使用区间的影响。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0502"
+    }
+  },
+  "quiz": {
+    "question": "先借出 &String，再修改源，最后仍要读取该引用，是否合法？",
+    "options": [
+      "合法，只要修改内容很短",
+      "不合法，共享借用与可变借用的使用区间重叠",
+      "合法，先建共享引用就优先"
+    ],
+    "answer": 1,
+    "explanation": "后续还要读的共享引用限制同一位置的可变借用，跟实际追加是否重新分配无关。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 4.2 · References and Borrowing · mutable references",
+      "url": "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#mutable-references"
+    }
+  ]
+}

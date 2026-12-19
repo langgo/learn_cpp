@@ -1,0 +1,74 @@
+{
+  "id": "engineering-089",
+  "title": "结构体更新也要求所有字段可见",
+  "domain": "08-engineering",
+  "category": "模块与crate",
+  "question": "拥有一个结构体值就能在模块外用 ..base 绕过私有字段吗？",
+  "prerequisites": [
+    "engineering-022",
+    "modeling-004"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-089-0",
+      "text": "Type { field: value, ..base } 要求该结构体的全部字段在构造处可见，包括没有显式写出的字段。持有一个合法的 base，并不能绕过私有字段的访问边界。"
+    },
+    {
+      "key": "engineering-089-1",
+      "text": "需要从模块外更新公开配置时，可由定义模块提供方法。方法内部能访问私有字段，返回新值并保留封装。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在定义模块中保留私有字段",
+      "text": "with_retries 位于 config 内部，可以用 ..self 保留 secret。方法按值接收 Config，交回新的 Config。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "pub fn with_retries(self, retries: u32) -> Self { Self { retries, ..self } }"
+      }
+    },
+    {
+      "title": "通过公开方法更新",
+      "text": "main 不在 config 内部，因此调用公开方法并使用只读 getter 查看 secret。Config 是 Copy 不改变字段的可见性。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let revised = base.with_retries(5);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "base.with_retries(5)",
+    "to": "config::Config { retries: 5, ..base }",
+    "prompt": "只将公开方法调用换成模块外的更新表达式，预测私有字段是否仍受检查。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0451"
+    }
+  },
+  "quiz": {
+    "question": "拥有一个结构体值就能在模块外用 ..base 绕过私有字段吗？",
+    "options": [
+      "不能，全部字段仍须可见",
+      "能，私有字段没有被显式写出",
+      "只要结构体是 Copy 就能"
+    ],
+    "answer": 0,
+    "explanation": "更新语法也是构造，仍受全部字段的可见性约束。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 结构体更新",
+      "url": "https://doc.rust-lang.org/reference/expressions/struct-expr.html#functional-update-syntax"
+    }
+  ],
+  "topic": "公开路径与封装"
+}

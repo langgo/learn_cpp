@@ -1,0 +1,71 @@
+{
+  "id": "traits-056",
+  "title": "dyn compatibility 限制可分发的接口",
+  "category": "隐藏返回类型与借用对象",
+  "prerequisites": [
+    "traits-055",
+    "traits-060",
+    "traits-012"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "trait Router 的 dispatch<T>(&self,T) 没有 Self:Sized 排除，为什么 &dyn Router 可能不成立？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-056",
+      "text": "可用作 trait 对象的 trait 必须满足 dyn compatibility。trait 不能整体要求 Self: Sized，也不能含关联常量；可分发方法不能带类型参数，也不能在接收者之外使用 Self。生命周期参数本身不因此被禁止。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "生命周期参数可被动态调用",
+      "text": "此方法只有生命周期参数，&self 接收者与输入/输出借用关系明确，可通过 dyn 调用。dyn compatibility 不把生命周期参数一概禁止。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn echo<'a>(&self, text: &'a str) -> &'a str;"
+      }
+    },
+    {
+      "title": "检查对象接口的限制",
+      "text": "对象接口和supertrait都需兼容dyn。trait不能整体要求Sized，也不能含关联常量；可分发方法不能带类型参数或在接收者之外直接使用Self。生命周期参数本身不因此被禁止。Self:Sized只排除特定成员的方式随后讲解；异步和GAT的额外限制放对应后章。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let echo: &dyn Echo"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn echo<'a>(&self, text: &'a str) -> &'a str;",
+    "to": "fn echo<'a>(&self, text: &'a str) -> &'a str;\n    fn identity<T>(&self, value: T) -> T { value }",
+    "prompt": "只新增一个带类型参数的方法。先预测整个 trait 是否仍兼容 dyn，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0038"
+    }
+  },
+  "quiz": {
+    "question": "trait Router 的 dispatch<T>(&self,T) 没有 Self:Sized 排除，为什么 &dyn Router 可能不成立？",
+    "options": [
+      "任何 &self 方法都禁止",
+      "可分发方法含类型参数，违反 dyn compatibility",
+      "生命周期参数全部禁止"
+    ],
+    "answer": 1,
+    "explanation": "类型泛型方法需要随类型实参生成不同实现，不能直接进入该动态接口。生命周期泛型本身不构成这种限制。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/traits.html#dyn-compatibility"
+    }
+  ],
+  "topic": "dyn接口与大小界限"
+}

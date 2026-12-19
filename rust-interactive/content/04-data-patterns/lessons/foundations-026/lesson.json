@@ -1,0 +1,85 @@
+{
+  "id": "foundations-026",
+  "title": "let 一次解构一个元组",
+  "category": "解构与基本匹配",
+  "domain": "04-data-patterns",
+  "question": "元组解构怎样把各字段绑定到名字？",
+  "prerequisites": [
+    "foundations-004",
+    "foundations-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-026",
+      "text": "let (a, b) = tuple 用位置模式分别绑定元组字段，模式的字段数量必须与元组一致。"
+    },
+    {
+      "key": "foundations-026-single",
+      "text": "单元素元组模式写成 (count,)；没有逗号的 (count) 只是分组模式，绑定整个元组。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按位置写解构模式",
+      "text": "let 左侧的 (x, y) 是模式，不是已经存在的变量表达式。编译器按位置把 point 的第零和第一字段绑定到 x 和 y。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (x, y) = point;"
+      }
+    },
+    {
+      "title": "保持模式形状一致",
+      "text": "二字段元组要求解构模式也有两个位置。模式位置多于或少于右侧元组字段时，形状不匹配，编译器会拒绝这次解构。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let point = (3i32, 4i32);"
+      }
+    },
+    {
+      "title": "单字段模式也要写逗号",
+      "text": "single 的类型是 (u8,)。左侧 (count,) 的逗号把它写成单元素元组模式，count 得到唯一的 u8 字段。若写成 (whole) 而不加逗号，括号只分组，whole 得到整个 (u8,)。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (count,) = single;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let (x, y) = point;",
+    "to": "let (x, y, _z) = point;",
+    "prompt": "只增加一个解构位置，先预测是否会为新字段填入默认值。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "let (name, ready) = (\"job\", false); 两个名字各得到什么？",
+    "options": [
+      "两个名字都得到整个元组",
+      "按类型名排序后决定字段位置",
+      "name 得到 &str 的 \"job\"，ready 得到 bool 的 false"
+    ],
+    "answer": 2,
+    "explanation": "解构遵循字段位置而不按名字或类型排序；每个名字接收对应字段的值和类型。"
+  },
+  "references": [
+    {
+      "title": "reference/patterns.html#tuple-patterns",
+      "url": "https://doc.rust-lang.org/reference/patterns.html#tuple-patterns"
+    },
+    {
+      "title": "book/ch03-02-data-types.html#the-tuple-type",
+      "url": "https://doc.rust-lang.org/book/ch03-02-data-types.html#the-tuple-type"
+    }
+  ]
+}

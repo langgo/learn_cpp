@@ -1,0 +1,72 @@
+{
+  "id": "foundations-040",
+  "title": "复合赋值更新已有数值",
+  "category": "算术、比较与逻辑",
+  "domain": "01-foundations",
+  "question": "复合赋值的结果是更新后的数值吗？",
+  "prerequisites": [
+    "foundations-008",
+    "foundations-032",
+    "foundations-034",
+    "foundations-036",
+    "foundations-037"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-040",
+      "text": "+=、-= 等复合赋值把运算结果写回可变数值绑定；左侧必须是可赋值的位置，整个赋值表达式的结果是单元值 ()。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "更新可赋值的位置",
+      "text": "count 声明为 mut，count += 3 把加法结果写回同一绑定。原例先读旧值再更新，更新后 count 为 8。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut count = 5i32;"
+      }
+    },
+    {
+      "title": "读取赋值表达式本身的值",
+      "text": "count += 3 把 count 更新为 8，同时产生单元值 ()；outcome 接收的是这个单元值，而不是数字 8。调试格式把 outcome 显示为 ()，便于把位置更新与表达式结果分开观察。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let outcome = count += 3;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "count += 3",
+    "to": "count -= 3",
+    "prompt": "只将 += 换成 -=。先预测 count 与 outcome 哪一个变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "before=5\nafter=2 outcome=()\n"
+    }
+  },
+  "quiz": {
+    "question": "let mut n = 10; let r = n *= 2; 之后 n 和 r 分别是什么？",
+    "options": [
+      "n 和 r 都是 20",
+      "n 是 20，r 是 ()",
+      "n 是 10，r 是 20"
+    ],
+    "answer": 1,
+    "explanation": "n *= 2 把 20 写回 n，但赋值表达式本身产生单元值 ()，因此 r 是 ()，不是更新后的数字。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#compound-assignment-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#compound-assignment-expressions"
+    }
+  ]
+}

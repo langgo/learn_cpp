@@ -1,0 +1,72 @@
+{
+  "id": "collections-disjoint-map",
+  "title": "一次取得多个不同键的可变引用",
+  "question": "分别get_mut能否交叠持有同一映射的两个引用？",
+  "domain": "07-text-collections-iteration",
+  "category": "映射与集合",
+  "prerequisites": [
+    "library-026",
+    "ownership-043",
+    "control-037",
+    "modeling-030"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "references": [
+    {
+      "title": "get_disjoint_mut",
+      "url": "https://doc.rust-lang.org/std/collections/struct.HashMap.html#method.get_disjoint_mut"
+    }
+  ],
+  "rules": [
+    {
+      "key": "collections-disjoint-map-0",
+      "text": "get_disjoint_mut检查实际返回的可变引用不重叠，各项为Option<&mut V>，缺键None；重复查询到同一存在键时panic。重复缺失键没有可变目标，本机返回多个None，不能误称它们必panic。两个独立get_mut不能交叠使用同一map的独占借用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "一次分离两个存储位置",
+      "text": "返回数组用模式解构两个Option，swap交换引用所指值，不复制引用所有者。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if let [Some(rust), Some(go)]"
+      }
+    },
+    {
+      "title": "缺失不构造值",
+      "text": "missing为None，不插入条目。需要得到多个实际可变目标时，查询必须指向不同现存项；重复存在键会panic。缺失项没有引用，本节不假设它也被当作重叠目标。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let [_, missing]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "[\"rust\", \"go\"]",
+    "to": "[\"rust\", \"rust\"]",
+    "prompt": "只让同一次查询键重复，预测运行错误而不是同时得到两个可变别名。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "duplicate"
+    }
+  },
+  "quiz": {
+    "question": "分别get_mut能否交叠持有同一映射的两个引用？",
+    "options": [
+      "不能交叠使用；用单次安全分离接口",
+      "能编译器比较字符串保证",
+      "能只要T:Copy"
+    ],
+    "answer": 0,
+    "explanation": "不能交叠使用；用单次安全分离接口；按本节的接口契约判断，不把一次观察扩大成额外保证。"
+  },
+  "topic": "键值查询更新"
+}

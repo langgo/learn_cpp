@@ -1,0 +1,78 @@
+{
+  "id": "io-buffer-position",
+  "title": "BufReader 的逻辑位置与底层交接",
+  "category": "缓冲读取",
+  "prerequisites": [
+    "engineering-064",
+    "engineering-086",
+    "engineering-059"
+  ],
+  "domain": "10-io-cli",
+  "question": "into_inner会保留尚未消费的缓冲吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-buffer-position-0",
+      "text": "BufReader可预读，调用者逻辑位置与底层物理位置不同。into_inner丢弃未消费缓冲，不自动回退底层；可定位底层交接前用seek(Current(0))同步逻辑位置。"
+    },
+    {
+      "key": "io-buffer-position-1",
+      "text": "当前Rust1.100.1请求容量4、Cursor有限输入；物理4和缓冲2是本次观察，不推任意reader或所有实现。stream_position保留缓冲，seek同步清空。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "预读与实际交付",
+      "text": "fill_buf预读abcd，read_exact只交ab，逻辑2而底层4。 本例额外明确使用保留接口或变量而不改变输出，避免单改实验产生无关未使用诊断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let logical = buffered.stream_position()?;"
+      }
+    },
+    {
+      "title": "交接前同步",
+      "text": "seekCurrent0让底层回到c，再into_inner读取cdef；不宣称into_inner保留缓冲。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "buffered.seek(SeekFrom::Current(0))?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "buffered.seek(SeekFrom::Current(0))?;",
+    "to": "let _ = &buffered;",
+    "prompt": "只跳过位置同步，预测实际底层继续读取的后缀。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "logical=2 physical=4 unread=2\ntail=ef\n"
+    }
+  },
+  "quiz": {
+    "question": "BufReader::into_inner自动保留未消费缓冲吗？",
+    "options": [
+      "不会，需先正确同步可定位底层或另外处理缓冲",
+      "会，底层总自动回到逻辑位置",
+      "会，返回的File包含BufReader缓冲"
+    ],
+    "answer": 0,
+    "explanation": "不会，需先正确同步可定位底层或另外处理缓冲"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/struct.BufReader.html#method.into_inner"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/struct.BufReader.html#method.seek"
+    }
+  ]
+}

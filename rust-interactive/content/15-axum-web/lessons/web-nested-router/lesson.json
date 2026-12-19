@@ -1,0 +1,76 @@
+{
+  "id": "web-nested-router",
+  "title": "子路由范围与处理时URI",
+  "category": "路由匹配与方法分派",
+  "prerequisites": [
+    "supplements-029"
+  ],
+  "domain": "15-axum-web",
+  "question": "子路由Uri必定保留收到请求的挂载前缀吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "web-nested-router-0",
+      "text": "nest按路径段边界转交子路由，去挂载前缀但保查询串；Uri是处理时地址，OriginalUri是原收到地址。"
+    },
+    {
+      "key": "web-nested-router-1",
+      "text": "子路由未自定fallback可继承外层，已自定则负责树下未匹配；/stockroom不在/stock子树。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "fallback按子树负责",
+      "text": "stock自定或继承404不同正文，传输请求仍执行完整路由，不称字符串前缀任意匹配。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let local=Router::new().nest("
+      }
+    },
+    {
+      "title": "两个URI保不同路径",
+      "text": "stock_uri对/stock/inspect?show1观察处理时/inspect与Original完整前缀，查询都保留。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "async fn stock_uri(uri: Uri"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"/stock/inspect?show=1\"",
+    "to": "\"/stock/inspect?show=2\"",
+    "prompt": "只改查询值，预测两种URI与路由。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "inherited /stock/missing 404 \"route missing\"\nlocal /stock/live 200 \"stock ok\"\nlocal /stock/missing 404 \"stock missing\"\nlocal /stockroom/missing 404 \"route missing\"\nlocal /stock/inspect?show=2 200 \"seen=/inspect?show=2 original=/stock/inspect?show=2\"\n"
+    }
+  },
+  "quiz": {
+    "question": "子路由Uri必定保留收到请求的挂载前缀吗？",
+    "options": [
+      "不必，nest剥前缀，OriginalUri另保完整",
+      "必定，两者完全相同",
+      "不必，因为查询串也丢弃"
+    ],
+    "answer": 0,
+    "explanation": "处理时地址与原始请求地址用途不同。"
+  },
+  "references": [
+    {
+      "title": "Axum · nest",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.nest"
+    },
+    {
+      "title": "Axum · OriginalUri",
+      "url": "https://docs.rs/axum/0.8.9/axum/extract/struct.OriginalUri.html"
+    }
+  ]
+}

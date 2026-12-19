@@ -1,0 +1,71 @@
+{
+  "id": "resources-032",
+  "title": "用 Box 让递归类型具有有限大小",
+  "category": "Box 与间接存储",
+  "domain": "09-resources",
+  "question": "类型直接包含同类型的字段时，大小无法确定。把字段改成哪种写法可以让大小固定？",
+  "prerequisites": [
+    "resources-019",
+    "traits-049",
+    "modeling-016",
+    "modeling-022"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-032-rule",
+      "text": "直接按值包含自身的递归字段无法得到有限大小。Box<List>是固定大小的拥有句柄，下一List在间接存储，Nil提供终止形态；这里List为Sized，Box<List>只需一个指针，Box<[T]>等宽指针另论。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "给递归边界增加间接存储",
+      "text": "List::Cons 的第二个字段是 Box<List>，只占一个指针的大小，所以 List 的大小可以确定。如果第二个字段直接写成 List，每个节点都包含下一个节点，大小无法确定，编译器报告 E0072。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "enum List { Cons(i32, Box<List>), Nil }"
+      }
+    },
+    {
+      "title": "借读链表递归求和",
+      "text": "sum 的参数是 &List。匹配 list 时，next 的类型是 &Box<List>；自动解引用把 &Box<List> 转成 &List，所以可以直接传给下一层 sum。匹配到 List::Nil 时返回 0，递归结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "List::Cons(value, next) => value + sum(next)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "enum List { Cons(i32, Box<List>), Nil }",
+    "to": "enum List { Cons(i32, List), Nil }",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0072"
+    }
+  },
+  "quiz": {
+    "question": "树节点直接存一个同类型子节点，类型大小不能确定，哪种边界能令其有限？",
+    "options": [
+      "把字段改成 mut Node",
+      "用 Box<Node> 保存子节点",
+      "只添加 Clone 派生"
+    ],
+    "answer": 1,
+    "explanation": "Box 用固定大小的指针保存下一个节点，节点的大小可以确定；mut 和 Clone 不改变类型的大小。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch15-01-box.html#enabling-recursive-types-with-boxes",
+      "url": "https://doc.rust-lang.org/book/ch15-01-box.html#enabling-recursive-types-with-boxes"
+    }
+  ]
+}

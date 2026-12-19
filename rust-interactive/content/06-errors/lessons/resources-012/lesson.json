@@ -1,0 +1,86 @@
+{
+  "id": "resources-012",
+  "title": "Option 的问号不能自动转成 Result 错误",
+  "category": "问号与可失败转换",
+  "domain": "06-errors",
+  "question": "返回 Result 的配置函数收到 Option<String>，希望缺失时报告 Missing，应该怎样写？",
+  "prerequisites": [
+    "resources-004",
+    "resources-011",
+    "modeling-044"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-012-rule",
+      "text": "在返回 Option 的函数中，对 Option 使用 ? 时，None 会直接成为函数的返回值。在返回 Result 的函数中，None 没有对应的错误值，所以必须先用 ok_or_else 等方法把 Option 变成 Result，再使用 ?。"
+    },
+    {
+      "key": "resources-012-result-in-option",
+      "text": "在返回 Option 的函数中，对 Result 使用 ? 不能把 Err 转成 None，会报 E0277；可以先用 .ok() 把 Result 转成 Option，再用 ? 传播 None。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在 Option 函数中传播缺失",
+      "text": "maybe 的返回类型是 Option<i32>。value 为 None 时，? 让 maybe 返回 None；value 为 Some(n) 时，? 取出 n，加 1 后再包成 Some。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Some(value? + 1)"
+      }
+    },
+    {
+      "title": "先为 Result 函数指定错误",
+      "text": "require 的返回类型是 Result<i32, &'static str>。ok_or_else 把 None 变成 Err(\"missing\")，把 Some(n) 变成 Ok(n)，然后 ? 才能传播错误。编译器不会替 None 选择错误值，所以在返回 Result 的函数中不能直接对 Option 使用 ?。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value.ok_or_else(|| \"missing\")?"
+      }
+    },
+    {
+      "title": "Result 不能直接进入 Option 的 ?",
+      "text": "返回Option的函数不能直接对Result使用?：Err含错误数据，而Option只有有值/缺值，没有这项默认转换。若明确允许丢弃错误，可先.ok()再?；这样会丢失错误原因。无需实现底层残差trait。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Some(value? + 1)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "value.ok_or_else(|| \"missing\")?",
+    "to": "value?",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "返回 Result 的配置函数收到 Option<String>，希望缺失时报告 Missing，应该怎样写？",
+    "options": [
+      "直接 ?，编译器自动创建 Missing",
+      "unwrap，缺失自动变成 Err(Missing)",
+      "先 ok_or_else 构造 Missing，再使用 ?"
+    ],
+    "answer": 2,
+    "explanation": "Option 的 None 没有错误数据；必须由业务规则明确构造 Result 的错误。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch09-02-recoverable-errors-with-result.html#where-the--operator-can-be-used",
+      "url": "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html#where-the--operator-can-be-used"
+    },
+    {
+      "title": "Rust Reference · operator-expr.html#the-try-propagation-expression",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#the-try-propagation-expression"
+    }
+  ]
+}

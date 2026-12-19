@@ -1,0 +1,75 @@
+{
+  "id": "io-create-new",
+  "title": "create_new 原子拒绝覆盖已有名称",
+  "category": "文件与目录",
+  "prerequisites": [
+    "engineering-042",
+    "resources-026"
+  ],
+  "domain": "10-io-cli",
+  "question": "创建新文件需要先exists再create吗？",
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-create-new-0",
+      "text": "File::create_new原子检查名称空闲并新建，已存在返回AlreadyExists而不截断已有内容。父目录必须存在；不需要exists后再create的两次有竞态操作。"
+    },
+    {
+      "key": "io-create-new-1",
+      "text": "本例只在自有root中操作，已有notes保原内容；first新建可写，missing/report父目录缺失。创建成功不等于后续写入成功，每步Result都检查。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先保留已有文件",
+      "text": "create_new失败时notes仍new+tail，不成为覆盖写。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let same_name = File::create_new"
+      }
+    },
+    {
+      "title": "只建立文件末级",
+      "text": "first成功但missing父目录未创建，按错误处理。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let missing_parent = File::create_new"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "File::create_new(root.join(\"notes.txt\")).unwrap_err()",
+    "to": "File::create(root.join(\"notes.txt\")).unwrap_err()",
+    "prompt": "只把拒绝覆盖的create_new改成create，unwrap_err是否成立？",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "called `Result::unwrap_err()`"
+    }
+  },
+  "quiz": {
+    "question": "要拒绝覆盖已有文件，需先exists再create吗？",
+    "options": [
+      "不需，create_new原子检查并新建",
+      "必须，create_new会截断旧文件",
+      "不需，create总是拒已有文件"
+    ],
+    "answer": 0,
+    "explanation": "不需，create_new原子检查并新建"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/struct.File.html#method.create_new"
+    }
+  ],
+  "topic": "归属、创建与查询"
+}

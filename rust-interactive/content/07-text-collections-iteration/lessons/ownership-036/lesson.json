@@ -1,0 +1,71 @@
+{
+  "id": "ownership-036",
+  "title": "数组整体赋值：元素类型决定复制或移动",
+  "category": "数组与切片",
+  "domain": "07-text-collections-iteration",
+  "question": "复制整数数组并修改副本，原数组会变化吗？",
+  "prerequisites": [
+    "ownership-003",
+    "foundations-027",
+    "foundations-029"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-036-rule",
+      "text": "固定长度数组只有元素类型为 Copy 才是 Copy。整数数组整体赋值会复制，原数组仍可读；含 String 的数组会整体移动。长度固定不等于可以复制。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "复制整个整数数组",
+      "text": "i32 是 Copy，所以 [i32; 3] 整体赋值复制。values 与 copied 各拥有自己的数组。若元素是 String，整体赋值会移动，不能再读取原数组。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut copied = values;"
+      }
+    },
+    {
+      "title": "修改副本自己的元素",
+      "text": "索引赋值写入 copied 的第零项，不改变 values。数组的 Copy 性质不取决于长度短或长。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "copied[0] = 9;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "copied[0] = 9;",
+    "to": "copied[1] = 9;",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只改副本写入位置。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "original=[3, 4, 5] copied=[3, 9, 5]\n"
+    }
+  },
+  "quiz": {
+    "question": "长度 100 的 i32 数组是否仅因长度变大就不再 Copy？",
+    "options": [
+      "是，只支持小数组",
+      "否，Copy 由元素类型决定",
+      "是，必须改成引用"
+    ],
+    "answer": 1,
+    "explanation": "固定数组的 Copy 实现由元素类型为 Copy 决定，不按小数组长度猜测。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · array",
+      "url": "https://doc.rust-lang.org/std/primitive.array.html"
+    }
+  ],
+  "topic": "拥有数组与构造"
+}

@@ -1,0 +1,70 @@
+{
+  "id": "ownership-013",
+  "title": "分支可能移动也会影响后续使用",
+  "category": "作用域与释放责任",
+  "domain": "03-ownership",
+  "question": "一条分支可能消费 String，为什么会影响分支之后的读取？",
+  "prerequisites": [
+    "ownership-001",
+    "ownership-012",
+    "control-010"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-013-rule",
+      "text": "如果某条可达分支移动了 String，分支汇合后不能无条件读取原绑定；仅在执行时没有走该分支不能证明静态安全。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "看可达分支对所有权的影响",
+      "text": "当前分支只临时借用 text 来读取内容，不移动 String，所以无论分支是否执行，汇合后 text 仍然有效。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if take {"
+      }
+    },
+    {
+      "title": "要求所有路径都能安全读取",
+      "text": "如果任一可达分支把 text 按值传给消费函数，那么该分支会移动 String；分支汇合后就不能在所有路径上无条件读取 text。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"after={}\", text);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"chosen={}\", text);",
+    "to": "std::mem::drop(text);",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只把分支内操作改成消费 String。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "可达 if 分支把 text 中的 String 传入按值函数，但这次条件为 false，分支后能无条件读取 text 吗？",
+    "options": [
+      "能，因为这次不执行",
+      "不能，分支可能移动",
+      "能，只要条件是 bool"
+    ],
+    "answer": 1,
+    "explanation": "所有权检查要求可达分支汇合后值始终可用，不能依赖这次输入没有走消费路径。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Expressions · moved and copied types",
+      "url": "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types"
+    }
+  ]
+}

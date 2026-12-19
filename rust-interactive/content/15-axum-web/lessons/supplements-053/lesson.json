@@ -1,0 +1,105 @@
+{
+  "id": "supplements-053",
+  "title": "Axum 中间件读取正文后必须重建请求",
+  "category": "中间件与正文流",
+  "domain": "15-axum-web",
+  "question": "Axum 中间件记录请求正文长度后，后面的 JSON 处理函数为什么收不到正文？",
+  "prerequisites": [
+    "supplements-049",
+    "web-body-limit",
+    "resources-030"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-053-consume",
+      "text": "axum::body::to_bytes 读取并消耗请求 Body，返回字节；读取后原请求不能再直接交给后续提取器。"
+    },
+    {
+      "key": "supplements-053-rebuild",
+      "text": "中间件可用 Request::into_parts 拆出头部与正文，再用 Request::from_parts 和 Body::from(bytes) 重建请求，交给 next.run。"
+    },
+    {
+      "key": "supplements-053-empty",
+      "text": "若用 Body::empty() 重建请求，后续 Json 提取器收到空正文，返回 400，处理函数不会执行。"
+    },
+    {
+      "key": "supplements-053-bodyerror",
+      "text": "请求Body来自输入边界，读取超限返回413，其他流错误返回400，不panic或调用next。原parts和bytes重建成功后才继续，to_bytes读取的是请求体，不用响应状态代替成功。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "读取正文会消耗 Body",
+      "text": "into_parts取得原头/扩展和Body；to_bytes有限读取，失败按LengthLimitError分类413或400返回，不把不可信Body错误unwrap成panic。固定正常输入11字节才继续重建。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (parts, body) = req.into_parts();"
+      }
+    },
+    {
+      "title": "把读出的字节装回新请求",
+      "text": "Request::from_parts(parts, Body::from(bytes)) 用原请求头部和读出的字节重建请求，再调用 next.run(rebuilt)。后续 Json 提取器能读到完整正文。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let rebuilt = Request::from_parts(parts, Body::from(bytes));"
+      }
+    },
+    {
+      "title": "处理函数收到 JSON 并响应",
+      "text": "echo成功提取才打印handler_called，空请求Body使提取失败而不调用函数。读取后的请求流不能二次使用，重建是否保字节是本实验判断，按实际输出核，不提前假所有已消费请求能恢复。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "async fn echo(Json(input): Json<Input>) -> Json<Output> {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Body::from(bytes)",
+    "to": "{ let _discarded = bytes; Body::empty() }",
+    "prompt": "只把重建请求的正文从 Body::from(bytes) 改成 Body::empty()。先预测后续 JSON 处理函数是否还能执行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout_contains": [
+        "middleware_len=11",
+        "status=400"
+      ],
+      "stdout_absent": [
+        "handler_called=true"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "中间件用 to_bytes 读取请求正文后，为什么后续 Json 处理函数会失败？",
+    "options": [
+      "正文已被消耗，必须用读出的字节重建 Request 才能继续传递",
+      "Json 提取器只能读取 GET 请求",
+      "to_bytes 会自动修改 Content-Type"
+    ],
+    "answer": 0,
+    "explanation": "to_bytes 消耗 Body；中间件需要把原 parts 和读出的字节重新组合成 Request，否则后续提取器收到空正文并返回 400。"
+  },
+  "references": [
+    {
+      "title": "Axum · body::to_bytes",
+      "url": "https://docs.rs/axum/0.8.9/axum/body/fn.to_bytes.html"
+    },
+    {
+      "title": "Axum · Request",
+      "url": "https://docs.rs/axum/0.8.9/axum/extract/type.Request.html"
+    },
+    {
+      "title": "Axum · middleware::from_fn",
+      "url": "https://docs.rs/axum/0.8.9/axum/middleware/fn.from_fn.html"
+    }
+  ],
+  "topic": "包裹顺序与请求传递"
+}

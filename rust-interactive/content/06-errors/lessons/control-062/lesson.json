@@ -1,0 +1,82 @@
+{
+  "id": "control-062",
+  "title": "闭包里的问号与错误类型转换",
+  "domain": "06-errors",
+  "category": "问号与可失败转换",
+  "question": "闭包返回 Result<i32, String> 时，ParseIntError 能直接交给 ? 吗？",
+  "prerequisites": [
+    "resources-017",
+    "traits-091",
+    "control-049"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-062-0",
+      "text": "闭包里的 ? 失败时只从闭包返回，不结束外层函数；闭包返回类型决定 ? 使用的 From 转换目标错误类型。"
+    },
+    {
+      "key": "control-062-1",
+      "text": "Result的?通过From把源错误转成当前函数/闭包的错误类型。本例ParseIntError没有到String的From，可用map_err显式转换；也可选择合适错误类型或实现适当From，不将map_err写成唯一合法修法。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "闭包内 ? 返回",
+      "text": "outer(\"bad\") 中 parse 失败，map_err 转成 String 后 ? 让闭包返回 Err，外层继续执行 unwrap_or(0)+1=1。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let parse = || -> Result<i32, String> { Ok(input.parse::<i32>().map_err(|e| e.to_string())?) };"
+      }
+    },
+    {
+      "title": "外层继续执行",
+      "text": "Result::unwrap_or(0)在Ok时取成功整数，在Err时丢弃错误并采用零；本例outer再加1，不是让?自动返回外层。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"outer={}\", outer(\"4\"));"
+      }
+    },
+    {
+      "title": "map_err 显式转换",
+      "text": "parse::<i32> 的 ParseIntError 与闭包错误 String 不同，e.to_string()按错误的显示表示生成String；map_err只转换Err载荷，Ok整数不变，转换后再交给?。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "map_err(|e| e.to_string())"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "input.parse::<i32>().map_err(|e| e.to_string())?",
+    "to": "input.parse::<i32>()?",
+    "prompt": "只去掉 map_err 让 ? 直接转换，先预测编译诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "闭包返回 Result<i32, String> 时，ParseIntError 能直接交给 ? 吗？",
+    "options": [
+      "此签名下不能直接?；没有对应From，本例可用map_err转换",
+      "能，? 自动转成 String",
+      "能，但只能用于 main"
+    ],
+    "answer": 0,
+    "explanation": "Result的?使用From转换到当前返回错误类型，没有From<ParseIntError> for String时直接?不能编译。本例用map_err；改返回类型或实现合适From也是其他方案，map_err不是唯一合法修法。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · ? operator",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#the-question-mark-operator"
+    }
+  ]
+}

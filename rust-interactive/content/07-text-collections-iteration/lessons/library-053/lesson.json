@@ -1,0 +1,71 @@
+{
+  "id": "library-053",
+  "title": "zip 在较短输入结束时停止",
+  "category": "迭代变换",
+  "domain": "07-text-collections-iteration",
+  "question": "按位置配对长度不同的输入时，zip 会自动补齐吗？",
+  "prerequisites": [
+    "library-045",
+    "collections-collect",
+    "foundations-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-053-rule",
+      "text": "zip 逐对产出两输入的 Item 元组，任一输入结束就停止且不补齐；空输入使结果为空，不能据结果数量假定另一输入没有额外被推进。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "产出当前两项元组",
+      "text": "zip 的 Item 为(i32,&str)，分别来自 left 与 right；右输入可直接用实现 IntoIterator 的数组。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "left.into_iter().zip(right).collect()"
+      }
+    },
+    {
+      "title": "较短序列决定结果数",
+      "text": "任一输入结束就停止，不给另一侧补默认值。配对数并不证明另一输入只推进同样次数；发现一侧结束前，另一侧可能已被额外推进。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let right = [\"a\", \"b\"];"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let right = [\"a\", \"b\"];",
+    "to": "let right = [\"a\", \"b\", \"c\"];",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把右边补成 3 项，预测新出现的元组。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "pairs=[(10, \"a\"), (20, \"b\"), (30, \"c\")]\n"
+    }
+  },
+  "quiz": {
+    "question": "设备 ID 有 4 项、读数有 3 项，zip 后能得到 4 个完整元组吗？",
+    "options": [
+      "能，最后一个读数自动为 0",
+      "能，重复使用最后一个读数",
+      "不能，只能得到 3 对且不补齐"
+    ],
+    "answer": 2,
+    "explanation": "zip 逐对取项，任一输入结束即结束，不能替代长度一致性检查。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.zip",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.zip"
+    }
+  ],
+  "topic": "前缀位置与连接"
+}

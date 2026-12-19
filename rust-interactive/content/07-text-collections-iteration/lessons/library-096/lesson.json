@@ -1,0 +1,95 @@
+{
+  "id": "library-096",
+  "title": "max_by_key 与 min_by_key 的并列选择",
+  "category": "迭代消费与能力",
+  "domain": "07-text-collections-iteration",
+  "question": "并列最高分和最低分时，max_by_key 与 min_by_key 各选哪一条？",
+  "prerequisites": [
+    "library-066",
+    "traits-042",
+    "modeling-037"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-096-max",
+      "text": "Iterator::max_by_key 遇到并列最大值时返回最后一个元素。"
+    },
+    {
+      "key": "library-096-min",
+      "text": "Iterator::min_by_key 遇到并列最小值时返回第一个元素。"
+    },
+    {
+      "key": "library-096-rev",
+      "text": "rev 反转迭代顺序后，并列元素的前后关系也反转；需要自定义并列规则时可用 max_by 或 min_by 显式比较。"
+    },
+    {
+      "key": "library-096-empty",
+      "text": "max_by_key 和 min_by_key 返回 Option<Item>，空迭代器返回 None；本例输入非空，才能用 unwrap 取出选中的记录。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "max_by_key 并列取最后",
+      "text": "items.iter() 借出元组记录，闭包用 score 作比较键。返回值是 Option<&(&str, i32)>；本例非空，unwrap 取出记录。分数 7 的 b、c 并列最大，max_by_key 选最后出现的 c。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let max = items.iter().max_by_key(|(_, score)| *score).unwrap();"
+      }
+    },
+    {
+      "title": "min_by_key 并列取第一",
+      "text": "min_by_key 返回同样的 Option 借用项。分数 3 的 d、e 并列最小，选先出现的 d；空输入则返回 None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let min = items.iter().min_by_key(|(_, score)| *score).unwrap();"
+      }
+    },
+    {
+      "title": "反转顺序改变并列选择",
+      "text": "rev 后顺序为 e、d、c、b、a；最大值并列项中最后一个变成 b，所以 rev_max=b。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let reversed_max = items.iter().rev().max_by_key(|(_, score)| *score).unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let reversed_max = items.iter().rev().max_by_key(|(_, score)| *score).unwrap();",
+    "to": "let reversed_max = items.iter().max_by_key(|(_, score)| *score).unwrap();",
+    "prompt": "只删除 reversed_max 上的 rev 调用。先预测 rev_max 的选择。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "max=c min=d rev_max=c\n"
+    }
+  },
+  "quiz": {
+    "question": "依次有 (\"early\", 9)、(\"late\", 9) 两条记录，反转迭代顺序后按分数调用 max_by_key，会选谁？",
+    "options": [
+      "early，反转后它是最后一个并列最大项",
+      "late，它在原列表中最后出现",
+      "两条都会返回"
+    ],
+    "answer": 0,
+    "explanation": "rev 改成 late、early 的迭代顺序。max_by_key 仍选择最后一个并列最大项，所以返回 early。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · Iterator::max_by_key",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.max_by_key"
+    },
+    {
+      "title": "Rust 标准库 · Iterator::min_by_key",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.min_by_key"
+    }
+  ],
+  "topic": "双端数量与重复"
+}

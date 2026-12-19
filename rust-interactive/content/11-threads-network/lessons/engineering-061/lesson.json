@@ -1,0 +1,94 @@
+{
+  "id": "engineering-061",
+  "title": "关闭 TCP 写方向后仍可读取响应",
+  "category": "本地网络通信",
+  "domain": "11-threads-network",
+  "question": "TCP write_all结束就自动让对端读到EOF吗？",
+  "prerequisites": [
+    "threads-tcp-basic",
+    "concurrency-032",
+    "concurrency-004",
+    "concurrency-002",
+    "io-read-basic",
+    "io-write-basic",
+    "library-081"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-061-0",
+      "text": "TcpStream写完数据不自动关闭写方向；shutdown(Write)结束本端发送，使对端读完已有字节后EOF，本端仍能读取响应。Shutdown(Both)还关闭读取，不能当同一协议。"
+    },
+    {
+      "key": "engineering-061-1",
+      "text": "server先读至EOF再回复。本例回环监听非阻塞accept有750ms预算和取消状态，双方读写500ms；客户端结果无论Err/Ok都先stop并join服务器，再传播结果。不能在?提前返回丢server句柄，未执行缺半关闭的无限等待变体。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "服务器读到关闭后回复",
+      "text": "accept循环的WouldBlock只当前无连接，不能无限阻塞；peer读至EOF后写短回复。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "peer.read_to_string(&mut request)?;"
+      }
+    },
+    {
+      "title": "只关闭本端写方向",
+      "text": "client写ping，shutdownWrite结束发送，read_to_string仍可读取服务器回复和EOF。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "connection.shutdown(Shutdown::Write)?;"
+      }
+    },
+    {
+      "title": "错误也回收服务器",
+      "text": "client闭包保存Result，stop后join无早?，服务器也有读写期限。Relaxed只传取消bool，不发布其他数据。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let joined=server.join();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "connection.write_all(b\"ping\")?;",
+    "to": "connection.write_all(b\"pong\")?;",
+    "prompt": "只改变同长请求，预测半关闭之后响应。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "request=pong reply=ok:pong\n"
+    }
+  },
+  "quiz": {
+    "question": "TCP write_all结束就自动让对端读到EOF吗？",
+    "options": [
+      "TcpStream写完数据不自动关闭写方向；shutdown(Write)结束本端发送，使对端读完已有字节后EOF，本端仍能读取响应。Shutdown(Both)还关闭读取，不能当同一协议。",
+      "所有线程按创建顺序执行",
+      "只需sleep便可证明先后"
+    ],
+    "answer": 0,
+    "explanation": "TcpStream写完数据不自动关闭写方向；shutdown(Write)结束本端发送，使对端读完已有字节后EOF，本端仍能读取响应。Shutdown(Both)还关闭读取，不能当同一协议。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/net/struct.TcpStream.html#method.shutdown"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/net/struct.TcpListener.html#method.set_nonblocking"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/net/struct.TcpStream.html#method.set_read_timeout"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "id": "engineering-065",
+  "title": "用 Read::chain 顺序读取两个输入源",
+  "domain": "10-io-cli",
+  "category": "输入输出与内存流",
+  "question": "怎样把两个读取器按先后顺序交给同一段读取代码？",
+  "prerequisites": [
+    "engineering-059",
+    "io-read-basic"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-065",
+      "text": "Read::chain 取得两个读取器，构造一个仍实现 Read 的适配器。先读第一个输入，到达它的 EOF 后再读第二个。需要在适配器用完后继续持有第一个读取器时，可以先用 by_ref 取得可变引用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "组合两种读取器",
+      "text": "first 是内存字节 ab 上的 Cursor，second 是 CD 的字节切片，两者都实现 Read。by_ref 返回 first 的可变引用；chain 将这个引用和 second 交给 joined，没有移动 first 本身。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut joined = first.by_ref().chain(second);"
+      }
+    },
+    {
+      "title": "跨过第一个输入的结尾",
+      "text": "read_exact 要填满三个字节。joined 先提供 a、b，再从 second 提供 C，head 为 97、98、67。单次 read 允许短读；这里由 read_exact 持续读取，直到请求长度满足或发生错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "joined.read_exact(&mut head)?;"
+      }
+    },
+    {
+      "title": "读完尾部后结束借用",
+      "text": "read_to_string 继续读取 joined，剩余内容为 D。离开内层块后 joined 被释放，它持有的可变引用不再使用。first 仍由外层绑定持有，position 为 2，说明组合读取也推进了原 Cursor。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"first_position={}\", first.position());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut head = [0; 3];",
+    "to": "let mut head = [0; 1];",
+    "prompt": "只把 head 的长度从 3 改为 1。预测 head、tail 和 first_position，再运行验证。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "head=[97]\ntail=\"bCD\"\nfirst_position=2\n"
+    }
+  },
+  "quiz": {
+    "question": "先读取变量 first，再读取 second。first 不是 Copy 类型，组合读取结束后还要查询它的状态，适合怎样写？",
+    "options": [
+      "直接调用 first.chain(second)，随后继续使用 first",
+      "调用 first.by_ref().chain(second)，结束组合读取器的使用后再查询 first",
+      "先把两个读取器格式化成字符串"
+    ],
+    "answer": 1,
+    "explanation": "chain 按值接收读取器。by_ref 提供可变引用，使适配器借用 first 并推进同一份状态；结束借用后，原绑定仍可使用。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Read::chain",
+      "url": "https://doc.rust-lang.org/std/io/trait.Read.html#method.chain"
+    },
+    {
+      "title": "标准库 · Read::by_ref",
+      "url": "https://doc.rust-lang.org/std/io/trait.Read.html#method.by_ref"
+    }
+  ],
+  "topic": "字节读取与写入"
+}

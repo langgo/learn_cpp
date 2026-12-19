@@ -1,0 +1,70 @@
+{
+  "id": "traits-009",
+  "title": "用常量参数保留数组长度",
+  "category": "常量参数与声明作用域",
+  "prerequisites": [
+    "traits-004",
+    "traits-006",
+    "foundations-027"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Packet<16> 的字段 [u8;16] 能用 [u8;8] 初始化吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-009",
+      "text": "const N: usize 可让函数和结构体接受不同长度的数组；N 仍是类型的一部分，长度不相同的数组类型不同。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明常量参数",
+      "text": "const N: usize 让长度成为编译期类型参数。[u8;N] 保存 N 个字节；Row<3> 与 Row<2> 类型不同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Row<const N: usize>"
+      }
+    },
+    {
+      "title": "对不同长度复用方法",
+      "text": "实现块也声明 N。len 返回数组元素数量，本次分别为 3 与 2，不是动态改变同一个数组类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl<const N: usize>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let b = Row",
+    "to": "let b: Row<3> = Row",
+    "prompt": "只把第二个实例的类型标成 Row<3>。先预测长度为 2 的数组能否初始化 Row<3>，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "Packet<16> 的字段 [u8;16] 能用 [u8;8] 初始化吗？",
+    "options": [
+      "不能，长度也是数组和 Packet 的类型信息",
+      "能，自动补零",
+      "能，只要都是 u8"
+    ],
+    "answer": 0,
+    "explanation": "常量参数支持对不同长度复用定义，但每个具体实例仍要求精确的数组长度。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/generics.html#const-generics"
+    }
+  ]
+}

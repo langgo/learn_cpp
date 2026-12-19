@@ -1,0 +1,84 @@
+{
+  "id": "modeling-008",
+  "title": "在 impl 中用 &self 读取实例",
+  "category": "方法与关联函数",
+  "domain": "04-data-patterns",
+  "question": "方法读取实例后，原实例还能继续使用吗？",
+  "prerequisites": [
+    "modeling-001",
+    "modeling-002",
+    "control-004",
+    "ownership-015",
+    "ownership-003"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-008-contract",
+      "text": "impl Type中的&self函数是方法，点号调用借读实例而不移走它。本例返回i32副本，没有留下继续使用的输出引用；若返回引用，借用可能继续保持，不能把所有方法返回都当借用结束。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "给类型定义行为",
+      "text": "impl Meter 中的函数属于 Meter。接收者 &self 是指向当前实例的共享引用；调用方法只借用实例，不按值移走 meter。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Meter"
+      }
+    },
+    {
+      "title": "返回字段的副本",
+      "text": "self.reading 通过借用读字段；i32 是 Copy，尾表达式返回其副本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn read(&self) -> i32"
+      }
+    },
+    {
+      "title": "用点号调用方法",
+      "text": "meter.read() 会自动创建对 meter 的共享借用。方法返回后没有引用继续使用这次借用，下一行仍能读取原实例。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "meter.read()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "reading: 6",
+    "to": "reading: 11",
+    "prompt": "先预测：只改实例初值，两次读取是否会不同？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "11\n11\n"
+    }
+  },
+  "quiz": {
+    "question": "String 字段的记录提供 fn len(&self) -> usize。调用 len 后能把记录按值交给另一个函数吗？",
+    "options": [
+      "不可以，所有方法都会移动实例",
+      "只有记录实现 Copy 才可以",
+      "可以，本次共享读取没有留下返回引用"
+    ],
+    "answer": 2,
+    "explanation": "&self 借读实例；返回长度这个独立数值，借用没有延续到后续使用。"
+  },
+  "references": [
+    {
+      "title": "book/ch05-03-method-syntax.html#method-syntax",
+      "url": "https://doc.rust-lang.org/book/ch05-03-method-syntax.html#method-syntax"
+    },
+    {
+      "title": "reference/items/associated-items.html#methods",
+      "url": "https://doc.rust-lang.org/reference/items/associated-items.html#methods"
+    }
+  ]
+}

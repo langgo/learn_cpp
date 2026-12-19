@@ -1,0 +1,85 @@
+{
+  "id": "modeling-071",
+  "title": "serde(other) 用单元变体接住未知标签",
+  "domain": "14-serde-json",
+  "category": "枚举标签与载荷",
+  "question": "#[serde(other)] 能标在带字段的变体上吗？",
+  "prerequisites": [
+    "json-enum-adjacent",
+    "modeling-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-071-0",
+      "text": "other只用于内部／相邻标签枚举的unit变体，接未知标签，当前最后列Unknown。它不接住已知标签缺字段或错类型，不把任何反序列化错误都变Unknown。"
+    },
+    {
+      "key": "modeling-071-1",
+      "text": "#[serde(other)] 不能用于带字段变体，也不能用于 #[serde(untagged)] 枚举，否则派生宏展开编译失败。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "未知标签落入 other",
+      "text": "kind=Logout 不在已知变体中，反序列化得到 Event::Unknown；多余字段被忽略。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let other: Event = serde_json::from_str(r#\"{\"kind\":\"Logout\",\"user\":\"ann\"}\"#).unwrap();"
+      }
+    },
+    {
+      "title": "已知标签照常匹配",
+      "text": "kind=Ping得到Ping，kind=Login连同user得到Login{user:\"ann\"}。match借读Login.user核对输入；other只接未知标签，不替已知Login补缺字段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let login: Event = serde_json::from_str(r#\"{\"kind\":\"Login\",\"user\":\"ann\"}\"#).unwrap();"
+      }
+    },
+    {
+      "title": "属性位置要求",
+      "text": "other 必须是内部或相邻标签枚举的单元变体；带字段或 untagged 枚举会报错。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[serde(other)]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let other: Event = serde_json::from_str(r#\"{\"kind\":\"Logout\",\"user\":\"ann\"}\"#).unwrap();",
+    "to": "let other: Event = serde_json::from_str(r#\"{\"kind\":\"Login\",\"user\":\"bob\"}\"#).unwrap();",
+    "prompt": "只把第三行输入的标签改成已知的 Login、用户名 bob，先预测 other 的 Debug 输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "Ping Login { user: \"ann\" } Login { user: \"bob\" }\n"
+    }
+  },
+  "quiz": {
+    "question": "#[serde(other)] 能标在带字段的变体上吗？",
+    "options": [
+      "不能，只能标在内部/相邻标签枚举的单元变体上",
+      "能，任意变体都行",
+      "只能标在 untagged 枚举上"
+    ],
+    "answer": 0,
+    "explanation": "serde(other) 接住未知标签，要求单元变体且用于内部或相邻标签枚举。"
+  },
+  "references": [
+    {
+      "title": "serde · enum representations",
+      "url": "https://serde.rs/enum-representations.html"
+    },
+    {
+      "title": "Serde · other属性",
+      "url": "https://serde.rs/variant-attrs.html#other"
+    }
+  ]
+}

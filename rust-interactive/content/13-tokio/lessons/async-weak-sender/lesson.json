@@ -1,0 +1,74 @@
+{
+  "id": "async-weak-sender",
+  "title": "弱发送入口不维持通道开启",
+  "category": "异步消息通道",
+  "prerequisites": [
+    "supplements-018",
+    "resources-034"
+  ],
+  "domain": "13-tokio",
+  "question": "WeakSender能在全部强发送端释放后重新开启通道吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "async-weak-sender-0",
+      "text": "downgrade得到WeakSender，不独立维持通道开启。已有强发送端时upgrade可取得强sender；所有强发送端已结束则不能复活。"
+    },
+    {
+      "key": "async-weak-sender-1",
+      "text": "弱监控入口与普通sender生命周期不同，关闭不抹已入队消息，接收端读尽后结束。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "临时升级需要有效强拥有者",
+      "text": "producer尚存，monitor升级sender可发送，发送后临时sender释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let sender = monitor.upgrade().unwrap();"
+      }
+    },
+    {
+      "title": "最后强发送端结束",
+      "text": "producer释放后upgradeNone，剩余消息取完，recvNone。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(producer);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "sender.send(\"monitor\")",
+    "to": "sender.send(\"audit\")",
+    "prompt": "只改临时升级发送的消息，预测终态。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "weak received=audit upgraded=false ended=true\n"
+    }
+  },
+  "quiz": {
+    "question": "WeakSender能在全部强发送端释放后重新开启通道吗？",
+    "options": [
+      "不能，弱入口不复活已关闭发送权",
+      "能，Weak永远拥有队列",
+      "能，只要Receiver还在"
+    ],
+    "answer": 0,
+    "explanation": "弱拥有不维持强发送入口。"
+  },
+  "references": [
+    {
+      "title": "Tokio · WeakSender",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.WeakSender.html"
+    }
+  ],
+  "topic": "关闭、许可与重试"
+}

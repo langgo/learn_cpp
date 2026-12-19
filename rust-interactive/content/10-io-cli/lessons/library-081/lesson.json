@@ -1,0 +1,85 @@
+{
+  "id": "library-081",
+  "title": "Instant 用于单调经过时间",
+  "category": "时间与经过时长",
+  "domain": "10-io-cli",
+  "question": "测量经过时间时，为什么使用 Instant 而不输出日历日期？",
+  "prerequisites": [
+    "library-077",
+    "resources-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-081-rule",
+      "text": "Instant 表示单调时间点，适于测量经过时间，不能当日历时间；测试核对时间差的合法性质，不断言实测耗时等于某个常数。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "单调时间点不是系统日期",
+      "text": "Instant::now 获取单调时间点，适用于测量经过时间。Instant 不表示日历日期；平台暂停是否计入经过时间等细节也不在本例保证内。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let start = Instant::now();"
+      }
+    },
+    {
+      "title": "用受控偏移验证时间差",
+      "text": "checked_add 返回 Option<Instant>以表示表示范围限制；本例的小偏移可实现。forward_ms 核对构造的差值，反向 checked_duration_since 返回 None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "start.checked_duration_since(later).is_none()"
+      }
+    },
+    {
+      "title": "实测只检查确定性质",
+      "text": "elapsed 得到非负 Duration，不要求恰好 25 毫秒，也不使用 sleep 推断完成顺序。25 是受控构造偏移，并非真实运行耗时。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "start.elapsed() >= Duration::ZERO"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Duration::from_millis(25)",
+    "to": "Duration::from_millis(40)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。只更换受控偏移，区分构造差值与真实 elapsed。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "forward_ms=40\nreverse_missing=true\nmeasured_nonnegative=true\n"
+    }
+  },
+  "quiz": {
+    "question": "比较两个操作耗时，需要抵抗系统日历时钟调整，应使用哪项？",
+    "options": [
+      "Instant 记录单调时间点并读取经过时长",
+      "SystemTime 减法保证总为非负",
+      "断言 elapsed 恰好等于预期毫秒数"
+    ],
+    "answer": 0,
+    "explanation": "Instant 针对经过时间测量；系统时钟可能跳变，实测时长也不能固定为某个常数。"
+  },
+  "references": [
+    {
+      "title": "time/struct.Instant.html",
+      "url": "https://doc.rust-lang.org/std/time/struct.Instant.html"
+    },
+    {
+      "title": "Instant checked_duration_since",
+      "url": "https://doc.rust-lang.org/std/time/struct.Instant.html#method.checked_duration_since"
+    },
+    {
+      "title": "Instant elapsed",
+      "url": "https://doc.rust-lang.org/std/time/struct.Instant.html#method.elapsed"
+    }
+  ]
+}

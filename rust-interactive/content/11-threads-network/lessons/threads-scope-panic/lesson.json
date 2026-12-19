@@ -1,0 +1,79 @@
+{
+  "id": "threads-scope-panic",
+  "title": "作用域自动回收的 panic 与显式 join",
+  "category": "线程创建与回收",
+  "domain": "11-threads-network",
+  "question": "scoped线程panic都必使scope本身panic吗？",
+  "prerequisites": [
+    "concurrency-005",
+    "concurrency-003",
+    "resources-029"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-scope-panic-0",
+      "text": "scope自动join未显式处理的线程，若其panic则scope也panic；显式join并处理Err可以正常离开scope。不是线程panic自动变成业务Err。"
+    },
+    {
+      "key": "threads-scope-panic-1",
+      "text": "当前两次受控panic都保默认hook，catch_unwind捕获scope展开；没有运行abort策略。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "自动回收传播",
+      "text": "第一个scope不保子句柄，自动join因worker失败触scopepanic。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let propagated ="
+      }
+    },
+    {
+      "title": "显式处理Err",
+      "text": "第二个scopejoin把panicErr取回，is_err后scope正常返回。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "handle.join().is_err()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "scope.spawn(|| panic!(\"worker failed\"));",
+    "to": "scope.spawn(|| ());",
+    "prompt": "只把第一个worker改为正常，预测两个scope的结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "scope panic=false\njoin returned Err=true\n"
+    }
+  },
+  "quiz": {
+    "question": "scoped线程panic都必使scope本身panic吗？",
+    "options": [
+      "不一定，显式join处理Err后scope可正常返回",
+      "一定所有情况都panic",
+      "不一定，scope不会回收失败线程"
+    ],
+    "answer": 0,
+    "explanation": "不一定，显式join处理Err后scope可正常返回"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/thread/fn.scope.html#panics"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/thread/struct.ScopedJoinHandle.html#method.join"
+    }
+  ],
+  "topic": "拥有捕获与作用域"
+}

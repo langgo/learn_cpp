@@ -1,0 +1,84 @@
+{
+  "id": "layout-owned-data",
+  "title": "拥有指针值与堆数据分别测量",
+  "domain": "12-unsafe-layout",
+  "category": "大小、对齐与拥有数据",
+  "question": "增加Vec预留容量会增加Vec值本身的大小吗？",
+  "prerequisites": [
+    "resources-078",
+    "library-015",
+    "resources-011"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "layout-owned-data-0",
+      "text": "Vec值与它拥有的元素缓冲区是两种对象；size_of_val(&vec)不递归统计堆容量，as_slice只覆盖已初始化元素。"
+    },
+    {
+      "key": "layout-owned-data-1",
+      "text": "size_of_val(&boxed)测Box<[T]>这个拥有指针值，size_of_val(&*boxed)测盒中切片；两者不递归统计元素另有的分配。当前Vec值字节数作为观测，不假定字段顺序。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "容器值不等于数据区",
+      "text": "extend初始化三项，容量至少requested；value_matches核对类型查询，data_bytes只测这三项，不读取预留未初始化空间。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "owned.extend([7_u16, 8, 9]);"
+      }
+    },
+    {
+      "title": "选择Box的目标",
+      "text": "&*boxed解引用后借读盒内切片，&boxed借读拥有指针值。观测Vec字节数不是额外分配字节数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "size_of_val(&boxed) == size_of::<Box<[u16]>>()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let requested = 32;",
+    "to": "let requested = 64;",
+    "prompt": "只增加预留容量，预测请求值、值大小性质和初始化数据大小。",
+    "expect": {
+      "exit_code": 0,
+      "stdout_contains": [
+        "requested=64 enough=true value_matches=true data_bytes=6",
+        "box_matches=true boxed_data=6"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "增加Vec预留容量会增加Vec值本身的大小吗？",
+    "options": [
+      "不会，Vec值大小不递归包含堆分配",
+      "会，容量全加进size_of",
+      "只在容量超过长度时会"
+    ],
+    "answer": 0,
+    "explanation": "预留容量是缓冲区性质，size查询Vec值不递归统计。"
+  },
+  "references": [
+    {
+      "title": "标准库 · size_of_val",
+      "url": "https://doc.rust-lang.org/std/mem/fn.size_of_val.html"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "requested=32 enough=true value_matches=true data_bytes=6",
+      "box_matches=true boxed_data=6"
+    ]
+  }
+}

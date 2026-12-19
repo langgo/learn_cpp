@@ -1,0 +1,71 @@
+{
+  "id": "collections-radix",
+  "title": "先处理数字前缀再选进制",
+  "question": "from_str_radix会自动去掉输入的0x前缀吗？",
+  "domain": "07-text-collections-iteration",
+  "category": "文本编辑与解析",
+  "prerequisites": [
+    "library-122",
+    "library-125",
+    "resources-002"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "references": [
+    {
+      "title": "from_str_radix",
+      "url": "https://doc.rust-lang.org/std/primitive.u16.html#method.from_str_radix"
+    }
+  ],
+  "rules": [
+    {
+      "key": "collections-radix-0",
+      "text": "整数parse默认十进制，from_str_radix按指定进制校验数字和范围，不自动去掉0x。前缀与严格符号策略由调用者明确选择。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "显式检查两种前缀",
+      "text": "strip_prefix返回Option<&str>，or_else仅在缺少小写前缀时检查大写前缀。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "code.strip_prefix(\"0x\")"
+      }
+    },
+    {
+      "title": "范围失败不回绕",
+      "text": "from_str_radix允许开头加号但不接受外部0x；超过u16返回Err，此展示ok会丢弃错误原因。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "u16::from_str_radix(hex, 16)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"0x10000\"",
+    "to": "\"0xFFFF\"",
+    "prompt": "只把最后输入变成最大合法u16，预测最后结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "010 number=Some(10)\n+12 number=Some(12)\n0x10 number=Some(16)\n0XFFFF number=Some(65535)\n0xFFFF number=Some(65535)\n"
+    }
+  },
+  "quiz": {
+    "question": "from_str_radix会自动去掉输入的0x前缀吗？",
+    "options": [
+      "不会，需先显式剥前缀",
+      "会自动剥",
+      "只会剥大写"
+    ],
+    "answer": 0,
+    "explanation": "不会，需先显式剥前缀；按本节的接口契约判断，不把一次观察扩大成额外保证。"
+  },
+  "topic": "首尾清理与数字解析"
+}

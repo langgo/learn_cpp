@@ -1,0 +1,73 @@
+{
+  "id": "traits-065",
+  "title": "Borrow 对相等和哈希的要求比 AsRef 更强",
+  "category": "映射与集合",
+  "prerequisites": [
+    "traits-039",
+    "traits-044",
+    "traits-048",
+    "traits-042",
+    "ownership-045"
+  ],
+  "domain": "07-text-collections-iteration",
+  "question": "CaseKey 按忽略 ASCII 大小写比较和散列，却原样借出 str，该视图可直接实现 Borrow<str> 吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-065",
+      "text": "Borrow 要求拥有值与借出视图的 Eq/Ord/Hash 行为等价，可支撑集合用借用键查询；AsRef 只承诺廉价引用转换，不具有这些等价契约。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借用身份等价的视图",
+      "text": "String 的 Borrow<str> 借出内容视图。Borrow 还要求实现值与借出视图的 Eq、Ord、Hash 行为等价，不仅是能取得引用。这里只比较散列等价性，不固定具体数值。 Borrow::<str>::borrow显式选借出目标类型；与AsRef的引用转换不同。此处先讲身份契约，下一组HashMap按借用键实际应用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let av: &str = Borrow::<str>::borrow(&a);"
+      }
+    },
+    {
+      "title": "核对三项契约",
+      "text": "拥有 String 与对应 str 的相等、顺序、散列一致，可支持集合用借用键查询。最后的散列检查直接从 a 重新借出 str，分别核对拥有值和借用视图。AsRef 只保证廉价且不失败的转换；若自定义键与原始 str 的比较语义不同，可以提供 AsRef<str>，却不能合法实现 Borrow<str>。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"ord_match={}\""
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let av: &str = Borrow::<str>::borrow(&a);",
+    "to": "let av: &str = Borrow::<str>::borrow(&b);",
+    "prompt": "只把 av 的来源从 a 换成 b。先判断 av 是否仍是 a 的身份视图，并分别推导相等、顺序和散列检查，再运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "eq_match=false\nord_match=false\nhash_match=true\n"
+    }
+  },
+  "quiz": {
+    "question": "CaseKey 按忽略 ASCII 大小写比较和散列，却原样借出 str，该视图可直接实现 Borrow<str> 吗？",
+    "options": [
+      "可以，Borrow 与 AsRef 契约完全相同",
+      "不能，str 的相等和散列区分大小写；可另提供 AsRef<str>",
+      "可以，只要借出过程不分配"
+    ],
+    "answer": 1,
+    "explanation": "拥有键会认为 A 与 a 相等，而原始 str 不相等，Eq/Ord/Hash 的行为不等价。廉价借用只满足 AsRef 的转换用途，不能满足 Borrow 的身份契约。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/borrow/trait.Borrow.html"
+    }
+  ],
+  "topic": "键值查询更新"
+}

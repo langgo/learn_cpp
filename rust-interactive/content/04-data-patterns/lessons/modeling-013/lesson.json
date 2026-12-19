@@ -1,0 +1,84 @@
+{
+  "id": "modeling-013",
+  "title": "区分方法调用的自动借用与普通传参",
+  "category": "方法与关联函数",
+  "domain": "04-data-patterns",
+  "question": "方法会自动借用，普通函数参数也会吗？",
+  "prerequisites": [
+    "modeling-008",
+    "modeling-009",
+    "ownership-015",
+    "ownership-016",
+    "control-002"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-013-contract",
+      "text": "方法调用会为匹配接收者尝试解引用和借用，所以 value.read() 可调用 &self 方法；普通函数实参不会自动补上同样的 &。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让方法调用寻找接收者",
+      "text": "点号调用为匹配 &self 自动借用 gauge。若从引用调用，也会尝试接收者解引用；这是方法查找过程的一部分。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "gauge.read()"
+      }
+    },
+    {
+      "title": "检查普通函数的参数类型",
+      "text": "inspect 是自由函数，形参类型明确要求 &Gauge，因此调用者必须提供 &gauge 这样的共享引用；普通函数调用不会自动在 gauge 前补上 &。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn inspect(gauge: &Gauge)"
+      }
+    },
+    {
+      "title": "显式创建共享实参",
+      "text": "&gauge 提供共享引用。两个调用均返回字段副本，保留 gauge。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "inspect(&gauge)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "inspect(&gauge)",
+    "to": "inspect(gauge)",
+    "prompt": "先预测：只删去普通调用实参的 &，能否像点号方法一样自动借用？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "value.print() 能调用 &self 方法。另有 fn print_value(x: &Value)，print_value(value) 是否同样合法？",
+    "options": [
+      "只有方法名相同时合法",
+      "通常不合法，应传 &value",
+      "合法，所有函数都自动借用"
+    ],
+    "answer": 1,
+    "explanation": "点号方法调用会在接收者查找中自动借用 value；普通函数 print_value 的实参位置不会自动把 Value 变成 &Value，应显式传入 &value。"
+  },
+  "references": [
+    {
+      "title": "book/ch05-03-method-syntax.html#wheres-the---operator",
+      "url": "https://doc.rust-lang.org/book/ch05-03-method-syntax.html#wheres-the---operator"
+    },
+    {
+      "title": "reference/expressions/method-call-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/method-call-expr.html"
+    }
+  ]
+}

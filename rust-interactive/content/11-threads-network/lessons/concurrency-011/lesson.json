@@ -1,0 +1,69 @@
+{
+  "id": "concurrency-011",
+  "title": "recv 等待消息并报告断开",
+  "category": "消息通道",
+  "domain": "11-threads-network",
+  "question": "没有新消息时，recv 怎样区分等待和结束？",
+  "prerequisites": [
+    "concurrency-010"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-011-main-rule",
+      "text": "缓冲区为空并且仍有发送端时，recv 等待新消息。缓冲区为空并且所有发送端都已释放时，recv 返回 Err(RecvError)。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把发送端寿命限制在线程内",
+      "text": "tx 被 move 移入线程，线程结束时 tx 随之释放。send_message 为 true 时，线程发送消息 7。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if send_message { tx.send(7).unwrap(); }"
+      }
+    },
+    {
+      "title": "先排空再报告关闭",
+      "text": "第一次recv取得7，不能据此断定工作线程已退出。第二次队列空时等待所有发送端释放才Err；调用开始时线程可能仍活着，最后join单独确认它已结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match rx.recv()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let send_message = true;",
+    "to": "let send_message = false;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let send_message = true; → let send_message = false;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "已断开\n已断开\n"
+    }
+  },
+  "quiz": {
+    "question": "所有生产线程结束，但队列里还剩两个任务，此时 recv 会怎样？",
+    "options": [
+      "立即丢掉两个任务并报错",
+      "先返回剩余任务，排空后才返回 RecvError",
+      "只要发送端消失 recv 就永久阻塞"
+    ],
+    "answer": 1,
+    "explanation": "发送端全部释放后，缓冲区中的消息仍然可以接收；recv 只在缓冲区为空时返回 RecvError。"
+  },
+  "references": [
+    {
+      "title": "Receiver::recv：阻塞、缓冲与断开",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/struct.Receiver.html#method.recv"
+    }
+  ],
+  "topic": "所有权、关闭与非阻塞接收"
+}

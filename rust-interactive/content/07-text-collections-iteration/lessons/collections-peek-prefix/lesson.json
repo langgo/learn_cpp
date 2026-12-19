@@ -1,0 +1,70 @@
+{
+  "id": "collections-peek-prefix",
+  "title": "预读后决定是否接收边界项",
+  "question": "怎样保留不愿接收的边界项给后续调用？",
+  "domain": "07-text-collections-iteration",
+  "category": "迭代变换",
+  "prerequisites": [
+    "library-117",
+    "control-059"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "references": [
+    {
+      "title": "Peekable::peek",
+      "url": "https://doc.rust-lang.org/std/iter/struct.Peekable.html#method.peek"
+    }
+  ],
+  "rules": [
+    {
+      "key": "collections-peek-prefix-0",
+      "text": "peek可能向底层next取一项缓存，但不推进Peekable逻辑位置；确认接收再next。若先map_while取项再返回None，边界项已经离开底层。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "预读只改变缓存",
+      "text": "peek借读下一项，引用模式复制i32，原包装器逻辑位置未消耗。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "while let Some(&value)"
+      }
+    },
+    {
+      "title": "接受才推进",
+      "text": "0时break不next，因此后续同一Peekable仍取0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if value == 0 { break; }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "if value == 0 { break; }",
+    "to": "if value == 0 { source.next(); break; }",
+    "prompt": "只在拒绝时也next一次，预测后续同包装器取到何项。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "prefix=[7] next=Some(9)\n"
+    }
+  },
+  "quiz": {
+    "question": "怎样保留不愿接收的边界项给后续调用？",
+    "options": [
+      "先peek确认，再决定是否next",
+      "map_while返回None会自动放回",
+      "next_if失败会删掉边界"
+    ],
+    "answer": 0,
+    "explanation": "先peek确认，再决定是否next；按本节的接口契约判断，不把一次观察扩大成额外保证。"
+  },
+  "topic": "停止融合与预读"
+}

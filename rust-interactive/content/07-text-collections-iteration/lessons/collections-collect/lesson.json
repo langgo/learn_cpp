@@ -1,0 +1,70 @@
+{
+  "id": "collections-collect",
+  "title": "用目标类型收集迭代项",
+  "question": "collect会自动决定所有结果都用Vec吗？",
+  "domain": "07-text-collections-iteration",
+  "category": "迭代器起步",
+  "prerequisites": [
+    "library-044",
+    "library-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "references": [
+    {
+      "title": "Iterator::collect",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.collect"
+    }
+  ],
+  "rules": [
+    {
+      "key": "collections-collect-0",
+      "text": "collect消费迭代器，通过目标的FromIterator构造结果；Vec保当前流顺序和重复项。未能推断目标时需注解或collect::<Vec<_>>()，不自动改变已确定Item类型。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按目标实现构造",
+      "text": "Vec<i32>标注确定collect目标，消费全部i32按顺序放进Vec。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let vector: Vec<i32>"
+      }
+    },
+    {
+      "title": "不自动去重",
+      "text": "Vec保存重复3；其他目标有自身规则，稍后对照有序集合。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"vector={vector:?}\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let vector: Vec<i32> =",
+    "to": "let vector =",
+    "prompt": "只去掉目标注解，后续Debug能否决定collect的集合类型？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0283"
+    }
+  },
+  "quiz": {
+    "question": "collect会自动决定所有结果都用Vec吗？",
+    "options": [
+      "不会，需上下文或显式目标类型",
+      "会所有collect必Vec",
+      "会默认HashSet"
+    ],
+    "answer": 0,
+    "explanation": "不会，需上下文或显式目标类型；按本节的接口契约判断，不把一次观察扩大成额外保证。"
+  },
+  "topic": "惰性转换与最小收集"
+}

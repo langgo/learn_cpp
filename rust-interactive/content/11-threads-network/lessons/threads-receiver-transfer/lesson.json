@@ -1,0 +1,78 @@
+{
+  "id": "threads-receiver-transfer",
+  "title": "同一 Receiver 的拥有转交与剩余消息",
+  "category": "消息通道",
+  "domain": "11-threads-network",
+  "question": "Receiver没有Clone还能转交线程吗？",
+  "prerequisites": [
+    "concurrency-012",
+    "concurrency-008"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-receiver-transfer-0",
+      "text": "Receiver不Clone，但消息T:Send时其拥有值可移动到另一线程；线程可把同一Receiver作为返回值交回，随后继续读取原队列，不复制队列。"
+    },
+    {
+      "key": "threads-receiver-transfer-1",
+      "text": "先三个消息入无界队列再关闭发送端，worker只取A并返回rx。join后的主线程取得BC，所有发送端关闭且队列空才结束。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "转交而非克隆",
+      "text": "worker拥有rx，取A后把rx返回。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (first, rx) = thread::spawn"
+      }
+    },
+    {
+      "title": "继续剩余队列",
+      "text": "主thread通过join拿同一rx，BC未被取走且关闭后可结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let remaining: Vec<_>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "for item in [\"A\", \"B\", \"C\"]",
+    "to": "for item in [\"X\", \"B\", \"C\"]",
+    "prompt": "只改首条消息，剩余队列如何变化？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "first=X remaining=[\"B\", \"C\"]\n"
+    }
+  },
+  "quiz": {
+    "question": "Receiver没有Clone还能转交线程吗？",
+    "options": [
+      "可以转交拥有Receiver，不能Clone；返回后继续同队列",
+      "不能，单消费者表示永不可移动",
+      "可以，转交会复制所有消息"
+    ],
+    "answer": 0,
+    "explanation": "可以转交拥有Receiver，不能Clone；返回后继续同队列"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/struct.Receiver.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/thread/fn.spawn.html"
+    }
+  ],
+  "topic": "所有权、关闭与非阻塞接收"
+}

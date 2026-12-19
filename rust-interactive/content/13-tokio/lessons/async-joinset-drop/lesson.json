@@ -1,0 +1,81 @@
+{
+  "id": "async-joinset-drop",
+  "title": "释放任务组与显式任务脱离",
+  "category": "任务组与局部状态",
+  "domain": "13-tokio",
+  "question": "Drop JoinSet等于同步等待全部任务析构完成吗？",
+  "prerequisites": [
+    "supplements-044",
+    "supplements-010"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "async-joinset-drop-0",
+      "text": "JoinSetDrop请求abort仍管理的任务，不同步等待其资源析构。需要精确回收可abort_all后反复join_next直到None。"
+    },
+    {
+      "key": "async-joinset-drop-1",
+      "text": "detach_all把任务移出组不取消，随后不能从组取其结果；当前受控业务许可与完成消息确认例中继续，不把消息当join返回。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "释放组只请求取消",
+      "text": "ready证明任务已sendstarted且不可能未许可自行完成；Drop后finishedErr由该任务发送端析构证无业务提交，不单凭drop语句。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(jobs);"
+      }
+    },
+    {
+      "title": "显式脱离后有限放行",
+      "text": "detach_all不abort，发release任务可发送done；有限协议下确认本例完成，但没有保留组内join句柄。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "jobs.detach_all();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "if detach {\n        jobs.detach_all();\n    }",
+    "to": "if detach {\n        jobs.detach_all();\n        let _observed_empty = jobs.is_empty();\n    }",
+    "prompt": "只观察脱离后的集合为空，预测是否改变原任务完成。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "drop finished=false\ndetach finished=true\n"
+    }
+  },
+  "quiz": {
+    "question": "Drop JoinSet等于同步等待全部任务析构完成吗？",
+    "options": [
+      "不等，Drop仅请求abort，需要回收等待",
+      "等，Drop是隐式join全部",
+      "不等，因为Drop不影响任务"
+    ],
+    "answer": 0,
+    "explanation": "组Drop请求终止，完成确认另行等待。"
+  },
+  "references": [
+    {
+      "title": "Tokio · JoinSet::join_next",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/task/struct.JoinSet.html#method.join_next"
+    },
+    {
+      "title": "Tokio · JoinSet 析构",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/task/struct.JoinSet.html#impl-Drop-for-JoinSet%3CT%3E"
+    },
+    {
+      "title": "Tokio · JoinSet::detach_all",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/task/struct.JoinSet.html#method.detach_all"
+    }
+  ]
+}

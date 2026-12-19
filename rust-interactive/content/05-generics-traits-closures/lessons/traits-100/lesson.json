@@ -1,0 +1,83 @@
+{
+  "id": "traits-100",
+  "title": "PhantomData 与函数指针方差",
+  "domain": "05-generics-traits-closures",
+  "category": "标记类型与方差",
+  "question": "为什么 PhantomData<fn(&'a str)> 对 'a 逆变？",
+  "prerequisites": [
+    "traits-095",
+    "ownership-062",
+    "traits-015",
+    "control-009"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-100-0",
+      "text": "PhantomData<fn() -> &'a str> 只把 'a 放在返回位置，因此类型对 'a 协变，可把 Producer<'static> 缩短为 Producer<'a>。"
+    },
+    {
+      "key": "traits-100-1",
+      "text": "PhantomData<fn(&'a str)>中借用期位于函数参数位置，对'a逆变。当'long覆盖'short时，可把Consumer<'short>用于Consumer<'long>的位置；不允许按协变方向随意缩短。Consumer<'a>到Consumer<'static>的方向本身无需额外'a: 'static，这不把局部文本延长为static。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "返回位置协变",
+      "text": "Producer<'static> 可作为任何较短 'a 的 Producer<'a> 传入 shorten。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn shorten<'a>(_: Producer<'static>) -> Producer<'a> {"
+      }
+    },
+    {
+      "title": "参数位置逆变",
+      "text": "函数参数位置对借用期逆变。Consumer只是类型关系标记，不持有局部str本身；允许较短参数寿命的consumer用在较长参数寿命的位置，方向与Producer相反。原例need_short把参数关系关联到local，不能传Consumer<'static>冒充这项短参数关系。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Consumer<'a>(PhantomData<fn(&'a str)>);"
+      }
+    },
+    {
+      "title": "PhantomData 控制方差",
+      "text": "PhantomData采用其类型参数的方差，决定安全替换方向；它没有实际函数或文本值，不延长任何目标寿命。用签名与编译检查理解关系，运行日志不证明全部子类型规则。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"consumer ok\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let short_consumer: Consumer<'_> = Consumer(PhantomData);\n    need_short(&local, short_consumer);",
+    "to": "let static_consumer: Consumer<'static> = Consumer(PhantomData);\n    need_short(&local, static_consumer);",
+    "prompt": "只把 Consumer 改为 Consumer<static> 再传给要求短生命周期的 need_short，先预测编译诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0597"
+    }
+  },
+  "quiz": {
+    "question": "为什么 PhantomData<fn(&'a str)> 对 'a 逆变？",
+    "options": [
+      "参数位置的 'a 使类型逆变，只允许短寿命加长为长寿命",
+      "返回位置使类型协变",
+      "PhantomData 不影响方差"
+    ],
+    "answer": 0,
+    "explanation": "fn输入位置对借用期逆变；若'long覆盖'short，Consumer<'short>可用于Consumer<'long>的位置。它不持有实际文本，不把局部引用变成static。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · variance",
+      "url": "https://doc.rust-lang.org/reference/subtyping.html#variance"
+    }
+  ]
+}

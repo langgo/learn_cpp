@@ -1,0 +1,90 @@
+{
+  "id": "engineering-067",
+  "title": "先解析符号链接，再处理路径中的 ..（Unix）",
+  "domain": "10-io-cli",
+  "category": "文件与目录",
+  "question": "Unix 路径包含 link/../report 时，能先按文字删去 link/.. 吗？",
+  "prerequisites": [
+    "engineering-087",
+    "library-094"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-067",
+      "text": "fs::canonicalize 查询文件系统，返回解析符号链接后的规范绝对路径。先解析符号链接，再处理后面的 ..，目标可能与文字消去得到的路径不同。目标不存在时返回 I/O 错误，不能用于给尚不存在的文件做纯文字整理。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "建立内容不同的两个文件",
+      "text": "main 在临时目录中创建本次示例专用的目录 case。show_paths 在里面写入 a/report 和 b/report，内容分别是 A 和 B，各带一个换行。a/link 指向 ../b/inner，相对链接目标从链接所在的 a 目录开始解析。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "symlink(\"../b/inner\", case.join(\"a/link\"))?;"
+      }
+    },
+    {
+      "title": "将原路径交给文件系统解析",
+      "text": "supplied 保留 link/..。遇到 a/link 时，文件系统先来到 b/inner，再由 .. 回到 b，所以最终读取 b/report。canonicalize 返回的 resolved 是绝对路径；示例用 is_absolute 和目标路径比较来检查它。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let resolved = fs::canonicalize(supplied)?;"
+      }
+    },
+    {
+      "title": "比较文字消去的结果",
+      "text": "若把 a/link/../report 中的 link/.. 当作可直接删除的文字，会得到 a/report。两个文件内容不同，所以 input 是 B 和换行，lexical 是 A 和换行。Path::components 保留 ParentDir，不能把它当成已经完成了文件系统解析。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fs::read_to_string(case.join(\"a/report\"))?"
+      }
+    },
+    {
+      "title": "保留路径不存在的错误",
+      "text": "本例没有创建 case/missing。canonicalize 对它返回 NotFound。unwrap_err 只用于这个已知失败的演示，实际程序应传播错误或按任务处理；路径中的权限错误也不能当作成功解析。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fs::canonicalize(case.join(\"missing\")).unwrap_err().kind()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "symlink(\"../b/inner\",",
+    "to": "symlink(\"../a/inner\",",
+    "prompt": "只把 a/link 的目标从 ../b/inner 改为 ../a/inner。预测读取内容和 resolved_is_b，再运行验证。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "input=\"A\\n\"\nlexical=\"A\\n\"\nabsolute=true resolved_is_b=false\nmissing=NotFound\n"
+    }
+  },
+  "quiz": {
+    "question": "一个含符号链接和 .. 的路径需要按文件系统的实际目标读取。应怎样处理？",
+    "options": [
+      "先用字符串替换删掉所有目录名/..",
+      "保留原路径交给文件系统解析，并处理查询错误",
+      "只比较两个路径显示出来的文字长度"
+    ],
+    "answer": 1,
+    "explanation": "符号链接可能先把路径带到别的目录，之后的 .. 就从那里回到父目录。文字消去会改变这个顺序。"
+  },
+  "references": [
+    {
+      "title": "标准库 · fs::canonicalize",
+      "url": "https://doc.rust-lang.org/std/fs/fn.canonicalize.html"
+    },
+    {
+      "title": "标准库 · Path::components",
+      "url": "https://doc.rust-lang.org/std/path/struct.Path.html#method.components"
+    }
+  ],
+  "topic": "目录、链接与权限"
+}

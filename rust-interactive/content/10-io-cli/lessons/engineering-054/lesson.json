@@ -1,0 +1,138 @@
+{
+  "id": "engineering-054",
+  "title": "词频项目六：排序后截取 top 并写出行",
+  "category": "词频 CLI 项目",
+  "prerequisites": [
+    "engineering-053",
+    "library-051",
+    "traits-101"
+  ],
+  "domain": "10-io-cli",
+  "question": "输入只有三个不同的词时，wordfreq --top 20 应该输出多少行？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/lib.rs",
+    "tests/contract.rs",
+    "starter/Cargo.toml",
+    "starter/src/main.rs",
+    "starter/src/lib.rs",
+    "starter/tests/contract.rs",
+    "starter/README.txt"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-054",
+      "text": "write_rows 在排序完成后调用。如果指定了 --top N，先用 truncate(N) 只保留前 N 行；N 大于行数时保留全部行。每一行输出一个词、一个空格、次数和一个换行。output 的类型是 impl Write，测试可以用内存缓冲区检查输出。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只实现当前阶段的边界",
+      "text": "rows.truncate(limit) 只保留前 limit 行；limit 大于 rows 的长度时，rows 不变。writeln!(output, \"{word} {count}\") 为每一行输出词、空格、次数和换行。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "rows.truncate(limit);"
+      }
+    },
+    {
+      "title": "运行完整调用路径",
+      "text": "本节整工程提供正确参考，当前只修改指定函数。主要数据流是args→Config→read_input→words→count_words→sort_counts→write_rows→main的状态选择；其他函数是已完成上下文，可按前课定位。输出/输入/参数/退出状态分别验，不凭测试构建成功断言已执行。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "let result = lesson::execute("
+      }
+    },
+    {
+      "title": "用起始项目练习并拒绝错误实现",
+      "text": "starter是独立未完成工程，网页挑战可直接运行其readonly契约；完整测试需要实际执行14个body。fixture使用create_dir独占32候选，只清理自己目录，进程固定小输出和750ms等待；stdin写端关闭后等退出，错误也kill/wait。不是任意大输入管道测试框架。",
+      "focus": {
+        "file": "tests/contract.rs",
+        "needle": "fn invalid_utf8_is_rejected_on_both_sources()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "rows.truncate(limit);",
+    "to": "rows.truncate(0);",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": [
+        "test result: FAILED",
+        "failed"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "三个词输入 --top 20 应输出多少行？",
+    "options": [
+      "3 行，不补空行",
+      "20 行",
+      "参数错误"
+    ],
+    "answer": 0,
+    "explanation": "正整数限制是最大行数；truncate 的大值不会扩展向量，空输入仍为零行。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.truncate"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/std/io/trait.Write.html"
+    },
+    {
+      "title": "Rust 官方资料 3",
+      "url": "https://doc.rust-lang.org/std/macro.writeln.html"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "running 14 tests",
+      "14 passed; 0 failed"
+    ]
+  },
+  "project": {
+    "kind": "wordfreq",
+    "stage": 6,
+    "starter_manifest": "starter/Cargo.toml",
+    "editable": [
+      "src/lib.rs"
+    ],
+    "reference": [
+      "tests/contract.rs"
+    ]
+  },
+  "challenge": {
+    "goal": "修复 write_rows，使正整数 top 限制最大行数，空输入无词行，并保留写入错误传播。",
+    "hint": "truncate 的参数应来自解析好的 limit；大值不会扩展行数。",
+    "starter_dir": "starter",
+    "entry": "src/lib.rs",
+    "test_action": "test",
+    "readonly_files": [
+      "tests/contract.rs"
+    ]
+  },
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--test",
+        "contract",
+        "--",
+        "--test-threads=1"
+      ]
+    }
+  ],
+  "topic": "输出与验收"
+}

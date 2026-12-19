@@ -1,0 +1,90 @@
+{
+  "id": "supplements-052",
+  "title": "Path 保留加号而 Query 把加号解码为空格",
+  "category": "请求提取",
+  "domain": "15-axum-web",
+  "question": "路径里的加号和查询里的加号，Axum 提取后为什么不同？",
+  "prerequisites": [
+    "supplements-030",
+    "supplements-031"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-052-path",
+      "text": "Axum Path 提取器对路径段做百分号解码，但不把 + 当作空格；/report/a+b 的 name 是 a+b。"
+    },
+    {
+      "key": "supplements-052-query",
+      "text": "Query 提取器按表单编码解析查询串，未编码的 + 解码为空格；%2B 才解码为字面 +。"
+    },
+    {
+      "key": "supplements-052-percent",
+      "text": "两个位置都支持 %XX 百分号解码；区别在未编码的 + 的含义。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "路径中的加号保持字面值",
+      "text": "请求 /report/a+b?q=x+y 中，Path<String> 得到 a+b；路径解码不会把 + 替换成空格。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "\"/report/a+b?q=x+y\""
+      }
+    },
+    {
+      "title": "查询中的加号是空格",
+      "text": "Query<Params> 使用表单编码规则解析查询串，q=x+y 得到 x y。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Query(params): Query<Params>"
+      }
+    },
+    {
+      "title": "百分号编码在两边都解成加号",
+      "text": "第二个请求把加号写成 %2B：路径 a%2Bb 解码为 a+b，查询 x%2By 解码为 x+y；%2B 不受 + 转空格规则影响。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "\"/report/a%2Bb?q=x%2By\""
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"/report/a+b?q=x+y\"",
+    "to": "\"/report/a+b?q=x%2By\"",
+    "prompt": "只把第一条 URI 的查询加号改成 %2B。先预测第一行的 path 和 query 各是什么。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "/report/a+b?q=x%2By -> path=a+b query=x+y\n/report/a%2Bb?q=x%2By -> path=a+b query=x+y\n"
+    }
+  },
+  "quiz": {
+    "question": "请求 /report/a+b?q=x+y 中，Path 与 Query 分别得到什么？",
+    "options": [
+      "path=a+b，query=x y",
+      "path=a b，query=x+y",
+      "两者都是 a+b 和 x+y"
+    ],
+    "answer": 0,
+    "explanation": "Path 不把 + 当空格，保留 a+b；Query 使用表单编码规则，把未编码的 + 解码为空格，得到 x y。"
+  },
+  "references": [
+    {
+      "title": "Axum · Path",
+      "url": "https://docs.rs/axum/0.8.9/axum/extract/struct.Path.html"
+    },
+    {
+      "title": "Axum · Query",
+      "url": "https://docs.rs/axum/0.8.9/axum/extract/struct.Query.html"
+    }
+  ],
+  "topic": "路径、查询与表单"
+}

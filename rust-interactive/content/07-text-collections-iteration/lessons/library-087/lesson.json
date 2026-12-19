@@ -1,0 +1,75 @@
+{
+  "id": "library-087",
+  "title": "dedup_by_key 只合并相邻的相同键",
+  "category": "分组排序与序列算法",
+  "domain": "07-text-collections-iteration",
+  "question": "按标签只保留原序列最早记录时，为什么排序必须稳定？",
+  "prerequisites": [
+    "library-072",
+    "library-068",
+    "library-038"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-087-rule",
+      "text": "Vec::dedup_by_key 只删除键连续相同的后续元素并保留每组第一项；dedup_by_key 不记忆更早的非相邻键。先按同一键稳定排序可聚拢相同键，并保留等键记录的原相对顺序；不稳定排序不保证留下原序列最早项。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按键比较相邻记录",
+      "text": "闭包接收每条元组的可变引用，本例只读取并返回标签键。相邻的 a3、a4 合并，留下 a3；开头的 a1 与 a3、a4 被 b2 隔开，所以仍保留。b5 也与 b2 不相邻。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "adjacent.dedup_by_key(|row| row.0)"
+      }
+    },
+    {
+      "title": "稳定聚组后保留原最早项",
+      "text": "sort_by_key 是稳定排序：相同标签的记录保持原顺序。聚组后 dedup_by_key 保留各组第一项，所以 a 留下 1、b 留下 2。sort_unstable_by_key 不能承诺等键顺序，不足以表达保留原最早记录。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "grouped.sort_by_key(|row| row.0)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "(\"a\", 4)",
+    "to": "(\"b\", 4)",
+    "prompt": "只把第四条标签改成 b。先预测相邻路径和稳定聚组路径各留下哪些记录。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "adjacent=[(\"a\", 1), (\"b\", 2), (\"a\", 3), (\"b\", 4)]\ngrouped=[(\"a\", 1), (\"b\", 2)]\n"
+    }
+  },
+  "quiz": {
+    "question": "要按标签排序后去重并保留每个标签原来最先到达的记录，可用 sort_unstable_by_key 吗？",
+    "options": [
+      "不能依赖；sort_unstable_by_key 不保证等键记录的原顺序",
+      "能；所有排序都稳定",
+      "不能；dedup_by_key 要求 HashMap"
+    ],
+    "answer": 0,
+    "explanation": "稳定排序的等键顺序保证，才让组首对应原最早记录。"
+  },
+  "references": [
+    {
+      "title": "Vec::dedup_by_key",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.dedup_by_key"
+    },
+    {
+      "title": "slice::sort_by_key",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by_key"
+    }
+  ],
+  "topic": "复制追加与相邻合并"
+}

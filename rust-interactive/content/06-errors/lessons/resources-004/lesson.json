@@ -1,0 +1,73 @@
+{
+  "id": "resources-004",
+  "title": "用 ok_or_else 把缺失变成错误",
+  "category": "缺失失败的层次转换",
+  "domain": "06-errors",
+  "question": "错误构造要读取一个计数器，已有 Some 时希望完全不构造错误，应选什么？",
+  "prerequisites": [
+    "modeling-046",
+    "library-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-004-rule",
+      "text": "ok_or_else 把 Some 转成 Ok、None 转成 Err，并仅在 None 时构造错误；ok_or 的错误参数在调用前求值。用计数区分急切参数与惰性闭包。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "给缺失定义错误",
+      "text": "ok_or_else 将 Some(7) 变成 Ok(7)，None 时才调用闭包建立 Err。错误是本程序选择的字符串。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = value.ok_or_else"
+      }
+    },
+    {
+      "title": "从次数核对惰性求值",
+      "text": "这里的副作用只发生在 None 分支。若改用 ok_or(build_error())，普通实参 build_error() 在调用前就求值，即使已有 Some。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "calls += 1"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Some(7)",
+    "to": "None::<i32>",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "result=Err(\"missing\"); calls=1\n"
+    }
+  },
+  "quiz": {
+    "question": "错误构造要读取一个计数器，已有 Some 时希望完全不构造错误，应选什么？",
+    "options": [
+      "ok_or_else，把构造逻辑放进闭包",
+      "ok_or，把已构造好的错误传进去",
+      "两者都会自动跳过实参求值"
+    ],
+    "answer": 0,
+    "explanation": "ok_or_else 只在 None 调用闭包；ok_or 的错误参数按普通函数实参规则先求值。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · enum.Option.html#method.ok_or_else",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.ok_or_else"
+    },
+    {
+      "title": "Rust 标准库 · enum.Option.html#method.ok_or",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.ok_or"
+    }
+  ]
+}

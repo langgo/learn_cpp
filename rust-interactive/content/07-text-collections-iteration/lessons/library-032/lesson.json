@@ -1,0 +1,88 @@
+{
+  "id": "library-032",
+  "title": "集合并集交集与有向差集",
+  "category": "映射与集合",
+  "domain": "07-text-collections-iteration",
+  "question": "左差右与右差左是否表示同一组成员？",
+  "prerequisites": [
+    "library-031",
+    "library-028",
+    "library-058",
+    "collections-collect"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-032-0",
+      "text": "difference有方向，只保留左独有；intersection保共同成员；union保任一来源的成员且等价项只一次。三者借用来源不修改，HashSet输出顺序不保证；空集合为并集单位元。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "差集的左侧决定保留来源",
+      "text": "difference 借用两集合，left.difference(right)只保留左独有成员；交换两边得到右独有成员。intersection 只留下共同成员。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "left.difference(&right).copied().collect()"
+      }
+    },
+    {
+      "title": "把成员关系变成稳定输出",
+      "text": "copied 把 &i32 复制成 i32，collect::<Vec<_>>消费序列生成 Vec；类型注解已指定目标。HashSet 输出无序，sort 显式确定展示顺序，来源集合不变。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "difference.sort();"
+      }
+    },
+    {
+      "title": "合并成员而不重复",
+      "text": "union各成员只一次，排序仅用于稳定展示。它不把右集合移到左集合；空右集合不增加成员。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut union:"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "HashSet::from([2, 4])",
+    "to": "HashSet::from([3, 4])",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。换掉右集合中的共同成员，预测差集与交集。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "left_only=[1, 2], right_only=[4], common=[3]\nsizes=3,2\nunion=[1, 2, 3, 4]\n"
+    }
+  },
+  "quiz": {
+    "question": "权限集 A={read,write}、B={read}，A.difference(B)表示什么？",
+    "options": [
+      "只有 read，即共同权限",
+      "空，因为差集没有方向",
+      "只有 write，即 A 独有的权限"
+    ],
+    "answer": 2,
+    "explanation": "差集以左边为来源并排除右边的成员；共同成员由 intersection 得到。"
+  },
+  "references": [
+    {
+      "title": "collections/hash_set/struct.HashSet.html#method.difference",
+      "url": "https://doc.rust-lang.org/std/collections/hash_set/struct.HashSet.html#method.difference"
+    },
+    {
+      "title": "collections/hash_set/struct.HashSet.html#method.intersection",
+      "url": "https://doc.rust-lang.org/std/collections/hash_set/struct.HashSet.html#method.intersection"
+    },
+    {
+      "title": "HashSet::union",
+      "url": "https://doc.rust-lang.org/std/collections/struct.HashSet.html#method.union"
+    }
+  ],
+  "topic": "集合成员与关系"
+}

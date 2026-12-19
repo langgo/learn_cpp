@@ -1,0 +1,82 @@
+{
+  "id": "resources-093",
+  "title": "BufWriter 丢弃时忽略刷出错误",
+  "domain": "10-io-cli",
+  "category": "缓冲写入",
+  "question": "BufWriter 在 Drop 中刷出失败会怎样？",
+  "prerequisites": [
+    "resources-063",
+    "resources-082"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-093-0",
+      "text": "本例空缓冲容量至少16，写8字节留在缓冲。需要检查收尾可flush，或用into_inner检查外层缓冲写出错误；后者不转发底层Write::flush。"
+    },
+    {
+      "key": "resources-093-1",
+      "text": "BufWriter的Drop尝试写出缓冲，底层返回Err会被忽略，不能据此报告成功。底层主动panic另论，不能泛称Drop永不panic；之前有底层write panic时也不能任意重试。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "写入先进入缓冲",
+      "text": "write_all(b\"buffered\") 长度为 8 小于容量 16，只写入内部缓冲区，不触发底层 write，打印 buffered。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "writer.write_all(b\"buffered\").unwrap();"
+      }
+    },
+    {
+      "title": "显式 flush 返回错误",
+      "text": "flush() 把缓冲交给 Failing::write，返回 disk full 错误，is_ok() 为 false。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"flush_ok={}\", writer.flush().is_ok());"
+      }
+    },
+    {
+      "title": "Drop 忽略错误",
+      "text": "当前Failing::write返回Err而非主动panic，Drop忽略这个错误。实际程序需显式核收尾，不用静默丢弃作为成功证明。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"buffered\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"flush_ok={}\", writer.flush().is_ok());",
+    "to": "drop(writer);",
+    "prompt": "只把 flush 检查改为直接 drop(writer)，先预测输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "buffered\n"
+    }
+  },
+  "quiz": {
+    "question": "BufWriter 在 Drop 中刷出失败会怎样？",
+    "options": [
+      "返回的写出错误被忽略；显式flush或into_inner检查相应阶段，底层主动panic另论",
+      "自动 panic",
+      "进程退出码非零"
+    ],
+    "answer": 0,
+    "explanation": "Drop不能返回I/O错误，BufWriter忽略写出Err，不保证吞下任意panic；flush与into_inner行为不同。"
+  },
+  "references": [
+    {
+      "title": "Rust · BufWriter",
+      "url": "https://doc.rust-lang.org/std/io/struct.BufWriter.html"
+    }
+  ],
+  "topic": "提交与错误"
+}

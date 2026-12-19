@@ -1,0 +1,77 @@
+{
+  "id": "json-struct-sequence",
+  "title": "派生结构体可接字段序列",
+  "category": "JSON文本与类型读取",
+  "prerequisites": [
+    "supplements-027",
+    "ownership-039"
+  ],
+  "domain": "14-serde-json",
+  "question": "派生struct Item{id:u32}必定拒绝JSON数组[7]吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "json-struct-sequence-0",
+      "text": "Serde数据模型区分map与seq；派生普通结构体可由字段序列按声明顺序构造。当前serde_json接受Item的[7]，不能由JSON数组语法判断一定Data。"
+    },
+    {
+      "key": "json-struct-sequence-1",
+      "text": "这种默认序列接受不等协议必须采用数组；接口应明确并实际验证需要的输入形状，字段数／类型不匹配仍失败。普通序列化结构体仍输出对象。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按字段顺序填充",
+      "text": "Item只有id，数组[7]有一个匹配u32的元素，派生实现接受并构造id7。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value: Item = serde_json::from_str(\"[7]\").unwrap();"
+      }
+    },
+    {
+      "title": "核对真正不匹配",
+      "text": "[false]不是u32，分类Data；不是因为所有数组都不能构造struct。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let invalid = serde_json::from_str::<Item>(\"[false]\").unwrap_err();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "serde_json::from_str(\"[7]\")",
+    "to": "serde_json::from_str(\"[9]\")",
+    "prompt": "只改序列中的整数，预测是否仍可构造结构体。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "id=9 invalid=Data\n"
+    }
+  },
+  "quiz": {
+    "question": "派生struct Item{id:u32}必定拒绝JSON数组[7]吗？",
+    "options": [
+      "不必定，当前派生实现可由匹配字段序列构造",
+      "必定，任何数组都是Syntax",
+      "必定，只有Value支持数组"
+    ],
+    "answer": 0,
+    "explanation": "数据格式形状与具体Deserialize实现共同决定是否接受。"
+  },
+  "references": [
+    {
+      "title": "Serde · 数据模型",
+      "url": "https://serde.rs/data-model.html"
+    },
+    {
+      "title": "Serde · Deserialize结构体",
+      "url": "https://serde.rs/impl-deserialize.html"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "id": "supplements-075",
+  "title": "两个都设置 fallback 的 Router 不能 merge",
+  "domain": "15-axum-web",
+  "category": "路由匹配与方法分派",
+  "question": "两个路径互不重叠的 Router 都设置了自定义 fallback，merge 会怎样？",
+  "prerequisites": [
+    "web-nested-router",
+    "resources-029"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-075-0",
+      "text": "Router::merge 合并两个 Router 时，若两边都设置了自定义 fallback，会在构造阶段触发 panic；即使两边注册的路径互不重叠也一样。"
+    },
+    {
+      "key": "supplements-075-1",
+      "text": "只有一边有 fallback 时可以合并，合并后的 Router 用那一个 fallback 处理未匹配路径。需要为不同子树保留各自的缺省响应时，用 nest 划分子路由范围。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "两个模块各自设置 fallback",
+      "text": "a 路由只登记 /a 并设置 a_missing，b 只登记 /b 并设置 b_missing。两个 Router 的路径互不重叠，但都携带自定义 fallback。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let b = Router::new().route(\"/b\", get(|| async { \"b\" })).fallback(b_missing);"
+      }
+    },
+    {
+      "title": "合并时触发冲突",
+      "text": "catch_unwind 包住 merged_with_both 的构造调用，返回 Err 说明 panic 发生在构造 Router 时，而不是处理请求时。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let both = std::panic::catch_unwind(AssertUnwindSafe(merged_with_both)).is_ok();"
+      }
+    },
+    {
+      "title": "只有一边有 fallback 时合并成功",
+      "text": "merged_with_one 的 b 没有自定义 fallback，merge 成功；请求 /missing 由 a_missing 处理，返回 200 和 a missing。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn merged_with_one() -> Router {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let b = Router::new().route(\"/b\", get(|| async { \"b\" })).fallback(b_missing);",
+    "to": "let b = Router::new().route(\"/b\", get(|| async { \"b\" })).route(\"/b2\", get(b_missing));",
+    "prompt": "只把第二个 Router 的 fallback 改成普通路由，保留第一个 Router 的 fallback，先预测 merged_with_both 是否还能构造。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "both_ok=true\nstatus=200 body=a missing\n"
+    }
+  },
+  "quiz": {
+    "question": "两个路径互不重叠的 Router 都设置了自定义 fallback，merge 会怎样？",
+    "options": [
+      "构造时 panic，merge 要求最多一边有自定义 fallback",
+      "自动保留两套 fallback 按路径选择",
+      "合并成功但后注册的 fallback 被忽略"
+    ],
+    "answer": 0,
+    "explanation": "merge 无法合并两个自定义 fallback，冲突在构造 Router 时发生。"
+  },
+  "references": [
+    {
+      "title": "Axum · Router::merge",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.merge"
+    },
+    {
+      "title": "Axum · Router::fallback",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.fallback"
+    }
+  ]
+}

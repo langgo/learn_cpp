@@ -1,0 +1,84 @@
+{
+  "id": "engineering-042",
+  "title": "打开文件：创建、截断与追加",
+  "category": "文件与目录",
+  "prerequisites": [
+    "io-owned-fixture",
+    "engineering-041",
+    "io-write-basic"
+  ],
+  "domain": "10-io-cli",
+  "question": "日志已有或缺失时怎样保旧内容并追加？",
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-042-0",
+      "text": "File::create创建缺失文件或截断已有文件。OpenOptions各开关默认false；create允许缺失时新建，append保旧内容并写到当时末尾，append也提供写权限。"
+    },
+    {
+      "key": "engineering-042-1",
+      "text": "create(true).append(true)可处理已有/缺失日志；多次写入不构成整体事务，创建或write失败都保Result。本例root内自有文件不存在覆盖读者数据。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "create截断自有旧内容",
+      "text": "notes先old再create写new，旧内容不保。fresh不存在只append不能创建。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let missing = OpenOptions::new().append(true)"
+      }
+    },
+    {
+      "title": "按同选项追加或新建",
+      "text": "notes加tail，fresh新建tail，写入后从各自路径读回。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "OpenOptions::new().create(true).append(true)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": ".create(true).append(true)",
+    "to": ".create(true).write(true).truncate(true)",
+    "prompt": "只把循环的追加配置改为截断写，预测已有和缺失文件内容。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "without create=NotFound\nnotes.txt=+tail\nfresh.txt=+tail\n"
+    }
+  },
+  "quiz": {
+    "question": "已有或缺失日志都要保旧内容并追加，应选哪项？",
+    "options": [
+      "create(true).append(true)，检查打开与写入结果",
+      "File::create，自动保留旧内容",
+      "append(true)，默认create也为true"
+    ],
+    "answer": 0,
+    "explanation": "create(true).append(true)，检查打开与写入结果"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/struct.File.html#method.create"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/struct.OpenOptions.html#method.append"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/struct.OpenOptions.html#method.create"
+    }
+  ],
+  "topic": "归属、创建与查询"
+}

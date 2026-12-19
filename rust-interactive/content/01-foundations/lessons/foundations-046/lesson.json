@@ -1,0 +1,72 @@
+{
+  "id": "foundations-046",
+  "title": "整数 as 按目标位宽转换",
+  "category": "数值转换",
+  "domain": "01-foundations",
+  "question": "整数 as 变窄、变宽和同宽转换各怎样处理位模式？",
+  "prerequisites": [
+    "foundations-011",
+    "foundations-014",
+    "foundations-035",
+    "foundations-044",
+    "foundations-045"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-046",
+      "text": "整数 as 转换按目标位宽处理位模式：变窄截断高位，变宽按源类型零扩展或符号扩展，同宽转换保留位模式。as 会直接产生按这些规则转换后的值，不报告运行时范围错误。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "变窄时保留低位",
+      "text": "as u8 将 300u16 的高位截掉，低八位是 44。转换不会因超范围而 panic；此处与把字面量 300 直接写给 u8 不同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let narrow = wide as u8;"
+      }
+    },
+    {
+      "title": "同宽保持位模式，变宽看源符号",
+      "text": "-1i8 的位模式全为一，同宽变为 u8 得到 255。扩展到 i16 时按有符号源类型补符号位，仍是 -1；无符号源变宽则补零。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "signed as u8, signed as i16"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let wide = 300u16;",
+    "to": "let wide = 256u16;",
+    "prompt": "只将宽整数改为 256，先计算保留下来的八位。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "narrow=0\nsame=255 extended=-1\n"
+    }
+  },
+  "quiz": {
+    "question": "255u8 as i16 与 -1i8 as u16 分别得到什么？",
+    "options": [
+      "-1 与 255；总是先看目标符号",
+      "255 与 65535；前者零扩展，后者按符号扩展后解释目标位模式",
+      "二者都会因符号不同而 panic"
+    ],
+    "answer": 1,
+    "explanation": "扩宽时先根据源类型进行零扩展或符号扩展，再由目标类型解释得到的位模式。as 直接返回转换结果；需要检查范围时应使用带检查的转换接口。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#numeric-cast",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#numeric-cast"
+    }
+  ]
+}

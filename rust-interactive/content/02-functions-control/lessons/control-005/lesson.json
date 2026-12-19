@@ -1,0 +1,73 @@
+{
+  "id": "control-005",
+  "title": "区分内层块的结果和函数的尾表达式",
+  "category": "函数与表达式",
+  "domain": "02-functions-control",
+  "question": "内层块产生整数后，这个整数会自动成为整个函数的返回值吗？",
+  "prerequisites": [
+    "control-004",
+    "foundations-032"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-005-rule",
+      "text": "内层块算出的值不会自动成为函数结果；正常返回取决于函数体自身的尾表达式，内层块必须位于这条取值路径上。算术、函数调用和块都能作为表达式提供值；let语句建立绑定。size()作尾表达式可返回调用结果，size();只丢弃该次结果，不改变size的返回类型。正常完成且没有尾值/显式返回的块得到()，发散路径不能如此概括。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先得到内层块的值",
+      "text": "{ ... } 也是表达式。块中 let base=4 是语句，末尾 base+2 没有分号，使这个块产生 6。let inner = 后面的块结束后，用分号结束整个绑定语句。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let inner = {"
+      }
+    },
+    {
+      "title": "再决定函数体的值",
+      "text": "函数的正常结果由最外层尾表达式 inner+1 决定，所以返回 7。一般来说，函数体若只以带分号的语句结束，就没有整数尾值，函数体结果为 ()，不能满足 -> i32。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "inner + 1"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "inner + 1",
+    "to": "inner + 1;",
+    "prompt": "先预测：只给函数最外层的 inner + 1 加分号，内层块算出的 6 能直接成为函数返回值吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "fn count() -> i32 的函数体是 let n={2+3}; n*2。返回哪个值？",
+    "options": [
+      "5，因为内层块最先结束",
+      "10，因为函数尾表达式是 n*2",
+      "()，因为 let 语句有分号"
+    ],
+    "answer": 1,
+    "explanation": "内层块先为 n 提供 5，let 的分号只结束绑定语句。函数最终用没有分号的 n*2 返回 10。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · block-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/block-expr.html"
+    },
+    {
+      "title": "Rust Reference · functions.html#function-body",
+      "url": "https://doc.rust-lang.org/reference/items/functions.html#function-body"
+    }
+  ]
+}

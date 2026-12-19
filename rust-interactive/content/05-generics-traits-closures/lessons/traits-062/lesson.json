@@ -1,0 +1,72 @@
+{
+  "id": "traits-062",
+  "title": "type alias 保留原来的类型身份",
+  "category": "类型身份与泛型基础",
+  "prerequisites": [
+    "foundations-004"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "type UserId=u64 与 type OrderId=u64 能防止把订单 ID 传给用户函数吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-062",
+      "text": "type Alias = Original 只是同一种类型的另一名称，两者可直接互换；别名不能区分单位或绕过针对原类型的实现限制。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "别名不创建新类型",
+      "text": "Meters 与 Seconds 都只是 u32 的另一个名字。别名可简化类型书写，但不能为单位建立不同身份。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "type Meters = u32;"
+      }
+    },
+    {
+      "title": "同一类型可以直接互换",
+      "text": "time的Seconds仍是u32，符合Meters参数。别名没有建立新类型身份；外部实现限制在模块/crate章解释，不把别名名称误当本地新类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "distance(time)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "type Seconds = u32;",
+    "to": "type Seconds = u64;",
+    "prompt": "只把一个别名的原类型改为 u64。先预测 distance 的参数能否继续接受 time，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "type UserId=u64 与 type OrderId=u64 能防止把订单 ID 传给用户函数吗？",
+    "options": [
+      "能，只要名称以 Id 结束",
+      "不能，二者仍是同一个 u64 类型",
+      "能，别名名称不同即类型不同"
+    ],
+    "answer": 1,
+    "explanation": "类型别名只提供名称，不建立新身份。需要编译期区分应使用独立的本地 wrapper 类型。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch20-03-advanced-types.html#creating-type-synonyms-with-type-aliases"
+    },
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/type-aliases.html"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "id": "traits-073",
+  "title": "实现 From 不会改变 as 的转换规则",
+  "domain": "05-generics-traits-closures",
+  "category": "标准trait契约",
+  "question": "实现 From<u16> for Id 后，怎样进行这个转换？",
+  "prerequisites": [
+    "traits-046",
+    "modeling-006",
+    "foundations-046"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-073-0",
+      "text": "as 只执行语言允许的转换类别，不调用用户的 From、Into 或 TryFrom 实现。自定义结构体不会因为实现 From 而成为可用的 as 目标。"
+    },
+    {
+      "key": "traits-073-1",
+      "text": "From<T>::from 按具体实现构造目标值；也可由 From 得到 Into，再通过期望类型选择转换。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "定义显式转换",
+      "text": "实现接收 u16，构造并返回 Id。from 的返回值就是 Id，不是 Result。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn from(value: u16) -> Self { Self(value) }"
+      }
+    },
+    {
+      "title": "调用已有接口",
+      "text": "Id::from(7_u16) 明确调用转换实现，随后读取内部的 7。它与语言内置 as 是不同入口。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let id = Id::from(7_u16);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Id::from(7_u16)",
+    "to": "7_u16 as Id",
+    "prompt": "只将构造表达式改为 as。判断自定义 From 是否会参与这个表达式。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0605"
+    }
+  },
+  "quiz": {
+    "question": "实现 From<u16> for Id 后，怎样进行这个转换？",
+    "options": [
+      "Id::from(value)",
+      "value as Id",
+      "编译器会在赋值时自动调用 From"
+    ],
+    "answer": 0,
+    "explanation": "From 是显式转换接口，不改变 as 或普通赋值的规则。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 类型转换表达式",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#type-cast-expressions"
+    },
+    {
+      "title": "标准库 · From",
+      "url": "https://doc.rust-lang.org/std/convert/trait.From.html"
+    }
+  ],
+  "topic": "转换与运算接口"
+}

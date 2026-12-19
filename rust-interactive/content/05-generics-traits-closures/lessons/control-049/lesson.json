@@ -1,0 +1,79 @@
+{
+  "id": "control-049",
+  "title": "闭包里的 return 只结束当前闭包调用",
+  "category": "函数值与闭包",
+  "domain": "05-generics-traits-closures",
+  "question": "闭包体内执行 return 时，会结束闭包调用还是让外层函数也提前返回？",
+  "prerequisites": [
+    "library-038",
+    "control-008",
+    "control-010"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-049-scope",
+      "text": "return 的目标是最近的函数体或闭包体。闭包体内的 return 只结束当前这次闭包调用，外层函数继续执行后续语句。"
+    },
+    {
+      "key": "control-049-value",
+      "text": "闭包调用正常返回本次调用的值；省略 return 的尾表达式同样作为该次调用的返回值。let _ = -1; 计算并忽略整数值后继续执行后续语句，因此闭包会继续到后面的尾表达式；它不是提前返回。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "闭包拥有自己的返回目标",
+      "text": "adjust 是一个闭包，竖线内声明参数，箭头后声明返回类型。闭包体内的 return -1 把 -1 交回给 adjust 的调用者，不会让 main 提前结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let adjust = |value: i32| -> i32 {"
+      }
+    },
+    {
+      "title": "提前返回后外层继续执行",
+      "text": "adjust(-3) 走 value < 0 分支，返回 -1；main 仍继续调用 adjust(4)，得到 8，再打印 after。两次调用互不影响。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "return -1;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "return -1;",
+    "to": "let _ = -1;",
+    "prompt": "只把 return -1; 改为 let _ = -1;，明确计算后忽略该值。先预测 adjust(-3) 的结果和外层 after 输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "first=-6 second=8\nafter\n"
+    }
+  },
+  "quiz": {
+    "question": "闭包体内的 return 会结束什么？",
+    "options": [
+      "只结束当前这次闭包调用，外层函数继续执行",
+      "结束定义闭包的外层函数",
+      "结束整个进程"
+    ],
+    "answer": 0,
+    "explanation": "return 的目标是最近的函数体或闭包体。闭包内的 return 交回本次闭包调用的值，外层函数仍按自己的控制流继续。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · return expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/return-expr.html"
+    },
+    {
+      "title": "Rust Reference · closure expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/closure-expr.html"
+    }
+  ],
+  "topic": "语法与捕获"
+}

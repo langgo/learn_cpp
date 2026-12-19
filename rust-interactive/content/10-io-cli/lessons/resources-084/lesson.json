@@ -1,0 +1,85 @@
+{
+  "id": "resources-084",
+  "title": "单段相对路径的 parent 和 pop",
+  "domain": "10-io-cli",
+  "category": "路径与原生文本",
+  "question": "Path::new(\"a.txt\").parent() 返回什么？",
+  "prerequisites": [
+    "library-075"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-084-0",
+      "text": "单段相对路径a.txt的parent返回Some空Path，不是None。这是路径组件语义，不能推出所有文件系统操作都把空路径当作当前目录。"
+    },
+    {
+      "key": "resources-084-1",
+      "text": "PathBuf::from(\"a.txt\").pop() 返回 true 并留下空路径；空路径 join(\"a.txt\") 得到 \"a.txt\"。根路径 \"/\" 的 pop() 返回 false 且仍为 \"/\"。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "单段相对路径的父路径",
+      "text": "a.txt 之前没有目录组件，但 parent 返回 Some(\"\")，与 Some(Path::new(\"\")) 相等。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let p = Path::new(\"a.txt\");"
+      }
+    },
+    {
+      "title": "pop 留下空路径",
+      "text": "pop 移除最后一个组件 a.txt，返回 true；之后 buf 是空路径。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"pop = {}\", buf.pop());"
+      }
+    },
+    {
+      "title": "空路径 join",
+      "text": "空路径加上相对文件名得到 \"a.txt\"；根路径不能 pop。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"joined = {:?}\", buf.join(\"a.txt\"));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "buf.join(\"a.txt\")",
+    "to": "buf.join(\"b.txt\")",
+    "prompt": "只把空路径 join 的文件名改为 b.txt，先预测结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "parent = Some(\"\")\nis_empty = true\npop = true\nafter_pop = \"\"\njoined = \"b.txt\"\n"
+    }
+  },
+  "quiz": {
+    "question": "Path::new(\"a.txt\").parent() 返回什么？",
+    "options": [
+      "Some(\"\")，空路径",
+      "None",
+      "Some(\".\")"
+    ],
+    "answer": 0,
+    "explanation": "单段相对路径的父路径是空路径而非缺失。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Path::parent",
+      "url": "https://doc.rust-lang.org/std/path/struct.Path.html#method.parent"
+    },
+    {
+      "title": "标准库 · PathBuf::pop",
+      "url": "https://doc.rust-lang.org/std/path/struct.PathBuf.html#method.pop"
+    }
+  ],
+  "topic": "路径值与名称"
+}

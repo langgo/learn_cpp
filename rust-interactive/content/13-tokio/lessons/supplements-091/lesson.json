@@ -1,0 +1,86 @@
+{
+  "id": "supplements-091",
+  "title": "watch 的 send_replace 等值写入仍标记变更",
+  "domain": "13-tokio",
+  "category": "状态发布与广播",
+  "question": "watch 通道当前值是 10，调用 send_replace(10) 后 has_changed() 返回什么？",
+  "prerequisites": [
+    "supplements-060",
+    "supplements-013"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-091-0",
+      "text": "send_replace 无条件写入新值并返回旧值；即使新旧值相等也会递增版本，接收端的 has_changed 变成 true。"
+    },
+    {
+      "key": "supplements-091-1",
+      "text": "send 在没有接收端时返回 Err 并保留旧值；send_replace 不检查接收端，始终返回旧值。"
+    },
+    {
+      "key": "supplements-091-2",
+      "text": "borrow_and_update 或 changed().await 成功后会把当前版本标记为已读，之后再调用 changed() 只能等待新版本。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "等值写入仍标记变更",
+      "text": "send_replace(10) 与当前值相同，但版本递增，rx.has_changed() 为 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let old = tx.send_replace(10);"
+      }
+    },
+    {
+      "title": "标记已读后等待超时",
+      "text": "borrow_and_update 清掉未读标记，随后 changed() 在 20ms 内没有新值而超时。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = tokio::time::timeout(Duration::from_millis(20), rx.changed()).await;"
+      }
+    },
+    {
+      "title": "无接收端时的两种发送",
+      "text": "send没有接收端时Err并不更新值；send_replace无接收端仍更新并返回旧值1。不能把调用允许写成两者都会成功更新。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (tx2, rx2) = watch::channel(1u32);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "tx.send_replace(10)",
+    "to": "tx.send_replace(11)",
+    "prompt": "只把 send_replace 的实参改成 11，先预测第一行与 timed_out 一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "old=10 marked=true value=11\ntimed_out=true closed=false\nsend_without_receiver=true\nreplace_without_receiver=1\n"
+    }
+  },
+  "quiz": {
+    "question": "watch 通道当前值是 10，调用 send_replace(10) 后 has_changed() 返回什么？",
+    "options": [
+      "true，send_replace 无条件递增版本",
+      "false，值没变就不算变更",
+      "Err，因为值与旧值相同"
+    ],
+    "answer": 0,
+    "explanation": "send_replace 不做等值比较，每次调用都发布新版本。"
+  },
+  "references": [
+    {
+      "title": "Tokio · watch::Sender::send_replace",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/watch/struct.Sender.html#method.send_replace"
+    }
+  ],
+  "topic": "最新值与版本"
+}

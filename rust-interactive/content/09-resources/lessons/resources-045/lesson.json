@@ -1,0 +1,91 @@
+{
+  "id": "resources-045",
+  "title": "覆盖赋值析构旧值，mem::replace 返回旧值",
+  "category": "析构与资源替换",
+  "domain": "09-resources",
+  "question": "覆盖赋值和 mem::replace 都放入新值，旧资源分别在何时析构？",
+  "prerequisites": [
+    "resources-024",
+    "control-compound-order",
+    "ownership-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-045-rule",
+      "text": "普通覆盖赋值先求右侧值，再求左侧位置，析构原位置旧值，最后存入新值。mem::replace 把新值放入可变借用的位置并返回旧值，替换时不析构任一值；旧值的析构由返回值的新所有者决定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先求出赋值右侧的新值",
+      "text": "make(\"assigned new\") 先打印 rhs assigned new，再返回新的 Mark。随后赋值确定左侧位置 assigned，析构该位置的旧值，最后写入新值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assigned = make(\"assigned new\");"
+      }
+    },
+    {
+      "title": "读取新值并显式析构",
+      "text": "读取 assigned.0 得到 assigned new。接下来的 drop(assigned) 只析构新值。assigned old 已在覆盖赋值时析构。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(assigned);"
+      }
+    },
+    {
+      "title": "让 replace 返回旧值",
+      "text": "replace(&mut current, make(\"new\")) 把新 Mark 放进 current，返回原来的 Mark。返回后，old 拥有原值，current 拥有新值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let old = std::mem::replace(&mut current, make(\"new\"));"
+      }
+    },
+    {
+      "title": "分别决定两个值何时析构",
+      "text": "drop(old) 析构替换前的值。drop(current) 析构替换后的值。保存 replace 的返回值后，可以像处理其他拥有值一样决定何时释放它。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(old);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "drop(old);",
+    "to": "let _held = old;",
+    "prompt": "先预测两段析构顺序。只把 drop(old) 改为持有旧值，确认普通赋值的旧资源释放时点是否变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "assigned before=assigned old\nrhs assigned new\ndrop assigned old\nassigned=assigned new\ndrop assigned new\nrhs new\nreplaced; current=new\nold handled\ndrop new\ndrop old\n"
+    }
+  },
+  "quiz": {
+    "question": "连接槽已有连接 A。执行 slot = make_b()，随后另一个槽用 replace 换出连接 C 并保存为 held；哪个时点正确？",
+    "options": [
+      "A 要等 slot 离开作用域，C 在 replace 内立即关闭",
+      "先完成 make_b，再析构 A 并写入 B；C 由 held 的后续析构关闭",
+      "A 在 make_b 开始前关闭，C 永远不会析构"
+    ],
+    "answer": 1,
+    "explanation": "普通赋值先求右侧，再析构原位置旧值并存新值。replace 返回旧值的所有权，不在替换过程析构它。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · fn.replace.html",
+      "url": "https://doc.rust-lang.org/std/mem/fn.replace.html"
+    },
+    {
+      "title": "Rust Reference：赋值求值与析构顺序",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#assignment-expressions"
+    }
+  ],
+  "topic": "替换与控制流清理"
+}

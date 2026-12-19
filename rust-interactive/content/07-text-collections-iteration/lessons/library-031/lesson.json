@@ -1,0 +1,88 @@
+{
+  "id": "library-031",
+  "title": "HashSet 的插入结果表示成员是否新增",
+  "category": "映射与集合",
+  "domain": "07-text-collections-iteration",
+  "question": "HashSet::insert 返回 false 是操作失败，还是成员已经存在？",
+  "prerequisites": [
+    "library-025",
+    "traits-040",
+    "traits-044",
+    "modeling-034"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-031-rule",
+      "text": "HashSet::insert 在新增成员时返回 true、已有等价成员时返回 false，重复插入不替换原成员；需要替换代表值时使用replace。HashSet::remove按等价成员删除，原本存在且实际删除返回true，否则返回false；可借用键查询，Hash/Eq须与成员一致。它修改本集合，之后contains反映删除后的成员状态，不从BTreeSet同名方法推定该契约。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "新增标志不是执行成功标志",
+      "text": "insert 第一次 rust 返回 true，重复等价成员返回 false。HashSet 使用 Eq 与 Hash 判断成员关系，不保存多个等价成员。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"again={}\", tags.insert(\"rust\"));"
+      }
+    },
+    {
+      "title": "需要换代表值时用 replace",
+      "text": "重复 insert 保留原成员；replace 则替换并返回旧成员 Option<T>。此处同一字面量只能验证返回值，代表值不同的自定义类型还需遵守 Eq/Hash 契约。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"replace={:?}\", tags.replace(\"rust\"));"
+      }
+    },
+    {
+      "title": "删除反映真实成员状态",
+      "text": "remove实际删除时true，再删false；contains随后false。三个实参从左到右调用，不是I/O成功状态。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"removed={} again={} has={}\""
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "tags.insert(\"rust\"));\n    println!(\"replace",
+    "to": "tags.insert(\"go\"));\n    println!(\"replace",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把第二次插入换成新标签，预测布尔返回与长度。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "first=true\nagain=true\nreplace=Some(\"rust\")\nhas_rust=true, len=2\nremoved=true again=false has=false\n"
+    }
+  },
+  "quiz": {
+    "question": "去重表 insert 用户 ID 返回 false，表示什么？",
+    "options": [
+      "集合插入遭遇错误，需要重试",
+      "这个等价 ID 已经在集合中",
+      "原成员已被新成员替换"
+    ],
+    "answer": 1,
+    "explanation": "false 只表示没有新增成员，普通重复 insert 保留原代表；替换代表应使用 replace。"
+  },
+  "references": [
+    {
+      "title": "collections/hash_set/struct.HashSet.html#method.insert",
+      "url": "https://doc.rust-lang.org/std/collections/hash_set/struct.HashSet.html#method.insert"
+    },
+    {
+      "title": "collections/hash_set/struct.HashSet.html#method.replace",
+      "url": "https://doc.rust-lang.org/std/collections/hash_set/struct.HashSet.html#method.replace"
+    },
+    {
+      "title": "Rust1.100.1 · HashSet::remove",
+      "url": "https://doc.rust-lang.org/1.100.1/std/collections/struct.HashSet.html#method.remove"
+    }
+  ],
+  "topic": "集合成员与关系"
+}

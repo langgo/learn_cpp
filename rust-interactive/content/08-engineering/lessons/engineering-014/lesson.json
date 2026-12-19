@@ -1,0 +1,80 @@
+{
+  "id": "engineering-014",
+  "title": "一个 package 的库与程序是不同 crate",
+  "category": "模块与crate",
+  "prerequisites": [
+    "foundations-002",
+    "control-001"
+  ],
+  "domain": "08-engineering",
+  "question": "同一 package 的二进制想调用库私有函数，可以直接调用吗？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/lib.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-014",
+      "text": "同一个 package 的库 crate 和二进制 crate 分别编译。库目标默认沿用包名，把短横线转为下划线。清单中的 [lib] name 可以为库指定另一个名称。二进制通过库目标名访问库的公开函数。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分库与二进制 crate",
+      "text": "src/lib.rs 是库根，src/main.rs 是程序根。清单的包名是 label-tool，默认库名会是 label_tool。本例用 [lib] name 把库名指定为 label_core，所以程序通过 label_core 调用库函数。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "label_core::visible()"
+      }
+    },
+    {
+      "title": "保留库的私有实现",
+      "text": "visible 声明为 pub，二进制可以调用。hidden 的可见性只限库内。即使库和程序属于同一个包，main 仍需要通过公开的库接口调用。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "fn hidden()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "label_core::visible()",
+    "to": "label_core::hidden()",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0603"
+    }
+  },
+  "quiz": {
+    "question": "同一 package 的二进制想调用库私有函数，可以直接调用吗？",
+    "options": [
+      "不可以，需通过公开 API",
+      "可以，package 相同就共享私有项",
+      "可以，只要两个文件在 src 目录"
+    ],
+    "answer": 0,
+    "explanation": "库和二进制是两个 crate，私有函数不能跨 crate 访问。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch07-01-packages-and-crates.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/cargo/guide/project-layout.html"
+    },
+    {
+      "title": "Cargo Reference · 目标名称",
+      "url": "https://doc.rust-lang.org/cargo/reference/cargo-targets.html#the-name-field"
+    }
+  ],
+  "topic": "根与模块树"
+}

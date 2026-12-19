@@ -1,0 +1,72 @@
+{
+  "id": "control-026",
+  "title": "for 的 a..b 包含起点，不包含终点",
+  "category": "循环与范围",
+  "domain": "02-functions-control",
+  "question": "a..b 范围包含哪一端？",
+  "prerequisites": [
+    "control-025"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-026-rule",
+      "text": "整数范围 a..b 在 for 中依次给出从 a 开始且小于 b 的整数，不产生 b。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "读取半开整数范围",
+      "text": "1..4 是范围表达式，包含起点 1，不包含终点 4。for 得到 1、2、3，按整数递增遍历；两个点属于范围语法，不是小数点。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for value in 1..4 {"
+      }
+    },
+    {
+      "title": "由端点算出轮数与累加值",
+      "text": "循环体执行三轮，total=1+2+3=6。对任意 a..b，b 只决定停止边界，不会作为元素进入循环；增大 b 可能增加小于新边界的整数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "count += 1;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "1..4",
+    "to": "1..5",
+    "prompt": "先预测：只把范围终点 4 改成 5，会新增哪个整数？先列出各轮 value 再运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "count=4 total=10\n"
+    }
+  },
+  "quiz": {
+    "question": "for n in 2..5 依次得到哪些值？",
+    "options": [
+      "2、3、4",
+      "2、3、4、5",
+      "3、4、5"
+    ],
+    "answer": 0,
+    "explanation": "a..b 是左闭右开的范围。起点 2 被包含，终点 5 被排除，所以得到 2、3、4。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · range-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/range-expr.html"
+    },
+    {
+      "title": "Rust Reference · struct.Range.html",
+      "url": "https://doc.rust-lang.org/std/ops/struct.Range.html"
+    }
+  ]
+}

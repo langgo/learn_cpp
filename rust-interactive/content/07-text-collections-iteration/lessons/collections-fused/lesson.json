@@ -1,0 +1,74 @@
+{
+  "id": "collections-fused",
+  "title": "普通None与永久结束分开",
+  "question": "next本次返回None后，还可能再次有项吗？",
+  "domain": "07-text-collections-iteration",
+  "category": "迭代变换",
+  "prerequisites": [
+    "library-044",
+    "traits-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "references": [
+    {
+      "title": "Iterator next",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#tymethod.next"
+    },
+    {
+      "title": "fuse",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.fuse"
+    }
+  ],
+  "rules": [
+    {
+      "key": "collections-fused-0",
+      "text": "普通Iterator允许None后恢复；fuse在首次None后永久返回None。FusedIterator承诺首次None后始终None，不由某次短输出推断。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "本次无项不等于永久结束",
+      "text": "这里给Pulse实现Iterator：关联Item=i32，每次next先推进tick，再match产生Some或None。第二次None、第三次Some30是允许的有限状态；这是对已教trait/关联项的实际应用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Iterator for Pulse"
+      }
+    },
+    {
+      "title": "适配器提供永久结束",
+      "text": "fuse记录首次None，不再把后续项交出；不重置原源。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut fused ="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut fused = Pulse { tick: 0 }.fuse();",
+    "to": "let mut fused = Pulse { tick: 2 }.fuse();",
+    "prompt": "只改变包装源的起始状态，预测三次next。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "raw=Some(10),None,Some(30)\nfused=Some(30),None,None\n"
+    }
+  },
+  "quiz": {
+    "question": "next本次返回None后，还可能再次有项吗？",
+    "options": [
+      "可能；需要永久结束时用fuse或明确FusedIterator",
+      "不可能所有Iterator天生Fused",
+      "必定恢复"
+    ],
+    "answer": 0,
+    "explanation": "可能；需要永久结束时用fuse或明确FusedIterator；按本节的接口契约判断，不把一次观察扩大成额外保证。"
+  },
+  "topic": "停止融合与预读"
+}

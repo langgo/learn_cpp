@@ -1,0 +1,108 @@
+{
+  "id": "library-017",
+  "title": "Vec 借用元素时显式处理越界",
+  "category": "Vec构造与状态",
+  "domain": "07-text-collections-iteration",
+  "question": "借用 Vec 元素后，什么时候才可以再次 push？",
+  "prerequisites": [
+    "library-016",
+    "modeling-030",
+    "ownership-024",
+    "ownership-041"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-017-rule",
+      "text": "get返回Option<&T>，get_mut返回Option<&mut T>；越界返回None，索引越界panic。first是首项get(0)用途，空容器None；copied/cloned取拥有值已有06规则。活跃元素借用不能与Vec的可变操作交叠，不依本次实际重分配决定。"
+    },
+    {
+      "key": "library-017-slice",
+      "text": "as_mut_slice 借用 Vec 的整段已初始化元素，返回 &mut [T]；修改切片元素就是修改原 Vec。引用活跃时不能另用 Vec 修改或重分配缓冲，切片的长度也不提供追加容量。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借用并更新存在的元素",
+      "text": "get 返回 Option<&i32>，get_mut 返回 Option<&mut i32>。if let 仅匹配 Some，*value 写入原元素；不存在时跳过。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if let Some(value) = values.get_mut(1)"
+      }
+    },
+    {
+      "title": "最后使用后结束借用",
+      "text": "首元素必然存在，unwrap 在这里取出引用。打印 first 后不再使用 first，共享借用结束，push 才能取得对 Vec 的可变借用；first 以后还会使用时不能先 push。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first = values.get(0).unwrap();"
+      }
+    },
+    {
+      "title": "不依据重分配是否发生放宽规则",
+      "text": "即使容量足够，push 仍需 &mut Vec，不能与活跃共享元素借用交叠；越界 get 返回 None，索引则会 panic。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values.push(30);"
+      }
+    },
+    {
+      "title": "借用整段元素原地修改",
+      "text": "slice[0] 修改 values 的首项。最后一次打印 slice 后，这次可变借用可以结束，随后才能借读 values。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let slice = values.as_mut_slice();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"first={first}\");\n    values.push(30);",
+    "to": "values.push(30);\n    println!(\"first={first}\");",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。只调换 push 与 first 打印的先后，预测借用诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0502"
+    }
+  },
+  "quiz": {
+    "question": "取得列表首条记录引用后，先 push 新记录再打印旧引用，为什么被拒绝？",
+    "options": [
+      "只有实际发生重分配才会被拒绝",
+      "get 返回拥有值，所以旧引用不存在",
+      "push 需要独占借用，旧引用后续仍使用"
+    ],
+    "answer": 2,
+    "explanation": "get 借出容器内部元素；活跃共享借用与修改容器所需独占借用不能重叠。"
+  },
+  "references": [
+    {
+      "title": "primitive.slice.html#method.get",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.get"
+    },
+    {
+      "title": "primitive.slice.html#method.get_mut",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.get_mut"
+    },
+    {
+      "title": "ch08-01-vectors.html",
+      "url": "https://doc.rust-lang.org/book/ch08-01-vectors.html"
+    },
+    {
+      "title": "Rust1.100.1 · slice::first",
+      "url": "https://doc.rust-lang.org/1.100.1/std/primitive.slice.html#method.first"
+    },
+    {
+      "title": "Rust1.100.1 · Option::copied",
+      "url": "https://doc.rust-lang.org/1.100.1/std/option/enum.Option.html#method.copied"
+    }
+  ],
+  "topic": "元素借读与长度变化"
+}

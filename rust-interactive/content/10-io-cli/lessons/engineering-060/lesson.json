@@ -1,0 +1,80 @@
+{
+  "id": "engineering-060",
+  "title": "复制文件句柄与重新打开的偏移",
+  "category": "文件与目录",
+  "question": "try_clone与重新open得到的偏移一样吗？",
+  "domain": "10-io-cli",
+  "prerequisites": [
+    "engineering-041",
+    "engineering-059",
+    "io-owned-fixture"
+  ],
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-060-0",
+      "text": "File::try_clone产生另一个可持有的句柄，但共享读写位置；重新File::open同一路径获得独立位置。释放一个句柄不影响另一个继续使用。"
+    },
+    {
+      "key": "engineering-060-1",
+      "text": "本例有限稳定ASCII文件，每次read_exact1字节，当前偏移按实际调用推进。按同一路径不表示同一打开状态。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "比较共享与独立偏移",
+      "text": "first读A后copy接着B，separate重新open读A。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut copy = first.try_clone()?;"
+      }
+    },
+    {
+      "title": "释放后仍可继续",
+      "text": "dropfirst后copy从同位置读C。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(first);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut copy = first.try_clone()?;",
+    "to": "let mut copy = File::open(root.join(\"input.txt\"))?;",
+    "prompt": "只把复制句柄改为重新打开，预测三份读取位置。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "first=A\ncopy=A\nseparate=A\ncopy after=B\n"
+    }
+  },
+  "quiz": {
+    "question": "两个读取者不应共享偏移，应如何取第二个File？",
+    "options": [
+      "重新open，同一路径也有独立位置",
+      "try_clone，自动复制当前偏移后独立",
+      "只对原File建立第二个可变引用"
+    ],
+    "answer": 0,
+    "explanation": "重新open，同一路径也有独立位置"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/struct.File.html#method.try_clone"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/struct.File.html#method.open"
+    }
+  ],
+  "topic": "位置、长度与更新"
+}

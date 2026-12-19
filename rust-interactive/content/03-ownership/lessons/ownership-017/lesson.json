@@ -1,0 +1,74 @@
+{
+  "id": "ownership-017",
+  "title": "不能通过共享引用移出 String",
+  "category": "共享引用与可变引用",
+  "domain": "03-ownership",
+  "question": "共享引用指向 String 时，能通过解引用取得这个 String 的所有权吗？",
+  "prerequisites": [
+    "ownership-001",
+    "ownership-005",
+    "ownership-016"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-017-rule",
+      "text": "&String 是指向 String 的共享引用。对 reference 解引用后，可以读取所指内容，但不能把这个 String 按值移走；读取内容不等于取得所有权。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "通过共享引用读取 String",
+      "text": "reference 是指向 text 的共享引用。通过 reference 显示文本只读取 String 内容，不取得 String 的所有权。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let reference = &text;"
+      }
+    },
+    {
+      "title": "复制引用与移出目标分开",
+      "text": "let same = reference 复制共享引用，不复制 String。对 *reference 做按值求取则会尝试移动共享引用所指的 String，而共享引用不允许这次移动。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let same = reference;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let same = reference;",
+    "to": "let same = *reference;",
+    "prompt": "先预测输出或编译诊断，再只改这一处。加入解引用后，检查能否通过共享引用把所指的 String 移走。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0507"
+    }
+  },
+  "quiz": {
+    "question": "函数收到 &String，要拥有一份独立文本，直接 let owned = *input 可行吗？",
+    "options": [
+      "可行，解引用自动 clone",
+      "不可行，不能通过共享引用移出所指的 String",
+      "可行，只要引用不再使用"
+    ],
+    "answer": 1,
+    "explanation": "String 不是 Copy；按值求取 *input 会尝试移动共享引用所指的 String。需要显式 clone，才能得到自己拥有的新 String。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Operator Expressions · the dereference operator",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#the-dereference-operator"
+    },
+    {
+      "title": "Rust Reference · Expressions · moved and copied types",
+      "url": "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types"
+    }
+  ]
+}

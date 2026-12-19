@@ -1,0 +1,69 @@
+{
+  "id": "library-062",
+  "title": "all 的空输入结果为真",
+  "category": "迭代消费与能力",
+  "domain": "07-text-collections-iteration",
+  "question": "所有项满足条件与至少有一项，是同一个判断吗？",
+  "prerequisites": [
+    "library-061"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-062-rule",
+      "text": "all 将 Item 交给判断闭包，遇到 false 立即停止；空输入返回 true，若业务要求至少有一个满足项，不能只检查 all。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "首个 false 立即停止",
+      "text": "all 按值把 i32 交给闭包，在 5 处返回 false，后面的 6 未测试，仍可由 next 取出。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value % 2 == 0"
+      }
+    },
+    {
+      "title": "空输入没有反例",
+      "text": "空序列中不存在 false 项，all 返回 true。业务若要求至少一条有效记录，还需另检非空，不能只靠 all。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::iter::empty::<i32>().all(|value| value > 0)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "[2, 4, 5, 6]",
+    "to": "[2, 4, 8, 6]",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把唯一奇数改成偶数，预测是否仍保留未检查的后缀。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "test=2\ntest=4\ntest=8\ntest=6\nvalid=true, remaining=None\nempty=true\n"
+    }
+  },
+  "quiz": {
+    "question": "提交表单要求至少一个附件且所有附件合规，空列表 all(合规)为 true 意味着什么？",
+    "options": [
+      "说明空列表满足两个要求",
+      "说明 all 返回类型是 Option",
+      "仅说明没有不合规项，还需检查非空"
+    ],
+    "answer": 2,
+    "explanation": "all 采用无反例语义，空列表返回 true 并不证明存在附件。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.all",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.all"
+    }
+  ],
+  "topic": "查询搜索与比较"
+}

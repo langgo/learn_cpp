@@ -1,0 +1,73 @@
+{
+  "id": "resources-073",
+  "title": "mem::forget 消耗拥有值但跳过析构",
+  "domain": "09-resources",
+  "category": "析构与资源替换",
+  "question": "forget之后原非Copy绑定还能读取吗？",
+  "prerequisites": [
+    "resources-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-073-0",
+      "text": "mem::forget按值取得参数的所有权，但不执行其析构。值已移走，原绑定不能再使用。安全Rust也不保证每个值的析构一定执行。"
+    },
+    {
+      "key": "resources-073-1",
+      "text": "本例只用Drop输出审计，没有持有文件或外部资源。实际拥有资源的类型被忘记时，可能保留资源；这不是释放操作。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "普通drop立即析构",
+      "text": "normal移入drop，在调用处输出drop=normal。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(normal);"
+      }
+    },
+    {
+      "title": "忘记值不执行Drop",
+      "text": "forgotten移入forget，但没有对应Drop输出，随后只打印done。引用字段本身指向字符串字面量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::mem::forget(forgotten);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "std::mem::forget(forgotten);",
+    "to": "drop(forgotten);",
+    "prompt": "只把forget改为drop。预测新增的析构输出发生在哪里。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "drop=normal\ndrop=forgotten\ndone\n"
+    }
+  },
+  "quiz": {
+    "question": "forget之后原非Copy绑定还能读取吗？",
+    "options": [
+      "不能，它已移走",
+      "能，因为未析构",
+      "只有字段是引用时能"
+    ],
+    "answer": 0,
+    "explanation": "是否执行析构与是否移走所有权是两件事。"
+  },
+  "references": [
+    {
+      "title": "标准库 · mem::forget",
+      "url": "https://doc.rust-lang.org/std/mem/fn.forget.html"
+    }
+  ],
+  "topic": "替换与控制流清理"
+}

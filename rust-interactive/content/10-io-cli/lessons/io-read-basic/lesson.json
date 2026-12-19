@@ -1,0 +1,88 @@
+{
+  "id": "io-read-basic",
+  "title": "Read 一次读取允许短读",
+  "category": "输入输出与内存流",
+  "question": "read返回一字节说明输入结束吗？",
+  "domain": "10-io-cli",
+  "prerequisites": [
+    "ownership-019",
+    "library-003",
+    "modeling-043",
+    "resources-011"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-read-basic-0",
+      "text": "Read::read借入可写字节缓冲，返回本次已填字节数，可以小于请求。非空缓冲上的Ok(0)通常表示当前EOF；空缓冲无需读取也可Ok0，不能据此判断EOF。"
+    },
+    {
+      "key": "io-read-basic-1",
+      "text": "&[u8]实现Read，读取推进切片视图而不删除原字节。read_to_end不断读取并追加Vec，返回本次追加量；持续流必须有EOF，当前输入是有限切片。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借入缓冲读取",
+      "text": "Read是读取接口，&mut head让读取器填充字节。只看[..count]已读范围，不能把缓冲长度当实际读取量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let count=input.read(&mut head)?;"
+      }
+    },
+    {
+      "title": "空请求不消耗输入",
+      "text": "空切片无可填位置，本例remaining仍3；不是文件结束证明。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let empty=input.read(&mut [])?;"
+      }
+    },
+    {
+      "title": "读完有限剩余字节",
+      "text": "read_to_end追加CDE，返回3；这是已知切片实现，不保证所有reader一次读满。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let count=input.read_to_end(&mut tail)?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut head=[0;2];",
+    "to": "let mut head=[0;1];",
+    "prompt": "只减少一次请求长度，预测剩余字节与追加量。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "count=1 head=[65]\nempty=0 remaining=4\ntail=[66, 67, 68, 69] added=4\n"
+    }
+  },
+  "quiz": {
+    "question": "read成功只填一字节，可据此判输入结束吗？",
+    "options": [
+      "不能，可能短读；空请求的0也不证明EOF",
+      "能不足请求就是EOF",
+      "只要输入是文本就能"
+    ],
+    "answer": 0,
+    "explanation": "不能，可能短读；空请求的0也不证明EOF"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/trait.Read.html#method.read"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_to_end"
+    }
+  ],
+  "topic": "字节读取与写入"
+}

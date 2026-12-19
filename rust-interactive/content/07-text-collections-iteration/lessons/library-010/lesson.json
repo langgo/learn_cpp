@@ -1,0 +1,71 @@
+{
+  "id": "library-010",
+  "title": "lines 处理换行与末尾空行",
+  "category": "文本编辑与解析",
+  "domain": "07-text-collections-iteration",
+  "question": "最后一处换行是否必然多出一个空行？",
+  "prerequisites": [
+    "library-044",
+    "library-003",
+    "control-025"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-010-rule",
+      "text": "lines 去掉 LF 或 CRLF 行结束符；空文本不产生行，末尾单个行结束符不额外产生空行，孤立 CR 不作为行结束符。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "读取真实行结束符",
+      "text": "lines 识别 LF 和 CRLF 并去掉结束符；连续两个结束符中间确有空行。Debug 表示可区分空字符串。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let text = \"a\\r\\nb\\nc\\r\\n\\n\";"
+      }
+    },
+    {
+      "title": "区分终止符与内容",
+      "text": "末尾单个结束符不增加一行。孤立 CR 作为内容保留，next 取第一项返回 Some，count 消耗序列并计数；空文本没有任何行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "\"x\\ry\".lines().next()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"a\\r\\nb\\nc\\r\\n\\n\"",
+    "to": "\"a\\r\\nb\\nc\\r\\n\"",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。去掉末尾的一个 LF，预测空行是否仍存在。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "\"a\"\n\"b\"\n\"c\"\nisolated=Some(\"x\\ry\")\nempty=0\n"
+    }
+  },
+  "quiz": {
+    "question": "文件仅包含“ok\\n”，lines()会得到怎样的序列？",
+    "options": [
+      "ok 与一个额外空行",
+      "只有 ok 这一行",
+      "没有行，因为换行被去掉"
+    ],
+    "answer": 1,
+    "explanation": "结尾 LF 终止已有行，不创建额外行；两个连续结束符才包含一行空内容。"
+  },
+  "references": [
+    {
+      "title": "primitive.str.html#method.lines",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.lines"
+    }
+  ],
+  "topic": "行空白与分隔策略"
+}

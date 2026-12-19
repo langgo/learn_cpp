@@ -1,0 +1,87 @@
+{
+  "id": "supplements-021",
+  "title": "用 spawn_blocking 调用同步阻塞入口",
+  "category": "同步边界与异步I/O",
+  "prerequisites": [
+    "supplements-011",
+    "supplements-015",
+    "concurrency-016"
+  ],
+  "domain": "13-tokio",
+  "question": "已经开始的 spawn_blocking 工作能否被 abort 立即终止？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-021",
+      "text": "spawn_blocking 在专门的线程池中运行同步闭包，不占用 async 工作线程。闭包开始运行之后，abort 不能停止它，只能等闭包自己结束。"
+    },
+    {
+      "key": "supplements-021-receiver",
+      "text": "Tokio mpsc::Receiver::blocking_recv 从同步代码等待消息。在 Tokio 异步上下文中直接调用会 panic，即使消息已就绪。spawn_blocking 可在允许阻塞的线程执行该同步函数，异步调用方等待 JoinHandle。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "隔离同步阻塞工作",
+      "text": "闭包发送started再recv_timeout等有限许可，750ms只为本例失败收尾，不是任意压缩任务的取消能力。spawn_blocking使用额外线程，即使current_thread也如此。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let task = tokio::task::spawn_blocking(move || {"
+      }
+    },
+    {
+      "title": "已开始后取消无效",
+      "text": "保存started回执，abort对已开始闭包无效；发许可后await回收，最后处理前面Result，避免首失败丢句柄或无限等许可。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "task.abort();"
+      }
+    },
+    {
+      "title": "从异步代码调用已有的同步接收函数",
+      "text": "wait_receipt 保持同步接口。receive 把接收端移进 spawn_blocking 的闭包。JoinHandle 成功时，Some 表示收到 accepted，None 表示发送端已经释放且队列为空，外层 JoinError 用于报告任务失败。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "task::spawn_blocking(move || wait_receipt(receiver)).await"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "(1..=4).sum::<u32>()",
+    "to": "(1..=5).sum::<u32>()",
+    "prompt": "只修改有界同步计算范围。预测已经开始的 blocking 工作是否会被 abort 终止。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "result=15\nreceived=Some(\"accepted\")\nclosed=None\n"
+    }
+  },
+  "quiz": {
+    "question": "已经开始压缩文件的 spawn_blocking 闭包，abort 能立即停止压缩吗？",
+    "options": [
+      "不能，需要工作自身合作退出或有界完成",
+      "能，abort 会强制杀死池线程",
+      "只要 runtime 为 current_thread 就能"
+    ],
+    "answer": 0,
+    "explanation": "spawn_blocking 的闭包一旦开始运行，abort 就不能停止它；闭包需要自己结束。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / task / fn.spawn_blocking.html",
+      "url": "https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html"
+    },
+    {
+      "title": "Tokio 1.54.2 · Receiver::blocking_recv",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Receiver.html#method.blocking_recv"
+    }
+  ],
+  "topic": "阻塞桥接"
+}

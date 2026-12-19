@@ -1,0 +1,68 @@
+{
+  "id": "foundations-018",
+  "title": "bool 只取 true 与 false",
+  "category": "浮点类型与布尔值",
+  "domain": "01-foundations",
+  "question": "整数 1 可以直接作为 bool 的初值吗？",
+  "prerequisites": [
+    "foundations-004"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-018",
+      "text": "bool 只有 true 与 false 两个值；整数或字符串不会自动变成布尔值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "使用两个布尔值",
+      "text": "bool 只有 true 和 false，两者是关键字字面量。enabled 的标注约束初值为 bool；disabled 由 false 推断为 bool。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let enabled: bool = true;"
+      }
+    },
+    {
+      "title": "保持布尔值的类型",
+      "text": "println! 显示布尔值对应的文字。整数 0/1 和非空字符串都不会在赋值时自动获得布尔语义。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let disabled = false;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let enabled: bool = true;",
+    "to": "let enabled: bool = 1;",
+    "prompt": "只把 true 换成 1，预测 bool 初值检查。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "let visible: bool = \"yes\"; 会因为字符串非空而得到 true 吗？",
+    "options": [
+      "不会；字符串不是 bool，编译时类型不匹配",
+      "会；非空字符串都为 true",
+      "会；只有空字符串不能转换"
+    ],
+    "answer": 0,
+    "explanation": "Rust 没有把任意字符串或数字隐式转换为真假的赋值规则；bool 的直接字面量只有 true 和 false。"
+  },
+  "references": [
+    {
+      "title": "reference/types/boolean.html",
+      "url": "https://doc.rust-lang.org/reference/types/boolean.html"
+    }
+  ]
+}

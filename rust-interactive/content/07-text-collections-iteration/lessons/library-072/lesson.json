@@ -1,0 +1,72 @@
+{
+  "id": "library-072",
+  "title": "dedup 只去掉相邻重复值",
+  "category": "分组排序与序列算法",
+  "domain": "07-text-collections-iteration",
+  "question": "Vec::dedup 能直接去掉所有相同值吗？",
+  "prerequisites": [
+    "library-068",
+    "library-016",
+    "traits-039",
+    "traits-032"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-072-rule",
+      "text": "Vec::dedup 移除相邻连续重复项并保留每组首项；非相邻重复值仍保留，先排序再去重会改变原顺序，不能当作保序全局去重。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "每组连续重复只留首项",
+      "text": "原 Vec 中第 4 项数值 1 与前面的 1 不相邻，因此 dedup 后这个 1 仍会保留。dedup 原地修改 Vec 长度，并保持留下项的相对顺序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values.dedup();"
+      }
+    },
+    {
+      "title": "排序去重改变任务语义",
+      "text": "clone 复制本例整数 Vec，sort 让所有等值项相邻，再 dedup 得到全局唯一值。但排序改变了源次序，不是保序全局去重。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "sorted.dedup();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "vec![1, 1, 2, 1, 2, 2]",
+    "to": "vec![1, 1, 2, 2, 2, 2]",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把非相邻 1 改成 2，预测第一轮去重结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "adjacent=[1, 2]\nsorted_unique=[1, 2]\n"
+    }
+  },
+  "quiz": {
+    "question": "访问序列[A,B,A]想保留第一次出现顺序并全局去重，直接 dedup 够吗？",
+    "options": [
+      "不够，最后的 A 与首个 A 不相邻",
+      "够，dedup 会记住所有已见值",
+      "先 sort 再 dedup 一定保留访问顺序"
+    ],
+    "answer": 0,
+    "explanation": "dedup 只比较相邻连续组；先排序能让重复相邻，但会改变访问顺序。"
+  },
+  "references": [
+    {
+      "title": "vec/struct.Vec.html#method.dedup",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.dedup"
+    }
+  ],
+  "topic": "复制追加与相邻合并"
+}

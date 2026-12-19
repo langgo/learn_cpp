@@ -1,0 +1,75 @@
+{
+  "id": "foundations-027",
+  "title": "数组的元素类型和长度都固定",
+  "category": "复合值",
+  "domain": "01-foundations",
+  "question": "数组类型为什么同时包含元素类型和长度？",
+  "prerequisites": [
+    "foundations-004",
+    "foundations-010",
+    "foundations-011",
+    "foundations-print"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-027",
+      "text": "数组类型 [T; N] 同时包含元素类型与固定长度；所有元素必须同型，长度不同也属于不同的数组类型。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明同型固定长度数组",
+      "text": "[u8; 3] 表示三个 u8 元素。右侧列表用逗号分隔三个初值，长度必须与类型相同，数组中不能混入 bool 或其他已定型值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let scores: [u8; 3] = [2, 4, 6];"
+      }
+    },
+    {
+      "title": "观察数组整体表示",
+      "text": "调试格式 {:?} 显示全部元素。这里的 3 是数组类型的一部分，四元素数组不能直接赋给三元素数组变量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"scores={scores:?}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "[2, 4, 6];",
+    "to": "[2, 4, 6, 8];",
+    "prompt": "只增加一个初值，先预测长度约束是编译检查还是运行裁剪。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "[i32; 2] 与 [i32; 4] 可以因元素类型相同而直接互相赋值吗？",
+    "options": [
+      "不能；长度也是数组类型的一部分",
+      "可以；只取前两个元素",
+      "可以；数组会自动扩容"
+    ],
+    "answer": 0,
+    "explanation": "固定数组类型同时包含元素类型与元素数量；不同长度的数组不是同一种类型。"
+  },
+  "references": [
+    {
+      "title": "reference/types/array.html",
+      "url": "https://doc.rust-lang.org/reference/types/array.html"
+    },
+    {
+      "title": "book/ch03-02-data-types.html#the-array-type",
+      "url": "https://doc.rust-lang.org/book/ch03-02-data-types.html#the-array-type"
+    }
+  ]
+}

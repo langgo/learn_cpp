@@ -1,0 +1,94 @@
+{
+  "id": "engineering-038",
+  "title": "返回 Result 的测试用问号传播失败",
+  "category": "测试组织",
+  "prerequisites": [
+    "engineering-030",
+    "resources-011",
+    "resources-021"
+  ],
+  "domain": "08-engineering",
+  "question": "Result 测试中读取配置失败，? 会如何影响测试？",
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-038",
+      "text": "标准测试返回Result<(),E>时需要该返回实现Termination（此形式E:Debug）。Ok()通过、Err失败；?只返回当前测试错误，不能同should_panic使用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用返回值报告测试结果",
+      "text": "parses_integer 的返回类型是 Result<(), ParseIntError>。测试执行到 Ok(()) 时通过；返回 Err 时，测试框架打印错误的 Debug 信息，并判定测试失败。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "fn parses_integer() -> Result"
+      }
+    },
+    {
+      "title": "用问号传播解析错误",
+      "text": "\"12\".parse()? 得到 12，? 在值为 Ok 时取出成功值。随后 assert_eq!(value, 12) 成立，测试返回 Ok(())。如果 parse 返回 Err，? 让测试函数提前返回 Err，后面的断言不再执行。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "let value: i32"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "\"12\".parse()?",
+    "to": "\"bad\".parse()?",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": "test result: FAILED."
+    }
+  },
+  "quiz": {
+    "question": "Result 测试中读取配置失败，? 会如何影响测试？",
+    "options": [
+      "提前返回 Err，使测试失败",
+      "忽略错误继续执行",
+      "自动转为 should_panic 成功"
+    ],
+    "answer": 0,
+    "explanation": "? 把错误作为测试函数的返回值，测试框架把 Err 判定为失败；? 不会恢复错误。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch11-01-writing-tests.html#using-resultt-e-in-tests"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/reference/attributes/testing.html"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "parses_integer",
+      "1 passed; 0 failed"
+    ]
+  },
+  "topic": "入口与执行判断",
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib",
+        "--",
+        "--test-threads=1"
+      ]
+    }
+  ]
+}

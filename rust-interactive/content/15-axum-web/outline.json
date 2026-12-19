@@ -1,0 +1,653 @@
+[
+  {
+    "id": "supplements-028",
+    "title": "从 HTTP 请求和响应识别接口契约",
+    "category": "HTTP消息与头字段",
+    "prerequisites": [
+      "supplements-003",
+      "supplements-025",
+      "traits-026"
+    ],
+    "rule": "HTTP请求包含方法、目标URI、头部和正文；响应包含状态码、头部和正文。Content-Type说明正文媒体类型，方法/路径与业务状态分别判断，收到响应不代表业务成功。 Axum Router把请求路由给handler（处理函数），post注册POST方法。tower::ServiceExt::oneshot消费一份Router并用Request直接调用服务，返回Future，await取Response；不监听端口、不经过TCP。固定请求builder的unwrap只用于本例已知合法值。",
+    "requires_concepts": [],
+    "references": [
+      "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Messages",
+      "https://docs.rs/axum/0.8.9/axum/struct.Router.html"
+    ]
+  },
+  {
+    "id": "supplements-066",
+    "title": "请求头名称与头值采用不同的大小写规则",
+    "category": "HTTP消息与头字段",
+    "prerequisites": [
+      "supplements-028"
+    ],
+    "rule": "HeaderName 的比较和哈希不区分 ASCII 大小写；合法名称可以用不同大小写查同一条记录。from_bytes 校验并规范化字段名，失败时返回错误。 HeaderValue 保存原始值字节，不按字段名规则把内容转为小写。to_str 返回可显示文本或错误；本例静态值都是合法 ASCII。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/http/1.6.0/http/header/struct.HeaderName.html",
+      "https://docs.rs/http/1.6.0/http/header/struct.HeaderValue.html"
+    ]
+  },
+  {
+    "id": "supplements-069",
+    "title": "HeaderName 动态构造与静态构造前提不同",
+    "category": "HTTP消息与头字段",
+    "prerequisites": [
+      "supplements-066",
+      "resources-027"
+    ],
+    "rule": "HeaderName::from_bytes 和 from_str 检查动态输入并返回 Result；合法名字可以包含大写字母，保存时规范化为小写。非法字符例如空格会返回 Err。 HeaderName::from_static 直接返回 HeaderName，要求输入为合法的小写静态字符串。大写或非法输入会 panic；在 const 求值中会成为常量求值错误。名字构造前提与 HeaderMap 的不区分大小写查找分别判断。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/http/1.6.0/http/header/struct.HeaderName.html"
+    ]
+  },
+  {
+    "id": "supplements-070",
+    "title": "HeaderValue 合法字节不一定可转为文本",
+    "category": "HTTP消息与头字段",
+    "prerequisites": [
+      "supplements-069",
+      "foundations-022"
+    ],
+    "rule": "按本课程 http 1.6.0，HeaderValue::from_str 与 from_static 接受可见 ASCII 和水平制表符 HTAB。动态字符串非法时返回 Err；静态字符串非法时 panic。不要套用旧版允许非 ASCII 字符串的行为。 from_bytes 还允许 128–255 的 opaque 字节；CR、LF、其他非法控制字节和 DEL 不合法。as_bytes 借用保存的原始字节，to_str 返回 Result<&str, ToStrError>，含 opaque 字节时不能成为它要求的文本视图。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/http/1.6.0/http/header/struct.HeaderValue.html"
+    ]
+  },
+  {
+    "id": "supplements-071",
+    "title": "HeaderMap 返回值分别表示旧值与已有键",
+    "category": "HTTP消息与头字段",
+    "prerequisites": [
+      "supplements-070",
+      "library-044"
+    ],
+    "rule": "append 保留已有值并追加一个值，返回 bool 表示这个键原来是否已存在；false 也可以表示一次成功的新键插入。insert 替换该键的全部旧值，只以 Option<T> 返回原先的首值。 get 返回 Option<&T>，多值键只取首值。get_all 返回 GetAll 借用视图，不是 Option；缺键时视图的迭代为空。多值按添加顺序取得。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/http/1.6.0/http/header/struct.HeaderMap.html"
+    ]
+  },
+  {
+    "id": "supplements-029",
+    "title": "路径、方法与两级fallback",
+    "category": "路由匹配与方法分派",
+    "prerequisites": [
+      "supplements-028"
+    ],
+    "rule": "Axum 的 Router 先匹配路径，再选 HTTP 方法。路径未注册由 Router 的 fallback 处理，默认 404。路径存在但方法未注册由 MethodRouter 处理，默认 405，可用对应方法路由的 fallback 自定义正文。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/latest/axum/struct.Router.html#method.route",
+      "https://docs.rs/axum/latest/axum/routing/method_routing/struct.MethodRouter.html",
+      "https://docs.rs/axum/0.8.9/axum/routing/method_routing/struct.MethodRouter.html#method.fallback",
+      "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.fallback",
+      "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.nest",
+      "https://docs.rs/axum/latest/axum/extract/struct.OriginalUri.html",
+      "https://docs.rs/axum/0.8.9/axum/routing/method_routing/fn.get.html",
+      "https://docs.rs/axum/0.8.9/axum/routing/method_routing/struct.MethodRouter.html#method.head"
+    ]
+  },
+  {
+    "id": "web-merge-methods",
+    "title": "合并同路径的不同方法",
+    "category": "路由匹配与方法分派",
+    "prerequisites": [
+      "supplements-029"
+    ],
+    "rule": "Router.merge可以把同路径不同方法组合；同路径同方法冲突会在构造时panic，而非请求404。各自fallback冲突是另一条件，不能因路径不冲突就认合并必成功。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.merge"
+    ]
+  },
+  {
+    "id": "web-nested-router",
+    "title": "子路由范围与处理时URI",
+    "category": "路由匹配与方法分派",
+    "prerequisites": [
+      "supplements-029"
+    ],
+    "rule": "nest按路径段边界转交子路由，去挂载前缀但保查询串；Uri是处理时地址，OriginalUri是原收到地址。 子路由未自定fallback可继承外层，已自定则负责树下未匹配；/stockroom不在/stock子树。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.nest",
+      "https://docs.rs/axum/0.8.9/axum/extract/struct.OriginalUri.html"
+    ]
+  },
+  {
+    "id": "web-static-route",
+    "title": "固定路径优先与尾随斜线",
+    "category": "路由匹配与方法分派",
+    "prerequisites": [
+      "supplements-029"
+    ],
+    "rule": "静态与捕获路径都匹配时静态优先，不依声明先后；捕获语法{id}只选路径，参数类型转换后课说明。 尾随斜线属于路径，未登记/tasks/new/则404，不自动归一化或重定向。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.route"
+    ]
+  },
+  {
+    "id": "supplements-075",
+    "title": "两个都设置 fallback 的 Router 不能 merge",
+    "category": "路由匹配与方法分派",
+    "prerequisites": [
+      "web-nested-router",
+      "resources-029"
+    ],
+    "rule": "Router::merge 合并两个 Router 时，若两边都设置了自定义 fallback，会在构造阶段触发 panic；即使两边注册的路径互不重叠也一样。 只有一边有 fallback 时可以合并，合并后的 Router 用那一个 fallback 处理未匹配路径。需要为不同子树保留各自的缺省响应时，用 nest 划分子路由范围。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.merge",
+      "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.fallback"
+    ]
+  },
+  {
+    "id": "supplements-030",
+    "title": "Path类型提取不证明记录存在",
+    "category": "请求提取",
+    "prerequisites": [
+      "supplements-029",
+      "supplements-025"
+    ],
+    "rule": "Path<T> 从路径中取出捕获的部分，并转换成类型 T。路径中的百分号编码先被解码。捕获的部分不能转换成 T 时，请求被拒绝。Path<u64> 解析成功只说明 ID 的格式正确，记录是否存在需要另外查询。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/latest/axum/extract/struct.Path.html",
+      "https://docs.rs/axum/0.8.9/axum/extract/struct.Path.html",
+      "https://docs.rs/axum/0.8.9/axum/struct.Router.html#wildcards"
+    ],
+    "topic": "路径、查询与表单"
+  },
+  {
+    "id": "web-path-shape",
+    "title": "路径的多参数、编码与通配边界",
+    "category": "请求提取",
+    "prerequisites": [
+      "supplements-030"
+    ],
+    "rule": "Path元组按捕获位置填，结构体按捕获名填；类型转换失败400，不冒存在性。 先按URI实际路径段匹配再解码捕获，%2F可在单段内成为slash，非UTF8捕获400。{*path}要求非空尾部，保内部slash；解码路径绝不可无校验直接作文件系统路径。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/latest/axum/extract/struct.Path.html",
+      "https://docs.rs/axum/0.8.9/axum/extract/struct.Path.html",
+      "https://docs.rs/axum/0.8.9/axum/struct.Router.html#wildcards"
+    ],
+    "topic": "路径、查询与表单"
+  },
+  {
+    "id": "supplements-031",
+    "title": "用 Query 和 Form 提取查询参数与表单",
+    "category": "请求提取",
+    "prerequisites": [
+      "supplements-029",
+      "supplements-041"
+    ],
+    "rule": "Query<T> 把 URL 的查询字符串转换成类型 T。字段类型决定参数是否必需、如何转换。Option<u32> 字段可以不提供；提供了值时，这个值必须能转换成 u32。空字符串不能转换成 u32。 Query 总是读取 URL 查询串。Form 在 GET 或 HEAD 时读取查询串，使用其他方法时读取 application/x-www-form-urlencoded 正文。POST 的正文媒体类型不符合要求时，Form 返回 415。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/latest/axum/extract/struct.Query.html",
+      "https://docs.rs/axum/latest/axum/struct.Form.html"
+    ],
+    "topic": "路径、查询与表单"
+  },
+  {
+    "id": "supplements-054",
+    "title": "Axum Query 遇到重复查询键返回 400",
+    "category": "请求提取",
+    "prerequisites": [
+      "supplements-031"
+    ],
+    "rule": "axum::extract::Query 基于 serde_urlencoded 反序列化；同一键出现多次时，String 字段会因 duplicate field 报错，Query 提取在进入 handler 前返回 400。 把字段改成 Vec<String> 也不会自动收集重复键；serde_urlencoded 不支持把查询值反序列化为序列，单值和重复键请求都会返回 400。 多值查询需选择明确支持重复键的接口或手动设计解析，官方参考指出axum_extra的可选方案；本课不新增依赖。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/extract/struct.Query.html",
+      "https://docs.rs/serde_urlencoded/latest/serde_urlencoded/"
+    ],
+    "topic": "路径、查询与表单"
+  },
+  {
+    "id": "supplements-052",
+    "title": "Path 保留加号而 Query 把加号解码为空格",
+    "category": "请求提取",
+    "prerequisites": [
+      "supplements-030",
+      "supplements-031"
+    ],
+    "rule": "Axum Path 提取器对路径段做百分号解码，但不把 + 当作空格；/report/a+b 的 name 是 a+b。 Query 提取器按表单编码解析查询串，未编码的 + 解码为空格；%2B 才解码为字面 +。 两个位置都支持 %XX 百分号解码；区别在未编码的 + 的含义。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/extract/struct.Path.html",
+      "https://docs.rs/axum/0.8.9/axum/extract/struct.Query.html"
+    ],
+    "topic": "路径、查询与表单"
+  },
+  {
+    "id": "web-body-kind",
+    "title": "String与Bytes提取不同正文",
+    "category": "请求提取",
+    "prerequisites": [
+      "supplements-028"
+    ],
+    "rule": "String要求正文UTF8，默认不要求text/plain；Bytes给出原始字节不检查UTF8。两个都消费正文，放最后且只能一个，其他不消费提取器按参数顺序执行。 拒绝在handler之前产生，正文限制与文本有效性独立。响应正文是流，into_body消费响应，to_bytes(body,limit)有限收集后才能按UTF8读取。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/extract/index.html"
+    ],
+    "topic": "正文与类型拒绝"
+  },
+  {
+    "id": "web-body-limit",
+    "title": "正文限制按字节而非字符",
+    "category": "请求提取",
+    "prerequisites": [
+      "web-body-kind",
+      "supplements-029"
+    ],
+    "rule": "DefaultBodyLimit对基于Bytes的String/Json等提取器限制请求正文字节，超过则413，未超仍需满足UTF8/JSON要求。它不是所有任意自制Body读取的全局安全上限。 é的UTF8两字节，éé正好4，追加x为5；本例固定有效输入，超限和invalid分开。不直接执行不受控大输入。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/extract/struct.DefaultBodyLimit.html"
+    ],
+    "topic": "正文与类型拒绝"
+  },
+  {
+    "id": "supplements-032",
+    "title": "Json 提取失败与业务校验失败分开处理",
+    "category": "请求提取",
+    "prerequisites": [
+      "web-body-kind",
+      "supplements-025",
+      "supplements-027"
+    ],
+    "rule": "Json<T> 读取请求正文，把 JSON 转换成类型 T。媒体类型不是 JSON、JSON 语法错误或者字段类型不匹配时，Json 提取失败，handler 不执行。Json 提取成功后，handler 中的代码再检查业务规则。Axum 0.8.9 的 Option<Json<T>> 只在没有 Content-Type 时给出 None。有请求头就验证媒体类型，兼容媒体类型进入 JSON 解析。 Json是消耗正文的最后一个提取器；其他FromRequestParts先执行，单个Body不能被两个提取器消费。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/latest/axum/struct.Json.html",
+      "https://docs.rs/axum/latest/axum/extract/rejection/enum.JsonRejection.html",
+      "https://docs.rs/axum/latest/axum/extract/index.html#the-order-of-extractors",
+      "https://docs.rs/axum/0.8.9/src/axum/json.rs.html#116-136"
+    ],
+    "topic": "正文与类型拒绝"
+  },
+  {
+    "id": "supplements-033",
+    "title": "State克隆与跨请求共享更新",
+    "category": "应用状态与请求上下文",
+    "prerequisites": [
+      "supplements-028",
+      "supplements-020"
+    ],
+    "rule": "with_state提供应用状态，State<App>提取App克隆，不给handler一个可写Router内部&mut App。App逐字段Clone；Arc增加同一数据的拥有者，普通Vec/String克隆是独立数据，不表示所有字段共享。 共享更新在Arc<Mutex<T>>临界区内，guard块末实际Drop再await。Router克隆可以访问同一数据；当前有限计数不需要跨await持锁。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/latest/axum/extract/struct.State.html",
+      "https://docs.rs/axum/latest/axum/struct.Router.html#method.with_state",
+      "https://docs.rs/axum/0.8.9/axum/struct.Router.html#what-s-in-routers-means",
+      "https://docs.rs/axum/latest/axum/extract/struct.State.html#substates",
+      "https://docs.rs/axum/latest/axum/struct.Extension.html#as-extractor",
+      "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.merge",
+      "https://docs.rs/axum/0.8.9/src/axum/extract/state.rs.html",
+      "https://docs.rs/axum-core/0.5.6/src/axum_core/extract/from_ref.rs.html",
+      "https://doc.rust-lang.org/1.100.1/src/alloc/vec/mod.rs.html#3832-3837"
+    ]
+  },
+  {
+    "id": "web-substate",
+    "title": "待提供状态与FromRef子状态",
+    "category": "应用状态与请求上下文",
+    "prerequisites": [
+      "supplements-033",
+      "traits-021"
+    ],
+    "rule": "Router<App>表示还需要提供App；与不使用状态的健康路由组合时可以统一待提供状态类型，with_state后得到可服务的Router<()>。 FromRef<App>为子状态实现从&App得到SiteInfo，当前clone所需字段。State子类型与完整App不同，不需在每handler使用全部状态。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/extract/struct.State.html#substates"
+    ]
+  },
+  {
+    "id": "web-request-extension",
+    "title": "请求扩展的必需与可选值",
+    "category": "应用状态与请求上下文",
+    "prerequisites": [
+      "supplements-033"
+    ],
+    "rule": "请求Extensions按类型保存该请求的值，Extension<T>缺失在handler前500，OptionExtension缺失None可由handler默认处理。 State是应用级提供状态，Extension是本次请求数据；没有头就不代表必须存在同类型扩展，按入口协议判断。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/struct.Extension.html#as-extractor"
+    ]
+  },
+  {
+    "id": "supplements-062",
+    "title": "Result 包装 Json 提取器把拒绝交给处理函数",
+    "category": "应用状态与请求上下文",
+    "prerequisites": [
+      "supplements-032",
+      "supplements-033",
+      "concurrency-032"
+    ],
+    "rule": "普通Json<T>提取失败时由框架返回拒绝，处理函数不执行。Result<Json<T>,JsonRejection>把失败放入Err交给处理函数，处理函数可以自己选择状态和正文。 输入提取Result与处理函数返回的业务Result处在不同阶段。普通Json遇JSON语法错误返回400；语法合法但字段类型不符时返回422。Result包装可捕获这两类拒绝，本例在Err分支自己返回422。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/extract/index.html#customizing-extractor-responses",
+      "https://docs.rs/axum/0.8.9/axum/extract/rejection/enum.JsonRejection.html"
+    ]
+  },
+  {
+    "id": "supplements-086",
+    "title": "自定义 FromRequestParts 提取器与 Rejection",
+    "category": "应用状态与请求上下文",
+    "prerequisites": [
+      "web-request-extension",
+      "supplements-032",
+      "traits-098"
+    ],
+    "rule": "实现 FromRequestParts 的类型可以作为处理函数提取器；from_request_parts 返回 Err(Rejection) 时，Axum 直接返回该 Rejection 对应的 HTTP 响应，不调用处理函数。 Rejection 的状态码决定客户端收到的失败响应；成功时提取器返回的值作为参数传给处理函数。 RequestLabel只读取可文本x-token，不校验身份、签名或权限，401仅教学拒绝选择，不把任意abc当已认证；FromRequestParts不消费Body，Rejection须能IntoResponse。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/extract/trait.FromRequestParts.html"
+    ]
+  },
+  {
+    "id": "supplements-034",
+    "title": "IntoResponse 把业务错误映射到明确状态码",
+    "category": "响应状态与表示",
+    "prerequisites": [
+      "supplements-032",
+      "supplements-033",
+      "traits-021"
+    ],
+    "rule": "业务错误类型实现 IntoResponse 后，可以作为 handler 返回的 Result 的错误类型。IntoResponse 决定每种错误对应的状态码和正文。提取器的拒绝响应由框架决定，不会自动使用这个实现。 (StatusCode, R) 先将 R 转成响应，再把最终状态设为外层的 StatusCode。R 是 Result 时，外层状态同样覆盖 Err 生成的响应。需要根据成功或失败使用不同状态时，把各状态分别放在 Ok 与 Err 的值里。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/latest/axum/response/trait.IntoResponse.html",
+      "https://docs.rs/axum/latest/axum/error_handling/index.html",
+      "https://docs.rs/axum/latest/axum/response/index.html"
+    ],
+    "topic": "业务错误与JSON"
+  },
+  {
+    "id": "supplements-035",
+    "title": "Json响应的状态、媒体与字段值",
+    "category": "响应状态与表示",
+    "prerequisites": [
+      "supplements-034",
+      "supplements-026"
+    ],
+    "rule": "(StatusCode, Json<T>) 把状态码和 JSON 正文组合成一个响应。Json 自动把 Content-Type 设为 application/json。创建成功返回 201，查询成功返回 200。 Json序列化失败会产生错误响应，外层StatusCode仍会覆盖该响应状态；复合键后节独立演示，不能把201本身当编码成功保证。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/latest/axum/response/index.html",
+      "https://docs.rs/axum/latest/axum/struct.Json.html",
+      "https://docs.rs/axum/0.8.9/axum/struct.Json.html",
+      "https://docs.rs/serde_json/1.0.157/serde_json/fn.to_value.html#errors"
+    ],
+    "topic": "业务错误与JSON"
+  },
+  {
+    "id": "web-json-key-error",
+    "title": "复合对象键失败与外层状态覆盖",
+    "category": "响应状态与表示",
+    "prerequisites": [
+      "supplements-035",
+      "library-032"
+    ],
+    "rule": "JSON对象键是字符串表示，数字键可以按规则编码，不是一切非String都失败；当前结构体Group复合键无法编码，空表没有键故不会发现问题。 裸Json失败500加文本正文，(StatusCodeCREATED,Json)仍可最终201且文本错误，状态不证明成功JSON；保错误状态需先检查响应成功才改状态。将复合键转数组字段可保信息。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/latest/axum/response/index.html",
+      "https://docs.rs/axum/latest/axum/struct.Json.html",
+      "https://docs.rs/axum/0.8.9/axum/struct.Json.html",
+      "https://docs.rs/serde_json/1.0.157/serde_json/fn.to_value.html#errors"
+    ],
+    "topic": "业务错误与JSON"
+  },
+  {
+    "id": "web-json-nonfinite",
+    "title": "Json响应保留非有限编码的信息损失",
+    "category": "响应状态与表示",
+    "prerequisites": [
+      "supplements-035",
+      "supplements-061"
+    ],
+    "rule": "本课固定的 serde_json 1.0.157 把有限 f64 写成 JSON 数字，把 NaN、正负无穷写成 null。这些非有限值本身不会触发序列化失败。 承接第14章serde_json非有限编码规则，Json生成正常200/applicationjson，但两个null不能恢复原始非有限类别；状态正确不说明所有业务信息保真。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/serde_json/1.0.157/serde_json/ser/struct.Serializer.html",
+      "https://docs.rs/axum/0.8.9/axum/struct.Json.html"
+    ],
+    "topic": "业务错误与JSON"
+  },
+  {
+    "id": "supplements-042",
+    "title": "Axum 的 JSON 与文本响应设置不同媒体类型",
+    "category": "响应状态与表示",
+    "prerequisites": [
+      "supplements-035"
+    ],
+    "rule": "Axum 的 (StatusCode, R) 使用指定的状态码，由 R 生成正文和响应头。Json<T> 把 Content-Type 设为 application/json，&str 把 Content-Type 设为 text/plain; charset=utf-8。状态码不影响正文的媒体类型。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/response/index.html",
+      "https://docs.rs/axum/0.8.9/axum/struct.Json.html"
+    ],
+    "topic": "媒体类型与HEAD"
+  },
+  {
+    "id": "supplements-063",
+    "title": "响应元组头部可覆盖 Json 的默认媒体类型",
+    "category": "响应状态与表示",
+    "prerequisites": [
+      "supplements-042",
+      "supplements-071"
+    ],
+    "rule": "响应元组末项先生成响应；前面的头部部分随后应用到响应，可以替换同名头部。Json 设置的默认 Content-Type 因此也可以被覆盖。 头部修改不会把 Rust 值重新编码成另一种正文。Json 仍执行 JSON 序列化，状态和正文需与媒体类型分别核对。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/response/index.html"
+    ],
+    "topic": "媒体类型与HEAD"
+  },
+  {
+    "id": "supplements-074",
+    "title": "Html 响应设置 HTML 媒体类型且不转义正文",
+    "category": "响应状态与表示",
+    "prerequisites": [
+      "supplements-042",
+      "library-003"
+    ],
+    "rule": "Axum 的 Html<T> 响应把 Content-Type 设为 text/html; charset=utf-8，并把 T 的内容作为正文；它不会对正文中的 <、>、& 自动做 HTML 转义。 本例只讲HTML文本节点：先转&再< >能安全显示文本。属性值、URL协议、JavaScript与事件属性都有各自上下文条件，不能套文本转义作通用防XSS；避免把不可信字符串拼入脚本。固定b标签不运行脚本，Html不做自动转义。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/response/struct.Html.html",
+      "https://docs.rs/axum/0.8.9/axum/response/index.html"
+    ],
+    "topic": "媒体类型与HEAD"
+  },
+  {
+    "id": "web-head-route",
+    "title": "HEAD可省正文，不一定省业务处理",
+    "category": "响应状态与表示",
+    "prerequisites": [
+      "supplements-029",
+      "supplements-042",
+      "supplements-071"
+    ],
+    "rule": "仅GEThandler时HEAD调用GEThandler，框架清空正文；专用head可避免渲染正文。 Content-Length表示GET资源的长度，HEAD实际正文空；不能以body0证明handler未执行，当前调用日志分别核。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/routing/method_routing/struct.MethodRouter.html#method.head"
+    ],
+    "topic": "媒体类型与HEAD"
+  },
+  {
+    "id": "supplements-036",
+    "title": "进程内验证中间件范围与多值头",
+    "category": "中间件与正文流",
+    "prerequisites": [
+      "supplements-032",
+      "supplements-035",
+      "supplements-071"
+    ],
+    "rule": "tower::ServiceExt::oneshot 把一个 Request 直接交给 Router，返回响应。请求经过路由和提取，但不经过网络和监听端口。BodyExt::collect 可以收集响应正文。 Router::layer 给已注册的路由和路由器的 fallback 加中间件。Router::route_layer 给已注册的路由加中间件，请求路径未匹配时由原 fallback 处理。两种方法都须放在想处理的路由登记之后。后登记的路由不会继承这一层。 HeaderMap::insert 替换同名字段已有的值。append 在同名字段的末尾添加一个独立值，保留已有值。get_all 返回该字段的所有值，可以按添加顺序迭代。Set-Cookie 每条 cookie 单独保存。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tower/latest/tower/util/trait.ServiceExt.html#method.oneshot",
+      "https://docs.rs/http-body-util/latest/http_body_util/trait.BodyExt.html#method.collect",
+      "https://github.com/tokio-rs/axum/blob/main/examples/testing/src/main.rs",
+      "https://docs.rs/axum/latest/axum/struct.Router.html#method.layer",
+      "https://docs.rs/axum/latest/axum/struct.Router.html#method.route_layer",
+      "https://docs.rs/http/1.6.0/http/header/struct.HeaderMap.html#method.append",
+      "https://docs.rs/http/1.6.0/http/header/struct.HeaderMap.html#method.get_all",
+      "https://docs.rs/axum/0.8.9/axum/body/struct.Body.html#method.from_stream",
+      "https://docs.rs/http-body-util/0.1.5/http_body_util/trait.BodyExt.html#method.frame"
+    ],
+    "topic": "包裹顺序与请求传递"
+  },
+  {
+    "id": "supplements-049",
+    "title": "多层 layer 按后登记者包在外层",
+    "category": "中间件与正文流",
+    "prerequisites": [
+      "supplements-036"
+    ],
+    "rule": "对同一个 Router 依次调用 layer(a) 再 layer(b)，后登记的 b 包在 a 外层。 请求按外层到内层经过 b、a 再到 handler；响应按内层到外层经过 a、b 返回。 中间件在调用 next.run(req).await 之前记录进入，之后记录离开；await 返回后才拿到内层响应。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/latest/axum/struct.Router.html#method.layer",
+      "https://docs.rs/axum/latest/axum/middleware/fn.from_fn.html"
+    ],
+    "topic": "包裹顺序与请求传递"
+  },
+  {
+    "id": "supplements-048",
+    "title": "用 MatchedPath 记录路由模板",
+    "category": "中间件与正文流",
+    "prerequisites": [
+      "supplements-049",
+      "web-nested-router"
+    ],
+    "rule": "Axum 匹配路由后，可从请求扩展读取 MatchedPath。它保存路由模板，例如 /reports/{id}。原始 URI 则包含实际 ID，可包含查询串。 nest子路由/{id}挂reports后模板包含完整/reports/{id}；请求实际ID或查询串不进入模板。 未匹配路由的请求可能没有 MatchedPath。中间件仍可把请求交给后续处理，并在扩展缺失时省略标签。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/extract/struct.MatchedPath.html",
+      "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.layer"
+    ],
+    "topic": "包裹顺序与请求传递"
+  },
+  {
+    "id": "supplements-053",
+    "title": "Axum 中间件读取正文后必须重建请求",
+    "category": "中间件与正文流",
+    "prerequisites": [
+      "supplements-049",
+      "web-body-limit",
+      "resources-030"
+    ],
+    "rule": "axum::body::to_bytes 读取并消耗请求 Body，返回字节；读取后原请求不能再直接交给后续提取器。 中间件可用 Request::into_parts 拆出头部与正文，再用 Request::from_parts 和 Body::from(bytes) 重建请求，交给 next.run。 若用 Body::empty() 重建请求，后续 Json 提取器收到空正文，返回 400，处理函数不会执行。 请求Body来自输入边界，读取超限返回413，其他流错误返回400，不panic或调用next。原parts和bytes重建成功后才继续，to_bytes读取的是请求体，不用响应状态代替成功。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/body/fn.to_bytes.html",
+      "https://docs.rs/axum/0.8.9/axum/extract/type.Request.html",
+      "https://docs.rs/axum/0.8.9/axum/middleware/fn.from_fn.html"
+    ],
+    "topic": "包裹顺序与请求传递"
+  },
+  {
+    "id": "web-stream-error",
+    "title": "响应头先返回，正文仍可能失败",
+    "category": "中间件与正文流",
+    "prerequisites": [
+      "supplements-036",
+      "supplements-042"
+    ],
+    "rule": "Body::from_stream把数据/错误流包装为响应体，响应状态头可先取得，正文由消费方逐帧poll。 200不代表后续流不会失败，既有响应状态不能自动变500；需观察数据帧/错误/结束。固定两帧流不读真实外部文件，不生成无限服务。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/0.8.9/axum/body/struct.Body.html#method.from_stream",
+      "https://docs.rs/http-body-util/0.1.5/http_body_util/trait.BodyExt.html#method.frame"
+    ],
+    "topic": "响应体消费"
+  },
+  {
+    "id": "supplements-037",
+    "title": "端口零的真实 HTTP 请求补齐监听路径验证",
+    "category": "真实HTTP与服务关闭",
+    "prerequisites": [
+      "supplements-036",
+      "supplements-013",
+      "async-tcp-basic"
+    ],
+    "rule": "TcpListener 绑定 127.0.0.1:0 时，系统分配一个空闲端口，local_addr() 返回实际的地址。客户端通过这个地址发送真实的 HTTP 请求，请求经过网络连接和 HTTP 传输。 graceful自身无固定时限。本例有限测试先完成/取消HTTP等待，释放client，再等server；500ms是进入超时收尾的条件，不是硬实时。abortouter等待只确认外层任务，不可推广已回收任意内部连接handler；任意长业务需自有任务结束协议，当前没有这种工作。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/tokio/latest/tokio/net/struct.TcpListener.html#method.bind",
+      "https://docs.rs/axum/latest/axum/fn.serve.html",
+      "https://docs.rs/reqwest/latest/reqwest/struct.Client.html",
+      "https://github.com/tokio-rs/axum/blob/main/examples/testing/src/main.rs"
+    ]
+  },
+  {
+    "id": "supplements-038",
+    "title": "发出关闭信号后等待服务任务退出",
+    "category": "真实HTTP与服务关闭",
+    "prerequisites": [
+      "supplements-037",
+      "supplements-017"
+    ],
+    "rule": "axum::serve(...).with_graceful_shutdown 等待一个 Future 完成，然后开始关闭服务：不再接收新的连接，并等待已经接收的请求处理结束。发送关闭信号之后，仍然需要 await 服务任务，才能确认服务已经结束。 graceful本身无截止时间，当前测试增加500ms外层回收预算，超时收尾不称优雅完成或任意内部子任务全回收。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/axum/latest/axum/serve/struct.Serve.html#method.with_graceful_shutdown",
+      "https://tokio.rs/tokio/topics/shutdown",
+      "https://docs.rs/tokio/latest/tokio/signal/fn.ctrl_c.html"
+    ]
+  },
+  {
+    "id": "supplements-039",
+    "title": "任务服务以请求序列核对内存记录的变化",
+    "category": "内存任务服务项目",
+    "prerequisites": [
+      "supplements-030",
+      "supplements-031",
+      "supplements-032",
+      "supplements-033",
+      "supplements-034",
+      "supplements-035",
+      "supplements-036",
+      "json-option",
+      "library-032"
+    ],
+    "rule": "任务服务提供 /tasks 和 /tasks/{id} 两组路径，支持 GET、POST、PATCH、DELETE。验收代码按顺序发送创建、查询、修改、删除请求，核对同一个 ID 的记录怎样变化。数据保存在内存中，进程退出后丢失。 Update的Option字段缺失或null都None，当前表示不改原字段，不能表达把某字段清成null。先校验所有候选字段再写共享状态，响应错误不自动回滚。内存ID按checked_add前进，耗尽错误不改表，当前有限小样本。",
+    "requires_concepts": [],
+    "references": [
+      "https://github.com/tokio-rs/axum/blob/main/examples/todos/src/main.rs",
+      "https://docs.rs/axum/latest/axum/routing/method_routing/struct.MethodRouter.html",
+      "https://docs.rs/axum/latest/axum/extract/struct.State.html"
+    ]
+  },
+  {
+    "id": "supplements-040",
+    "title": "任务服务用双路径测试验证错误不破坏状态",
+    "category": "内存任务服务项目",
+    "prerequisites": [
+      "supplements-039",
+      "supplements-037",
+      "supplements-038"
+    ],
+    "rule": "本节用两种方式测试任务服务：Router 测试直接把请求交给 Router，真实 HTTP 测试通过端口发送请求。两种测试都检查错误请求得到约定的响应，并且失败的修改不改变记录。 Update的Option字段缺失或null都None，当前表示不改原字段，不能表达把某字段清成null。先校验所有候选字段再写共享状态，响应错误不自动回滚。内存ID按checked_add前进，耗尽错误不改表，当前有限小样本。",
+    "requires_concepts": [],
+    "references": [
+      "https://github.com/tokio-rs/axum/blob/main/examples/testing/src/main.rs",
+      "https://docs.rs/axum/latest/axum/extract/rejection/enum.JsonRejection.html",
+      "https://docs.rs/axum/latest/axum/serve/struct.Serve.html#method.with_graceful_shutdown",
+      "https://docs.rs/tokio/latest/tokio/signal/fn.ctrl_c.html"
+    ]
+  }
+]

@@ -1,0 +1,83 @@
+{
+  "id": "resources-063",
+  "title": "BufWriter 缓冲写入与收尾失败后重试",
+  "category": "缓冲写入",
+  "domain": "10-io-cli",
+  "question": "write_all 返回成功后，怎样确认字节已经写到底层？",
+  "prerequisites": [
+    "io-write-basic",
+    "io-cursor-basic",
+    "resources-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-063-rule",
+      "text": "BufWriter 的 write_all 可能只把数据放进缓冲。析构会尝试写出并忽略错误。into_inner 显式写出并返回失败；失败时可从 IntoInnerError 取回原 BufWriter 和其中尚未写出的数据。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "观察写入先进入缓冲",
+      "text": "row 和 LF 共 4 字节，小于本例缓冲容量 16。write_all 返回成功，此时 buffer().len() 为 4，尚未调用底层 write。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "out.buffer().len()"
+      }
+    },
+    {
+      "title": "显式收尾并检查错误",
+      "text": "out.into_inner() 先尝试写出缓冲，再交还底层 Sink。第一次 write 返回 Other，没写入任何字节。仅依赖 Drop 时，该错误会被忽略。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match out.into_inner()"
+      }
+    },
+    {
+      "title": "取回保存未写字节的 BufWriter",
+      "text": "failure.into_inner() 取得原 BufWriter，它仍保存尚未写出的数据。再次调用 BufWriter::into_inner() 写出剩余数据。若再失败则把错误传回 main。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "failure.into_inner().into_inner().map_err"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let sink = Sink { fail_once: true,",
+    "to": "let sink = Sink { fail_once: false,",
+    "prompt": "只关闭第一个 Sink 的模拟失败。预测哪些输出会变化，再运行核对。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "buffered=4\ndelivered=4\n"
+    }
+  },
+  "quiz": {
+    "question": "into_inner 第一次写出失败后，准备重试，应该怎样处理缓冲中的消息？",
+    "options": [
+      "从 IntoInnerError 取回 BufWriter 并重试剩余数据",
+      "重新写入全部消息到取回的 BufWriter",
+      "认为 write_all 之前成功，直接丢弃即可"
+    ],
+    "answer": 0,
+    "explanation": "恢复的 BufWriter 仍持有尚未写出的字节。重试时继续写这些数据，重复写入整条消息可能重复交付。"
+  },
+  "references": [
+    {
+      "title": "标准库 · BufWriter",
+      "url": "https://doc.rust-lang.org/std/io/struct.BufWriter.html"
+    },
+    {
+      "title": "标准库 · IntoInnerError::into_inner",
+      "url": "https://doc.rust-lang.org/std/io/struct.IntoInnerError.html#method.into_inner"
+    }
+  ],
+  "topic": "提交与错误"
+}

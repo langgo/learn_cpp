@@ -1,0 +1,73 @@
+{
+  "id": "control-initialization",
+  "title": "每条到达读取的分支都要先初始化",
+  "category": "条件分支与初始化",
+  "domain": "02-functions-control",
+  "question": "当前条件是true，能否省掉另一条路径的初始化？",
+  "prerequisites": [
+    "control-010",
+    "foundations-007"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-initialization",
+      "text": "先声明的局部变量在每条能到达后续读取的路径上都须已初始化。if/else可以在互斥分支中各初始化一次，不需要mut；不能因为局部bool当前写成true就省掉另一条普通分支的初始化。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先声明，分支中初始化",
+      "text": "count尚未有值。if/else只选择一支，两支各做一次初始化，因此不需要mut。正常到达println时，两条路径都已经为count提供i32。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let count: i32;"
+      }
+    },
+    {
+      "title": "区分运行选择与编译检查",
+      "text": "ready当前为true只决定本次执行。编译器的普通确定初始化检查仍要求另一条到达读取的路径有初值；没有初值不能自动当零使用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"count={count}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "else { count = 0; }",
+    "to": "else { }",
+    "prompt": "只删除else分支的初始化。先预测ready当前为true能否使后续读取通过编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0381"
+    }
+  },
+  "quiz": {
+    "question": "变量只在if的一条分支中初始化，另一条分支也能到达后面的读取。应怎样处理？",
+    "options": [
+      "为所有到达读取的路径提供初值，或使缺初值路径提前离开",
+      "把if条件固定为true即可",
+      "只在打印时给变量加mut"
+    ],
+    "answer": 0,
+    "explanation": "需要保证每条可到达读取的路径已初始化。mut不提供默认值，条件的本次取值不代替这项检查。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch03-05-control-flow.html#if-expressions",
+      "url": "https://doc.rust-lang.org/book/ch03-05-control-flow.html#if-expressions"
+    },
+    {
+      "title": "Rust Reference · if-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/if-expr.html"
+    }
+  ]
+}

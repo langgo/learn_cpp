@@ -1,0 +1,90 @@
+{
+  "id": "concurrency-043",
+  "title": "独占访问原子值时使用 get_mut 和 into_inner",
+  "category": "原子操作",
+  "domain": "11-threads-network",
+  "question": "get_mut 不需要内存排序参数的原因是什么？",
+  "prerequisites": [
+    "concurrency-032",
+    "ownership-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-043-0",
+      "text": "AtomicUsize::get_mut 需要 &mut self，返回内部整数的 &mut usize。可变引用保证此时没有其他线程并发访问同一原子数据，所以可以进行普通整数读写。"
+    },
+    {
+      "key": "concurrency-043-1",
+      "text": "into_inner(self) 消耗原子对象并返回内部整数；取得值后不能再使用被移走的原子对象。这两个接口都不接收 Ordering 参数。"
+    },
+    {
+      "key": "concurrency-043-2",
+      "text": "共享访问原子对象时使用 load、store 等原子接口。get_mut 适用于初始化、独占修改等阶段，不提供绕过共享访问规则的方式。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "取得内部整数的可变引用",
+      "text": "count 是可变绑定，get_mut 借用 count 并返回 &mut usize。value 的修改直接写入内部整数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value = count.get_mut();"
+      }
+    },
+    {
+      "title": "结束引用使用后读取原子值",
+      "text": "块内将 5 加上 3。随后 load 观察到 8；这里没有其他线程，Relaxed 足以读取当前值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"atomic={}\", count.load(Ordering::Relaxed));"
+      }
+    },
+    {
+      "title": "消耗原子对象，取回整数",
+      "text": "into_inner 取得 count 的所有权并返回 usize。value 是普通整数，原来的 count 已被消耗。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value = count.into_inner();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "*value += 3",
+    "to": "*value += 10",
+    "prompt": "只把内部整数的增量从 3 改为 10。预测 load 和 into_inner 的结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "atomic=15\nowned=15\n"
+    }
+  },
+  "quiz": {
+    "question": "get_mut 不需要内存排序参数的原因是什么？",
+    "options": [
+      "&mut self 保证此时独占访问该数据",
+      "它默认使用 SeqCst",
+      "它会暂停其他线程"
+    ],
+    "answer": 0,
+    "explanation": "get_mut 依赖可变引用的独占访问保证，返回普通可变引用；共享访问仍应使用原子接口。"
+  },
+  "references": [
+    {
+      "title": "标准库 · AtomicUsize::get_mut",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/type.AtomicUsize.html#method.get_mut"
+    },
+    {
+      "title": "标准库 · AtomicUsize::into_inner",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/type.AtomicUsize.html#method.into_inner"
+    }
+  ],
+  "topic": "读写、更新与位运算"
+}

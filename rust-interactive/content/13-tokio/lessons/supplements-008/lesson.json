@@ -1,0 +1,75 @@
+{
+  "id": "supplements-008",
+  "title": "跨 await 保存的数据决定 Future 能否 Send",
+  "category": "任务与回收",
+  "prerequisites": [
+    "supplements-007",
+    "concurrency-008",
+    "resources-033"
+  ],
+  "domain": "13-tokio",
+  "question": "Rc 在 await 之前离开作用域，与保留到 await 之后，编译结果有什么区别？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-008",
+      "text": "spawn要求Future及输出Send。初始捕获和跨await保存状态都参与：Rc在首次poll前已被按值捕获也可能使Future非Send，即使函数体不含await。当前Rc在body短块里创建并释放，只保usize过yield。current_thread不放宽spawn的静态接口条件。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让非 Send 状态提前结束",
+      "text": "text 是在一个块中创建的 Rc，块结束时 text 被释放。块结束后只剩下 length，类型是 usize。yield_now().await 保存的变量只有 length，所以这个 Future 满足 Send。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let length = {"
+      }
+    },
+    {
+      "title": "spawn 仍要求 Send",
+      "text": "tokio::task::yield_now().await 是一个等待点。如果 Rc 在 await 之后还要使用，Rc 就成为跨 await 保存的变量，Future 不满足 Send，spawn 无法编译。current_thread 的 runtime 也不会放宽 spawn 的 Send 要求。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "tokio::task::yield_now().await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let length = {\n            let text = Rc::new(String::from(\"rc\"));\n            text.len()\n        };\n        tokio::task::yield_now().await;\n        length",
+    "to": "let text = Rc::new(String::from(\"rc\"));\n        tokio::task::yield_now().await;\n        text.len()",
+    "prompt": "只把 Rc 的作用域延伸到 await 之后，并在末尾使用它。先预测 Send 诊断。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "future cannot be sent between threads safely"
+    }
+  },
+  "quiz": {
+    "question": "current_thread 中 spawn 的 Future 持有 Rc 跨 await 并继续使用，编译会接受吗？",
+    "options": [
+      "不接受，spawn 的 Send bound 仍存在",
+      "接受，因为只有一个线程",
+      "只要 Rc 包装 String 就接受"
+    ],
+    "answer": 0,
+    "explanation": "Future 在 await 处保存的变量必须满足 spawn 的 Send 要求；runtime 使用多少个线程不改变这个要求。"
+  },
+  "references": [
+    {
+      "title": "Tokio 官方教程 · spawning#send-bound",
+      "url": "https://tokio.rs/tokio/tutorial/spawning#send-bound"
+    },
+    {
+      "title": "tokio · tokio / task / fn.spawn.html",
+      "url": "https://docs.rs/tokio/latest/tokio/task/fn.spawn.html"
+    }
+  ],
+  "topic": "提交与类型条件"
+}

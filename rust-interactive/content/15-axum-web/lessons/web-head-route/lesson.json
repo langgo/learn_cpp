@@ -1,0 +1,75 @@
+{
+  "id": "web-head-route",
+  "title": "HEAD可省正文，不一定省业务处理",
+  "category": "响应状态与表示",
+  "prerequisites": [
+    "supplements-029",
+    "supplements-042",
+    "supplements-071"
+  ],
+  "domain": "15-axum-web",
+  "question": "仅get注册时HEAD会绕过GET handler吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "web-head-route-0",
+      "text": "仅GEThandler时HEAD调用GEThandler，框架清空正文；专用head可避免渲染正文。"
+    },
+    {
+      "key": "web-head-route-1",
+      "text": "Content-Length表示GET资源的长度，HEAD实际正文空；不能以body0证明handler未执行，当前调用日志分别核。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "隐式HEAD仍渲染",
+      "text": "第一HEAD由render_report产生ready与头，然后正文被去掉，日志仍存在。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "async fn render_report()"
+      }
+    },
+    {
+      "title": "专用HEAD只造相同头",
+      "text": "专用HEAD只造与GET相同Content-Type/Length，返回unit没有正文；显式head与隐式get两条日志对照，资源长度不等响应实际body长度。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "get(render_report).head(report_head)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "get(render_report).head(report_head)",
+    "to": "get(render_report)",
+    "prompt": "只移除专用head，预测额外业务调用日志。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "render_report called\nimplicit HEAD 200 length=5 body=0 type=text/plain; charset=utf-8\nrender_report called\nexplicit HEAD 200 length=5 body=0 type=text/plain; charset=utf-8\nrender_report called\nexplicit GET 200 length=5 body=5 type=text/plain; charset=utf-8\n"
+    }
+  },
+  "quiz": {
+    "question": "仅get注册时HEAD会绕过GET handler吗？",
+    "options": [
+      "不会，隐式仍调用，需专用head省业务",
+      "会，HEAD永不调用handler",
+      "不会，HEAD正文必等GET"
+    ],
+    "answer": 0,
+    "explanation": "空正文与业务执行是两个观察。"
+  },
+  "references": [
+    {
+      "title": "Axum · head",
+      "url": "https://docs.rs/axum/0.8.9/axum/routing/method_routing/struct.MethodRouter.html#method.head"
+    }
+  ],
+  "topic": "媒体类型与HEAD"
+}

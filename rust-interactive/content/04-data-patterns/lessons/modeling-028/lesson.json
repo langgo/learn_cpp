@@ -1,0 +1,76 @@
+{
+  "id": "modeling-028",
+  "title": "用 .. 忽略其余字段",
+  "category": "借用模式与字段访问",
+  "domain": "04-data-patterns",
+  "question": "只需要末尾字段时，怎样省略一段位置？",
+  "prerequisites": [
+    "modeling-006",
+    "modeling-019",
+    "modeling-020",
+    "foundations-024",
+    "control-037"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-028-contract",
+      "text": "结构或元组模式中的 .. 忽略未列出的字段；元组类模式至多使用一个 ..，否则无法确定其余字段位置。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "跳过连续的其余位置",
+      "text": "先读 .1 与 .2 核对中间字段的值；解构模式中的 .. 忽略这些位置，first 取得 .0，last 取得 .3。.. 不建立剩余集合，也不改变字段原来所在的位置。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Frame(first, .., last)"
+      }
+    },
+    {
+      "title": "将 rest 模式用于元组",
+      "text": ".. 也能忽略元组尾部。结构体的 { field, .. } 忽略未列出的命名字段；元组类模式最多只能有一个 ..，否则位置无法确定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (head, ..) = values;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Frame(first, .., last)",
+    "to": "Frame(first, .., .., last)",
+    "prompt": "先预测：只再添一个 ..，编译器还能唯一确定各字段位置吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "can only be used once"
+    }
+  },
+  "quiz": {
+    "question": "想从五元组只取最后一个字段，(.., tail) 是否会把前四项组成另一个变量？",
+    "options": [
+      "会，类型一定是数组",
+      "不会，.. 只忽略前面位置",
+      "会，变量名默认是 rest"
+    ],
+    "answer": 1,
+    "explanation": "rest 模式只补足未列出位置，不建立拥有剩余值的绑定；需要其余数据时须用其他适合的模式。"
+  },
+  "references": [
+    {
+      "title": "book/ch19-03-pattern-syntax.html#ignoring-remaining-parts-of-a-value-with-",
+      "url": "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#ignoring-remaining-parts-of-a-value-with-"
+    },
+    {
+      "title": "reference/patterns.html#rest-pattern",
+      "url": "https://doc.rust-lang.org/reference/patterns.html#rest-pattern"
+    }
+  ]
+}

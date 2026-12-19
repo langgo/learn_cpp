@@ -1,0 +1,78 @@
+{
+  "id": "concurrency-047",
+  "title": "Mutex 与 RwLock 对内部类型有不同 Sync 约束",
+  "domain": "11-threads-network",
+  "category": "读写锁",
+  "question": "RwLock<T>为何比Mutex<T>多要求T:Sync？",
+  "prerequisites": [
+    "concurrency-025",
+    "concurrency-009",
+    "resources-039"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-047-0",
+      "text": "Mutex<T>实现Sync要求T:Send；RwLock<T>实现Sync要求T:Send+Sync。Mutex串行访问内部值，RwLock允许多个线程同时取得内部值的共享引用。"
+    },
+    {
+      "key": "concurrency-047-1",
+      "text": "Cell<u32>是Send而非Sync。Mutex<Cell<u32>>可以在线程间共享，RwLock<Cell<u32>>不满足Sync；只调用write也不改变锁类型本身的静态条件。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "明确检查锁类型",
+      "text": "require_sync只检查Mutex<Cell<u32>>的Sync约束，没有创建另一个值。Cell可移动但不能裸共享。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "require_sync::<Mutex<Cell<u32>>>();"
+      }
+    },
+    {
+      "title": "用互斥锁串行更新",
+      "text": "scope等待两个线程结束，每个线程在持锁期间读改写Cell。无论执行顺序如何，最终计数是2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "scope.spawn(|| { let guard = value.lock().unwrap(); guard.set(guard.get() + 1); });"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "require_sync::<Mutex<Cell<u32>>>();",
+    "to": "require_sync::<std::sync::RwLock<Cell<u32>>>();",
+    "prompt": "只把静态检查改为RwLock<Cell<u32>>。预测Sync条件是否满足。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "RwLock<T>为何比Mutex<T>多要求T:Sync？",
+    "options": [
+      "它允许多个读守卫同时共享T",
+      "它从不保护写入",
+      "Mutex不会跨线程"
+    ],
+    "answer": 0,
+    "explanation": "多个读守卫提供同时存在的&T，因此要求安全共享。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Mutex的Sync实现",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html#impl-Sync-for-Mutex%3CT%3E"
+    },
+    {
+      "title": "标准库 · RwLock的Sync实现",
+      "url": "https://doc.rust-lang.org/std/sync/struct.RwLock.html#impl-Sync-for-RwLock%3CT%3E"
+    }
+  ]
+}

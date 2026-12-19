@@ -1,0 +1,90 @@
+{
+  "id": "traits-071",
+  "title": "切片转定长数组要求长度精确匹配",
+  "category": "泛型集合与迭代接口",
+  "domain": "07-text-collections-iteration",
+  "question": "用 TryInto 把字节切片转成 [u8; 4] 时，长度多一字节或少一字节会怎样？",
+  "prerequisites": [
+    "ownership-039",
+    "traits-047",
+    "modeling-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-071-exact",
+      "text": "&[u8] 转 [u8; N] 的 TryInto 只在切片长度恰好为 N 时成功，并把元素复制进数组。"
+    },
+    {
+      "key": "traits-071-error",
+      "text": "长度小于或大于 N 都返回 Err(TryFromSliceError)，不会截断多余元素，也不会用零补齐；对 Err 调用 unwrap 会 panic。"
+    },
+    {
+      "key": "traits-071-slice",
+      "text": "直接写 bytes[..4] 会先检查切片范围，越界时 panic；TryInto 则把长度不匹配作为 Result 返回。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "长度恰好为四才能转换",
+      "text": "bytes[..4] 长度为 4，try_into 转成 [u8;4] 成功，unwrap 得到 [1,2,3,4]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let exact: Result<[u8; 4], _> = bytes[..4].try_into();"
+      }
+    },
+    {
+      "title": "短切片不会补零",
+      "text": "bytes[..3] 只有 3 个元素，转 [u8;4] 返回 Err，不会补一个 0。short_err 为 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let short: Result<[u8; 4], _> = bytes[..3].try_into();"
+      }
+    },
+    {
+      "title": "长切片不会截断",
+      "text": "bytes[..] 有 5 个元素，转 [u8;4] 返回 Err，不会只取前四个。long_err 为 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let long: Result<[u8; 4], _> = bytes[..].try_into();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let long: Result<[u8; 4], _> = bytes[..].try_into();",
+    "to": "let long: Result<[u8; 4], _> = bytes[..4].try_into();",
+    "prompt": "只把 long 的切片改成 bytes[..4]。先预测 long_err 是否仍为 true。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "exact=[1, 2, 3, 4]\nshort_err=true\nlong_err=false\n"
+    }
+  },
+  "quiz": {
+    "question": "&[1u8, 2, 3][..] 用 try_into 转 [u8; 4] 的结果是什么？",
+    "options": [
+      "Err，不会截断或补零",
+      "Ok([1, 2, 3, 0])，缺少的补零",
+      "Ok([1, 2, 3])，自动缩短数组"
+    ],
+    "answer": 0,
+    "explanation": "固定长度数组转换要求切片长度恰好为 4；长度 3 返回 Err(TryFromSliceError)，不会补零或截断。"
+  },
+  "references": [
+    {
+      "title": "标准库 · TryInto",
+      "url": "https://doc.rust-lang.org/std/convert/trait.TryInto.html"
+    },
+    {
+      "title": "标准库 · TryFromSliceError",
+      "url": "https://doc.rust-lang.org/std/array/struct.TryFromSliceError.html"
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "id": "modeling-055",
+  "title": "if let 链的匹配、短路与连接规则",
+  "category": "条件模式与成功绑定",
+  "domain": "04-data-patterns",
+  "question": "第一个自定义枚举模式失败时，let链会继续调用第二个函数吗？",
+  "prerequisites": [
+    "modeling-029",
+    "modeling-016",
+    "foundations-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-055-short-circuit",
+      "text": "Rust 2024 的 if let 链用 && 连接多个 let 条件，条件按从左到右短路；前面的条件不匹配时，后面的表达式不求值。"
+    },
+    {
+      "key": "modeling-055-all-bind",
+      "text": "只有全部 let 条件都匹配，才进入 then 分支并使用全部绑定；任一条件不匹配都进入 else。"
+    },
+    {
+      "key": "modeling-055-edition",
+      "text": "let 链只在 Rust 2024 或更新 edition 可用；Rust 2021 会报 let chains are only allowed in Rust 2024 or later。"
+    },
+    {
+      "key": "modeling-055-or-limit",
+      "text": "let条件用&&连接，不能用||连接两个let条件，即使整体加括号也不合法。普通布尔OR可作一个括号条件；需要任选一个变体时，用明确分支处理。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先检查第一段链",
+      "text": "first为Reading::Value(4)，模式成功后调用second。second打印并返回Missing，第二模式失败，进入else。全部let条件成功才可同时使用两个绑定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if let Reading::Value(value) = first && let Reading::Value(extra) = second()"
+      }
+    },
+    {
+      "title": "第一模式失败就短路",
+      "text": "missing是Reading::Missing，第一模式失败，后面的second不执行，直接打印first missing。使用自定义枚举，不要求先学Option。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let missing = Reading::Missing;"
+      }
+    },
+    {
+      "title": "绑定只在全部成功的正文可用",
+      "text": "value与extra只有全部匹配成功才在then正文中可用，失败进入else。Rust2024的let链使用&&连接，不能用||连接两个let条件；普通bool的OR可以作为括号内的一项条件。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if let Reading::Value(value) = missing && let Reading::Value(extra) = second()"
+      }
+    },
+    {
+      "title": "让普通布尔 OR 成为条件项",
+      "text": "最后只把两个bool的||放入括号，成为链中的一个布尔条件；不把两个let用OR连接。first的值匹配成功，布尔项为true，所以输出boolean_or=4。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if let Reading::Value(value) = first && (enabled || fallback_allowed)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "if let Reading::Value(value) = first && let Reading::Value(extra) = second()",
+    "to": "if (let Reading::Value(value) = first || let Reading::Value(extra) = second())",
+    "prompt": "只把第一段两个 let 的连接改为 ||，并用括号包住整体。先判断这种语法是否允许，再运行核对。",
+    "expect": {
+      "exit_code": 1,
+      "stderr_contains": "expected expression"
+    }
+  },
+  "quiz": {
+    "question": "if let Reading::Value(a)=first && let Reading::Value(b)=second()中first为Missing，会怎样？",
+    "options": [
+      "second() 不求值，直接走 else",
+      "second() 仍会执行一次，再走 else",
+      "编译失败，因为 let 链不能短路"
+    ],
+    "answer": 0,
+    "explanation": "let 链按从左到右短路；第一个条件不匹配时，后面的条件表达式不执行，直接进入 else。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · let chains",
+      "url": "https://doc.rust-lang.org/reference/expressions/if-expr.html"
+    },
+    {
+      "title": "Rust Edition Guide · Rust 2024",
+      "url": "https://doc.rust-lang.org/edition-guide/rust-2024/index.html"
+    }
+  ]
+}

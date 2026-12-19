@@ -1,0 +1,72 @@
+{
+  "id": "foundations-015",
+  "title": "f32 与 f64 的类型和默认值",
+  "category": "浮点类型与布尔值",
+  "domain": "01-foundations",
+  "question": "没有上下文的浮点字面量默认是哪种类型？",
+  "prerequisites": [
+    "foundations-004"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-015",
+      "text": "f32 与 f64 分别使用 IEEE 754 binary32 与 binary64 表示；未受其他上下文约束的浮点数默认为 f64。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "指定浮点类型",
+      "text": "f32 与 f64 分别使用32位和64位的二进制浮点表示。显式标注 f32 约束 explicit；未受其他约束的浮点字面量默认是 f64。它们不是任意精度小数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let explicit: f32 = 1.5;"
+      }
+    },
+    {
+      "title": "用类型约束核对",
+      "text": "same_type 的 f64 标注与 default 相容。若初值已经带 f32 后缀，就不会因为赋给 f64 而自动转换；这里用编译检查区分类型，不靠打印位数猜类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let same_type: f64 = default;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let default = 1.5;",
+    "to": "let default = 1.5f32;",
+    "prompt": "只给 default 的初值加 f32 后缀。先预测后面的 f64 绑定是否仍能编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "let x = 2.25; 未出现其他约束时，x 是 f32 还是 f64？",
+    "options": [
+      "f64；无约束浮点数回退为 f64",
+      "f32；小数部分短就选 f32",
+      "由运行时数值大小决定"
+    ],
+    "answer": 0,
+    "explanation": "类型推断在编译时完成。浮点默认类型是 f64，不根据十进制位数或运行时数值决定。"
+  },
+  "references": [
+    {
+      "title": "reference/types/numeric.html#floating-point-types",
+      "url": "https://doc.rust-lang.org/reference/types/numeric.html#floating-point-types"
+    },
+    {
+      "title": "reference/expressions/literal-expr.html#floating-point-literal-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/literal-expr.html#floating-point-literal-expressions"
+    }
+  ]
+}

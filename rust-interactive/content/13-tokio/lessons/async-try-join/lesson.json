@@ -1,0 +1,78 @@
+{
+  "id": "async-try-join",
+  "title": "try_join提前失败与join保留业务错误",
+  "category": "组合多个等待",
+  "prerequisites": [
+    "supplements-004",
+    "modeling-042"
+  ],
+  "domain": "13-tokio",
+  "question": "join的分支返回Err会使其余分支必定停止吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "async-try-join-0",
+      "text": "join!收集所有分支的完整结果，Err也是该支返回值。try_join!遇到首Err提前返回，释放仍未完成的等待Future。"
+    },
+    {
+      "key": "async-try-join-1",
+      "text": "biased按声明顺序检查；默认轮换检查次序。这里每支立即Ready，try首Err时后支body未执行；丢掉对独立任务的等待句柄并不自动取消该任务。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按错误策略选择组合",
+      "text": "read打印后立即返回Result，biased使primary先返回offline。try保首错，join保两支结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let fast_failure = tokio::try_join!(biased;"
+      }
+    },
+    {
+      "title": "按结果位置保持记录",
+      "text": "join保留Err和Ok，既不丢失败也不以首错短路；真实应用另决定是否继续等待和取消。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let both = tokio::join!(biased;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "read(\"try primary\", Err(\"offline\"))",
+    "to": "read(\"try primary\", Ok(4))",
+    "prompt": "只使try首支正常返回，预测是否再执行archive。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "try primary\ntry archive\ntry=Ok((4, 7))\njoin primary\njoin archive\njoin=(Err(\"offline\"), Ok(7))\n"
+    }
+  },
+  "quiz": {
+    "question": "join的分支返回Err会使其余分支必定停止吗？",
+    "options": [
+      "不会，join保留每支的Result",
+      "会，任何Err都取消所有分支",
+      "不会，join忽略所有Err"
+    ],
+    "answer": 0,
+    "explanation": "try_join才按首Err提前返回；普通join等待所有。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / macro.join.html",
+      "url": "https://docs.rs/tokio/latest/tokio/macro.join.html"
+    },
+    {
+      "title": "Tokio · try_join!",
+      "url": "https://docs.rs/tokio/latest/tokio/macro.try_join.html"
+    }
+  ],
+  "topic": "全结果与提前失败"
+}

@@ -1,0 +1,78 @@
+{
+  "id": "concurrency-005",
+  "title": "作用域线程借用局部数据",
+  "category": "线程创建与回收",
+  "domain": "11-threads-network",
+  "question": "能在确保线程结束的范围内借用数组吗？",
+  "prerequisites": [
+    "concurrency-004",
+    "ownership-023"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-005-main-rule",
+      "text": "thread::scope允许线程借用外部数据，在离开前等待未显式join的线程。需要线程返回值可保存ScopedJoinHandle并join；数据须活过scope。自动回收panic与显式Err处理另节解释。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让数组活过整个 scope",
+      "text": "data 定义在 thread::scope 之外。scope 中创建的线程可以借用 data，因为 scope 返回之前会等待这些线程结束，线程使用 data 的时间不会超过 data 的生命周期。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let count = thread::scope(|scope|"
+      }
+    },
+    {
+      "title": "显式取得本线程结果",
+      "text": "scope.spawn(|| data.len()) 创建一个线程，返回 ScopedJoinHandle。handle.join().unwrap() 等待线程结束并取得返回值 3。如果没有保存句柄并调用 join，scope 仍然会等待线程结束，但程序拿不到线程的返回值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let handle = scope.spawn(|| data.len());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "scope.spawn(|| data.len())",
+    "to": "thread::spawn(|| data.len())",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：scope.spawn(|| data.len()) → thread::spawn(|| data.len())。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0597"
+    }
+  },
+  "quiz": {
+    "question": "函数要并行读取借用的 &[u8]，完成后再返回，怎样满足线程生命周期？",
+    "options": [
+      "用 scope，让所借数据覆盖 scope",
+      "对引用调用 clone 就变成 static",
+      "忘掉 JoinHandle 就不再检查借用"
+    ],
+    "answer": 0,
+    "explanation": "scope 在返回前等待所有线程结束；被借用的数据只需要在 scope 返回之前有效。thread::spawn 仍然要求 'static。"
+  },
+  "original_expect": {
+    "exit_code": 0,
+    "stdout": "长度 3\n"
+  },
+  "references": [
+    {
+      "title": "thread::scope：'scope 与 'env",
+      "url": "https://doc.rust-lang.org/std/thread/fn.scope.html#lifetimes"
+    },
+    {
+      "title": "Atomics and Locks 1：Scoped Threads",
+      "url": "https://marabos.nl/atomics/basics.html#scoped-threads"
+    }
+  ],
+  "topic": "拥有捕获与作用域"
+}

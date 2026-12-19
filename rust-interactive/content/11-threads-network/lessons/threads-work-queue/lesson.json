@@ -1,0 +1,83 @@
+{
+  "id": "threads-work-queue",
+  "title": "共享接收队列只在领取时持锁",
+  "category": "互斥与共享数据",
+  "domain": "11-threads-network",
+  "question": "多工作线程接收同队列能要求每线程固定领取量吗？",
+  "prerequisites": [
+    "concurrency-021",
+    "concurrency-013",
+    "concurrency-050"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-work-queue-0",
+      "text": "Receiver不是Sync，可用Mutex串行访问并Arc共享锁；每次只在recv期间持锁，获得拥有消息后在锁外处理。分配与公平性无固定保证，不规定每线程领取数。"
+    },
+    {
+      "key": "threads-work-queue-1",
+      "text": "发送端先全部释放，有限缓冲读尽会Err，工作线程能退出。两次join都先执行再处理失败，结果并集不丢不重；真正持续队列仍须关闭/取消协议。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "领取与处理分层",
+      "text": "received块结束释放guard，match执行push在锁外。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let received = {"
+      }
+    },
+    {
+      "title": "回收两份结果再汇总",
+      "text": "先firstresult/secondresult，合并sort仅消除领取分配顺序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first_result=first.join();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "for id in [3, 8, 5]",
+    "to": "for id in [3, 8, 7]",
+    "prompt": "只改变最后工单，预测并集而非各线程分配。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "jobs=[3, 7, 8]\n"
+    }
+  },
+  "quiz": {
+    "question": "多工作线程接收同队列能要求每线程固定领取量吗？",
+    "options": [
+      "不能要求固定分配，只验有限消息并集与锁外处理",
+      "可以，每线程自动公平轮转",
+      "可以，Arc保证各收到一半"
+    ],
+    "answer": 0,
+    "explanation": "不能要求固定分配，只验有限消息并集与锁外处理"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/struct.Receiver.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Arc.html"
+    }
+  ],
+  "topic": "守卫与临界区"
+}

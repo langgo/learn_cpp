@@ -1,0 +1,92 @@
+{
+  "id": "library-114",
+  "title": "vec! 重复形式按运行期数量创建元素",
+  "domain": "07-text-collections-iteration",
+  "category": "Vec构造与状态",
+  "question": "vec![make(); n] 中 make() 会执行几次？",
+  "prerequisites": [
+    "library-015",
+    "foundations-028",
+    "control-002",
+    "ownership-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-114-0",
+      "text": "vec![value; count] 创建恰好 count 个元素，count 可以是运行时确定的 usize。元素表达式只求值一次，然后被克隆或复制到其余元素；元素类型必须满足 Clone。"
+    },
+    {
+      "key": "library-114-1",
+      "text": "vec![a, b, ...] 逐个列出元素，各表达式按书写顺序分别求值。两种写法都能建立 Vec，但求值次数不同。"
+    },
+    {
+      "key": "library-114-2",
+      "text": "数组的 [value; N] 重复形式要求 N 是编译期常量，而 vec! 的重复数量可以是运行时值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用运行时数量创建重复元素",
+      "text": "count 是普通 usize 变量，值为 3。vec! 仍能创建三个元素，元素表达式 seed(&mut calls) 只执行一次。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "vec![seed(&mut calls); count]"
+      }
+    },
+    {
+      "title": "核对求值次数与元素值",
+      "text": "一次调用把计数变为 1，得到值 7；其余两个元素由复制该值得到，因此 values 是三个 7，calls 仍是 1。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"count={count} values={values:?} calls={calls}\");"
+      }
+    },
+    {
+      "title": "与逐个列出的 vec! 对照",
+      "text": "列表形式每个元素表达式各自求值。第二次调用把 calls 从 1 变为 3，listed 仍是两个 7。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let listed = vec![seed(&mut calls), seed(&mut calls)];"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "vec![seed(&mut calls); count]",
+    "to": "vec![seed(&mut calls), seed(&mut calls), seed(&mut calls)]",
+    "prompt": "只把重复形式改成三个独立表达式，保持 count 和打印不变，先预测 calls 的次数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "seed called\nseed called\nseed called\ncount=3 values=[7, 7, 7] calls=3\nseed called\nseed called\nlisted=[7, 7] calls=5\n"
+    }
+  },
+  "quiz": {
+    "question": "vec![make(); n] 中 make() 会执行几次？",
+    "options": [
+      "一次，结果被克隆或复制到其余元素",
+      "n 次，每个元素独立构造",
+      "零次，延迟到首次访问"
+    ],
+    "answer": 0,
+    "explanation": "重复形式只求值元素表达式一次，再复制到其余位置。"
+  },
+  "references": [
+    {
+      "title": "标准库 · vec!",
+      "url": "https://doc.rust-lang.org/std/macro.vec.html"
+    },
+    {
+      "title": "标准库 · Clone",
+      "url": "https://doc.rust-lang.org/std/clone/trait.Clone.html"
+    }
+  ],
+  "topic": "构造与初始化"
+}

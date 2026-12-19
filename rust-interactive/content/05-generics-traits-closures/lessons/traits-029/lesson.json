@@ -1,0 +1,75 @@
+{
+  "id": "traits-029",
+  "title": "用显式限定选择同名方法",
+  "category": "trait声明与实现",
+  "prerequisites": [
+    "traits-017",
+    "traits-018",
+    "modeling-011"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Parser 与 Encoder 都声明 new()->Self，Widget 同时实现两者，怎样明确创建 Encoder 版本？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-029",
+      "text": "<Type as Trait>::method 明确选择某个 trait 实现，避免固有方法、不同 trait 方法或无接收者关联函数之间的同名歧义。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先识别方法的来源",
+      "text": "本例固有与两个trait的name接收者都是&self，同一候选处固有方法优先，因此选local。不能把这次结果泛化为所有固有方法先于所有trait；后面用不同借用接收者展示候选顺序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "station.name()"
+      }
+    },
+    {
+      "title": "用完整路径指定实现",
+      "text": "<Type as Trait>::method 明确选择某项 trait 实现，并显式传入 &station。无接收者关联函数也可用这种路径消除歧义。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "<Station as North>::name"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "<Station as North>::name",
+    "to": "<Station as South>::name",
+    "prompt": "只把第二次打印的 trait 路径换成 South。先预测第三次打印是否受影响，再运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "local\nsouth\nsouth\n"
+    }
+  },
+  "quiz": {
+    "question": "Parser 与 Encoder 都声明 new()->Self，Widget 同时实现两者，怎样明确创建 Encoder 版本？",
+    "options": [
+      "Parser::new() 必然选 Encoder",
+      "<Widget as Encoder>::new()",
+      "Widget::new() 必然选 Encoder"
+    ],
+    "answer": 1,
+    "explanation": "关联函数没有实例接收者帮助选择；完整限定路径同时给出实现类型与 trait，消除同名歧义。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch20-02-advanced-traits.html#disambiguating-between-identically-named-methods"
+    },
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/paths.html#qualified-paths"
+    }
+  ],
+  "topic": "关联项与实现选择"
+}

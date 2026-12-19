@@ -1,0 +1,88 @@
+{
+  "id": "resources-095",
+  "title": "transmute 的风险与安全替代",
+  "domain": "12-unsafe-layout",
+  "category": "共享存储与位解释",
+  "question": "把整数位模式解释为f32，与用as作数值转换是一回事吗？",
+  "prerequisites": [
+    "resources-060",
+    "foundations-046"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-095-0",
+      "text": "transmute按值做等大小的位搬移，源与结果都须在各自类型上有效，填充字节不保证保留；违反有效性属于UB，大小相同不是充分条件。这里u32/f32均四字节、位模式已初始化且f32合法，编译器提示优先from_bits，保留该教学警告。"
+    },
+    {
+      "key": "resources-095-1",
+      "text": "f32::from_bits/to_bits表达位解释／取位；as通常做数值转换，TryFrom用于可失败转换，不能说它们都是本例等价位操作。不同大小transmute编译报E0512，不执行非法位模式。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "transmute 按位解释",
+      "text": "0x3f800000 通过 transmute 解释为 f32 得到 1.0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let float = unsafe { std::mem::transmute::<u32, f32>(bits) };"
+      }
+    },
+    {
+      "title": "安全方法等价",
+      "text": "f32::from_bits(bits) 得到同样的 1.0，且不需要 unsafe。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let safe = f32::from_bits(bits);"
+      }
+    },
+    {
+      "title": "反向取位",
+      "text": "to_bits 把 f32 转成 u32 位模式，是安全的逆操作。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"bits={:08x}\", value.to_bits());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let safe = f32::from_bits(bits);",
+    "to": "let safe = unsafe { std::mem::transmute::<u32, f64>(bits) };",
+    "prompt": "只把 from_bits 改成大小不匹配的 transmute，先预测编译诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0512"
+    }
+  },
+  "quiz": {
+    "question": "把整数位模式解释为f32，与用as作数值转换是一回事吗？",
+    "options": [
+      "不同，from_bits解释位模式，as转换数值",
+      "相同，任何u32asf32都与from_bits相等",
+      "不同，所以from_bits也要unsafe"
+    ],
+    "answer": 0,
+    "explanation": "选择接口先区分数值转换与位解释；本例不用transmute即可安全完成。"
+  },
+  "references": [
+    {
+      "title": "Rust · mem::transmute",
+      "url": "https://doc.rust-lang.org/std/mem/fn.transmute.html"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout": "float=1 safe=1\nbits=3f800000\n",
+    "warnings": [
+      "unnecessary_transmutes"
+    ]
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "engineering-035",
+  "title": "用 README 维护 Rustdoc 示例与链接",
+  "category": "文档测试",
+  "prerequisites": [
+    "engineering-007",
+    "engineering-029",
+    "engineering-030",
+    "engineering-033"
+  ],
+  "domain": "08-engineering",
+  "question": "文档示例中以 # 开头的行在生成的文档中不显示。这一行会参与文档测试吗？",
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs",
+    "README.md"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "std",
+  "action": "doc-test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-035",
+      "text": "rustdoc将Rust代码块作为文档测试处理，正常块编译并执行；只能使用crate公开API，隐藏#行仍参与。Rust2024可能合并多个兼容测试编译，不表示这些块共享局部作用域。"
+    },
+    {
+      "key": "engineering-035-intra-link",
+      "text": "rustdoc 文档链接的目标可以是 Rust 项路径，例如函数名或 Type::method。用单独的显示文字和括号中的目标时，修改目标不会改变可见文字。严格检查可将 rustdoc::broken_intra_doc_links 提升为错误。"
+    },
+    {
+      "key": "engineering-035-readme",
+      "text": "crate 级的 doc 属性可以接收 include_str! 读出的 README 内容。rustdoc 读取同一份 Markdown 生成 API 文档，cargo test --doc 编译并运行其中的 Rust 代码块。"
+    },
+    {
+      "key": "engineering-035-independent-scope",
+      "text": "相邻文档代码块的局部作用域独立，不共享局部类型定义。后一块直接用前一块定义的类型可报E0422；需块内补定义或隐藏准备行。不能把作用域独立误写成每块必单独编译或单独进程。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把 README 纳入 crate 文档",
+      "text": "src/lib.rs 顶部的 doc 属性读取 ../README.md。include_str 的路径相对于 src/lib.rs，因此指向包根目录。示例写在 README 中，rustdoc 直接使用同一份文本。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "#![doc = include_str!(\"../README.md\")]"
+      }
+    },
+    {
+      "title": "从库外调用公开 API",
+      "text": "README 的 Rust 代码块会被编译成独立的文档测试程序。# use lesson::characters; 将公开函数引入这个程序，作用和实际使用者导入库时一样。",
+      "focus": {
+        "file": "README.md",
+        "needle": "# use lesson::characters;"
+      }
+    },
+    {
+      "title": "理解隐藏的准备行",
+      "text": "以 # 开头的准备行参与编译和执行，读者在生成文档中看到的是后续断言。中是一个 Unicode 标量值，UTF-8 编码占三个字节。",
+      "focus": {
+        "file": "README.md",
+        "needle": "assert_eq!(characters(\"中\"), 1);"
+      }
+    },
+    {
+      "title": "保持显示文字并验证链接目标",
+      "text": "字符数链接指向 characters，字节长度指向 str::len。用 RUSTDOCFLAGS=-Drustdoc::broken_intra_doc_links cargo doc --no-deps 检查链接是否能解析。使用 cargo test --doc 运行真正的使用示例。",
+      "focus": {
+        "file": "README.md",
+        "needle": "用 [`字符数`](characters)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "README.md",
+    "from": "characters(\"中\"), 1",
+    "to": "characters(\"中\"), 3",
+    "prompt": "先预测修改 README 中的断言会怎样影响文档测试，再应用这一处改动并运行。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": "test result: FAILED."
+    }
+  },
+  "quiz": {
+    "question": "doctest 的 # let input = \"abc\"; 在网页上隐藏，它是否参与测试？",
+    "options": [
+      "参与编译和执行",
+      "完全被删除",
+      "只在普通 cargo run 中执行"
+    ],
+    "answer": 0,
+    "explanation": "# 只影响文档的显示，这一行代码仍然是文档测试程序的一部分。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/rustdoc/write-documentation/documentation-tests.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/book/ch14-02-publishing-to-crates-io.html#documentation-comments-as-tests"
+    },
+    {
+      "title": "Rustdoc Book · 按符号名链接",
+      "url": "https://doc.rust-lang.org/rustdoc/write-documentation/linking-to-items-by-name.html"
+    },
+    {
+      "title": "Rustdoc Book · broken_intra_doc_links",
+      "url": "https://doc.rust-lang.org/rustdoc/lints.html#broken_intra_doc_links"
+    },
+    {
+      "title": "Rustdoc Book · doc 属性",
+      "url": "https://doc.rust-lang.org/rustdoc/write-documentation/the-doc-attribute.html"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": "1 passed; 0 failed"
+  }
+}

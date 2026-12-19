@@ -1,0 +1,90 @@
+{
+  "id": "engineering-037",
+  "title": "should_panic需核对目标原因",
+  "category": "测试组织",
+  "prerequisites": [
+    "engineering-030",
+    "resources-028"
+  ],
+  "domain": "08-engineering",
+  "question": "测试想验证越界错误，程序却因文件缺失 panic，如何避免误通过？",
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-037",
+      "text": "#[should_panic] 要求测试函数发生 panic，否则测试失败。加上 expected = \"文本\" 后，panic 信息还必须包含这段文本，否则测试失败。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "要求发生特定 panic",
+      "text": "rejects_zero 调用 require_positive(0)。assert!(value > 0, \"positive required\") 的条件不成立，panic 信息包含 positive required。#[should_panic(expected = \"positive required\")] 期望的正是这个 panic，所以测试通过。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "#[should_panic(expected"
+      }
+    },
+    {
+      "title": "排除无关 panic",
+      "text": "如果 panic 信息不包含 expected 指定的文本，测试失败。如果测试函数没有 panic，测试同样失败。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "require_positive(0)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "expected=\"positive required\"",
+    "to": "expected=\"missing item\"",
+    "prompt": "只改目标消息，发生不相干panic不能算测试成功。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": "rejects_zero - should panic ... FAILED"
+    }
+  },
+  "quiz": {
+    "question": "测试想验证越界错误，程序却因文件缺失 panic，如何避免误通过？",
+    "options": [
+      "should_panic 指定越界消息并核对对应错误",
+      "只标 should_panic 不检查原因",
+      "把文件错误消息写进正常输出"
+    ],
+    "answer": 0,
+    "explanation": "expected 能排除不相关的 panic；还需要确认 panic 信息确实来自要测试的错误。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch11-01-writing-tests.html#checking-for-panics-with-should_panic"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "rejects_zero - should panic ... ok",
+      "1 passed"
+    ]
+  },
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib",
+        "--",
+        "--test-threads=1"
+      ],
+      "cwd": "."
+    }
+  ],
+  "topic": "入口与执行判断"
+}

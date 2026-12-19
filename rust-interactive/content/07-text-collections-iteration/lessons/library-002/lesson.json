@@ -1,0 +1,71 @@
+{
+  "id": "library-002",
+  "title": "remove 用字节位置取走完整字符",
+  "category": "文本编辑与解析",
+  "domain": "07-text-collections-iteration",
+  "question": "删除中间的汉字时，索引应按字节还是按字符数量计算？",
+  "prerequisites": [
+    "library-006",
+    "ownership-047",
+    "foundations-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-002-rule",
+      "text": "String::remove 的索引必须是有效 UTF-8 字符边界；remove 会删除并返回从该边界开始的一个 char，后续字节位置随文本缩短。索引越界或位于字符中间会 panic。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "找到字符开头",
+      "text": "A 占 1 字节，中占 3 字节，因此中从字节 1 开始。remove 的 usize 参数是字节索引，不是第二个字符的序号约定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "String::from(\"A中B\")"
+      }
+    },
+    {
+      "title": "取走一个标量值",
+      "text": "remove(1) 删除完整的中并返回 char。后面的 B 从字节 4 移到字节 1，文本变为 AB。位置在字符中间、等于长度或越界都会 panic。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let removed = text.remove(1);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "text.remove(1)",
+    "to": "text.remove(2)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。将索引 1 改成 2，判断字节位置 2 是否落在'中'的完整字符边界。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "not a char boundary"
+    }
+  },
+  "quiz": {
+    "question": "编辑器里文本为“éx”，想删除 x，应传哪一个字节索引？",
+    "options": [
+      "1，因为 x 是第二个字符",
+      "3，因为末尾位置就是 x 的开始",
+      "2，因为é的 UTF-8 编码占 2 字节"
+    ],
+    "answer": 2,
+    "explanation": "remove 要求字符起始字节边界，é占字节 0 和 1，x 从 2 开始。"
+  },
+  "references": [
+    {
+      "title": "string/struct.String.html#method.remove",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#method.remove"
+    }
+  ],
+  "topic": "原地编辑与替换"
+}

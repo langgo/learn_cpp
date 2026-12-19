@@ -1,0 +1,71 @@
+{
+  "id": "library-049",
+  "title": "filter_map 用 Option 表示保留或跳过",
+  "category": "迭代变换",
+  "domain": "07-text-collections-iteration",
+  "question": "怎样一次完成类型转换与跳过缺失值？",
+  "prerequisites": [
+    "library-047",
+    "library-048",
+    "modeling-035"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-049-rule",
+      "text": "filter_map 的闭包取得 Item 并返回 Option<U>，Some 输出 U、None 丢弃当前项；可以同时变换与过滤，但不保留被丢弃项的失败原因。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按值接收源项",
+      "text": "filter_map 的闭包取得 Option<i32> Item。match 分别处理 Some 与 None，Some 内数字按值得到。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match item"
+      }
+    },
+    {
+      "title": "Option 决定产出与跳过",
+      "text": "闭包 Some(U)产出 U，None 丢弃当前项。collect 驱动完整遍历，结果 Vec<i32>不记录被丢弃项的位置或失败原因。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Some(value) => Some(value * 10),"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Some(value * 10)",
+    "to": "Some(value + 10)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。改变 Some 中的转换，预测 None 是否仍被跳过。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "converted=[12, 13]\n"
+    }
+  },
+  "quiz": {
+    "question": "逐条解析记录，只想保留能解析的值，filter_map 适合哪种返回形式？",
+    "options": [
+      "成功与失败都返回 Some，自动过滤错误",
+      "成功返回 Some(值)，失败返回 None 但失败原因会丢失",
+      "返回 Result 并自动保留错误清单"
+    ],
+    "answer": 1,
+    "explanation": "filter_map 使用 Option 表达产出或跳过，不替调用者保存被丢弃项的错误信息。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.filter_map",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.filter_map"
+    }
+  ],
+  "topic": "变换筛选与展开"
+}

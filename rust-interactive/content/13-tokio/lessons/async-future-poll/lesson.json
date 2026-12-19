@@ -1,0 +1,75 @@
+{
+  "id": "async-future-poll",
+  "title": "Future的轮询、待定与唤醒契约",
+  "domain": "13-tokio",
+  "category": "Future与固定",
+  "prerequisites": [
+    "traits-099",
+    "supplements-001",
+    "traits-026"
+  ],
+  "question": "poll返回Ready后，能不看具体契约反复poll吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "async-future-poll-0",
+      "text": "Future::poll接收Pin<&mut Self>与Context，返回Poll<Output>；Ready表示完成输出，Pending表示暂未完成。等待实现要在可推进时安排最新Context的Waker唤醒，poll应快速返回，不阻塞或忙轮询。"
+    },
+    {
+      "key": "async-future-poll-1",
+      "text": "执行器推进Future，await在内部借助轮询；一个Future可以引用别的独立任务计算，所以丢弃等待对象未必取消那个任务。Ready后不应再次poll，接口不保证结果，但安全poll不能导致UB。本例只手动轮询立即ready一次，不模拟通用执行器。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用安全Pin固定局部Future",
+      "text": "pin!在当前作用域固定future，as_mut再借成Pin<&mut _>，不移动目标；ready(7)明确立即完成。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut future = std::pin::pin!(future);"
+      }
+    },
+    {
+      "title": "一次轮询只观察这次结果",
+      "text": "Context（轮询上下文）携带Waker（唤醒句柄）。noop不安排真实唤醒，当前只观测一次轮询：Ready或Pending都随后释放，不驱动网络或反复忙轮询。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = future.as_mut().poll(&mut Context::from_waker(Waker::noop()));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "std::future::ready(7)",
+    "to": "std::future::pending::<i32>()",
+    "prompt": "只改为待定Future，仍然仅轮询一次，预测结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "polled=Pending\n"
+    }
+  },
+  "quiz": {
+    "question": "poll返回Ready后，能不看具体契约反复poll吗？",
+    "options": [
+      "不能泛化，完成后不应再次poll",
+      "可以，总会原样返回Ready",
+      "可以，poll自动重启计算"
+    ],
+    "answer": 0,
+    "explanation": "完成后的轮询行为由具体实现决定，不能当通用重复读取接口。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Future::poll",
+      "url": "https://doc.rust-lang.org/std/future/trait.Future.html#tymethod.poll"
+    }
+  ],
+  "topic": "轮询接口"
+}

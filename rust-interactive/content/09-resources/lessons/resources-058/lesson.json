@@ -1,0 +1,71 @@
+{
+  "id": "resources-058",
+  "title": "Rust 2024 块尾临时值先于块内局部值释放",
+  "category": "临时值作用域",
+  "domain": "09-resources",
+  "question": "Rust 2024 中，块尾表达式创建一个临时值，块内还有一个局部变量。离开块时，哪一个先析构？",
+  "prerequisites": [
+    "resources-022",
+    "ownership-064",
+    "control-005"
+  ],
+  "files": [
+    "main.rs",
+    "Cargo.toml"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-058-rule",
+      "text": "Rust 2024 缩短了块尾表达式中临时值的作用域。属于块尾表达式临时作用域的值，在块内局部变量之前析构。let 初始化式中的特定借用写法还可延长临时值的生命周期。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "块尾表达式产生被借读的临时值",
+      "text": "Mark(\"tail\").value() 是块尾表达式。Mark(\"tail\") 创建一个临时值，value 通过共享引用读取这个临时值并返回 1。Rust 2024 在离开块时先析构块尾表达式中的临时值，再析构块内的局部变量 _local。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Mark(\"tail\").value()"
+      }
+    },
+    {
+      "title": "通过 edition 实验核对变化",
+      "text": "Rust 2021 中，块尾表达式的临时值在块内的局部变量之后才析构。本例使用 edition = \"2024\"，所以输出顺序是先 drop tail，再 drop local。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let _local = Mark(\"local\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "Cargo.toml",
+    "from": "edition=\"2024\"",
+    "to": "edition=\"2021\"",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "drop local\ndrop tail\nresult=1\n"
+    }
+  },
+  "quiz": {
+    "question": "Rust 2024 中块尾表达式借用临时 guard 并返回整数，块内另有局部资源，哪一个先释放？",
+    "options": [
+      "块尾表达式的临时 guard，再释放块内局部资源",
+      "块内局部资源，再释放块尾临时 guard",
+      "借读临时 guard 自动延长到函数结束"
+    ],
+    "answer": 0,
+    "explanation": "Rust 2024 缩短了块尾临时值的作用域，临时值先于块内局部变量析构；let 语句借用临时值时的延长规则需要另外判断。"
+  },
+  "references": [
+    {
+      "title": "Rust Edition Guide · temporary-tail-expr-scope.html",
+      "url": "https://doc.rust-lang.org/edition-guide/rust-2024/temporary-tail-expr-scope.html"
+    }
+  ]
+}

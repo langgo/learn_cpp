@@ -1,0 +1,91 @@
+{
+  "id": "traits-069",
+  "title": "拥有 trait 对象的内部借用生命周期",
+  "category": "拥有 trait 对象与错误",
+  "domain": "09-resources",
+  "question": "函数返回借用输入文本的 Box<dyn Render> 时，为什么编译器要求 static，怎样写才允许借用短于 static 的数据？",
+  "prerequisites": [
+    "resources-019",
+    "traits-055",
+    "traits-014",
+    "ownership-062"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-069-0",
+      "text": "本例函数返回类型中的Box<dyn Render>没有其他适用的生命周期界限，省略时默认要求'static。表达式上下文可以推断对象生命周期，不能推广为任何位置的Box<dyn Trait>都默认static。"
+    },
+    {
+      "key": "traits-069-1",
+      "text": "Box<dyn Render + 'a>要求实现值的相关内部借用至少在'a期间有效；更长的借用也允许。外层Box拥有实现值，不拥有被借用的输入String。"
+    },
+    {
+      "key": "traits-069-2",
+      "text": "对象生命周期界限不同于外层引用借用期，也不强制对象在该时点销毁。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Label 内部借用了文本",
+      "text": "Label<'a> 保存一个 &'a str。它实现 Render 后，Box::new(Label(text)) 产生的 trait 对象内部仍借用 text。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Label<'a>(&'a str);"
+      }
+    },
+    {
+      "title": "在函数返回类型明确生命周期",
+      "text": "此函数返回类型若省略对象界限，默认要求'static。当前Label保存输入借用，写+'a明确关联它，不能从拥有Box推断拥有输入文本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn make<'a>(text: &'a str) -> Box<dyn Render + 'a> {"
+      }
+    },
+    {
+      "title": "要求借用覆盖输入关联期间",
+      "text": "+'a要求内部借用至少在'a内有效。title保持有效时render可读；界限不是内部引用的寿命上限，也不延长输入String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Box::new(Label(text))"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Box<dyn Render + 'a>",
+    "to": "Box<dyn Render>",
+    "prompt": "只去掉返回类型中的 + 'a。先预测借用局部 title 的 Label 是否还能装进这个 Box。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "lifetime may not live long enough"
+    }
+  },
+  "quiz": {
+    "question": "函数返回借用输入文本的 Box<dyn Render> 时，通常需要怎样写返回类型？",
+    "options": [
+      "Box<dyn Render + 'a>，显式关联输入文本的生命周期",
+      "只写 Box<dyn Render> 就够，编译器总会自动推断",
+      "必须写 Box<dyn Render + 'static>，否则不能编译"
+    ],
+    "answer": 0,
+    "explanation": "在本例函数返回类型无其他适用界限时默认要求static；+'a明确要求内部借用至少覆盖'a，表达式推断另论。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · default trait object lifetimes",
+      "url": "https://doc.rust-lang.org/reference/lifetime-elision.html#default-trait-object-lifetimes"
+    },
+    {
+      "title": "Rust Reference · trait object lifetime bounds",
+      "url": "https://doc.rust-lang.org/reference/types/trait-object.html#trait-object-lifetime-bounds"
+    }
+  ]
+}

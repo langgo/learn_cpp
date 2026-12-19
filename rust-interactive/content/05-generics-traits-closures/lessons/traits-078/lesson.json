@@ -1,0 +1,76 @@
+{
+  "id": "traits-078",
+  "title": "trait 实现只能定义已声明的关联项",
+  "domain": "05-generics-traits-closures",
+  "category": "trait声明与实现",
+  "question": "类型专用的辅助方法应写在哪种实现块中？",
+  "prerequisites": [
+    "traits-017",
+    "traits-019",
+    "traits-027",
+    "modeling-006"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-078-0",
+      "text": "impl Trait for Type 只能定义该 trait 声明的关联项；必需项要实现，有默认实现的项可以省略或重写。不能在 trait 实现里另添未声明的辅助方法。"
+    },
+    {
+      "key": "traits-078-1",
+      "text": "只属于具体类型的辅助方法写在 impl Type 中，称为固有方法。两种实现块可以同时存在，各自限定自己的合同。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按 trait 声明实现方法",
+      "text": "Measure 声明 value，因此对应实现只定义 value。它借读 Reading 的字段，返回 u32。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Measure for Reading { fn value(&self) -> u32 { self.0 } }"
+      }
+    },
+    {
+      "title": "为具体类型提供辅助方法",
+      "text": "doubled 不是 Measure 的成员，放在 impl Reading。main 可以调用这两类方法，但它们所属的合同不同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Reading { fn doubled(&self) -> u32 { self.0 * 2 } }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "impl Measure for Reading { fn value(&self) -> u32 { self.0 } }",
+    "to": "impl Measure for Reading { fn value(&self) -> u32 { self.0 } fn helper(&self) -> u32 { self.0 } }",
+    "prompt": "只在 trait 实现中增加 helper，预测它是否属于合法关联项。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0407"
+    }
+  },
+  "quiz": {
+    "question": "类型专用的辅助方法应写在哪种实现块中？",
+    "options": [
+      "impl Type 的固有实现",
+      "任何 impl Trait for Type",
+      "只能加入所有现有 trait 声明"
+    ],
+    "answer": 0,
+    "explanation": "trait 实现须遵守该 trait 已声明的成员集合。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · trait 实现",
+      "url": "https://doc.rust-lang.org/reference/items/implementations.html#trait-implementations"
+    }
+  ],
+  "topic": "关联项与实现选择"
+}

@@ -1,0 +1,138 @@
+{
+  "id": "engineering-050",
+  "title": "词频项目二：统一读取标准输入与文件",
+  "category": "词频 CLI 项目",
+  "prerequisites": [
+    "engineering-049",
+    "engineering-041",
+    "io-read-basic"
+  ],
+  "domain": "10-io-cli",
+  "question": "read_input 从标准输入读到非法 UTF-8 字节时，应该返回什么？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/lib.rs",
+    "tests/contract.rs",
+    "starter/Cargo.toml",
+    "starter/src/main.rs",
+    "starter/src/lib.rs",
+    "starter/tests/contract.rs",
+    "starter/README.txt"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-050",
+      "text": "read_input 负责读取文本：有 FILE 时用 fs::read_to_string 读取文件，没有 FILE 时从标准输入读取。两种情况都返回 io::Result<String>。内容是有效的 UTF-8（包括空文本）时返回 Ok；文件不存在、内容不是 UTF-8 或读取失败时返回 Err。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只实现当前阶段的边界",
+      "text": "file是Option<&Path>：Some分支fs读新String，None分支借入implRead将UTF8追加新text，?保错误。execute用config.file.as_deref借出Path，不移走Config；map_err补来源显示上下文，此显示不作原路径重新打开。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "input.read_to_string(&mut text)?;"
+      }
+    },
+    {
+      "title": "运行完整调用路径",
+      "text": "本节整工程提供正确参考，当前只修改指定函数。主要数据流是args→Config→read_input→words→count_words→sort_counts→write_rows→main的状态选择；其他函数是已完成上下文，可按前课定位。输出/输入/参数/退出状态分别验，不凭测试构建成功断言已执行。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "let result = lesson::execute("
+      }
+    },
+    {
+      "title": "用起始项目练习并拒绝错误实现",
+      "text": "starter是独立未完成工程，网页挑战可直接运行其readonly契约；完整测试需要实际执行14个body。fixture使用create_dir独占32候选，只清理自己目录，进程固定小输出和750ms等待；stdin写端关闭后等退出，错误也kill/wait。不是任意大输入管道测试框架。",
+      "focus": {
+        "file": "tests/contract.rs",
+        "needle": "fn invalid_utf8_is_rejected_on_both_sources()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "input.read_to_string(&mut text)?;",
+    "to": "let _ = input.read_to_string(&mut text);",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": [
+        "test result: FAILED",
+        "failed"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "从标准输入读到了非法 UTF-8 字节，正确结果是什么？",
+    "options": [
+      "返回读取错误，stderr 有原因且状态失败",
+      "保留已读前缀并成功",
+      "替换坏字节后继续成功"
+    ],
+    "answer": 0,
+    "explanation": "读取边界返回有效 String 或错误，不能把部分读取伪装为完整成功。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch12-02-reading-a-file.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_to_string"
+    },
+    {
+      "title": "Rust 官方资料 3",
+      "url": "https://doc.rust-lang.org/std/fs/fn.read_to_string.html"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "running 14 tests",
+      "14 passed; 0 failed"
+    ]
+  },
+  "project": {
+    "kind": "wordfreq",
+    "stage": 2,
+    "starter_manifest": "starter/Cargo.toml",
+    "editable": [
+      "src/lib.rs"
+    ],
+    "reference": [
+      "tests/contract.rs"
+    ]
+  },
+  "challenge": {
+    "goal": "修复 read_input 的 stdin 分支，使读取错误和非法 UTF-8 返回 Err，保留文件分支。",
+    "hint": "read_to_string 返回 io::Result；用问号传播错误。",
+    "starter_dir": "starter",
+    "entry": "src/lib.rs",
+    "test_action": "test",
+    "readonly_files": [
+      "tests/contract.rs"
+    ]
+  },
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--test",
+        "contract",
+        "--",
+        "--test-threads=1"
+      ]
+    }
+  ],
+  "topic": "读取与统计"
+}

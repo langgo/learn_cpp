@@ -1,0 +1,134 @@
+{
+  "id": "engineering-052",
+  "title": "词频项目四：entry 更新相同键的次数",
+  "category": "词频 CLI 项目",
+  "prerequisites": [
+    "engineering-051",
+    "library-027",
+    "library-028"
+  ],
+  "domain": "10-io-cli",
+  "question": "apple 出现四次，count_words 中应该怎样更新它的计数？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/lib.rs",
+    "tests/contract.rs",
+    "starter/Cargo.toml",
+    "starter/src/main.rs",
+    "starter/src/lib.rs",
+    "starter/tests/contract.rs",
+    "starter/README.txt"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-052",
+      "text": "count_words 用 HashMap 统计每个词出现的次数。counts.entry(word).or_insert(0) 返回这个词对应计数的可变引用，键不存在时先插入 0。每遇到一个词，就把对应的计数加 1。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只实现当前阶段的边界",
+      "text": "*counts.entry(word).or_insert(0) += 1 取得 word 的计数，再加 1。同一个词每出现一次，计数就增加 1。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "*counts.entry(word).or_insert(0) += 1;"
+      }
+    },
+    {
+      "title": "运行完整调用路径",
+      "text": "本节整工程提供正确参考，当前只修改指定函数。主要数据流是args→Config→read_input→words→count_words→sort_counts→write_rows→main的状态选择；其他函数是已完成上下文，可按前课定位。输出/输入/参数/退出状态分别验，不凭测试构建成功断言已执行。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "let result = lesson::execute("
+      }
+    },
+    {
+      "title": "用起始项目练习并拒绝错误实现",
+      "text": "starter是独立未完成工程，网页挑战可直接运行其readonly契约；完整测试需要实际执行14个body。fixture使用create_dir独占32候选，只清理自己目录，进程固定小输出和750ms等待；stdin写端关闭后等退出，错误也kill/wait。不是任意大输入管道测试框架。",
+      "focus": {
+        "file": "tests/contract.rs",
+        "needle": "fn invalid_utf8_is_rejected_on_both_sources()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "*counts.entry(word).or_insert(0) += 1;",
+    "to": "*counts.entry(word).or_insert(0) = 1;",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": [
+        "test result: FAILED",
+        "failed"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "apple 出现四次，每次 entry 后赋值 1 会记录什么？",
+    "options": [
+      "1；错误覆盖了累计值",
+      "4；entry 自动累计",
+      "0；entry 不保留值"
+    ],
+    "answer": 0,
+    "explanation": "entry 提供可变引用，累计规则由 += 1 实现，赋值不会自动累加。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/std/collections/struct.HashMap.html#method.entry"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/std/collections/hash_map/enum.Entry.html#method.or_insert"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "running 14 tests",
+      "14 passed; 0 failed"
+    ]
+  },
+  "project": {
+    "kind": "wordfreq",
+    "stage": 4,
+    "starter_manifest": "starter/Cargo.toml",
+    "editable": [
+      "src/lib.rs"
+    ],
+    "reference": [
+      "tests/contract.rs"
+    ]
+  },
+  "challenge": {
+    "goal": "修复 count_words，使同键每次出现都累计一次，而非覆盖为一。",
+    "hint": "entry 返回可变计数引用，更新操作需要保留旧值。",
+    "starter_dir": "starter",
+    "entry": "src/lib.rs",
+    "test_action": "test",
+    "readonly_files": [
+      "tests/contract.rs"
+    ]
+  },
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--test",
+        "contract",
+        "--",
+        "--test-threads=1"
+      ]
+    }
+  ],
+  "topic": "读取与统计"
+}

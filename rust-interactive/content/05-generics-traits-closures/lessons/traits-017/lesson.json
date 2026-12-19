@@ -1,0 +1,75 @@
+{
+  "id": "traits-017",
+  "title": "用 trait 声明类型必须提供的行为",
+  "category": "trait声明与实现",
+  "prerequisites": [
+    "modeling-006",
+    "modeling-008",
+    "control-004"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "trait Serialize 要求 encode(&self)->String，类型只实现 decode，能声明 impl Serialize 吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-017",
+      "text": "trait 声明方法签名，impl Trait for Type 为具体类型提供实现；缺少必需方法或签名不匹配会被编译器拒绝。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明必需行为",
+      "text": "trait 声明 count 的签名，分号表示这里没有实现体。&self 表示借读实现值，返回 u32；Basket 是一个保存 u32 的元组结构体，.0 访问该字段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "trait Count"
+      }
+    },
+    {
+      "title": "实现同一签名",
+      "text": "impl 为 Basket 提供 Count 行为。方法接收者和返回类型必须符合声明；只写空实现块不能补足必需方法。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Count for Basket"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn count(&self) -> u32 {\n        self.0\n    }",
+    "to": "",
+    "prompt": "只删除 impl 内的 count 方法。先预测 trait 声明是否足以提供函数体，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0046"
+    }
+  },
+  "quiz": {
+    "question": "trait Serialize 要求 encode(&self)->String，类型只实现 decode，能声明 impl Serialize 吗？",
+    "options": [
+      "能，编译器生成任何缺少的方法",
+      "不能，必需的 encode 仍缺失",
+      "能，只要方法数量相同"
+    ],
+    "answer": 1,
+    "explanation": "实现必须满足 trait 指定的名称和签名。只有 trait 自己提供默认方法体的成员才可省略。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-02-traits.html#defining-a-trait"
+    },
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/traits.html"
+    }
+  ],
+  "topic": "基本行为和约束"
+}

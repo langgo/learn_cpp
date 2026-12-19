@@ -1,0 +1,69 @@
+{
+  "id": "control-011",
+  "title": "else if 只执行第一个成立的分支",
+  "category": "条件分支与初始化",
+  "domain": "02-functions-control",
+  "question": "多个 else if 条件都成立时会执行几支？",
+  "prerequisites": [
+    "control-010",
+    "foundations-041"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-011-rule",
+      "text": "if / else if 链按顺序检查条件；第一个成立的分支执行后，后面的条件和分支都跳过。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先检查最前面的条件",
+      "text": "score>=90 最先检查。score 为 95 时这个条件成立，程序输出 excellent，整个条件链的后续分支都跳过；虽然 95 也大于等于 60，但不会再输出 pass。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if score >= 90 {"
+      }
+    },
+    {
+      "title": "把下一个判断连接到失败路径",
+      "text": "else if 只在前一条件为 false 时再检查。70 不满足 >=90，但满足 >=60，因此只输出 pass；最后 else 接住两个条件都失败的情况。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "else if score >= 60 {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let score = 95;",
+    "to": "let score = 70;",
+    "prompt": "先预测：只把 score 改成 70，会执行哪一支？为何不会同时执行多个输出？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "pass\n"
+    }
+  },
+  "quiz": {
+    "question": "优惠规则依次为 if price>=100 {A} else if price>=50 {B} else {C}。price=120 时执行哪些？",
+    "options": [
+      "A 和 B",
+      "仅 A",
+      "仅 B"
+    ],
+    "answer": 1,
+    "explanation": "else if 属于前面条件失败后的路径。第一个成立分支 A 已被选中，后面条件不再执行。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch03-05-control-flow.html#handling-multiple-conditions-with-else-if",
+      "url": "https://doc.rust-lang.org/book/ch03-05-control-flow.html#handling-multiple-conditions-with-else-if"
+    }
+  ]
+}

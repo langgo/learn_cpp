@@ -1,0 +1,79 @@
+{
+  "id": "engineering-039",
+  "title": "创建末级目录与递归准备目录",
+  "category": "文件与目录",
+  "prerequisites": [
+    "io-owned-fixture",
+    "engineering-041"
+  ],
+  "domain": "10-io-cli",
+  "question": "create_dir_all能重复准备目录吗？",
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-039-0",
+      "text": "create_dir只创建末级目录，父目录需已存在且末级名空闲。create_dir_all可创建缺失中间目录，已经存在的目录也成功；普通文件占据目录位置会报错。"
+    },
+    {
+      "key": "engineering-039-1",
+      "text": "本例root是本次独占新目录，data也用create_dir建立。create_dir_all失败之前可能已有部分目录建立，不是事务。所有示例目录最终只由fixture清理。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先准备自有父目录",
+      "text": "data和notes都是root之内新建；只在自己目录里创建中间层。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let data=root.join(\"data\");"
+      }
+    },
+    {
+      "title": "重复准备与文件阻挡",
+      "text": "reports/today缺父层，递归创建后可重用。notes.txt不能用作目录，blocked错误不移除原文件。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let output=data.join(\"reports/today\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fs::create_dir_all(path)",
+    "to": "fs::create_dir(path)",
+    "prompt": "只把准备函数换成单级创建，预测嵌套目录与文件阻挡状态。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "prepare=false again=false\nblocked=true kept=true\n"
+    }
+  },
+  "quiz": {
+    "question": "create_dir_all可否重复准备已有目录？",
+    "options": [
+      "可以，已有目录成功；文件占目录位置仍报错",
+      "不可以，所有已有名称都AlreadyExists",
+      "可以且失败必回滚全部已建目录"
+    ],
+    "answer": 0,
+    "explanation": "可以，已有目录成功；文件占目录位置仍报错"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/fn.create_dir.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/fn.create_dir_all.html"
+    }
+  ],
+  "topic": "归属、创建与查询"
+}

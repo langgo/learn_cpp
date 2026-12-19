@@ -1,0 +1,94 @@
+{
+  "id": "modeling-038",
+  "title": "为 Option 选择立即计算或延迟计算的备用值",
+  "category": "可选状态的缺省与更新",
+  "domain": "06-errors",
+  "question": "Some 已有值时，unwrap_or 的默认函数仍会执行吗？",
+  "prerequisites": [
+    "modeling-035",
+    "control-009",
+    "control-002"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-038-contract",
+      "text": "unwrap_or和or的备用实参在调用前求值。unwrap_or_else和or_else接收可调用值（具名函数或闭包），只在None时调用；or与or_else保留Option外层。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "准备带可观察动作的默认计算",
+      "text": "具名函数无参数，打印构造时点，并以尾表达式返回 99。这里打印用于判断求值，绝非使用默认值的证明。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn fallback() -> i32"
+      }
+    },
+    {
+      "title": "先求值实参再选择",
+      "text": "调用前先执行 fallback() 得到 default 实参，再调用 unwrap_or。Some 返回 7，但默认计算已经发生；None 才采用 99。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value.unwrap_or(fallback())"
+      }
+    },
+    {
+      "title": "只在 None 时调用备用函数",
+      "text": "unwrap_or_else 接收可以调用的函数值；这里传具名函数fallback，不在参数位置调用它。configured为Some(0)，0仍是已有值，所以不调用fallback。两个接口都按值接收Option；本例内部i32可Copy。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "configured.unwrap_or_else(fallback)"
+      }
+    },
+    {
+      "title": "用 or 保留可选结果",
+      "text": "or接收已经求值的另一个Option。当前Some(fallback())先调用fallback，再包装Some作为实参；已有Some(0)仍保留。or_else接收具名函数fallback_option，只在原值为None时调用它；函数内部再调用fallback并包装Some。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let eager = configured.or(Some(fallback()));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let value = Some(7);",
+    "to": "let value: Option<i32> = None;",
+    "prompt": "先预测：只把槽位变成 None，默认函数执行时点与最终选择各有什么变化？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "build default\n99\nlazy=0\nbuild default\neager=Some(0); lazy=Some(0)\n"
+    }
+  },
+  "quiz": {
+    "question": "Some(cache).unwrap_or(load()) 中 load 会读文件。缓存存在时能免去读取吗？",
+    "options": [
+      "能，Some 分支一定不计算默认值",
+      "能，Rust 会自动删除副作用",
+      "不能，load() 作为实参会先执行"
+    ],
+    "answer": 2,
+    "explanation": "unwrap_or 接收已经求值的默认值。调用 unwrap_or 之前，实参 load() 已经执行，因此即使 Option 是 Some 也会读取文件。"
+  },
+  "references": [
+    {
+      "title": "std/option/enum.Option.html#method.unwrap_or",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.unwrap_or"
+    },
+    {
+      "title": "标准库 · Option::unwrap_or_else",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.unwrap_or_else"
+    },
+    {
+      "title": "标准库 · Option::or 与 or_else",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.or"
+    }
+  ]
+}

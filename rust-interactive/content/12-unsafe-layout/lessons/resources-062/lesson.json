@@ -1,0 +1,69 @@
+{
+  "id": "resources-062",
+  "title": "MaybeUninit 不提供已初始化值的保证",
+  "category": "初始化与析构边界",
+  "domain": "12-unsafe-layout",
+  "question": "MaybeUninit::<&i32>::zeroed() 得到全零的存储。对它调用 assume_init 得到 &i32 是合法的吗？",
+  "prerequisites": [
+    "resources-054",
+    "ownership-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-062-rule",
+      "text": "MaybeUninit<T> 可以保存尚未初始化的存储。write 把一个有效的 T 写入存储。只有存储中已经是有效的 T 时，才能调用 assume_init 取出这个值。zeroed 得到全零的位模式，对引用等类型来说不是有效的值。 write覆盖存储不自动析构原来可能已初始化的值；MaybeUninit不会替你追踪状态或在drop时析构内部T。本例一次完整write后一次取出，不演示无效assume_init。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "容纳尚未初始化的存储",
+      "text": "MaybeUninit::<String>::uninit() 创建 storage，此时 storage 中的存储还没有初始化，不能当作 String 读取。storage.write(String::from(\"initialized\")) 把一个有效的 String 写入 storage。MaybeUninit 离开作用域时不会析构写入的值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "MaybeUninit::<String>::uninit()"
+      }
+    },
+    {
+      "title": "只在已初始化后恢复普通所有权",
+      "text": "storage.assume_init() 取出 storage 中的 String，返回一个普通的 String。调用 assume_init 需要 unsafe 块，因为编译器不检查存储是否已经初始化。本例在调用之前执行了 write，所以 storage 中已经是有效的 String。owned 是普通的 String，离开作用域时正常释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let owned = unsafe { storage.assume_init() }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "unsafe { storage.assume_init() }",
+    "to": "storage.assume_init()",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0133"
+    }
+  },
+  "quiz": {
+    "question": "MaybeUninit<&i32>::zeroed() 得到全零存储，可以直接 assume_init 成有效引用吗？",
+    "options": [
+      "可以；zeroed 会为所有 T 建立有效默认值",
+      "不可以；全零不是有效引用，不能执行该读取",
+      "可以；assume_init 自动检查初始化"
+    ],
+    "answer": 1,
+    "explanation": "MaybeUninit 可以保存未初始化的存储，但 assume_init 要求存储中已经是有效的 T；全零的位模式对 &i32 不是有效的引用。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · union.MaybeUninit.html",
+      "url": "https://doc.rust-lang.org/std/mem/union.MaybeUninit.html"
+    }
+  ]
+}

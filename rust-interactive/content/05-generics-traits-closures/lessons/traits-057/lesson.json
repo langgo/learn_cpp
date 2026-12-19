@@ -1,0 +1,75 @@
+{
+  "id": "traits-057",
+  "title": "dyn trait 也要固定关联类型",
+  "category": "隐藏返回类型与借用对象",
+  "prerequisites": [
+    "traits-026",
+    "traits-055",
+    "traits-056"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "想借用 dyn Provider，其普通关联类型 Output 应怎样声明？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-057",
+      "text": "普通关联类型不会直接禁止 trait 对象，但使用 dyn Trait 时需指定关联类型，如 dyn Source<Item = u32>；这不同于被排除的泛型关联类型。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "关联类型可以进入对象接口",
+      "text": "普通关联类型 Item 本身不禁止 dyn，只要 trait 满足其他兼容条件。read 使用 Self::Item 是允许的关联类型引用，不等于直接把 Self 作为返回值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "trait Source"
+      }
+    },
+    {
+      "title": "在 dyn 类型里明确输出",
+      "text": "dyn Source<Item=u32>明确关联类型，调用方知道read返回u32。普通关联类型不会自动禁止dyn；它与带自己泛型参数的关联类型不同，后者在迭代器进阶应用中讲解。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "&dyn Source<Item = u32>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Source<Item = u32>",
+    "to": "Source",
+    "prompt": "只删除 dyn 上的关联类型等式。先预测返回类型信息是否足够，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0191"
+    }
+  },
+  "quiz": {
+    "question": "想借用 dyn Provider，其普通关联类型 Output 应怎样声明？",
+    "options": [
+      "指定 dyn Provider<Output=具体类型>",
+      "永远不能使用任何关联类型",
+      "省略 Output，运行时任意选择"
+    ],
+    "answer": 0,
+    "explanation": "普通关联类型可兼容对象接口，但对象类型需确定具体关联类型，使动态调用的参数与返回类型有静态可知的形状。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/types/trait-object.html"
+    },
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/traits.html#dyn-compatibility"
+    }
+  ],
+  "topic": "dyn接口与大小界限"
+}

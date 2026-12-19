@@ -1,0 +1,158 @@
+{
+  "id": "engineering-feature-forward",
+  "title": "依赖特性的归属转发与合并",
+  "category": "Cargo与构建",
+  "prerequisites": [
+    "engineering-010",
+    "engineering-058",
+    "library-061"
+  ],
+  "domain": "08-engineering",
+  "question": "根包和依赖的同名feature会自动同步吗？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "audit-data/Cargo.toml",
+    "audit-data/src/lib.rs",
+    "exporter/Cargo.toml",
+    "exporter/src/lib.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-010-unify",
+      "text": "依赖项的 default-features = false 仅停止该依赖声明请求默认特性。features 列表可以请求具体特性。同一次构建中，如果普通依赖路径指向同一版本和来源的包，Cargo 会合并这些路径请求的特性。"
+    },
+    {
+      "key": "engineering-010-package-features",
+      "text": "每个包各自拥有特性名称。启用依赖包的 audit 不会自动启用当前包的同名特性。当前包可用 audit = [\"audit_data/audit\"] 在启用自身特性时明确把请求转给依赖。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "查看两处对同一包的依赖声明",
+      "text": "根包直接依赖 audit_data 并关闭默认特性。via-export 使可选依赖 exporter 参与构建。exporter 也通过路径依赖同一个 audit_data，自己的依赖项显式请求 audit。",
+      "focus": {
+        "file": "exporter/Cargo.toml",
+        "needle": "audit_data = { path = \"../audit-data\""
+      }
+    },
+    {
+      "title": "比较另一条依赖路径是否生效",
+      "text": "本节第一、二条命令把--audit-state传给程序（--之后是程序参数）。第一条只看根依赖，audit=false；第二条启via-export使exporter参与，另一路请求audit，所以依赖合并后audit=true。std::env::args逐项提供启动参数，any检查匹配；这里只使用给定参数，不扩CLI解析。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "let enabled = audit_data::enabled();"
+      }
+    },
+    {
+      "title": "核对同名特性属于哪个包",
+      "text": "最后三条命令分别运行默认配置、只开 audit_data/audit、开启根包 audit。默认时两边均为 false。只开依赖时，根包是 false，依赖是 true。开启根包时，当前包及其转发的依赖特性均为 true。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "audit = [\"audit_data/audit\"]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "exporter/Cargo.toml",
+    "from": "features = [\"audit\"]",
+    "to": "features = []",
+    "prompt": "只取消间接路径的audit请求，根包后面的显式请求仍保。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "audit=false\naudit=false\nroot=false dependency=false\nroot=false dependency=true\nroot=true dependency=true\n"
+    }
+  },
+  "quiz": {
+    "question": "根包和依赖的同名feature自动同步吗？",
+    "options": [
+      "不会，各包独立；需要显式转发请求",
+      "会相同名字共享",
+      "会默认自动启全部"
+    ],
+    "answer": 0,
+    "explanation": "不会，各包独立；需要显式转发请求"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/cargo/reference/features.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/reference/conditional-compilation.html"
+    },
+    {
+      "title": "Cargo Reference · 依赖特性",
+      "url": "https://doc.rust-lang.org/cargo/reference/features.html#dependency-features"
+    },
+    {
+      "title": "Cargo Reference · 特性合并",
+      "url": "https://doc.rust-lang.org/cargo/reference/features.html#feature-unification"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet",
+        "--",
+        "--audit-state"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet",
+        "--features",
+        "via-export",
+        "--",
+        "--audit-state"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet",
+        "--",
+        "--audit-scope"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet",
+        "--features",
+        "audit_data/audit",
+        "--",
+        "--audit-scope"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet",
+        "--features",
+        "audit",
+        "--",
+        "--audit-scope"
+      ],
+      "cwd": "."
+    }
+  ],
+  "topic": "版本依赖与工作区"
+}

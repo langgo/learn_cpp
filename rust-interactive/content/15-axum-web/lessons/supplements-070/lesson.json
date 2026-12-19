@@ -1,0 +1,73 @@
+{
+  "id": "supplements-070",
+  "title": "HeaderValue 合法字节不一定可转为文本",
+  "domain": "15-axum-web",
+  "category": "HTTP消息与头字段",
+  "question": "HeaderValue 构造成功就保证 to_str 成功吗？",
+  "prerequisites": [
+    "supplements-069",
+    "foundations-022"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-070-0",
+      "text": "按本课程 http 1.6.0，HeaderValue::from_str 与 from_static 接受可见 ASCII 和水平制表符 HTAB。动态字符串非法时返回 Err；静态字符串非法时 panic。不要套用旧版允许非 ASCII 字符串的行为。"
+    },
+    {
+      "key": "supplements-070-1",
+      "text": "from_bytes 还允许 128–255 的 opaque 字节；CR、LF、其他非法控制字节和 DEL 不合法。as_bytes 借用保存的原始字节，to_str 返回 Result<&str, ToStrError>，含 opaque 字节时不能成为它要求的文本视图。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把字节合法性与文本视图分开",
+      "text": "a 和 0x80 可以构成合法 HeaderValue；as_bytes 原样返回两字节，to_str 因 0x80 返回 Err。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let opaque = HeaderValue::from_bytes(&[b'a', 0x80]).unwrap();"
+      }
+    },
+    {
+      "title": "按方法检查输入前提",
+      "text": "字符串中含非 ASCII 的中会被 from_str 拒绝；CR/LF 不能进入值。HTAB 是允许的控制字符，静态例保留字节 9。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let tab = HeaderValue::from_static(\"a\\tb\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "&[b'a', 0x80]",
+    "to": "&[b'a', b'b']",
+    "prompt": "只把不透明字节换成可见 ASCII b，预测原始字节与文本转换。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "bytes=[97, 98] text_error=false\nstring_nonascii_error=true\ncrlf_error=true\ntab_bytes=[97, 9, 98]\n"
+    }
+  },
+  "quiz": {
+    "question": "HeaderValue 构造成功就保证 to_str 成功吗？",
+    "options": [
+      "不保证，合法值可以含 opaque 字节",
+      "保证，值必须是 UTF-8",
+      "只有静态构造保证所有字节路径都成功"
+    ],
+    "answer": 0,
+    "explanation": "字节合法性与文本视图的字符范围不同。"
+  },
+  "references": [
+    {
+      "title": "http 1.6.0 · HeaderValue",
+      "url": "https://docs.rs/http/1.6.0/http/header/struct.HeaderValue.html"
+    }
+  ]
+}

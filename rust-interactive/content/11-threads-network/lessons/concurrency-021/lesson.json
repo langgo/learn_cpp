@@ -1,0 +1,75 @@
+{
+  "id": "concurrency-021",
+  "title": "Arc<Mutex<T>> 让多个线程安全更新",
+  "category": "互斥与共享数据",
+  "domain": "11-threads-network",
+  "question": "共享寿命与共享修改，为什么需要两种机制？",
+  "prerequisites": [
+    "concurrency-020",
+    "threads-arc-read",
+    "concurrency-002"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-021-main-rule",
+      "text": "Arc 让多个线程共同拥有同一个 Mutex。Mutex 保证一次只有一个线程取得锁，读和写都在持有锁期间完成。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "共享锁的所有权",
+      "text": "counter 是 Arc<Mutex<i32>>。counter.clone() 新增一个指向同一个 Mutex 的 Arc，只增加引用计数，不复制计数器。两个线程各持有一个 Arc，共同拥有同一个 Mutex。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let shared = counter.clone();"
+      }
+    },
+    {
+      "title": "让读改写处于同一个临界区",
+      "text": "*shared.lock().unwrap() += 1 先取得锁，再读取计数、加 1、写回，最后释放锁。读取和写入在同一次持锁期间完成，其他线程不能在这期间访问计数器。两个线程各执行 5 次，全部 join 之后计数是 10。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for _ in 0..5 { *shared.lock().unwrap() += 1; }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Arc::new(Mutex::new(0))",
+    "to": "Rc::new(Mutex::new(0))",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：Arc::new(Mutex::new(0)) → Rc::new(Mutex::new(0))。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "银行转账由 Arc 共享余额，只把读取和写入分别加锁够吗？",
+    "options": [
+      "够，Arc 会把两次操作合成事务",
+      "不够，应将必须共同成立的读改写放进同一临界区",
+      "够，只要没有裸指针"
+    ],
+    "answer": 1,
+    "explanation": "Arc 负责共享所有权；Mutex 的一次持锁范围决定哪些操作互斥。读取和写入分开加锁时，两次加锁之间数据可能被其他线程修改。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 16.3：Arc 与 Mutex",
+      "url": "https://doc.rust-lang.org/book/ch16-03-shared-state.html#atomic-reference-counting-with-arct"
+    },
+    {
+      "title": "Mutex：共享数据示例",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html"
+    }
+  ],
+  "topic": "守卫与临界区"
+}

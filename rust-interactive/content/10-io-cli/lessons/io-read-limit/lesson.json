@@ -1,0 +1,74 @@
+{
+  "id": "io-read-limit",
+  "title": "Read::take 限制字节数而不证明源 EOF",
+  "category": "输入输出与内存流",
+  "prerequisites": [
+    "io-read-basic",
+    "library-040"
+  ],
+  "domain": "10-io-cli",
+  "question": "限定读完后原输入一定结束吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-read-limit-0",
+      "text": "Read::take给读取器字节预算，上限用尽向调用者返回EOF，但原源可能有剩余。limit返回剩余预算，真实EOF也可能先发生；不等于Iterator::take按项计数。"
+    },
+    {
+      "key": "io-read-limit-1",
+      "text": "借用原源让适配器结束后继续读取。文本预算可能切在UTF8内部而导致文本解码错误，当前全ASCII按字节观察；非ASCII用字节缓冲或完整协议。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借用并限量读",
+      "text": "&mut source被take拥有，预算3先用尽，预算9先真实EOF。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let unused="
+      }
+    },
+    {
+      "title": "结束借用读剩余",
+      "text": "适配器离块后source仍可读，限定EOF不关闭源。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut tail=String::new();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "for limit in [3,9]",
+    "to": "for limit in [2,9]",
+    "prompt": "只改第一预算，预测剩余数据与unused。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "prefix=\"he\" unused=0 tail=\"ad23\"\nprefix=\"head23\" unused=3 tail=\"\"\n"
+    }
+  },
+  "quiz": {
+    "question": "预算用完等于原输入结束吗？",
+    "options": [
+      "不等于，需要区分预算和源EOF",
+      "等于",
+      "只要文本就等于"
+    ],
+    "answer": 0,
+    "explanation": "不等于，需要区分预算和源EOF"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/trait.Read.html#method.take"
+    }
+  ],
+  "topic": "字节读取与写入"
+}

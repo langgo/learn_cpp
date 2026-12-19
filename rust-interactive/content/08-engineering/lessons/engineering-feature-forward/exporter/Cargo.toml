@@ -1,0 +1,7 @@
+[package]
+name = "exporter"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+audit_data = { path = "../audit-data", features = ["audit"], default-features = false }

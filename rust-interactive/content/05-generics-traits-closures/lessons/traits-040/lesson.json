@@ -1,0 +1,71 @@
+{
+  "id": "traits-040",
+  "title": "Eq 额外承诺自反性",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-028",
+    "traits-039",
+    "foundations-059"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "存储任意 f64 的类型直接派生 Eq，为什么编译器会拒绝？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-040",
+      "text": "Eq 是建立在 PartialEq 之上的无方法标记，承诺 a == a；浮点 NaN 不满足这一点，所以浮点类型不实现 Eq。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把自反性加入相等契约",
+      "text": "Eq 是 PartialEq 的无方法子 trait，额外承诺每个值与自身相等。受 Eq 约束的类型也满足 PartialEq，因此泛型代码可以使用 ==；自反性则由实现者保证。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn reflexive<T: Eq>"
+      }
+    },
+    {
+      "title": "检查 NaN 的例外",
+      "text": "NaN 不等于自身，因此 f64 只有 PartialEq，没有 Eq。手写 impl Eq 不会由编译器证明自反性；不能拿一个成功编译的错误实现代替契约。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "nan == nan"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "reflexive(9_u32)",
+    "to": "reflexive(f64::NAN)",
+    "prompt": "只把受 Eq 约束的实参换成 NaN。先预测 f64 能否满足 Eq，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "存储任意 f64 的类型直接派生 Eq，为什么编译器会拒绝？",
+    "options": [
+      "f64 完全不能比较",
+      "Eq 要求数值必须为整数范围内",
+      "f64 可含 NaN，不满足自身相等"
+    ],
+    "answer": 2,
+    "explanation": "Eq 要求 PartialEq 具有自反性，也就是每个值都等于自身。NaN 不等于自身，所以 f64 不实现 Eq；包含 f64 字段的结构体也不能直接派生 Eq。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/cmp/trait.Eq.html"
+    }
+  ],
+  "topic": "相等顺序和散列"
+}

@@ -1,0 +1,99 @@
+{
+  "id": "engineering-059",
+  "title": "用 read_exact 读满固定宽度的数据",
+  "category": "输入输出与内存流",
+  "question": "单次read短读时，怎样填满固定两字节缓冲？",
+  "domain": "10-io-cli",
+  "prerequisites": [
+    "io-cursor-basic",
+    "io-read-basic",
+    "traits-061"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-059",
+      "text": "read_exact持续读取直到目标缓冲填满，提前EOF返回UnexpectedEof，Interrupted重试。失败不保证缓冲内容或已读量，也不回滚读取器位置；空缓冲已满足请求。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "每次读取的数量可以小于请求长度",
+      "text": "marker 要求两字节。read_exact 按短读取的结果继续填充数组，遇到提前 EOF 返回 UnexpectedEof。成功时由 marker 返回填满的数组。读取失败时，文档没有规定缓冲区内容或已读取的字节数；已经发生的读取也没有回滚保证。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "input.read_exact(&mut bytes)?;"
+      }
+    },
+    {
+      "title": "用切片实现读取接口",
+      "text": "Vec<u8> 拥有字节，Vec 本身不实现 Read。text.as_slice() 得到 &[u8]，切片实现 Read。读取只推进传入的切片视图，text 仍拥有原数据。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "marker(text.as_slice())"
+      }
+    },
+    {
+      "title": "反复借用同一个游标",
+      "text": "&mut cursor 让每次 marker 推进同一个 Cursor 的位置。前两次分别得到 W、X 和 Y、Z。第三次已没有两个字节，返回 UnexpectedEof。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "marker(&mut cursor)"
+      }
+    },
+    {
+      "title": "用只读一个字节的实现验证短读取",
+      "text": "OneByte::read 限制每次最多取一字节。read_exact 连续读取后仍返回两个字节 a、b。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let limit = out.len().min(1);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Cursor::new(b\"WXYZ\")",
+    "to": "Cursor::new(b\"WXY\")",
+    "prompt": "先预测各次调用还能否取得完整标记，再缩短游标输入。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "slice=[65, 66]\ncursor=Ok([87, 88])\ncursor=Err(UnexpectedEof)\ncursor=Err(UnexpectedEof)\nshort reads=[97, 98]\n"
+    }
+  },
+  "quiz": {
+    "question": "自定义 Read 每次最多返回一个字节。接口必须读两字节才算成功，该选哪种方式？",
+    "options": [
+      "对两字节缓冲调用一次 read 后不检查字节数",
+      "使用 read_exact，提前 EOF 作为错误处理",
+      "先把 Vec 的容量设为 2"
+    ],
+    "answer": 1,
+    "explanation": "read_exact 处理不足一次请求的短读取，并明确报告提前 EOF。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Read::read_exact",
+      "url": "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_exact"
+    },
+    {
+      "title": "标准库 · Cursor",
+      "url": "https://doc.rust-lang.org/std/io/struct.Cursor.html"
+    },
+    {
+      "title": "标准库 · Read::read",
+      "url": "https://doc.rust-lang.org/std/io/trait.Read.html#method.read"
+    },
+    {
+      "title": "标准库 · Read::read 的零字节规则",
+      "url": "https://doc.rust-lang.org/std/io/trait.Read.html#method.read"
+    }
+  ],
+  "topic": "字节读取与写入"
+}

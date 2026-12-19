@@ -1,0 +1,81 @@
+{
+  "id": "supplements-071",
+  "title": "HeaderMap 返回值分别表示旧值与已有键",
+  "domain": "15-axum-web",
+  "category": "HTTP消息与头字段",
+  "question": "append 返回 false，就代表追加失败吗？",
+  "prerequisites": [
+    "supplements-070",
+    "library-044"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-071-0",
+      "text": "append 保留已有值并追加一个值，返回 bool 表示这个键原来是否已存在；false 也可以表示一次成功的新键插入。insert 替换该键的全部旧值，只以 Option<T> 返回原先的首值。"
+    },
+    {
+      "key": "supplements-071-1",
+      "text": "get 返回 Option<&T>，多值键只取首值。get_all 返回 GetAll 借用视图，不是 Option；缺键时视图的迭代为空。多值按添加顺序取得。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先追加两条独立值",
+      "text": "首个 append 原来没有键，所以返回 false；第二个返回 true。get 借读 a，get_all 的迭代有两项。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let existed_second = headers.append(\"x-trace\", HeaderValue::from_static(\"b\"));"
+      }
+    },
+    {
+      "title": "替换全部值并取得旧首值",
+      "text": "insert 返回旧首值 a，把原先 a、b 两值都移除，再保存 c。返回值数量不能当作移除值数量。 before 与 after 通过 get_all、iter、map 和 collect 借读各值的文本，直接显示替换前后的顺序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let old = headers.insert(\"x-trace\", HeaderValue::from_static(\"c\"));"
+      }
+    },
+    {
+      "title": "对缺键分别使用两个接口",
+      "text": "get 得到 None；get_all 仍得到一个可迭代视图，只是项数为零。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"missing_one={} missing_all={}\", headers.get(\"absent\").is_none(), headers.get_all(\"absent\").iter().count());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "headers.insert(\"x-trace\", HeaderValue::from_static(\"c\"))",
+    "to": "{ headers.append(\"x-trace\", HeaderValue::from_static(\"c\")); headers.get(\"x-trace\").cloned() }",
+    "prompt": "只把替换表达式改成追加后克隆首值，预测 after_count 与保存的值。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "existed=false,true\nfirst=a count=2\nbefore=[\"a\", \"b\"]\nold=a after_count=3\nafter=[\"a\", \"b\", \"c\"]\nmissing_one=true missing_all=0\n"
+    }
+  },
+  "quiz": {
+    "question": "append 返回 false，就代表追加失败吗？",
+    "options": [
+      "不代表，它说明键原来不存在",
+      "代表，只有 true 才成功",
+      "代表，值一定非法"
+    ],
+    "answer": 0,
+    "explanation": "返回量是原键是否存在，不是成功标志。"
+  },
+  "references": [
+    {
+      "title": "http 1.6.0 · HeaderMap",
+      "url": "https://docs.rs/http/1.6.0/http/header/struct.HeaderMap.html"
+    }
+  ]
+}

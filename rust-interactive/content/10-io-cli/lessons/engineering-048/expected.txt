@@ -1,0 +1,4 @@
+args=[] code=2 success=false stdout="" stderr="missing argument\ndropped\n"
+args=["ready"] code=0 success=true stdout="accepted ready\n" stderr="dropped\n"
+args=["bad"] code=3 success=false stdout="" stderr="invalid bad\ndropped\n"
+args=["a", "b"] code=2 success=false stdout="" stderr="too many arguments\ndropped\n"

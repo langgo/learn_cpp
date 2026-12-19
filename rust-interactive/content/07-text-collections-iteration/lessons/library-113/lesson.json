@@ -1,0 +1,86 @@
+{
+  "id": "library-113",
+  "title": "RangeInclusive 耗尽后不再包含任何值",
+  "domain": "07-text-collections-iteration",
+  "category": "分组排序与序列算法",
+  "question": "RangeInclusive 被遍历耗尽后，对同一实例调用 contains 会怎样？",
+  "prerequisites": [
+    "library-078",
+    "library-065"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-113-0",
+      "text": "RangeInclusive 自身实现 Iterator，next 等消费会推进其状态。耗尽后 contains 恒为 false、is_empty 恒为 true；耗尽后的 start/end 具体值未指定，不要依赖它们。"
+    },
+    {
+      "key": "library-113-1",
+      "text": "在消费前克隆区间可以保留原始范围；克隆已耗尽的区间只得到同样耗尽的状态。by_ref 借用原迭代器消费，不复制其状态。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "消费前保存一份克隆",
+      "text": "saved 在遍历前克隆，仍是完整的 2..=4。contains 查询的是区间当前状态，saved 此时包含 3。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let saved = allowed.clone();"
+      }
+    },
+    {
+      "title": "借用原区间遍历",
+      "text": "by_ref 借用 allowed 并消费，seen 得到 [2, 3, 4]。allowed 本身被推进到耗尽状态。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "allowed.by_ref().collect()"
+      }
+    },
+    {
+      "title": "对比耗尽前后的查询",
+      "text": "allowed 耗尽后 is_empty 为 true、contains(3) 为 false；耗尽后克隆的 late 同样为空；只有消费前的 saved 仍包含 3。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"after:empty={},contains3={}\", late.is_empty(), late.contains(&3));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let late = allowed.clone();",
+    "to": "let late = saved.clone();",
+    "prompt": "只把 late 改成从保存的克隆再克隆，先预测 after 一行是否仍为空。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "seen=[2, 3, 4]\noriginal:empty=true,contains3=false\nbefore:empty=false,contains3=true\nafter:empty=false,contains3=true\n"
+    }
+  },
+  "quiz": {
+    "question": "RangeInclusive 被遍历耗尽后，对同一实例调用 contains 会怎样？",
+    "options": [
+      "总返回 false，is_empty 为 true",
+      "仍按原始端点判断成员",
+      "自动重置为原始范围"
+    ],
+    "answer": 0,
+    "explanation": "区间是有状态的迭代器，耗尽后查询不再包含任何值。"
+  },
+  "references": [
+    {
+      "title": "标准库 · RangeInclusive",
+      "url": "https://doc.rust-lang.org/std/ops/struct.RangeInclusive.html"
+    },
+    {
+      "title": "标准库 · Iterator::by_ref",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.by_ref"
+    }
+  ],
+  "topic": "排序范围与选择"
+}

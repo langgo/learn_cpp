@@ -1,0 +1,83 @@
+{
+  "id": "library-139",
+  "title": "BTreeMap::split_off 的键归属与可变绑定",
+  "domain": "07-text-collections-iteration",
+  "category": "映射与集合",
+  "question": "对同一个 BTreeMap 连续两次 split_off 时，中间结果为什么需要 let mut？",
+  "prerequisites": [
+    "library-030",
+    "collections-collect",
+    "ownership-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-139-0",
+      "text": "BTreeMap::split_off(&key) 把键大于或等于 key 的条目移入新 map，原 map 保留更小的键；key 本身不必存在。 键不必实际存在，例如10/30/50在25处分成10与30/50；不从本次3已存在推必须存在。"
+    },
+    {
+      "key": "library-139-1",
+      "text": "split_off 接收 &mut self，要对结果再次切分时，中间变量必须声明为 let mut。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "一次切分",
+      "text": "split_off(&3) 把 3 和 4 移入 right，原 map 留下 1、2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut right = m.split_off(&3);"
+      }
+    },
+    {
+      "title": "二次切分",
+      "text": "right 是可变绑定，right.split_off(&4) 再把 4 移入 mid，right 只剩 3。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mid = right.split_off(&4);"
+      }
+    },
+    {
+      "title": "三份结果",
+      "text": "最终 m=[1,2]、mid=[4]、right=[3]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!("
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut right = m.split_off(&3);",
+    "to": "let mut right = m.split_off(&2);",
+    "prompt": "只把切分点从 3 改成 2，先预测三份结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "[1] [4] [2, 3]\n"
+    }
+  },
+  "quiz": {
+    "question": "对同一个 BTreeMap 连续两次 split_off 时，中间结果为什么需要 let mut？",
+    "options": [
+      "split_off 接收 &mut self，需要可变绑定才能再次切分",
+      "split_off 返回只读视图，需要 mut 才能读取",
+      "为了匹配原 map 的可变绑定"
+    ],
+    "answer": 0,
+    "explanation": "split_off 的接收者是 &mut self，第二次调用要求中间结果可被可变借用。"
+  },
+  "references": [
+    {
+      "title": "Rust · BTreeMap::split_off",
+      "url": "https://doc.rust-lang.org/std/collections/struct.BTreeMap.html#method.split_off"
+    }
+  ],
+  "topic": "键值查询更新"
+}

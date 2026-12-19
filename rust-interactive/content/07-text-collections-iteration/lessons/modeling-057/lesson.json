@@ -1,0 +1,92 @@
+{
+  "id": "modeling-057",
+  "title": "改挂上级前检查会不会形成环",
+  "category": "组合实践",
+  "domain": "07-text-collections-iteration",
+  "question": "把根节点的上级设为它的后代时会形成环，怎样在修改前拒绝并保留原上级？",
+  "prerequisites": [
+    "library-015",
+    "library-017",
+    "modeling-034",
+    "modeling-042",
+    "control-023",
+    "resources-011",
+    "traits-094",
+    "control-025",
+    "modeling-029"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-057-0",
+      "text": "自编索引树：new建立无环初态，parents仅经校验修改。先检查child/parent有效，再沿拟设置上级链查是否到child，失败不写。最多检查节点数count次，不在损坏有环链上无限等待。"
+    },
+    {
+      "key": "modeling-057-1",
+      "text": "正常内部状态索引有效且无环；parent查询只用于固定已验证索引。本例不实现通用图平台或允许外部直接改parents。成功才写，错误分类保留。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "入口先校验索引",
+      "text": "parent为Option，is_some_and只在Some检查上级界限。未知外部索引必须先拒，不能直接索引Vec。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if child >= count"
+      }
+    },
+    {
+      "title": "有界追溯再提交",
+      "text": "每轮取上级，见child拒cycle；None才可提交。for最多count次，超过则拒已有循环，不依赖无限loop。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for _ in 0..count"
+      }
+    },
+    {
+      "title": "实际检查状态不变与成功",
+      "text": "根被拒后仍None；非法上级返回Err，不覆盖b。合法改挂成功，再读取已知索引2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"root_after={:?}\""
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "tree.set_parent(0, Some(2))",
+    "to": "tree.set_parent(0, Some(3))",
+    "prompt": "只把拟设置根上级改为越界索引，预测错误类别与根是否改变。不要删除成环校验运行危险变体。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "root_before=None\nreject_root=Err(\"invalid index\")\nroot_after=None\ninvalid=Err(\"invalid index\")\nreparent_b=Ok(()) parent=Some(0)\n"
+    }
+  },
+  "quiz": {
+    "question": "拟设置上级会形成环或索引无效时应该怎样处理？",
+    "options": [
+      "修改前返回错误，保原关系；追溯必须有界",
+      "先写再尝试修环",
+      "依赖无限loop最终返回"
+    ],
+    "answer": 0,
+    "explanation": "修改前返回错误，保原关系；追溯必须有界"
+  },
+  "references": [
+    {
+      "title": "Vec与自编有界索引树",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html"
+    },
+    {
+      "title": "Option::is_some_and",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.is_some_and"
+    }
+  ]
+}

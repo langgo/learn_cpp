@@ -1,0 +1,81 @@
+{
+  "id": "modeling-072",
+  "title": "Option<Option<T>> 区分缺失与空值与 flatten",
+  "domain": "06-errors",
+  "category": "可选值的变换与组合",
+  "question": "Option<Option<T>> 中 Some(None) 与 None 经 flatten 后分别是什么？",
+  "prerequisites": [
+    "modeling-034",
+    "modeling-035"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-072-0",
+      "text": "Option<Option<T>> 的 is_some 只反映外层；匹配 None、Some(None)、Some(Some(v)) 三种情形才能区分缺失与存在但为空。"
+    },
+    {
+      "key": "modeling-072-1",
+      "text": "Option::flatten 把 Some(inner) 展开为 inner，None 保持 None，因此 Some(None) 与 None 都变成 None，丢失存在但为空的信息。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "三种情形区分",
+      "text": "None 表示没有记录，Some(None) 表示记录存在但值缺失，Some(Some(x)) 表示有值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match v {"
+      }
+    },
+    {
+      "title": "flatten 合并层次",
+      "text": "missing.flatten() 为 None，empty.flatten() 也为 None，Some(Some(\"x\")).flatten() 为 Some(\"x\")。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{:?} {:?}\", missing.flatten(), empty.flatten());"
+      }
+    },
+    {
+      "title": "is_some 只看外层",
+      "text": "missing.is_some() 为 false，empty.is_some() 为 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"outer_some={} {}\", missing.is_some(), empty.is_some());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let empty: Option<Option<&str>> = Some(None);",
+    "to": "let empty: Option<Option<&str>> = None;",
+    "prompt": "只把 empty 改为 None，先预测 describe 与 flatten 输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "no record no record record with value\nNone None\nouter_some=false false\n"
+    }
+  },
+  "quiz": {
+    "question": "Option<Option<T>> 中 Some(None) 与 None 经 flatten 后分别是什么？",
+    "options": [
+      "都为 None，flatten 合并两层",
+      "Some(None) 仍是 Some(None)",
+      "None 变为 Some(None)"
+    ],
+    "answer": 0,
+    "explanation": "flatten 把 Some(inner) 展开为 inner；Some(None) 展开为 None，与 None 相同。"
+  },
+  "references": [
+    {
+      "title": "Rust · Option::flatten",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.flatten"
+    }
+  ]
+}

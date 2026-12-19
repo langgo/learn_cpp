@@ -1,0 +1,75 @@
+{
+  "id": "library-093",
+  "title": "skip_while 只跳过开头满足条件的项",
+  "category": "迭代变换",
+  "domain": "07-text-collections-iteration",
+  "question": "skip_while 跳过开头空行后，正文中间的空行还会被跳过吗？",
+  "prerequisites": [
+    "library-052",
+    "library-048",
+    "ownership-008"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-093-prefix",
+      "text": "skip_while 只在开头连续满足条件时跳过项；遇到第一个不满足条件的项后停止跳过，之后即使再次满足也保留。"
+    },
+    {
+      "key": "library-093-filter",
+      "text": "filter 会检查所有项并删除所有不满足条件的项，与 skip_while 只跳过前缀不同。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "跳过开头两个空行",
+      "text": "开头两个空串的is_empty为true，跳过后遇title为false，此后不再测试跳过条件。这里只处理真正空串；按空白清理时需显式trim。",
+      "focus": {
+        "file": "main.rs",
+        "needle": ".skip_while(|line| line.is_empty())"
+      }
+    },
+    {
+      "title": "后面的空行仍保留",
+      "text": "title 之后的空串、body、末尾空串都不再经过跳过判断，全部进入 collect，所以输出保留中间的 \"\" 和末尾的 \"\"。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let kept: Vec<&str> = lines"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": ".skip_while(|line| line.is_empty())",
+    "to": ".filter(|line| !line.is_empty())",
+    "prompt": "只把 skip_while 改成 filter 并取反条件。先预测中间和末尾的空行是否还会保留。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "kept=[\"title\", \"body\"]\n"
+    }
+  },
+  "quiz": {
+    "question": "lines = [\"\", \"a\", \"\", \"b\"]，skip_while(empty) 输出什么？",
+    "options": [
+      "[\"a\", \"\", \"b\"]",
+      "[\"a\", \"b\"]",
+      "[]"
+    ],
+    "answer": 0,
+    "explanation": "skip_while 只跳过开头的空串，遇到 \"a\" 后停止；后面的空串不再被跳过，因此保留在结果中。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Iterator::skip_while",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.skip_while"
+    }
+  ],
+  "topic": "前缀位置与连接"
+}

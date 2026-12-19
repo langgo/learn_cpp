@@ -1,0 +1,87 @@
+{
+  "id": "control-053",
+  "title": "赋值先求右侧值，再确定左侧位置",
+  "category": "位置赋值与求值顺序",
+  "domain": "02-functions-control",
+  "question": "赋值的右侧改变下标变量时，值会写到哪个元素？",
+  "prerequisites": [
+    "control-005",
+    "foundations-008",
+    "foundations-029",
+    "foundations-032"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-053-0",
+      "text": "普通赋值先计算右侧值，再计算左侧目标位置，最后把值写入该位置。左侧已有位置必须可赋值；本例不使用解构赋值，后续模式章节再对照。"
+    },
+    {
+      "key": "control-053-1",
+      "text": "左侧下标表达式使用它求值时的变量值；右侧已完成的修改会影响随后的位置计算。"
+    },
+    {
+      "key": "control-053-2",
+      "text": "赋值表达式的结果是单元值 ()；本节读取赋值后数组和下标的状态。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保存赋值前的状态",
+      "text": "before 先读取 slots[0]，得到 0；这个读取发生在后面的赋值之前。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let before = slots[index];"
+      }
+    },
+    {
+      "title": "右侧块先返回值",
+      "text": "右侧块先把 index 改为 1，再以尾表达式提供 9。块执行结束后，左侧才求值 slots[index]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "index = 1;"
+      }
+    },
+    {
+      "title": "把结果写入当前下标",
+      "text": "左侧此时使用 index=1，9 写入 slots[1]。数组变为 [0, 9]，before 仍为已保存的 0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"before={before} slots={slots:?} index={index}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "index = 1;",
+    "to": "index = 0;",
+    "prompt": "只把右侧块中的赋值改成 index = 0。先预测最终数组和下标。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "before=0 slots=[9, 0] index=0\n"
+    }
+  },
+  "quiz": {
+    "question": "右侧块先把 index 从 0 改成 1，随后返回 9。slots[index] = 该块会修改哪一项？",
+    "options": [
+      "slots[1]，位置在右侧完成后确定",
+      "slots[0]，始终使用原下标",
+      "两项都会修改"
+    ],
+    "answer": 0,
+    "explanation": "赋值先计算右侧，再计算左侧位置；左侧下标使用已经更新为 1 的 index。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Assignment expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#assignment-expressions"
+    }
+  ]
+}

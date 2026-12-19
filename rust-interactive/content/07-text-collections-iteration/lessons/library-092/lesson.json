@@ -1,0 +1,86 @@
+{
+  "id": "library-092",
+  "title": "dedup_by 先收到待删后项再收到保留前项",
+  "category": "分组排序与序列算法",
+  "domain": "07-text-collections-iteration",
+  "question": "用 dedup_by 合并相邻重复标签的金额时，应该修改闭包的哪一个参数？",
+  "prerequisites": [
+    "library-087",
+    "library-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-092-order",
+      "text": "Vec::dedup_by 的闭包接收两个 &mut 参数：第一个是待删除的后项，第二个是保留的前项；返回 true 时删除第一个参数。"
+    },
+    {
+      "key": "library-092-merge",
+      "text": "合并信息必须写入第二个参数（保留的前项）；第一个参数会被移除，修改它的值不会留在结果中。"
+    },
+    {
+      "key": "library-092-adjacent",
+      "text": "dedup_by 只合并相邻的重复项；非相邻的相同标签不会被合并。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先看两个相邻的 a",
+      "text": "行列表中有 (\"a\",1) 和 (\"a\",2)。dedup_by 闭包收到 later=(\"a\",2) 和 earlier=(\"a\",1)，比较标签相等后返回 true，后项会被删除。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "rows.dedup_by(|later, earlier| {"
+      }
+    },
+    {
+      "title": "把金额加到保留的前项",
+      "text": "earlier.1 += later.1 把后项金额加到前项，结果为 3；later 随后被移除。修改 earlier 才会进入最终结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "earlier.1 += later.1;"
+      }
+    },
+    {
+      "title": "非相邻重复不合并",
+      "text": "最后的 (\"a\",8) 被 (\"b\",4) 隔开，不是相邻项，因此保留为独立元素。输出是 [(\"a\",3),(\"b\",4),(\"a\",8)]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if later.0 == earlier.0 {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "earlier.1 += later.1;",
+    "to": "later.1 += earlier.1;",
+    "prompt": "只把累加目标从 earlier 改成 later。先预测合并后的金额是否还能留在结果中。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "rows=[(\"a\", 1), (\"b\", 4), (\"a\", 8)]\n"
+    }
+  },
+  "quiz": {
+    "question": "dedup_by 闭包 |later, earlier| 中要保留合并后的值，应修改哪一个参数？",
+    "options": [
+      "earlier，第二个参数是保留的前项",
+      "later，第一个参数是保留的前项",
+      "两者都会保留，改哪个都一样"
+    ],
+    "answer": 0,
+    "explanation": "dedup_by 在闭包返回 true 时删除第一个参数 later，保留第二个参数 earlier；合并信息必须写入 earlier。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Vec::dedup_by",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.dedup_by"
+    }
+  ],
+  "topic": "复制追加与相邻合并"
+}

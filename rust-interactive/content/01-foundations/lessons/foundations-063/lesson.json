@@ -1,0 +1,75 @@
+{
+  "id": "foundations-063",
+  "title": "二进制、八进制与十六进制输出",
+  "category": "格式输出",
+  "domain": "01-foundations",
+  "question": "进制格式会改变整数的保存值吗？",
+  "prerequisites": [
+    "foundations-011",
+    "foundations-013",
+    "foundations-060",
+    "foundations-061"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-063",
+      "text": "{:b}、{:o}、{:x}/{:X}选择整数输出进制，#可添加进制前缀；显示进制不改变数值或类型。负整数的十六进制格式显示对应位宽的补码，不带负号，例如-1i8为ff、-1i16为ffff；普通十进制仍显示-1。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "为同一个数值选择表示进制",
+      "text": "b、o、x、X 分别选择二进制、八进制、小写十六进制、大写十六进制。数值 42 在这些表示中仍是同一个 u8，不会被转换为另一种保存类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"binary={value:b} octal={value:o}\");"
+      }
+    },
+    {
+      "title": "用备用格式添加前缀",
+      "text": "#x 使十六进制输出带 0x 前缀；普通显示仍得到 42。前缀是输出文字，不属于数值在内存中的附加数据。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"prefixed={value:#x} decimal={value}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "{value:#x}",
+    "to": "{value:#b}",
+    "prompt": "只将带前缀的一项从十六进制改成二进制。先预测前缀与数字。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "binary=101010 octal=52\nhex=2a upper=2A\nprefixed=0b101010 decimal=42\n"
+    }
+  },
+  "quiz": {
+    "question": "用 {:x} 显示 255u16 后，变量变成保存 \"ff\" 的字符串了吗？",
+    "options": [
+      "没有；格式只选择输出表示，变量仍是 u16 的 255",
+      "变成字符串，因为终端显示 ff",
+      "变成十六进制专用整数类型"
+    ],
+    "answer": 0,
+    "explanation": "整数值与其输出表示分开。格式输出不改变被显示变量的值或类型。"
+  },
+  "references": [
+    {
+      "title": "std/fmt/index.html#formatting-traits",
+      "url": "https://doc.rust-lang.org/std/fmt/index.html#formatting-traits"
+    },
+    {
+      "title": "std/fmt/index.html#sign0",
+      "url": "https://doc.rust-lang.org/std/fmt/index.html#sign0"
+    }
+  ]
+}

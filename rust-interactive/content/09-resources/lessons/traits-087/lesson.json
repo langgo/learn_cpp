@@ -1,0 +1,90 @@
+{
+  "id": "traits-087",
+  "title": "Box<Self> 接收者让 trait 对象可被消耗",
+  "domain": "09-resources",
+  "category": "拥有 trait 对象与错误",
+  "question": "哪个接收者让方法能经 Box<dyn Trait> 调用并消耗 Box？",
+  "prerequisites": [
+    "resources-019",
+    "traits-058",
+    "traits-056"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-087-0",
+      "text": "self: Box<Self>可作为可分发的拥有接收者，经Box<dyn Job>调用并消费Box。本例step返回Box<dyn Job>继续拥有同一个Task；其他dyn兼容条件仍需满足。"
+    },
+    {
+      "key": "traits-087-1",
+      "text": "按值self方法可声明而不显式写Self: Sized，但不能据此保证能经dyn调用。本例done显式where Self: Sized，因此在trait对象上被该约束拒绝；不能把它误标成另一种移动动态大小值的E0161。"
+    },
+    {
+      "key": "traits-087-2",
+      "text": "普通Task没有Box<Self>接收者，须先装入Box。保持trait可形成对象与某个方法能通过该对象调用是两项判断。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Box<dyn Trait> 调用 Box<Self> 方法",
+      "text": "job 是 Box<dyn Job>，job.step() 消耗并返回同一个 Box，两次后 n 从 1 变成 3，score 输出 3。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut job: Box<dyn Job> = Box::new(Task { n: 1 });"
+      }
+    },
+    {
+      "title": "按值 self 只在具体类型可用",
+      "text": "done(self) 有 where Self: Sized，具体值 task 可调用并返回 7；不能对 Box<dyn Job> 调用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"done = {}\", task.done());"
+      }
+    },
+    {
+      "title": "普通类型不能调用 Box<Self>",
+      "text": "task.step() 报 E0599，因为 step 只在 Box<Self> 接收者上可用，需要先 Box::new(task)。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn step(mut self: Box<Self>) -> Box<dyn Job>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"done = {}\", task.done());",
+    "to": "println!(\"done = {}\", job.done());",
+    "prompt": "只把 done 改为在 Box<dyn Job> 上调用，先预测 trait 对象能否调用按值 self 方法。",
+    "expect": {
+      "exit_code": 1,
+      "stderr_contains": "cannot be invoked on a trait object"
+    }
+  },
+  "quiz": {
+    "question": "哪个接收者让方法能经 Box<dyn Trait> 调用并消耗 Box？",
+    "options": [
+      "self: Box<Self>",
+      "按值 self",
+      "只有 &self"
+    ],
+    "answer": 0,
+    "explanation": "Box<Self>是支持动态分发的拥有接收者；本例done由显式Self:Sized排除对象调用，不泛称其声明必须带该限制。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 方法接收者",
+      "url": "https://doc.rust-lang.org/reference/items/associated-items.html#methods"
+    },
+    {
+      "title": "Rust Reference · dyn 兼容",
+      "url": "https://doc.rust-lang.org/reference/items/traits.html#object-safety"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "id": "ownership-015",
+  "title": "用共享引用让函数读取 String",
+  "category": "共享引用与可变引用",
+  "domain": "03-ownership",
+  "question": "函数只需要读文本时，怎样保留调用者的 String 所有权？",
+  "prerequisites": [
+    "ownership-006",
+    "control-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-015-rule",
+      "text": "&String 参数借读现有 String，不取得字符串所有权。共享引用本身是 Copy：把引用赋给另一个绑定，只复制引用，不克隆所指文本。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把参数写成共享引用",
+      "text": "&String形参接收共享引用(reference)，它指向调用方已有的String，不取得文本的所有权。函数只用println!读取整段文本。引用与拥有的值是不同对象；这里专门用&String观察拥有关系，通用文本接口的&str将在文本章节讲解。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn show(text: &String)"
+      }
+    },
+    {
+      "title": "借用后继续使用所有者",
+      "text": "调用处&text建立共享借用(borrowing)，show沿引用读取String。函数返回后text仍拥有并可读取原值。共享引用本身是Copy，复制引用只获得指向同一目标的另一个引用，不克隆文本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "show(&text);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "String::from(\"borrowed\")",
+    "to": "String::from(\"kept\")",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只改拥有的文本，比较借读与所有者输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "borrowed=kept\nowner=kept\n"
+    }
+  },
+  "quiz": {
+    "question": "fn inspect(s: &String) 打印文本后返回，调用者是否需要接住一个 String 返回值？",
+    "options": [
+      "需要，否则所有权丢失",
+      "不需要，String 一直由调用者拥有",
+      "需要调用 clone 恢复"
+    ],
+    "answer": 1,
+    "explanation": "共享引用参数借读 String，没有转移所有权。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 4.2 · References and Borrowing · references and borrowing",
+      "url": "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#references-and-borrowing"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "id": "modeling-077",
+  "title": "repr(packed) 去掉字段间填充",
+  "domain": "12-unsafe-layout",
+  "category": "类型表示与字节协议",
+  "question": "#[repr(C, packed)] 对结构体大小和字段偏移的影响是什么？",
+  "prerequisites": [
+    "resources-056",
+    "layout-alignment"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-077-0",
+      "text": "repr(C)按声明顺序放字段，各偏移向上补齐到字段对齐，尾部补齐到整体对齐。u32对齐由目标决定；当前目标对齐4才产生len偏移4、整体大小8，不保证所有目标都这组数值。"
+    },
+    {
+      "key": "modeling-077-1",
+      "text": "#[repr(C, packed)] 去掉字段间及尾部填充，字段紧挨排列：tag 偏移 0、len 偏移 1，总大小 5；不能创建未对齐字段的引用，这本身是未定义行为。可按值复制字段到对齐的局部变量；确需裸指针时须使用对应unaligned读写。本例只观察布局，不执行危险访问；具体size/offset是当前目标结果，不是所有目标固定值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "repr(C) 有填充",
+      "text": "当前目标u32对齐4：tag之后补齐到偏移4，末尾整体大小8。以实际size_of/offset_of查询，不把这组结果当所有目标固定规则。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"padded size={} tag={} len={}\", size_of::<Padded>(), offset_of!(Padded, tag), offset_of!(Padded, len));"
+      }
+    },
+    {
+      "title": "repr(packed) 紧凑",
+      "text": "repr(C,packed)等同packed(1)，各字段布局对齐降到1，tag后立即放四字节u32，len偏移1、整体5；字段内部表示未改变。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"packed size={} tag={} len={}\", size_of::<Packed>(), offset_of!(Packed, tag), offset_of!(Packed, len));"
+      }
+    },
+    {
+      "title": "offset_of 查询",
+      "text": "offset_of! 在编译期取得字段偏移，直接看出两种布局差异。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[repr(C, packed)]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "#[repr(C, packed)]",
+    "to": "#[repr(C)]",
+    "prompt": "只把 Packed 的 packed 去掉改成普通 repr(C)，先预测 packed 一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "padded size=8 tag=0 len=4\npacked size=8 tag=0 len=4\n"
+    }
+  },
+  "quiz": {
+    "question": "#[repr(C, packed)] 对结构体大小和字段偏移的影响是什么？",
+    "options": [
+      "本例降字段布局对齐到1，按C顺序紧挨排列，但引用需另满足自然对齐",
+      "自动保证所有字段引用安全",
+      "会把u32类型本身的对齐永久降到1"
+    ],
+    "answer": 0,
+    "explanation": "packed改变字段布局的对齐和填充，不改变字段类型自身表示。未对齐引用本身非法，按值复制或read_unaligned是另一路径。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · repr packed",
+      "url": "https://doc.rust-lang.org/reference/type-layout.html#the-alignment-modifiers"
+    }
+  ]
+}

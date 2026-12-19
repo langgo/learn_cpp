@@ -1,0 +1,76 @@
+{
+  "id": "concurrency-004",
+  "title": "用 move 将拥有的数据交给线程",
+  "category": "线程创建与回收",
+  "domain": "11-threads-network",
+  "question": "move 可以把 String 的所有权交给线程。为什么 move 不能让线程借用一个局部变量？",
+  "prerequisites": [
+    "concurrency-001",
+    "library-042",
+    "traits-014",
+    "ownership-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-004-main-rule",
+      "text": "spawn要求闭包及返回值的类型满足Send+'static，不能持有不满足界限的短期局部借用。拥有String可满足并在线程结束时释放，'static不是要求对象永久存活；move引用不延长输入有效期。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "移动拥有的值",
+      "text": "let payload = text 把 String 的所有权转移给 payload。move 把 payload 移入闭包，闭包拥有这个 String。String 的数据在堆上，闭包拥有它，所以线程可以使用它。 Send是类型允许线程转移的标记，拥有String满足；这里先给最小含义，后面用Rc等边界系统解释，不能由move推任意类型都Send。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let payload = text;"
+      }
+    },
+    {
+      "title": "核对普通线程的生命周期约束",
+      "text": "thread::spawn 要求闭包满足 'static。'static 表示闭包不能借用生命周期较短的变量，不表示值永远不释放。如果 payload 是 &text，move 移入闭包的只是引用，text 仍然是 main 的局部变量，所以 spawn 无法编译。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "thread::spawn(move || payload.len())"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let payload = text;",
+    "to": "let payload = &text;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let payload = text; → let payload = &text;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0597"
+    }
+  },
+  "quiz": {
+    "question": "函数里借用了局部 Vec，写 move 并马上 join 后，普通 spawn 能自动接受这个借用吗？",
+    "options": [
+      "能，move 总是复制 Vec",
+      "不能，移动引用不延长被引用 Vec 的寿命",
+      "能，join 会修改闭包的类型约束"
+    ],
+    "answer": 1,
+    "explanation": "thread::spawn 的 'static 约束在编译时检查，运行时立即 join 也不能放宽这个约束。可以把值的所有权移入闭包，或者使用后面介绍的 scope。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 16.1：move 闭包",
+      "url": "https://doc.rust-lang.org/book/ch16-01-threads.html#using-move-closures-with-threads"
+    },
+    {
+      "title": "thread::spawn：FnOnce + Send + 'static 约束",
+      "url": "https://doc.rust-lang.org/std/thread/fn.spawn.html"
+    }
+  ],
+  "topic": "拥有捕获与作用域"
+}

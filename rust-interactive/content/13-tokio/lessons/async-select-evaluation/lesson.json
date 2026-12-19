@@ -1,0 +1,74 @@
+{
+  "id": "async-select-evaluation",
+  "title": "select禁用分支仍求Future表达式",
+  "category": "组合多个等待",
+  "prerequisites": [
+    "supplements-014",
+    "resources-039"
+  ],
+  "domain": "13-tokio",
+  "question": "select的if false会阻止普通函数实参表达式求值吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "async-select-evaluation-0",
+      "text": "if条件false使分支不被poll，但Future表达式仍求值；普通函数创建Future时的动作可能已经发生。"
+    },
+    {
+      "key": "async-select-evaluation-1",
+      "text": "把动作放进async块body，创建块仅生成Future，未poll不执行body；else仅在所有分支禁用时运行。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "禁用轮询不是取消表达式求值",
+      "text": "request同步增加Cell计数再交回ready，iffalse不撤销已发生的同步调用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "result = request(&eager_calls), if false => result,"
+      }
+    },
+    {
+      "title": "将动作放进惰性body",
+      "text": "async块body包含request，禁用该块时没有执行request；这不是错误回滚。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "result = async { request(&deferred_calls).await }, if false => result,"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "result = request(&eager_calls), if false => result,",
+    "to": "result = request(&eager_calls), if true => result,",
+    "prompt": "只启用普通函数分支，预测返回结果与计数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "eager=checked calls=1\ndeferred=skipped calls=0\n"
+    }
+  },
+  "quiz": {
+    "question": "select的if false会阻止普通函数实参表达式求值吗？",
+    "options": [
+      "不会，表达式仍求值，只禁poll",
+      "会，所有表达式都不运行",
+      "会，除非运行时多线程"
+    ],
+    "answer": 0,
+    "explanation": "同步构造动作与Futurebody不同。"
+  },
+  "references": [
+    {
+      "title": "Tokio · select!分支生命周期",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/macro.select.html"
+    }
+  ],
+  "topic": "选择与分支生命周期"
+}

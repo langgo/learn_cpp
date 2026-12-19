@@ -1,0 +1,69 @@
+{
+  "id": "modeling-002",
+  "title": "读取与修改结构体字段",
+  "category": "结构体构造与更新",
+  "domain": "04-data-patterns",
+  "question": "实例的字段能否直接重新赋值？",
+  "prerequisites": [
+    "modeling-001",
+    "foundations-008"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-002-contract",
+      "text": "用 value.field 访问字段；直接赋值修改字段要求实例绑定可变，不能在结构体定义中把单个字段声明为 mut。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让实例绑定可变",
+      "text": "mut 修饰实例绑定，允许通过此位置修改字段。Rust 不在结构体字段定义中逐字段声明 mut。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut score"
+      }
+    },
+    {
+      "title": "修改原实例的字段",
+      "text": "点号字段是赋值目标；赋值后读到 9，而非构造时的 4。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "score.value = 9;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut score",
+    "to": "let score",
+    "prompt": "先预测：只去掉实例绑定的 mut，字段赋值是否仍合法？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0594"
+    }
+  },
+  "quiz": {
+    "question": "Rectangle 有 width 和 height。只想更新 width，应在哪里写 mut？",
+    "options": [
+      "在 width 字段定义前",
+      "给 width 的整数类型加 mut",
+      "在保存实例的 let 绑定上"
+    ],
+    "answer": 2,
+    "explanation": "普通直接字段赋值依赖实例位置可变；结构体定义没有字段 mut 语法。"
+  },
+  "references": [
+    {
+      "title": "book/ch05-01-defining-structs.html#defining-and-instantiating-structs",
+      "url": "https://doc.rust-lang.org/book/ch05-01-defining-structs.html#defining-and-instantiating-structs"
+    }
+  ]
+}

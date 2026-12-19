@@ -1,0 +1,83 @@
+{
+  "id": "library-014",
+  "title": "小写转换可能改变文本长度",
+  "category": "文本编辑与解析",
+  "domain": "07-text-collections-iteration",
+  "question": "Unicode 小写转换为什么可能让字符数量增加？",
+  "prerequisites": [
+    "library-003",
+    "library-100",
+    "library-038"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-014-rule",
+      "text": "to_lowercase 与 to_uppercase 返回新的 String；Unicode 大小写转换可能一对多，不能假设字节数或标量值数量不变。ASCII 的 \"hi\".to_uppercase() 得到 \"HI\"；这些方法不等同于完整 Unicode case folding。 to_ascii_lowercase只改ASCII大写，非ASCII保持原样；不等于Unicode归一化。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "产生新的 String",
+      "text": "to_lowercase 不修改 source。大写带点 I 转换成小写 i 与组合点号，因此输出标量数从 1 变 2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let lower = text.to_lowercase();"
+      }
+    },
+    {
+      "title": "重新计算长度",
+      "text": "源İ占 2 字节，i 和组合点号共占 3 字节。不能沿用原文本的字节偏移；小写转换也不是完整 Unicode case folding。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text.chars().count(), lower.chars().count()"
+      }
+    },
+    {
+      "title": "同样显式核对大写转换",
+      "text": "to_uppercase 也创建拥有的 String，不修改借用的原文本。ASCII hi 的两个标量分别转换为 H、I，所以输出 upper=HI；不要仅从方法名猜测非 ASCII 的一对一关系。 to_ascii_lowercase保留İ原样；该对照从旧003搬入，基本计数不再提前混大小写。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "\"hi\".to_uppercase()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let text = \"İ\";",
+    "to": "let text = \"R\";",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。改成 ASCII 字母 R，比较这种输入与一对多转换。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "source_bytes=1, lower_bytes=1\nsource_scalars=1, lower_scalars=1\nU+0072\nascii=r\nupper=HI\n"
+    }
+  },
+  "quiz": {
+    "question": "索引记录了转换前每个名字的字节位置，统一 to_lowercase 后能直接复用位置吗？",
+    "options": [
+      "能，小写转换只改变每个字节的数值",
+      "只要原来是有效 UTF-8 就一定能",
+      "不能，某些 Unicode 转换会改变编码长度与标量数"
+    ],
+    "answer": 2,
+    "explanation": "有效 UTF-8 不保证转换后长度相同，位置必须依据新文本重新计算。"
+  },
+  "references": [
+    {
+      "title": "primitive.str.html#method.to_lowercase",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.to_lowercase"
+    },
+    {
+      "title": "primitive.str.html#method.to_uppercase",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.to_uppercase"
+    }
+  ],
+  "topic": "原地编辑与替换"
+}

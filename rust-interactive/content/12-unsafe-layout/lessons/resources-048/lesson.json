@@ -1,0 +1,73 @@
+{
+  "id": "resources-048",
+  "title": "ManuallyDrop 只抑制自动析构",
+  "category": "初始化与析构边界",
+  "domain": "12-unsafe-layout",
+  "question": "ManuallyDrop<String> 可以安全持有未初始化的 String 吗？",
+  "prerequisites": [
+    "resources-062",
+    "resources-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-048-rule",
+      "text": "ManuallyDrop<T> 包含一个有效的 T，内存布局与 T 相同，但 ManuallyDrop 离开作用域时不会自动析构 T。ManuallyDrop::into_inner 取出 T，恢复普通的自动析构。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保持值有效性并抑制自动析构",
+      "text": "ManuallyDrop::new(Mark(\"tracked\")) 创建 wrapped，wrapped 包含一个有效的 Mark。wrapped.0 可以正常读取。ManuallyDrop 只改变析构行为，不改变 T 的布局，也不允许 T 未初始化。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "ManuallyDrop::new(Mark(\"tracked\"))"
+      }
+    },
+    {
+      "title": "恢复普通所有权后再清理",
+      "text": "ManuallyDrop::into_inner(wrapped) 取出 Mark，返回普通的 Mark 值，_owned 拥有这个 Mark。main 结束时 _owned 离开作用域，Mark 的 Drop::drop 被调用，打印 drop tracked。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "ManuallyDrop::into_inner(wrapped)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "ManuallyDrop::into_inner(wrapped)",
+    "to": "wrapped",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "wrapped=tracked\nordinary owner\n"
+    }
+  },
+  "quiz": {
+    "question": "ManuallyDrop<String> 可以安全持有未初始化的 String 吗？",
+    "options": [
+      "可以；ManuallyDrop 等于未初始化存储",
+      "可以；只要不调用 drop",
+      "不能；仍需满足 String 的有效性与初始化要求"
+    ],
+    "answer": 2,
+    "explanation": "ManuallyDrop必须包含有效T，只改变析构；前节MaybeUninit才容纳尚未初始化存储。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · struct.ManuallyDrop.html",
+      "url": "https://doc.rust-lang.org/std/mem/struct.ManuallyDrop.html"
+    },
+    {
+      "title": "Rust 标准库 · struct.ManuallyDrop.html#method.into_inner",
+      "url": "https://doc.rust-lang.org/std/mem/struct.ManuallyDrop.html#method.into_inner"
+    }
+  ]
+}

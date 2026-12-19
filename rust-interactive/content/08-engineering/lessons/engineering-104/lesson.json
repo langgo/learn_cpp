@@ -1,0 +1,85 @@
+{
+  "id": "engineering-104",
+  "title": "concat! 只接受字面量，运行时拼接用 format!",
+  "domain": "08-engineering",
+  "category": "标准宏与借用格式",
+  "question": "concat! 能接收变量 name 吗？",
+  "prerequisites": [
+    "engineering-023",
+    "traits-037",
+    "library-007"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-104-0",
+      "text": "concat在展开期组合字面量，结果&'static str。普通变量/const标识符及算术表达式不是所需字面量；部分内建宏可先展开成字面量，不能泛称任何宏调用形式都非法。"
+    },
+    {
+      "key": "engineering-104-1",
+      "text": "需要在运行时组合变量或动态值时使用 format!（或 push_str），它返回拥有所有权的 String。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "format! 拼接变量",
+      "text": "format!(\"{name}-{}\", 2024) 在运行时读取 name 并得到 rust-2024。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let joined = format!(\"{name}-{}\", 2024);"
+      }
+    },
+    {
+      "title": "concat! 拼接字面量",
+      "text": "concat!(\"rust-\", \"2024\") 在编译期得到 \"rust-2024\" 常量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let static_text = concat!(\"rust-\", \"2024\");"
+      }
+    },
+    {
+      "title": "变量不能传给 concat!",
+      "text": "若写 concat!(\"rust-\", name) 会编译失败，因为 name 不是字面量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"static={static_text}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let joined = format!(\"{name}-{}\", 2024);",
+    "to": "let joined = concat!(\"rust-\", \"2024\").to_string();",
+    "prompt": "只把 format! 换成 concat! 后转 String，先预测 joined 一行。 原name随后未读会出现unused variable预期警告；等值输出不抹去该诊断。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "joined=rust-2024\nstatic=rust-2024\n",
+      "warnings": [
+        "unused variable: `name`"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "concat! 能接收变量 name 吗？",
+    "options": [
+      "不能，只接受字面量实参；动态拼接用 format!",
+      "能，自动在编译期求值",
+      "能，但结果在运行时才确定"
+    ],
+    "answer": 0,
+    "explanation": "concat! 只接受字面量，变量拼接用 format! 等运行时方法。"
+  },
+  "references": [
+    {
+      "title": "Rust · concat!",
+      "url": "https://doc.rust-lang.org/std/macro.concat.html"
+    }
+  ]
+}

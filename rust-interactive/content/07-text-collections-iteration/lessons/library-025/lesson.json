@@ -1,0 +1,71 @@
+{
+  "id": "library-025",
+  "title": "HashMap相等键插入替换旧值",
+  "category": "映射与集合",
+  "domain": "07-text-collections-iteration",
+  "question": "同键插入返回新值还是旧值，条目数会增加吗？",
+  "prerequisites": [
+    "modeling-034",
+    "traits-044",
+    "traits-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-025-rule",
+      "text": "HashMap::insert 对相等键替换值并返回旧值，首次插入返回 None；替换已有条目时原存储键保留，键相等由 Eq 与 Hash 契约共同决定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用键唯一定位条目",
+      "text": "HashMap<K,V>使用 Hash 定位并以 Eq 判断键相等。首次插入 tea 返回 None，说明此前没有该键。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "prices.insert(\"tea\", 10)"
+      }
+    },
+    {
+      "title": "替换值并取回旧值",
+      "text": "再次插入相等键返回 Some(10)，存储值变 12 且 len 仍为 1。替换条目时保留原存储键；自定义 Eq/Hash 必须遵守等价契约。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "prices.insert(\"tea\", 12)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "prices.insert(\"tea\", 12)",
+    "to": "prices.insert(\"coffee\", 12)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把第二次键改为 coffee，预测返回值、tea 的值与条目数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "first=None\nagain=None\nstored=Some(10), len=2\n"
+    }
+  },
+  "quiz": {
+    "question": "库存表已有 apple→5，再 insert(apple,8)返回 Some(5)，含义是什么？",
+    "options": [
+      "插入失败，当前库存仍为 5",
+      "旧值为 5，当前库存已被替换成 8",
+      "表里现在同时保存 5 与 8"
+    ],
+    "answer": 1,
+    "explanation": "insert 的 Option 返回先前值，并不把 Some 当作失败标志；相等键只保留一个值。"
+  },
+  "references": [
+    {
+      "title": "collections/hash_map/struct.HashMap.html#method.insert",
+      "url": "https://doc.rust-lang.org/std/collections/hash_map/struct.HashMap.html#method.insert"
+    }
+  ],
+  "topic": "键值查询更新"
+}

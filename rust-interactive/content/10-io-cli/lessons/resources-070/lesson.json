@@ -1,0 +1,81 @@
+{
+  "id": "resources-070",
+  "title": "into_parts 拆开 BufWriter 并取回未写出的缓冲",
+  "domain": "10-io-cli",
+  "category": "缓冲写入",
+  "question": "into_parts 会自动写出尚在缓冲中的正文吗？",
+  "prerequisites": [
+    "resources-063"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-070-0",
+      "text": "BufWriter::into_parts 消耗缓冲写入器，返回底层写入器与未写缓冲的结果，不尝试 flush。调用方负责继续处理这些字节。"
+    },
+    {
+      "key": "resources-070-1",
+      "text": "缓冲结果通常为 Ok(Vec<u8>)。若底层写入器曾 panic，可返回 WriterPanicked；本例的 Vec 写入器没有该情形。不能把 write_all 成功等同于底层已经收到所有字节。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先把正文交给缓冲写入器",
+      "text": "本例从空的至少 16 字节缓冲开始写入 5 字节。当前运行中正文留在缓冲，底层 Vec 仍为空。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "writer.write_all(b\"draft\")?;"
+      }
+    },
+    {
+      "title": "拆解时不提交缓冲",
+      "text": "into_parts 取回 sink 和 pending。结果显示 sink 为空、pending 为 draft；unwrap 取得本例没有 panic 时的缓冲。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (mut sink, pending) = writer.into_parts();"
+      }
+    },
+    {
+      "title": "由调用方继续提交",
+      "text": "这里把 pending 用 write_all 追加给取回的 Vec，最终底层内容是 draft。from_utf8_lossy 只用于展示已知 ASCII 字节。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "sink.write_all(&pending)?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let (mut sink, pending) = writer.into_parts();",
+    "to": "writer.flush()?;\n    let (mut sink, pending) = writer.into_parts();",
+    "prompt": "只在拆解前增加一次 flush。预测 sink、pending 与 after。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "sink=\"draft\" pending=\"\"\nafter=draft\n"
+    }
+  },
+  "quiz": {
+    "question": "into_parts 会自动写出尚在缓冲中的正文吗？",
+    "options": [
+      "不会，调用方取回并继续处理",
+      "会",
+      "只有缓冲满时会"
+    ],
+    "answer": 0,
+    "explanation": "into_parts 不尝试 flush，它把未写缓冲交还调用方。"
+  },
+  "references": [
+    {
+      "title": "标准库 · BufWriter::into_parts",
+      "url": "https://doc.rust-lang.org/std/io/struct.BufWriter.html#method.into_parts"
+    }
+  ],
+  "topic": "提交与错误"
+}

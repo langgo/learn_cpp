@@ -1,0 +1,78 @@
+{
+  "id": "library-091",
+  "title": "用 BTreeMap::append 合并两张表",
+  "domain": "07-text-collections-iteration",
+  "category": "映射与集合",
+  "question": "把补丁表并入主表时，相同键采用哪份值，补丁表还保留条目吗？",
+  "prerequisites": [
+    "library-029",
+    "ownership-006"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-091",
+      "text": "BTreeMap::append 将来源表的条目合并到接收表，并清空来源表。遇到相等键，采用来源表的值。两个表仍可继续使用；移动条目不要求键和值实现 Clone。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "准备两张拥有 String 键的表",
+      "text": "base 保存 ink=3 和 paper=5；patch 保存 ink=8 和 pen=2。两张表都有 ink。String 键由各自的表拥有，程序没有调用 clone。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut patch = BTreeMap::from(["
+      }
+    },
+    {
+      "title": "明确接收表和来源表",
+      "text": "base.append(&mut patch) 的接收表是 base，来源表是 patch。合并后 ink 使用来源表的 8，paper 和 pen 分别保留在结果中。append 通过可变引用修改两张表。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "base.append(&mut patch);"
+      }
+    },
+    {
+      "title": "按键顺序核对结果",
+      "text": "BTreeMap 的 Debug 输出按键顺序排列，base 依次显示 ink、paper、pen。patch 显示空表，变量本身仍然有效；之后还能插入新条目。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"patch={patch:?}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "base.append(&mut patch);",
+    "to": "patch.append(&mut base);",
+    "prompt": "只交换 append 的接收表和来源表。预测两张表各自包含哪些条目，再运行核对。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "base={}\npatch={\"ink\": 3, \"paper\": 5, \"pen\": 2}\n"
+    }
+  },
+  "quiz": {
+    "question": "dest 保存 a=1、b=2，source 保存 a=7。执行 dest.append(&mut source) 后是什么状态？",
+    "options": [
+      "dest 保存 a=7、b=2，source 为空",
+      "dest 保存 a=1、b=2，source 为空",
+      "两张表都保留原来的 a"
+    ],
+    "answer": 0,
+    "explanation": "append 使用来源表的值覆盖相等键，并将来源表清空。没有冲突的 b 仍保留。"
+  },
+  "references": [
+    {
+      "title": "标准库 · BTreeMap::append",
+      "url": "https://doc.rust-lang.org/std/collections/struct.BTreeMap.html#method.append"
+    }
+  ],
+  "topic": "键值查询更新"
+}

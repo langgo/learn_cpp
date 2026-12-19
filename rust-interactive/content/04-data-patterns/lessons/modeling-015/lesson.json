@@ -1,0 +1,94 @@
+{
+  "id": "modeling-015",
+  "title": "无数据枚举表示互斥状态",
+  "category": "枚举与有效载荷",
+  "domain": "04-data-patterns",
+  "question": "怎样让两个互斥状态共享同一个类型？",
+  "prerequisites": [
+    "control-001",
+    "control-040",
+    "foundations-046"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-015-contract",
+      "text": "enum 的每个无数据变体用 Enum::Variant 构造；不同变体的值都属于同一个枚举类型。"
+    },
+    {
+      "key": "modeling-015-wire",
+      "text": "状态变体不是普通整数。协议需要稳定编号时，应明确制定编号规则；枚举判别值与整数转换在本章后面的编号主题中讲解，不从当前声明顺序猜外部协议。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "列出命名状态",
+      "text": "On 与 Off 是无数据变体。两个变体均属于 Switch 类型，一个值在某一时刻只处于其中一个变体。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "enum Switch"
+      }
+    },
+    {
+      "title": "按实际变体选择分支",
+      "text": "沿用前域 match 规则，分支模式写 Switch::On 或 Switch::Off。:: 指向枚举的变体名称，=> 右侧为该分支执行的表达式。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match state"
+      }
+    },
+    {
+      "title": "把不同变体传给同一函数",
+      "text": "report 的参数类型是 Switch；On 与 Off 都符合，不是两个独立的参数类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "report(Switch::On)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "report(Switch::On);",
+    "to": "report(1);",
+    "prompt": "先预测：只把 On 变体换成整数，同一个函数的 Switch 参数是否能直接接收它？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "enum Direction { North, South } 中的 North 与 South 是什么关系？",
+    "options": [
+      "同一 Direction 类型的两个变体",
+      "两个无关的结构体类型",
+      "两个可以同时存在于一个值中的字段"
+    ],
+    "answer": 0,
+    "explanation": "枚举用变体表达互斥选择；每个构造值均属于枚举类型。"
+  },
+  "references": [
+    {
+      "title": "book/ch06-01-defining-an-enum.html#defining-an-enum",
+      "url": "https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html#defining-an-enum"
+    },
+    {
+      "title": "reference/items/enumerations.html",
+      "url": "https://doc.rust-lang.org/reference/items/enumerations.html"
+    },
+    {
+      "title": "Rust Reference · 枚举判别值",
+      "url": "https://doc.rust-lang.org/reference/items/enumerations.html#discriminants"
+    },
+    {
+      "title": "Rust Reference · 枚举转整数",
+      "url": "https://doc.rust-lang.org/reference/items/enumerations.html#casting"
+    }
+  ]
+}

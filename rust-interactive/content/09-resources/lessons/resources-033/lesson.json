@@ -1,0 +1,79 @@
+{
+  "id": "resources-033",
+  "title": "Rc 克隆增加共享所有者而不复制内部值",
+  "category": "引用计数所有权",
+  "domain": "09-resources",
+  "question": "Rc<T> 的 T 没有 Clone，仍能 Rc::clone 吗？",
+  "prerequisites": [
+    "resources-019",
+    "resources-022",
+    "traits-032"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-033-rule",
+      "text": "Rc::clone 新增一个指向同一个值的强所有者，不调用 T 的 clone，也不复制内部的值。最后一个强所有者释放时，内部的值才被析构。 Rc用于单线程共享，不提供跨线程传递能力，也不自动提供可变引用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "共享同一值而不克隆 T",
+      "text": "Rc::clone(&first) 让 second 也成为这个 Mark 的强所有者，强引用计数变为 2。Rc::clone 不调用 Mark 的 clone，所以 Mark 不需要实现 Clone。Rc::ptr_eq 比较两个 Rc 是否指向同一个值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let second = Rc::clone(&first)"
+      }
+    },
+    {
+      "title": "在最后强所有者释放时析构",
+      "text": "drop(first) 释放第一个强所有者，此时 second 仍然拥有这个 Mark，所以 Mark 不析构，强引用计数变为 1。drop(second) 释放最后一个强所有者，Mark 随后析构，打印 drop shared。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(second)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let second = Rc::clone(&first);",
+    "to": "let second = Rc::new(Mark(\"independent\"));",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "same=false; count=1\ndrop shared\nremaining=1\ndrop independent\ndone\n"
+    }
+  },
+  "quiz": {
+    "question": "Rc<T> 的 T 没有 Clone，仍能 Rc::clone 吗？",
+    "options": [
+      "不能；Rc::clone 总会克隆内部 T",
+      "能；但复制出两个独立 T",
+      "能；它增加共享所有者，未调用 T::clone"
+    ],
+    "answer": 2,
+    "explanation": "Rc::clone 新增一个共享所有者，不复制内部值，也不要求 T 实现 Clone。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch15-04-rc.html",
+      "url": "https://doc.rust-lang.org/book/ch15-04-rc.html"
+    },
+    {
+      "title": "Rust 标准库 · struct.Rc.html#method.clone",
+      "url": "https://doc.rust-lang.org/std/rc/struct.Rc.html#method.clone"
+    },
+    {
+      "title": "Rust 标准库 · struct.Rc.html#method.ptr_eq",
+      "url": "https://doc.rust-lang.org/std/rc/struct.Rc.html#method.ptr_eq"
+    }
+  ],
+  "topic": "Rc 与弱观察者"
+}

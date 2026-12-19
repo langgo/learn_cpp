@@ -1,0 +1,92 @@
+{
+  "id": "engineering-063",
+  "title": "UTF-8 校验失败时，缓冲内容与读取位置分别怎样变化",
+  "domain": "10-io-cli",
+  "category": "文件与目录",
+  "question": "文本读取失败后，原来的 String 还在，文件也会自动回到读取前的位置吗？",
+  "prerequisites": [
+    "engineering-041",
+    "io-file-length",
+    "library-012"
+  ],
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-063",
+      "text": "Read::read_to_string 将 UTF-8 文本追加到传入的 String。因输入不是有效 UTF-8 而失败时，String 保持不变；这一保证不意味着输入源回退到读取前的位置。其他 I/O 错误需要按各自契约处理。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "准备字节文件和已有文本",
+      "text": "fs::write 创建 bytes.bin，内容是 A、0xff、B 三个字节；0xff 不能单独出现在有效 UTF-8 中。File::open 打开文件，初始位置为 0。text 已有 saved:，用来观察失败是否修改原内容。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fs::write(root.join(\"bytes.bin\"), [b'A', 0xff, b'B'])?;"
+      }
+    },
+    {
+      "title": "检查错误和字符串",
+      "text": "read_to_string 尝试读到文件末尾。map_err 只把错误转换成 ErrorKind，不重新读取。这里得到 InvalidData，text 仍是 saved:。成功时，Ok 中的数字只计本次追加的字节。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = input.read_to_string(&mut text);"
+      }
+    },
+    {
+      "title": "单独查看输入位置",
+      "text": "stream_position 查询文件句柄的当前位置。当前实跑中三个字节已经读入，位置为 3。String 不变不能推出文件位置也不变；具体 Read 实现可能采用不同的读取方式。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "input.stream_position()?"
+      }
+    },
+    {
+      "title": "从当前位置继续读取",
+      "text": "read_to_end 读取剩余字节，不要求 UTF-8。本例已到文件末尾，所以 remaining 为空。若要重新读这个文件，需显式定位回开头或重新打开；重试本身不会自动回退。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "input.read_to_end(&mut remaining)?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "0xff",
+    "to": "b'Z'",
+    "prompt": "只把文件中的 0xff 改为 ASCII 字节 Z。先预测 result、text 和文件位置，再应用修改并运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "result=Ok(3)\ntext=\"saved:AZB\" position=3\nremaining=[]\n"
+    }
+  },
+  "quiz": {
+    "question": "read_to_string 因无效 UTF-8 失败后，text 没有变化。能否据此断定下一次 read_to_end 会读到完整原文件？",
+    "options": [
+      "能，String 不变意味着读取操作全部撤销",
+      "不能，需检查或重新设置文件位置",
+      "能，read_to_end 总是从文件开头读取"
+    ],
+    "answer": 1,
+    "explanation": "目标 String 不变只是输出缓冲的保证。文件读取没有通用回滚保证；read_to_end 从句柄当前位置继续。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Read::read_to_string",
+      "url": "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_to_string"
+    },
+    {
+      "title": "标准库 · Seek::stream_position",
+      "url": "https://doc.rust-lang.org/std/io/trait.Seek.html#method.stream_position"
+    }
+  ],
+  "topic": "位置、长度与更新"
+}

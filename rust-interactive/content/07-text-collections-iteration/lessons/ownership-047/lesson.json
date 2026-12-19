@@ -1,0 +1,74 @@
+{
+  "id": "ownership-047",
+  "title": "字符串索引：字节范围与 UTF-8 边界",
+  "category": "文本与编码",
+  "domain": "07-text-collections-iteration",
+  "question": "字符串范围没有超过总长度，为什么仍可能无法形成合法切片？",
+  "prerequisites": [
+    "ownership-039",
+    "library-003"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-047-rule",
+      "text": "String 和 str 不提供单个整数的字符索引。&text[start..end] 使用字节范围，端点必须在长度内且落在 UTF-8 字符边界；截入多字节字符内部会 panic。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先画出字节边界",
+      "text": "a 占字节 0，中占字节 1 到 3，b 从字节 4 开始。合法边界是 0、1、4、5；偏移不是字符序号。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "String::from(\"a中b\")"
+      }
+    },
+    {
+      "title": "只在 UTF-8 边界切片",
+      "text": "1..4 选中“中”的全部三个字节。范围端点必须在 UTF-8 字符边界，不能截入字符内部。String 即使只含 ASCII，也不能写 text[0] 取字符；可用合法范围借出 &str，或用 chars() 遍历标量值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let middle = &text[1..4];"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "text[1..4]",
+    "to": "text[1..3]",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只把终点改到中文字符的字节内部。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "not a char boundary"
+    }
+  },
+  "quiz": {
+    "question": "文本 \"éx\" 中 é 占两个字节，&s[0..1] 会如何？",
+    "options": [
+      "得到 é 的一半作为合法 str",
+      "panic，终点不在 UTF-8 边界",
+      "自动把终点扩到 2"
+    ],
+    "answer": 1,
+    "explanation": "str 必须保留有效 UTF-8，安全索引拒绝落在多字节标量内部的端点。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 8.2 · Storing UTF-8 Encoded Text with Strings · slicing strings",
+      "url": "https://doc.rust-lang.org/book/ch08-02-strings.html#slicing-strings"
+    },
+    {
+      "title": "Rust Book · 字符串整数索引",
+      "url": "https://doc.rust-lang.org/book/ch08-02-strings.html#indexing-into-strings"
+    }
+  ],
+  "topic": "UTF8计数边界与校验"
+}

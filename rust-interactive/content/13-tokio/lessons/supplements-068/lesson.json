@@ -1,0 +1,75 @@
+{
+  "id": "supplements-068",
+  "title": "拥有锁守卫让任务独立持有锁",
+  "domain": "13-tokio",
+  "category": "异步锁与会合",
+  "question": "OwnedMutexGuard 是否必须借用创建它的局部 Arc 变量？",
+  "prerequisites": [
+    "supplements-020",
+    "supplements-007",
+    "resources-037"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-068-0",
+      "text": "Mutex::lock 返回借用锁的 MutexGuard。Arc<Mutex<T>>::lock_owned 消费一份 Arc，返回持有该 Arc 的 OwnedMutexGuard，守卫的寿命不依赖局部 Arc 绑定的借用。"
+    },
+    {
+      "key": "supplements-068-1",
+      "text": "tokio::spawn 仍要求 Future 和输出满足 Send 与 static 条件。拥有守卫解决锁的拥有关系，不取消内部类型的跨任务条件；本例 String 满足要求，任务结束释放守卫。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "为任务保留锁的所有权",
+      "text": "task_lock 是 shared 的 Arc 副本。lock_owned 把这份拥有关系放进守卫，外部 shared 仍可在回收后访问同一锁。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut guard = task_lock.lock_owned().await;"
+      }
+    },
+    {
+      "title": "移动守卫并回收任务",
+      "text": "任务拥有 guard，追加一个字符后返回六字节长度。await 取得结果，guard 已释放，随后外部再取得锁读取 draft!。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let worker = tokio::spawn(async move { guard.push('!'); guard.len() });"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "task_lock.lock_owned().await",
+    "to": "task_lock.lock().await",
+    "prompt": "只改变取得守卫的方式，预测交给 spawn 时的生命周期条件。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0597"
+    }
+  },
+  "quiz": {
+    "question": "OwnedMutexGuard 是否必须借用创建它的局部 Arc 变量？",
+    "options": [
+      "不必须，它持有一份 Arc",
+      "必须，owned 只是方法名",
+      "必须，只是借用期更长"
+    ],
+    "answer": 0,
+    "explanation": "它的锁拥有关系由内部 Arc 保持。"
+  },
+  "references": [
+    {
+      "title": "Tokio · Mutex::lock_owned",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/struct.Mutex.html#method.lock_owned"
+    }
+  ],
+  "topic": "锁的选择与守卫"
+}

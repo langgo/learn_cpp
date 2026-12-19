@@ -1,0 +1,83 @@
+{
+  "id": "modeling-017",
+  "title": "让枚举变体携带命名字段",
+  "category": "枚举与有效载荷",
+  "domain": "04-data-patterns",
+  "question": "枚举的命名字段可以像结构体字段一样直接访问吗？",
+  "prerequisites": [
+    "modeling-001",
+    "modeling-016",
+    "control-040",
+    "control-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-017-contract",
+      "text": "结构体变体用 Enum::Variant { field: value } 构造，字段属于该变体的有效载荷，不能脱离变体直接访问枚举字段。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "为变体声明命名载荷",
+      "text": "row 与 column 属于 Move 变体，而非可以直接经 Command 值访问的普通字段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Move { row: i32, column: i32 }"
+      }
+    },
+    {
+      "title": "按名称构造变体",
+      "text": "字段顺序可与声明不同，值类型与名称仍须对应。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Command::Move { column: 5, row: 3 }"
+      }
+    },
+    {
+      "title": "先确认变体再查看字段",
+      "text": "这个模式同时检查变体和两个字段的常量值。其余数据交给 _；访问载荷要通过对应变体模式。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Command::Move { row: 3, column: 5 } =>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"position\")",
+    "to": "println!(\"{}\", command.row)",
+    "prompt": "先预测：只把成功分支输出改为直接读 command.row，枚举是否具有该字段？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0609"
+    }
+  },
+  "quiz": {
+    "question": "enum Payment { Cash { amount: u32 }, Card { token: String } } 中能直接读 payment.amount 吗？",
+    "options": [
+      "可以，所有变体字段都挂在枚举上",
+      "只要当前恰好是 Cash 就可以直接读",
+      "不能，须匹配 Cash 才能取得 amount"
+    ],
+    "answer": 2,
+    "explanation": "amount 只存在于 Cash 变体。模式先确认 payment 是 Cash，再把 amount 字段绑定出来；枚举值本身没有可直接读取的统一 amount 字段。"
+  },
+  "references": [
+    {
+      "title": "book/ch06-01-defining-an-enum.html#enum-values",
+      "url": "https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html#enum-values"
+    },
+    {
+      "title": "reference/items/enumerations.html",
+      "url": "https://doc.rust-lang.org/reference/items/enumerations.html"
+    }
+  ]
+}

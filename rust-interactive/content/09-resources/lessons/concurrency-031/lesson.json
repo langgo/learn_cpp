@@ -1,0 +1,73 @@
+{
+  "id": "concurrency-031",
+  "title": "OnceLock 初始化 panic 后允许重试",
+  "category": "一次初始化",
+  "domain": "09-resources",
+  "question": "一次初始化失败后，OnceLock 还能重新初始化吗？",
+  "prerequisites": [
+    "concurrency-030",
+    "resources-029"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-031-main-rule",
+      "text": "get_or_init 的初始化闭包 panic 时，这次调用失败，OnceLock 仍然没有值，也不会被毒化。之后的调用可以再次执行初始化闭包。 初始化中重入同一单元是错误，结果未指定；当前实现可能死锁，本教程不运行。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让初始化闭包本身失败",
+      "text": "catch_unwind捕获初始化闭包的受控展开，first为Err；没有值成功保存。保留默认panic诊断，不启动未来线程。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first=catch_unwind"
+      }
+    },
+    {
+      "title": "检查空状态再重试",
+      "text": "cell.get() 不等待初始化，cell 没有值时返回 None，所以打印 未初始化 true。cell.get_or_init(|| 8) 再次执行初始化，这次闭包返回 8，打印 最终 8。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"最终"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let first_succeeds=false;",
+    "to": "let first_succeeds=true;",
+    "prompt": "只令第一初始化成功，预测空状态和第二闭包是否执行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "首次成功 true\n未初始化 false\n最终 7\n"
+    }
+  },
+  "quiz": {
+    "question": "get_or_init的初始化闭包panic被捕获后能重试吗？",
+    "options": [
+      "能，OnceLock仍为空且不毒化",
+      "不能，OnceLock 永久毒化",
+      "能，但必须先 clear_poison"
+    ],
+    "answer": 0,
+    "explanation": "初始化失败后 OnceLock 仍然没有值，也没有毒化标记，所以可以重新初始化。"
+  },
+  "references": [
+    {
+      "title": "OnceLock：初始化 panic 与重入限制",
+      "url": "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.get_or_init"
+    },
+    {
+      "title": "OnceLock：从不毒化",
+      "url": "https://doc.rust-lang.org/std/sync/struct.OnceLock.html"
+    }
+  ]
+}

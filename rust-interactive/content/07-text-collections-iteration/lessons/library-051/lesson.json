@@ -1,0 +1,71 @@
+{
+  "id": "library-051",
+  "title": "take 限制消费数量",
+  "category": "迭代变换",
+  "domain": "07-text-collections-iteration",
+  "question": "怎样只消费无上界整数范围的小段前缀？",
+  "prerequisites": [
+    "library-046",
+    "collections-collect",
+    "control-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-051-rule",
+      "text": "take(n) 最多输出前 n 项，n 为零时不推进源；源不足 n 项时只输出已有项。take 可限制无限输入的输出数量，但不能保证前置 filter 最终能找到足够的匹配项。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "无上界范围仍需有限消费",
+      "text": "1..是不写上界的整数范围，不是数学上的无限整数。此例只取小前缀，未触达整数表示边界；map惰性，只在下游请求时调用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "(1..).map(|value|"
+      }
+    },
+    {
+      "title": "take 设置输出上限",
+      "text": "take(3)最多产出 3 项，collect 只推动这段前缀。take(0)不调用源 next；有限源不足 n 时也不会补值，筛选源无匹配则可能一直等待。",
+      "focus": {
+        "file": "main.rs",
+        "needle": ".take(3).collect()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": ".take(3)",
+    "to": ".take(0)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。将上限改成 0，预测转换闭包是否执行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "output=[]\n"
+    }
+  },
+  "quiz": {
+    "question": "先 filter 无限流再 take(1)，若 filter 永远不匹配，take 能保证及时结束吗？",
+    "options": [
+      "不能，take 限制产出数量，不保证源能产出匹配项",
+      "能，take 最多只读取一个原始项",
+      "能，filter 没有匹配就立即结束无限流"
+    ],
+    "answer": 0,
+    "explanation": "take 限制下游输出数，但为了获得一个输出，filter 可能无限推进原始输入。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.take",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.take"
+    }
+  ],
+  "topic": "前缀位置与连接"
+}

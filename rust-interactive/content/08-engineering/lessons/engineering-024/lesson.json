@@ -1,0 +1,90 @@
+{
+  "id": "engineering-024",
+  "title": "宏片段的 edition 与规则匹配顺序",
+  "category": "声明宏",
+  "prerequisites": [
+    "engineering-023",
+    "control-044"
+  ],
+  "domain": "08-engineering",
+  "question": "宏在 Rust 2024 的 crate 中定义。如果希望宏像 Rust 2021 那样拒绝顶层的 const 块，应该使用哪个片段说明符？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-024",
+      "text": "宏的匹配规则由宏定义所在的 edition 决定。在 Rust 2024 中，expr 片段可以匹配顶层的 const 块和 _ 表达式；expr_2021 片段保持 Rust 2021 的匹配范围，不匹配这两种写法。"
+    },
+    {
+      "key": "engineering-024-first",
+      "text": "macro_rules! 按声明顺序尝试各规则，采用第一个成功匹配的规则。匹配范围有重叠时，将更具体的规则放在前面可以先识别该输入。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "使用定义所在 edition 的 matcher",
+      "text": "本例使用 edition 2024。宏 value 的规则是 ($x:expr)，在 Rust 2024 中，expr 可以匹配 const { 2 + 3 } 这样的顶层 const 块。const 块在编译期求值，得到 5。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "($x:expr)"
+      }
+    },
+    {
+      "title": "区分宏定义的 edition 和片段名",
+      "text": "片段规则取决于宏定义所在的 edition。Rust 2024 中的 expr 支持顶层 const 块。维护依赖旧匹配范围的宏时，可以使用 expr_2021。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value!(const { 2 + 3 })"
+      }
+    },
+    {
+      "title": "为重叠输入选择匹配分支",
+      "text": "general_first 在 2024 中先找到能接收顶层 const 的 expr，因此返回 computed。specific_first 先测试字面 token const，再接后面的块，返回 explicit。普通的 2 + 3 只匹配 expr，仍返回 computed。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "macro_rules! specific_first {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "$x:expr",
+    "to": "$x:expr_2021",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "no rules expected keyword"
+    }
+  },
+  "quiz": {
+    "question": "2024 crate 中想保留旧宏对顶层 const 块的拒绝行为，选择什么片段？",
+    "options": [
+      "expr_2021",
+      "expr 一定维持所有旧边界",
+      "ident 可匹配任何表达式"
+    ],
+    "answer": 0,
+    "explanation": "片段的匹配范围由宏定义所在的 edition 和片段名决定；expr_2021 明确使用 Rust 2021 的规则。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html#metavariables"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/edition-guide/rust-2024/macro-fragment-specifiers.html"
+    },
+    {
+      "title": "Rust Reference · 声明宏的转录顺序",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html#transcribing"
+    }
+  ],
+  "topic": "匹配与转写"
+}

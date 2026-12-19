@@ -1,0 +1,87 @@
+{
+  "id": "modeling-011",
+  "title": "从类型调用关联构造函数",
+  "category": "方法与关联函数",
+  "domain": "04-data-patterns",
+  "question": "还没有 Point 实例时，怎样调用创建 Point 的关联函数？",
+  "prerequisites": [
+    "modeling-001",
+    "modeling-008",
+    "control-002",
+    "control-004"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-011-contract",
+      "text": "没有self接收者的关联函数用Type::function调用；new只是常用函数名，不是自动生成的构造机制。在具体类型的impl中，Self表示该实现类型，可用于返回类型和构造表达式；self是方法接收者值，不是类型名称。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "定义无接收者的关联函数",
+      "text": "没有self参数，所以new是关联函数，名称只是惯例。在impl Point中Self表示Point，-> Self声明返回这个类型，Self { x, y }构造对应值；仍需实现全部参数和字段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn new(x: i32, y: i32) -> Self"
+      }
+    },
+    {
+      "title": "从类型而非实例调用",
+      "text": ":: 指定 Point 的关联函数；两项实参进入 x 与 y，尾表达式构造并返回完整值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Point::new(2, 5)"
+      }
+    },
+    {
+      "title": "区分Self类型和self实例",
+      "text": "大写Self在new中代表Point类型；read_x中的小写self是&self接收者值，经self.x借读当前实例。i32字段可Copy，所以返回字段副本。大小写不是可互换拼写，没有接收者的new也没有self实例可读。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "self.x"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Point::new(2, 5)",
+    "to": "Point::new(5, 2)",
+    "prompt": "先预测：只交换此调用的参数，关联函数是否仍按位置接收？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "5 2\n"
+    }
+  },
+  "quiz": {
+    "question": "impl Connection 中定义 fn open(port: u16) -> Connection，没有 self。正确调用形式是什么？",
+    "options": [
+      "connection.open(8080)",
+      "Connection(8080).open()",
+      "Connection::open(8080)"
+    ],
+    "answer": 2,
+    "explanation": "无接收者的关联函数通过类型的 :: 路径调用；名称 open 不会改变规则。"
+  },
+  "references": [
+    {
+      "title": "book/ch05-03-method-syntax.html#associated-functions",
+      "url": "https://doc.rust-lang.org/book/ch05-03-method-syntax.html#associated-functions"
+    },
+    {
+      "title": "Rust Reference · Self路径",
+      "url": "https://doc.rust-lang.org/reference/paths.html#self-1"
+    },
+    {
+      "title": "reference/items/associated-items.html#associated-functions-and-methods",
+      "url": "https://doc.rust-lang.org/reference/items/associated-items.html#associated-functions-and-methods"
+    }
+  ]
+}

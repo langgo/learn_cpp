@@ -1,0 +1,69 @@
+{
+  "id": "traits-095",
+  "title": "PhantomData 标记没有实际字段存储的类型关系",
+  "domain": "05-generics-traits-closures",
+  "category": "标记类型与方差",
+  "question": "标记T会不会实际构造和保存一个T值？",
+  "prerequisites": [
+    "traits-004",
+    "traits-009"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-095",
+      "text": "PhantomData<T>是零大小、对齐为1的标记，声明逻辑类型关系，不实际存一个T。它影响泛型类型的检查和方差等规则；Send/Sync与销毁检查在对应线程/资源应用中解释，不把零大小当任意安全保证。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明类型关系",
+      "text": "Tagged<T>的数值字段没有用T，通过PhantomData<T>标记这个关系。初始化标记不会构造String，item仅保存i32数值及零大小标记。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Tagged<T>"
+      }
+    },
+    {
+      "title": "标记不是拥有的数据实例",
+      "text": "size_of_val借读标记确认其零大小；这只是本标记类型的性质，不以所有外层结构布局猜零开销。删掉类型关系后，T变成定义中未使用的参数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::mem::size_of_val(&item.marker)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "marker: PhantomData<T>",
+    "to": "marker: ()",
+    "prompt": "只把字段类型换为单元类型，保留泛型声明，预测T是否仍被定义使用。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0392"
+    }
+  },
+  "quiz": {
+    "question": "PhantomData<String>标记会在堆上实际分配String吗？",
+    "options": [
+      "不会，它不存实际String值",
+      "会，任何泛型参数都自动构造",
+      "会，但大小查询不计算堆"
+    ],
+    "answer": 0,
+    "explanation": "不会，它不存实际String值；依据本节的类型或借用规则判断，不由一次输出替代该规则。"
+  },
+  "references": [
+    {
+      "title": "Rust · PhantomData",
+      "url": "https://doc.rust-lang.org/std/marker/struct.PhantomData.html"
+    }
+  ]
+}

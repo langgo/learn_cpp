@@ -1,0 +1,101 @@
+{
+  "id": "foundations-052",
+  "title": "普通整数溢出受检查配置控制",
+  "category": "整数运算边界",
+  "domain": "01-foundations",
+  "question": "普通整数溢出检查由什么决定？",
+  "prerequisites": [
+    "foundations-002",
+    "foundations-014",
+    "foundations-034",
+    "foundations-046"
+  ],
+  "files": [
+    "Cargo.toml",
+    "src/main.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-052",
+      "text": "运行时整数 +、-、* 溢出在启用 overflow-checks 时 panic；Cargo 开发与 release 的默认检查配置不同，不能将默认构建行为写成无条件的语言保证。"
+    },
+    {
+      "key": "foundations-052-checked-product",
+      "text": "要在更宽的类型里计算，先把操作数转成该类型。乘法完成后再转换结果，已经来不及改变中间结果的位宽。有符号整数MIN没有同宽的正数对应；对已存入变量的MIN取负可能溢出，合法的最小负数字面量写法另行判断。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "明确当前构建的检查配置",
+      "text": "Cargo dev 默认启用普通整数溢出检查，release 默认关闭；本例在 manifest 中明确写出两种配置。网页运行使用 dev 构建，因此溢出将 panic。关闭时这些普通整数运算按位宽回绕。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "[profile.dev]"
+      }
+    },
+    {
+      "title": "让加法发生在运行时",
+      "text": "black_box 原样返回传入值，避免本例因已知常量算术先被编译期诊断。250 + 5 正好等于 u8 上界 255，因此原例成功。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "std::hint::black_box(5u8)"
+      }
+    },
+    {
+      "title": "分开计算规则与构建默认值",
+      "text": "在本例启用检查的 dev 配置下，运行时 u8 加法一旦超过 255 就会 panic。这个结论依赖当前构建配置，不能写成所有构建都会无条件 panic。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "value + increment"
+      }
+    },
+    {
+      "title": "在乘法前确定运算位宽",
+      "text": "两个16u8的数学乘积为256，超过u8上限。先把两个操作数as u16再相乘，乘法在u16中得到256；先乘后转换不能扩大中间结果的范围。这里as是显式转换，不改变原boxes和each。 有符号整数 MIN 没有同宽正数对应，取负也可能溢出；-128_i8 直接书写最小字面量是合法特例，不等于对变量中的 MIN 再取负。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "let widened = (boxes as u16) * (each as u16);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "black_box(5u8)",
+    "to": "black_box(6u8)",
+    "prompt": "只把运行时增量加一。先预测当前 dev 检查配置下的结果。",
+    "expect": {
+      "exit_code": 101,
+      "stdout": "",
+      "stderr_contains": "attempt to add with overflow"
+    }
+  },
+  "quiz": {
+    "question": "同一运行时 u8 的 255 + 1，明确关闭 overflow-checks 后还会按普通加法溢出检查 panic 吗？",
+    "options": [
+      "仍必然 panic；构建配置不能影响加法",
+      "不会按这项检查 panic；结果按八位回绕为 0",
+      "自动变成 u16 的 256"
+    ],
+    "answer": 1,
+    "explanation": "普通整数加法的溢出检查可配置，关闭时按位宽回绕；这不扩大 u8 范围，也不适用于后面单独讲的除零检查。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#overflow",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#overflow"
+    },
+    {
+      "title": "rustc/codegen-options/index.html#overflow-checks",
+      "url": "https://doc.rust-lang.org/rustc/codegen-options/index.html#overflow-checks"
+    },
+    {
+      "title": "cargo/reference/profiles.html#overflow-checks",
+      "url": "https://doc.rust-lang.org/cargo/reference/profiles.html#overflow-checks"
+    }
+  ]
+}

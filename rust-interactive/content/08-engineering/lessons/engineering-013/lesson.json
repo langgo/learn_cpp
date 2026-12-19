@@ -1,0 +1,127 @@
+{
+  "id": "engineering-013",
+  "title": "选择条件编译并检查功能名",
+  "category": "编译期与条件选择",
+  "prerequisites": [
+    "engineering-010",
+    "control-010",
+    "traits-036"
+  ],
+  "domain": "08-engineering",
+  "question": "某平台没有 windows_only 函数，怎样隔离对它的调用？",
+  "files": [
+    "main.rs",
+    "Cargo.toml"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-013",
+      "text": "#[cfg(条件)] 是属性，条件不满足时，被标注的代码不参与编译。cfg!(条件) 是宏，只返回 true 或 false；普通 if 的两个分支都会参与类型检查。"
+    },
+    {
+      "key": "engineering-013-conditional-attribute",
+      "text": "cfg_attr 在条件为真时附加指定属性。条件为假时省略该属性，原条目仍参与编译。"
+    },
+    {
+      "key": "engineering-013-expected-cfg",
+      "text": "Cargo 把清单已声明的所有特性名传给 rustc 的 cfg 检查。合法但未启用的特性通过检查，条件求值为 false。拼错名字会触发 unexpected_cfgs。设为 deny 时，该诊断阻止编译。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让属性移除不合法代码",
+      "text": "any()为空时false，cfg属性移除该项及语句，所以未定义missing不做名称解析/类型检查。源码仍须满足属性和语法解析的要求，不免除任意语法错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn removed()"
+      }
+    },
+    {
+      "title": "布尔条件不会跳过检查",
+      "text": "cfg!(any()) 返回 false。普通 if 的条件为 false 时不执行分支，但分支中的代码仍然参与编译。如果分支中调用了不存在的函数，编译器报告 E0425。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{}\", cfg!(any()));"
+      }
+    },
+    {
+      "title": "按条件派生 Debug",
+      "text": "all() 在没有子条件时为真。cfg_attr 因此给 Slot 附加 derive(Debug)，使 {:?} 可以打印结构体。条件为假时 Slot 仍然存在，可以读取 index，但此处没有派生 Debug。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[cfg_attr(all(), derive(Debug))]"
+      }
+    },
+    {
+      "title": "区分拼写检查与是否启用",
+      "text": "report 定义在 Cargo.toml 中。默认运行得到 report=false。带 --features report 的命令得到 true。将条件里的名称拼错，即使该特性没有打开，cargo check 也会报告意外的 cfg 值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"report={}\", cfg!(feature = \"report\"));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "#[cfg(any())]\n    missing();",
+    "to": "if cfg!(any()) { missing(); }",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0425"
+    }
+  },
+  "quiz": {
+    "question": "某平台没有 windows_only 函数，怎样隔离对它的调用？",
+    "options": [
+      "用 #[cfg(windows)] 标注条目或语句",
+      "放进 if cfg!(windows) 就能隐藏名称错误",
+      "给 if 加 false 就免除类型检查"
+    ],
+    "answer": 0,
+    "explanation": "#[cfg] 从源码中移除条件不满足的代码；cfg! 只返回布尔值，普通 if 的代码仍然要通过类型检查。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/reference/conditional-compilation.html#the-cfg-attribute"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/std/macro.cfg.html"
+    },
+    {
+      "title": "Rust Reference · cfg_attr",
+      "url": "https://doc.rust-lang.org/reference/conditional-compilation.html#the-cfg_attr-attribute"
+    },
+    {
+      "title": "rustc Book · Cargo 的特性检查",
+      "url": "https://doc.rust-lang.org/rustc/check-cfg/cargo-specifics.html"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet",
+        "--features",
+        "report"
+      ],
+      "cwd": "."
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "id": "library-108",
+  "title": "copy_within 允许源与目标区间重叠",
+  "domain": "07-text-collections-iteration",
+  "category": "分组排序与序列算法",
+  "question": "对长度为 5 的切片调用 copy_within(0..3, 3)，会发生什么？",
+  "prerequisites": [
+    "ownership-039",
+    "ownership-003"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-108-0",
+      "text": "slice::copy_within 把源区间的元素复制到以 dest 开始的相同长度目标区间。源与目标可以重叠，结果像先取出源元素再写入目标。 元素须T:Copy。"
+    },
+    {
+      "key": "library-108-1",
+      "text": "源范围须0<=start<=end<=len，dest+源长度不得超过len；越界或反向范围panic。空源可在dest=len处复制零项，不改长度，不把末尾边界一概拒绝。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "向右复制重叠区段",
+      "text": "源为 0..3 的三个元素，目标从索引 2 开始。源和目标重叠，结果按复制前的 [1, 2, 3] 写入，得到 [1, 2, 1, 2, 3]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "buffer.copy_within(0..3, 2);"
+      }
+    },
+    {
+      "title": "向左复制另一段",
+      "text": "1..4 的三个元素写到索引 0，结果是 [2, 3, 4, 4, 5]。索引 4 的元素不在目标区间内，保持不变。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "moved.copy_within(1..4, 0);"
+      }
+    },
+    {
+      "title": "相同区间不改变内容",
+      "text": "源和目标相同，元素写回原位置。方法独占借用切片，调用后原数组可继续读取。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "same.copy_within(1..4, 1);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "buffer.copy_within(0..3, 2);",
+    "to": "buffer.copy_within(0..3, 3);",
+    "prompt": "只把目标起点改为 3，先预测目标区间是否仍落在切片长度内。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "dest is out of bounds"
+    }
+  },
+  "quiz": {
+    "question": "对长度为 5 的切片调用 copy_within(0..3, 3)，会发生什么？",
+    "options": [
+      "目标区间 3..6 越过长度，运行 panic",
+      "合法，重叠部分会回绕到开头",
+      "编译错误，copy_within 不允许重叠"
+    ],
+    "answer": 0,
+    "explanation": "目标起点加源长度必须不超过切片长度。"
+  },
+  "references": [
+    {
+      "title": "标准库 · slice::copy_within",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.copy_within"
+    }
+  ],
+  "topic": "复制追加与相邻合并"
+}

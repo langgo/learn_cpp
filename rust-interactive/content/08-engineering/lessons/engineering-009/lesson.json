@@ -1,0 +1,75 @@
+{
+  "id": "engineering-009",
+  "title": "rust-version 声明最低编译器要求",
+  "category": "Cargo与构建",
+  "prerequisites": [
+    "foundations-002",
+    "engineering-014"
+  ],
+  "domain": "08-engineering",
+  "question": "库声明 rust-version=1.85，但只在 1.100.1 测过，能保证最低版本兼容吗？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-009",
+      "text": "Cargo.toml 中的 rust-version 声明这个包要求的最低 Rust 版本。如果当前编译器的版本低于 rust-version，Cargo 拒绝构建。rust-version 只是一个声明，不会安装编译器，也不能证明代码在旧版本上能编译。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明包的最低版本",
+      "text": "本例设置 rust-version = \"1.85\"，表示这个包要求 Rust 1.85 或更高版本。edition 2024 本身要求编译器至少是 1.85。当前编译器是 1.100.1，满足要求。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "rust-version = \"1.85\""
+      }
+    },
+    {
+      "title": "观察明确的版本拒绝",
+      "text": "如果 rust-version 高于当前编译器的版本，Cargo 拒绝构建，并说明需要的 Rust 版本。rust-version 不会安装新的工具链。要确认代码在 1.85 上能编译，需要在 1.85 上实际检查。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "fn main()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "Cargo.toml",
+    "from": "rust-version = \"1.85\"",
+    "to": "rust-version = \"1.101\"",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "requires rustc 1.101"
+    }
+  },
+  "quiz": {
+    "question": "库声明 rust-version=1.85，但只在 1.100.1 测过，能保证最低版本兼容吗？",
+    "options": [
+      "不能，还需在 1.85 上实际检查",
+      "能，该字段会重写不兼容代码",
+      "能，edition 会回滚编译器"
+    ],
+    "answer": 0,
+    "explanation": "rust-version 只是声明；代码是否支持最低版本，需要用最低版本的编译器实际验证。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/cargo/reference/rust-version.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/cargo/reference/manifest.html#the-rust-version-field"
+    }
+  ],
+  "topic": "版本依赖与工作区"
+}

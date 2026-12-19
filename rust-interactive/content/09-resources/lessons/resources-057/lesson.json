@@ -1,0 +1,89 @@
+{
+  "id": "resources-057",
+  "title": "Rust 2024 在 if let 的 else 前释放条件临时值",
+  "category": "临时值作用域",
+  "domain": "09-resources",
+  "question": "先用 let guard = cell.borrow() 保存 Ref，再在 if let 的条件中读取 *guard。进入 else 时，Rust 2024 会自动释放 guard 吗？",
+  "prerequisites": [
+    "resources-043",
+    "modeling-029"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-057-rule",
+      "text": "Rust 2024 中，if let 匹配失败时，匹配对象的临时值先于 else 析构。匹配成功时，临时值保留到成功的块结束。match 的匹配对象没有这个独立的临时作用域，通常要到包含 match 的语句结束才析构。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在 else 中尝试可变借用",
+      "text": "cell.borrow() 产生临时 Ref。cell 中是 None，if let 进入 else。在进入 else 前 Rust 2024 已释放 Ref，所以 try_borrow_mut 返回 Ok。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if let Some(value) = *cell.borrow()"
+      }
+    },
+    {
+      "title": "区分临时值和具名变量",
+      "text": "let 保存的 Ref 由局部变量拥有，析构时点由该变量的作用域决定。只有 if let 匹配对象直接生成的临时值，才按本节的规则确定析构时点。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "cell.try_borrow_mut().is_ok()"
+      }
+    },
+    {
+      "title": "在匹配成功的块内保留临时 Ref",
+      "text": "hit 中是 Some(3)，成功分支仍在临时 Ref 的作用域内，所以 try_borrow_mut 返回 Err。if let 结束后可以重新取得可变借用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if let Some(value) = *hit.borrow() {"
+      }
+    },
+    {
+      "title": "等 match 执行完再释放临时 Ref",
+      "text": "match 运行 None 分支时，other.borrow() 产生的 Ref 仍存活。离开整个 match 语句后，临时 Ref 被析构，才可对 other 取得可变借用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match *other.borrow() {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "if let Some(value) = *cell.borrow()",
+    "to": "let guard = cell.borrow();\n    if let Some(value) = *guard",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "write available=false\nhit=3 write=false\nhit after=true\nmatch write=false\nmatch after=true\n"
+    }
+  },
+  "quiz": {
+    "question": "先 let guard=cell.borrow()，再 if let 匹配 *guard 进入 else，Rust 2024 会自动释放 guard 吗？",
+    "options": [
+      "会；else 前会释放所有 RefCell guard",
+      "会；最后解引用已结束就是析构点",
+      "不会；具名 guard 的局部作用域仍在"
+    ],
+    "answer": 2,
+    "explanation": "Rust 2024 缩短的是 if let 条件中临时值的作用域，不会提前释放用 let 保存的局部变量。"
+  },
+  "references": [
+    {
+      "title": "Rust Edition Guide · temporary-if-let-scope.html",
+      "url": "https://doc.rust-lang.org/edition-guide/rust-2024/temporary-if-let-scope.html"
+    },
+    {
+      "title": "Rust Reference · 临时值作用域",
+      "url": "https://doc.rust-lang.org/reference/destructors.html#temporary-scopes"
+    }
+  ]
+}

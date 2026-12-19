@@ -1,0 +1,74 @@
+{
+  "id": "ownership-060",
+  "title": "分别命名生命周期可只约束选定输入",
+  "category": "借用期与类型关系",
+  "domain": "05-generics-traits-closures",
+  "question": "函数只返回第一个输入，怎样避免让第二个输入限制返回引用？",
+  "prerequisites": [
+    "ownership-059",
+    "control-031"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-060-rule",
+      "text": "返回值只借自第一个参数时，签名可以让第二个参数具有独立生命周期；第二个所有者先释放后，返回值仍可在第一个输入有效时使用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "分别命名两个输入的有效期",
+      "text": "输出只与 x 的 'a 关联，y 使用独立的 'b。没有声明 'b 必须覆盖输出使用范围，函数也不能返回 y 来冒充 'a。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn first<'a, 'b>(x: &'a String, y: &'b String) -> &'a String"
+      }
+    },
+    {
+      "title": "允许第二所有者先结束",
+      "text": "temporary 在内层块结束时释放，result 只借用 kept，因此仍可在外层使用。y 使用独立生命周期，表示第二个输入不参与约束返回引用的有效期。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"result={}\", result);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "y: &'b String",
+    "to": "y: &'a String",
+    "prompt": "只让第二输入与输出共用借用期，保持调用处短所有者的范围。预测块外result是否仍可用。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0597"
+    }
+  },
+  "quiz": {
+    "question": "函数固定返回第一个 &str，第二个只用于打印，怎样允许第二个来源先结束？",
+    "options": [
+      "让返回关系只关联第一输入，第二独立",
+      "把所有引用都设为同一个生命周期",
+      "把第二个 String 改成 mut"
+    ],
+    "answer": 0,
+    "explanation": "签名应表达实际来源；独立第二生命周期不限制借自第一输入的返回值。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 10.3 · Validating References with Lifetimes · generic lifetimes in functions",
+      "url": "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#generic-lifetimes-in-functions"
+    },
+    {
+      "title": "Rust Book 10.3 · Validating References with Lifetimes · lifetime annotation syntax",
+      "url": "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#lifetime-annotation-syntax"
+    }
+  ],
+  "topic": "输入输出的有效关系"
+}

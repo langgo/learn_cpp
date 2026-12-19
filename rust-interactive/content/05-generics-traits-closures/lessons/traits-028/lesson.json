@@ -1,0 +1,74 @@
+{
+  "id": "traits-028",
+  "title": "supertrait 是实现要求",
+  "category": "trait声明与实现",
+  "prerequisites": [
+    "traits-019",
+    "traits-021"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "trait Signed:Display 的实现类型是否可完全省略 Display？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-028",
+      "text": "trait Child: Parent 要求 Child 的实现类型也实现 Parent，使 Child 的默认方法能使用 Parent 行为；supertrait 约束不会自动生成 Parent 实现或继承字段。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把 Parent 设为实现条件",
+      "text": "Width 是 Area 的 supertrait。任何实现 Area 的类型必须同时实现 Width；这不会自动创建 Width 的实现或继承字段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "trait Area: Width"
+      }
+    },
+    {
+      "title": "在默认体使用上层行为",
+      "text": "Area 的默认方法可以调用 width，因为 supertrait 已保证实现者具有 Width 行为。Square 先实现 Width，再用空块采用 Area 的默认方法。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn square_area(&self)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "impl Width for Square { fn width(&self) -> u32 { self.0 } }",
+    "to": "",
+    "prompt": "只删除 Square 的 Width 实现。先预测空的 Area 实现是否会自动补齐 Width，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "trait Child: Parent的实现类型能省略Parent实现吗？",
+    "options": [
+      "可以，Child自动生成Parent实现",
+      "可以，只要不调用Parent方法",
+      "不能，Parent是独立实现要求"
+    ],
+    "answer": 2,
+    "explanation": "Child的声明要求实现者也实现Parent，不会自动生成父接口实现。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch20-02-advanced-traits.html#using-supertraits-to-require-one-traits-functionality-within-another-trait"
+    },
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/traits.html#supertraits"
+    }
+  ],
+  "topic": "基本行为和约束"
+}

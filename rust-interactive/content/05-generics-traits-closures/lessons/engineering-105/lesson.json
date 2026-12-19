@@ -1,0 +1,83 @@
+{
+  "id": "engineering-105",
+  "title": "std::any::Any 与 TypeId 做运行时类型识别",
+  "domain": "05-generics-traits-closures",
+  "category": "隐藏返回类型与借用对象",
+  "question": "对象引用怎样检查目标的真实类型？",
+  "prerequisites": [
+    "traits-014",
+    "traits-055",
+    "traits-003"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-105-0",
+      "text": "std::any::Any 为所有 'static 类型提供运行时类型识别；Box<dyn Any>、&dyn Any 可通过 is/downcast_ref/downcast_mut/downcast 检查并取回具体类型。"
+    },
+    {
+      "key": "engineering-105-1",
+      "text": "TypeId 是编译期类型在运行时的唯一标识，可比较；type_name 返回类型名字符串，但仅用于诊断显示，不保证跨编译器版本稳定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "通过对象引用识别类型",
+      "text": "Any用于类型内部不携带短期引用的static类型。&dyn Any可借读局部i32，外层引用本身不必static。is::<i32>只检查类型；downcast_ref::<i32>得到可选引用，匹配为Some(&值)，不匹配为None，is_some检查有无结果。Option系统用法在错误章讲解。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value: &dyn Any = &number;"
+      }
+    },
+    {
+      "title": "类型不匹配不转换内容",
+      "text": "局部String本身拥有数据，可作为Any目标。它的内容看起来像数字也不变成i32，is只检查真实类型；借读目标不需要Box所有权。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let view: &dyn Any = &text;"
+      }
+    },
+    {
+      "title": "类型ID与诊断名称",
+      "text": "TypeId同类型ID可比较；type_name仅用于诊断，不保证跨编译器版本固定。这里只核同类型相等，不输出ID数值或冒它为持久化编码。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "TypeId::of::<i32>() == TypeId::of::<i32>()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let number = 42_i32;",
+    "to": "let number = String::from(\"42\");",
+    "prompt": "只把被识别的目标改为String，仍检查i32，预测匹配状态。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "is_i32=false matched=false\ntext_is_i32=false\ntype_name=i32 same_id=true\n"
+    }
+  },
+  "quiz": {
+    "question": "&dyn Any内部实际是String，is::<i32>()会因为文本内容是42而成功吗？",
+    "options": [
+      "不会，它检查真实类型，不解析文本",
+      "会，Any自动解析数字文本",
+      "会，只要String实现Debug"
+    ],
+    "answer": 0,
+    "explanation": "不会，它检查真实类型，不解析文本；依据本节的类型或借用规则判断，不由一次输出替代该规则。"
+  },
+  "references": [
+    {
+      "title": "Rust · std::any::Any",
+      "url": "https://doc.rust-lang.org/std/any/trait.Any.html"
+    }
+  ],
+  "topic": "dyn接口与大小界限"
+}

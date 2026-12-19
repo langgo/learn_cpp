@@ -9,6 +9,7 @@
 | C++26 互动教学 | [课程入口与学习路线](cpp26-interactive/README.md) | 从第一个程序开始，分步讲解、编辑和运行示例 |
 | NumPy 互动教学 | [课程入口与学习路线](numpy-interactive/README.md) | 从第一个数组开始，在本机浏览器运行 Python 和 NumPy |
 | PyTorch 互动教学 | [课程入口与学习路线](pytorch-interactive/README.md) | 从第一个张量到训练、验证和推理，在网页编辑并由本机 PyTorch 执行 |
+| Rust 互动教学 | [课程入口与学习路线](rust-interactive/README.md) | 零基础 Rust 2024，15章943节，从语言与标准库到CLI、线程、Tokio与有状态Axum服务 |
 | Go 互动教学 | [零基础课程与学习路线](golang-interactive/README.md) | 从变量、函数和集合到并发、JSON HTTP 与测试，在网页编辑并由本机 Go 执行 |
 | 创建交互式教程 | [教程创作 Skill](skills/creating-interactive-tutorials/SKILL.md) | 复用教学方法、独立出题协议、课件快照与连续满分校验工具 |
 | 第一版学习笔记 | [A Tour of C++，第一版](a-tour-of-cpp-1st-edition/README.md) | C++11 |

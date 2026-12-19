@@ -1,0 +1,74 @@
+{
+  "id": "control-014",
+  "title": "没有 else 的 if 不能提供整数结果",
+  "category": "条件分支与初始化",
+  "domain": "02-functions-control",
+  "question": "没有 else 的 if 在条件为 false 时提供什么？",
+  "prerequisites": [
+    "control-013",
+    "control-007",
+    "foundations-032"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-014-rule",
+      "text": "没有 else 的 if 要与条件为假时的单元结果兼容，因此成立分支不能正常产出整数作为整个 if 的结果。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让没有 else 的分支只做动作",
+      "text": "本例 if 没有 else，所以结果必须与 () 兼容。println! 后有分号，分支块产生单元值。条件为 true 时输出 enabled，随后 result 保存 ()。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = if enabled {"
+      }
+    },
+    {
+      "title": "解释不存在的整数出口",
+      "text": "条件为 false 时，没有 else 的 if 只能产生单元值 ()。如果成立分支正常产生整数，两条路径的结果类型就会冲突，编译器以 E0317 拒绝这个 if 表达式。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"result={:?}\", result);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"enabled\");",
+    "to": "7",
+    "prompt": "先预测：只把 if 块中的输出语句改成整数尾值 7，没有 else 的 if 能提供一个整数吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0317"
+    }
+  },
+  "quiz": {
+    "question": "要让 let n=if active { 1 }; 成立并得到整数，应怎样补齐？",
+    "options": [
+      "加 else { 0 }",
+      "只给 1 加分号",
+      "把 active 固定为 true"
+    ],
+    "answer": 0,
+    "explanation": "else 提供 false 路径的整数值，使两支有兼容的结果。加分号会把结果变成 ()，固定条件也不能补足类型规则。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · if-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/if-expr.html"
+    },
+    {
+      "title": "Rust Reference · statements.html#expression-statements",
+      "url": "https://doc.rust-lang.org/reference/statements.html#expression-statements"
+    }
+  ]
+}

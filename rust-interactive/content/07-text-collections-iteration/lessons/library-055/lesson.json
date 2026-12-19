@@ -1,0 +1,70 @@
+{
+  "id": "library-055",
+  "title": "chain 顺序连接相同 Item 的输入",
+  "category": "迭代变换",
+  "domain": "07-text-collections-iteration",
+  "question": "chain 连接两个输入时，会排序或消除重复项吗？",
+  "prerequisites": [
+    "library-045",
+    "collections-collect"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-055-rule",
+      "text": "chain 先产出第一序列再产出第二序列，要求两者 Item 类型相同；空第一序列直接进入第二序列，不负责合并排序或去重。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "要求两输入 Item 相同",
+      "text": "chain 左边是 Iterator<Item=i32>，右边数组转成相同 Item 类型的 IntoIterator。chain 只把两个迭代流按先后连接起来。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "left.into_iter().chain(right).collect()"
+      }
+    },
+    {
+      "title": "先耗尽左边再取右边",
+      "text": "结果 3、1 后接 2、1，重复 1 保留且无排序。左边为空时立即开始右边，collect 按当前流顺序创建 Vec。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let joined: Vec<i32>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let left = [3, 1];",
+    "to": "let left: [i32; 0] = [];",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。将左输入换成空数组，预测输出来源。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "joined=[2, 1]\n"
+    }
+  },
+  "quiz": {
+    "question": "两批日志分别按批内顺序排列，用 chain 后是否得到按时间全局合并的结果？",
+    "options": [
+      "保证，chain 会比较时间戳",
+      "不保证，chain 只先读第一批再读第二批",
+      "保证，chain 会自动去重并排序"
+    ],
+    "answer": 1,
+    "explanation": "chain 没有比较器，也不负责归并排序；它只按顺序连接具有相同 Item 类型的两个输入。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.chain",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.chain"
+    }
+  ],
+  "topic": "前缀位置与连接"
+}

@@ -1,0 +1,89 @@
+{
+  "id": "modeling-068",
+  "title": "跨 crate 的 non_exhaustive 结构体不能直接构造",
+  "domain": "08-engineering",
+  "category": "模块与crate",
+  "question": "库外的 #[non_exhaustive] 结构体能直接写结构体字面量构造吗？",
+  "prerequisites": [
+    "modeling-050",
+    "engineering-022",
+    "modeling-004"
+  ],
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs",
+    "src/main.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-068-0",
+      "text": "结构体上的 #[non_exhaustive] 限制其他 crate 使用结构体字面量构造（包括带 ..base 的更新语法），报 E0639；定义 crate 内不受限制。"
+    },
+    {
+      "key": "modeling-068-1",
+      "text": "其他 crate 的字段模式必须写 .. 忽略未列出的字段，否则报 E0638；公开字段读取和库提供的构造函数仍可用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "库外只能通过构造函数创建",
+      "text": "Config 由另一个 crate 的库定义，标了 non_exhaustive。main 调用 Config::new 创建实例，不能写 Config { host, port }。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "Config::new(\"remote\", 8080)"
+      }
+    },
+    {
+      "title": "库外模式必须带 ..",
+      "text": "解构 &base 时列出 host、port 并写 ..；完整列出字段而不写 .. 会被拒绝（E0638）。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "let Config { host, port, .. } = &base;"
+      }
+    },
+    {
+      "title": "库内不受限制",
+      "text": "库文件里 Config { port: 8080, ..base } 与完整模式都在定义 crate 内，编译通过。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "let Config { host, port } = &updated;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "let Config { host, port, .. } = &base;",
+    "to": "let Config { host, port } = &base;",
+    "prompt": "只去掉模式里的 ..，先预测库外完整字段模式是否仍能编译。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0638"
+    }
+  },
+  "quiz": {
+    "question": "库外的 #[non_exhaustive] 结构体能直接写结构体字面量构造吗？",
+    "options": [
+      "不能，构造和完整字段模式都受限，需构造函数并写 ..",
+      "能，non_exhaustive 只影响枚举",
+      "能，只要字段都是 pub"
+    ],
+    "answer": 0,
+    "explanation": "结构体级 non_exhaustive 禁止库外结构体字面量，模式须带 ..。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · non_exhaustive",
+      "url": "https://doc.rust-lang.org/reference/attributes/type_system.html#the-non_exhaustive-attribute"
+    },
+    {
+      "title": "rustc · E0639",
+      "url": "https://doc.rust-lang.org/error_codes/E0639.html"
+    }
+  ],
+  "topic": "公开路径与封装"
+}

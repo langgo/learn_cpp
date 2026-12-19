@@ -1,0 +1,103 @@
+{
+  "id": "engineering-029",
+  "title": "编译期嵌入文件与已有产物",
+  "category": "标准宏与借用格式",
+  "prerequisites": [
+    "engineering-095",
+    "engineering-016",
+    "foundations-002"
+  ],
+  "domain": "08-engineering",
+  "question": "构建完成后只改模板文件，再直接运行已有二进制，include_str! 内容会更新吗？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/message.txt"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-029-0",
+      "text": "include_str在编译时按当前源文件相对路径嵌入文本为&'static str。构建后修改磁盘文件，已有产物不改变；再次构建才采用新输入。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在编译时嵌入文本",
+      "text": "include_str!(\"message.txt\") 的路径相对于 src/main.rs，所以读取的是 src/message.txt。文件内容在编译时嵌入，TEXT 的类型是 &'static str。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "include_str!(\"message.txt\")"
+      }
+    },
+    {
+      "title": "区分磁盘内容与已构建程序",
+      "text": "本例的运行步骤是：先构建程序，再把 src/message.txt 的内容改成 changed，然后直接运行已经构建的程序。程序输出 embedded，因为内容在构建时已经确定。重新构建后，程序才输出 changed。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "print!(\"{TEXT}\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/message.txt",
+    "from": "embedded",
+    "to": "rebuilt",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "rebuilt\nchanged\n"
+    }
+  },
+  "quiz": {
+    "question": "构建完成后只改模板文件，再直接运行已有二进制，include_str! 内容会更新吗？",
+    "options": [
+      "不会，需要重新构建",
+      "会，每次运行重新读模板",
+      "只有模板变长才会更新"
+    ],
+    "answer": 0,
+    "explanation": "include_str! 在编译时嵌入文件内容；已经构建的程序不会在运行时重新读取文件。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/std/macro.include_str.html"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "build",
+        "--quiet"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "write",
+      "file": "src/message.txt",
+      "content": "changed\n"
+    },
+    {
+      "action": "run-binary",
+      "args": []
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "build",
+        "--quiet"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "run-binary",
+      "args": []
+    }
+  ]
+}

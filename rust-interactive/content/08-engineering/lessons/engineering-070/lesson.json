@@ -1,0 +1,136 @@
+{
+  "id": "engineering-070",
+  "title": "Cargo 默认在首个失败目标后停止，--no-fail-fast 继续",
+  "category": "测试组织",
+  "domain": "08-engineering",
+  "question": "两个集成测试目标都失败时，怎样让 Cargo 继续运行第二个目标？",
+  "prerequisites": [
+    "engineering-033",
+    "engineering-test-output"
+  ],
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs",
+    "tests/alpha.rs",
+    "tests/beta.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-070",
+      "text": "Cargo 默认在首个失败的测试目标后停止，不再运行后续目标；--no-fail-fast 是 Cargo 的选项，放在 -- 之前，会继续运行其余目标，但整体退出状态仍为非零。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "两个独立测试目标",
+      "text": "tests/alpha.rs 和 tests/beta.rs 各自编译成集成测试目标，分别检查 count 等于 1 和 3；当前 count 返回 2，两者都会失败。",
+      "focus": {
+        "file": "tests/alpha.rs",
+        "needle": "assert_eq!(lesson::count(), 1);"
+      }
+    },
+    {
+      "title": "默认遇错就停",
+      "text": "第一条完整命令是 cargo test --tests；它在首个失败的测试目标后停止，因此不会执行另一个目标。失败已经决定整体退出状态为非零。本例在固定工具链下先运行 alpha 后运行 beta；不要依赖测试目标执行顺序。",
+      "focus": {
+        "file": "tests/alpha.rs",
+        "needle": "assert_eq!(lesson::count(), 1);"
+      }
+    },
+    {
+      "title": "用 --no-fail-fast 跑完所有目标",
+      "text": "第二条完整命令是 cargo test --tests --no-fail-fast；两个测试目标都会执行并报告各自的失败，整体仍然失败。这个选项控制 Cargo 是否继续启动后续测试目标。",
+      "focus": {
+        "file": "tests/beta.rs",
+        "needle": "assert_eq!(lesson::count(), 3);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "tests/alpha.rs",
+    "from": "assert_eq!(lesson::count(), 1);",
+    "to": "assert_eq!(lesson::count(), 2);",
+    "prompt": "只修正 alpha 的期望值。预测两个目标中哪个通过，以及第二条命令的退出状态。",
+    "expect": {
+      "exit_code": 101,
+      "commands": [
+        {
+          "exit_code": 101,
+          "stdout_contains": [
+            "alpha_count ... ok",
+            "beta_count ... FAILED"
+          ]
+        },
+        {
+          "exit_code": 101,
+          "stdout_contains": [
+            "alpha_count ... ok",
+            "beta_count ... FAILED"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "两个集成测试目标都失败时，加 --no-fail-fast 会改变哪一件事？",
+    "options": [
+      "把失败变成成功",
+      "让 Cargo 继续运行后续目标，但整体仍失败",
+      "只运行第一个目标"
+    ],
+    "answer": 1,
+    "explanation": "--no-fail-fast 只控制遇到失败后是否继续运行其他测试目标，不会把失败改写为成功。"
+  },
+  "references": [
+    {
+      "title": "Cargo Book · cargo test",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-test.html"
+    },
+    {
+      "title": "Rust Book · Running a Subset of Tests",
+      "url": "https://doc.rust-lang.org/book/ch11-02-running-tests.html"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--tests"
+      ],
+      "cwd": ".",
+      "continue_on_error": true
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--tests",
+        "--no-fail-fast"
+      ],
+      "cwd": "."
+    }
+  ],
+  "original_expect": {
+    "exit_code": 101,
+    "commands": [
+      {
+        "exit_code": 101,
+        "stdout_contains": "test result: FAILED"
+      },
+      {
+        "exit_code": 101,
+        "stdout_contains": [
+          "alpha_count ... FAILED",
+          "beta_count ... FAILED"
+        ]
+      }
+    ]
+  },
+  "topic": "目标选择与共享源码"
+}

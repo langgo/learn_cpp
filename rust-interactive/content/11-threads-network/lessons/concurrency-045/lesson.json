@@ -1,0 +1,87 @@
+{
+  "id": "concurrency-045",
+  "title": "Mutex 毒化要结合守卫的展开时点判断",
+  "domain": "11-threads-network",
+  "category": "互斥与共享数据",
+  "question": "未观察到 Mutex 毒化，可以直接断定写入已回滚吗？",
+  "prerequisites": [
+    "concurrency-023",
+    "resources-029",
+    "resources-030"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-045-0",
+      "text": "Mutex 毒化是建议性信号。通常守卫随 panic 展开释放时会标记毒化；捕获 panic 后才正常释放守卫，可能没有毒化标志。不要把未毒化当作数据回滚或不变量成立的证明。"
+    },
+    {
+      "key": "concurrency-045-1",
+      "text": "本例按 Rust 1.100.1 标准库验证：守卫放在 catch_unwind 外时，捕获之后正常 drop，标志为 false；放在闭包内时，随展开 drop，标志为 true。AssertUnwindSafe 只处理捕获的编译约束，不恢复数据。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在捕获外保留守卫",
+      "text": "else 路径先取得 guard，再捕获闭包 panic。闭包写入的值保留，捕获后显式 drop 是正常释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut guard = mutex.lock().unwrap();\n        let result ="
+      }
+    },
+    {
+      "title": "让守卫随展开释放",
+      "text": "inside 路径把 guard 放进捕获闭包，panic 展开会释放它，随后观察到毒化。两条路径都能取回值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn main() { probe(false); probe(true); }"
+      }
+    },
+    {
+      "title": "单独检查数据",
+      "text": "into_inner 从 PoisonError 取回守卫，未毒化路径直接取得守卫。两条路径都读到 7；捕获没有撤销写入。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let guard = mutex.lock().unwrap_or_else(|error| error.into_inner());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let updated = 7;",
+    "to": "let updated = 9;",
+    "prompt": "只改变展开前写入的数据。预测两种路径的毒化标志和最终值。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "inside=false caught=true poisoned=false\nvalue=9\ninside=true caught=true poisoned=true\nvalue=9\n"
+    }
+  },
+  "quiz": {
+    "question": "未观察到 Mutex 毒化，可以直接断定写入已回滚吗？",
+    "options": [
+      "不能，必须检查业务数据",
+      "可以",
+      "只有 catch_unwind 成功返回时可以"
+    ],
+    "answer": 0,
+    "explanation": "毒化不是事务回滚，捕获也不撤销此前写入。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Mutex 毒化说明",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html#poisoning"
+    },
+    {
+      "title": "标准库 · catch_unwind",
+      "url": "https://doc.rust-lang.org/std/panic/fn.catch_unwind.html"
+    }
+  ],
+  "topic": "毒化与拥有访问"
+}

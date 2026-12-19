@@ -1,0 +1,95 @@
+{
+  "id": "resources-066",
+  "title": "从文件末尾读取固定字节时要处理短文件",
+  "category": "文件与目录",
+  "domain": "10-io-cli",
+  "question": "用 SeekFrom::End 读取日志末尾固定字节时，文件比请求长度短会发生什么？",
+  "prerequisites": [
+    "io-file-length",
+    "io-read-basic"
+  ],
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-066-end",
+      "text": "SeekFrom::End(n) 以文件末尾为基准，目标偏移是 len + n；负数使目标小于 0 时，标准库返回 InvalidInput。"
+    },
+    {
+      "key": "resources-066-clamp",
+      "text": "读取末尾固定字节前，先取得文件长度，用 saturating_sub 把起点夹到 0；短文件因此从开头读取全部内容。"
+    },
+    {
+      "key": "resources-066-read",
+      "text": "seek 到起点后，read_to_end 从当前位置读到 EOF 并把字节追加到 Vec。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "End 负偏移会落到文件开头之前",
+      "text": "SeekFrom::End从文件末尾偏移，目标小于0返回错误；本例先读metadata长度再夹起点。这只针对本次稳定自有文件，不保证查询后外部改变文件时仍得到同样尾部。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let start = len.saturating_sub(max as u64);"
+      }
+    },
+    {
+      "title": "先把起点夹到零",
+      "text": "len.saturating_sub(max as u64) 在 len 小于 max 时得到 0。三字节文件从 0 读取得到 abc；十字节文件 max=4 得到起点 6，读取 6789。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "file.seek(SeekFrom::Start(start))?;"
+      }
+    },
+    {
+      "title": "读到文件末尾",
+      "text": "read_to_end 从定位后的位置读到 EOF，把结果放入 Vec。String::from_utf8 把字节转成文本用于显示。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "file.read_to_end(&mut bytes)?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let start = len.saturating_sub(max as u64);\n    file.seek(SeekFrom::Start(start))?;",
+    "to": "let _ = len;\n    file.seek(SeekFrom::End(-(max as i64)))?;",
+    "prompt": "只把按长度计算的起点改成直接从末尾偏移 -max。先预测三字节文件和十字节文件各自的结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "short.log=err:InvalidInput\nlong.log=\"6789\"\n"
+    }
+  },
+  "quiz": {
+    "question": "在 3 字节文件上执行 seek(SeekFrom::End(-8)) 会得到什么？",
+    "options": [
+      "InvalidInput，因为目标偏移小于 0",
+      "成功定位到 0 并读取全部内容",
+      "成功定位到 3 并读到空内容"
+    ],
+    "answer": 0,
+    "explanation": "SeekFrom::End(-8) 的目标是 len-8。3-8 小于 0，标准库 seek 返回 InvalidInput；要读取短文件应先把起点夹到 0。"
+  },
+  "references": [
+    {
+      "title": "标准库 · SeekFrom",
+      "url": "https://doc.rust-lang.org/std/io/enum.SeekFrom.html"
+    },
+    {
+      "title": "标准库 · File::seek",
+      "url": "https://doc.rust-lang.org/std/fs/struct.File.html#method.seek"
+    },
+    {
+      "title": "标准库 · Read::read_to_end",
+      "url": "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_to_end"
+    }
+  ],
+  "topic": "位置、长度与更新"
+}

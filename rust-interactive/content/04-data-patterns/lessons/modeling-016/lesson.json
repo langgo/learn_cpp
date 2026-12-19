@@ -1,0 +1,82 @@
+{
+  "id": "modeling-016",
+  "title": "让枚举变体携带位置数据",
+  "category": "枚举与有效载荷",
+  "domain": "04-data-patterns",
+  "question": "一个枚举的不同变体可以携带不同类型的数据吗？",
+  "prerequisites": [
+    "modeling-015",
+    "ownership-001",
+    "control-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-016-contract",
+      "text": "元组变体用 Enum::Variant(...) 构造；不同变体可以携带不同数量和类型的数据，枚举值一次只处于一个变体。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明位置载荷",
+      "text": "Count 有一个 i32 字段，Text 有一个 String 字段；枚举把不同数据形态合并到 Message 类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Count(i32)"
+      }
+    },
+    {
+      "title": "读取不同形态的载荷",
+      "text": "括号中的 count 与 text 是分支局部绑定，分别得到 i32 和 String，再由 println! 显示。此处按值匹配会按各字段的复制或移动规则取得数据；载荷提取的完整边界见 modeling-019。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Message::Count(count)"
+      }
+    },
+    {
+      "title": "按变体签名构造",
+      "text": "Text 的构造参数须为 String；Count 的参数须为 i32。变体内部类型不会因处于同一枚举而变成相同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Message::Text(String::from(\"hello\"))"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Message::Count(3)",
+    "to": "Message::Count(String::from(\"three\"))",
+    "prompt": "先预测：只把 Count 的参数换成 String，另一个变体允许 String 是否有帮助？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "enum Event { Resize(u32, u32), Quit } 能否构造 Resize(80)？",
+    "options": [
+      "可以，因为 Quit 没有参数",
+      "不能，位置载荷的数量必须满足声明",
+      "可以，第二项默认为零"
+    ],
+    "answer": 1,
+    "explanation": "每个变体有自己的构造签名；Resize 声明两项 u32，必须分别提供。"
+  },
+  "references": [
+    {
+      "title": "book/ch06-01-defining-an-enum.html#enum-values",
+      "url": "https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html#enum-values"
+    },
+    {
+      "title": "reference/items/enumerations.html",
+      "url": "https://doc.rust-lang.org/reference/items/enumerations.html"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "id": "library-046",
+  "title": "适配器只在消费时推进",
+  "category": "迭代器起步",
+  "domain": "07-text-collections-iteration",
+  "question": "创建 map 后，转换闭包已经处理完全部输入了吗？",
+  "prerequisites": [
+    "library-044",
+    "library-038",
+    "library-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-046-rule",
+      "text": "map 等适配器创建时不执行逐项转换，next、for 或终结操作才驱动计算；只消费前缀时，后续元素的闭包调用也不会发生。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "创建惰性适配器",
+      "text": "map 保存输入迭代器与转换闭包，此时未逐项调用；created 先出现。闭包中 println 记录实际执行时点。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"created\");"
+      }
+    },
+    {
+      "title": "next 驱动一个输出",
+      "text": "map 的 next 请求源的下一项并转换。只调用一次就只处理 1，2 与 3 没有进入闭包；for 或 collect 也能驱动消费。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first = mapped.next();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let first = mapped.next();",
+    "to": "let first = { let _ = mapped.next(); mapped.next() };",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。在保存 result 前先调用一次 mapped.next() 并忽略返回值，预测转换日志与随后保存的结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "created\nconvert=1\nconvert=2\nfirst=Some(20)\n"
+    }
+  },
+  "quiz": {
+    "question": "创建大文件记录的 map 并只 next 一次，后面的记录是否都已转换？",
+    "options": [
+      "已经全部转换，map 只是缓存结果",
+      "没有，只有取到的首项驱动了转换",
+      "map 从来不调用闭包"
+    ],
+    "answer": 1,
+    "explanation": "适配器是惰性的，消费请求才逐项推进；未请求的后缀不会被此 map 转换。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.map",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.map"
+    },
+    {
+      "title": "ch13-02-iterators.html#methods-that-produce-other-iterators",
+      "url": "https://doc.rust-lang.org/book/ch13-02-iterators.html#methods-that-produce-other-iterators"
+    }
+  ],
+  "topic": "惰性转换与最小收集"
+}

@@ -1,0 +1,75 @@
+{
+  "id": "library-037",
+  "title": "堆遍历与排序取出是不同操作",
+  "category": "优先队列",
+  "domain": "07-text-collections-iteration",
+  "question": "遍历堆、转成排序向量和反复 pop 的顺序相同吗？",
+  "prerequisites": [
+    "library-035",
+    "library-058",
+    "collections-collect",
+    "traits-032"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-037-rule",
+      "text": "BinaryHeap::iter 和 into_iter 不按大小排序；反复 pop 按最大优先取出，into_sorted_vec 消费堆并按升序返回 Vec，不能混淆这三种顺序。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "遍历仅展示成员",
+      "text": "iter 借出 &i32，不承诺大小顺序；copied 收集后显式 sort 才能稳定打印。into_iter 会消费堆且同样不承诺有序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "heap.iter().copied().collect()"
+      }
+    },
+    {
+      "title": "排序消费与优先移出不同",
+      "text": "into_sorted_vec 消费堆并返回升序 Vec，此处先 clone 保留原堆。反复 pop 则最大先出，是降序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let ascending = heap.clone().into_sorted_vec();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "BinaryHeap::from([3, 1, 5, 2])",
+    "to": "BinaryHeap::from([3, 1, 4, 2])",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。换掉最大成员，分别预测升序 Vec 和 pop 顺序。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "members=[1, 2, 3, 4]\nascending=[1, 2, 3, 4]\npop=4\npop=3\npop=2\npop=1\n"
+    }
+  },
+  "quiz": {
+    "question": "想按从小到大一次性取走整数堆所有内容，应选哪项？",
+    "options": [
+      "into_iter 保证升序",
+      "into_sorted_vec",
+      "连续 pop 保证升序"
+    ],
+    "answer": 1,
+    "explanation": "into_sorted_vec 消费堆并返回升序向量；普通迭代无序，默认 pop 最大优先。"
+  },
+  "references": [
+    {
+      "title": "collections/binary_heap/struct.BinaryHeap.html#method.iter",
+      "url": "https://doc.rust-lang.org/std/collections/binary_heap/struct.BinaryHeap.html#method.iter"
+    },
+    {
+      "title": "collections/binary_heap/struct.BinaryHeap.html#method.into_sorted_vec",
+      "url": "https://doc.rust-lang.org/std/collections/binary_heap/struct.BinaryHeap.html#method.into_sorted_vec"
+    }
+  ]
+}

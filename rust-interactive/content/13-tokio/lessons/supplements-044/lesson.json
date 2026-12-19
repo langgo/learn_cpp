@@ -1,0 +1,91 @@
+{
+  "id": "supplements-044",
+  "title": "JoinSet收集、暂未完成与取消等待",
+  "category": "任务组与局部状态",
+  "domain": "13-tokio",
+  "question": "结束一次 join_next 等待和释放整个任务组，各会怎样影响子任务？",
+  "prerequisites": [
+    "supplements-014",
+    "supplements-017",
+    "supplements-011",
+    "library-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-044",
+      "text": "JoinSet::join_next 等待一项任务结束并返回其结果，集合为空时返回 None。它可以安全地用在 select! 中，其他分支获选时，本次等待不会从集合移除任务。"
+    },
+    {
+      "key": "supplements-044-try",
+      "text": "try_join_next立即返回已完成结果或None，None不表示集合空；is_empty表示没有尚未回收的任务。结果按完成可取次序，不承诺spawn顺序。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保留受控等待中的任务",
+      "text": "jobs.spawn 把任务提交到 JoinSet。任务在 pending.await 等主任务放行，放行之前不能完成。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "pending.await.unwrap();"
+      }
+    },
+    {
+      "title": "只结束这次 join_next 等待",
+      "text": "ready 分支可立刻完成，join_next 尚未得到任务结果。select! 丢弃未选中的等待。join_next 是取消安全的，因此集合仍拥有原来的任务。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "early = jobs.join_next()"
+      }
+    },
+    {
+      "title": "放行后取出结果并检查集合",
+      "text": "发送放行消息后，下一次 join_next 取得 Some(Ok(7)) 并移除任务。再调用时集合为空，返回 None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"empty={}\","
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "        7\n",
+    "to": "        9\n",
+    "prompt": "先预测改任务结果后，哪些行变化。再运行以核对集合何时为空。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "try_none=true is_empty=false\nchecked\nresult=9\nempty=true\n"
+    }
+  },
+  "quiz": {
+    "question": "在 select! 中另一个分支先完成，本次 join_next 被取消。下次 join_next 还能取任务结果吗？",
+    "options": [
+      "仍可以，任务没有被这次等待移出",
+      "不能，取消 join_next 会停止整个任务集合",
+      "不能，join_next 只能调用一次"
+    ],
+    "answer": 0,
+    "explanation": "丢弃的是当前等待。JoinSet 仍管理原来的任务。"
+  },
+  "references": [
+    {
+      "title": "Tokio · JoinSet::join_next",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/task/struct.JoinSet.html#method.join_next"
+    },
+    {
+      "title": "Tokio · JoinSet 析构",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/task/struct.JoinSet.html#impl-Drop-for-JoinSet%3CT%3E"
+    },
+    {
+      "title": "Tokio · JoinSet::detach_all",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/task/struct.JoinSet.html#method.detach_all"
+    }
+  ]
+}

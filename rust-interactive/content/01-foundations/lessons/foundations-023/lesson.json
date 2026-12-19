@@ -1,0 +1,75 @@
+{
+  "id": "foundations-023",
+  "title": "字节字面量的类型是 u8",
+  "category": "字符、文本与字节",
+  "domain": "01-foundations",
+  "question": "字节字面量能直接写中文吗？",
+  "prerequisites": [
+    "foundations-011",
+    "foundations-013",
+    "foundations-019",
+    "foundations-020"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-023",
+      "text": "b'A' 是 u8 字节字面量而不是 char；直接内容受 ASCII 限制，8 位转义可表示 0 到 255 的任意字节。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "读取 ASCII 字节值",
+      "text": "b'A' 的类型是 u8，输出数值为 65；'A' 的类型则是 char。字节字面量直接写出的字符必须在 ASCII 范围内。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let ascii = b'A';"
+      }
+    },
+    {
+      "title": "用八位转义覆盖整个字节范围",
+      "text": "b'\\xFF' 通过八位转义指定数值 255，因此八位转义可以覆盖 0 到 255 的全部 u8 值。这个单独字节不需要构成合法的 UTF-8 字符。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let high = b'\\xFF';"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "b'A'",
+    "to": "b'中'",
+    "prompt": "只把 ASCII 字母换成中文，预测字节字面量的直接字符限制。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "non-ASCII character in byte literal"
+    }
+  },
+  "quiz": {
+    "question": "b'\\x80' 的类型和合法性是什么？",
+    "options": [
+      "非法；所有字节必须小于 128",
+      "合法 char，表示 Unicode U+0080",
+      "合法 u8 字节，数值 128，不要求单字节独立成为 UTF-8 字符"
+    ],
+    "answer": 2,
+    "explanation": "直接内容有 ASCII 限制，八位转义可表达全部 u8 范围；字节值与字符编码有效性是不同判断。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/literal-expr.html#byte-literal-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/literal-expr.html#byte-literal-expressions"
+    },
+    {
+      "title": "reference/tokens.html#byte-and-byte-string-literals",
+      "url": "https://doc.rust-lang.org/reference/tokens.html#byte-and-byte-string-literals"
+    }
+  ]
+}

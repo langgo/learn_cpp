@@ -1,0 +1,68 @@
+{
+  "id": "web-merge-methods",
+  "title": "合并同路径的不同方法",
+  "category": "路由匹配与方法分派",
+  "prerequisites": [
+    "supplements-029"
+  ],
+  "domain": "15-axum-web",
+  "question": "两个Router在同路径各提供GET与POST，可以merge吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "web-merge-methods-method",
+      "text": "Router.merge可以把同路径不同方法组合；同路径同方法冲突会在构造时panic，而非请求404。各自fallback冲突是另一条件，不能因路径不冲突就认合并必成功。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "分别注册同一路径",
+      "text": "query给reportsGET，create给POST，当前都默认fallback，合并不冲突；方法仍各自选择handler。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let app:Router=query.merge(create);"
+      }
+    },
+    {
+      "title": "方法冲突与运行期拒绝分开",
+      "text": "直接请求合并路由GET200/list、POST201/created；若把create改GET就是构造冲突，不是把POST请求拒绝405同一个阶段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for method in [\"GET\",\"POST\"]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "post(||async{(StatusCode::CREATED,\"created\")})",
+    "to": "get(||async{(StatusCode::CREATED,\"created\")})",
+    "prompt": "只把create的登记方法改GET，预测冲突出现阶段。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "Overlapping method route"
+    }
+  },
+  "quiz": {
+    "question": "两个Router在同路径各提供GET与POST，可以merge吗？",
+    "options": [
+      "可以，不同方法不冲突；同方法与fallback仍需分别核",
+      "不可以，路径相同就总冲突",
+      "可以，因此任何两Router都可merge"
+    ],
+    "answer": 0,
+    "explanation": "合并条件与路径匹配、方法拒绝属于不同阶段。"
+  },
+  "references": [
+    {
+      "title": "Axum · Router::merge",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.merge"
+    }
+  ]
+}

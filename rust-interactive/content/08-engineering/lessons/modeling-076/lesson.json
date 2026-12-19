@@ -1,0 +1,80 @@
+{
+  "id": "modeling-076",
+  "title": "私有字段加构造器校验维护不变量",
+  "domain": "08-engineering",
+  "category": "模块与crate",
+  "question": "为什么私有字段加构造器能维护不变量？",
+  "prerequisites": [
+    "engineering-022",
+    "modeling-011",
+    "modeling-042",
+    "resources-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-076-0",
+      "text": "本例Percent定义在validated模块，字段私有，模块外只可通过公开new构造；new拒越界不返回非法Percent，get公开借读。定义模块自身仍负责不绕过不变量，私有并非自动数值校验。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "字段不让模块外构造",
+      "text": "pub只公开Percent名称，元组字段仍私有；main不在validated内部。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "pub struct Percent(u32);"
+      }
+    },
+    {
+      "title": "公开构造器验证输入",
+      "text": "new拒大于100的值，合法值原样保存；与截断策略不同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "pub fn new(value:"
+      }
+    },
+    {
+      "title": "读取已验证值",
+      "text": "new40/new100成功，101返回Err。结果仍按06已教规则处理。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"max {}\""
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let value = Percent::new(100).unwrap();",
+    "to": "let value = Percent(101);",
+    "prompt": "只在定义模块外直接构造Percent，预测字段可见性是否允许。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0423"
+    }
+  },
+  "quiz": {
+    "question": "为什么私有字段加构造器能维护不变量？",
+    "options": [
+      "外部不能直接构造字段，只能经过会校验的构造器",
+      "私有字段自动检查范围",
+      "公开字段也能自动校验"
+    ],
+    "answer": 0,
+    "explanation": "字段私有让外部必须走构造器，构造器可拒绝非法值；公开字段可绕过校验。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · encapsulation",
+      "url": "https://doc.rust-lang.org/book/ch17-01-what-is-oo.html"
+    }
+  ],
+  "topic": "公开路径与封装"
+}

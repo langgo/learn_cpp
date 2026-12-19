@@ -1,0 +1,84 @@
+{
+  "id": "library-134",
+  "title": "chunks_mut借不重叠块写回原序列",
+  "domain": "07-text-collections-iteration",
+  "category": "分组排序与序列算法",
+  "question": "chunks_mut 与 chunks 的区别是什么？",
+  "prerequisites": [
+    "library-067",
+    "ownership-041",
+    "library-059",
+    "library-045"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-134-0",
+      "text": "chunks_mut(n) 把可变切片分成不重叠的连续可变子切片，每块长度 n，最后一块可不足 n；n 为 0 时 panic。"
+    },
+    {
+      "key": "library-134-1",
+      "text": "每块都是独立的 &mut [T]，可以在同一轮循环中修改；分块修改直接写回原切片。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "不重叠可变块",
+      "text": "[1..7].chunks_mut(3) 依次给出 [1,2,3]、[4,5,6]、[7] 三块。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for chunk in data.chunks_mut(3) {"
+      }
+    },
+    {
+      "title": "块内修改写回",
+      "text": "对每块元素乘 2 后原数组变为 [2,4,6,8,10,12,14]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "*value *= 2;"
+      }
+    },
+    {
+      "title": "空切片与零长度",
+      "text": "空切片chunks_mut(2)无分块。块大小必须非零，0会panic；该边界与已教chunks一致，无需为正常分组替换全局panic hook。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"empty_chunks={}\", empty.chunks_mut(2).count());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "for chunk in data.chunks_mut(3) {",
+    "to": "for chunk in data.chunks_mut(4) {",
+    "prompt": "只把块大小改成4，先预测每块累积sums、原数组与空切片计数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "sums=[10, 18] data=[2, 4, 6, 8, 10, 12, 14]\nempty_chunks=0\n"
+    }
+  },
+  "quiz": {
+    "question": "chunks_mut 与 chunks 的区别是什么？",
+    "options": [
+      "chunks_mut 返回可变子切片可原地修改，chunks 只返回共享切片",
+      "chunks_mut 返回拥有所有权的 Vec",
+      "chunks_mut 会重叠分块"
+    ],
+    "answer": 0,
+    "explanation": "chunks_mut 借出 &mut [T] 允许修改，分块规则与 chunks 相同。"
+  },
+  "references": [
+    {
+      "title": "Rust · slice::chunks_mut",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.chunks_mut"
+    }
+  ],
+  "topic": "分组与窗口位置"
+}

@@ -1,0 +1,77 @@
+{
+  "id": "traits-075",
+  "title": "DerefMut 为包装类型提供可变解引用",
+  "domain": "09-resources",
+  "category": "Box 与间接存储",
+  "question": "DerefMut的Target在哪里定义？",
+  "prerequisites": [
+    "traits-049",
+    "ownership-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-075-0",
+      "text": "Deref定义Target，并通过deref(&self)返回共享目标引用。DerefMut以Deref为前提，通过deref_mut(&mut self)返回同一个Target的可变引用。"
+    },
+    {
+      "key": "traits-075-1",
+      "text": "调用需要&mut目标的方法时，需要可变绑定与可变解引用。只实现Deref不能把共享目标访问升级为可变访问。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "共享解引用读取长度",
+      "text": "Deref的Target是String。方法查找从Note自动解引用到String，len只需要共享引用，因此可以读取5个字节的长度。Note仍拥有内部String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn deref(&self) -> &Self::Target { &self.0 }"
+      }
+    },
+    {
+      "title": "提供可变目标访问",
+      "text": "push_str需要String的可变引用。方法查找要通过DerefMut获得&mut String；deref_mut返回内部字段的可变引用，追加发生在原String上。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn deref_mut(&mut self) -> &mut Self::Target { &mut self.0 }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "impl DerefMut for Note {\n    fn deref_mut(&mut self) -> &mut Self::Target { &mut self.0 }\n}",
+    "to": "",
+    "prompt": "只移除DerefMut实现，保留Deref与可变绑定。预测追加调用是否仍成立。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0596"
+    }
+  },
+  "quiz": {
+    "question": "DerefMut的Target在哪里定义？",
+    "options": [
+      "继承Deref的Target",
+      "在DerefMut中另定义一次",
+      "由push_str推断"
+    ],
+    "answer": 0,
+    "explanation": "可变解引用访问同一个关联Target。"
+  },
+  "references": [
+    {
+      "title": "标准库 · DerefMut",
+      "url": "https://doc.rust-lang.org/std/ops/trait.DerefMut.html"
+    },
+    {
+      "title": "标准库 · Deref",
+      "url": "https://doc.rust-lang.org/std/ops/trait.Deref.html"
+    }
+  ]
+}

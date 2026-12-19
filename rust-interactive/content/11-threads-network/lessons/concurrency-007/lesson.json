@@ -1,0 +1,90 @@
+{
+  "id": "concurrency-007",
+  "title": "Builder 配置线程名与创建错误",
+  "category": "线程创建与回收",
+  "domain": "11-threads-network",
+  "question": "怎样命名线程并区分创建失败和执行失败？",
+  "prerequisites": [
+    "concurrency-003",
+    "traits-046"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-007-main-rule",
+      "text": "thread::Builder 先配置线程的属性，再调用 spawn 创建线程。Builder::spawn 返回 io::Result<JoinHandle<T>>：创建线程失败时返回 Err。线程执行时的 panic 由 join 的返回值报告。"
+    },
+    {
+      "key": "concurrency-007-default-name",
+      "text": "thread::spawn 创建的线程默认没有名字。Builder::name 接收 String，可在创建线程前设置名字。线程内用 current().name() 读取 Option<&str>。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用 Builder 组装配置",
+      "text": "thread::Builder::new().name(\"worker\".into()) 设置线程名为 worker。name 的参数类型是 String，into 把 &str 转成 String。spawn 返回 io::Result，系统无法创建线程时返回 Err，expect 处理这个错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "thread::Builder::new().name(\"worker\".into())"
+      }
+    },
+    {
+      "title": "在线程内读出名称",
+      "text": "在线程内部，thread::current() 取得当前线程，name() 返回 Option<&str>。unwrap 取出线程名，to_owned() 把它转成 String，作为线程的返回值。handle.join() 返回 Result，线程 panic 时返回 Err，expect 处理这个错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let name = handle.join().expect(\"线程执行失败\");"
+      }
+    },
+    {
+      "title": "直接创建的线程默认无名",
+      "text": "第二个线程通过 thread::spawn 直接创建。在线程内，current().name() 返回 None，is_some 为 false。主线程通过 join 取回这个布尔值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let plain = thread::spawn(|| thread::current().name().is_some());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "name(\"worker\".into())",
+    "to": "name(\"parser\".into())",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：name(\"worker\".into()) → name(\"parser\".into())。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "名称 parser\n默认有名称 false\n"
+    }
+  },
+  "quiz": {
+    "question": "系统拒绝创建日志线程，而另一次日志线程创建成功后 panic，哪两处分别处理？",
+    "options": [
+      "两者都只能在 join 处理",
+      "分别处理 Builder::spawn 的 io::Result 与 join 的线程 Result",
+      "name 会把两者统一为 Option"
+    ],
+    "answer": 1,
+    "explanation": "创建线程失败时还没有 JoinHandle，由 Builder::spawn 的返回值报告；线程 panic 由 join 的返回值报告。"
+  },
+  "references": [
+    {
+      "title": "thread::Builder：name、stack_size 与创建失败",
+      "url": "https://doc.rust-lang.org/std/thread/struct.Builder.html"
+    },
+    {
+      "title": "Atomics and Locks 1：Thread Builder",
+      "url": "https://marabos.nl/atomics/basics.html#thread-builder"
+    },
+    {
+      "title": "Rust 标准库 · thread::spawn",
+      "url": "https://doc.rust-lang.org/std/thread/fn.spawn.html"
+    }
+  ],
+  "topic": "创建、结果与失败"
+}

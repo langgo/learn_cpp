@@ -1,0 +1,70 @@
+{
+  "id": "modeling-065",
+  "title": "字段初值按构造表达式的书写顺序求值",
+  "domain": "04-data-patterns",
+  "category": "结构体构造与更新",
+  "question": "构造时哪一种顺序决定带副作用的初值求值？",
+  "prerequisites": [
+    "modeling-001",
+    "control-002",
+    "ownership-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-065-0",
+      "text": "结构体表达式的字段初值按源码书写顺序从左到右求值；字段名称决定结果放进哪个字段。类型声明中的字段顺序不决定初值的求值顺序。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "记录初值的求值",
+      "text": "next_id 先更新计数，再打印本次标签，返回更新后的编号。&str 借读标签，&mut u32 更新同一个计数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"eval={label}\");"
+      }
+    },
+    {
+      "title": "按构造处的顺序分配",
+      "text": "构造表达式先写 second，因此它取得 1；first 随后取得 2。字段名称与声明一致，书写顺序可以不同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let job = Job { second: next_id(\"second\", &mut counter), first: next_id(\"first\", &mut counter) };"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Job { second: next_id(\"second\", &mut counter), first: next_id(\"first\", &mut counter) }",
+    "to": "Job { first: next_id(\"first\", &mut counter), second: next_id(\"second\", &mut counter) }",
+    "prompt": "只交换构造表达式的两项初值顺序，保持类型声明和编号函数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "eval=first\neval=second\nfirst=1 second=2\n"
+    }
+  },
+  "quiz": {
+    "question": "构造时哪一种顺序决定带副作用的初值求值？",
+    "options": [
+      "构造表达式的书写顺序",
+      "字段声明顺序",
+      "字段名称的字典顺序"
+    ],
+    "answer": 0,
+    "explanation": "先求初值，再按字段名组成结构体。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 操作数求值",
+      "url": "https://doc.rust-lang.org/reference/expressions.html#evaluation-order-of-operands"
+    }
+  ]
+}

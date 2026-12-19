@@ -1,0 +1,81 @@
+{
+  "id": "io-child-cwd",
+  "title": "子进程工作目录不改变父进程",
+  "category": "参数、环境与进程",
+  "prerequisites": [
+    "engineering-048",
+    "io-owned-fixture",
+    "engineering-041"
+  ],
+  "domain": "10-io-cli",
+  "question": "Command::current_dir会改变父进程cwd吗？",
+  "files": [
+    "main.rs",
+    "managed.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-child-cwd-0",
+      "text": "Command::current_dir只为子进程设置工作目录；父进程不切cwd。相对路径从各进程cwd解释，使用绝对current_exe避免可执行路径基准变化。"
+    },
+    {
+      "key": "io-child-cwd-1",
+      "text": "本例目录和文件由fixture独占创建，子有限输出由managed等待回收后才清理。失败状态、stdout与stderr独立，不读取个人文件。"
+    },
+    {
+      "key": "bounded-child-scope",
+      "text": "managed只用于本课已审读的有限子模式和固定小输出。等待期限750ms在内部收尾，不放宽网页2秒预算；超时/查询错误尝试kill与wait。大输出需要同时读取管道，不可复用本辅助。写入许可也仅固定1字节，不能推广任意大输入。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "同相对名称不同基准",
+      "text": "child从子cwd读report，parent明确root路径一直parent。",
+      "focus": {
+        "file": "main.rs",
+        "needle": ".current_dir(root.join(folder))"
+      }
+    },
+    {
+      "title": "缺文件不冒成功",
+      "text": "missing目录存在但无report，返回2且stderr有错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "return match fs::read_to_string(\"report.txt\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": ".current_dir(root.join(folder))",
+    "to": ".current_dir(root)",
+    "prompt": "只让所有子程序使用root目录，预测三项状态与内容。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "invoice code=0 child=\"parent\" parent=parent\narchive code=0 child=\"parent\" parent=parent\nmissing code=0 child=\"parent\" parent=parent\n"
+    }
+  },
+  "quiz": {
+    "question": "Command::current_dir会改变父进程cwd吗？",
+    "options": [
+      "不会，仅影响新子程序",
+      "会父cwd随每次切换",
+      "会所有线程私有cwd改变"
+    ],
+    "answer": 0,
+    "explanation": "不会，仅影响新子程序"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/process/struct.Command.html#method.current_dir"
+    }
+  ],
+  "topic": "启动与输入"
+}

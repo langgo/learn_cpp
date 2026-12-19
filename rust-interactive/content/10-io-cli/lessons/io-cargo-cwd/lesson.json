@@ -1,0 +1,183 @@
+{
+  "id": "io-cargo-cwd",
+  "title": "Cargo run、test 与包内路径的工作目录",
+  "category": "参数、环境与进程",
+  "prerequisites": [
+    "io-child-cwd",
+    "engineering-058",
+    "engineering-workspace-tests"
+  ],
+  "domain": "10-io-cli",
+  "question": "cargo run选择成员包会自动把cwd改为成员目录吗？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "checkout/Cargo.toml",
+    "checkout/src/lib.rs",
+    "checkout/src/bin/report_path.rs",
+    "report.txt",
+    "checkout/report.txt"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "cargo-cwd",
+      "text": "原生cargo run保持调用Cargo的cwd，不因-p选择成员包而切目录。cargo test为每个包的单元／集成测试设置包根cwd。进程cwd是共享状态，不是每线程独立，应使用明确路径不并行切cwd。"
+    },
+    {
+      "key": "manifest-path",
+      "text": "env!(CARGO_MANIFEST_DIR)在编译时嵌入本包清单目录，可明确join包内文件。网页程序路径是build后directexec，当前命令cwd分别由配方给出；不注入运行环境伪装Cargo。原生导出命令另实际验证。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "选择包不改变调用目录",
+      "text": "根report保存workspace，成员report保存checkout。根运行-p checkout-engine读workspace，进入checkout运行读checkout；网页directexec配方亦按指定cwd运行，但不可据此推其他原生Cargo环境。",
+      "focus": {
+        "file": "checkout/src/bin/report_path.rs",
+        "needle": "std::path::PathBuf::from(\"report.txt\")"
+      }
+    },
+    {
+      "title": "明确包内路径不靠cwd",
+      "text": "package参数让env宏给清单路径，不是运行时cwd。相同二进制从根读仍checkout。参数在--之后交给程序。",
+      "focus": {
+        "file": "checkout/src/bin/report_path.rs",
+        "needle": "std::path::Path::new(env!(\"CARGO_MANIFEST_DIR\"))"
+      }
+    },
+    {
+      "title": "测试在成员根读自有fixture",
+      "text": "test命令选checkout库，测试断言本包report，必须实际body执行。没有切整个libtestcwd，不因默认并行互相改变路径。",
+      "focus": {
+        "file": "checkout/src/lib.rs",
+        "needle": "assert_eq!"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "checkout/src/bin/report_path.rs",
+    "from": "std::path::PathBuf::from(\"report.txt\")",
+    "to": "std::path::Path::new(env!(\"CARGO_MANIFEST_DIR\")).join(\"report.txt\")",
+    "prompt": "只让无package参数的分支也使用包内路径，预测各命令的输出与测试。",
+    "expect": {
+      "exit_code": 0,
+      "commands": [
+        {
+          "stdout": "checkout report\n"
+        },
+        {
+          "stdout": "checkout report\n"
+        },
+        {
+          "stdout": "checkout report\n"
+        },
+        {
+          "stdout_contains": [
+            "relative_report_is_read_from_member_root ... ok",
+            "1 passed"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "cargo run -p选择成员包会自动切cwd吗？",
+    "options": [
+      "不会，原生run保持调用者cwd；test使用包根",
+      "会所有Cargo命令都包根",
+      "只由Cargo.lock位置决定"
+    ],
+    "answer": 0,
+    "explanation": "run调用位置、包清单路径和测试cwd分别判断。"
+  },
+  "references": [
+    {
+      "title": "Cargo run cwd",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-run.html#description"
+    },
+    {
+      "title": "Cargo test cwd",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-test.html#working-directory-of-tests"
+    },
+    {
+      "title": "Cargo manifest env",
+      "url": "https://doc.rust-lang.org/cargo/reference/environment-variables.html#environment-variables-cargo-sets-for-crates"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "-p",
+        "checkout-engine",
+        "--bin",
+        "report_path",
+        "--quiet"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--bin",
+        "report_path",
+        "--quiet"
+      ],
+      "cwd": "checkout"
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "-p",
+        "checkout-engine",
+        "--bin",
+        "report_path",
+        "--quiet",
+        "--",
+        "package"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "-p",
+        "checkout-engine",
+        "--lib",
+        "--",
+        "--test-threads=1"
+      ],
+      "cwd": "."
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "commands": [
+      {
+        "stdout": "workspace report\n"
+      },
+      {
+        "stdout": "checkout report\n"
+      },
+      {
+        "stdout": "checkout report\n"
+      },
+      {
+        "stdout_contains": [
+          "relative_report_is_read_from_member_root ... ok",
+          "1 passed"
+        ]
+      }
+    ]
+  },
+  "topic": "参数、环境与Cargo路径"
+}

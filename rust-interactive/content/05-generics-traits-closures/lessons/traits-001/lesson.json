@@ -1,0 +1,70 @@
+{
+  "id": "traits-001",
+  "title": "同一个 T 要求同一种具体类型",
+  "category": "类型身份与泛型基础",
+  "prerequisites": [
+    "control-001",
+    "control-004",
+    "foundations-001"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "函数 choose<T>(a:T,b:T) 接收摄氏温度 i32 与开关 bool，能否一次传入？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-001",
+      "text": "函数签名中多处出现同一个类型参数 T 时，单次调用只能为 T 选择一种具体类型。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "绑定一种类型",
+      "text": "<T> 声明类型参数。两个参数和返回值中的 T 是同一个选择；函数接走两个值，尾表达式返回 left。_right 仍是参数绑定，前导下划线只表示函数体没有读取它。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn first<T>"
+      }
+    },
+    {
+      "title": "由实参确定 T",
+      "text": "两个后缀都指定 u32，所以本次 T 为 u32。泛型并不自动把两个不同类型转换成一种类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "first(12_u32, 30_u32)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "30_u32",
+    "to": "30_u64",
+    "prompt": "只把右实参改为 u64。先预测能否编译，并指出哪个参数确定了 T，再运行。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "函数 choose<T>(a:T,b:T) 接收摄氏温度 i32 与开关 bool，能否一次传入？",
+    "options": [
+      "能，T 每出现一次重新推断",
+      "能，Rust 自动把 bool 转成整数",
+      "不能，同一个 T 不能同时是 i32 和 bool"
+    ],
+    "answer": 2,
+    "explanation": "单次调用为 T 选一种具体类型。不同用途的数据应分别声明类型参数，而不是复用 T。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-01-syntax.html#in-function-definitions"
+    }
+  ]
+}

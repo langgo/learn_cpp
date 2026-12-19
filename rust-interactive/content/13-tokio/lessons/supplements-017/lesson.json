@@ -1,0 +1,86 @@
+{
+  "id": "supplements-017",
+  "title": "oneshot 为一次请求提供完成确认",
+  "category": "任务与回收",
+  "prerequisites": [
+    "supplements-006",
+    "supplements-009"
+  ],
+  "domain": "13-tokio",
+  "question": "确认消息应该放在状态更新之前还是之后，才能证明更新已发生？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-017",
+      "text": "oneshot 通道的发送端只能发送一次，send 不需要 await。接收端 await 时取得发送的值；发送端没有发送就被释放时，接收端得到 Err。把确认放在状态更新之后发送，收到确认就说明更新已经发生。先释放接收端时，send 失败并交回要发送的值。本例只有单条回复失败；持续worker是否继续由循环错误处理另决定，当前没有运行worker循环。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "更新之后发送确认",
+      "text": "任务先把 count 加 1，再调用 tx.send(count)。tx.send 不需要 await。main 收到 1，说明 count += 1 已经执行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "count += 1;"
+      }
+    },
+    {
+      "title": "处理确认与任务生命周期",
+      "text": "一次发送端释放未发送时回执Err；先保存回执再回收有限任务，最后读取两结果。确认代表发送之前的更新，joined代表全部任务终止，不因回执失败提前丢句柄。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let receipt = rx.await;"
+      }
+    },
+    {
+      "title": "处理单条回复被放弃",
+      "text": "cancelled 是一条回复的接收端。释放它后，reply.send(7) 返回 Err(7)，发送值由错误交回。在持续取任务的 worker 中，可以只记录这次回复失败，然后继续处理请求队列；用 ? 传播这个错误则会退出 worker。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let pending = reply.send(7).unwrap_err();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "count += 1;\n        tx.send(count).unwrap();",
+    "to": "tx.send(count).unwrap();\n        count += 1;",
+    "prompt": "只把确认与状态更新的先后交换。先判断确认还能否证明更新完成。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "确认=0\n终值=1\n取消的确认值=7\n"
+    }
+  },
+  "quiz": {
+    "question": "保存文件前发送“已保存”确认，调用者收到它能证明文件写完吗？",
+    "options": [
+      "不能，应在成功保存后发送确认",
+      "能，oneshot 总等待所有后续语句",
+      "能，send 会自动 join 任务"
+    ],
+    "answer": 0,
+    "explanation": "收到确认只能说明 send 之前的代码已经执行；确认不会等待任务后面的 I/O，所以 send 要放在状态更新之后。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / sync / oneshot / index.html",
+      "url": "https://docs.rs/tokio/latest/tokio/sync/oneshot/index.html"
+    },
+    {
+      "title": "Tokio 官方教程 · channels#receive-responses",
+      "url": "https://tokio.rs/tokio/tutorial/channels#receive-responses"
+    },
+    {
+      "title": "Tokio · oneshot::Sender::send",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/oneshot/struct.Sender.html#method.send"
+    }
+  ],
+  "topic": "结果、分离与取消"
+}

@@ -1,0 +1,84 @@
+{
+  "id": "modeling-051",
+  "title": "守卫通过后才移交按值绑定的字段",
+  "domain": "04-data-patterns",
+  "category": "守卫与组合模式",
+  "question": "match 按值匹配 String 字段时，守卫失败后，后面的分支还能接收原值吗？",
+  "prerequisites": [
+    "modeling-024",
+    "modeling-019",
+    "ownership-006",
+    "ownership-012",
+    "modeling-020"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-051",
+      "text": "match 在求值守卫时借读模式匹配的位置。非 Copy 字段不能在守卫中被移走；守卫通过后，才把字段移交给命中分支的按值绑定。守卫失败时，后续分支仍可取得原值。"
+    },
+    {
+      "key": "modeling-049-contract",
+      "text": "match 的 guard 检查期间对模式绑定保持共享访问，不能在 guard 中移出非 Copy 值；选定分支后，分支体才可按模式取得该值的所有权。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先借读标题，判断是否为空",
+      "text": "Message拥有title这个String。匹配后用is_empty检查是否为空，方法只读取，不移出字段。检查函数也可接收&String只借读，例如fn nonempty(text: &String) -> bool { !text.is_empty() }。返回类型里的&'static str用来借读固定标签字面量，字面量文本可在程序执行期间使用，不要求message本身永久存活。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Message { title } if !title.is_empty()"
+      }
+    },
+    {
+      "title": "在命中分支中接收 String",
+      "text": "标题为 ready 时，条件通过，String 才移交给分支里的 title。Message { title } 将它移动到返回的结构体中。整个过程只转移所有权，没有克隆文字。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "(\"named\", Message { title })"
+      }
+    },
+    {
+      "title": "让后备分支取得完整原值",
+      "text": "空标题不满足第一分支的条件。由于守卫检查没有移走字段，other 接住完整的原 Message。main 再读取返回值的标题，得到 empty 和空字符串。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "other => (\"empty\", other)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "!title.is_empty()",
+    "to": "{ drop(title); true }",
+    "prompt": "只把守卫换成先执行 drop(title)、再返回 true 的块。预测能否编译，并说明所有权在哪个阶段受到限制。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0507"
+    }
+  },
+  "quiz": {
+    "question": "模式按值绑定一个 String，守卫要调用检查函数。检查函数选择哪种参数更合适？",
+    "options": [
+      "接收 String 并将它移出，守卫失败时自动恢复",
+      "接收 &String，只借读已有文本",
+      "接收 String 后在函数里克隆，原变量就仍然有效"
+    ],
+    "answer": 1,
+    "explanation": "守卫可能失败，还需保留值供后续分支匹配。检查函数借读内容，真正的按值移交留到守卫通过之后。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Match guards",
+      "url": "https://doc.rust-lang.org/reference/expressions/match-expr.html#match-guards"
+    }
+  ]
+}

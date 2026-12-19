@@ -1,0 +1,71 @@
+{
+  "id": "ownership-014",
+  "title": "循环必须为下一轮保留可用所有者",
+  "category": "作用域与释放责任",
+  "domain": "03-ownership",
+  "question": "循环每一轮要使用同一 String，按值消费会给下一轮留下什么？",
+  "prerequisites": [
+    "ownership-006",
+    "ownership-013",
+    "control-025",
+    "control-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-014-rule",
+      "text": "循环体按值消费同一 String 后，下一轮不能再消费已移动的值；每轮重新产生或重新初始化所有者才能继续。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让同一所有者跨轮使用",
+      "text": "text 在循环外创建，两个循环轮次使用同一个拥有的值。这里每轮只是借读。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let text = String::from(\"repeat\");"
+      }
+    },
+    {
+      "title": "检查下一轮是否仍有值",
+      "text": "String 若在循环体按值消费，下一轮不能继续消费同一绑定。要持续移动，需要每轮创建或重新初始化所有者。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"turn={} text={}\", turn, text);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"turn={} text={}\", turn, text);",
+    "to": "println!(\"turn={}\", turn); std::mem::drop(text);",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只把每轮操作改成消费同一个 String。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "循环外创建一次 String，每轮都传给 String 按值参数，能连续跑三轮吗？",
+    "options": [
+      "能，每轮自动复制",
+      "不能，首轮移动后后续轮无值",
+      "能，for 会恢复变量"
+    ],
+    "answer": 1,
+    "explanation": "String 不实现 Copy。跨轮按值消费要求为下一轮提供新所有者。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Expressions · moved and copied types",
+      "url": "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types"
+    }
+  ]
+}

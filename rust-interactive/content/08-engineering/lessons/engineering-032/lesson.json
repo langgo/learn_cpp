@@ -1,0 +1,116 @@
+{
+  "id": "engineering-032",
+  "title": "测试私有函数与选择单个测试",
+  "category": "测试组织",
+  "prerequisites": [
+    "engineering-020",
+    "engineering-031",
+    "engineering-030"
+  ],
+  "domain": "08-engineering",
+  "question": "为了在同文件 tests 子模块检查私有校验函数，必须改成 pub 吗？",
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-032",
+      "text": "源文件中的 tests 子模块可以通过 super 访问父模块的私有函数。测试私有函数不需要把它改成 pub，其他 crate 仍然不能访问这个函数。"
+    },
+    {
+      "key": "engineering-032-test-filter",
+      "text": "Cargo 先用 --lib 等选项选择测试目标，再把测试名过滤串交给测试程序。默认过滤按完整测试名做子串匹配。传入 -- --exact 后，测试名必须与包括模块路径在内的完整名称完全相同。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "测试私有辅助函数",
+      "text": "tests 是 src/lib.rs 中的子模块。super::normalize 表示父模块中的 normalize，normalize 没有 pub，但子模块可以访问父模块的私有函数。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "fn normalize"
+      }
+    },
+    {
+      "title": "用私有输入检验规则",
+      "text": "private_helper 是一个测试，它检查 normalize(-5) 是否等于 5。normalize 返回 value.abs()，所以测试通过。normalize 仍然是私有函数，其他 crate 不能调用。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "assert_eq!(super::normalize(-5), 5);"
+      }
+    },
+    {
+      "title": "按完整路径只运行一个测试",
+      "text": "cargo test --lib private_helper 选中三个包含 private_helper 的测试。cargo test --lib tests::private_helper -- --exact 只选中 tests 模块里的 private_helper。后缀带 _zero 的测试及 other_tests 中的同名测试都被过滤。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "fn private_helper_zero()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "super::normalize(-5)",
+    "to": "super::normalize(-6)",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": "test result: FAILED."
+    }
+  },
+  "quiz": {
+    "question": "为了在同文件 tests 子模块检查私有校验函数，必须改成 pub 吗？",
+    "options": [
+      "不必，子模块可以访问祖先私有项",
+      "必须，所有测试都是外部 crate",
+      "必须，同时公开所有字段"
+    ],
+    "answer": 0,
+    "explanation": "单元测试可以写在实现代码的子模块中，不需要为了测试扩大对外 API 的可见性。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch11-03-test-organization.html#testing-private-functions"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/reference/visibility-and-privacy.html"
+    },
+    {
+      "title": "Rust Book · 按测试名选择运行范围",
+      "url": "https://doc.rust-lang.org/book/ch11-02-running-tests.html#running-a-subset-of-tests-by-name"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": "2 filtered out"
+  },
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib",
+        "private_helper"
+      ]
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib",
+        "tests::private_helper",
+        "--",
+        "--exact"
+      ]
+    }
+  ],
+  "topic": "目标选择与共享源码"
+}

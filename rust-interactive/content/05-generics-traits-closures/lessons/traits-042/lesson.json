@@ -1,0 +1,70 @@
+{
+  "id": "traits-042",
+  "title": "Ord 必须给出一致的全序",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-040",
+    "traits-041"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Ticket 用 id 做 Eq，却让 Ord 在相同 id 时按备注区分，是否满足 Ord 契约？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-042",
+      "text": "Ord::cmp 为每一对值给出 Ordering，并与 Eq、PartialEq 和 PartialOrd 保持一致；编译成功不能证明手写实现满足这些契约。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让全序与相等共用字段",
+      "text": "Ord::cmp 总返回 Ordering。这里委托 u32 比较，与按同一字段的 eq 一致；Equal 当且仅当相等，次序还需满足反对称与传递。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "self.0.cmp(&other.0)"
+      }
+    },
+    {
+      "title": "使偏序直接复用全序",
+      "text": "Ord要求Eq与PartialOrd。本例PartialOrd返回Some(cmp)：Some把已有Ordering包装为“有比较结果”，不产生None。比较和相等实现使用同一字段保持一致；编译成功不自动证明逻辑契约。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Some(self.cmp(other))"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "self.0.cmp(&other.0)",
+    "to": "other.0.cmp(&self.0)",
+    "prompt": "只反转 Ord 的数值比较方向。先预测 PartialOrd 是否也跟着反转，再运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "cmp=Greater, partial=Some(Greater), equal=false\n"
+    }
+  },
+  "quiz": {
+    "question": "Ticket 用 id 做 Eq，却让 Ord 在相同 id 时按备注区分，是否满足 Ord 契约？",
+    "options": [
+      "不满足，相等值的 cmp 必须为 Equal",
+      "满足，排序可忽略相等契约",
+      "满足，只要所有值都有比较结果"
+    ],
+    "answer": 0,
+    "explanation": "全序必须与 Eq 和 PartialOrd 一致。相同 id 的两个相等值不能因备注不同得到非 Equal 的 cmp。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/cmp/trait.Ord.html"
+    }
+  ],
+  "topic": "相等顺序和散列"
+}

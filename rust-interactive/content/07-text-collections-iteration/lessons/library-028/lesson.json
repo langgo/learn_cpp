@@ -1,0 +1,76 @@
+{
+  "id": "library-028",
+  "title": "HashMap 遍历顺序不构成契约",
+  "category": "映射与集合",
+  "domain": "07-text-collections-iteration",
+  "question": "怎样输出 HashMap 而不依赖随机的遍历顺序？",
+  "prerequisites": [
+    "library-025",
+    "library-015",
+    "ownership-016",
+    "traits-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-028-rule",
+      "text": "HashMap 的迭代顺序任意且不承诺插入顺序；业务结果需要固定顺序时必须显式排序或选有序容器，不能把某次打印顺序写成标准保证。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "仅取出键并借读",
+      "text": "keys 迭代产生 &&str，因为本表的键本身是 &str。*key 复制共享引用，推入 Vec，不改变 scores。原遍历顺序任意。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for key in scores.keys()"
+      }
+    },
+    {
+      "title": "显式确定输出顺序",
+      "text": "sort 按字符串 Ord 把键升序排序，再按键索引读取必然存在的值。稳定输出来自排序操作，不来自 HashMap 插入顺序。String 和 str 的 Ord 按 UTF-8 字节做字典序比较：先看首个不同字节，共同前缀相同则较短者在前。这不是按总长度或本地语言字母表排序，例如 pear 排在 plum 前。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "keys.sort();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "keys.sort();",
+    "to": "keys.sort();\n    keys.reverse();",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。在显式排序后反转键 Vec，预测降序输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "z=2\na=1\n"
+    }
+  },
+  "quiz": {
+    "question": "排行榜 JSON 需要每次按用户名升序输出，HashMap 本身是否保证这个顺序？",
+    "options": [
+      "保证，只要按升序 insert",
+      "不保证，应先排序键或使用 BTreeMap",
+      "保证，同一个程序的遍历顺序始终相同"
+    ],
+    "answer": 1,
+    "explanation": "HashMap 遍历顺序任意，业务顺序必须由明确的排序或有序容器建立。"
+  },
+  "references": [
+    {
+      "title": "collections/hash_map/struct.HashMap.html#method.iter",
+      "url": "https://doc.rust-lang.org/std/collections/hash_map/struct.HashMap.html#method.iter"
+    },
+    {
+      "title": "collections/index.html#iterators",
+      "url": "https://doc.rust-lang.org/std/collections/index.html#iterators"
+    }
+  ],
+  "topic": "键值查询更新"
+}

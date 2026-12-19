@@ -1,0 +1,78 @@
+{
+  "id": "async-lines-cancel",
+  "title": "复用Lines保留被取消的半行",
+  "category": "同步边界与异步I/O",
+  "prerequisites": [
+    "supplements-082",
+    "supplements-019"
+  ],
+  "domain": "13-tokio",
+  "question": "取消next_line再用同一Lines，能继续已有半行吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "async-lines-cancel-0",
+      "text": "AsyncBufReadExt::lines返回保存部分行状态的Lines，next_line的取消安全保证保留已读部分；必须复用同一个Lines，不每次重建。"
+    },
+    {
+      "key": "async-lines-cancel-1",
+      "text": "read_line不具该取消保证，可能丢已读数据；当前duplex写总量小于容量，选择后补后半行再关闭，循环最终EOF，不执行会无限等的变体。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "建立有状态行读取器",
+      "text": "BufReader缓冲异步流，lines取得拥有的行读取器；part尚无换行，biased先poll该等待，再选择立即就绪分支。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut lines = BufReader::new(reader).lines();"
+      }
+    },
+    {
+      "title": "保留同一读取状态",
+      "text": "补ial和换行，next_line取得完整partial且去换行；drop写端使循环可结束，Future被取消不等Lines状态丢失。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "while let Some(line) = lines.next_line().await?"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "writer.write_all(b\"ial\\n\")",
+    "to": "writer.write_all(b\"ner\\n\")",
+    "prompt": "只改后半行，保持同一读取器，预测完整行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "other branch\nline=partner\n"
+    }
+  },
+  "quiz": {
+    "question": "取消next_line再用同一Lines，能继续已有半行吗？",
+    "options": [
+      "可以，保证保留半行，需同一Lines继续",
+      "不可以，所有取消都丢缓冲",
+      "可以，即使每次重建都等价"
+    ],
+    "answer": 0,
+    "explanation": "状态在Lines而非单次next_lineFuture中。"
+  },
+  "references": [
+    {
+      "title": "Tokio · Lines::next_line",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/io/struct.Lines.html#method.next_line"
+    },
+    {
+      "title": "Tokio · read_line取消安全",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/io/trait.AsyncBufReadExt.html#method.read_line"
+    }
+  ],
+  "topic": "流、行与回环网络"
+}

@@ -1,0 +1,78 @@
+{
+  "id": "io-read-frame",
+  "title": "固定帧的正常 EOF 与中途截断",
+  "category": "输入输出与内存流",
+  "question": "尚无下一帧与已读首字节后EOF一样吗？",
+  "domain": "10-io-cli",
+  "prerequisites": [
+    "engineering-059",
+    "modeling-036"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-read-frame-0",
+      "text": "本协议每帧2字节。先用非空缓冲读取首字节：Ok0表示当前无新帧，返回OkNone；已取得首字节后read_exact必须读满余下一字节，否则UnexpectedEof。"
+    },
+    {
+      "key": "io-read-frame-1",
+      "text": "短读不等于截断，Interrupted可重试；其他错误不丢弃。此处有限OneByte切片每次最多1字节，不执行等待无限输入。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先确定帧是否开始",
+      "text": "首请求长度1，EOF无帧；必须处理Interrupted而非把Err当EOF。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match input.read(&mut bytes[..1])"
+      }
+    },
+    {
+      "title": "读满剩余部分",
+      "text": "已有首字节后再读1，缺少不是正常结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "input.read_exact(&mut bytes[1..])?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "b\"a\",b\"\"",
+    "to": "b\"cd\",b\"\"",
+    "prompt": "只把单字节第二个输入补成完整帧，预测三项结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "frame=Ok(Some([97, 98]))\nframe=Ok(Some([99, 100]))\nframe=Ok(None)\n"
+    }
+  },
+  "quiz": {
+    "question": "无新帧与首字节后EOF一样吗？",
+    "options": [
+      "不一样，前者OkNone，后者截断错误",
+      "都OkNone",
+      "都必须panic"
+    ],
+    "answer": 0,
+    "explanation": "不一样，前者OkNone，后者截断错误"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/trait.Read.html#method.read"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_exact"
+    }
+  ],
+  "topic": "字节读取与写入"
+}

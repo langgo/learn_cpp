@@ -1,0 +1,98 @@
+{
+  "id": "library-097",
+  "title": "file_stem 与 extension 按最后一个点拆分名称",
+  "category": "路径与原生文本",
+  "domain": "10-io-cli",
+  "question": "隐藏文件和多点文件的主名、扩展名分别是什么？",
+  "prerequisites": [
+    "library-075",
+    "modeling-036"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-097-0",
+      "text": "Path::extension 返回末尾文件名最后一个点之后的扩展名；仅有前导点的隐藏名称没有扩展名。"
+    },
+    {
+      "key": "library-097-1",
+      "text": "Path::file_stem 返回去掉最后一个扩展名的主名；没有扩展名时保留完整文件名。"
+    },
+    {
+      "key": "library-097-2",
+      "text": "两个方法返回 Option<&OsStr>，借读操作系统原生名称，不读写文件系统。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "隐藏名称保留前导点",
+      "text": ".env 只有前导点，没有其他点，extension 返回 None，file_stem 返回 Some(\".env\")。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "show(\".env\");"
+      }
+    },
+    {
+      "title": "多点名称只拆最后一段",
+      "text": "archive.tar.gz 的最后后缀是 gz，主名为 archive.tar；较早的点保留在主名中。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "show(\"archive.tar.gz\");"
+      }
+    },
+    {
+      "title": "空扩展名与没有扩展名不同",
+      "text": "report.txt 有扩展名 txt。report. 的最后点后没有字符，extension 是 Some(\"\")，主名为 report。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "show(\"report.\");"
+      }
+    },
+    {
+      "title": "取得借用名称",
+      "text": "extension 与 file_stem 都返回 Option<&OsStr>。这里用调试格式显示原生名称，不必转换成新 String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "path.extension(), path.file_stem()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "show(\"archive.tar.gz\");",
+    "to": "show(\"archive\");",
+    "prompt": "只把多点文件名改成 archive。先预测该行的主名和扩展名。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": ".env => ext=None stem=Some(\".env\")\narchive => ext=None stem=Some(\"archive\")\nreport.txt => ext=Some(\"txt\") stem=Some(\"report\")\nreport. => ext=Some(\"\") stem=Some(\"report\")\n"
+    }
+  },
+  "quiz": {
+    "question": "notes.backup.txt 的 extension 和 file_stem 分别是什么？",
+    "options": [
+      "Some(\"txt\") 与 Some(\"notes.backup\")",
+      "Some(\"backup.txt\") 与 Some(\"notes\")",
+      "None 与 Some(\"notes.backup.txt\")"
+    ],
+    "answer": 0,
+    "explanation": "两个方法只按末尾文件名的最后一个点拆分；较早的点属于主名。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · Path::extension",
+      "url": "https://doc.rust-lang.org/std/path/struct.Path.html#method.extension"
+    },
+    {
+      "title": "Rust 标准库 · Path::file_stem",
+      "url": "https://doc.rust-lang.org/std/path/struct.Path.html#method.file_stem"
+    }
+  ],
+  "topic": "路径值与名称"
+}

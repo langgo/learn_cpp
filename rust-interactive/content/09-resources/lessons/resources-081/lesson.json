@@ -1,0 +1,83 @@
+{
+  "id": "resources-081",
+  "title": "构造中断先清理已求值的临时字段",
+  "domain": "09-resources",
+  "category": "析构与资源替换",
+  "question": "构造中途退出时，已求值的临时字段采用哪种释放顺序？",
+  "prerequisites": [
+    "resources-023",
+    "resources-011",
+    "modeling-065"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-081-0",
+      "text": "结构体初值按构造表达式的书写顺序求值。求值中途通过 ?、return 或 panic 的栈展开离开时，尚未组成完整结构体；已经求出的临时操作数按求值顺序的逆序清理，不调用未完成结构体的 Drop。 panic=abort 不进行栈展开；当前原例通过 ? 正常返回 Err。"
+    },
+    {
+      "key": "resources-081-1",
+      "text": "构造成功后，结构体已经拥有全部字段。释放完整对象时先运行它自己的 Drop，再按字段声明顺序释放字段；不要把构造临时值的逆序与完整字段的声明顺序混用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先取得两份临时资源",
+      "text": "build 先求 second，再求 third。它们此时是等待组合进 Bundle 的临时操作数，并非两个具名局部变量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Ok(Bundle { second: acquire(\"second\"), third: acquire(\"third\"), first: last(succeed)? })"
+      }
+    },
+    {
+      "title": "在未完成构造时清理",
+      "text": "succeed 为 false 时，last 返回 Err，? 退出 build。先释放最近得到的 third，再释放 second；没有完整 Bundle，所以没有 drop Bundle。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if succeed { Ok(acquire(\"first\")) } else { println!(\"acquire failed\"); Err(\"unavailable\") }"
+      }
+    },
+    {
+      "title": "为完整值规定另一条清理路径",
+      "text": "Bundle 声明顺序是 first、second、third。完整对象的 Drop 先打印自身标签，字段随后按这个声明顺序释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Bundle { first: Ticket, second: Ticket, third: Ticket }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let succeed = false;",
+    "to": "let succeed = true;",
+    "prompt": "只将最后一次获取改为成功，预测获取顺序、自身 Drop 与字段释放顺序。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "acquire second\nacquire third\nacquire first\ncomplete\ndrop Bundle\ndrop first\ndrop second\ndrop third\n"
+    }
+  },
+  "quiz": {
+    "question": "构造中途退出时，已求值的临时字段采用哪种释放顺序？",
+    "options": [
+      "按求值顺序逆序",
+      "按字段声明顺序",
+      "先调用完整结构体的 Drop"
+    ],
+    "answer": 0,
+    "explanation": "完整结构体尚未产生，清理的是已求值的临时操作数。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 临时作用域",
+      "url": "https://doc.rust-lang.org/reference/destructors.html#temporary-scopes"
+    }
+  ],
+  "topic": "替换与控制流清理"
+}

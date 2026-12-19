@@ -1,0 +1,80 @@
+{
+  "id": "supplements-088",
+  "title": "暂停时间下 timeout 自动推进与虚拟时间累计",
+  "domain": "13-tokio",
+  "category": "异步测试与计时",
+  "question": "暂停时间下 timeout 到期后虚拟时间怎样变化？",
+  "prerequisites": [
+    "supplements-023"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-088-0",
+      "text": "暂停时钟在没有其他就绪任务时可以自动推进到下一计时事件；并非所有pause程序都只按当前sleep时长前进。只改变Tokio虚拟时钟，不改系统时间。"
+    },
+    {
+      "key": "supplements-088-1",
+      "text": "timeout拥有普通Future，超时后释放它；虚拟时钟连续累计不自动重置，但多个计时器与调度可使精确耗时不同。本例只验下界和受控短变体，不要求每段精确相加。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "sleep 自动推进",
+      "text": "当前单任务无其他就绪工作时sleep推进虚拟时间，实际粒度可能超出指定时长，不推广到忙轮询程序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "time::sleep(Duration::from_millis(30)).await;"
+      }
+    },
+    {
+      "title": "timeout 到期",
+      "text": "50ms的pending等待到期返回Err，累计至少80ms，不锁精确值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = time::timeout(Duration::from_millis(50), std::future::pending::<()>()).await;"
+      }
+    },
+    {
+      "title": "时间累计",
+      "text": "再次20ms超时，累计至少100ms；start继续是同一起点而不是重置。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let again = time::timeout(Duration::from_millis(20), std::future::pending::<()>()).await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "time::sleep(Duration::from_millis(30)).await;",
+    "to": "time::sleep(Duration::from_millis(10)).await;",
+    "prompt": "只把 sleep 改为 10ms，先预测两行布尔输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "timeout_err=true elapsed_ge_80=false\nagain_err=true total_ge_100=false\n"
+    }
+  },
+  "quiz": {
+    "question": "暂停时间下 timeout 到期后虚拟时间怎样变化？",
+    "options": [
+      "可在无其他就绪工作时推进计时事件，时钟连续累计但不保证精确相加",
+      "虚拟时间永不推进",
+      "每次timeout归零"
+    ],
+    "answer": 0,
+    "explanation": "自动推进有运行条件，累计时间不必等于所有参数精确之和。"
+  },
+  "references": [
+    {
+      "title": "Tokio · time::pause",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/time/fn.pause.html"
+    }
+  ]
+}

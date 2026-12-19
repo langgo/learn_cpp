@@ -1,0 +1,85 @@
+{
+  "id": "resources-097",
+  "title": "Cell::set 当场析构旧值，into_inner 取出当前值",
+  "domain": "09-resources",
+  "category": "Cell 与值访问",
+  "question": "Cell::set 覆盖一个实现 Drop 的旧值时，旧值何时析构？",
+  "prerequisites": [
+    "resources-039",
+    "resources-045"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-097-0",
+      "text": "Cell::set 把新值写入内部位置，被覆盖的旧值在调用处立即析构；Cell::replace 则返回旧值而不析构它。"
+    },
+    {
+      "key": "resources-097-1",
+      "text": "Cell::into_inner 消费 Cell 并移出内部值，返回的值成为普通局部变量，之后按作用域正常析构。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "set 立即析构旧值",
+      "text": "slot 原为 Note(\"draft\")，set 写入 Note(\"final\") 时当场析构旧值，先打印 drop draft。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "slot.set(Note(\"final\"));"
+      }
+    },
+    {
+      "title": "into_inner 移出当前值",
+      "text": "into_inner 把 Note(\"final\") 移入 kept，slot 被消耗，kept.0 打印 final。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let kept = slot.into_inner();"
+      }
+    },
+    {
+      "title": "kept 离开作用域",
+      "text": "main 结束时 kept 正常析构，打印 drop final。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"kept {}\", kept.0);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "slot.set(Note(\"final\"));",
+    "to": "let old = slot.replace(Note(\"final\"));\n    println!(\"old {}\", old.0);",
+    "prompt": "只改用replace并读取返回旧值，预测打印和两份值的析构顺序。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "old draft\nkept final\ndrop final\ndrop draft\n"
+    }
+  },
+  "quiz": {
+    "question": "Cell::set 覆盖一个实现 Drop 的旧值时，旧值何时析构？",
+    "options": [
+      "在 set 调用处立即析构",
+      "在 Cell 离开作用域时析构",
+      "由调用者用 replace 取出后析构"
+    ],
+    "answer": 0,
+    "explanation": "set 当场析构被覆盖的旧值；replace 才会把旧值交还调用者。"
+  },
+  "references": [
+    {
+      "title": "Rust · Cell::set",
+      "url": "https://doc.rust-lang.org/std/cell/struct.Cell.html#method.set"
+    },
+    {
+      "title": "Rust · Cell::into_inner",
+      "url": "https://doc.rust-lang.org/std/cell/struct.Cell.html#method.into_inner"
+    }
+  ]
+}

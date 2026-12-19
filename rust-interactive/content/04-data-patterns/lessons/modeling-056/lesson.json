@@ -1,0 +1,91 @@
+{
+  "id": "modeling-056",
+  "title": "matches! 按值绑定会移动内部值",
+  "category": "守卫与组合模式",
+  "domain": "04-data-patterns",
+  "question": "matches! 检查变体时，哪种模式会把内部 String 移走？",
+  "prerequisites": [
+    "modeling-022",
+    "modeling-027",
+    "modeling-024",
+    "ownership-052"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-056-move",
+      "text": "matches! 展开为 match 表达式并返回 bool；模式中按值绑定非 Copy 字段会把该字段移出原值，原值变成部分移动。"
+    },
+    {
+      "key": "modeling-056-wildcard",
+      "text": "通配模式 _ 不绑定也不移动内部值；Status::Done(_) 只检查变体，原值仍可使用。"
+    },
+    {
+      "key": "modeling-056-borrow",
+      "text": "用 &value 作为匹配对象，或写 ref text，可以只借用字段而不移动原值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "通配模式只检查形状",
+      "text": "matches!(s, Status::Done(_)) 不绑定 String 字段，只判断是否为 Done 变体；s 之后还能继续使用。 最后一行用 Pending 变体确认不匹配也返回 false。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"wildcard={}\", matches!(s, Status::Done(_)));"
+      }
+    },
+    {
+      "title": "借用对象决定字段绑定",
+      "text": "当前匹配对象是&s。非引用变体模式自动调整为借用绑定，text是&String；is_empty只读取文本，不取走String。matches!仍遵守普通match的绑定规则，不保证所有写法都会保留源值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "matches!(&s, Status::Done(text) if !text.is_empty())"
+      }
+    },
+    {
+      "title": "借用匹配保留原值",
+      "text": "matches!(&s, ...) 匹配共享引用，text 绑定为借用，不移动 s；因此 after_borrow 仍能再次检查 s。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "after_borrow"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "matches!(&s, Status::Done(text) if !text.is_empty())",
+    "to": "matches!(s, Status::Done(text) if !text.is_empty())",
+    "prompt": "只去掉匹配对象前的 &。先预测 text 的绑定方式和下一行是否还能使用 s。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "对 Status::Done(String) 执行 matches!(s, Status::Done(text) if !text.is_empty()) 后，s 还能用吗？",
+    "options": [
+      "不能，text 按值移出了 String，s 部分移动",
+      "能，matches! 总是借用匹配对象",
+      "能，因为 bool 是 Copy"
+    ],
+    "answer": 0,
+    "explanation": "模式中的 text 按值绑定非 Copy 字段，会把 String 从 s 中移出；之后使用 s 会报部分移动。用 &s 或 ref text 可以只借用。"
+  },
+  "references": [
+    {
+      "title": "标准库 · matches!",
+      "url": "https://doc.rust-lang.org/std/macro.matches.html"
+    },
+    {
+      "title": "Rust Reference · match expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/match-expr.html"
+    }
+  ]
+}

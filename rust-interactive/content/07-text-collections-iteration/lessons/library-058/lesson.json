@@ -1,0 +1,88 @@
+{
+  "id": "library-058",
+  "title": "copied 与 cloned 将借用项变为拥有值",
+  "category": "迭代器起步",
+  "domain": "07-text-collections-iteration",
+  "question": "引用迭代器怎样变成拥有元素的集合？",
+  "prerequisites": [
+    "collections-collect",
+    "library-045",
+    "errors-copy-view",
+    "ownership-005"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-058-rule",
+      "text": "copied 把 &T 转为 T 且要求 T: Copy，cloned 则调用 Clone；直接 collect 一个引用迭代器得到的仍可能是引用集合，不会隐式克隆元素。Option<&T>::cloned是另一个具体方法，要求T: Clone：Some(&value)得到Some(value.clone())，None仍为None，结果为Option<T>。它不移动来源，得到的值是否共享底层数据仍取决于T的Clone实现。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Copy 值使用 copied",
+      "text": "numbers.iter()产生 &i32，copied 要求 i32:Copy 并按复制取得 i32。直接 collect 引用流会得到引用集合，而不是隐式复制。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "numbers.iter().copied().collect()"
+      }
+    },
+    {
+      "title": "非 Copy 拥有值使用 cloned",
+      "text": "String 实现 Clone 但不实现 Copy，cloned 显式复制文本产生拥有 String。改动克隆文本不影响本例的源 String；其他 Clone 类型未必深拷贝。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "words.iter().cloned().collect()"
+      }
+    },
+    {
+      "title": "可选借用只克隆存在的值",
+      "text": "first返回Option<&String>，非空取首项共享引用；其cloned将Some内的String克隆为拥有的String，结果是Option<String>，原words仍有效。missing是None，所以cloned不调用String的clone并保留None。这里不是调用Iterator::cloned；两种接口同名，输入形态和返回类型不同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first: Option<String> = words.first().cloned();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "words.iter().cloned().collect()",
+    "to": "words.iter().copied().collect()",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把 String 的 cloned 换成 copied，预测缺少哪种 trait。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "从 &String 流收集成 Vec<String>，怎样保持源文本而得到拥有值？",
+    "options": [
+      "调用 copied，String 一定是 Copy",
+      "调用 cloned 再 collect",
+      "直接 collect 会自动深拷贝"
+    ],
+    "answer": 1,
+    "explanation": "String 只有显式 Clone 能力，cloned 调用其 Clone；copied 需要 Copy 约束。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.copied",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.copied"
+    },
+    {
+      "title": "iter/trait.Iterator.html#method.cloned",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.cloned"
+    },
+    {
+      "title": "Rust1.100.1 · Option::cloned",
+      "url": "https://doc.rust-lang.org/1.100.1/std/option/enum.Option.html#method.cloned"
+    }
+  ],
+  "topic": "惰性转换与最小收集"
+}

@@ -1,0 +1,972 @@
+[
+  {
+    "id": "resources-019",
+    "title": "Box 的唯一所有权与取出内部值",
+    "category": "Box 与间接存储",
+    "prerequisites": [
+      "ownership-001",
+      "ownership-019",
+      "ownership-044"
+    ],
+    "rule": "Box<T> 唯一拥有堆上的值。把 Box 赋给另一个变量会转移整个 Box 的所有权。对拥有的 Box<T> 解引用，既能借用 T，也能在按值赋值时把 T 移出来。Box 析构时释放堆分配。如果 T 已经移出，T 由新所有者负责释放。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/boxed/struct.Box.html",
+      "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types"
+    ]
+  },
+  {
+    "id": "traits-049",
+    "title": "Deref 让引用按 Target 自动转换",
+    "category": "Box 与间接存储",
+    "prerequisites": [
+      "resources-019",
+      "traits-026",
+      "traits-038"
+    ],
+    "rule": "Deref<Target = U> 让 &T 在适用位置转换成 &U 并影响方法查找；这种指针式行为不会让 T 自动实现 U 已实现的所有 trait。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/ops/trait.Deref.html#deref-coercion",
+      "https://effective-rust.com/traits.html"
+    ]
+  },
+  {
+    "id": "traits-075",
+    "title": "DerefMut 为包装类型提供可变解引用",
+    "category": "Box 与间接存储",
+    "prerequisites": [
+      "traits-049",
+      "ownership-019"
+    ],
+    "rule": "Deref定义Target，并通过deref(&self)返回共享目标引用。DerefMut以Deref为前提，通过deref_mut(&mut self)返回同一个Target的可变引用。 调用需要&mut目标的方法时，需要可变绑定与可变解引用。只实现Deref不能把共享目标访问升级为可变访问。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/ops/trait.DerefMut.html",
+      "https://doc.rust-lang.org/std/ops/trait.Deref.html"
+    ]
+  },
+  {
+    "id": "traits-102",
+    "title": "trait 方法与固有方法的点号解析顺序",
+    "category": "Box 与间接存储",
+    "prerequisites": [
+      "traits-049",
+      "traits-029",
+      "modeling-067"
+    ],
+    "rule": "点号方法调用按候选接收者顺序查找：沿自动解引用得到类型，并在每项后插入共享/可变引用候选。每个候选处先查固有方法，再查可见trait方法；不是先搜完所有固有方法才搜trait。 本例Wrapper自己的&self固有方法先被找到。移除后当前Wrapper无Tagged实现，才沿Deref找到Inner固有方法。若Wrapper有可见trait候选，该方法可能先于内层固有方法。显式限定调用可明确选择trait。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/method-call-expr.html"
+    ]
+  },
+  {
+    "id": "resources-032",
+    "title": "用 Box 让递归类型具有有限大小",
+    "category": "Box 与间接存储",
+    "prerequisites": [
+      "resources-019",
+      "traits-049",
+      "modeling-016",
+      "modeling-022"
+    ],
+    "rule": "直接按值包含自身的递归字段无法得到有限大小。Box<List>是固定大小的拥有句柄，下一List在间接存储，Nil提供终止形态；这里List为Sized，Box<List>只需一个指针，Box<[T]>等宽指针另论。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch15-01-box.html#enabling-recursive-types-with-boxes"
+    ]
+  },
+  {
+    "id": "resources-recursive-vec",
+    "title": "Vec 子节点也提供递归类型的间接边界",
+    "category": "Box 与间接存储",
+    "prerequisites": [
+      "resources-032",
+      "library-015",
+      "library-039",
+      "collections-collect"
+    ],
+    "rule": "Vec<Tree>的拥有句柄大小固定，元素不按值无限嵌进Tree本体，所以此递归枚举不需额外Box<Vec<Tree>>。Box单个后继与Vec多个子节点表达不同形态。 借用递归依Leaf及有限children终止。iter/map/sum使用07已有规则，布局字段顺序和ZST容量留12，不由这段程序证明。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#guarantees",
+      "https://doc.rust-lang.org/book/ch15-01-box.html#enabling-recursive-types-with-boxes"
+    ]
+  },
+  {
+    "id": "resources-080",
+    "title": "Vec 转为拥有切片后不保留追加容量",
+    "category": "Box 与间接存储",
+    "prerequisites": [
+      "resources-019",
+      "library-015",
+      "library-045"
+    ],
+    "rule": "Vec::into_boxed_slice 消费 Vec，生成拥有元素的 Box<[T]>，并丢弃多余容量。元素和长度保留，未初始化的追加余量不属于切片。 Box<[T]>::into_vec 消费盒子，使用原来的元素分配生成 Vec，不重新分配也不克隆元素。对于本例非零大小的 u16，恢复的 Vec 容量等于切片长度；Vec→Box 的前向转换已经丢弃旧追加容量，可能为缩减容量调整分配。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.into_boxed_slice",
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.into_vec"
+    ]
+  },
+  {
+    "id": "traits-069",
+    "title": "拥有 trait 对象的内部借用生命周期",
+    "category": "拥有 trait 对象与错误",
+    "prerequisites": [
+      "resources-019",
+      "traits-055",
+      "traits-014",
+      "ownership-062"
+    ],
+    "rule": "本例函数返回类型中的Box<dyn Render>没有其他适用的生命周期界限，省略时默认要求'static。表达式上下文可以推断对象生命周期，不能推广为任何位置的Box<dyn Trait>都默认static。 Box<dyn Render + 'a>要求实现值的相关内部借用至少在'a期间有效；更长的借用也允许。外层Box拥有实现值，不拥有被借用的输入String。 对象生命周期界限不同于外层引用借用期，也不强制对象在该时点销毁。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/lifetime-elision.html#default-trait-object-lifetimes",
+      "https://doc.rust-lang.org/reference/types/trait-object.html#trait-object-lifetime-bounds"
+    ]
+  },
+  {
+    "id": "resources-box-upcast",
+    "title": "Box 父接口转换与可变重借用",
+    "category": "拥有 trait 对象与错误",
+    "prerequisites": [
+      "resources-019",
+      "traits-055",
+      "traits-028",
+      "ownership-026"
+    ],
+    "rule": "Rust1.86起trait对象支持父接口向上转换。Box<dyn NamedSound>转Box<dyn Sound>移动拥有句柄，不克隆Bell；转换后只通过父接口使用。 &mut *named显式建立短期可变重借用再转成父接口。具有明确目标类型的强制转换位置也可隐式重借用，因此let parent: &mut dyn Sound = named仍可保留named；不应一概叫按值移动。无转换目标类型的let parent = named则按普通赋值移动该可变引用。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/type-coercions.html#unsized-coercions",
+      "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types"
+    ]
+  },
+  {
+    "id": "traits-087",
+    "title": "Box<Self> 接收者让 trait 对象可被消耗",
+    "category": "拥有 trait 对象与错误",
+    "prerequisites": [
+      "resources-019",
+      "traits-058",
+      "traits-056"
+    ],
+    "rule": "self: Box<Self>可作为可分发的拥有接收者，经Box<dyn Job>调用并消费Box。本例step返回Box<dyn Job>继续拥有同一个Task；其他dyn兼容条件仍需满足。 按值self方法可声明而不显式写Self: Sized，但不能据此保证能经dyn调用。本例done显式where Self: Sized，因此在trait对象上被该约束拒绝；不能把它误标成另一种移动动态大小值的E0161。 普通Task没有Box<Self>接收者，须先装入Box。保持trait可形成对象与某个方法能通过该对象调用是两项判断。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/associated-items.html#methods",
+      "https://doc.rust-lang.org/reference/items/traits.html#object-safety"
+    ]
+  },
+  {
+    "id": "resources-any-owned",
+    "title": "Any 的拥有 downcast 失败交回原 Box",
+    "category": "拥有 trait 对象与错误",
+    "prerequisites": [
+      "resources-019",
+      "engineering-105"
+    ],
+    "rule": "Any只适用于'static实现类型；拥有的String可以满足，不要求Box变量永远存活。Box<dyn Any>::downcast<T>消费Box，成功返回Box<T>，失败在Err中交回原Box。 借用downcast_ref返回Option<&T>，拥有downcast返回Result<Box<T>, Box<dyn Any>>。两者的访问权和失败形式不同，不据Display文本判断类型。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/any/trait.Any.html",
+      "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.downcast"
+    ]
+  },
+  {
+    "id": "resources-box-view",
+    "title": "Result 中 Box 成功载荷的借用投影",
+    "category": "拥有 trait 对象与错误",
+    "prerequisites": [
+      "resources-019",
+      "traits-049",
+      "resources-010"
+    ],
+    "rule": "Result::as_deref共享借读分支：Box<i32>经Deref得到&i32，错误String只得到&String，不继续解引用错误。原Result继续拥有Box或错误。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.as_deref"
+    ]
+  },
+  {
+    "id": "resources-020",
+    "title": "用 Box dyn Error 统一异类错误",
+    "category": "拥有 trait 对象与错误",
+    "prerequisites": [
+      "resources-019",
+      "traits-069",
+      "resources-015",
+      "resources-017"
+    ],
+    "rule": "Box<dyn Error> 擦除静态类型，不能直接用 match 按具体错误类型分类；可以用 downcast_ref::<T>() 从共享 dyn Error 借出具体错误，再调用该类型的接口。 编译器不会检查你是否处理了每种具体错误；需要穷尽分类时应使用自定义错误枚举。 downcast_ref 返回 Option<&T>；实际类型不匹配时为 None。它只借用错误对象，不消费 Box<dyn Error>。 downcast_ref 要求被下转的具体类型满足 'static，因此参数写作 &(dyn Error + 'static)。 外层错误对象可以短期借用，+'static约束被擦除实现值，不要求该借用本身static。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/error/trait.Error.html#impl-From%3CE%3E-for-Box%3Cdyn+Error%3E",
+      "https://www.lurklurk.org/effective-rust/errors.html#minimal-errors"
+    ]
+  },
+  {
+    "id": "resources-083",
+    "title": "io::Error::new 包装自定义错误并保留外层类别",
+    "category": "拥有 trait 对象与错误",
+    "prerequisites": [
+      "resources-020",
+      "resources-any-owned",
+      "resources-015"
+    ],
+    "rule": "io::Error::new(kind, error) 用指定的 ErrorKind 包装一个自定义错误载荷；kind() 返回外层指定的类别，get_ref() 借出载荷，into_inner() 取出拥有的载荷 Box。 自定义载荷须可转换到Box<dyn Error + Send + Sync>，即通常满足Error+Send+Sync+'static；本例字段只有u16而满足。不把普通Box<dyn Error>自动视为可跨线程的载荷。 io::Error 的 Error::source 委托给内部载荷自己的 source 实现，而不是把载荷本身当作 source 返回。 Display 文本相同不代表 kind 相同；按错误类别重试时，要看外层 kind 或恢复自定义载荷后判断。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/struct.Error.html#method.new",
+      "https://doc.rust-lang.org/std/io/struct.Error.html#method.get_ref",
+      "https://doc.rust-lang.org/std/io/struct.Error.html#method.into_inner",
+      "https://doc.rust-lang.org/std/error/trait.Error.html#method.source"
+    ]
+  },
+  {
+    "id": "traits-050",
+    "title": "Drop 的析构方法由 Rust 调用",
+    "category": "析构与资源替换",
+    "prerequisites": [
+      "traits-018",
+      "ownership-010"
+    ],
+    "rule": "Drop提供自定义析构回调；语言调用回调后仍负责字段析构。不能直接调用Drop::drop，要提前销毁用std::mem::drop；完整顺序随后按局部值与字段分别讲。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/ops/trait.Drop.html",
+      "https://doc.rust-lang.org/std/ops/trait.Drop.html#you-cannot-call-dropdrop-yourself"
+    ],
+    "topic": "自动析构与拥有值"
+  },
+  {
+    "id": "resources-022",
+    "title": "Drop 在局部值离开作用域时执行",
+    "category": "析构与资源替换",
+    "prerequisites": [
+      "traits-050",
+      "ownership-001"
+    ],
+    "rule": "实现 Drop 的类型在值离开作用域时自动调用 Drop::drop。同一作用域中的局部变量按声明顺序的逆序析构。值被移动后，原绑定不再拥有这个值，也不会为它调用 Drop::drop。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch15-03-drop.html",
+      "https://doc.rust-lang.org/reference/destructors.html#drop-scopes",
+      "https://www.lurklurk.org/effective-rust/raii.html"
+    ],
+    "topic": "自动析构与拥有值"
+  },
+  {
+    "id": "resources-023",
+    "title": "结构体字段按声明顺序析构",
+    "category": "析构与资源替换",
+    "prerequisites": [
+      "resources-022",
+      "modeling-001"
+    ],
+    "rule": "结构体析构时，先执行结构体自己的 Drop::drop，再按字段声明顺序析构各个字段。局部变量按声明的逆序析构，结构体字段则按声明顺序析构。初始化时字段的书写顺序不影响析构顺序。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/destructors.html#destructors",
+      "https://doc.rust-lang.org/std/ops/trait.Drop.html#drop-order"
+    ],
+    "topic": "自动析构与拥有值"
+  },
+  {
+    "id": "resources-024",
+    "title": "用 drop 提前结束资源的所有权",
+    "category": "析构与资源替换",
+    "prerequisites": [
+      "traits-050",
+      "resources-022"
+    ],
+    "rule": "std::mem::drop 按值接收参数，并在调用处结束参数的所有权，它的 Drop::drop 立即执行。对于非Copy类型，原绑定随后不能再使用。程序不能直接调用Drop::drop。let _ = value的通配模式不复制、移动或借用已有value，不等价于drop(value)；新建临时值let _ = Resource(...)才按临时作用域在语句结束时释放。_name是普通命名绑定，仍遵守移动及作用域规则。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/mem/fn.drop.html",
+      "https://doc.rust-lang.org/book/ch15-03-drop.html#dropping-a-value-early-with-std-mem-drop",
+      "https://doc.rust-lang.org/reference/patterns.html#wildcard-pattern"
+    ],
+    "topic": "自动析构与拥有值"
+  },
+  {
+    "id": "resources-092",
+    "title": "遮蔽与嵌套块的析构顺序",
+    "category": "析构与资源替换",
+    "prerequisites": [
+      "resources-022",
+      "foundations-009"
+    ],
+    "rule": "同一作用域内的局部值按声明顺序的逆序析构；内层块结束先析构块内局部值，再继续外层。 let 遮蔽创建新绑定，旧绑定仍拥有其值并存活到作用域结束（按声明顺序参与逆序析构），不会在遮蔽处立即析构；drop 可提前析构指定绑定。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/destructors.html"
+    ],
+    "topic": "自动析构与拥有值"
+  },
+  {
+    "id": "resources-025",
+    "title": "实现 Drop 的类型不能移走单个字段",
+    "category": "析构与资源替换",
+    "prerequisites": [
+      "resources-023",
+      "ownership-052"
+    ],
+    "rule": "实现 Drop 的类型不能直接移出非 Copy 字段，因为 Drop::drop 需要完整的 self。通过共享引用或可变引用访问字段仍然允许。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/ops/trait.Drop.html",
+      "https://doc.rust-lang.org/reference/destructors.html#destructors"
+    ],
+    "topic": "自动析构与拥有值"
+  },
+  {
+    "id": "resources-045",
+    "title": "覆盖赋值析构旧值，mem::replace 返回旧值",
+    "category": "析构与资源替换",
+    "prerequisites": [
+      "resources-024",
+      "control-compound-order",
+      "ownership-019"
+    ],
+    "rule": "普通覆盖赋值先求右侧值，再求左侧位置，析构原位置旧值，最后存入新值。mem::replace 把新值放入可变借用的位置并返回旧值，替换时不析构任一值；旧值的析构由返回值的新所有者决定。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/mem/fn.replace.html",
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#assignment-expressions"
+    ],
+    "topic": "替换与控制流清理"
+  },
+  {
+    "id": "resources-046",
+    "title": "mem take 用 Default 留下合法替代值",
+    "category": "析构与资源替换",
+    "prerequisites": [
+      "resources-045",
+      "traits-035"
+    ],
+    "rule": "std::mem::take 把一个位置上的值替换为 T::default()，并返回原来的值，要求 T: Default。替换后这个位置仍然是已初始化的值，默认值也不一定是零。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/mem/fn.take.html"
+    ],
+    "topic": "替换与控制流清理"
+  },
+  {
+    "id": "resources-047",
+    "title": "Option take_if 按条件转移内部值",
+    "category": "析构与资源替换",
+    "prerequisites": [
+      "modeling-039",
+      "modeling-036",
+      "library-040"
+    ],
+    "rule": "Option::take_if 在值为 Some 时，把内部值的可变引用 &mut T 传给谓词。谓词返回 true 时，take_if 取出内部值并返回 Some(值)，原位置变成 None。谓词返回 false 时，take_if 返回 None，原位置保留内部值，谓词对内部值的修改也保留。原值为 None 时，take_if 返回 None，不调用谓词。 take_if自Rust1.80稳定；谓词是可变访问而非事务，不回滚。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.take_if"
+    ],
+    "topic": "替换与控制流清理"
+  },
+  {
+    "id": "resources-081",
+    "title": "构造中断先清理已求值的临时字段",
+    "category": "析构与资源替换",
+    "prerequisites": [
+      "resources-023",
+      "resources-011",
+      "modeling-065"
+    ],
+    "rule": "结构体初值按构造表达式的书写顺序求值。求值中途通过 ?、return 或 panic 的栈展开离开时，尚未组成完整结构体；已经求出的临时操作数按求值顺序的逆序清理，不调用未完成结构体的 Drop。 panic=abort 不进行栈展开；当前原例通过 ? 正常返回 Err。 构造成功后，结构体已经拥有全部字段。释放完整对象时先运行它自己的 Drop，再按字段声明顺序释放字段；不要把构造临时值的逆序与完整字段的声明顺序混用。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/destructors.html#temporary-scopes"
+    ],
+    "topic": "替换与控制流清理"
+  },
+  {
+    "id": "resources-027",
+    "title": "panic 展开会清理经过的局部资源",
+    "category": "析构与资源替换",
+    "prerequisites": [
+      "resources-022",
+      "resources-026"
+    ],
+    "rule": "panic 策略为 unwind 时，panic 沿调用栈展开，并析构已经完成初始化的局部值。这与函数返回 Err 不同：返回 Err 时按正常控制流离开作用域。panic 策略为 abort 时不会展开。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch09-01-unrecoverable-errors-with-panic.html#unwinding-the-stack-or-aborting-in-response-to-a-panic",
+      "https://doc.rust-lang.org/reference/destructors.html#drop-scopes"
+    ],
+    "topic": "替换与控制流清理"
+  },
+  {
+    "id": "resources-073",
+    "title": "mem::forget 消耗拥有值但跳过析构",
+    "category": "析构与资源替换",
+    "prerequisites": [
+      "resources-024"
+    ],
+    "rule": "mem::forget按值取得参数的所有权，但不执行其析构。值已移走，原绑定不能再使用。安全Rust也不保证每个值的析构一定执行。 本例只用Drop输出审计，没有持有文件或外部资源。实际拥有资源的类型被忘记时，可能保留资源；这不是释放操作。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/mem/fn.forget.html"
+    ],
+    "topic": "替换与控制流清理"
+  },
+  {
+    "id": "resources-box-leak",
+    "title": "泄漏 Box 存储不延长内部借用",
+    "category": "析构与资源替换",
+    "prerequisites": [
+      "resources-019",
+      "resources-073",
+      "ownership-056"
+    ],
+    "rule": "Box::leak消费Box<T>并返回选定'a的&'a mut T，要求T覆盖'a；泄漏外层分配不延长T内部引用。没有内部短借用时可选择static，不能泛称任意Box都变static。 本例一小分配在进程内不自动回收，只在number有效期间读取。普通应用优先保拥有值；需要接受泄漏代价的static文本完整对照在12，不执行悬垂访问。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/boxed/struct.Box.html#method.leak"
+    ],
+    "topic": "替换与控制流清理"
+  },
+  {
+    "id": "resources-033",
+    "title": "Rc 克隆增加共享所有者而不复制内部值",
+    "category": "引用计数所有权",
+    "prerequisites": [
+      "resources-019",
+      "resources-022",
+      "traits-032"
+    ],
+    "rule": "Rc::clone 新增一个指向同一个值的强所有者，不调用 T 的 clone，也不复制内部的值。最后一个强所有者释放时，内部的值才被析构。 Rc用于单线程共享，不提供跨线程传递能力，也不自动提供可变引用。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch15-04-rc.html",
+      "https://doc.rust-lang.org/std/rc/struct.Rc.html#method.clone",
+      "https://doc.rust-lang.org/std/rc/struct.Rc.html#method.ptr_eq"
+    ],
+    "topic": "Rc 与弱观察者"
+  },
+  {
+    "id": "resources-034",
+    "title": "Weak 不延长内部值的生命周期",
+    "category": "引用计数所有权",
+    "prerequisites": [
+      "resources-033"
+    ],
+    "rule": "Rc::downgrade 创建一个 Weak，Weak 不拥有 T，也不增加强引用计数。Weak::upgrade 在 T 仍有强所有者时返回 Some(Rc)，在最后一个强所有者释放后返回 None。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/rc/struct.Weak.html",
+      "https://doc.rust-lang.org/book/ch15-06-reference-cycles.html#preventing-reference-cycles-using-weakt"
+    ],
+    "topic": "Rc 与弱观察者"
+  },
+  {
+    "id": "resources-rc-extract",
+    "title": "Rc::try_unwrap 失败交回拥有句柄",
+    "category": "引用计数所有权",
+    "prerequisites": [
+      "resources-034",
+      "resources-026"
+    ],
+    "rule": "try_unwrap消费Rc，强引用多于1时Err交回Rc；只有一个强所有者时Ok移出T，Weak不阻止。取出后旧Weak不能升级，但已移出的T仍存活。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/rc/struct.Rc.html#method.try_unwrap"
+    ],
+    "topic": "Rc 与弱观察者"
+  },
+  {
+    "id": "resources-090",
+    "title": "Rc::into_inner 失败时仍消耗输入",
+    "category": "引用计数所有权",
+    "prerequisites": [
+      "resources-rc-extract"
+    ],
+    "rule": "Rc::try_unwrap 在强引用多于 1 时失败并返还 Err(Rc)；Rc::into_inner 在强引用多于 1 时返回 None，但仍然消耗传入的 Rc。 into_inner 返回 None 时原值仍由其他 Rc 共享，传入的那个引用已释放；当最后两个 Rc 依次调用 into_inner 时，恰好一次返回 Some(T)。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/rc/struct.Rc.html#method.into_inner"
+    ],
+    "topic": "Rc 与弱观察者"
+  },
+  {
+    "id": "resources-071",
+    "title": "unwrap_or_clone 从 Rc 取得拥有值",
+    "category": "引用计数所有权",
+    "prerequisites": [
+      "resources-rc-extract",
+      "traits-032"
+    ],
+    "rule": "Rc::unwrap_or_clone 消耗一个 Rc<T> 并返回 T。只有一个强引用时取出原值；还有其他强引用时调用 Clone，返回克隆值。 弱引用不迫使这个接口克隆。取出唯一拥有值后，原分配没有强引用，旧 Weak 不能升级；仍被共享时，其他强引用继续保有原值。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/rc/struct.Rc.html#method.unwrap_or_clone"
+    ],
+    "topic": "Rc 与弱观察者"
+  },
+  {
+    "id": "resources-036",
+    "title": "Rc 的 get_mut 要求没有其他强弱引用",
+    "category": "引用计数所有权",
+    "prerequisites": [
+      "resources-034",
+      "ownership-019",
+      "modeling-029"
+    ],
+    "rule": "Rc::get_mut 在没有其他 Rc、也没有 Weak 指向同一个值时，返回 Some(&mut T)。即使强引用计数是 1，只要还有 Weak，Rc::get_mut 就返回 None。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/rc/struct.Rc.html#method.get_mut"
+    ],
+    "topic": "Rc 与弱观察者"
+  },
+  {
+    "id": "resources-rc-cow",
+    "title": "Rc 写时复制与弱关联断开",
+    "category": "引用计数所有权",
+    "prerequisites": [
+      "resources-036",
+      "traits-032"
+    ],
+    "rule": "make_mut需满足内部克隆能力。无其他强/弱引用时直接修改；唯一强所有者但有Weak时断开旧Weak关联，不克隆T；有其他强所有者时为当前句柄克隆T以保留旧共享值。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/rc/struct.Rc.html#method.make_mut"
+    ],
+    "topic": "Rc 与弱观察者"
+  },
+  {
+    "id": "resources-088",
+    "title": "Rc 的 PartialEq 比较内容而 ptr_eq 比较分配",
+    "category": "引用计数所有权",
+    "prerequisites": [
+      "resources-033",
+      "traits-092"
+    ],
+    "rule": "本例Rc<String>的==比较文本内容，独立分配也可相等；派生比较逐字段进行。一般Rc<T>在T:Eq时可对同分配直接判相等，不保证每次都调用T::eq。 ptr_eq只判断是否同一分配，与内容相等不同。克隆句柄同分配，独立构造同内容不保证同分配。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/rc/struct.Rc.html#impl-PartialEq-for-Rc%3CT%3E",
+      "https://doc.rust-lang.org/std/rc/struct.Rc.html#method.ptr_eq"
+    ],
+    "topic": "Rc 与弱观察者"
+  },
+  {
+    "id": "resources-037",
+    "title": "Arc 原子计数与共享所有权",
+    "category": "引用计数所有权",
+    "prerequisites": [
+      "resources-033"
+    ],
+    "rule": "Arc::clone增加同分配强所有者，不cloneT。Arc用原子计数管理句柄；Send是允许拥有值跨线程传递的条件，Sync是允许共享引用跨线程的条件。标准Arc<T>的相应能力要求T:Send+Sync，原子计数不使任意T线程安全。本例仅单线程观察所有权。 最后强所有者正常释放时析构T；Arc不提供DerefMut。跨线程具体Send/Sync与同步在11章解释，本例不依赖线程运行。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Arc.html",
+      "https://www.lurklurk.org/effective-rust/references.html#smart-pointer-types"
+    ],
+    "topic": "Arc 与独占操作"
+  },
+  {
+    "id": "resources-038",
+    "title": "Arc 不自动提供内部值的共享可变访问",
+    "category": "引用计数所有权",
+    "prerequisites": [
+      "resources-037",
+      "resources-036"
+    ],
+    "rule": "Arc<T> 不提供 DerefMut，不能通过 Arc 直接取得 &mut T。Arc::get_mut 在没有其他 Arc、也没有 Weak 指向同一个值时，才返回 Some(&mut T)。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Arc.html#method.get_mut"
+    ],
+    "topic": "Arc 与独占操作"
+  },
+  {
+    "id": "resources-arc-cow",
+    "title": "Arc 写时复制不等于共享可变访问",
+    "category": "引用计数所有权",
+    "prerequisites": [
+      "resources-038",
+      "resources-rc-cow",
+      "traits-032"
+    ],
+    "rule": "没有其它强或弱引用时，Arc::make_mut 直接借出内部值的可变引用。有其它强所有者时，它先克隆内部值，把当前 Arc 切换到新的分配，再返回可变引用。原来的强所有者继续持有旧值。 只有当前Arc强所有者而仍有Weak时，Arc::make_mut使旧Weak与当前值脱离，返回可变引用，不克隆内部值。旧Weak升级失败，当前Arc继续拥有值；有其它强所有者时则需克隆以保留旧共享值。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Arc.html#method.make_mut"
+    ],
+    "topic": "Arc 与独占操作"
+  },
+  {
+    "id": "concurrency-019",
+    "title": "Arc 取出失败的强所有权与 into_inner",
+    "category": "引用计数所有权",
+    "prerequisites": [
+      "resources-037",
+      "resources-090"
+    ],
+    "rule": "try_unwrap失败在Err保留强句柄；因此依次两次尝试都可失败。into_inner消费强句柄，即使None也释放它；每个强句柄都交入该接口时恰好一次Some。 本例依次调用所以最后一个返回Some，跨线程胜者不保证顺序，线程应用完整原稿留11。不把try_unwrap(...).ok()当into_inner的并发保证。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Arc.html#method.try_unwrap",
+      "https://doc.rust-lang.org/std/sync/struct.Arc.html#method.into_inner"
+    ],
+    "topic": "Arc 与独占操作"
+  },
+  {
+    "id": "resources-arc-cyclic",
+    "title": "构造对象时保存自身 Weak",
+    "category": "引用计数所有权",
+    "prerequisites": [
+      "resources-034",
+      "resources-037",
+      "library-040"
+    ],
+    "rule": "Arc::new_cyclic先准备分配并把Weak借给构造闭包，闭包返回完整对象前upgrade为None；闭包可cloneWeak存到对象，构造完成后可升级。Weak不形成强自环。 升级得到的临时Arc在语句结束释放；最后强句柄释放后不能升级。本例无线程，Weak是sync::Weak而非rc::Weak。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Arc.html#method.new_cyclic"
+    ],
+    "topic": "Arc 与独占操作"
+  },
+  {
+    "id": "resources-039",
+    "title": "Cell 通过值的读写提供内部可变性",
+    "category": "Cell 与值访问",
+    "prerequisites": [
+      "ownership-003",
+      "ownership-019",
+      "traits-021"
+    ],
+    "rule": "通过&Cell<T>调用set/replace可以修改值，不经这些共享接口借出内部普通引用。get复制值所以要求T:Copy；拥有&mut Cell<T>时get_mut可借出&mut T，不可概括Cell所有接口都不返回内部引用。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/cell/struct.Cell.html#method.get",
+      "https://doc.rust-lang.org/std/cell/struct.Cell.html#method.set",
+      "https://doc.rust-lang.org/std/cell/struct.Cell.html#method.replace"
+    ]
+  },
+  {
+    "id": "resources-040",
+    "title": "Cell take 用默认值换出非 Copy 内容",
+    "category": "Cell 与值访问",
+    "prerequisites": [
+      "resources-039",
+      "traits-035"
+    ],
+    "rule": "Cell::take 要求 T: Default。take 用 T::default() 替换内部值，并把旧值的所有权返回给调用者。因此，通过共享引用也能取出 String 这种非 Copy 的值。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/cell/struct.Cell.html#method.take"
+    ]
+  },
+  {
+    "id": "resources-085",
+    "title": "Cell::swap 用共享引用交换内容",
+    "category": "Cell 与值访问",
+    "prerequisites": [
+      "resources-039",
+      "resources-045"
+    ],
+    "rule": "Cell::swap 接受两个共享引用 &Cell<T>，通过内部可变性交换内容，原绑定不被移动或独占借用，交换后仍可读取。 本例a和b独立；同一Cell与自身交换不改变值。部分重叠的Cell可使swap panic，不执行unsafe构造重叠。 std::mem::swap 要求两个独占可变借用 &mut T；把共享引用 &Cell<T> 传给它会因 mutability 不匹配报 E0308。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/cell/struct.Cell.html#method.swap",
+      "https://doc.rust-lang.org/std/mem/fn.swap.html"
+    ]
+  },
+  {
+    "id": "resources-097",
+    "title": "Cell::set 当场析构旧值，into_inner 取出当前值",
+    "category": "Cell 与值访问",
+    "prerequisites": [
+      "resources-039",
+      "resources-045"
+    ],
+    "rule": "Cell::set 把新值写入内部位置，被覆盖的旧值在调用处立即析构；Cell::replace 则返回旧值而不析构它。 Cell::into_inner 消费 Cell 并移出内部值，返回的值成为普通局部变量，之后按作用域正常析构。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/cell/struct.Cell.html#method.set",
+      "https://doc.rust-lang.org/std/cell/struct.Cell.html#method.into_inner"
+    ]
+  },
+  {
+    "id": "engineering-088",
+    "title": "Cell 记录内建与泛型复合赋值顺序",
+    "category": "Cell 与值访问",
+    "prerequisites": [
+      "resources-039",
+      "traits-add-assign",
+      "control-compound-order"
+    ],
+    "rule": "复合赋值的两边在单态化前都已知为原始类型时，先求右侧，再求左侧位置，最后更新值。这与普通二元算术的从左到右不同。 有泛型或自定义类型时，复合赋值按对应 trait 方法调用处理：先求左侧接收者，再求右侧参数。后来把 T 实例化为 u32 不会改回原始类型分支。实际代码应尽量避免依赖这种带副作用的顺序。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#compound-assignment-expressions"
+    ]
+  },
+  {
+    "id": "resources-cleanup-test",
+    "title": "捕获展开时 Drop 用 Cell 记录清理",
+    "category": "Cell 与值访问",
+    "prerequisites": [
+      "resources-027",
+      "resources-039",
+      "resources-029",
+      "resources-030",
+      "engineering-091"
+    ],
+    "rule": "标准cargo test采用unwind，忽略普通目标profile.dev的abort。Cleanup的Drop把Cell置true；捕获返回Err时展开路径上已初始化资源已清理。这里不运行panic=abort普通目标。 AssertUnwindSafe不回滚，不保证任意资源都已释放；捕获边界外仍拥有的资源不会因内部panic被销毁。本Cell仅记录该Cleanup，析构不得再次panic。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/panic/fn.catch_unwind.html",
+      "https://doc.rust-lang.org/cargo/reference/profiles.html#panic"
+    ]
+  },
+  {
+    "id": "resources-041",
+    "title": "RefCell 的运行时共享与独占守卫",
+    "category": "RefCell 与守卫",
+    "prerequisites": [
+      "resources-039",
+      "resources-024",
+      "resources-029",
+      "resources-030"
+    ],
+    "rule": "RefCell 允许通过共享引用取得 Ref 或 RefMut。多个 Ref 可以同时存在；RefMut 必须独占。borrow 或 borrow_mut 违反这条规则时 panic。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/cell/struct.RefCell.html#method.borrow",
+      "https://doc.rust-lang.org/std/cell/struct.RefCell.html#method.borrow_mut"
+    ],
+    "topic": "动态借用与投影"
+  },
+  {
+    "id": "resources-042",
+    "title": "try_borrow 以 Result 报告借用冲突",
+    "category": "RefCell 与守卫",
+    "prerequisites": [
+      "resources-041",
+      "modeling-043"
+    ],
+    "rule": "try_borrow/try_borrow_mut冲突返回Err，不建立新守卫也不修改值或释放旧守卫。前者Result<Ref<T>,BorrowError>，后者Result<RefMut<T>,BorrowMutError>；borrow_mut直接返回RefMut，不能把Result的is_err方法当守卫方法。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/cell/struct.RefCell.html#method.try_borrow",
+      "https://doc.rust-lang.org/std/cell/struct.RefCell.html#method.try_borrow_mut",
+      "https://doc.rust-lang.org/1.100.1/std/cell/struct.RefCell.html#method.borrow_mut",
+      "https://doc.rust-lang.org/1.100.1/std/cell/struct.RefMut.html"
+    ],
+    "topic": "动态借用与投影"
+  },
+  {
+    "id": "resources-043",
+    "title": "RefCell 的借用持续到 guard 被释放",
+    "category": "RefCell 与守卫",
+    "prerequisites": [
+      "resources-041",
+      "resources-042"
+    ],
+    "rule": "动态借用持续到Ref/RefMut守卫实际释放，不因最后一次读取自动结束。drop或离开作用域是常见释放方式，移交给消费它的函数也可释放；重新借用还须没有其他冲突守卫。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/cell/struct.Ref.html",
+      "https://doc.rust-lang.org/std/cell/struct.RefMut.html",
+      "https://doc.rust-lang.org/std/cell/struct.RefCell.html#method.try_borrow_mut"
+    ],
+    "topic": "动态借用与投影"
+  },
+  {
+    "id": "resources-ref-projection",
+    "title": "Ref 子字段视图仍借用整个 RefCell",
+    "category": "RefCell 与守卫",
+    "prerequisites": [
+      "resources-043",
+      "library-003",
+      "modeling-001"
+    ],
+    "rule": "Ref::map消费守卫并借出子字段视图，返回的Ref继续保有同一个RefCell的共享借用，不能把动态借用拆成互不相关字段。释放视图后可再借整个Cell。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/cell/struct.Ref.html#method.map"
+    ],
+    "topic": "动态借用与投影"
+  },
+  {
+    "id": "resources-075",
+    "title": "Ref 投影失败仍返回原共享借用守卫",
+    "category": "RefCell 与守卫",
+    "prerequisites": [
+      "resources-ref-projection",
+      "modeling-036"
+    ],
+    "rule": "Ref::filter_map 消费一个 Ref 守卫，映射得到 Some 时返回 Ok 中的投影 Ref；映射得到 None 时把原 Ref 守卫放进 Err 交还。两种返回分支都可能继续持有共享借用。 RefCell 仍有共享 Ref 时不能取得 RefMut。drop 最后的共享守卫才结束对应动态借用；仅观察 Result 分支不意味着已经释放守卫。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/cell/struct.Ref.html#method.filter_map"
+    ],
+    "topic": "动态借用与投影"
+  },
+  {
+    "id": "resources-044",
+    "title": "Rc RefCell 分别负责共享和可变访问",
+    "category": "RefCell 与守卫",
+    "prerequisites": [
+      "resources-033",
+      "resources-043"
+    ],
+    "rule": "Rc<RefCell<T>> 中，Rc 让多个所有者共享同一个 RefCell，RefCell 在运行时检查借用是否冲突。通过一个 Rc 修改后，其他 Rc 能读到新值。但所有 Rc 指向同一个 RefCell，借用冲突对每个 Rc 都生效。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch15-05-interior-mutability.html#having-multiple-owners-of-mutable-data-by-combining-rc-t-and-ref-cell-t"
+    ],
+    "topic": "共享可变值与弱回指"
+  },
+  {
+    "id": "resources-035",
+    "title": "强引用环会阻止引用计数回到零",
+    "category": "RefCell 与守卫",
+    "prerequisites": [
+      "resources-044",
+      "resources-034",
+      "modeling-036"
+    ],
+    "rule": "两个 Rc 互相强引用时，双方的强引用计数都不会回到 0，两个值都不会析构。不需要所有权的回指应当使用 Weak。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch15-06-reference-cycles.html",
+      "https://doc.rust-lang.org/nomicon/leaking.html"
+    ],
+    "topic": "共享可变值与弱回指"
+  },
+  {
+    "id": "resources-057",
+    "title": "Rust 2024 在 if let 的 else 前释放条件临时值",
+    "category": "临时值作用域",
+    "prerequisites": [
+      "resources-043",
+      "modeling-029"
+    ],
+    "rule": "Rust 2024 中，if let 匹配失败时，匹配对象的临时值先于 else 析构。匹配成功时，临时值保留到成功的块结束。match 的匹配对象没有这个独立的临时作用域，通常要到包含 match 的语句结束才析构。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/edition-guide/rust-2024/temporary-if-let-scope.html",
+      "https://doc.rust-lang.org/reference/destructors.html#temporary-scopes"
+    ]
+  },
+  {
+    "id": "resources-058",
+    "title": "Rust 2024 块尾临时值先于块内局部值释放",
+    "category": "临时值作用域",
+    "prerequisites": [
+      "resources-022",
+      "ownership-064",
+      "control-005"
+    ],
+    "rule": "Rust 2024 缩短了块尾表达式中临时值的作用域。属于块尾表达式临时作用域的值，在块内局部变量之前析构。let 初始化式中的特定借用写法还可延长临时值的生命周期。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/edition-guide/rust-2024/temporary-tail-expr-scope.html"
+    ]
+  },
+  {
+    "id": "concurrency-030",
+    "title": "OnceLock 保存一次并交回未采用的值",
+    "category": "一次初始化",
+    "prerequisites": [
+      "modeling-034",
+      "library-040",
+      "resources-026"
+    ],
+    "rule": "OnceLock::get未初始化时立即None，不执行初始化；set首次保存值返回Ok，已有值时Err交回这次提交值。get_or_init只在需要时执行初始化闭包，成功后共享同一值。 into_inner消费容器取得Option<T>。wait阻塞等待及并发初始化在11用实际线程演示，本章不调用可能无限等的wait。OnceLock自1.70稳定，wait自1.86稳定。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.get_or_init",
+      "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.get",
+      "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.set",
+      "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.wait",
+      "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.into_inner"
+    ]
+  },
+  {
+    "id": "concurrency-031",
+    "title": "OnceLock 初始化 panic 后允许重试",
+    "category": "一次初始化",
+    "prerequisites": [
+      "concurrency-030",
+      "resources-029"
+    ],
+    "rule": "get_or_init 的初始化闭包 panic 时，这次调用失败，OnceLock 仍然没有值，也不会被毒化。之后的调用可以再次执行初始化闭包。 初始化中重入同一单元是错误，结果未指定；当前实现可能死锁，本教程不运行。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.get_or_init",
+      "https://doc.rust-lang.org/std/sync/struct.OnceLock.html"
+    ]
+  },
+  {
+    "id": "concurrency-049",
+    "title": "OnceLock 的 take 取走值并复位",
+    "category": "一次初始化",
+    "prerequisites": [
+      "concurrency-031",
+      "ownership-019"
+    ],
+    "rule": "OnceLock::take 通过 &mut self 取出已存值，返回 Option<T> 并使单元重新处于未初始化状态。没有值时返回 None。 take需要&mut self，当前独占容器；成功后下一get_or_init可重新初始化。无需线程，也不通过共享引用复位。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.take"
+    ]
+  },
+  {
+    "id": "library-083",
+    "title": "LazyLock 在首次访问时初始化共享值",
+    "category": "一次初始化",
+    "prerequisites": [
+      "concurrency-030",
+      "library-025",
+      "control-046",
+      "library-038"
+    ],
+    "rule": "LazyLock 在首次强制访问时调用初始化函数，后续访问共享同一值；静态初值的惰性构造与 const 编译期求值不同，初始化 panic 的毒化行为须按接口保证解释。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.LazyLock.html",
+      "https://doc.rust-lang.org/std/sync/struct.LazyLock.html#method.force"
+    ]
+  },
+  {
+    "id": "concurrency-044",
+    "title": "call_once_force 重试中毒的 Once 初始化",
+    "category": "一次初始化",
+    "prerequisites": [
+      "concurrency-031",
+      "resources-029"
+    ],
+    "rule": "Once 只控制初始化动作是否完成。call_once 的回调 panic 会令 Once 中毒，后续普通 call_once 也会 panic。 call_once_force 可忽略先前中毒并调用回调。回调正常返回后完成初始化；回调自身 panic 则仍中毒。完成后普通或强制调用都不重复执行回调。 catch_unwind 捕获展开并返回 Err；默认 panic hook 仍可能向标准错误输出。不能用标准错误是否安静判断捕获是否成功。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.Once.html#method.call_once_force",
+      "https://doc.rust-lang.org/std/sync/struct.Once.html#method.call_once"
+    ]
+  },
+  {
+    "id": "concurrency-053",
+    "title": "static 保存 OnceLock 状态而不移出拥有值",
+    "category": "一次初始化",
+    "prerequisites": [
+      "concurrency-030",
+      "control-046"
+    ],
+    "rule": "OnceLock::new可常量求值，static保存同一初始化状态；初始化String闭包在运行时执行，静态锁状态构造不等于文本已编译期生成。 不能从static移出非Copy OnceLock<String>。Copy静态值可按值复制，不能把“所有static只能借用”当通用规则。原static Mutex线程互斥应用完整留11。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.new",
+      "https://doc.rust-lang.org/reference/items/static-items.html"
+    ]
+  }
+]

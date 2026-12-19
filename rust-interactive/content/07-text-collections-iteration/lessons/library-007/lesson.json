@@ -1,0 +1,75 @@
+{
+  "id": "library-007",
+  "title": "加号拼接会消费左侧 String",
+  "category": "文本与编码",
+  "domain": "07-text-collections-iteration",
+  "question": "用加号拼接后，左右两个 String 分别还能继续使用吗？",
+  "prerequisites": [
+    "library-006",
+    "traits-037",
+    "ownership-006"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-007-rule",
+      "text": "String + &str 消费左侧 String 并返回拼接结果，右侧只被借用；format! 创建新 String，适合需要继续保留原字符串的拼接。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "左侧按值进入运算",
+      "text": "String + &str 消费 left 并返回 String，left 原绑定已经移动。right 经 &借用且强制转换为 &str，所以仍可打印。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let combined = left + &right;"
+      }
+    },
+    {
+      "title": "保留来源时新建结果",
+      "text": "format! 创建新的 String，并共享借用 right 作为格式参数。新结果与 right 是两个不同的 String，right 的内容不被修改。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let kept = format!(\"{right}!\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let combined = left + &right;",
+    "to": "let combined = left + &right;\n    println!(\"left={left}\");",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。在加法后读取 left，预测是否是运行错误还是编译错误。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "构造显示消息后还要继续使用原String，应怎样拼接文本？",
+    "options": [
+      "直接left+&right，left一定保留",
+      "用format!借读原值生成新String",
+      "把left移给结果后仍读left"
+    ],
+    "answer": 1,
+    "explanation": "String加法按值接收左侧，format借读格式参数；这里只是文本消息，不是文件系统路径拼接建议。"
+  },
+  "references": [
+    {
+      "title": "string/struct.String.html#impl-Add%3C%26str%3E-for-String",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#impl-Add%3C%26str%3E-for-String"
+    },
+    {
+      "title": "ch08-02-strings.html",
+      "url": "https://doc.rust-lang.org/book/ch08-02-strings.html"
+    }
+  ],
+  "topic": "拥有文本与借用视图"
+}

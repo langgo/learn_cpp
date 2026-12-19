@@ -1,0 +1,73 @@
+{
+  "id": "library-077",
+  "title": "Duration 用非负时长处理减法边界",
+  "category": "时间与经过时长",
+  "domain": "10-io-cli",
+  "question": "非负 Duration 怎样表达被减数小于减数的情况？",
+  "prerequisites": [
+    "modeling-034",
+    "foundations-012"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-077-rule",
+      "text": "Duration 表示非负秒与纳秒；checked_sub 在结果为负时返回 None，saturating_sub 返回零，直接减法会 panic，不能把时长当作带符号时间差。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "明确时长单位",
+      "text": "from_millis 按整数毫秒构造 Duration，内部表示非负秒与纳秒。as_millis 按整数返回总毫秒，不能把 Duration 当带符号差值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let short = Duration::from_millis(150);"
+      }
+    },
+    {
+      "title": "按需求选择边界行为",
+      "text": "checked_sub 返回 None，saturating_sub 返回零，直接减法负结果会 panic。本例使用构造时长，不依赖测量耗时。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "short.saturating_sub(long).as_millis()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "short.saturating_sub(long)",
+    "to": "(short - long)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。将饱和减法改为直接减法，预测是否仍输出 0。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "overflow when subtracting durations"
+    }
+  },
+  "quiz": {
+    "question": "剩余额度用 Duration 表示，扣除更长时长希望最低为 0，应选哪项？",
+    "options": [
+      "直接减法自动产生负 Duration",
+      "checked_sub 自动返回负数",
+      "saturating_sub"
+    ],
+    "answer": 2,
+    "explanation": "Duration 不能表示负时长，饱和减法在下溢时明确返回零；checked_sub 用 None 表达无法相减。"
+  },
+  "references": [
+    {
+      "title": "time/struct.Duration.html#method.checked_sub",
+      "url": "https://doc.rust-lang.org/std/time/struct.Duration.html#method.checked_sub"
+    },
+    {
+      "title": "time/struct.Duration.html#method.saturating_sub",
+      "url": "https://doc.rust-lang.org/std/time/struct.Duration.html#method.saturating_sub"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "id": "resources-034",
+  "title": "Weak 不延长内部值的生命周期",
+  "category": "引用计数所有权",
+  "domain": "09-resources",
+  "question": "最后 Rc 已释放，但 Weak 仍存活，能否通过 Weak 读出 T？",
+  "prerequisites": [
+    "resources-033"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-034-rule",
+      "text": "Rc::downgrade 创建一个 Weak，Weak 不拥有 T，也不增加强引用计数。Weak::upgrade 在 T 仍有强所有者时返回 Some(Rc)，在最后一个强所有者释放后返回 None。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "创建不拥有 T 的弱引用",
+      "text": "Rc::downgrade(&owner) 创建 weak，weak 不拥有 Mark，强引用计数仍然是 1。owner 仍存活时，weak.upgrade() 返回 Some(Rc)，is_some() 得到 true。upgrade 返回的 Rc 是临时值，在这条语句结束时释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let weak = Rc::downgrade"
+      }
+    },
+    {
+      "title": "强所有者消失后拒绝升级",
+      "text": "drop(owner) 释放唯一的强所有者，Mark 随即析构。此后 weak 仍然存在，但 weak.upgrade() 返回 None，所以 after 为 false。Weak 存活不表示 T 仍然存活。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"after={}\", weak.upgrade().is_some())"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "drop(owner);",
+    "to": "let _retained = owner;",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "before=true\nafter=true\ndrop value\n"
+    }
+  },
+  "quiz": {
+    "question": "最后 Rc 已释放，但 Weak 仍存活，能否通过 Weak 读出 T？",
+    "options": [
+      "不能；upgrade 返回 None，T 已析构",
+      "能；Weak 保留分配就保留 T",
+      "能；先直接解引用 Weak"
+    ],
+    "answer": 0,
+    "explanation": "本题最后强所有者正常释放，Mark已析构而upgrade返回None。一般None只表示不能升级；成功try_unwrap移出T、或make_mut断开关联也可出现，不证明所有情形T已析构。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · struct.Weak.html",
+      "url": "https://doc.rust-lang.org/std/rc/struct.Weak.html"
+    },
+    {
+      "title": "Rust Book · ch15-06-reference-cycles.html#preventing-reference-cycles-using-weakt",
+      "url": "https://doc.rust-lang.org/book/ch15-06-reference-cycles.html#preventing-reference-cycles-using-weakt"
+    }
+  ],
+  "topic": "Rc 与弱观察者"
+}

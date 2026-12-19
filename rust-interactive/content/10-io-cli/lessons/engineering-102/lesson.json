@@ -1,0 +1,92 @@
+{
+  "id": "engineering-102",
+  "title": "正常退出码、信号终止与启动失败",
+  "domain": "10-io-cli",
+  "category": "参数、环境与进程",
+  "question": "已被信号终止的Unix进程code返回什么？",
+  "prerequisites": [
+    "resources-089",
+    "engineering-048"
+  ],
+  "files": [
+    "main.rs",
+    "managed.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-102-0",
+      "text": "Unix进程被信号终止时ExitStatus::code为None；正常退出得到Some退出码，success只在正常0时true。发送可忽略信号不保证终止，本例kill未许可的受控自身子程序并回收。"
+    },
+    {
+      "key": "engineering-102-1",
+      "text": "不能启动程序时Command::spawn返回ioError而非非零ExitStatus。本例不存在程序路径在自己root内未创建，不会意外执行全局未知名称。当前Unix实测None，Windows强制终止状态规则不在本例验证。"
+    },
+    {
+      "key": "bounded-child-scope",
+      "text": "managed只用于本课已审读的有限子模式和固定小输出。等待期限750ms在内部收尾，不放宽网页2秒预算；超时/查询错误尝试kill与wait。大输出需要同时读取管道，不可复用本辅助。写入许可也仅固定1字节，不能推广任意大输入。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "正常返回码可读取",
+      "text": "自身exitthree返回3，状态successfalse。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let normal=managed::invoke"
+      }
+    },
+    {
+      "title": "终止未许可子程序再回收",
+      "text": "waitbyte子模式读端等待父许可，不可自行正常结束，cancelkill并wait获得信号状态。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "managed::cancel(child)?"
+      }
+    },
+    {
+      "title": "启动错误不等退出",
+      "text": "未创建程序明确在root下，spawn失败没有退出状态。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let failed=Command::new(root.join"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let signal=true;",
+    "to": "let signal=false;",
+    "prompt": "只改为正常退出0的自身子程序，预测三项状态。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "success=false code=Some(3)\nsuccess=true code=Some(0)\nspawn_err=true\n"
+    }
+  },
+  "quiz": {
+    "question": "已被信号终止的Unix进程code返回什么？",
+    "options": [
+      "None；启动失败则ioError而非ExitStatus",
+      "Some信号编号",
+      "Some0"
+    ],
+    "answer": 0,
+    "explanation": "None；启动失败则ioError而非ExitStatus"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/process/struct.ExitStatus.html#method.code"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/process/struct.Command.html#method.spawn"
+    }
+  ],
+  "topic": "启动与输入"
+}

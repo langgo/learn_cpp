@@ -1,0 +1,86 @@
+{
+  "id": "supplements-031",
+  "title": "用 Query 和 Form 提取查询参数与表单",
+  "category": "请求提取",
+  "prerequisites": [
+    "supplements-029",
+    "supplements-041"
+  ],
+  "domain": "15-axum-web",
+  "question": "Query 和 Form 分别从请求的哪个位置读取字段？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-031",
+      "text": "Query<T> 把 URL 的查询字符串转换成类型 T。字段类型决定参数是否必需、如何转换。Option<u32> 字段可以不提供；提供了值时，这个值必须能转换成 u32。空字符串不能转换成 u32。"
+    },
+    {
+      "key": "supplements-031-form",
+      "text": "Query 总是读取 URL 查询串。Form 在 GET 或 HEAD 时读取查询串，使用其他方法时读取 application/x-www-form-urlencoded 正文。POST 的正文媒体类型不符合要求时，Form 返回 415。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "由字段类型决定缺省",
+      "text": "Page 的 limit 是 Option<u32>。查询字符串中没有 limit 时，limit 是 None，handler 用 unwrap_or(10) 得到 10。limit=2 时，limit 是 Some(2)。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Page { limit: Option<u32> }"
+      }
+    },
+    {
+      "title": "在 handler 前拒绝非法参数",
+      "text": "limit= 表示 limit 的值是空字符串。空字符串不能转换成 u32，所以 Query 拒绝这个请求，返回 400，handler 不执行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for path in [\"/tasks\", \"/tasks?limit=2\", \"/tasks?limit=\"] {"
+      }
+    },
+    {
+      "title": "按方法选择表单字段的来源",
+      "text": "三条请求的 URL 带 limit=2，正文带 limit=7。GET 的 Form 从查询串读到 2。表单格式的 POST 从正文读到 7。text/plain 的 POST 在提取阶段返回 415，handler 没有执行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "async fn form(Form(page): Form<Page>) -> String"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"/tasks?limit=\"",
+    "to": "\"/tasks?limit=3\"",
+    "prompt": "只把空查询值改成整数，预测提取阶段是否还拒绝。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "/tasks 200\n/tasks?limit=2 200\n/tasks?limit=3 200\nquery 200 limit=2\nform 200 limit=7\nplain 415\n"
+    }
+  },
+  "quiz": {
+    "question": "查询参数 page 没出现，与 page= 的含义对 Option<u32> 相同吗？",
+    "options": [
+      "不同，缺少可为 None，空字符串不能解析为 u32",
+      "相同，空字符串总等于 None",
+      "相同，都会得到整数零"
+    ],
+    "answer": 0,
+    "explanation": "Option 表示字段可以不提供。字段提供了值时，这个值必须能转换成内部的类型；空字符串不会当作 None。"
+  },
+  "references": [
+    {
+      "title": "axum · axum / extract / struct.Query.html",
+      "url": "https://docs.rs/axum/latest/axum/extract/struct.Query.html"
+    },
+    {
+      "title": "Axum · Form 提取器",
+      "url": "https://docs.rs/axum/latest/axum/struct.Form.html"
+    }
+  ],
+  "topic": "路径、查询与表单"
+}

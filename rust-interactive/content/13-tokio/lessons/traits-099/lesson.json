@@ -1,0 +1,75 @@
+{
+  "id": "traits-099",
+  "title": "Pin约束目标，Unpin允许普通移动",
+  "domain": "13-tokio",
+  "category": "Future与固定",
+  "question": "Pin<Box<T>>句柄可以移动，是否代表固定目标T也可移出？",
+  "prerequisites": [
+    "supplements-001",
+    "resources-011",
+    "traits-095"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-099-target",
+      "text": "Pin<Ptr>约束指针所指目标，而不是把指针句柄固定。目标!Unpin时，从固定开始直到析构前，不能移动或随意使其所在存储失效。Unpin表示类型不依赖固定保证，安全接口可提供普通&mut访问。"
+    },
+    {
+      "key": "traits-099-safe",
+      "text": "Pin::new安全构造要求目标Unpin，因这种类型不依赖固定地址；Box::pin可以固定!Unpin目标。PhantomPinned使本类型不自动Unpin，不表示所有内容自引用。Pin共享借读不要求Unpin，get_mut只对Unpin目标提供；栈上pin!也是安全方式，不必堆分配。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "固定拥有目标而非句柄",
+      "text": "Box::pin得到固定拥有指针，as_ref再借成Pin<&Pinned>，get_ref共享访问；read.value只借读不移动目标，不要求Unpin。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let pinned: Pin<Box<Pinned>> = Box::pin(item);"
+      }
+    },
+    {
+      "title": "区分普通Unpin数据",
+      "text": "i32是Unpin，Pin::new(&mut ordinary).get_mut取得&mut i32；它不依赖固定不变量。Pin::new要求Unpin的原因不是引用句柄不能移动，而是安全调用者仍可恢复普通可移动目标访问。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "*Pin::new(&mut ordinary).get_mut() += 1;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let pinned: Pin<Box<Pinned>> = Box::pin(item);",
+    "to": "let mut item = item;\n    let pinned = Pin::new(&mut item);",
+    "prompt": "只改固定目标的构造方式，预测!Unpin约束诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "Pin<Box<T>>句柄可以移动，是否代表固定目标T也可移出？",
+    "options": [
+      "不能，移动指针句柄与移出目标不同",
+      "能，移动Pin就解除固定",
+      "不能，任何Pin句柄都禁止移动"
+    ],
+    "answer": 0,
+    "explanation": "固定保证针对目标地址与存储有效性；指针句柄可以按所有权移动。"
+  },
+  "references": [
+    {
+      "title": "Rust · std::pin",
+      "url": "https://doc.rust-lang.org/std/pin/index.html"
+    }
+  ],
+  "topic": "构造与目标"
+}

@@ -1,0 +1,74 @@
+{
+  "id": "resources-023",
+  "title": "结构体字段按声明顺序析构",
+  "category": "析构与资源替换",
+  "domain": "09-resources",
+  "question": "结构体声明字段 x 后 y，初始化时先写 y 后 x，正常析构字段的顺序是什么？",
+  "prerequisites": [
+    "resources-022",
+    "modeling-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-023-rule",
+      "text": "结构体析构时，先执行结构体自己的 Drop::drop，再按字段声明顺序析构各个字段。局部变量按声明的逆序析构，结构体字段则按声明顺序析构。初始化时字段的书写顺序不影响析构顺序。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先执行结构体自己的清理",
+      "text": "析构 Pair 时先调用 Pair 的 Drop::drop。此时 self 的两个字段仍然有效，所以可以读取 self.first 和 self.second。Drop::drop 返回后，语言继续析构字段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"drop pair\")"
+      }
+    },
+    {
+      "title": "用声明位置确定字段顺序",
+      "text": "Pair 声明 first 在前、second 在后，所以析构时先析构 first，再析构 second。main 中初始化表达式把 second 写在前面，这不影响析构顺序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Pair { first: Mark, second: Mark }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "struct Pair { first: Mark, second: Mark }",
+    "to": "struct Pair { second: Mark, first: Mark }",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "body\ndrop pair\ndrop second\ndrop first\n"
+    }
+  },
+  "quiz": {
+    "question": "结构体声明字段 x 后 y，初始化时先写 y 后 x，正常析构字段的顺序是什么？",
+    "options": [
+      "y 后 x",
+      "x 后 y",
+      "由初始化表达式的书写顺序决定"
+    ],
+    "answer": 1,
+    "explanation": "结构体字段按声明顺序析构；结构体自己的 Drop 回调先执行。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · destructors.html#destructors",
+      "url": "https://doc.rust-lang.org/reference/destructors.html#destructors"
+    },
+    {
+      "title": "Rust 标准库 · trait.Drop.html#drop-order",
+      "url": "https://doc.rust-lang.org/std/ops/trait.Drop.html#drop-order"
+    }
+  ],
+  "topic": "自动析构与拥有值"
+}

@@ -1,0 +1,87 @@
+{
+  "id": "library-029",
+  "title": "BTreeMap 按键排序遍历",
+  "category": "映射与集合",
+  "domain": "07-text-collections-iteration",
+  "question": "怎样让容器自身提供按键排序的遍历？",
+  "prerequisites": [
+    "library-028",
+    "traits-042",
+    "foundations-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-029-rule",
+      "text": "BTreeMap按Ord的键顺序迭代，同键只保存一个值，顺序不取决于插入时间。get(&key)按键查找，返回Option<&V>；get_mut(&key)返回Option<&mut V>，可经引用修改原值。两者缺键时返回None，不插入条目。查询键可用满足Borrow的视图，视图排序须与拥有键一致；这些是BTreeMap的具体接口，不由HashMap同名方法推定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按 Ord 建立键顺序",
+      "text": "BTreeMap 以键的 Ord 组织条目，插入 z 再插入 a 仍按 a、z 遍历。BTreeMap 的遍历顺序来自键比较规则，不是条目加入时间。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut scores = BTreeMap::new();"
+      }
+    },
+    {
+      "title": "同键仍然替换值",
+      "text": "insert 相等键返回旧值，表内只有一个 a。for 遍历 &scores 借出键和值，不消费表。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for (key, value) in &scores"
+      }
+    },
+    {
+      "title": "按键借读或修改已有值",
+      "text": "get借读a的值。if let Some(value)只在get_mut找到键时进入正文，把Some中的&mut i32绑定为value；None时跳过。*value解引用，访问原条目的整数位置，+=1写回该位置，不是给引用绑定赋值。缺失键不插入，修改值不改变键顺序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "scores.get_mut(\"z\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "scores.insert(\"a\", 3)",
+    "to": "scores.insert(\"m\", 3)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把替换 a 改成新增 m，预测遍历位置与旧值。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "old=None\na=1\nm=3\nz=2\nlookup=Some(1)\nupdated=Some(3) missing=None\n"
+    }
+  },
+  "quiz": {
+    "question": "需要按日期键从早到晚输出多条记录，并经常读取日期区间，哪项更贴近需求？",
+    "options": [
+      "HashMap 自动按日期排序",
+      "VecDeque 保证按日期排序",
+      "BTreeMap，按键 Ord 组织并支持 range"
+    ],
+    "answer": 2,
+    "explanation": "BTreeMap 提供键序与有序范围查询；插入时间与输出次序可以不同。"
+  },
+  "references": [
+    {
+      "title": "collections/btree_map/struct.BTreeMap.html#method.iter",
+      "url": "https://doc.rust-lang.org/std/collections/btree_map/struct.BTreeMap.html#method.iter"
+    },
+    {
+      "title": "Rust1.100.1 · BTreeMap::get/get_mut",
+      "url": "https://doc.rust-lang.org/1.100.1/std/collections/struct.BTreeMap.html#method.get_mut"
+    },
+    {
+      "title": "collections/btree_map/struct.BTreeMap.html#method.insert",
+      "url": "https://doc.rust-lang.org/std/collections/btree_map/struct.BTreeMap.html#method.insert"
+    }
+  ],
+  "topic": "键值查询更新"
+}

@@ -1,0 +1,82 @@
+{
+  "id": "traits-101",
+  "title": "write! 在 fmt::Write 与 io::Write 之间的选择",
+  "domain": "10-io-cli",
+  "category": "文本格式与标准流",
+  "question": "同一个 write! 宏如何决定用 fmt::Write 还是 io::Write？",
+  "prerequisites": [
+    "io-write-basic",
+    "traits-037",
+    "engineering-021"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-101-0",
+      "text": "write!/writeln!调用目标的write_fmt；String使用fmt::Write，Vec<u8>使用io::Write。每个调用只需对应目标的方法可用；本例同时操作两个类型，故两trait各以别名导入避免重名。"
+    },
+    {
+      "key": "traits-101-1",
+      "text": "对 String 写入格式化文本，对 Vec<u8> 写入 UTF-8 字节；writeln! 在 String 追加换行字符，在 Vec 追加 0x0A 字节。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "String 走 fmt::Write",
+      "text": "write!(&mut text, \"a{}\", 1) 把格式化文本 a1 追加到 String。 use ... as FmtWrite给trait本地别名，不创建新实现。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "write!(&mut text, \"a{}\", 1).unwrap();"
+      }
+    },
+    {
+      "title": "Vec 走 io::Write",
+      "text": "write!(&mut bytes, \"b{}\", 2) 把 b2 的 UTF-8 字节写入 Vec。 IoWrite别名只解决两个Write重名，字节返回io::Result，文本返回fmt::Result。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "write!(&mut bytes, \"b{}\", 2).unwrap();"
+      }
+    },
+    {
+      "title": "writeln 追加换行",
+      "text": "writeln! 对 String 追加 \\n 字符，对 Vec 追加 0x0A 字节。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "writeln!(&mut text, \"!\").unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "write!(&mut text, \"a{}\", 1).unwrap();",
+    "to": "text.push_str(\"a1\");",
+    "prompt": "只把 String 的 write! 改成 push_str，先预测输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "text=a1 bytes=[98, 50]\ntext=\"a1!\\n\" bytes=[98, 50, 33, 10]\n"
+    }
+  },
+  "quiz": {
+    "question": "同一个 write! 宏如何决定用 fmt::Write 还是 io::Write？",
+    "options": [
+      "由目标类型实现的 trait 决定：String 实现 fmt::Write，Vec<u8> 实现 io::Write",
+      "宏只能用于 String",
+      "由参数类型决定，与目标无关"
+    ],
+    "answer": 0,
+    "explanation": "write! 调用目标的 write_fmt 方法，String 与 Vec<u8> 分别通过 fmt::Write 和 io::Write 提供该方法。"
+  },
+  "references": [
+    {
+      "title": "Rust · std::write!",
+      "url": "https://doc.rust-lang.org/std/macro.write.html"
+    }
+  ]
+}

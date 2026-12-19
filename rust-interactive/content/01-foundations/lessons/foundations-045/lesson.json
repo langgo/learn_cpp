@@ -1,0 +1,71 @@
+{
+  "id": "foundations-045",
+  "title": "移位由左操作数决定结果类型",
+  "category": "位运算",
+  "domain": "01-foundations",
+  "question": "有符号和无符号数右移时怎样补位？",
+  "prerequisites": [
+    "foundations-011",
+    "foundations-013",
+    "foundations-035",
+    "foundations-044"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-045",
+      "text": "<< 与 >> 移动整数位，结果类型由左操作数决定；有符号数右移补符号位，无符号数右移补零。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "由左操作数确定结果类型",
+      "text": "移位的结果类型由左侧确定，3u8 << 1u32 仍为 u8，不要求左右整数的类型相同。左移一位将 3 的位模式变成 6。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let left: u8 = 3u8 << 1u32;"
+      }
+    },
+    {
+      "title": "对照右移的填充方式",
+      "text": "i8 的 -8 右移时高位补符号位，移两位为 -2；u8 的 248 高位补零，结果为 62。次数 2 在八位范围内，越界次数另有检查规则。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "signed >> distance, unsigned >> distance"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let distance = 2u32;",
+    "to": "let distance = 1u32;",
+    "prompt": "只把右移次数改为一，先预测两个符号类型的结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "signed=-4 unsigned=124\nleft=6\n"
+    }
+  },
+  "quiz": {
+    "question": "1u16 << 3u8 的结果类型是什么？",
+    "options": [
+      "u16；由左操作数决定",
+      "u8；由移位次数决定",
+      "usize；所有移位结果都为索引类型"
+    ],
+    "answer": 0,
+    "explanation": "移位允许次数使用另一整数类型，但结果保持被移动的左操作数类型。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators"
+    }
+  ]
+}

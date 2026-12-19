@@ -1,0 +1,86 @@
+{
+  "id": "concurrency-027",
+  "title": "Condvar 等待时释放锁并循环检查谓词",
+  "category": "条件等待与阶段会合",
+  "domain": "11-threads-network",
+  "question": "等待状态改变时，如何释放锁并防止伪唤醒造成误判？",
+  "prerequisites": [
+    "concurrency-021",
+    "concurrency-022"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-027-main-rule",
+      "text": "Condvar::wait 按值接收 MutexGuard，原子地释放互斥锁并开始等待，使其他线程在解锁后发出的通知能够唤醒它。返回前会重新取得同一把锁，交回新的守卫。可能发生伪唤醒，因此每次返回都要在持锁状态下重新检查谓词。 同一个Condvar随时间搭配不同Mutex可能panic，使用固定状态锁；等待仍可能无法结束，需应用自己确保更新/失败收尾。"
+    },
+    {
+      "key": "concurrency-027-poison",
+      "text": "wait 返回 LockResult<MutexGuard<T>>。重新取得锁时若发现 Mutex 已被毒化，会返回携带守卫的 PoisonError；收到通知本身不是毒化原因。通知与谓词更新必须配合，不能把一次通知当作条件必然成立。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把状态放在同一把锁内",
+      "text": "pair 包含一个 Mutex<bool> 和一个 Condvar。工作线程取得锁，把 ready 设为 true，然后调用 notify_one()。main 在同一把锁下读取 ready，所以即使通知早于等待，ready 的值也不会丢失。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "*ready = true;"
+      }
+    },
+    {
+      "title": "等待时释放、醒来后重锁",
+      "text": "changed.wait(ready) 取得 guard，释放锁，然后等待。wait 返回时已经重新取得锁，返回值是新的 guard，所以用 ready = ... 接收。wait 返回后 ready 可能仍然是 false，所以用 while 循环重新检查，不能只用 if。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "ready = changed.wait(ready).unwrap();"
+      }
+    },
+    {
+      "title": "用谓词决定完成",
+      "text": "ready 为 true 时循环结束，println! 打印 就绪 true。drop(ready) 释放锁之后，main 再调用 handle.join()，避免持有锁时等待其他线程。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "while !*ready {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Mutex::new(false)",
+    "to": "Mutex::new(true)",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：Mutex::new(false) → Mutex::new(true)。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "就绪 true\n"
+    }
+  },
+  "quiz": {
+    "question": "等待队列非空的消费者收到一次通知后，可直接取队首吗？",
+    "options": [
+      "可以，通知证明队列非空",
+      "不可以，需重新持锁并循环检查非空谓词",
+      "可以，Condvar 保存每一条通知"
+    ],
+    "answer": 1,
+    "explanation": "收到通知后需要重新检查条件，因为 wait 可能无通知返回，或者其他线程可能已经取走了元素。只有在同一把锁下检查条件成立，才能继续执行。"
+  },
+  "references": [
+    {
+      "title": "Condvar::wait：解锁、重锁与伪唤醒",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Condvar.html#method.wait"
+    },
+    {
+      "title": "Atomics and Locks 1：条件变量",
+      "url": "https://marabos.nl/atomics/basics.html#waiting"
+    }
+  ],
+  "topic": "谓词与超时"
+}

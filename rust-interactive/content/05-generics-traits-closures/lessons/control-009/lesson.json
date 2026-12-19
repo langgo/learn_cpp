@@ -1,0 +1,87 @@
+{
+  "id": "control-009",
+  "title": "用函数指针参数接收具名函数",
+  "category": "函数值与闭包",
+  "domain": "05-generics-traits-closures",
+  "question": "怎样把一个普通函数交给另一个函数调用？",
+  "prerequisites": [
+    "control-002",
+    "control-004",
+    "foundations-034"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-009-rule",
+      "text": "fn(i32) -> i32 这样的函数指针参数可接收签名兼容的普通函数，并通过该参数调用；这里只使用非泛型函数。"
+    },
+    {
+      "key": "control-009-function-item",
+      "text": "每个函数项有自己的类型。同签名的两个函数项仍各有具体类型。编译器在期望 fn 指针的地方可转换签名匹配的函数项。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在类型中写清函数签名",
+      "text": "fn(i32)->i32 是函数指针类型，要求被传入的函数接收一个 i32 并返回 i32。operation 是这个类型的形参；这里使用普通函数，不需要闭包语法。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "operation: fn(i32) -> i32"
+      }
+    },
+    {
+      "title": "传入名称并调用",
+      "text": "apply(4, double) 中 double 没有括号，表示传入这个函数；operation(value) 才是调用。签名相符的函数项可转换为该函数指针，因此结果是 8。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "apply(4, double)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "operation: fn(i32) -> i32",
+    "to": "operation: fn(bool) -> i32",
+    "prompt": "先预测：只把 operation 的输入类型改为 bool，现有 double 和 operation(value) 是否还满足签名？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "某处理函数需要 fn(u32)->bool，哪一个普通函数能传入？",
+    "options": [
+      "fn test(n: u32)->bool",
+      "fn test(n: i32)->bool",
+      "fn test(n: u32)->u32"
+    ],
+    "answer": 0,
+    "explanation": "函数指针签名同时约束输入与输出。输入 u32、输出 bool 都必须匹配，名字是否相同不影响类型检查。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch20-04-advanced-functions-and-closures.html#function-pointers",
+      "url": "https://doc.rust-lang.org/book/ch20-04-advanced-functions-and-closures.html#function-pointers"
+    },
+    {
+      "title": "Rust Reference · function-pointer.html",
+      "url": "https://doc.rust-lang.org/reference/types/function-pointer.html"
+    },
+    {
+      "title": "Rust Reference · 函数项类型",
+      "url": "https://doc.rust-lang.org/reference/types/function-item.html"
+    },
+    {
+      "title": "Rust Reference · 函数指针强制转换",
+      "url": "https://doc.rust-lang.org/reference/type-coercions.html#coercion-types"
+    }
+  ],
+  "topic": "语法与捕获"
+}

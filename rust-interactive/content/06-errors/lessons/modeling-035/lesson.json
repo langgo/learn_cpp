@@ -1,0 +1,81 @@
+{
+  "id": "modeling-035",
+  "title": "匹配 Some 与 None 后取得值",
+  "category": "Option与缺失值",
+  "domain": "06-errors",
+  "question": "Some(String) 按值匹配以后，内部文本归谁所有？",
+  "prerequisites": [
+    "modeling-034",
+    "modeling-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-035-contract",
+      "text": "从 Option<T> 取得 T 需区分 Some 与 None；按值匹配 Some 会按 T 的移动或复制规则取得内部值，None 分支没有 T 可用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "明确两种可能来源",
+      "text": "参数接受有 String 的 Some 和无值的 None。函数参数类型为 None 提供了 T=String 的上下文。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn show(value: Option<String>)"
+      }
+    },
+    {
+      "title": "按值取得内部值",
+      "text": "普通按值模式把拥有的 String 移入 text，因此 text 的类型是 String，并在该分支中拥有文本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Some(text) =>"
+      }
+    },
+    {
+      "title": "处理无法取得值的路径",
+      "text": "None 没有 String 载荷。分支必须提供缺值处理，整个 match 覆盖 Option 两个变体。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "None =>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"{}\", text)",
+    "to": "println!(\"{} {:?}\", text, value)",
+    "prompt": "先预测：只在 Some 分支增加原 Option 的整体打印，String 移动后是否仍可使用？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "Some(String) 的按值模式取得 text 后，原 Option 与 text 的可用性怎样？",
+    "options": [
+      "两者都拥有同一份 String",
+      "text 一定是共享引用",
+      "text 拥有 String，原 Option 不能再整体使用"
+    ],
+    "answer": 2,
+    "explanation": "非 Copy 载荷按值匹配时移动到绑定；原值随后存在已移字段。"
+  },
+  "references": [
+    {
+      "title": "book/ch06-02-match.html#matching-with-optiont",
+      "url": "https://doc.rust-lang.org/book/ch06-02-match.html#matching-with-optiont"
+    },
+    {
+      "title": "std/option/enum.Option.html",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html"
+    }
+  ]
+}

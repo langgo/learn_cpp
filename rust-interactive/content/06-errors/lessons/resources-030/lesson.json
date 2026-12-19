@@ -1,0 +1,78 @@
+{
+  "id": "resources-030",
+  "title": "UnwindSafe 约束捕获后仍可见的状态",
+  "category": "断言panic与恢复边界",
+  "domain": "06-errors",
+  "question": "给一次更新包装 AssertUnwindSafe 后，panic 前完成的一半修改会自动撤销吗？",
+  "prerequisites": [
+    "library-040",
+    "resources-029"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-030-rule",
+      "text": "catch_unwind 要求闭包实现 UnwindSafe。这个约束提醒：panic 之后，闭包修改过的外部状态可能不再满足程序的不变量。AssertUnwindSafe 表示作者已经检查过这种风险；它不会恢复状态，也不增加内存安全保证。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "审查捕获后可见的可变状态",
+      "text": "闭包通过可变引用捕获 balance，先把 balance 减 4，然后 panic。catch_unwind 捕获 panic 后，balance 的值是 6，不会恢复为 10。本例接受这种只完成一半的修改，并在 println! 中输出 balance。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "balance -= 4"
+      }
+    },
+    {
+      "title": "声明审查而不是修复状态",
+      "text": "可变引用捕获不满足UnwindSafe的提醒条件，AssertUnwindSafe只表达作者已检查风险，不恢复旧值。panic hook仍会报告before commit，catch_unwind随后捕获展开；不能为正常示例静默屏蔽全局诊断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "panic::catch_unwind(panic::AssertUnwindSafe"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "panic::AssertUnwindSafe(|| {\n        balance -= 4;\n        panic!(\"before commit\");\n    })",
+    "to": "|| {\n        balance -= 4;\n        panic!(\"before commit\");\n    }",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "给一次更新包装 AssertUnwindSafe 后，panic 前完成的一半修改会自动撤销吗？",
+    "options": [
+      "会；包装会保存并恢复旧值",
+      "会；所有 UnwindSafe 类型都支持事务回滚",
+      "不会；包装只声明已审查展开后的状态风险"
+    ],
+    "answer": 2,
+    "explanation": "UnwindSafe 提醒作者检查 panic 后的状态；AssertUnwindSafe 跳过这个提醒，不会恢复数据。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · trait.UnwindSafe.html",
+      "url": "https://doc.rust-lang.org/std/panic/trait.UnwindSafe.html"
+    },
+    {
+      "title": "Rust 标准库 · struct.AssertUnwindSafe.html",
+      "url": "https://doc.rust-lang.org/std/panic/struct.AssertUnwindSafe.html"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout": "caught=true; balance=6\n",
+    "stderr_contains": "before commit"
+  }
+}

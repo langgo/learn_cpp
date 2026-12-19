@@ -1,0 +1,84 @@
+{
+  "id": "library-112",
+  "title": "HashSet 交集的返回引用来源没有保证",
+  "domain": "07-text-collections-iteration",
+  "category": "映射与集合",
+  "question": "两个 HashSet 中相等但其他字段不同的成员，intersection 返回的引用来自哪边？",
+  "prerequisites": [
+    "library-032",
+    "library-085",
+    "traits-044",
+    "library-062"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-112-0",
+      "text": "HashSet::intersection 产出两个集合共有的等价项，但返回的引用来自哪一边没有保证。当两个元素按 Eq 相等而其他字段不同时，结果可能带左集合或右集合的代表。"
+    },
+    {
+      "key": "library-112-1",
+      "text": "需要固定来源时，遍历指定集合并用另一集合的 contains 筛选；不要依赖 intersection 的返回引用来自哪边。输出顺序同样不固定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让两个集合按 id 判断相等",
+      "text": "Member 的 PartialEq 与 Hash 只看 id，因此 id=2 的左右两项互为等价成员，尽管 note 不同。HashSet 每边只保存一个代表。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn eq(&self, other: &Self) -> bool { self.id == other.id }"
+      }
+    },
+    {
+      "title": "观察交集的共同成员",
+      "text": "交集长度为 1，说明 id=2 是共同成员。返回引用可能来自 left 或 right，所以只断言 note 是两者之一，不固定来自左边。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "left.intersection(&right).collect()"
+      }
+    },
+    {
+      "title": "显式选择来源",
+      "text": "遍历 left 并用 right.contains 判断，得到的 note 一定来自 left；交换遍历方向就固定来自 right。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut notes: Vec<&str> = left.iter().filter(|m| right.contains(*m)).map(|m| m.note).collect();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut notes: Vec<&str> = left.iter().filter(|m| right.contains(*m)).map(|m| m.note).collect();",
+    "to": "let mut notes: Vec<&str> = right.iter().filter(|m| left.contains(*m)).map(|m| m.note).collect();",
+    "prompt": "只把筛选来源换成 right，先预测 notes 来自哪一边。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "common=1 valid_note=true\nchosen=[2]\nnotes=[\"right-2\"]\n"
+    }
+  },
+  "quiz": {
+    "question": "两个 HashSet 中相等但其他字段不同的成员，intersection 返回的引用来自哪边？",
+    "options": [
+      "没有保证，可能来自任一边",
+      "一定来自左集合",
+      "一定来自右集合"
+    ],
+    "answer": 0,
+    "explanation": "交集只保证共同成员，代表来源未指定；需要来源时显式遍历一侧。"
+  },
+  "references": [
+    {
+      "title": "标准库 · HashSet::intersection",
+      "url": "https://doc.rust-lang.org/std/collections/struct.HashSet.html#method.intersection"
+    }
+  ],
+  "topic": "集合成员与关系"
+}

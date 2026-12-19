@@ -1,0 +1,79 @@
+{
+  "id": "io-directory-entry",
+  "title": "用目录项完整路径读取文件",
+  "category": "文件与目录",
+  "prerequisites": [
+    "resources-091",
+    "engineering-041"
+  ],
+  "domain": "10-io-cli",
+  "question": "read_dir返回的file_name可直接从当前目录打开吗？",
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-directory-entry-0",
+      "text": "DirEntry::file_name只是末尾名称，entry.path含read_dir输入路径前缀。读取用entry.path，展示用file_name；裸名称由调用进程cwd解释，不自动指向被遍历目录。"
+    },
+    {
+      "key": "io-directory-entry-1",
+      "text": "本例只遍历一个普通直接子项，entry?与file_type?保留错误。to_string_lossy只作显示，不拿显示文本还原真实路径；一般顺序不保证，多个结果需按任务排序。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "以实际目录项路径读取",
+      "text": "inbox是root下目录，report只是短名，entry.path仍带inbox前缀。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let contents=fs::read_to_string(entry.path())?;"
+      }
+    },
+    {
+      "title": "不把短名误当路径",
+      "text": "root/report不存在，对比说明只拿末尾名没有目录上下文。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"short_missing="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fs::read_to_string(entry.path())?",
+    "to": "fs::read_to_string(root.join(&name))?",
+    "prompt": "只把读取路径改为相对root的短名称，预测打开结果。",
+    "expect": {
+      "exit_code": 1,
+      "stderr_contains": "NotFound"
+    }
+  },
+  "quiz": {
+    "question": "read_dir返回短file_name，能不带目录直接打开吗？",
+    "options": [
+      "不能保证，读取用entry.path或明确基准目录",
+      "能，read_dir会自动改变进程cwd",
+      "能，file_name保存完整绝对路径"
+    ],
+    "answer": 0,
+    "explanation": "不能保证，读取用entry.path或明确基准目录"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/struct.DirEntry.html#method.path"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/struct.DirEntry.html#method.file_name"
+    }
+  ],
+  "topic": "目录、链接与权限"
+}

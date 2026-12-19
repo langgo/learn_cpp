@@ -1,0 +1,78 @@
+{
+  "id": "supplements-038",
+  "title": "发出关闭信号后等待服务任务退出",
+  "category": "真实HTTP与服务关闭",
+  "prerequisites": [
+    "supplements-037",
+    "supplements-017"
+  ],
+  "domain": "15-axum-web",
+  "question": "发出关闭信号后，如何等待服务真正退出并回收任务？",
+  "files": [
+    "main.rs",
+    "managed.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-038",
+      "text": "axum::serve(...).with_graceful_shutdown 等待一个 Future 完成，然后开始关闭服务：不再接收新的连接，并等待已经接收的请求处理结束。发送关闭信号之后，仍然需要 await 服务任务，才能确认服务已经结束。 graceful本身无截止时间，当前测试增加500ms外层回收预算，超时收尾不称优雅完成或任意内部子任务全回收。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "定义关闭 Future 的完成条件",
+      "text": "关闭Future等signal返回，不论发送消息或发送端释放；let _不把通道关闭当额外错误。请求结束不代表任何任意长请求已排空，当前只一个有限readyhandler。",
+      "focus": {
+        "file": "main.rs",
+        "needle": ".with_graceful_shutdown(async{let _=signal.await;}).await"
+      }
+    },
+    {
+      "title": "关闭信号不是回收证明",
+      "text": "客户请求Result先保存，客户端在块末释放。stop后借句柄等待graceful，超时abort并awaitouter后报告；正文断言在收尾之后，不让错误提前丢句柄。当前正常路径证明短请求和服务退出，不验证长在途业务保存。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let joined = managed::finish_server(server).await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let _sent = stop.send(());",
+    "to": "drop(stop);",
+    "prompt": "只丢弃关闭发送端。先判断本例关闭 Future 是否仍会完成。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "服务结束\n已回收\n"
+    }
+  },
+  "quiz": {
+    "question": "发出停机信号后立刻退出 main，可证明所有已接纳请求都处理完吗？",
+    "options": [
+      "不能，需 await 服务任务等待优雅关闭完成",
+      "能，send 会同步等待所有请求",
+      "能，所有请求自动取消并保存结果"
+    ],
+    "answer": 0,
+    "explanation": "关闭信号只是触发关闭；服务会等待已经接收的请求处理完，服务任务返回才表示关闭完成。"
+  },
+  "references": [
+    {
+      "title": "axum · axum / serve / struct.Serve.html#method.with_graceful_shutdown",
+      "url": "https://docs.rs/axum/latest/axum/serve/struct.Serve.html#method.with_graceful_shutdown"
+    },
+    {
+      "title": "Tokio 官方主题 · shutdown",
+      "url": "https://tokio.rs/tokio/topics/shutdown"
+    },
+    {
+      "title": "tokio · tokio / signal / fn.ctrl_c.html",
+      "url": "https://docs.rs/tokio/latest/tokio/signal/fn.ctrl_c.html"
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "id": "engineering-012",
+  "title": "离线构建依赖本地已有材料",
+  "category": "Cargo与构建",
+  "prerequisites": [
+    "engineering-011"
+  ],
+  "domain": "08-engineering",
+  "question": "已有全部依赖但锁文件需要更新，--offline 与 --frozen 的差异是什么？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "Cargo.lock"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-012",
+      "text": "--offline 禁止 Cargo 访问网络，Cargo 只能使用本地已有的依赖。--frozen 等同于同时使用 --offline 和 --locked，所以 Cargo.lock 需要更新时构建失败。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只使用本地材料",
+      "text": "cargo build --offline 不访问网络。本例只使用标准库，所需的文件都在工具链中，所以可以离线构建。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "name = \"lesson\""
+      }
+    },
+    {
+      "title": "比较 frozen 的额外约束",
+      "text": "--frozen 等同于 --offline 加 --locked。如果 Cargo.toml 中的包版本与 Cargo.lock 不一致，Cargo.lock 需要更新，这时 cargo build --frozen 失败。cargo build --offline 可以在不访问网络的情况下更新 Cargo.lock。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "version = \"0.1.0\""
+      }
+    }
+  ],
+  "experiment": {
+    "file": "Cargo.toml",
+    "from": "version = \"0.1.0\"",
+    "to": "version = \"0.2.0\"",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "offline\n",
+      "stderr_contains": "lock file"
+    },
+    "commands": [
+      {
+        "action": "cargo",
+        "args": [
+          "build",
+          "--quiet",
+          "--frozen"
+        ],
+        "cwd": ".",
+        "continue_on_error": true
+      },
+      {
+        "action": "cargo",
+        "args": [
+          "build",
+          "--quiet",
+          "--offline"
+        ],
+        "cwd": "."
+      },
+      {
+        "action": "cargo",
+        "args": [
+          "build",
+          "--quiet",
+          "--frozen"
+        ],
+        "cwd": "."
+      },
+      {
+        "action": "run-binary",
+        "args": []
+      }
+    ]
+  },
+  "quiz": {
+    "question": "已有全部依赖但锁文件需要更新，--offline 与 --frozen 的差异是什么？",
+    "options": [
+      "offline 可更新本地锁，frozen 拒绝更新",
+      "两个命令都安装网络依赖",
+      "frozen 只检查代码格式"
+    ],
+    "answer": 0,
+    "explanation": "--frozen 同时禁止访问网络和修改 Cargo.lock。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-build.html#manifest-options"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-fetch.html"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "build",
+        "--quiet",
+        "--offline"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "build",
+        "--quiet",
+        "--frozen"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "run-binary",
+      "args": []
+    }
+  ],
+  "topic": "版本依赖与工作区"
+}

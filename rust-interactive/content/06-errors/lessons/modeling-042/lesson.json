@@ -1,0 +1,81 @@
+{
+  "id": "modeling-042",
+  "title": "匹配 Ok 与 Err 分别处理数据",
+  "category": "Result与成功失败",
+  "domain": "06-errors",
+  "question": "匹配 Result 时，错误分支能读取成功载荷吗？",
+  "prerequisites": [
+    "modeling-041",
+    "modeling-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-042-contract",
+      "text": "match Result 必须处理 Ok 与 Err；各分支只取得所属变体的数据，按值绑定非 Copy 数据会移动该数据。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "单独处理成功载荷",
+      "text": "Ok 模式取得成功 String，并移动到 value。value 只在该分支可用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Ok(value) =>"
+      }
+    },
+    {
+      "title": "单独处理错误载荷",
+      "text": "Err 模式取得错误 String，绑定为 problem；没有成功值可读。两个分支覆盖全部 Result，不需要 ? 或错误 trait。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err(problem) =>"
+      }
+    },
+    {
+      "title": "让调用类型确定两个载荷类型",
+      "text": "函数签名给 Ok 与 Err 完整的 Result<String, String> 上下文。文本相同类型仍不能使两个变体同时存在。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "show(Err(String::from(\"full\")))"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"error {}\", problem)",
+    "to": "println!(\"error {}\", value)",
+    "prompt": "先预测：只在 Err 分支改读成功分支的 value，该变量的作用域是否包含此处？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0425"
+    }
+  },
+  "quiz": {
+    "question": "Result<u32, String> 匹配 Err(message) 时，成功整数在哪里？",
+    "options": [
+      "该变体中不存在成功整数",
+      "保存在 message 的隐藏字段",
+      "默认为零，可以直接读取"
+    ],
+    "answer": 0,
+    "explanation": "一个 Result 值只处于 Ok 或 Err；Err 只有 E 的数据，不能读取并不存在的 T。"
+  },
+  "references": [
+    {
+      "title": "book/ch09-02-recoverable-errors-with-result.html",
+      "url": "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html"
+    },
+    {
+      "title": "std/result/enum.Result.html",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html"
+    }
+  ]
+}

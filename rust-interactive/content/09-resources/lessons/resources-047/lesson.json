@@ -1,0 +1,79 @@
+{
+  "id": "resources-047",
+  "title": "Option take_if 按条件转移内部值",
+  "category": "析构与资源替换",
+  "domain": "09-resources",
+  "question": "Option::take_if 的谓词返回 false 时，返回值和原位置各是什么？",
+  "prerequisites": [
+    "modeling-039",
+    "modeling-036",
+    "library-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-047-rule",
+      "text": "Option::take_if 在值为 Some 时，把内部值的可变引用 &mut T 传给谓词。谓词返回 true 时，take_if 取出内部值并返回 Some(值)，原位置变成 None。谓词返回 false 时，take_if 返回 None，原位置保留内部值，谓词对内部值的修改也保留。原值为 None 时，take_if 返回 None，不调用谓词。 take_if自Rust1.80稳定；谓词是可变访问而非事务，不回滚。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把内部值可变借给谓词",
+      "text": "take_if 需要通过可变引用调用 Option。value 是 Some(3)，所以闭包收到 number，类型是 &mut i32。闭包可以通过 number 修改内部值。take_if 自 Rust 1.80 起稳定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let taken = value.take_if(|number|"
+      }
+    },
+    {
+      "title": "先修改，再检查条件",
+      "text": "闭包先把 calls 加 1，再执行 *number += 1，内部值从 3 变成 4。闭包最后返回 *number < 5，对修改后的 4 进行判断，结果为 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "*number += 1;"
+      }
+    },
+    {
+      "title": "分别核对返回值与剩余位置",
+      "text": "谓词返回 true，所以 take_if 取出内部值：taken 是 Some(4)，value 变成 None。calls 是 1，说明闭包执行了一次。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"taken={taken:?}; remaining={value:?}; calls={calls}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "*number < 5",
+    "to": "*number < 4",
+    "prompt": "先预测把 < 5 改为 < 4 后，taken、value 和 calls 分别是什么，再只改这一处并运行。解释谓词拒绝取出时，为什么值仍然发生变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "taken=None; remaining=Some(4); calls=1\n"
+    }
+  },
+  "quiz": {
+    "question": "Option<String> 是 Some(\"draft\")。take_if 的谓词先向字符串追加 !，随后返回 false。返回值和原位置各是什么？",
+    "options": [
+      "返回 Some(\"draft!\")，原位置是 None",
+      "返回 None，原位置是 Some(\"draft!\")",
+      "返回 None，原位置回滚为 Some(\"draft\")"
+    ],
+    "answer": 1,
+    "explanation": "谓词收到内部 String 的可变引用，追加的 ! 已经修改了原值。谓词返回 false 时，take_if 返回 None，原位置保留修改后的 Some(\"draft!\")。take_if 不会回滚修改，也不会复制字符串。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 Option::take_if（Rust 1.80 起稳定）",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.take_if"
+    }
+  ],
+  "topic": "替换与控制流清理"
+}

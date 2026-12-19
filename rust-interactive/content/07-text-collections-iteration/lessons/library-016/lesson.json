@@ -1,0 +1,75 @@
+{
+  "id": "library-016",
+  "title": "Vec 尾部入栈与空栈出栈",
+  "category": "Vec构造与状态",
+  "domain": "07-text-collections-iteration",
+  "question": "尾部 pop 返回的是元素借用，还是移出的值？",
+  "prerequisites": [
+    "library-015",
+    "modeling-034",
+    "control-002"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-016-rule",
+      "text": "push 在尾部添加元素，pop 移出最后一个元素并返回 Option<T>；空 Vec 的 pop 返回 None，成功取出后长度减少。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在尾部添加值",
+      "text": "vec!创建含 10 的向量。push 把 20 放到尾部，先入的 10 仍在前面。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "stack.push(20);"
+      }
+    },
+    {
+      "title": "取走尾部并处理空栈",
+      "text": "pop 返回 Option<i32>，成功得到拥有的元素且长度减少 1；栈空时 None 不改变长度。println 参数从左到右求值，此处先 pop 再读取 len。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"pop={:?}, len={}\", stack.pop(), stack.len());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "stack.push(20);",
+    "to": "stack.push(30);",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。仅更换最后压入的值，预测每次 pop 及剩余长度。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "stack=[10, 30]\npop=Some(30), len=1\npop=Some(10)\nempty=None, len=0\n"
+    }
+  },
+  "quiz": {
+    "question": "撤销栈已有两个操作，连续 pop 三次有什么结果类型？",
+    "options": [
+      "三次均得到元素引用",
+      "前两次 Some(操作)，第三次 None",
+      "第三次必定越界 panic"
+    ],
+    "answer": 1,
+    "explanation": "pop 用 Option 表达空栈，成功时移走尾项，空栈并不通过索引读取。"
+  },
+  "references": [
+    {
+      "title": "vec/struct.Vec.html#method.push",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.push"
+    },
+    {
+      "title": "vec/struct.Vec.html#method.pop",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.pop"
+    }
+  ],
+  "topic": "元素借读与长度变化"
+}

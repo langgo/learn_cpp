@@ -1,0 +1,69 @@
+{
+  "id": "resources-005",
+  "title": "inspect 观察成功值并保留原 Result",
+  "category": "成功错误变换与恢复",
+  "domain": "06-errors",
+  "question": "对 Ok(String) 调用 inspect 记录文本长度后，返回值是什么？",
+  "prerequisites": [
+    "modeling-042",
+    "library-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-005-rule",
+      "text": "inspect 仅在 Ok 时以共享引用调用观察函数，随后返回原来的 Result；观察回调返回单元值 ()，不会像 map 那样替换成功载荷。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "观察成功值的借用",
+      "text": "inspect 消费 Result，但给回调的是 &String。回调只观察，返回单元值，随后把原 Result 返回到 kept，不复制或替换成功值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let kept = result.inspect"
+      }
+    },
+    {
+      "title": "区分成功观察与错误短路",
+      "text": "Ok 才打印 observed 并增加 seen；Err 原样返回，不调用观察函数。即使回调打印了日志，错误分支也不会自动恢复。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"observed={value}\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Ok(String::from(\"saved\"))",
+    "to": "Err(\"offline\")",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "kept=Err(\"offline\"); seen=0\n"
+    }
+  },
+  "quiz": {
+    "question": "对 Ok(String) 调用 inspect 记录文本长度后，返回值是什么？",
+    "options": [
+      "含长度的 Result<usize, E>",
+      "含原 String 的 Result，成功类型不变",
+      "只剩 String 的共享引用"
+    ],
+    "answer": 1,
+    "explanation": "inspect 的回调接收成功值借用并返回 ()；方法返回原 Result。需要变换成功类型时用 map。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · enum.Result.html#method.inspect",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.inspect"
+    }
+  ]
+}

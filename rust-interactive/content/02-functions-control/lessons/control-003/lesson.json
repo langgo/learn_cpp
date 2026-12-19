@@ -1,0 +1,75 @@
+{
+  "id": "control-003",
+  "title": "重新赋值整数形参只改变函数内的绑定",
+  "category": "函数与表达式",
+  "domain": "02-functions-control",
+  "question": "给整数形参加 mut 后，重新赋值会改变调用者的整数吗？",
+  "prerequisites": [
+    "control-002",
+    "foundations-008",
+    "foundations-040",
+    "foundations-060"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-003-rule",
+      "text": "以整数值调用函数时，mut 形参是函数内的可变绑定；给形参重新赋值不会给调用者的整数变量重新赋值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "修改函数自己的形参",
+      "text": "mut position 允许在本次调用内更新形参绑定。+= 1 先加一再赋回，所以函数内输出 11。i32 是可按值复制的整数类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn advance(mut position: i32)"
+      }
+    },
+    {
+      "title": "区分两处同名绑定",
+      "text": "advance(position) 传入外层整数的值。形参是独立绑定，局部赋值不会写回调用者，因此随后仍输出 outside=10。外层不需要 mut。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "advance(position);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "position += 1;",
+    "to": "position += 4;",
+    "prompt": "先预测：只把函数内的增量 1 改成 4，外层 position 会不会一起变成 14？再运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "inside=14\noutside=10\n"
+    }
+  },
+  "quiz": {
+    "question": "fn bump(mut n: i32) 在内部执行 n=99；调用者 let n=3; bump(n); 之后 n 是多少？",
+    "options": [
+      "99，mut 会共享绑定",
+      "3，改的是形参绑定",
+      "无法再使用 n"
+    ],
+    "answer": 1,
+    "explanation": "整数按值传入，函数内与外层是不同绑定。mut 只允许函数内赋值，不建立写回关系。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · functions.html#function-parameters",
+      "url": "https://doc.rust-lang.org/reference/items/functions.html#function-parameters"
+    },
+    {
+      "title": "Rust Reference · scopes.html#pattern-binding-scopes",
+      "url": "https://doc.rust-lang.org/reference/names/scopes.html#pattern-binding-scopes"
+    }
+  ]
+}

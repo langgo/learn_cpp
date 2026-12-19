@@ -1,0 +1,73 @@
+{
+  "id": "foundations-048",
+  "title": "整数转浮点可能丢失精度",
+  "category": "数值转换",
+  "domain": "01-foundations",
+  "question": "把整数转成浮点数能保证保留原值吗？",
+  "prerequisites": [
+    "foundations-011",
+    "foundations-014",
+    "foundations-015",
+    "foundations-017",
+    "foundations-038",
+    "foundations-046"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-048",
+      "text": "整数 as 浮点数取可表示的最近值，必要时舍入；整数原值可能无法精确保留，超出浮点范围时得到同号无穷。范围足够大不等于精度足以保留每个整数。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "观察最近可表示值的舍入",
+      "text": "f32 有24位有效二进制数字。从2的24次方到2的25次方之前，相邻可表示值相差2。16_777_217处于中点，转换舍入到16_777_216。{floating:.0} 指定不显示小数位，只影响输出文字；不能据此认为转换前后的数值精确相同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let floating = integer as f32;"
+      }
+    },
+    {
+      "title": "检查浮点范围上界",
+      "text": "u128::MAX 转 f32 时在舍入后超出有限表示范围，得到正无穷。整数转浮点既可能舍入，也可能产生非有限值，并非总能精确保留。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "(u128::MAX as f32).is_infinite()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "16_777_217u32",
+    "to": "16_777_218u32",
+    "prompt": "只把整数从 16_777_217 加到 16_777_218，先判断新整数是否可以被 f32 精确表示。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "integer=16777218 floating=16777218\nback=16777218\nhuge infinite=true\n"
+    }
+  },
+  "quiz": {
+    "question": "把一个大 u64 转成 f32 后再转回 u64，能把这当成不丢信息的保存方法吗？",
+    "options": [
+      "不能；首次转换可能舍入并丢掉低位信息",
+      "能；as 的两次转换一定相互抵消",
+      "能；整数都小于浮点最大值所以一定精确"
+    ],
+    "answer": 0,
+    "explanation": "浮点范围与精度不同。即使值位于有限范围内，可表示值之间的间隔仍可能大于一，转换舍入会永久丢失部分整数信息。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#numeric-cast",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#numeric-cast"
+    }
+  ]
+}

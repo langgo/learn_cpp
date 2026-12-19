@@ -1,0 +1,78 @@
+{
+  "id": "concurrency-019",
+  "title": "Arc 取出失败的强所有权与 into_inner",
+  "category": "引用计数所有权",
+  "domain": "09-resources",
+  "question": "依次尝试Arc::try_unwrap时，失败结果仍持有强句柄吗？",
+  "prerequisites": [
+    "resources-037",
+    "resources-090"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-019-0",
+      "text": "try_unwrap失败在Err保留强句柄；因此依次两次尝试都可失败。into_inner消费强句柄，即使None也释放它；每个强句柄都交入该接口时恰好一次Some。"
+    },
+    {
+      "key": "concurrency-019-1",
+      "text": "本例依次调用所以最后一个返回Some，跨线程胜者不保证顺序，线程应用完整原稿留11。不把try_unwrap(...).ok()当into_inner的并发保证。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "失败结果仍是所有者",
+      "text": "first_attempt中的Err保留第一个Arc，second_attempt仍见共享。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let second_attempt=Arc::try_unwrap(second);"
+      }
+    },
+    {
+      "title": "依次消费强句柄",
+      "text": "first_result为None且消费first，second随后唯一强所有者取得String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first_result=Arc::into_inner(first);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let first_result=Arc::into_inner(first);",
+    "to": "drop(first); let first_result=None::<String>;",
+    "prompt": "只把第一份强句柄普通释放，后续顺序取出是否变化？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "try_unwrap failed=true true\nreturned=None Some(\"batch\")\n"
+    }
+  },
+  "quiz": {
+    "question": "try_unwrap失败保存Err后仍占强所有权吗？",
+    "options": [
+      "是，Err交回Arc；into_inner的None则已消费句柄",
+      "否失败全释放",
+      "只有String才保留"
+    ],
+    "answer": 0,
+    "explanation": "是，Err交回Arc；into_inner的None则已消费句柄"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档 · struct.Arc.html#method.try_unwrap",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Arc.html#method.try_unwrap"
+    },
+    {
+      "title": "Rust 官方文档 · struct.Arc.html#method.into_inner",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Arc.html#method.into_inner"
+    }
+  ],
+  "topic": "Arc 与独占操作"
+}

@@ -1,0 +1,71 @@
+{
+  "id": "engineering-028",
+  "title": "声明宏的局部绑定不会捕获调用者变量",
+  "category": "声明宏",
+  "prerequisites": [
+    "engineering-023",
+    "engineering-026",
+    "foundations-008"
+  ],
+  "domain": "08-engineering",
+  "question": "宏内部 let token = 2，调用方也有 token=9，宏内部绑定会覆盖调用方吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-028-0",
+      "text": "macro_rules采用混合位置卫生性：局部变量/标签按定义位置，普通函数等按调用位置。展开定义的局部绑定不覆盖调用方同名绑定；操作定义位置不可见的调用方局部，可显式传ident或表达式，不泛称所有访问都必须传名称。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "同名局部绑定具有不同身份",
+      "text": "local!() 的展开代码中有 let count = 1，这个 count 是宏展开代码中的变量。main 中的 count 是另一个变量，值仍然是 8。所以 inside 是 1，main 的 count 不受影响。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let count = 1;"
+      }
+    },
+    {
+      "title": "显式传入要修改的名称",
+      "text": "increment!($name:ident) 的参数是一个标识符。increment!(count) 把 main 中的变量名 count 传给宏，展开为 count += 1，所以 main 中的 count 变成 9。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "increment!(count);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "increment!(count);",
+    "to": "increment!(inside);",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0384"
+    }
+  },
+  "quiz": {
+    "question": "宏内部 let token = 2，调用方也有 token=9，宏内部绑定会覆盖调用方吗？",
+    "options": [
+      "不会；定义处不可见的调用方局部可显式传标识符，宏局部与它是不同绑定。",
+      "会，展开纯粹按文本覆盖变量",
+      "只在两个值类型相同时覆盖"
+    ],
+    "answer": 0,
+    "explanation": "卫生性把宏展开代码中的局部变量与调用方的变量区分开；通过 ident 传入的名称指向调用方的变量。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html#hygiene"
+    }
+  ],
+  "topic": "名称卫生与导出"
+}

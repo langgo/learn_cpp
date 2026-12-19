@@ -1,0 +1,82 @@
+{
+  "id": "resources-055",
+  "title": "unsafe extern 声明由作者保证真实外部契约",
+  "category": "外部调用、链接与环境",
+  "domain": "12-unsafe-layout",
+  "question": "extern 块正确写了 unsafe，是否就能安全调用 abs(c_int::MIN)？",
+  "prerequisites": [
+    "resources-054",
+    "resources-056",
+    "foundations-014"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-055-rule",
+      "text": "Rust 2024 要求 extern 块写成 unsafe extern。声明外部函数时，作者必须保证函数名、调用约定、参数类型和返回类型与真实的外部函数一致，编译器不会检查这些内容。调用外部函数时，还必须满足这个函数对参数的要求。 本例依赖目标平台C库确实提供abs；缺少时需换可验证目标而不自造Rust函数冒充外部库。C abs(c_int::MIN)的绝对值不可表示属于UB，不是Err或保证panic，仅静态解释；跨非unwind ABI的展开也不能随意执行。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让声明作者承担真实外部契约",
+      "text": "unsafe extern \"C\" 块声明了 C 标准库中的 abs 函数。\"C\" 表示使用 C 的调用约定，参数和返回值的类型都是 c_int。编译器只按这个声明生成调用代码，不检查 C 库中 abs 的真实定义。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "unsafe extern \"C\""
+      }
+    },
+    {
+      "title": "按外部函数的参数条件调用",
+      "text": "本例外部abs默认unsafe，-7的绝对值可表示。c_int::MIN绝对值不可表示时C契约违反是UB，不能通过包进unsafe就合法，不执行该分支。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = unsafe { abs(input) }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "unsafe extern \"C\"",
+    "to": "extern \"C\"",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "extern blocks must be unsafe"
+    }
+  },
+  "quiz": {
+    "question": "extern 块正确写了 unsafe，是否就能安全调用 abs(c_int::MIN)？",
+    "options": [
+      "不能；调用还须满足绝对值可表示等外部契约",
+      "能；声明上的 unsafe 验证全部参数",
+      "能；c_int 会自动扩大返回类型"
+    ],
+    "answer": 0,
+    "explanation": "unsafe extern 表示作者保证声明正确；每次调用还要满足函数对参数的要求，c_int::MIN 的绝对值不能用 c_int 表示。"
+  },
+  "references": [
+    {
+      "title": "Rust Edition Guide · unsafe-extern.html",
+      "url": "https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-extern.html"
+    },
+    {
+      "title": "Rust Reference · external-blocks.html",
+      "url": "https://doc.rust-lang.org/reference/items/external-blocks.html"
+    },
+    {
+      "title": "Rust Rustonomicon · ffi.html#calling-foreign-functions",
+      "url": "https://doc.rust-lang.org/nomicon/ffi.html#calling-foreign-functions"
+    },
+    {
+      "title": "Rust Rustonomicon · ffi.html#ffi-and-unwinding",
+      "url": "https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding"
+    }
+  ]
+}

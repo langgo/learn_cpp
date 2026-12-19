@@ -1,0 +1,85 @@
+{
+  "id": "resources-098",
+  "title": "needs_drop是保守的析构优化提示",
+  "domain": "12-unsafe-layout",
+  "category": "初始化与析构边界",
+  "question": "needs_drop返回true，能证明析构一定有副作用吗？",
+  "prerequisites": [
+    "resources-048",
+    "traits-095"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-098-conservative",
+      "text": "needs_drop可在编译期使用，但只是一种保守优化提示：false保证丢弃该类型没有析构副作用；true不证明实际有副作用，始终返回true也是合法实现。不能用本机false结果写一般保证。"
+    },
+    {
+      "key": "resources-098-current",
+      "text": "当前实现观察u32/纯整数元组/ManuallyDrop/PhantomData为false、String及拥有它的结构为true；普通程序优先正常自动析构，不为这个提示自制手工容器。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "标量与字符串",
+      "text": "打印本机u32、String、Draft等类型的提示，Draft拥有String。只把打印结果作为此实现观测，false可省略副作用清理，true不能反向断定副作用。 参考输出与验证按Rust1.100.1当前实现记录，不用于要求任意合法实现返回相同false。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::mem::needs_drop::<u32>(),"
+      }
+    },
+    {
+      "title": "容器与 Option",
+      "text": "Option与元组是否有提示按当前实现观察，不等于每个实际值（如None）都有资源需要释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::mem::needs_drop::<Option<String>>(),"
+      }
+    },
+    {
+      "title": "ManuallyDrop 与 PhantomData",
+      "text": "ManuallyDrop内部值不自动析构，PhantomData没有实际String；当前提示false不表明内部字符串存储已经释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::mem::needs_drop::<std::mem::ManuallyDrop<String>>(),"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "std::mem::needs_drop::<std::mem::ManuallyDrop<String>>()",
+    "to": "std::mem::needs_drop::<std::mem::ManuallyDrop<Draft>>()",
+    "prompt": "把 ManuallyDrop 的类型参数换成 Draft，先预测 manual 一项。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "int=false string=true draft=true opt_string=true kept=t:1\npair=false tuple=true manual=false phantom=false\n"
+    }
+  },
+  "quiz": {
+    "question": "needs_drop返回true，能证明析构一定有副作用吗？",
+    "options": [
+      "不能，true可保守，只有false保证无析构副作用",
+      "能，检查精确判断",
+      "能，所有返回true的值都必须拥有堆资源"
+    ],
+    "answer": 0,
+    "explanation": "这是单向保证，不是精确分类。"
+  },
+  "references": [
+    {
+      "title": "Rust · std::mem::needs_drop",
+      "url": "https://doc.rust-lang.org/std/mem/fn.needs_drop.html"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout": "int=false string=true draft=true opt_string=true kept=t:1\npair=false tuple=true manual=false phantom=false\n"
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "id": "library-095",
+  "title": "reduce 没有初值，空输入返回 None",
+  "category": "迭代消费与能力",
+  "domain": "07-text-collections-iteration",
+  "question": "对空切片求和时，reduce 与 fold 各返回什么？",
+  "prerequisites": [
+    "library-056",
+    "library-058",
+    "modeling-034"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-095-reduce",
+      "text": "Iterator::reduce 用首个元素作为初始累积值；没有元素时不调用闭包，直接返回 None。"
+    },
+    {
+      "key": "library-095-fold",
+      "text": "Iterator::fold 使用调用者提供的初值，空输入直接返回该初值；非空输入按顺序把累积值和当前项交给闭包。"
+    },
+    {
+      "key": "library-095-result",
+      "text": "reduce 的闭包返回下一累积值，整体结果是 Option<T>；非空输入得到 Some，空输入得到 None。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "空输入没有首项可作累积值",
+      "text": "numbers 是空切片，迭代器没有任何元素。reduce 不调用闭包，直接返回 None，所以输出 reduce=None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let reduced = numbers.iter().copied().reduce"
+      }
+    },
+    {
+      "title": "fold 使用显式初值",
+      "text": "fold 接收初值 0。空输入不调用闭包，直接返回 0，所以输出 fold=0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let folded = numbers.iter().copied().fold(0"
+      }
+    },
+    {
+      "title": "非空输入时 reduce 包装为 Some",
+      "text": "values 有 2、3、4，reduce 以 2 为首项，再依次与 3、4 相加，得到 Some(9)。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let non_empty = values.iter().copied().reduce"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let numbers: &[i32] = &[];",
+    "to": "let numbers: &[i32] = &[1, 2];",
+    "prompt": "只把空切片改成 &[1, 2]。先预测 reduce 与 fold 两行输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "reduce=Some(3)\nfold=3\nnon_empty=Some(9)\n"
+    }
+  },
+  "quiz": {
+    "question": "对空迭代器调用 reduce 和 fold(0, ...)，结果分别是什么？",
+    "options": [
+      "reduce 返回 None，fold 返回 0",
+      "两者都返回 0",
+      "两者都返回 None"
+    ],
+    "answer": 0,
+    "explanation": "reduce 没有初值，空输入没有首项可累积，返回 None；fold 使用给定初值，空输入直接返回 0。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · Iterator::reduce",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.reduce"
+    },
+    {
+      "title": "Rust 标准库 · Iterator::fold",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.fold"
+    }
+  ],
+  "topic": "累积与全部存在"
+}

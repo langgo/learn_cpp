@@ -1,0 +1,75 @@
+{
+  "id": "resources-arc-cyclic",
+  "title": "构造对象时保存自身 Weak",
+  "category": "引用计数所有权",
+  "domain": "09-resources",
+  "question": "new_cyclic构造闭包内能upgrade吗？",
+  "prerequisites": [
+    "resources-034",
+    "resources-037",
+    "library-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-arc-cyclic-0",
+      "text": "Arc::new_cyclic先准备分配并把Weak借给构造闭包，闭包返回完整对象前upgrade为None；闭包可cloneWeak存到对象，构造完成后可升级。Weak不形成强自环。"
+    },
+    {
+      "key": "resources-arc-cyclic-1",
+      "text": "升级得到的临时Arc在语句结束释放；最后强句柄释放后不能升级。本例无线程，Weak是sync::Weak而非rc::Weak。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "构造期间保存弱关系",
+      "text": "闭包中的probe不能升级，保存clone不拥有未完成对象。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Registry{name:\"jobs\",probe:probe.clone()}"
+      }
+    },
+    {
+      "title": "完成后才访问",
+      "text": "after读jobs；临时升级句柄释放后drop原拥有者，最后失败。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"after="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "drop(registry);",
+    "to": "let _kept=registry;",
+    "prompt": "只保留强拥有者，最后Weak升级是否变化？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "during=false\nafter=Some(\"jobs\")\nreleased=true\n"
+    }
+  },
+  "quiz": {
+    "question": "new_cyclic构造闭包内能upgrade吗？",
+    "options": [
+      "不能，完整拥有对象尚未建立",
+      "能因为已分配内存",
+      "Weak本身就是强拥有者"
+    ],
+    "answer": 0,
+    "explanation": "不能，完整拥有对象尚未建立"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档 · struct.Arc.html#method.new_cyclic",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Arc.html#method.new_cyclic"
+    }
+  ],
+  "topic": "Arc 与独占操作"
+}

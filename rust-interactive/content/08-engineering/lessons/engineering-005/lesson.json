@@ -1,0 +1,89 @@
+{
+  "id": "engineering-005",
+  "title": "检查格式与运行同一计算",
+  "category": "Cargo与构建",
+  "prerequisites": [
+    "foundations-002",
+    "control-001"
+  ],
+  "domain": "08-engineering",
+  "question": "把 value*2 格式化为 value * 2 后，需要怎样理解结果？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-005",
+      "text": "cargo fmt 按 rustfmt 的规则调整源文件的格式。cargo fmt --check 只检查格式，不修改文件。格式化不改变程序的计算，格式检查与类型检查是两种不同的检查。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "检查源码排版",
+      "text": "cargo fmt --check 检查源文件是否符合 rustfmt 的排版规则，不修改文件。本例的 value * 2 在运算符两侧各有一个空格，符合 rustfmt 的格式。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "value * 2"
+      }
+    },
+    {
+      "title": "运行当前已格式化源码",
+      "text": "本配方先fmt --check，再运行源码，原例已符合格式；没有调用fmt修改文件。实验缺空格令格式检查先失败，需在导出项目执行cargo fmt再检查/运行，不称本配方已自动修复。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "println!(\"{}\", doubled(4));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "value * 2",
+    "to": "value*2",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 1
+    }
+  },
+  "quiz": {
+    "question": "把 value*2 格式化为 value * 2 后，需要怎样理解结果？",
+    "options": [
+      "排版改变，仍需运行核对同一计算",
+      "格式化会把乘法改为加法",
+      "格式检查成功就代表测试通过"
+    ],
+    "answer": 0,
+    "explanation": "fmt 检查格式，run 和 test 验证行为；三个命令的判断不同。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-fmt.html"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "fmt",
+        "--",
+        "--check"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet"
+      ],
+      "cwd": "."
+    }
+  ],
+  "topic": "检查文档与生成"
+}

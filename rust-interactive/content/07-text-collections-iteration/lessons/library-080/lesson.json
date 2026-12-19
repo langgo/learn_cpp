@@ -1,0 +1,74 @@
+{
+  "id": "library-080",
+  "title": "clamp 先要求合法的上下界",
+  "category": "分组排序与序列算法",
+  "domain": "07-text-collections-iteration",
+  "question": "clamp 可以把反向上下界当作同一个区间吗？",
+  "prerequisites": [
+    "foundations-041",
+    "traits-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-080-rule",
+      "text": "整数 clamp 将结果限制在包含双端的区间，等于边界时保留边界值；上下界倒置会 panic，不能据一次正常返回推断任意边界都合法。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "结果限制在闭区间",
+      "text": "i32::clamp 在输入小于下界时返回下界，大于上界时返回上界，区间内保留原值。上下界相等也合法，此时所有合法输入结果都等于这个边界值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value.clamp(low, high)"
+      }
+    },
+    {
+      "title": "先满足上下界顺序",
+      "text": "clamp 要求 low<=high，违反就 panic，而非交换边界。等于 high 的值保留，不能根据正常一次返回认为任意边界都可用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let low = 0;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let low = 0;",
+    "to": "let low = 20;",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。将 low 改 20，预测 bounded 输出之前是否失败。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "min > max"
+    }
+  },
+  "quiz": {
+    "question": "用户输入上下界 9 和 3，直接 clamp(9,3)会怎样？",
+    "options": [
+      "自动交换为 3 和 9",
+      "始终返回 9",
+      "panic，应先验证或按业务规则处理反向输入"
+    ],
+    "answer": 2,
+    "explanation": "Ord::clamp 先要求 min<=max，反向界限违反调用条件。"
+  },
+  "references": [
+    {
+      "title": "primitive.i32.html#method.clamp",
+      "url": "https://doc.rust-lang.org/std/primitive.i32.html#method.clamp"
+    },
+    {
+      "title": "cmp/trait.Ord.html#method.clamp",
+      "url": "https://doc.rust-lang.org/std/cmp/trait.Ord.html#method.clamp"
+    }
+  ],
+  "topic": "排序范围与选择"
+}

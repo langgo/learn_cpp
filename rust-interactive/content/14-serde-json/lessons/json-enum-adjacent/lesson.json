@@ -1,0 +1,72 @@
+{
+  "id": "json-enum-adjacent",
+  "title": "相邻标签把身份与载荷分开",
+  "category": "枚举标签与载荷",
+  "domain": "14-serde-json",
+  "question": "相邻标签下Removed(u32)必须合成命名字段对象吗？",
+  "prerequisites": [
+    "supplements-051"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "json-enum-adjacent-0",
+      "text": "serde(tag=\"kind\",content=\"data\")把标签和载荷放在相邻键，载荷独立编码，整数新类型不必合并到标签对象。"
+    },
+    {
+      "key": "json-enum-adjacent-1",
+      "text": "相邻标签中单元变体只输出标签、没有content；新类型、元组与结构体载荷都独立编码。本例沿用三个已知变体，不改变Rust内存布局。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "显式tag与content",
+      "text": "kind代表变体名，data代表其载荷，Created命名对象和Removed整数在data中。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[serde(tag = \"kind\", content = \"data\")]"
+      }
+    },
+    {
+      "title": "保留unit身份",
+      "text": "Ping无载荷，只有kind；选择这一格式不是修Rust内存布局。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"ping={}\", serde_json::to_string(&Event::Ping).unwrap());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "content = \"data\"",
+    "to": "content = \"payload\"",
+    "prompt": "只改变载荷键名，预测unit与有载荷输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "created={\"kind\":\"Created\",\"payload\":{\"id\":7}}\nping={\"kind\":\"Ping\"}\nremoved={\"kind\":\"Removed\",\"payload\":9}\n"
+    }
+  },
+  "quiz": {
+    "question": "相邻标签下Removed(u32)必须合成命名字段对象吗？",
+    "options": [
+      "不必，整数独立放content",
+      "必须，content自动字段重命名",
+      "必须，所有枚举整数载荷都非法"
+    ],
+    "answer": 0,
+    "explanation": "标签与载荷分开不要求合成同一对象。"
+  },
+  "references": [
+    {
+      "title": "Serde · 相邻标签",
+      "url": "https://serde.rs/enum-representations.html#adjacently-tagged"
+    }
+  ]
+}

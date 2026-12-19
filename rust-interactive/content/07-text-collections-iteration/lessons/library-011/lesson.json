@@ -1,0 +1,70 @@
+{
+  "id": "library-011",
+  "title": "trim 只移除首尾空白",
+  "category": "文本编辑与解析",
+  "domain": "07-text-collections-iteration",
+  "question": "清理首尾空白后，原 String 与词间空格会怎样变化？",
+  "prerequisites": [
+    "ownership-049",
+    "library-008"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-011-rule",
+      "text": "trim 返回借用的子切片，按 Unicode 空白移除两端而保留内部字符；全空白文本得到空切片，原 String 内容不变。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借出两端截短后的视图",
+      "text": "trim 返回 &str 子切片，不修改 text，也不分配新 String。首尾 Unicode 空白被移除。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let trimmed = text.trim();"
+      }
+    },
+    {
+      "title": "保留内部字符",
+      "text": "a 与 b 之间的两个空格仍在。全部由空白组成的文本得到空 &str，原数据保持不变；trim_start 只处理左端。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"trimmed={trimmed:?}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "text.trim()",
+    "to": "text.trim_start()",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把 trim 换成 trim_start，判断制表符会不会保留。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "trimmed=\"a  b\\t\"\noriginal=\"\\u{3000}a  b\\t\"\nonly_space=\"\"\n"
+    }
+  },
+  "quiz": {
+    "question": "表单值“  New  York  ”只想去掉两端空白，trim 后得到什么？",
+    "options": [
+      "所有空格都被删除",
+      "原 String 被原地改成 New York",
+      "New 与 York 之间仍是两个空格"
+    ],
+    "answer": 2,
+    "explanation": "trim 只是借出首尾截短的片段，不压缩内部空白，也不修改原 String。"
+  },
+  "references": [
+    {
+      "title": "primitive.str.html#method.trim",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.trim"
+    }
+  ],
+  "topic": "首尾清理与数字解析"
+}

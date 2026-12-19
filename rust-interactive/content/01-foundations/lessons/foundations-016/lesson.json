@@ -1,0 +1,89 @@
+{
+  "id": "foundations-016",
+  "title": "浮点字面量与方法接收者类型",
+  "category": "浮点类型与布尔值",
+  "domain": "01-foundations",
+  "question": "指数与后缀分别决定什么？调用浮点方法时，类型标注写在哪里？",
+  "prerequisites": [
+    "foundations-013",
+    "foundations-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-016",
+      "text": "浮点字面量可使用小数或十进制指数形式，f32 和 f64 后缀指定类型。特殊值通过类型的关联常量取得，例如 f64::NAN 和 f64::INFINITY。裸写 NaN 或 inf 会被解析为普通名字。"
+    },
+    {
+      "key": "foundations-016-method-type",
+      "text": "当数值上的同名方法无法确定接收者类型时，给变量写类型或给字面量写后缀。点号选择方法，括号执行调用；small.abs() 返回绝对值，类型仍与 small 相同。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按十进制指数缩放",
+      "text": "e2 表示乘以十的二次方，因此 1.25e2 是 125；e-2 表示乘以十的负二次方，因此 125e-2 是 1.25。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let large = 1.25e2f64;"
+      }
+    },
+    {
+      "title": "给接收者确定类型",
+      "text": "small 的初值是 -1.25，f32 后缀把 small 的类型定为 f32。abs 是 f32 和 f64 都有的固有方法。编译器要先判断接收者是哪种类型，仅给调用结果标注类型可能仍有歧义。可以给字面量写后缀、给变量标注类型，或使用 f32::abs 直接指定方法。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let small = -125e-2f32;"
+      }
+    },
+    {
+      "title": "调用已定型数值的方法",
+      "text": "small.abs() 读取 small 并返回同类型的绝对值 1.25，不改变 small。magnitude 的 f32 标注约束返回值，但选择方法时仍需要先确定 small 的类型。这里不涉及字节编码或内存布局。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let magnitude: f32 = small.abs();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "-125e-2f32",
+    "to": "-125e-2",
+    "prompt": "只去掉 small 初值的类型后缀。先预测编译器能否从剩余代码确定接收者类型，再编译核对。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0689"
+    }
+  },
+  "quiz": {
+    "question": "2.5e-1f32 表示什么数值和类型？",
+    "options": [
+      "25，类型 f64",
+      "0.25，类型 f32",
+      "-2.5，类型 f32"
+    ],
+    "answer": 1,
+    "explanation": "e-1 表示乘以 10 的负一次方，因此 2.5e-1 的值是 0.25；它不会把 2.5 变成负数。末尾的 f32 后缀确定结果类型。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/literal-expr.html#floating-point-literal-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/literal-expr.html#floating-point-literal-expressions"
+    },
+    {
+      "title": "Rust 编译错误 · E0689",
+      "url": "https://doc.rust-lang.org/error_codes/E0689.html"
+    },
+    {
+      "title": "标准库 · f32::abs",
+      "url": "https://doc.rust-lang.org/std/primitive.f32.html#method.abs"
+    }
+  ]
+}

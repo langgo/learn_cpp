@@ -1,0 +1,73 @@
+{
+  "id": "web-substate",
+  "title": "待提供状态与FromRef子状态",
+  "category": "应用状态与请求上下文",
+  "prerequisites": [
+    "supplements-033",
+    "traits-021"
+  ],
+  "domain": "15-axum-web",
+  "question": "Router<App>的App表示已经有App可直接服务吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "web-substate-0",
+      "text": "Router<App>表示还需要提供App；与不使用状态的健康路由组合时可以统一待提供状态类型，with_state后得到可服务的Router<()>。"
+    },
+    {
+      "key": "web-substate-1",
+      "text": "FromRef<App>为子状态实现从&App得到SiteInfo，当前clone所需字段。State子类型与完整App不同，不需在每handler使用全部状态。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "统一待提供状态",
+      "text": "Router<S>的S是尚待提供状态，health虽然不读状态也可声明Router<App>。merge两份同类型路由后with_state交App，本例得到可服务Router<()>。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn health()->Router<App>"
+      }
+    },
+    {
+      "title": "从借读App提取子状态",
+      "text": "FromRef仅cloneSiteInfo字段，不改主App；本例site只返回label。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl FromRef<App> for SiteInfo"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "label:\"archive\"",
+    "to": "label:\"catalog\"",
+    "prompt": "只改子状态标签，预测健康与site响应。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "/health 200 ok\n/site 200 catalog\ncount=0\n"
+    }
+  },
+  "quiz": {
+    "question": "Router<App>的App表示已经有App可直接服务吗？",
+    "options": [
+      "不是，表示尚待提供该状态",
+      "是，任何RouterApp可直接运行",
+      "不是，因为App必须全局static变量"
+    ],
+    "answer": 0,
+    "explanation": "类型参数表示缺的状态，与拥有state的实际值不同。"
+  },
+  "references": [
+    {
+      "title": "Axum · State",
+      "url": "https://docs.rs/axum/0.8.9/axum/extract/struct.State.html#substates"
+    }
+  ]
+}

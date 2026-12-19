@@ -1,0 +1,75 @@
+{
+  "id": "library-042",
+  "title": "move 捕获不等于只能调用一次",
+  "category": "函数值与闭包",
+  "domain": "05-generics-traits-closures",
+  "question": "move 捕获的闭包为什么仍可能调用多次？",
+  "prerequisites": [
+    "library-039",
+    "library-041",
+    "ownership-012"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-042-rule",
+      "text": "move 要求按值捕获环境，是否实现 Fn 或 FnMut 仍由闭包体怎样使用捕获值决定；只读拥有的 String 可以反复调用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "move 选择环境的所有权",
+      "text": "move 把 text 按值放进闭包环境，原绑定不能再使用。捕获方式本身不决定调用次数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let length = move || text.len();"
+      }
+    },
+    {
+      "title": "体内使用决定调用 trait",
+      "text": "len 只共享借用闭包自己拥有的 String，因而闭包实现 Fn 且可反复调用。闭包体只有在移出 text 时才会降为只能调用一次的 FnOnce。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"second={}\", length());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "move || text.len()",
+    "to": "move || { drop(text); 0 }",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。将体内改为 drop(text)，观察第二次调用的编译错误。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "move闭包拥有String，每次只调用len，是否必须只能调用一次？",
+    "options": [
+      "不必须，体内只读可实现Fn并重复调用",
+      "必须，move直接等价于FnOnce-only",
+      "必须，String不是Copy"
+    ],
+    "answer": 0,
+    "explanation": "move决定捕获方式，String.len只借读闭包拥有的数据，没有移出它，所以可以实现Fn并重复调用。"
+  },
+  "references": [
+    {
+      "title": "ch13-01-closures.html#capturing-references-or-moving-ownership",
+      "url": "https://doc.rust-lang.org/book/ch13-01-closures.html#capturing-references-or-moving-ownership"
+    },
+    {
+      "title": "ch13-01-closures.html#moving-captured-values-out-of-closures-and-the-fn-traits",
+      "url": "https://doc.rust-lang.org/book/ch13-01-closures.html#moving-captured-values-out-of-closures-and-the-fn-traits"
+    }
+  ],
+  "topic": "语法与捕获"
+}

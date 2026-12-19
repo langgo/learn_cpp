@@ -1,0 +1,168 @@
+{
+  "id": "engineering-011",
+  "title": "锁文件与 locked 约束依赖解析",
+  "category": "Cargo与构建",
+  "prerequisites": [
+    "foundations-002",
+    "engineering-014"
+  ],
+  "domain": "08-engineering",
+  "question": "同事修改本地依赖版本却没更新锁文件，CI 用 --locked 会怎样？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "helper/Cargo.toml",
+    "helper/src/lib.rs",
+    "Cargo.lock"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-011",
+      "text": "Cargo.toml 记录依赖的要求，Cargo.lock 记录 Cargo 实际选定的依赖版本。使用 --locked 时，Cargo 要求 Cargo.lock 已经存在，并且不需要更新；否则构建失败。version写作=1.54.2只接受精确1.54.2；写作1.54.2默认等价于^1.54.2，允许>=1.54.2且<2.0.0的兼容版本。0.x兼容上界按最左非零部分确定，例如0.8.9允许<0.9.0，不可照搬1.x上界。锁文件记录实际版本，不扩大清单允许范围；--locked不等于禁止联网，离线条件另由--offline约束。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "对照依赖要求与解析结果",
+      "text": "Cargo.toml 中的 helper = { path = \"helper\" } 表示依赖本地目录 helper 中的包。Cargo.lock 记录 helper 的版本是 0.1.0。本例没有网络依赖，但 Cargo.lock 仍然需要与 Cargo.toml 一致。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "helper = { path = \"helper\" }"
+      }
+    },
+    {
+      "title": "锁定构建拒绝更新",
+      "text": "本例的运行步骤是：先用 cargo new 创建一个没有 Cargo.lock 的新项目，执行 cargo build --locked，因为没有 Cargo.lock 而失败；再执行普通 cargo build，生成 Cargo.lock；最后执行 cargo build --locked，构建成功并运行程序。",
+      "focus": {
+        "file": "helper/Cargo.toml",
+        "needle": "version = \"0.1.0\""
+      }
+    }
+  ],
+  "experiment": {
+    "file": "helper/Cargo.toml",
+    "from": "version = \"0.1.0\"",
+    "to": "version = \"0.2.0\"",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "lock file"
+    },
+    "commands": [
+      {
+        "action": "cargo",
+        "args": [
+          "build",
+          "--quiet",
+          "--locked"
+        ],
+        "cwd": "."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "同事修改本地依赖版本却没更新锁文件，CI 用 --locked 会怎样？",
+    "options": [
+      "拒绝需要更新的锁文件",
+      "自动修改锁并成功",
+      "忽略本地依赖版本"
+    ],
+    "answer": 0,
+    "explanation": "--locked 要求 Cargo.lock 已经存在，并且不需要修改；本地 path 依赖同样受这个约束。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/cargo/guide/cargo-toml-vs-cargo-lock.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-build.html#manifest-options"
+    },
+    {
+      "title": "Rust 官方资料 3",
+      "url": "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-path-dependencies"
+    },
+    {
+      "title": "Rust1.100.1 · Cargo版本要求",
+      "url": "https://doc.rust-lang.org/1.100.1/cargo/reference/specifying-dependencies.html#version-requirement-syntax"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "new",
+        "fresh",
+        "--name",
+        "lesson",
+        "--vcs",
+        "none"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "write",
+      "file": "fresh/Cargo.toml",
+      "from_file": "Cargo.toml"
+    },
+    {
+      "action": "write",
+      "file": "fresh/src/main.rs",
+      "from_file": "src/main.rs"
+    },
+    {
+      "action": "write",
+      "file": "fresh/helper/Cargo.toml",
+      "from_file": "helper/Cargo.toml"
+    },
+    {
+      "action": "write",
+      "file": "fresh/helper/src/lib.rs",
+      "from_file": "helper/src/lib.rs"
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "build",
+        "--quiet",
+        "--locked"
+      ],
+      "cwd": "fresh",
+      "continue_on_error": true
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "build",
+        "--quiet"
+      ],
+      "cwd": "fresh"
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "build",
+        "--quiet",
+        "--locked"
+      ],
+      "cwd": "fresh"
+    },
+    {
+      "action": "run-binary",
+      "cwd": "fresh",
+      "args": []
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout": "7\n",
+    "stderr_contains": "lock file"
+  },
+  "topic": "版本依赖与工作区"
+}

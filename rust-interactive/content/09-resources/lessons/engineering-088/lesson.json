@@ -1,0 +1,74 @@
+{
+  "id": "engineering-088",
+  "title": "Cell 记录内建与泛型复合赋值顺序",
+  "category": "Cell 与值访问",
+  "domain": "09-resources",
+  "question": "泛型函数后来实例化为 u32，会重新采用原始 += 的先右后左规则吗？",
+  "prerequisites": [
+    "resources-039",
+    "traits-add-assign",
+    "control-compound-order"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-088-0",
+      "text": "复合赋值的两边在单态化前都已知为原始类型时，先求右侧，再求左侧位置，最后更新值。这与普通二元算术的从左到右不同。"
+    },
+    {
+      "key": "engineering-088-1",
+      "text": "有泛型或自定义类型时，复合赋值按对应 trait 方法调用处理：先求左侧接收者，再求右侧参数。后来把 T 实例化为 u32 不会改回原始类型分支。实际代码应尽量避免依赖这种带副作用的顺序。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "观察原始类型的分支",
+      "text": "primitive 的左右两侧都已知为 u32。right 先得到 1，left 随后得到 2，最终把右值 1 加到 10。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "*{ next(\"left\", counter); &mut value } += next(\"right\", counter);"
+      }
+    },
+    {
+      "title": "保留泛型函数的求值规则",
+      "text": "generic 的 T 在检查函数体时仍是泛型参数，先记录 left=1，再取得 right=2，最后更新调用者的 u32。Cell 只记录先后，不创建重叠的可变引用。 main额外取得generic::<u32>函数值再丢弃，不调用它；让替换调用的实验无无关dead_code。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "*{ next(\"left\", counter); value } += next(\"right\", counter);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "generic(&mut value, &counter);",
+    "to": "value += next(\"right\", &counter);",
+    "prompt": "只把泛型调用换成已知原始类型的复合赋值，预测调用日志和最终值。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "right=1\nleft=2\nprimitive=11\nright=1\ngeneric=11\n"
+    }
+  },
+  "quiz": {
+    "question": "泛型函数后来实例化为 u32，会重新采用原始 += 的先右后左规则吗？",
+    "options": [
+      "不会，分支在单态化前判断",
+      "会，最终都是 u32",
+      "仅在 release 模式会"
+    ],
+    "answer": 0,
+    "explanation": "类型检查阶段的泛型参数决定使用 trait 调用分支。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 复合赋值",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#compound-assignment-expressions"
+    }
+  ]
+}

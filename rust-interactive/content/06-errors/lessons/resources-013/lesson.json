@@ -1,0 +1,74 @@
+{
+  "id": "resources-013",
+  "title": "用错误枚举保留不同失败原因",
+  "category": "问号与可失败转换",
+  "domain": "06-errors",
+  "question": "空输入与非法数字分别要提示不同修正动作，调用者应依据什么分类？",
+  "prerequisites": [
+    "traits-091",
+    "modeling-047",
+    "modeling-016"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-013-rule",
+      "text": "错误 enum 用不同变体区分失败原因，变体还可以保存相关的数据。调用者按变体选择处理方式，不需要解析错误字符串。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把失败原因放在不同变体",
+      "text": "ReadError 有两个变体：Empty 表示输入为空，不保存数据；Parse 表示解析失败，保存一个 ParseIntError。derive(Debug) 只生成调试输出，不改变变体的区分。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "enum ReadError"
+      }
+    },
+    {
+      "title": "按错误变体处理而不匹配文案",
+      "text": "text.parse::<i32>() 返回 Result<i32, ParseIntError>。map_err(ReadError::Parse) 把 ParseIntError 包进 Parse 变体。main 中的 match 处理 Ok、Empty、Parse 三种情况；error.kind() 返回 ParseIntError 的错误类别。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err(ReadError::Parse(error))"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "read(\"abc\")",
+    "to": "read(\"\")",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "empty input\n"
+    }
+  },
+  "quiz": {
+    "question": "空输入与非法数字分别要提示不同修正动作，调用者应依据什么分类？",
+    "options": [
+      "错误枚举变体及其数据",
+      "Display 文案是否包含固定英文词",
+      "错误字符串的字节长度"
+    ],
+    "answer": 0,
+    "explanation": "调用者按枚举变体分类。错误文案可能随实现变化，不能作为判断依据。"
+  },
+  "references": [
+    {
+      "title": "Rust Effective Rust · errors.html#nested-errors",
+      "url": "https://www.lurklurk.org/effective-rust/errors.html#nested-errors"
+    },
+    {
+      "title": "Rust 标准库 · index.html",
+      "url": "https://doc.rust-lang.org/std/error/index.html"
+    }
+  ]
+}

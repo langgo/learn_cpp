@@ -1,0 +1,92 @@
+{
+  "id": "modeling-067",
+  "title": "接收者候选顺序决定点号调用选哪个方法",
+  "domain": "05-generics-traits-closures",
+  "category": "trait声明与实现",
+  "question": "固有方法接收 &mut self，trait 方法接收 &self，对可变值 job 调用 job.label() 选哪个？",
+  "prerequisites": [
+    "traits-017",
+    "traits-029",
+    "modeling-013",
+    "ownership-020"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-067-0",
+      "text": "本例Job值的候选先含Job，再含&Job、&mut Job；每个候选处先找固有方法，再找可见trait方法。&Job匹配到trait的&self，早于需要&mut Job的固有方法。完整Deref候选链在资源应用中解释，不能泛称所有固有方法总优先。"
+    },
+    {
+      "key": "modeling-067-1",
+      "text": "对可变的 Job 值调用 job.label() 时，&Job 候选先于 &mut Job，因此接收 &self 的 trait 方法被选中，固有方法不会被调用。显式写 (&mut job).label() 让可变引用候选最先匹配，才选中固有方法。"
+    },
+    {
+      "key": "modeling-067-2",
+      "text": "限定路径 Job::label(&mut job) 与 Label::label(&job) 直接指定实现，不经过候选比较。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "对值调用点号方法",
+      "text": "job 是可变的 Job。&Job 候选先匹配到 trait 的 label(&self)，所以 value=trait 且 updates 保持 0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let a = job.label();"
+      }
+    },
+    {
+      "title": "显式提供可变引用",
+      "text": "(&mut job).label() 的接收者已经是 &mut Job，可变候选最先匹配，选中固有方法，updates 加一变为 1。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let b = (&mut job).label();"
+      }
+    },
+    {
+      "title": "用限定路径明确选择",
+      "text": "Job::label(&mut job) 直接选固有方法，updates 变为 2；Label::label(&job) 直接选 trait 方法，updates 不变。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let c = Job::label(&mut job);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let a = job.label();",
+    "to": "let a = (&mut job).label();",
+    "prompt": "只把第一处点号调用改成显式可变引用，先预测选中的方法与 updates 计数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "value=inherent,updates=1\nreference=inherent,updates=2\nqualified=inherent,updates=3\ntrait_path=trait,updates=3\n"
+    }
+  },
+  "quiz": {
+    "question": "固有方法接收 &mut self，trait 方法接收 &self，对可变值 job 调用 job.label() 选哪个？",
+    "options": [
+      "trait 方法，&T 候选先于 &mut T",
+      "固有方法，固有方法总是优先",
+      "编译错误，方法歧义"
+    ],
+    "answer": 0,
+    "explanation": "候选顺序先于同一候选内的固有方法优先。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 方法调用表达式",
+      "url": "https://doc.rust-lang.org/reference/expressions/method-call-expr.html"
+    },
+    {
+      "title": "traits-029 用显式限定选择同名方法",
+      "url": "https://doc.rust-lang.org/reference/paths.html#qualified-paths"
+    }
+  ],
+  "topic": "关联项与实现选择"
+}

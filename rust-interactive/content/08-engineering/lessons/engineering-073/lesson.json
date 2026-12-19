@@ -1,0 +1,94 @@
+{
+  "id": "engineering-073",
+  "title": "构建脚本的依赖放进 build-dependencies",
+  "category": "Cargo与构建",
+  "domain": "08-engineering",
+  "question": "build.rs 要调用辅助 crate 时，只写进 [dependencies] 为什么编译不过？",
+  "prerequisites": [
+    "engineering-029",
+    "engineering-058"
+  ],
+  "files": [
+    "Cargo.toml",
+    "build.rs",
+    "src/main.rs",
+    "helper/Cargo.toml",
+    "helper/src/lib.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-073-build-deps",
+      "text": "build.rs 是独立的构建脚本 crate，编译时只链接 [build-dependencies]；普通 [dependencies] 对构建脚本不可见。"
+    },
+    {
+      "key": "engineering-073-main-deps",
+      "text": "普通程序使用的依赖仍在 [dependencies]；构建脚本需要调用的辅助 crate 必须放入 [build-dependencies]。"
+    },
+    {
+      "key": "engineering-073-out-dir",
+      "text": "构建脚本通过 OUT_DIR 写出生成文件，主程序用 include! 引入；cargo build 会先编译并运行构建脚本。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "构建脚本是独立 crate",
+      "text": "build.rs 在编译主程序前被单独编译和运行。它调用 helper::value()，因此 helper 必须出现在构建脚本的依赖表 [build-dependencies] 中。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "[build-dependencies]"
+      }
+    },
+    {
+      "title": "生成文件写到 OUT_DIR",
+      "text": "OUT_DIR由Cargo在构建脚本运行环境提供，env::var取String；Path::new借读路径，join构造子路径，不读取文件。fs::write写入生成文件并返回Result，固定受控工程在此unwrap；失败会终止构建，不误报成功。生成只在Cargo给出的OUT_DIR内，不写覆盖用户文件。",
+      "focus": {
+        "file": "build.rs",
+        "needle": "join(\"generated.rs\")"
+      }
+    },
+    {
+      "title": "主程序读取生成常量",
+      "text": "cargo run 先运行构建脚本生成 VALUE=42，再编译主程序，输出 value=42。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "println!(\"value={VALUE}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "Cargo.toml",
+    "from": "[build-dependencies]",
+    "to": "[dependencies]",
+    "prompt": "只把 helper 所在的表从 build-dependencies 改成 dependencies。先预测构建脚本还能不能找到 helper crate。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0433"
+    }
+  },
+  "quiz": {
+    "question": "build.rs 要调用 helper crate，应把 helper 放在哪一节？",
+    "options": [
+      "[build-dependencies]",
+      "[dependencies]",
+      "[dev-dependencies]"
+    ],
+    "answer": 0,
+    "explanation": "构建脚本作为独立 crate 编译，只链接 [build-dependencies]；普通 [dependencies] 只供主程序使用。"
+  },
+  "references": [
+    {
+      "title": "Cargo Book · Build dependencies",
+      "url": "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#build-dependencies"
+    },
+    {
+      "title": "Cargo Book · Build scripts",
+      "url": "https://doc.rust-lang.org/cargo/reference/build-scripts.html"
+    }
+  ],
+  "topic": "检查文档与生成"
+}

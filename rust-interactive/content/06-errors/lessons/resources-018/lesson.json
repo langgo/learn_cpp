@@ -1,0 +1,74 @@
+{
+  "id": "resources-018",
+  "title": "错误传播不等于恢复或添加上下文",
+  "category": "错误链与业务上下文",
+  "domain": "06-errors",
+  "question": "同一个解析器在两个配置字段里失败，用 ? 自动传播能知道字段名吗？",
+  "prerequisites": [
+    "resources-015",
+    "resources-017",
+    "modeling-047"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-018-rule",
+      "text": "?不会自动读取调用处字段名或输入来生成上下文；需要时由map_err或自己的错误转换显式加入。?可能调用自定义From，不表示自定义转换不能添加自己的信息，也不自动恢复。source显式保留底层原因。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在传播前加入业务上下文",
+      "text": "map_err收到ParseIntError，构造ReadError。String::from(text)显式保存输入拥有副本，cause保原错误；不是?自动发现输入。source返回cause借用，错误自身不依赖函数参数寿命。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "input: String::from(text), cause"
+      }
+    },
+    {
+      "title": "传播已经构造的错误",
+      "text": "? 不读取输入，也不会补充文字。上下文由 map_err 显式加入；? 只负责在 map_err 的结果为 Err 时提前返回。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "})?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "read(\"bad\")",
+    "to": "read(\"?\")",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "error=invalid input: ?; source=true\n"
+    }
+  },
+  "quiz": {
+    "question": "同一个解析器在两个配置字段里失败，用 ? 自动传播能知道字段名吗？",
+    "options": [
+      "能；? 会读取变量名作为上下文",
+      "能；source 自动记录调用位置",
+      "不能；先在调用处包装字段名，再传播"
+    ],
+    "answer": 2,
+    "explanation": "? 按已有错误类型与转换传播；字段名必须由调用处显式添加，source 可保留底层原因。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · enum.Result.html#method.map_err",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.map_err"
+    },
+    {
+      "title": "Rust Effective Rust · errors.html#nested-errors",
+      "url": "https://www.lurklurk.org/effective-rust/errors.html#nested-errors"
+    }
+  ]
+}

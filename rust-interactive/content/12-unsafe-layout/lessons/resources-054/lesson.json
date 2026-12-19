@@ -1,0 +1,76 @@
+{
+  "id": "resources-054",
+  "title": "Rust 2024 要显式标出 unsafe 函数体中的操作",
+  "category": "安全包装与实现契约",
+  "domain": "12-unsafe-layout",
+  "question": "Rust 2024 的 unsafe fn 中直接解引用指针，没有显式 unsafe 块，默认是怎样的诊断？",
+  "prerequisites": [
+    "resources-053",
+    "resources-050"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-054-rule",
+      "text": "unsafe fn 表示调用者必须满足函数的安全条件。在 Rust 2024 中，unsafe fn 函数体内的 unsafe 操作仍然要放进 unsafe 块，否则编译器发出 unsafe_op_in_unsafe_fn 警告。这个警告默认不会阻止编译。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "函数签名声明调用者义务",
+      "text": "unsafe fn声明调用者须提供可读、存活、正确对齐、初始化的i32及无冲突访问；具体调用需unsafe许可。签名并不检查这些运行时条件；函数体内操作另外用块标出，Rust2024缺块默认warning而非硬错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "unsafe fn read"
+      }
+    },
+    {
+      "title": "在函数体内标出具体操作",
+      "text": "read 的函数体中，*pointer 是解引用原始指针，所以放在 unsafe 块中。这个 unsafe 块标出函数体中需要审查的操作。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "unsafe { *pointer }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "unsafe { *pointer }",
+    "to": "*pointer",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "result=9\n",
+      "warnings": [
+        "unsafe_op_in_unsafe_fn"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Rust 2024 的 unsafe fn 中直接解引用指针，没有显式 unsafe 块，默认是怎样的诊断？",
+    "options": [
+      "默认总是硬编译错误",
+      "不诊断，函数签名完全代替块",
+      "unsafe_op_in_unsafe_fn 警告，默认仍可编译"
+    ],
+    "answer": 2,
+    "explanation": "unsafe_op_in_unsafe_fn 在 Rust 2024 中默认是警告；unsafe fn 说明调用者的义务，unsafe 块标出函数体中的具体 unsafe 操作。"
+  },
+  "references": [
+    {
+      "title": "Rust Edition Guide · unsafe-op-in-unsafe-fn.html",
+      "url": "https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-op-in-unsafe-fn.html"
+    },
+    {
+      "title": "Rust Reference · unsafe-keyword.html#unsafe-functions-unsafe-fn",
+      "url": "https://doc.rust-lang.org/reference/unsafe-keyword.html#unsafe-functions-unsafe-fn"
+    }
+  ]
+}

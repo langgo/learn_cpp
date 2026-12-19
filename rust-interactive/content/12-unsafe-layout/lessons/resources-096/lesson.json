@@ -1,0 +1,69 @@
+{
+  "id": "resources-096",
+  "title": "transparent传递布局与ABI的条件",
+  "domain": "12-unsafe-layout",
+  "category": "类型表示与字节协议",
+  "question": "#[repr(transparent)] 要求什么？",
+  "prerequisites": [
+    "modeling-077",
+    "traits-046"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-096-transparent",
+      "text": "repr(transparent)允许任意多个size=0且align=1字段，除此之外至多一个其他字段。有该字段时与它同布局及ABI，无则与()相同。零大小但高对齐字段也属于其他字段；不能笼统说恰一个非零大小字段。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "单字段包装传递布局",
+      "text": "Meters(f64)以f64为唯一其他字段，大小／对齐／ABI与f64一致；本例只实测大小对齐，不冒称跨语言ABI实跑。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert_eq!(size_of::<Meters>(), size_of::<f64>());"
+      }
+    },
+    {
+      "title": "没有其他字段也允许",
+      "text": "Empty仅()这个零大小且一对齐字段，布局与()相同。repr(C)单字段结构仍是C结构ABI，不能据大小相同推出相同传参规则。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Empty(());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "#[repr(transparent)]\nstruct Meters(f64);",
+    "to": "#[repr(transparent)]\nstruct Meters(f64, u8);",
+    "prompt": "只给 Meters 增加第二个字段，先预测编译诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0690"
+    }
+  },
+  "quiz": {
+    "question": "#[repr(transparent)] 要求什么？",
+    "options": [
+      "除size0且align1字段外，至多一个其他字段；无则与unit同布局ABI",
+      "必须恰一个非零字段，所有零大小字段均可加",
+      "只要两个字段大小相等即可"
+    ],
+    "answer": 0,
+    "explanation": "条件同时包含大小与对齐；高对齐零大小标记不豁免。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · repr(transparent)",
+      "url": "https://doc.rust-lang.org/reference/type-layout.html#the-transparent-representation"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "id": "ownership-006",
+  "title": "按值参数接走 String",
+  "category": "按值参数与返回",
+  "domain": "03-ownership",
+  "question": "把 String 传给按值函数以后，调用者还保留原值吗？",
+  "prerequisites": [
+    "ownership-001",
+    "ownership-003",
+    "control-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-006-rule",
+      "text": "String 按值参数取得实参所有权，调用后原绑定不可用；i32 等 Copy 参数只接收副本，函数内修改副本不改变调用者的值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "看参数是否按值接收",
+      "text": "参数类型String表示按值接收。consume(text)把调用方拥有的String移给函数形参，形参在本次函数正常结束时释放未移出的值；打印不消费它。整数Copy参数只取得副本，先前函数章已经展示修改形参不写回调用者。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn consume(text: String)"
+      }
+    },
+    {
+      "title": "调用后检查原绑定",
+      "text": "按值传入 String 会移动调用者的 text，返回不会自动恢复旧绑定。传入 i32 则复制整数，调用者仍可读取原值；两种行为由参数类型决定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "consume(text);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"caller finished\");",
+    "to": "println!(\"caller={}\", text);",
+    "prompt": "先预测输出或编译诊断，再只改这一处。让调用者在消费后读取原 String。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "把变量 log 中的 String 传给 fn save(message: String) 后，调用方还能读取 log 吗？",
+    "options": [
+      "能，函数调用只借用",
+      "不能，参数取得了所有权",
+      "能，函数没有返回 String 时例外"
+    ],
+    "answer": 1,
+    "explanation": "按值 String 参数消费实参，函数是否返回值不改变旧绑定已移动的状态。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 4.1 · What Is Ownership? · ownership and functions",
+      "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html#ownership-and-functions"
+    }
+  ]
+}

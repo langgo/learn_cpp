@@ -1,0 +1,83 @@
+{
+  "id": "supplements-079",
+  "title": "Tokio OnceCell 初始化被取消后保持未初始化",
+  "domain": "13-tokio",
+  "category": "异步锁与会合",
+  "question": "Tokio OnceCell 的初始化 future 被取消后，单元会保持已初始化还是未初始化？",
+  "prerequisites": [
+    "supplements-013",
+    "concurrency-030",
+    "concurrency-033"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-079-0",
+      "text": "OnceCell共享一次成功建立的值；同一初始化尝试只有一个初始化函数在执行，其余等待，但取消／panic后可以重新尝试，闭包并非永远只调用一次。初始化完成前getNone。"
+    },
+    {
+      "key": "supplements-079-1",
+      "text": "初始化 future 被取消或丢弃时，单元保持未初始化，get() 仍为 None，后来者再次调用 get_or_init 会重新执行初始化。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "初始化前仍为空",
+      "text": "当前during_none是在调用get_or_init之前读取，只证明初始未初始化，不声称已经进入初始化等待。后续timeout会实际轮询初始化，再由calls与取消后get核对尝试。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let during_none = cell.get().is_none();"
+      }
+    },
+    {
+      "title": "超时取消初始化 future",
+      "text": "timeout(10ms) 先到期，丢弃 get_or_init 的 future，cancelled 为 true，单元仍未初始化。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let cancelled = tokio::time::timeout(Duration::from_millis(10), cell.get_or_init(init))"
+      }
+    },
+    {
+      "title": "后来者重新初始化",
+      "text": "再次 get_or_init 完整跑完 50ms 初始化，value=42，calls 累计为 2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value = cell.get_or_init(init).await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "tokio::time::timeout(Duration::from_millis(10), cell.get_or_init(init))",
+    "to": "tokio::time::timeout(Duration::from_millis(80), cell.get_or_init(init))",
+    "prompt": "只把超时从 10ms 改为 80ms，先预测 cancelled、after_cancel_none、calls 的变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "during_none=true cancelled=false after_cancel_none=false value=42 calls=1\n"
+    }
+  },
+  "quiz": {
+    "question": "Tokio OnceCell 的初始化 future 被取消后，单元会保持已初始化还是未初始化？",
+    "options": [
+      "保持未初始化，后来者重新执行初始化",
+      "保持已初始化但值为默认值",
+      "单元被毒化，之后永远失败"
+    ],
+    "answer": 0,
+    "explanation": "取消只丢弃初始化 future，不写入值；get() 仍 None，下次 get_or_init 重跑。"
+  },
+  "references": [
+    {
+      "title": "Tokio · OnceCell",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/struct.OnceCell.html"
+    }
+  ],
+  "topic": "会合与初始化"
+}

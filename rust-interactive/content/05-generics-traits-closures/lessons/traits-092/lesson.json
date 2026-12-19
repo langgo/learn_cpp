@@ -1,0 +1,83 @@
+{
+  "id": "traits-092",
+  "title": "为自定义类型实现 Neg 让一元负号可用",
+  "domain": "05-generics-traits-closures",
+  "category": "标准trait契约",
+  "question": "为 Offset 实现 Neg 后，-Offset(7) 得到什么？",
+  "prerequisites": [
+    "traits-026",
+    "traits-add-assign",
+    "traits-036"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-092-0",
+      "text": "为自定义类型实现 std::ops::Neg 后，一元负号 -value 会调用 neg(self)，返回关联类型 Output 指定的结果。"
+    },
+    {
+      "key": "traits-092-1",
+      "text": "Neg for Offset按值接收self，调用时非Copy输入会移走；在neg函数内部借用不能恢复调用者所有权。要保留原值可显式clone、使用Copy类型，或为&Offset设计Neg实现并传引用操作数。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "实现 Neg",
+      "text": "impl Neg for Offset 定义 type Output = Offset 与 fn neg(self) -> Self::Output。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Neg for Offset {"
+      }
+    },
+    {
+      "title": "一元负号调用 neg",
+      "text": "-Offset(7) 调用 neg，返回 Offset(-7)。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value = Offset(7);"
+      }
+    },
+    {
+      "title": "Output 决定结果类型",
+      "text": "关联类型 Output 指定 neg 的返回类型，这里仍是 Offset。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{:?}\", -value);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let value = Offset(7);",
+    "to": "let value = Offset(-3);",
+    "prompt": "只把 value 改为 Offset(-3)，先预测输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "Offset(3)\n"
+    }
+  },
+  "quiz": {
+    "question": "为 Offset 实现 Neg 后，-Offset(7) 得到什么？",
+    "options": [
+      "调用 neg 返回 Output 类型的新值 Offset(-7)",
+      "编译错误，只有内建数值能用负号",
+      "返回 &Offset"
+    ],
+    "answer": 0,
+    "explanation": "一元负号对实现了 Neg 的类型调用 neg(self)，结果类型由 Output 指定。"
+  },
+  "references": [
+    {
+      "title": "Rust · std::ops::Neg",
+      "url": "https://doc.rust-lang.org/std/ops/trait.Neg.html"
+    }
+  ],
+  "topic": "转换与运算接口"
+}

@@ -1,0 +1,101 @@
+{
+  "id": "control-052",
+  "title": "match 分支可混入 continue 和 break",
+  "category": "守卫与组合模式",
+  "domain": "04-data-patterns",
+  "question": "match 分支同时出现数值、continue 和 break 时，为什么能通过类型检查？",
+  "prerequisites": [
+    "control-041",
+    "modeling-024",
+    "control-015",
+    "control-021",
+    "control-025",
+    "foundations-033"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-052-never",
+      "text": "never 类型 ! 可强制转换为任意期望类型；continue 和 break 都是发散控制流表达式，不产生正常分支值。"
+    },
+    {
+      "key": "control-052-match",
+      "text": "match 各正常完成分支的值类型必须兼容；带 continue/break 的发散分支可参与类型统一，不必提供数值。"
+    },
+    {
+      "key": "control-052-flow",
+      "text": "continue 进入下一轮循环，break 结束当前循环；带守卫的分支匹配失败后继续尝试后续分支。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "奇数分支直接 continue",
+      "text": "模式后的 if 是匹配守卫：模式匹配后再检查条件。n 为 3、5、9 时条件成立，continue 开始下一轮，不执行 total += label 和 stop += 1。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "x if x % 2 == 1 => continue,"
+      }
+    },
+    {
+      "title": "超过 8 时 break 结束循环",
+      "text": "n 为 10 时，第一个守卫不成立，第二个守卫成立，break 结束 for。9 已被前面的奇数分支接住，不会再检查第二个守卫。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "x if x > 8 => break,"
+      }
+    },
+    {
+      "title": "其余分支产生 i32",
+      "text": "n 为 2、4 时落入最后分支得到 20、40；两个发散分支通过 never 类型 ! 与 i32 分支统一。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "x => x * 10,"
+      }
+    },
+    {
+      "title": "汇总结果与循环次数",
+      "text": "只有 2 和 4 两轮得到 label 20 和 40，total 的和是 60，stop 记录参与累积的轮数，得到 2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{total} {stop}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "x if x % 2 == 1 => continue,",
+    "to": "x if x % 2 == 1 => 0,",
+    "prompt": "只把奇数分支的 continue 改成 0。先预测总和与参与累积的轮数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "60 5\n"
+    }
+  },
+  "quiz": {
+    "question": "在循环体内，match某个分支执行continue，其余分支产生i32，能通过类型检查吗？",
+    "options": [
+      "能，continue 是发散表达式，可与 i32 分支统一",
+      "不能，所有分支必须都产生 i32",
+      "不能，continue 只能写在循环体中"
+    ],
+    "answer": 0,
+    "explanation": "continue 不产生正常值，具有 never 类型 !，可以与其他分支的 i32 结果兼容。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · match expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/match-expr.html"
+    },
+    {
+      "title": "Rust Reference · Never type",
+      "url": "https://doc.rust-lang.org/reference/types/never.html"
+    }
+  ]
+}

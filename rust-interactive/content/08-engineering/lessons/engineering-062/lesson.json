@@ -1,0 +1,82 @@
+{
+  "id": "engineering-062",
+  "title": "同名依赖的不同版本定义不同类型",
+  "category": "Cargo与构建",
+  "domain": "08-engineering",
+  "question": "两个版本都公开名为 Report 的结构体，旧版的值怎样交给要求新版类型的函数？",
+  "prerequisites": [
+    "engineering-058",
+    "modeling-001"
+  ],
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "old/Cargo.toml",
+    "old/src/lib.rs",
+    "new/Cargo.toml",
+    "new/src/lib.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-062-1",
+      "text": "同一个应用可以同时依赖一个包的两个版本。分别编译的两个 crate 各自定义 Report，即使名称和字段相同，Rust 也会把它们当作不同类型。"
+    },
+    {
+      "key": "engineering-062-2",
+      "text": "清单里的依赖键给应用两条导入路径。跨版本交接时按公开字段显式构造目标版本的值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "给两个依赖各自命名",
+      "text": "两个本地目录的包名都是 report-parser，版本分别为 0.1.0 和 0.2.0。清单用 report_old 和 report_new 引用它们。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "report_new = { package = \"report-parser\", path = \"new\" }"
+      }
+    },
+    {
+      "title": "按接收方类型构造值",
+      "text": "parsed 的类型是 report_old::Report。publish 接收 report_new::Report，所以先取出 rows，再构造新版结构体。这里 rows 是 u32，直接复制。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "publish(report_new::Report { rows: parsed.rows });"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "publish(report_new::Report { rows: parsed.rows });",
+    "to": "publish(parsed);",
+    "prompt": "只把构造新版对象的实参换成 parsed。先预测 publish 能否接收，再检查编译诊断。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "如果旧版和新版的公开字段完全相同，能否把旧值赋给新版类型的变量？",
+    "options": [
+      "可以，字段相同即可",
+      "不能，先按目标类型显式转换"
+    ],
+    "answer": 1,
+    "explanation": "类型身份由定义决定。不同 crate 实例里的同名结构体各有自己的类型。"
+  },
+  "references": [
+    {
+      "title": "Cargo Book · 同一个依赖的多个版本",
+      "url": "https://doc.rust-lang.org/cargo/reference/resolver.html#version-incompatibility-hazards"
+    },
+    {
+      "title": "Cargo Book · 重命名依赖",
+      "url": "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#renaming-dependencies-in-cargotoml"
+    }
+  ],
+  "topic": "版本依赖与工作区"
+}

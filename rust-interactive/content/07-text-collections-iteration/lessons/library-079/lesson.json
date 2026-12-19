@@ -1,0 +1,79 @@
+{
+  "id": "library-079",
+  "title": "Ordering 在主条件相等时比较次条件",
+  "category": "分组排序与序列算法",
+  "domain": "07-text-collections-iteration",
+  "question": "主条件相同后再按次条件排序，怎样组合 Ordering？",
+  "prerequisites": [
+    "library-068",
+    "traits-042",
+    "foundations-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-079-rule",
+      "text": "cmp 返回 Less、Equal 或 Greater，Ordering::then 仅在主比较为 Equal 时采用次比较；组合比较可明确同分顺序，reverse 反转比较方向而不改变相等关系。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "主比较结果控制采用哪次比较",
+      "text": "cmp 返回 Less、Equal 或 Greater。then 仅在主结果 Equal 时采用传入的次比较结果，此处同分按字符串升序；then 实参仍预先求值，需惰性才用 then_with。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "left.0.cmp(&right.0).then(left.1.cmp(right.1))"
+      }
+    },
+    {
+      "title": "反转指定条件的方向",
+      "text": "reverse 把 Less 与 Greater 交换，Equal 保留。只反转主比较可让分数降序、标签仍升序；反转组合结果会同时反转两种方向。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"reverse={:?}\", 1.cmp(&2).reverse());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "left.0.cmp(&right.0).then(left.1.cmp(right.1))",
+    "to": "left.0.cmp(&right.0).reverse().then(left.1.cmp(right.1))",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。只反转主分数方向，预测同分标签是否变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "sorted=[(2, \"a\"), (2, \"z\"), (1, \"b\")]\nprimary=Less\nreverse=Greater\n"
+    }
+  },
+  "quiz": {
+    "question": "按价格升序，同价按名称升序，Ordering::then 有什么作用？",
+    "options": [
+      "总用名称覆盖价格比较",
+      "仅主比较相等时采用名称比较结果",
+      "根据名称重新计算价格"
+    ],
+    "answer": 1,
+    "explanation": "then 组合两个已求值的 Ordering，仅 Equal 交给次条件；不改变主条件非 Equal 的结果。"
+  },
+  "references": [
+    {
+      "title": "cmp/enum.Ordering.html#method.then",
+      "url": "https://doc.rust-lang.org/std/cmp/enum.Ordering.html#method.then"
+    },
+    {
+      "title": "cmp/enum.Ordering.html#method.reverse",
+      "url": "https://doc.rust-lang.org/std/cmp/enum.Ordering.html#method.reverse"
+    },
+    {
+      "title": "primitive.slice.html#method.sort_by",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by"
+    }
+  ],
+  "topic": "排序范围与选择"
+}

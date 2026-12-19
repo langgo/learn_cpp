@@ -1,0 +1,82 @@
+{
+  "id": "library-123",
+  "title": "Iterator::cmp 按字典序比较两条迭代流",
+  "domain": "07-text-collections-iteration",
+  "category": "迭代消费与能力",
+  "question": "两个迭代器前缀相同、长度不同，Iterator::cmp 返回什么？",
+  "prerequisites": [
+    "library-119",
+    "traits-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-123-0",
+      "text": "Iterator::cmp 按字典序比较两个迭代器，返回首个不相等元素的 Ordering；一方是另一方前缀时较短者 Less，两者完全相同返回 Equal。"
+    },
+    {
+      "key": "library-123-1",
+      "text": "Iterator::eq 判断两个迭代器产生的元素序列是否完全相等，长度不同或任一元素不等都返回 false。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "首个不等元素决定顺序",
+      "text": "a 与 b 在第 3 项 3 与 4 处首次不等，3 < 4，因此 cmp 返回 Less。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"cmp={:?}\", a.iter().cmp(b.iter()));"
+      }
+    },
+    {
+      "title": "前缀较短者 Less",
+      "text": "short 是 a 的前缀，所有共同元素相等但 short 先结束，返回 Less。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"prefix={:?}\", short.iter().cmp(a.iter()));"
+      }
+    },
+    {
+      "title": "eq 检查完整序列",
+      "text": "a 与 [1,2,3] 完全相等返回 true；与 short 长度不同返回 false。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"eq={}\", a.iter().eq([1, 2, 3].iter()));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let b = [1, 2, 4];",
+    "to": "let b = [1, 1, 9];",
+    "prompt": "只把 b 改为 [1, 1, 9]，先预测 cmp 一行输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "cmp=Greater\nprefix=Less\neq=true\nneq=false\n"
+    }
+  },
+  "quiz": {
+    "question": "两个迭代器前缀相同、长度不同，Iterator::cmp 返回什么？",
+    "options": [
+      "短者 Less；首个不等元素决定 Ordering",
+      "总是 Equal",
+      "较长者 Less"
+    ],
+    "answer": 0,
+    "explanation": "cmp 按字典序比较，首个不等元素决定结果；一方结束时较短者更小。"
+  },
+  "references": [
+    {
+      "title": "Rust · Iterator::cmp",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.cmp"
+    }
+  ],
+  "topic": "查询搜索与比较"
+}

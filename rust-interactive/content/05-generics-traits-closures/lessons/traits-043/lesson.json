@@ -1,0 +1,70 @@
+{
+  "id": "traits-043",
+  "title": "派生顺序按字段和枚举判别值比较",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-042",
+    "modeling-015"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "按字段 (major,minor) 派生 Ord 的版本号比较 (2,0) 与 (1,99)，谁更大？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-043",
+      "text": "派生 Ord 对结构体按字段声明顺序做字典序比较；枚举先比较判别值再比较字段，因此改变声明顺序或判别值可能改变排序含义。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按字段声明次序比较",
+      "text": "派生 Ord 使用字典序：先比较 row，只有相等才比较 column。1<2 已决定 a<b，column 的 99 与 0 不影响结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Position"
+      }
+    },
+    {
+      "title": "按枚举判别值比较",
+      "text": "枚举先按 discriminant（判别值）排序，然后按变体字段。默认判别值随声明位置递增；此处显式 20>10，所以名字或文字位置不决定结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Later = 20"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Later = 20",
+    "to": "Later = 5",
+    "prompt": "只改 Later 的判别值。先预测结构体比较和枚举比较各是否改变，再运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "position=Less\nphase=Less\n"
+    }
+  },
+  "quiz": {
+    "question": "按字段 (major,minor) 派生 Ord 的版本号比较 (2,0) 与 (1,99)，谁更大？",
+    "options": [
+      "(1,99)，minor 最大",
+      "相等，两个字段相加都是版本",
+      "(2,0)，先比较 major"
+    ],
+    "answer": 2,
+    "explanation": "字典序首先比较声明在前的字段；major 不同已确定顺序，后续字段不参与此次判断。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/cmp/trait.Ord.html#derivable"
+    }
+  ],
+  "topic": "相等顺序和散列"
+}

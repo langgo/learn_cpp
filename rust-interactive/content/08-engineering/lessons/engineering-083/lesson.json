@@ -1,0 +1,166 @@
+{
+  "id": "engineering-083",
+  "title": "Cargo 的 tests 目标选择包含库内单元测试",
+  "domain": "08-engineering",
+  "category": "测试组织",
+  "question": "cargo test --tests 会选择默认启用的库内单元测试吗？",
+  "prerequisites": [
+    "engineering-033",
+    "engineering-007",
+    "engineering-test-output"
+  ],
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs",
+    "tests/count.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-083-0",
+      "text": "cargo test --tests 选择清单中启用 test 的测试目标，默认包括库、二进制和集成测试；它不是只选择 tests 目录。库内单元测试也属于所选目标。"
+    },
+    {
+      "key": "engineering-083-1",
+      "text": "--tests 不运行文档测试。test=false 控制相应目标的默认测试选择；doctest=false 使默认 cargo test 跳过库文档测试，但显式 cargo test --doc 仍选择库文档测试。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "选择库和集成测试",
+      "text": "第一条配方使用 --tests，运行 unit_count 和 integration_count，分别打印 UNIT_MARKER 和 INTEGRATION_MARKER。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "pub fn count() -> u32 { 7 }"
+      }
+    },
+    {
+      "title": "单独检查库文档",
+      "text": "清单中的 doctest=false 使第二条默认 cargo test 只运行普通测试。第三条显式 --doc 仍编译并执行库文档中的断言。目标配置与命令中的显式选择分别核对。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "/// assert_eq!(lesson::count(), 7);"
+      }
+    },
+    {
+      "title": "在清单中分别配置目标",
+      "text": "test=true 允许默认测试和 --tests 选择库内单元测试。doctest=false 控制默认文档测试选择，不能把它理解为禁止任何显式文档测试。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "doctest = false"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "Cargo.toml",
+    "from": "test = true",
+    "to": "test = false",
+    "prompt": "只在 Cargo 清单中关闭库的 test 设置，保持 doctest=false。预测 --tests、默认 test 和显式 --doc 三条配方各选择哪些测试。",
+    "expect": {
+      "exit_code": 0,
+      "commands": [
+        {
+          "stdout_contains": [
+            "INTEGRATION_MARKER",
+            "integration_count ...",
+            "1 passed; 0 failed"
+          ],
+          "stdout_absent": [
+            "UNIT_MARKER",
+            "unit_count ..."
+          ]
+        },
+        {
+          "stdout_contains": "integration_count ... ok",
+          "stdout_absent": [
+            "unit_count ...",
+            "src/lib.rs - count (line 2)"
+          ]
+        },
+        {
+          "stdout_contains": [
+            "src/lib.rs - count (line 2)",
+            "1 passed; 0 failed"
+          ],
+          "stderr_contains": "Doc-tests"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "cargo test --tests 会选择默认启用的库内单元测试吗？",
+    "options": [
+      "会，它选择测试目标",
+      "不会，只看 tests 目录",
+      "只在 --all-targets 时会"
+    ],
+    "answer": 0,
+    "explanation": "--tests 按目标设置选择，不按目录名称直接筛选。"
+  },
+  "references": [
+    {
+      "title": "Cargo · cargo test 目标选择",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-test.html#target-selection"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "commands": [
+      {
+        "stdout_contains": [
+          "UNIT_MARKER",
+          "INTEGRATION_MARKER",
+          "tests::unit_count ...",
+          "integration_count ...",
+          "1 passed; 0 failed"
+        ]
+      },
+      {
+        "stdout_contains": [
+          "tests::unit_count ... ok",
+          "integration_count ... ok"
+        ],
+        "stdout_absent": "src/lib.rs - count (line 2)"
+      },
+      {
+        "stdout_contains": [
+          "src/lib.rs - count (line 2)",
+          "1 passed; 0 failed"
+        ],
+        "stderr_contains": "Doc-tests"
+      }
+    ]
+  },
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--tests",
+        "--",
+        "--nocapture"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "test"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--doc"
+      ],
+      "cwd": "."
+    }
+  ],
+  "topic": "目标选择与共享源码"
+}

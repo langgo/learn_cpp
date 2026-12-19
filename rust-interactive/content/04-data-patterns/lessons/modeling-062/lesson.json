@@ -1,0 +1,74 @@
+{
+  "id": "modeling-062",
+  "title": "match 守卫完成前不能修改模式绑定的目标",
+  "domain": "04-data-patterns",
+  "category": "守卫与组合模式",
+  "question": "守卫拿到&mut绑定，就能直接修改目标吗？",
+  "prerequisites": [
+    "modeling-027",
+    "modeling-024",
+    "ownership-020"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-062-0",
+      "text": "match守卫决定是否采用该分支。在守卫完成之前，模式绑定对应的位置以共享访问参与判断，不能通过绑定修改或移动它，即使绑定类型含&mut。"
+    },
+    {
+      "key": "modeling-062-1",
+      "text": "守卫通过后，分支体才按绑定的可变权限更新。先检查后更新能保留拒绝分支的原数据。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先借读数量作判断",
+      "text": "match接收传入的&mut u32，quantity绑定这个引用。守卫只读取*quantity是否大于0；尽管引用类型可变，守卫阶段仍不能经此模式绑定修改所指整数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "quantity if *quantity > 0 =>"
+      }
+    },
+    {
+      "title": "进入分支后修改",
+      "text": "匹配通过后quantity提供可变访问，数量从2到1；数量为0时走后备分支并保持原值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "*quantity -= 1;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "if *quantity > 0",
+    "to": "if { *quantity -= 1; true }",
+    "prompt": "只把扣减移入守卫。预测该可变访问在这个阶段是否允许。",
+    "expect": {
+      "exit_code": 1,
+      "stderr_contains": "immutable for the pattern guard"
+    }
+  },
+  "quiz": {
+    "question": "守卫拿到&mut绑定，就能直接修改目标吗？",
+    "options": [
+      "不能，守卫阶段另有访问限制",
+      "能，与分支体相同",
+      "只要数值非零就能"
+    ],
+    "answer": 0,
+    "explanation": "必须先完成守卫，才进入可变更新分支。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · match守卫",
+      "url": "https://doc.rust-lang.org/reference/expressions/match-expr.html#match-guards"
+    }
+  ]
+}

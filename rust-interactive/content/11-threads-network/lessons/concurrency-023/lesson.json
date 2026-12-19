@@ -1,0 +1,98 @@
+{
+  "id": "concurrency-023",
+  "title": "取回 MutexGuard 并清除毒化标志",
+  "category": "互斥与共享数据",
+  "domain": "11-threads-network",
+  "question": "毒化提示与修复受保护数据，是同一件事吗？",
+  "prerequisites": [
+    "concurrency-021",
+    "concurrency-003"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-023-main-rule",
+      "text": "持锁线程 panic 展开通常令 Mutex 带毒化标志，lock 返回携带 guard 的 PoisonError。into_inner 只取回 guard，不修复数据也不清除标志；is_poisoned 查询当前标志。修复并调用 clear_poison 后，后续 lock 才不再因该标志返回 Err；毒化仍只是建议性信号。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "等待持锁线程结束",
+      "text": "工作线程持有锁时把数据改为 -1，随后 panic!。join() 返回 Err 后，主线程再尝试加锁。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert!(handle.join().is_err());"
+      }
+    },
+    {
+      "title": "用 into_inner 取回锁守卫",
+      "text": "锁被毒化时，state.lock() 返回 Err(PoisonError)。error.into_inner() 从错误中取出 MutexGuard。此时读取到的数据仍是 -1，毒化标志仍为 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err(error) => error.into_inner(),"
+      }
+    },
+    {
+      "title": "先修复数据，再清除标志",
+      "text": "本例把数据恢复为 10。is_poisoned() 仍返回 true，因为修改数据不会清除标志。确认数据已修好后，调用 state.clear_poison() 清除标志。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "state.clear_poison();"
+      }
+    },
+    {
+      "title": "释放守卫后重新加锁",
+      "text": "drop(guard) 先释放锁，随后 state.lock() 返回 Ok。毒化只能提示部分异常，仍需由程序检查数据。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let next = state.lock();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "state.clear_poison();",
+    "to": "// 实验：保留毒化标志。",
+    "prompt": "先预测修复后的值、标志和下一次 lock。只删除 clear_poison，观察 into_inner 和修复数据是否会自动清标志。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "after into_inner: poisoned=true value=-1\nrepaired: poisoned=true value=10\nafter clear: poisoned=true\nnext lock ok=false\n"
+    }
+  },
+  "quiz": {
+    "question": "线程拿到 PoisonError 后 into_inner，校验并修好账本，却未 clear_poison。释放 guard 后下次 lock 会怎样？",
+    "options": [
+      "自动 Ok，因为 into_inner 已清除标志",
+      "继续因毒化返回 Err；修数据与清标志是两步",
+      "永远无法再次取得 guard"
+    ],
+    "answer": 1,
+    "explanation": "into_inner 只交回 guard，数据修改不改变毒化标志。确认不变量恢复后应 clear_poison；否则后续 lock 仍可从 PoisonError 取回 guard，但不会自动变成 Ok。"
+  },
+  "references": [
+    {
+      "title": "Mutex：毒化的限制",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html#poisoning"
+    },
+    {
+      "title": "PoisonError::into_inner：取得 guard",
+      "url": "https://doc.rust-lang.org/std/sync/struct.PoisonError.html#method.into_inner"
+    },
+    {
+      "title": "Mutex::clear_poison：修复后清除信号",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.clear_poison"
+    },
+    {
+      "title": "Mutex::is_poisoned：查询当前标志",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.is_poisoned"
+    }
+  ],
+  "topic": "毒化与拥有访问"
+}

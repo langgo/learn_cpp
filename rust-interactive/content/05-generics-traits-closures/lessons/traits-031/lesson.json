@@ -1,0 +1,70 @@
+{
+  "id": "traits-031",
+  "title": "重叠实现会被一致性检查拒绝",
+  "category": "trait声明与实现",
+  "prerequisites": [
+    "traits-024",
+    "modeling-006"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "impl<T:Clone> View for T 已存在，另给可 Clone 的 Record 实现 View，会自动选 Record 版本吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-031",
+      "text": "同一 trait 的两个实现只要可能适用于同一具体类型就构成重叠；blanket impl 不能与覆盖其中某个类型的实现自由并存。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "识别 blanket impl 的覆盖范围",
+      "text": "这项 blanket impl 覆盖所有 T，包括 Special。impl<T> 没有附加界限，因此任何具体类型都可能匹配。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl<T> Score for T"
+      }
+    },
+    {
+      "title": "一个类型只能命中一致的实现",
+      "text": "再为 Special 单写 Score 会与已有实现重叠。稳定 Rust 不允许在这里按“更具体”自由覆盖 blanket impl；带条件的实现也要检查可能交集。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Special;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "struct Special;",
+    "to": "struct Special;\nimpl Score for Special { fn score(&self) -> u32 { 99 } }",
+    "prompt": "只增加 Special 的专门实现。先预测两个 impl 是否都覆盖 Special，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0119"
+    }
+  },
+  "quiz": {
+    "question": "impl<T:Clone> View for T 已存在，另给可 Clone 的 Record 实现 View，会自动选 Record 版本吗？",
+    "options": [
+      "会，具体类型优先",
+      "会，根据调用位置选择",
+      "不会，会因重叠被拒绝"
+    ],
+    "answer": 2,
+    "explanation": "Record 同时满足 blanket impl 与专门实现。稳定一致性规则拒绝可能适用同一类型的两项实现，不能自由重载。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/implementations.html#trait-implementation-coherence"
+    }
+  ],
+  "topic": "关联项与实现选择"
+}

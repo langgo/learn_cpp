@@ -1,0 +1,81 @@
+{
+  "id": "engineering-099",
+  "title": "Result::unwrap 要求错误类型实现 Debug",
+  "domain": "06-errors",
+  "category": "Result与成功失败",
+  "question": "错误类型未实现 Debug 时，Result::unwrap 和 Result::unwrap_or 会怎样？",
+  "prerequisites": [
+    "resources-026",
+    "modeling-037"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-099-0",
+      "text": "Result::unwrap 在 Err 分支要用 Debug 格式化错误值，因此签名要求 E: Debug；错误类型未实现 Debug 时即使值是 Ok 也编译失败（E0277）。"
+    },
+    {
+      "key": "engineering-099-1",
+      "text": "Option::unwrap 不格式化内部值，对 T 没有 Debug 约束；Result::unwrap_or 直接返回备用值，对 E 也没有 Debug 约束。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "unwrap 成功分支",
+      "text": "Result<i32, ShownError>::unwrap 在 Ok(5) 时取出 5；ShownError 实现了 Debug 才能编译。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"result_unwrap={}\", ok.unwrap());"
+      }
+    },
+    {
+      "title": "unwrap_or 不要求 Debug",
+      "text": "failed 的错误类型 SilentError 未实现 Debug，但 unwrap_or 不格式化错误，直接返回 7。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"unwrap_or={}\", failed.unwrap_or(7));"
+      }
+    },
+    {
+      "title": "Option::unwrap 无 Debug 约束",
+      "text": "Option::unwrap对内部T没有Debug约束。这里Some(9)返回9；None用unwrap_or取备用3，不自动把None当整数。Result::unwrap则需E:Debug，即使当前为Ok也要检查。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"option_unwrap={}\", some.unwrap());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let ok: Result<i32, ShownError> = Ok(5);",
+    "to": "let ok: Result<i32, SilentError> = Ok(5);",
+    "prompt": "只把 ok 的错误类型改成未实现 Debug 的 SilentError，先预测编译诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "错误类型未实现 Debug 时，Result::unwrap 和 Result::unwrap_or 会怎样？",
+    "options": [
+      "unwrap 编译失败 E0277；unwrap_or 不要求 E: Debug，可编译",
+      "两者都编译失败",
+      "两者都能编译"
+    ],
+    "answer": 0,
+    "explanation": "Result::unwrap 在 Err 时打印错误值，签名要求 E: Debug；unwrap_or 与 Option::unwrap 没有该约束。"
+  },
+  "references": [
+    {
+      "title": "Rust · Result::unwrap",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.unwrap"
+    }
+  ]
+}

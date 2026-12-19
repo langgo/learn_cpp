@@ -1,0 +1,79 @@
+{
+  "id": "library-026",
+  "title": "用借用键查询 HashMap",
+  "category": "映射与集合",
+  "domain": "07-text-collections-iteration",
+  "question": "String 键的表，为什么可以直接用 &str 查询？",
+  "prerequisites": [
+    "library-025",
+    "traits-065",
+    "modeling-035"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-026-rule",
+      "text": "HashMap<String,V>可用&str查询而不创建String，get返回Option<&V>，缺键时None且不插入。remove同样接受符合Borrow约束的&str，借用键的Hash/Eq须与拥有键一致；存在时删除条目并返回拥有的Some(V)，不存在时返回None。返回旧值不是引用，删除后get再查询此键得到None，集合仍可用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "查询键采用借用视图",
+      "text": "String 可借成 str，HashMap::get 允许匹配 Borrow 查询。查询 &str 不分配新 String；其 Hash 与 Eq 须和拥有键一致。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let query: &str = \"rust\";"
+      }
+    },
+    {
+      "title": "匹配借用的结果",
+      "text": "get 返回 Option<&i32>。Some 分支只借读存储值，None 表示无键；查询不插入条目，所以两种情况len都不变。末尾remove用&str删除rust，交出旧i32的Option值；重复删除返回None。它修改集合，不能从get的借读效果推断删除也只是查看。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match counts.get(query)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let query: &str = \"rust\";",
+    "to": "let query: &str = \"go\";",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把查询改成不存在的 go，预测是否增加条目。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "missing\nlen=1\nremoved=Some(3)\nremoved_again=None left=0\n"
+    }
+  },
+  "quiz": {
+    "question": "缓存键类型 String，收到一个 &str 请求路径，查询现有条目应怎样写？",
+    "options": [
+      "必须 path.to_string()才可查询",
+      "get(path)会把 path 移动进 map",
+      "map.get(path)，用等价的借用键查询"
+    ],
+    "answer": 2,
+    "explanation": "String 实现 Borrow<str>并保持 Hash/Eq 等价，因此可以按 &str 查找而不创建新键。"
+  },
+  "references": [
+    {
+      "title": "collections/hash_map/struct.HashMap.html#method.get",
+      "url": "https://doc.rust-lang.org/std/collections/hash_map/struct.HashMap.html#method.get"
+    },
+    {
+      "title": "Rust1.100.1 · HashMap::remove",
+      "url": "https://doc.rust-lang.org/1.100.1/std/collections/struct.HashMap.html#method.remove"
+    },
+    {
+      "title": "标准库 · HashMap::get_disjoint_mut",
+      "url": "https://doc.rust-lang.org/std/collections/struct.HashMap.html#method.get_disjoint_mut"
+    }
+  ],
+  "topic": "键值查询更新"
+}

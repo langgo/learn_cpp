@@ -1,0 +1,84 @@
+{
+  "id": "engineering-041",
+  "title": "read_to_string 同时校验读取与 UTF-8",
+  "category": "文件与目录",
+  "prerequisites": [
+    "io-owned-fixture",
+    "library-012",
+    "resources-011"
+  ],
+  "domain": "10-io-cli",
+  "question": "文件可以打开但包含非法 UTF-8，read_to_string 会怎样？",
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-041",
+      "text": "fs::read_to_string 把整个文件读入一个 String。文件无法读取，或者内容不是有效的 UTF-8 时，read_to_string 返回 Err(io::Error)。文件不存在时错误类别为 ErrorKind::NotFound；文件可读取但内容不是有效UTF-8时为 ErrorKind::InvalidData。它使用文件打开和Read文本读取的契约，不自动丢弃或替换坏字节。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "读取有效 UTF-8 文本",
+      "text": "root是本次新目录，valid和invalid由本例创建，absent未创建。fs::write返回Result并覆盖自有文件，read_to_string返回新String或ioError，?传播错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fs::read_to_string(&valid)?"
+      }
+    },
+    {
+      "title": "分别确认失败路径",
+      "text": "absent在独占root下未创建，读取得NotFound；invalid由本例写0xff，文本校验得InvalidData。match分别保Ok/Err，不把所有I/O错误都视为缺失；所有读写传完整root路径，不裸读当前目录文件。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fs::read_to_string(&invalid).is_err()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fs::write(&invalid,[0xff])?;",
+    "to": "fs::write(&invalid,b\"ok\")?;",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "Rust\nmissing=true\ninvalid=false\nmissing kind=NotFound\ninvalid valid\n"
+    }
+  },
+  "quiz": {
+    "question": "文件可以打开但包含非法 UTF-8，read_to_string 会怎样？",
+    "options": [
+      "返回 io::Error",
+      "自动丢弃坏字节并成功",
+      "返回空字符串证明读取成功"
+    ],
+    "answer": 0,
+    "explanation": "String 必须是有效的 UTF-8；文件能读取，不代表内容能转成 String。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/std/fs/fn.read_to_string.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/std/fs/fn.read.html"
+    },
+    {
+      "title": "Rust 1.100.1 · 文件文本读取与错误条件",
+      "url": "https://doc.rust-lang.org/1.100.1/std/fs/fn.read_to_string.html#errors"
+    },
+    {
+      "title": "Rust 1.100.1 · Read文本读取",
+      "url": "https://doc.rust-lang.org/1.100.1/std/io/trait.Read.html#method.read_to_string"
+    }
+  ],
+  "topic": "归属、创建与查询"
+}

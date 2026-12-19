@@ -1,0 +1,74 @@
+{
+  "id": "resources-025",
+  "title": "实现 Drop 的类型不能移走单个字段",
+  "category": "析构与资源替换",
+  "domain": "09-resources",
+  "question": "有 Drop 的结构体需要把 String 字段交给调用者，可以直接把字段移出吗？",
+  "prerequisites": [
+    "resources-023",
+    "ownership-052"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-025-rule",
+      "text": "实现 Drop 的类型不能直接移出非 Copy 字段，因为 Drop::drop 需要完整的 self。通过共享引用或可变引用访问字段仍然允许。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借读字段保留完整 self",
+      "text": "let text = &record.text 取得 String 的共享引用，record 仍然拥有这个 String。record 离开作用域时，Drop::drop 仍能读取 self.text。println! 通过 text 读取字符串内容。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let text = &record.text"
+      }
+    },
+    {
+      "title": "析构类型禁止非 Copy 字段的部分移动",
+      "text": "实现Drop的类型不能直接移出非Copy字段，即使回调当前不读取该字段也被拒绝。取值须保完整初始化；后面用replace/take留下合法替代值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn drop(&mut self) { println!(\"drop {}\", self.text); }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let text = &record.text;",
+    "to": "let text = record.text;",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0509"
+    }
+  },
+  "quiz": {
+    "question": "实现Drop的结构体能直接移出String字段吗？",
+    "options": [
+      "不能；借读允许，后面用替代值取出",
+      "只要回调不读就能",
+      "剩下字段有效就能"
+    ],
+    "answer": 0,
+    "explanation": "不能；借读允许，后面用替代值取出"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · trait.Drop.html",
+      "url": "https://doc.rust-lang.org/std/ops/trait.Drop.html"
+    },
+    {
+      "title": "Rust Reference · destructors.html#destructors",
+      "url": "https://doc.rust-lang.org/reference/destructors.html#destructors"
+    }
+  ],
+  "topic": "自动析构与拥有值"
+}

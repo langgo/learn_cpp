@@ -1,0 +1,105 @@
+{
+  "id": "supplements-033",
+  "title": "State克隆与跨请求共享更新",
+  "category": "应用状态与请求上下文",
+  "prerequisites": [
+    "supplements-028",
+    "supplements-020"
+  ],
+  "domain": "15-axum-web",
+  "question": "State<App>得到App克隆，怎样保证修改能被下个请求看见？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-033-state",
+      "text": "with_state提供应用状态，State<App>提取App克隆，不给handler一个可写Router内部&mut App。App逐字段Clone；Arc增加同一数据的拥有者，普通Vec/String克隆是独立数据，不表示所有字段共享。"
+    },
+    {
+      "key": "supplements-033-lock",
+      "text": "共享更新在Arc<Mutex<T>>临界区内，guard块末实际Drop再await。Router克隆可以访问同一数据；当前有限计数不需要跨await持锁。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把共享拥有关系交Router",
+      "text": "state与Router持同一Arc；State每次取得App仍克隆Arc，不能把直接Vec字段的克隆修改当回写。普通Vec独立克隆已由第07章讲解。",
+      "focus": {
+        "file": "main.rs",
+        "needle": ".with_state(state.clone())"
+      }
+    },
+    {
+      "title": "短更新后释放守卫",
+      "text": "next在临界区内取得新整数，guard块末释放，yield后只剩整数。本例两请求返回1/2且最终共享count2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let next = { let mut guard"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Mutex::new(0)",
+    "to": "Mutex::new(10)",
+    "prompt": "只改共享初值，预测两次请求与最终计数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "response=11\nresponse=12\ncount=12\n"
+    }
+  },
+  "quiz": {
+    "question": "两个 State 克隆都包含同一 Arc<Mutex<Map>>，其中一个插入后另一个能查到吗？",
+    "options": [
+      "能，它们共享同一份 Map",
+      "不能，每次 Clone 都深拷贝 Map",
+      "只有跨 await 持锁才能查到"
+    ],
+    "answer": 0,
+    "explanation": "克隆 Arc 只增加引用计数，不复制内部的数据；两个克隆访问同一个 Map。"
+  },
+  "references": [
+    {
+      "title": "axum · axum / extract / struct.State.html",
+      "url": "https://docs.rs/axum/latest/axum/extract/struct.State.html"
+    },
+    {
+      "title": "axum · axum / struct.Router.html#method.with_state",
+      "url": "https://docs.rs/axum/latest/axum/struct.Router.html#method.with_state"
+    },
+    {
+      "title": "Axum · Router 的待提供状态",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Router.html#what-s-in-routers-means"
+    },
+    {
+      "title": "Axum · State 与子状态",
+      "url": "https://docs.rs/axum/latest/axum/extract/struct.State.html#substates"
+    },
+    {
+      "title": "Axum · Extension 提取请求数据",
+      "url": "https://docs.rs/axum/latest/axum/struct.Extension.html#as-extractor"
+    },
+    {
+      "title": "Axum 0.8.9 · Router::merge",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.merge"
+    },
+    {
+      "title": "Axum 0.8.9 · State提取实现",
+      "url": "https://docs.rs/axum/0.8.9/src/axum/extract/state.rs.html"
+    },
+    {
+      "title": "axum-core 0.5.6 · 同型FromRef调用Clone",
+      "url": "https://docs.rs/axum-core/0.5.6/src/axum_core/extract/from_ref.rs.html"
+    },
+    {
+      "title": "Rust 1.100.1 · Vec的Clone实现",
+      "url": "https://doc.rust-lang.org/1.100.1/src/alloc/vec/mod.rs.html#3832-3837"
+    }
+  ]
+}

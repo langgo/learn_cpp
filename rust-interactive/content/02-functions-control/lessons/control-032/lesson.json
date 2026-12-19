@@ -1,0 +1,74 @@
+{
+  "id": "control-032",
+  "title": "for 循环变量的遮蔽只覆盖循环体",
+  "category": "局部作用域",
+  "domain": "02-functions-control",
+  "question": "for 循环变量与外层同名变量会怎样相互影响？",
+  "prerequisites": [
+    "control-025",
+    "control-031",
+    "foundations-009"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-032-rule",
+      "text": "for 的循环变量只在循环体中可见。循环变量与外层绑定同名时，循环体内使用新的循环绑定；循环结束后，代码继续使用外层绑定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "每轮建立循环绑定",
+      "text": "for item in ... 的 item 是循环体中的新绑定，遮蔽外层同名的 item。循环体输出的是当轮元素 1、2，不是外层的 9。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for item in [1, 2] {"
+      }
+    },
+    {
+      "title": "结束后恢复外层名称可见性",
+      "text": "循环结束后，循环变量的可见范围结束，外层 item 仍为 9。for 模式如果使用 _，会忽略当前元素且不建立新的名字；循环体中的同名读取将按普通作用域规则寻找其他可见绑定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"outside={}\", item);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "for item in [1, 2]",
+    "to": "for _ in [1, 2]",
+    "prompt": "先预测：只把循环变量 item 改成 _，循环体内的 item 将来自哪里？外层值是否改变？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "inside=9\ninside=9\noutside=9\n"
+    }
+  },
+  "quiz": {
+    "question": "let n=100; for n in [3,4] {} 之后读取 n，会得到什么？",
+    "options": [
+      "4，循环变量写回外层",
+      "100，外层绑定没有改变",
+      "编译失败，外层 n 被循环销毁"
+    ],
+    "answer": 1,
+    "explanation": "for 建立作用域内的新绑定，名称相同只发生遮蔽。循环结束后外层绑定重新可见，仍为 100。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · scopes.html#pattern-binding-scopes",
+      "url": "https://doc.rust-lang.org/reference/names/scopes.html#pattern-binding-scopes"
+    },
+    {
+      "title": "Rust Reference · scopes.html#pattern-binding-shadowing",
+      "url": "https://doc.rust-lang.org/reference/names/scopes.html#pattern-binding-shadowing"
+    }
+  ]
+}

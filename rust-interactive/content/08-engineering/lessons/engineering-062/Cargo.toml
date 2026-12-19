@@ -1,0 +1,8 @@
+[package]
+name = "report-bridge"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+report_old = { package = "report-parser", path = "old" }
+report_new = { package = "report-parser", path = "new" }

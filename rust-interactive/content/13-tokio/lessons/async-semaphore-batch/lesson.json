@@ -1,0 +1,73 @@
+{
+  "id": "async-semaphore-batch",
+  "title": "批量许可的整批获取与归还",
+  "category": "名额与通知",
+  "domain": "13-tokio",
+  "question": "try_acquire_many不足时会先拿到部分名额吗？",
+  "prerequisites": [
+    "supplements-047"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "async-semaphore-batch-0",
+      "text": "try_acquire_many不等待，整批满足才成功，NoPermits不扣部分，Closed拒新获取。许可Drop归还整批。"
+    },
+    {
+      "key": "async-semaphore-batch-1",
+      "text": "等待获取用公平队列，取消失去位置；批量前项可能阻后面小请求，不能用async锁消除工作协议死锁。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先取两份再尝试不足整批",
+      "text": "容量3先取2，第二次取2NoPermits，仍有一份可取。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let pair = batch.try_acquire_many(2).unwrap();"
+      }
+    },
+    {
+      "title": "归还与关闭分开",
+      "text": "两个guardDrop恢复3，close后仍拒获取；可用数不是已运行任务完成证明。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "batch.close();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Semaphore::new(3)",
+    "to": "Semaphore::new(4)",
+    "prompt": "只增一份总许可，预测第二次临时获取和最终数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "batch_busy=false\nbatch_remaining=1\nbatch_released=4\nbatch_closed=true\n"
+    }
+  },
+  "quiz": {
+    "question": "try_acquire_many不足时会先拿到部分名额吗？",
+    "options": [
+      "不会，整批失败不扣部分",
+      "会，先扣全部余量",
+      "会，只有Closed不扣"
+    ],
+    "answer": 0,
+    "explanation": "try获取是整批成功或失败。"
+  },
+  "references": [
+    {
+      "title": "Tokio · try_acquire_many",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/struct.Semaphore.html#method.try_acquire_many"
+    }
+  ],
+  "topic": "并发名额"
+}

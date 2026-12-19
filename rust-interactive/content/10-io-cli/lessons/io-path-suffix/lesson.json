@@ -1,0 +1,77 @@
+{
+  "id": "io-path-suffix",
+  "title": "替换扩展名与追加完整文件名后缀",
+  "category": "路径与原生文本",
+  "domain": "10-io-cli",
+  "question": "替换扩展名会保留两个原文件名的区别吗？",
+  "prerequisites": [
+    "library-111"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-path-suffix-0",
+      "text": "with_extension替换最后扩展，weather.csv与weather.tsv都会变weather.summary，可能碰撞。with_added_extension在完整名称后追加后缀，保留原名区别与父目录。"
+    },
+    {
+      "key": "io-path-suffix-1",
+      "text": "这些接口只生成PathBuf，不重命名文件或检查目标存在；真实写入仍须决定覆盖／create_new与处理错误。with_added_extension自Rust1.91稳定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先观察可能名字碰撞",
+      "text": "两名字替换为summary同名，不是文件系统已执行覆盖。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let same ="
+      }
+    },
+    {
+      "title": "追加保留完整文件名",
+      "text": "with_added_extension得到csv.summary和tsv.summary、隐藏名后缀。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let summary = source.with_added_extension"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let summary = source.with_added_extension(\"summary\");",
+    "to": "let summary = source.with_extension(\"summary\");",
+    "prompt": "只改生成目标名称的方式，预测三份名字和父目录。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "replacement collides=true\nname=\"weather.summary\" same_dir=true\nname=\"weather.summary\" same_dir=true\nname=\".weather.summary\" same_dir=true\n"
+    }
+  },
+  "quiz": {
+    "question": "weather.csv与weather.tsv生成summary时怎样保原名区别？",
+    "options": [
+      "with_added_extension，保完整原名再加后缀",
+      "with_extension，替换后仍保证不同",
+      "只比较Path显示长度即可"
+    ],
+    "answer": 0,
+    "explanation": "with_added_extension，保完整原名再加后缀"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/path/struct.Path.html#method.with_extension"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/path/struct.Path.html#method.with_added_extension"
+    }
+  ],
+  "topic": "路径值与名称"
+}

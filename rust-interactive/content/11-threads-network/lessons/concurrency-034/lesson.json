@@ -1,0 +1,78 @@
+{
+  "id": "concurrency-034",
+  "title": "swap 与位运算原子地返回旧状态",
+  "category": "原子操作",
+  "domain": "11-threads-network",
+  "question": "原子置位和替换返回的值属于更新前还是更新后？",
+  "prerequisites": [
+    "concurrency-033",
+    "foundations-044"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-034-main-rule",
+      "text": "swap 把原子变量的值替换成新值，并返回替换之前的旧值。fetch_or 对旧值和参数做按位或，把结果写入原子变量，并返回操作之前的旧值。 随后的load在有其他写者时可能已看到再更新，本例只把具体操作返回的旧值作为该次回执。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "原子合并标志位",
+      "text": "flags 的初始值是 1。flags.fetch_or(2, Ordering::Relaxed) 对 1 和 2 做按位或，得到 3，写入 flags，并返回旧值 1。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let old_or = flags.fetch_or(2, Ordering::Relaxed);"
+      }
+    },
+    {
+      "title": "原子替换整个状态",
+      "text": "flags.swap(0, Ordering::Relaxed) 把 flags 替换成 0，并返回替换之前的值 3。flags.load() 读取的是更新后的值 0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let old_swap = flags.swap(0, Ordering::Relaxed);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "flags.fetch_or(2, Ordering::Relaxed)",
+    "to": "flags.fetch_or(4, Ordering::Relaxed)",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：flags.fetch_or(2, Ordering::Relaxed) → flags.fetch_or(4, Ordering::Relaxed)。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "置位旧值 1 新值 5\n替换旧值 5 新值 0\n"
+    }
+  },
+  "quiz": {
+    "question": "fetch_or(0b100) 返回 0b001，应该怎样解释？",
+    "options": [
+      "操作前是 001，操作后合并为 101",
+      "返回值 101 被打印成 001",
+      "操作失败，值仍 001"
+    ],
+    "answer": 0,
+    "explanation": "fetch_or返回本次更新前旧值，按位或结果101；有竞争时随后load可能已经看到他人更新，不能普遍等于本次新值。"
+  },
+  "references": [
+    {
+      "title": "Atomic::swap：替换并取旧值",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.swap"
+    },
+    {
+      "title": "Atomic::fetch_or：原子置位",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.fetch_or"
+    },
+    {
+      "title": "Atomics and Locks 2：fetch 与 swap",
+      "url": "https://marabos.nl/atomics/atomics.html#fetch-and-modify-operations"
+    }
+  ],
+  "topic": "读写、更新与位运算"
+}

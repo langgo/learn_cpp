@@ -1,0 +1,94 @@
+{
+  "id": "resources-026",
+  "title": "unwrap、expect 与 unwrap_err 的取值规则",
+  "category": "Result与成功失败",
+  "domain": "06-errors",
+  "question": "用户输入可能非法，给 expect 写一段友好文案能让解析失败变成可恢复错误吗？",
+  "prerequisites": [
+    "modeling-037",
+    "modeling-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-026-rule",
+      "text": "unwrap 和 expect 在值为 Some 或 Ok 时取出其中的值，在值为 None 或 Err 时 panic。expect 与 unwrap 的区别只是 panic 信息中多一段说明文字。只有能证明值一定是 Some 或 Ok 时，才适合使用 unwrap 或 expect。"
+    },
+    {
+      "key": "resources-026-unwrap-err",
+      "text": "Result::unwrap_err 在 Err 时取得错误值，遇到 Ok 时用 Debug 格式化成功值并 panic。因此成功类型 T 必须实现 Debug。用 match 或 matches! 检查 Err 分支时，只需要匹配要核对的值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在已知成功条件下取值",
+      "text": "value 为 Ok(n) 时，expect 取出 n；value 为 Err(e) 时，expect panic，panic 信息包含说明文字 \"calculation must succeed\" 和错误 e。expect 不会把 Err 变成默认值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value.expect(\"calculation must succeed\")"
+      }
+    },
+    {
+      "title": "为失败明确写出不变量",
+      "text": "本例中 value 固定为 Ok(6)，所以 expect 一定成功，随后 println! 打印 number。Option 的 unwrap 和 expect 同样在值为 None 时 panic。处理可能失败的外部输入时，应当用 match 或 ? 处理 Result，而不是用 expect 假设输入一定合法。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value: Result<i32, &str>"
+      }
+    },
+    {
+      "title": "通过模式直接核对错误分支",
+      "text": "Ticket 未实现 Debug。rejected 的 matches! 只核对 Err 变体及其 bad input 载荷，输出 true。若用 unwrap_err，编译器也会为意外出现 Ok 的路径检查 Ticket 是否能格式化。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "matches!(rejected, Err(\"bad input\"))"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Ok(6)",
+    "to": "Err(\"invalid\")",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 101,
+      "stdout": "",
+      "stderr_contains": "calculation must succeed"
+    }
+  },
+  "quiz": {
+    "question": "用户输入可能非法，给 expect 写一段友好文案能让解析失败变成可恢复错误吗？",
+    "options": [
+      "能；文案会变成 Err",
+      "不能；仍然 panic，需显式处理 Result",
+      "能；expect 比 unwrap 多了恢复能力"
+    ],
+    "answer": 1,
+    "explanation": "expect 只在 panic 信息中补充说明，不会把 Err 变成可以恢复的结果；可以恢复的输入错误应当用 Result 分支处理。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · enum.Option.html#method.expect",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.expect"
+    },
+    {
+      "title": "Rust 标准库 · enum.Result.html#method.expect",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.expect"
+    },
+    {
+      "title": "Rust Book · ch09-03-to-panic-or-not-to-panic.html",
+      "url": "https://doc.rust-lang.org/book/ch09-03-to-panic-or-not-to-panic.html"
+    },
+    {
+      "title": "Rust 标准库 · Result::unwrap_err",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.unwrap_err"
+    }
+  ]
+}

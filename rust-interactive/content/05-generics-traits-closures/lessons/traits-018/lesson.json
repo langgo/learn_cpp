@@ -1,0 +1,80 @@
+{
+  "id": "traits-018",
+  "title": "trait 接收者决定借用或消费",
+  "category": "trait声明与实现",
+  "prerequisites": [
+    "traits-017",
+    "modeling-009",
+    "modeling-010",
+    "ownership-006"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "上传接口 fn send(self) 与 fn status(&self) 属于非 Copy 类型，先 send 再 status 合法吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-018",
+      "text": "trait 方法的 &self、&mut self 和 self 分别要求共享借用、独占借用和按值接收；实现必须遵守声明的接收方式。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分三种接收者",
+      "text": "read 的 &self 共享借读；bump 的 &mut self 独占借用并更新字段；finish 的 self 按值接收。trait 签名决定调用者必须提供的访问权限。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "trait Counter"
+      }
+    },
+    {
+      "title": "按调用顺序跟踪值",
+      "text": "mut 允许独占借用，此调用把 2 改成 3。借用结束后可共享读取，具体实现的接收者也必须与 trait 一致。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "total.bump();"
+      }
+    },
+    {
+      "title": "识别消费点",
+      "text": "Total 没有 Copy，调用 finish 移动 total。返回字段数值不表示原实例仍可用；之后再访问 total 会是移动后使用错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "total.finish()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"finish={}\", total.finish());",
+    "to": "println!(\"finish={}\", total.finish());\n    println!(\"again={}\", total.read());",
+    "prompt": "只在 finish 消费 total 后增加一次读取。先预测这次调用为何与之前的 read 调用不同，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "上传接口 fn send(self) 与 fn status(&self) 属于非 Copy 类型，先 send 再 status 合法吗？",
+    "options": [
+      "不合法，send 接走实例",
+      "合法，两者都是 trait 方法",
+      "只要 status 不修改数据就合法"
+    ],
+    "answer": 0,
+    "explanation": "是否移动取决于接收者。self 按值接收非 Copy 实例，后续共享读取也不能使用已移走的值。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/associated-items.html#methods"
+    }
+  ],
+  "topic": "基本行为和约束"
+}

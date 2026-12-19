@@ -1,0 +1,81 @@
+{
+  "id": "supplements-042",
+  "title": "Axum 的 JSON 与文本响应设置不同媒体类型",
+  "category": "响应状态与表示",
+  "domain": "15-axum-web",
+  "question": "同样组合状态码，Json 与 &str 的 Content-Type 是否相同？",
+  "prerequisites": [
+    "supplements-035"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-042-rule",
+      "text": "Axum 的 (StatusCode, R) 使用指定的状态码，由 R 生成正文和响应头。Json<T> 把 Content-Type 设为 application/json，&str 把 Content-Type 设为 text/plain; charset=utf-8。状态码不影响正文的媒体类型。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "由正文类型设置媒体类型",
+      "text": "(StatusCode::CREATED, Json(2_u8)) 生成状态码 201 的响应。Json(2_u8) 把 2 序列化为 JSON，正文是 2，Content-Type 是 application/json。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Json(2_u8)"
+      }
+    },
+    {
+      "title": "让字符串形成文本响应",
+      "text": "(StatusCode::UNPROCESSABLE_ENTITY, \"count must be positive\") 生成状态码 422 的响应。&str 把文本原样写入正文，Content-Type 是 text/plain; charset=utf-8。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "\"count must be positive\").into_response()"
+      }
+    },
+    {
+      "title": "分别核对状态、媒体类型和正文",
+      "text": "show 先读取状态码和 Content-Type，再用 to_bytes 取出正文。状态码、媒体类型和正文需要分别核对：状态码是 422 不能说明正文的类型，正文是文字也不能说明状态码。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let media = response.headers()[\"content-type\"]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"count must be positive\").into_response()",
+    "to": "Json(\"count must be positive\")).into_response()",
+    "prompt": "只把错误正文包成 Json。先预测状态是否保持，以及媒体类型和 JSON 字符串正文怎样变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "json=201 application/json 2\ntext=422 application/json \"count must be positive\"\n"
+    }
+  },
+  "quiz": {
+    "question": "返回(StatusCode::BAD_REQUEST, \"bad input\")时，能因状态是 400 就称正文为 JSON 吗？",
+    "options": [
+      "不能；&str 响应是 text/plain; charset=utf-8",
+      "能；4xx 一律 JSON",
+      "能；所有 Rust 字符串都是 JSON"
+    ],
+    "answer": 0,
+    "explanation": "状态码和正文的类型分别由元组的两个元素决定；&str 不会自动变成 JSON。"
+  },
+  "references": [
+    {
+      "title": "Axum responses",
+      "url": "https://docs.rs/axum/0.8.9/axum/response/index.html"
+    },
+    {
+      "title": "Axum Json",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Json.html"
+    }
+  ],
+  "topic": "媒体类型与HEAD"
+}

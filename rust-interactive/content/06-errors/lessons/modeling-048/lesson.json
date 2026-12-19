@@ -1,0 +1,85 @@
+{
+  "id": "modeling-048",
+  "title": "识别被忽略的 Result 警告",
+  "category": "Result与成功失败",
+  "domain": "06-errors",
+  "question": "明确忽略 Result 与真正处理 Err，有什么差别？",
+  "prerequisites": [
+    "modeling-041",
+    "modeling-042",
+    "foundations-003"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-048-contract",
+      "text": "Result 标有 must_use，直接忽略函数返回的 Result 会触发 unused_must_use 警告；let _ = operation(); 明确选择忽略本次返回值，这种写法并未处理 Err。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让操作显式返回结果",
+      "text": "成功类型是 ()，错误为字符串字面量。操作实际运行且返回 Err；打印 attempt 仅证明调用发生，不说明成功。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn operation() -> Result<(), &'static str>"
+      }
+    },
+    {
+      "title": "明确选择丢弃返回结果",
+      "text": "Result 标有 must_use，裸调用而不使用会触发 unused_must_use。let _ = 是明确丢弃本次返回值的写法，免除此警告；没有匹配或报告错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let _ = operation();"
+      }
+    },
+    {
+      "title": "不要将无警告等同于成功",
+      "text": "丢弃 Err 后程序仍正常继续，这并未解决失败。需要处理时，应 match Result 的两个变体，而非仅抑制警告。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"continue\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let _ = operation();",
+    "to": "operation();",
+    "prompt": "先预测：只去掉 let _ =，操作与输出是否变化，编译器会增加什么警告？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "attempt\ncontinue\n",
+      "warnings": [
+        "unused `Result`"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "let _ = write_file(); 没有编译警告，能否证明写入成功？",
+    "options": [
+      "不能，Err 可能被明确丢弃",
+      "能，must_use 保证运行成功",
+      "能，编译器已自动处理错误"
+    ],
+    "answer": 0,
+    "explanation": "must_use 提醒返回值使用方式；明确丢弃免去警告，并不改变运行结果或处理 Err。"
+  },
+  "references": [
+    {
+      "title": "std/result/enum.Result.html",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html"
+    },
+    {
+      "title": "reference/attributes/diagnostics.html#the-must_use-attribute",
+      "url": "https://doc.rust-lang.org/reference/attributes/diagnostics.html#the-must_use-attribute"
+    }
+  ]
+}

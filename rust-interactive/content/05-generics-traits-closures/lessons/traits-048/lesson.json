@@ -1,0 +1,83 @@
+{
+  "id": "traits-048",
+  "title": "AsRef 借出已有数据的视图",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-017",
+    "traits-023",
+    "ownership-057"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "类型 Envelope 未实现 AsRef<Envelope>，能因“Envelope 值总能写成 &value”就满足该 trait bound 吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-048",
+      "text": "AsRef<T> 提供廉价且不失败的 &T 视图，适合借出一个字段；as_ref 不转移所有权。标准库也没有为任意 T 自动提供 AsRef<T> 的反身 blanket impl。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借出已有数据的视图",
+      "text": "AsRef<str>的as_ref借出已有String的&str视图，不复制文本、不移走Document。&self的返回借用规则已经讲解；这里的&self.title可转换为该String的文本视图，这是本例所需的标准转换。str.len返回UTF-8字节数，系统字符边界在文本章展开。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn as_ref(&self) -> &str"
+      }
+    },
+    {
+      "title": "按视图而非所有者工作",
+      "text": "String、str 和 &str 都能提供 AsRef<str>。bytes 通过 as_ref 取得共享切片，再按 UTF-8 字节数计算长度。自定义 Document 用 AsRef 实现说明如何取得这个视图。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn bytes<T: AsRef<str>>"
+      }
+    },
+    {
+      "title": "从共享引用转接 AsRef",
+      "text": "若 T 已实现 AsRef<U>，标准库会把这个实现转接给 &T 和 &mut T。bytes 的参数是 &T，传入 &&title 时 T 推断为 &String。函数沿共享引用取得同一个 str，title 仍可使用。带 AsRef<U> 约束的按值参数也可以接收 &String，此时只传入引用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "bytes(&&title)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "impl AsRef<str> for Document {\n    fn as_ref(&self) -> &str { &self.title }\n}",
+    "to": "",
+    "prompt": "只删除 Document 的 AsRef 实现。先预测拥有 String 字段是否会自动委托这个 trait，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "类型 Envelope 未实现 AsRef<Envelope>，能因“Envelope 值总能写成 &value”就满足该 trait bound 吗？",
+    "options": [
+      "不能，AsRef 没有对所有类型的反身实现",
+      "能，所有 T 自动 AsRef<T>",
+      "能，任何引用都自动实现所有 AsRef"
+    ],
+    "answer": 0,
+    "explanation": "可手动取 &value 与满足 AsRef<T> 是不同判断。trait 实现必须存在，标准库并未为所有 T 自动提供反身实现。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/convert/trait.AsRef.html"
+    },
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/convert/trait.AsRef.html#reflexivity"
+    }
+  ],
+  "topic": "显示与构造"
+}

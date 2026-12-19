@@ -1,0 +1,73 @@
+{
+  "id": "supplements-092",
+  "title": "Sender::closed不等于消息已排空",
+  "domain": "13-tokio",
+  "category": "异步消息通道",
+  "question": "Sender::closed().await 在什么时候完成？",
+  "prerequisites": [
+    "supplements-018"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-092-close",
+      "text": "closed在唯一Receiver close或Drop后完成，不要求Receiver被Drop或缓冲空；is_closed表示不再接受普通发送，已有消息仍可排空。"
+    },
+    {
+      "key": "supplements-092-result",
+      "text": "接收端close后继续recv，直到已入队及已有许可都处理完才None。发送端的closed回执不能代替业务排空或任务join。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Receiver仍活着已关闭接纳",
+      "text": "close后tx.closed立即可完成，rx仍在，不等于Drop接收端。接收端还有7可读。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "tx.closed().await;"
+      }
+    },
+    {
+      "title": "分别确认排空与拒发送",
+      "text": "先recvSome7，再recvNone才结束，随后send8失败；关闭与清空分别观察。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"ended="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "tx.send(7).await.unwrap();",
+    "to": "tx.send(6).await.unwrap();",
+    "prompt": "只改close前消息值，预测关闭回执与排空。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "closed=true taken=Some(6)\nended=true send_error=true\n"
+    }
+  },
+  "quiz": {
+    "question": "Sender::closed一定等Receiver被Drop且缓冲空才完成吗？",
+    "options": [
+      "不一定，Receiverclose即可完成，缓冲可仍有消息",
+      "一定，closed证明全工作完成",
+      "不一定，因为closed永远立即完成"
+    ],
+    "answer": 0,
+    "explanation": "closed只报告接收端关闭接纳，不能代替排空／回收。"
+  },
+  "references": [
+    {
+      "title": "Tokio · mpsc::Sender::closed",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Sender.html#method.closed"
+    }
+  ],
+  "topic": "关闭、许可与重试"
+}

@@ -1,0 +1,76 @@
+{
+  "id": "ownership-039",
+  "title": "切片是半开区间的借用视图",
+  "category": "数组与切片",
+  "domain": "07-text-collections-iteration",
+  "question": "借读数组的一段范围后，切片的零索引和长度怎样确定？",
+  "prerequisites": [
+    "ownership-015",
+    "ownership-036",
+    "control-026",
+    "foundations-029"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-039-rule",
+      "text": "&array[start..end] 借用半开区间，不复制元素。切片从零计索引，长度为 end-start；省略起点或终点分别表示 0 或源长度。len..len 是合法空切片，越界或反向范围会 panic。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借读半开区间",
+      "text": "1..3 包含源索引 1 与 2，不包含 3。view 是切片引用，借读选中元素，没有创建一个拥有新元素的数组。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let view = &values[1..3];"
+      }
+    },
+    {
+      "title": "从切片零点观察",
+      "text": "view.len() 是 2，view[0] 对应 values[1]。..end 从 0 开始，start.. 到源长度为止；len..len 不选元素。端点超过长度或起点大于终点会 panic，不能用切片自己的索引访问空区间。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "view.len(), view[0]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "values[1..3]",
+    "to": "values[2..4]",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只移动借读区间，保持区间长度不变。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "view=[30, 40] len=2 first=30\nsource=[10, 20, 30, 40]\n"
+    }
+  },
+  "quiz": {
+    "question": "对五项数组借 &items[2..5]，view[0] 指向哪项，长度多少？",
+    "options": [
+      "源第 2 项，长度 3",
+      "源第 0 项，长度 5",
+      "源第 2 项，长度 4"
+    ],
+    "answer": 0,
+    "explanation": "半开区间包含 2、3、4 三项，切片自身零索引映射到源起点 2。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 4.3 · The Slice Type · other slices",
+      "url": "https://doc.rust-lang.org/book/ch04-03-slices.html#other-slices"
+    },
+    {
+      "title": "Rust Reference · Slice Types · slice types",
+      "url": "https://doc.rust-lang.org/reference/types/slice.html#slice-types"
+    }
+  ],
+  "topic": "借用视图与安全拆分"
+}

@@ -1,0 +1,78 @@
+{
+  "id": "io-buffer-seek",
+  "title": "BufWriter 定位前先写出缓冲",
+  "category": "缓冲写入",
+  "domain": "10-io-cli",
+  "question": "写出缓冲失败后底层seek已执行吗？",
+  "prerequisites": [
+    "resources-063",
+    "engineering-086"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-buffer-seek-0",
+      "text": "BufWriter的seek先尝试写出缓冲，再把定位交给底层。写出失败时返回错误，不转发底层seek；已写部分可能存在，不回滚。"
+    },
+    {
+      "key": "io-buffer-seek-1",
+      "text": "本例Sink第一次write返回Other且无进展，第二次成功后定位0修补003。Cursor内存是受控模拟，不称磁盘持久。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "写出失败不定位",
+      "text": "首次patch_header因缓冲write错误直接?，seekcalls0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let failed = patch_header(&mut report).is_err();"
+      }
+    },
+    {
+      "title": "重试后修补头部",
+      "text": "剩余缓冲原样保留，第二次写出再定位0、写003、flush。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "patch_header(&mut report)?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let report_sink = Sink { fail_once: true,",
+    "to": "let report_sink = Sink { fail_once: false,",
+    "prompt": "只令首write不失败，预测第一次报告和总定位次数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "seek_failed=false seek_calls=1\nreport=003abc seek_calls=2\n"
+    }
+  },
+  "quiz": {
+    "question": "BufWriter写出缓冲失败后底层seek已执行吗？",
+    "options": [
+      "未执行，返回写出错误，已有写入不回滚",
+      "已执行，但不会更新位置",
+      "已执行且自动重写所有内容"
+    ],
+    "answer": 0,
+    "explanation": "未执行，返回写出错误，已有写入不回滚"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/struct.BufWriter.html#method.seek"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/trait.Seek.html"
+    }
+  ],
+  "topic": "定位、行与片段"
+}

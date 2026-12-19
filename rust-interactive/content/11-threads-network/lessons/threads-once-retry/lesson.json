@@ -1,0 +1,75 @@
+{
+  "id": "threads-once-retry",
+  "title": "初始化线程 panic 回收后重试 OnceLock",
+  "category": "条件等待与阶段会合",
+  "domain": "11-threads-network",
+  "question": "初始化线程panic后OnceLock永久毒化吗？",
+  "prerequisites": [
+    "threads-once-publish",
+    "concurrency-003",
+    "concurrency-031"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-once-retry-0",
+      "text": "OnceLock初始化panic使单元仍为空且不毒化，后续调用可重试；线程joinErr和单元状态分别核对，默认panic hook仍报告。"
+    },
+    {
+      "key": "threads-once-retry-1",
+      "text": "scope内显式join处理Err，避免由自动join再次传播panic。只用有限受控闭包，无重入同单元死锁；LazyLock初始化panic永久毒化的前章规则不同。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "明确处理初始化线程失败",
+      "text": "handle.join().is_ok检查线程，false不代表普通业务Err。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"首次成功"
+      }
+    },
+    {
+      "title": "重新检查单元再初始化",
+      "text": "getNone后get_or_init8，成功后持有值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value = cell.get_or_init"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let first_succeeds = false;",
+    "to": "let first_succeeds = true;",
+    "prompt": "只令首线程初始化成功，预测重试与空状态。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "首次成功 true\n未初始化 false\n最终 7\n"
+    }
+  },
+  "quiz": {
+    "question": "初始化线程panic后OnceLock永久毒化吗？",
+    "options": [
+      "不永久毒化，保持空状态可重试",
+      "永久毒化需clear_poison",
+      "panic会保存默认值"
+    ],
+    "answer": 0,
+    "explanation": "不永久毒化，保持空状态可重试"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.get_or_init"
+    }
+  ],
+  "topic": "会合与初始化应用"
+}

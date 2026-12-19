@@ -1,0 +1,83 @@
+{
+  "id": "ownership-063",
+  "title": "返回可变引用会延续输入借用",
+  "category": "借用期与类型关系",
+  "domain": "05-generics-traits-closures",
+  "question": "函数返回可变引用后，调用者什么时候才能直接访问原 String？",
+  "prerequisites": [
+    "ownership-026",
+    "ownership-031",
+    "ownership-057"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-063-rule",
+      "text": "函数返回与 &mut 输入关联的可变引用后，可变借用会延续到返回引用的最后一次使用；在此之前，调用者不能直接访问原 String。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "输出借用仍关联输入",
+      "text": "唯一引用输入允许省略输出生命周期。函数返回与输入关联的可变引用，因此函数调用结束后，可变借用仍会随 returned 的使用继续。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn extend(text: &mut String) -> &mut String"
+      }
+    },
+    {
+      "title": "通过返回引用继续访问",
+      "text": "returned 还需修改和打印，所以 text 仍处于独占借用下，不能在此前直接读取。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "returned.push_str(\"?\");"
+      }
+    },
+    {
+      "title": "在返回引用最后使用后恢复",
+      "text": "returned 最后读取之后可直接用 text。实际文本所有权一直属于调用者。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"owner={}\", text);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "returned.push_str(\"?\");",
+    "to": "println!(\"direct={}\", text); returned.push_str(\"?\");",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只在返回引用还需使用时加入所有者的直接读取。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0502"
+    }
+  },
+  "quiz": {
+    "question": "函数返回与 &mut 输入关联的引用后，调用者什么时候能直接读原 String？",
+    "options": [
+      "函数调用刚结束时一定可以",
+      "返回引用最后使用之后",
+      "只有原 String 被 clone 后"
+    ],
+    "answer": 1,
+    "explanation": "返回引用延续输入独占借用，使用区间跨越函数调用结束点。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Lifetime Elision · lifetime elision in functions",
+      "url": "https://doc.rust-lang.org/reference/lifetime-elision.html#lifetime-elision-in-functions"
+    },
+    {
+      "title": "Rust Reference · Pointer Types · mutable references mut",
+      "url": "https://doc.rust-lang.org/reference/types/pointer.html#mutable-references-mut"
+    }
+  ],
+  "topic": "输入输出的有效关系"
+}

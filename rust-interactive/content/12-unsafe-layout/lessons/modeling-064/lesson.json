@@ -1,0 +1,87 @@
+{
+  "id": "modeling-064",
+  "title": "结构体内存布局与字节协议分别定义",
+  "domain": "12-unsafe-layout",
+  "category": "类型表示与字节协议",
+  "question": "能直接把普通结构体的 size_of 当作固定协议长度吗？",
+  "prerequisites": [
+    "resources-078",
+    "layout-alignment",
+    "foundations-030",
+    "modeling-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-064-1",
+      "text": "size_of 包含目标布局所需填充，align_of 查询该目标上的对齐。协议应单独明确字节位置和端序；to_le_bytes把u32数值编码成四个小端字节，to_be_bytes以高位字节在前编码；对应from_le_bytes/from_be_bytes按约定解码，不由主机端序决定。同端序编码再解码保持原值，不应直接转存结构体内存。"
+    },
+    {
+      "key": "modeling-064-offsets",
+      "text": "默认 Rust 表示允许编译器重排字段；字段偏移、结构体大小和填充不能作为稳定协议。保证是各字段正确对齐、非零大小字段不重叠、整体对齐至少为各字段对齐的最大值；零大小字段可能共用地址。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先定义协议中的字节",
+      "text": "encode 借读 Header，把 tag 放在首字节，再拼四个小端 length 字节。数组按索引取值，不读取结构体的内存。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "[header.tag, length[0], length[1], length[2], length[3]]"
+      }
+    },
+    {
+      "title": "分别观察两类大小",
+      "text": "memory_size 与 alignment 是当前目标的观测；wire_len 固定为 5，断言只验证协议字节，不断言实现布局。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"memory_size={} alignment={}\", std::mem::size_of::<Header>(), std::mem::align_of::<Header>());"
+      }
+    },
+    {
+      "title": "把对齐与填充分别解释",
+      "text": "alignment 为 n 表示 Header 的存储起点须为 n 的倍数。字段可能需要中间或末尾填充，memory_size 包含这些字节；本机大小不能代替独立的五字节协议。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"wire_len={} bytes={wire:?}\", wire.len());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "struct Header { tag: u8, length: u32 }",
+    "to": "struct Header { length: u32, tag: u8 }",
+    "prompt": "只交换字段声明顺序，预测协议字节是否变化；内存大小按本机结果观察。",
+    "expect": {
+      "exit_code": 0,
+      "stdout_contains": "wire_len=5 bytes=[2, 2, 1, 0, 0]"
+    }
+  },
+  "quiz": {
+    "question": "能直接把普通结构体的 size_of 当作固定协议长度吗？",
+    "options": [
+      "不能，协议表示需独立定义",
+      "能，字段类型相同就固定",
+      "能，只要当前目标是小端"
+    ],
+    "answer": 0,
+    "explanation": "默认表示与协议不共享固定布局保证。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Rust 表示",
+      "url": "https://doc.rust-lang.org/reference/type-layout.html#the-rust-representation"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": "wire_len=5 bytes=[2, 2, 1, 0, 0]"
+  }
+}

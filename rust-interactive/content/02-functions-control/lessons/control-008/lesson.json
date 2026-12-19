@@ -1,0 +1,75 @@
+{
+  "id": "control-008",
+  "title": "用 return 提前结束当前函数",
+  "category": "提前返回与不返回",
+  "domain": "02-functions-control",
+  "question": "return 会结束 if 分支，还是结束整个函数调用？",
+  "prerequisites": [
+    "control-004",
+    "control-010",
+    "foundations-041",
+    "foundations-035"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-008-rule",
+      "text": "执行 return value 会立刻退出当前函数并把值交给调用者，当前路径上尚未执行的后续语句不再执行。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "遇到条件立即返回",
+      "text": "if检查value<0这个bool条件：true执行后面的花括号块，false跳过该块。return 0; 把整数 0 交给本次调用者，并立即结束 nonnegative；后面的输出和尾表达式都不执行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "return 0;"
+      }
+    },
+    {
+      "title": "保留正常路径的尾值",
+      "text": "只有负数条件不成立时，程序才输出 accepted，并以 value 作为尾表达式返回。main 传入 -3，走提前出口，所以只出现 result=0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"accepted={}\", value);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "return 0;",
+    "to": "return -1;",
+    "prompt": "先预测：只把提前返回值改为 -1，accepted 那一行还会出现吗？然后运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "result=-1\n"
+    }
+  },
+  "quiz": {
+    "question": "函数中 if n==0 { return 7; } 后面还有 println!(\"next\");。n 为零时会打印 next 吗？",
+    "options": [
+      "会，return 只退出 if",
+      "不会，return 结束本次函数调用",
+      "不会，因为 println! 不能放在 if 后"
+    ],
+    "answer": 1,
+    "explanation": "return 的目标是当前函数调用。条件成立时返回 7，函数中后续语句与尾表达式都跳过。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · return-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/return-expr.html"
+    },
+    {
+      "title": "Rust Book · ch03-03-how-functions-work.html#functions-with-return-values",
+      "url": "https://doc.rust-lang.org/book/ch03-03-how-functions-work.html#functions-with-return-values"
+    }
+  ]
+}

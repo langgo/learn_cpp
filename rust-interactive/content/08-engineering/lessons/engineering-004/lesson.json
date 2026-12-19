@@ -1,0 +1,233 @@
+{
+  "id": "engineering-004",
+  "title": "二进制目标选择、default-run与required-features",
+  "category": "Cargo与构建",
+  "prerequisites": [
+    "engineering-014",
+    "engineering-010",
+    "engineering-013",
+    "library-052"
+  ],
+  "domain": "08-engineering",
+  "question": "运行 cargo run --release -- report.txt 时，report.txt 属于谁？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/bin/status.rs",
+    "src/bin/preview.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [
+    "--top",
+    "2"
+  ],
+  "rules": [
+    {
+      "key": "engineering-004",
+      "text": "cargo run 先构建，再运行程序。cargo run 命令中，-- 之后的参数交给程序，-- 之前的参数由 Cargo 处理。"
+    },
+    {
+      "key": "engineering-004-run-target",
+      "text": "Cargo 可以从 src/main.rs 和 src/bin 下发现多个可执行目标。有多个目标且命令不指定 --bin 时，用 [package] 的 default-run 选默认程序。没有明确目标也没有默认值时，cargo run 会要求指定目标。"
+    },
+    {
+      "key": "engineering-004-required-features",
+      "text": "[[bin]] 中的 required-features 由 Cargo 检查。缺少必选特性时，cargo build 跳过该目标，显式用 --bin 选择时则报告缺少特性。源码的 #[cfg] 只决定编译器保留哪些条目。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把 Cargo 参数和程序参数分开",
+      "text": "在终端执行 cargo run -- --top 2 时，-- 结束 Cargo 的选项，--top 和 2 作为参数传给程序。本课五步操作已提供固定参数；普通网页参数框采用JSON数组，例如[\"--top\",\"2\"]，不填写Cargo分隔符。包有多个二进制目标时，可用 cargo run --bin 目标名 -- 程序参数 指定要运行的程序。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "fn main()"
+      }
+    },
+    {
+      "title": "跳过程序名称",
+      "text": "args_os提供原生参数，skip1跳过惯例程序名，to_string_lossy仅显示不保证无损；本例参数固定ASCII--top2，CLI用PathBuf等更严格保存原生文件参数。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "std::env::args_os().skip(1)"
+      }
+    },
+    {
+      "title": "为多目标包指定默认程序",
+      "text": "执行 cargo run -- --top 2 时，Cargo 读取 default-run = \"lesson\"，运行 src/main.rs，依次传入 --top 和 2。执行 cargo run --bin status 时，Cargo 选择 src/bin/status.rs，打印 status。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "default-run = \"lesson\""
+      }
+    },
+    {
+      "title": "让 Cargo 选择带特性要求的目标",
+      "text": "preview 目标要求 preview 特性。默认构建时 Cargo 跳过这个目标，点名运行时报告缺少特性。cargo run --features preview --bin preview 启用特性，然后构建并运行这个程序。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "required-features = [\"preview\"]"
+      }
+    },
+    {
+      "title": "核对源码条件编译的范围",
+      "text": "cfg只让预览main参与或不参与源码，required-features由Cargo决定目标是否选中，两个阶段不一样。这里五操作明确包含点名缺特性的允许失败，仍要核具体错误并继续启特性运行。",
+      "focus": {
+        "file": "src/bin/preview.rs",
+        "needle": "#[cfg(feature = \"preview\")]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "skip(1)",
+    "to": "skip(2)",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "2\nstatus\npreview ready\n",
+      "stderr_contains": "requires the features: `preview`",
+      "commands": [
+        {
+          "exit_code": 0,
+          "stdout": "2\n"
+        },
+        {
+          "exit_code": 0,
+          "stdout": "status\n"
+        },
+        {
+          "exit_code": 0,
+          "stdout": ""
+        },
+        {
+          "exit_code": 101,
+          "stderr_contains": "requires the features: `preview`",
+          "stdout": ""
+        },
+        {
+          "exit_code": 0,
+          "stdout": "preview ready\n"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "运行 cargo run --release -- report.txt 时，report.txt 属于谁？",
+    "options": [
+      "程序参数；--release 属于 Cargo",
+      "两项都属于程序",
+      "两项都属于 Cargo"
+    ],
+    "answer": 0,
+    "explanation": "分隔符之前由 Cargo 解析，之后传给程序。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-run.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/std/env/fn.args_os.html"
+    },
+    {
+      "title": "Cargo run · 二进制目标选择",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-run.html#target-selection"
+    },
+    {
+      "title": "Cargo Book · default-run",
+      "url": "https://doc.rust-lang.org/cargo/reference/manifest.html#the-default-run-field"
+    },
+    {
+      "title": "Cargo Book · required-features",
+      "url": "https://doc.rust-lang.org/cargo/reference/cargo-targets.html#the-required-features-field"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet",
+        "--",
+        "--top",
+        "2"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet",
+        "--bin",
+        "status"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "build",
+        "--quiet",
+        "--bins"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet",
+        "--bin",
+        "preview"
+      ],
+      "cwd": ".",
+      "continue_on_error": true
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet",
+        "--features",
+        "preview",
+        "--bin",
+        "preview"
+      ],
+      "cwd": "."
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout": "--top\n2\nstatus\npreview ready\n",
+    "stderr_contains": "requires the features: `preview`",
+    "commands": [
+      {
+        "exit_code": 0,
+        "stdout": "--top\n2\n"
+      },
+      {
+        "exit_code": 0,
+        "stdout": "status\n"
+      },
+      {
+        "exit_code": 0,
+        "stdout": ""
+      },
+      {
+        "exit_code": 101,
+        "stderr_contains": "requires the features: `preview`",
+        "stdout": ""
+      },
+      {
+        "exit_code": 0,
+        "stdout": "preview ready\n"
+      }
+    ]
+  },
+  "topic": "项目创建与构建目标"
+}

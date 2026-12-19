@@ -1,0 +1,142 @@
+{
+  "id": "engineering-077",
+  "title": "二进制入口也能包含单元测试",
+  "category": "测试组织",
+  "domain": "08-engineering",
+  "question": "只有 src/main.rs 的包怎样明确选择入口里的单元测试？",
+  "prerequisites": [
+    "engineering-032",
+    "engineering-014"
+  ],
+  "files": [
+    "Cargo.toml",
+    "src/main.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-077-0",
+      "text": "src/main.rs 是二进制目标，也可以包含 #[test]。默认 cargo test 在清单未关闭测试时会运行该目标的单元测试；cargo test --bin 名称可明确选择二进制目标。"
+    },
+    {
+      "key": "engineering-077-1",
+      "text": "单元测试由测试框架调用，普通 main 不作为测试执行。需要观察普通入口时单独执行 cargo run。"
+    },
+    {
+      "key": "engineering-077-2",
+      "text": "cargo test --lib 只选择库目标；只有 src/main.rs 且没有库目标的包不能用 --lib 运行其中的单元测试。默认 cargo test 会构建的目标不都作为独立测试执行，例如通常只编译检查 examples。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在入口文件中测试私有函数",
+      "text": "tests 是 src/main.rs 的子模块，通过 super::double 调用私有辅助函数。#[cfg(test)] 让该模块只进入这个目标的测试编译。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "#[cfg(test)]"
+      }
+    },
+    {
+      "title": "选择二进制的测试框架",
+      "text": "本例先运行 cargo test --bin lesson，执行 private_helper。测试阶段不会执行普通 main。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "fn private_helper() { assert_eq!(double(3), 6); }"
+      }
+    },
+    {
+      "title": "区分库目标与二进制目标",
+      "text": "本节按列表顺序执行命令，默认一条失败就停止后续步骤。包没有库目标，所以 cargo test --lib 返回错误；这一条明确允许失败后继续，然后单独执行 cargo run 观察普通 main。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "fn main() { println!(\"binary helper={}\", double(3)); }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "assert_eq!(double(3), 6)",
+    "to": "assert_eq!(double(3), 7)",
+    "prompt": "只把测试的预期值从 6 改为 7。预测哪条命令先失败，以及普通 main 是否还会执行。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": "private_helper ... FAILED",
+      "commands": [
+        {
+          "exit_code": 101,
+          "stdout_contains": "private_helper ... FAILED"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "只有 src/main.rs 的包怎样明确选择入口里的单元测试？",
+    "options": [
+      "cargo test --bin 包中二进制名称",
+      "cargo test --lib",
+      "cargo run"
+    ],
+    "answer": 0,
+    "explanation": "--bin 选择二进制测试目标；--lib 要求包存在库目标；cargo run 执行普通入口。"
+  },
+  "references": [
+    {
+      "title": "Cargo Book · cargo test 目标选择",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-test.html#target-selection"
+    },
+    {
+      "title": "Cargo Book · 二进制目标",
+      "url": "https://doc.rust-lang.org/cargo/reference/cargo-targets.html#binaries"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--bin",
+        "lesson"
+      ]
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib"
+      ],
+      "continue_on_error": true
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet"
+      ]
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "commands": [
+      {
+        "exit_code": 0,
+        "stdout_contains": [
+          "private_helper ... ok",
+          "1 passed"
+        ]
+      },
+      {
+        "exit_code": 101,
+        "stderr_contains": "no library targets found"
+      },
+      {
+        "exit_code": 0,
+        "stdout": "binary helper=6\n"
+      }
+    ]
+  },
+  "topic": "目标选择与共享源码"
+}

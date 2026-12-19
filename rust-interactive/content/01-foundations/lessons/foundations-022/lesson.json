@@ -1,0 +1,84 @@
+{
+  "id": "foundations-022",
+  "title": "普通字符串的转义与原始字符串",
+  "category": "字符、文本与字节",
+  "domain": "01-foundations",
+  "question": "普通字符串和原始字符串怎样在文本中保留路径反斜线与引号？",
+  "prerequisites": [
+    "foundations-021"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-022",
+      "text": "r 开头的原始字符串不处理反斜线转义；开始与结束使用同样数量的 #，可用增加 # 的方式包含引号。"
+    },
+    {
+      "key": "foundations-022-cooked-escapes",
+      "text": "普通字符串的单字符短转义是 \\n、\\r、\\t、\\0、\\\"、\\'、\\\\。其中 \\\\ 表示一个反斜线，\\n 表示换行，\\\" 表示双引号。其他字符可以用 Unicode 转义表示，如 \\u{c} 表示换页符。编译器会拒绝无法识别的转义。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "直接保留反斜线",
+      "text": "r 开头的原始字符串不处理反斜线转义，路径中的反斜线与字母被保留。因此 new 前面不会产生换行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let path = r\"C:\\new\\file\";"
+      }
+    },
+    {
+      "title": "用井号扩展定界符",
+      "text": "r#\" 与 \"# 配对，中间可以直接出现双引号。需要包含结束形状时可以增加 #，两侧数量必须相同；文本仍是 &str。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let quoted = r#\"say \"hello\"\"#;"
+      }
+    },
+    {
+      "title": "在普通字符串中转义反斜线和引号",
+      "text": "conventional 的两个路径分隔符分别写成 \\\\。编译器把每一对读成一个普通反斜线，后面的 n 仍是路径文字的一部分。label 值周围的两个引号都用 \\\" 写入文本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let conventional = \"C:\\\\cache\\\\new, label=\\\"A\\\"\";"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "r\"C:\\new\\file\"",
+    "to": "\"C:\\new\\file\"",
+    "prompt": "只去掉路径字符串前面的 r，保留全部反斜线。先检查普通字符串会解释哪些转义。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "unknown character escape"
+    }
+  },
+  "quiz": {
+    "question": "原始字符串中想包含字符序列 \"# 时，怎样选择定界符？",
+    "options": [
+      "在内部 # 前加反斜线就能转义",
+      "使用两个 # 的起止定界符，让内部 \"# 不结束字符串",
+      "只能删除内部的双引号"
+    ],
+    "answer": 1,
+    "explanation": "原始字符串不处理反斜线转义。结束符要匹配开头的 # 数量，增加到两个可容纳内部的双引号加一个 #。"
+  },
+  "references": [
+    {
+      "title": "reference/tokens.html#raw-string-literals",
+      "url": "https://doc.rust-lang.org/reference/tokens.html#raw-string-literals"
+    },
+    {
+      "title": "reference/expressions/literal-expr.html#string-literal-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/literal-expr.html#string-literal-expressions"
+    }
+  ]
+}

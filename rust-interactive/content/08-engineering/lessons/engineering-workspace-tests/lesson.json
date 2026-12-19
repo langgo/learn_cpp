@@ -1,0 +1,163 @@
+{
+  "id": "engineering-workspace-tests",
+  "title": "工作区的默认成员与测试包选择",
+  "category": "测试组织",
+  "domain": "08-engineering",
+  "question": "工作区根的cargo test一定运行全部成员吗？",
+  "prerequisites": [
+    "engineering-058",
+    "engineering-033",
+    "engineering-077"
+  ],
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "checkout/Cargo.toml",
+    "checkout/src/lib.rs",
+    "money/Cargo.toml",
+    "money/src/lib.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-workspace-tests-0",
+      "text": "cargo test默认选择工作区default-members；虚拟工作区未指定时默认所有成员，非虚拟含根包默认根包。--workspace选所有，-p package只选指定包；选到目标不等于未执行断言也算通过。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "根默认成员不等于全部工作区",
+      "text": "default-members=[\".\"]选择receipt根包。workspace管理成员不等于每次默认都测试它们。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "default-members = [\".\"]"
+      }
+    },
+    {
+      "title": "显式选择全部成员",
+      "text": "--workspace运行根、checkout和money测试，-p money-types只选择该包。名字来自package而非依赖键。",
+      "focus": {
+        "file": "money/src/lib.rs",
+        "needle": "fn money_keeps_the_input_cents()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "Cargo.toml",
+    "from": "default-members = [\".\"]",
+    "to": "default-members = [\"money\"]",
+    "prompt": "只改变默认测试成员，显式workspace/-p范围不变。",
+    "expect": {
+      "exit_code": 0,
+      "commands": [
+        {
+          "stdout_contains": "money_keeps_the_input_cents",
+          "stdout_absent": "receipt_reads_the_total"
+        },
+        {
+          "stdout_contains": [
+            "receipt_reads_the_total",
+            "checkout_returns_the_quoted_total"
+          ]
+        },
+        {
+          "stdout_contains": "money_keeps_the_input_cents"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "默认工作区根cargo test一定运行所有成员吗？",
+    "options": [
+      "不一定，由default-members/根是否虚拟与显式选项决定",
+      "一定",
+      "只依Rust edition"
+    ],
+    "answer": 0,
+    "explanation": "不一定，由default-members/根是否虚拟与显式选项决定"
+  },
+  "references": [
+    {
+      "title": "Cargo Book · Workspaces",
+      "url": "https://doc.rust-lang.org/cargo/reference/workspaces.html"
+    },
+    {
+      "title": "Cargo Reference · 工作区包字段",
+      "url": "https://doc.rust-lang.org/cargo/reference/workspaces.html#the-package-table"
+    },
+    {
+      "title": "Cargo Reference · 工作区默认成员",
+      "url": "https://doc.rust-lang.org/cargo/reference/workspaces.html#the-default-members-field"
+    },
+    {
+      "title": "Cargo test · 包选择",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-test.html#package-selection"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--",
+        "--test-threads=1"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--workspace",
+        "--",
+        "--test-threads=1"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "-p",
+        "money-types",
+        "--",
+        "--test-threads=1"
+      ],
+      "cwd": "."
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "commands": [
+      {
+        "exit_code": 0,
+        "stdout_contains": "receipt_reads_the_total",
+        "stdout_absent": [
+          "checkout_returns_the_quoted_total",
+          "money_keeps_the_input_cents"
+        ]
+      },
+      {
+        "exit_code": 0,
+        "stdout_contains": [
+          "receipt_reads_the_total",
+          "checkout_returns_the_quoted_total",
+          "money_keeps_the_input_cents"
+        ]
+      },
+      {
+        "exit_code": 0,
+        "stdout_contains": "money_keeps_the_input_cents",
+        "stdout_absent": [
+          "receipt_reads_the_total",
+          "checkout_returns_the_quoted_total"
+        ]
+      }
+    ]
+  },
+  "topic": "目标选择与共享源码"
+}

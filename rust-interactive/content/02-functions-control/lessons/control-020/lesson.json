@@ -1,0 +1,73 @@
+{
+  "id": "control-020",
+  "title": "用循环标签退出指定的外层 loop",
+  "category": "标签与跳转目标",
+  "domain": "02-functions-control",
+  "question": "怎样在内层循环中结束指定的外层循环并取出结果？",
+  "prerequisites": [
+    "control-017",
+    "control-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-020-rule",
+      "text": "break 'label可以退出包围当前位置的指定标记循环；携带的值成为目标loop结果。无标签break只退出最近循环。循环标签与单引号char不是同一种语法。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "给外层 loop 一个标签",
+      "text": "'search: 是循环标签，前导单引号属于标签语法，不表示 char 字面量。这个标签为后面的外层 loop 命名，let found 接收该 loop 的结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let found = 'search: loop {"
+      }
+    },
+    {
+      "title": "按标签选择退出目标",
+      "text": "break 'search visited*10 直接结束标为 search 的外层 loop，并把 20 作为该 loop 的结果。没有标签的 break 只退出内层，允许外层开始下一轮。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "break 'search visited * 10;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "break 'search visited * 10;",
+    "to": "break 'search visited * 3;",
+    "prompt": "先预测：只改带标签 break 后的乘数，哪个循环收到结果？visited 还会继续递增吗？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "found=6 visited=2\n"
+    }
+  },
+  "quiz": {
+    "question": "在 'rows: loop 内的嵌套 loop 中执行 break 'rows 12;，12 交给哪里？",
+    "options": [
+      "交给内层 loop",
+      "交给标为 rows 的外层 loop",
+      "直接成为 main 的返回值"
+    ],
+    "answer": 1,
+    "explanation": "标签明确选定目标循环。携带的值作为该 loop 的结果，不作为整个函数的 return 值。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch03-05-control-flow.html#disambiguating-with-loop-labels",
+      "url": "https://doc.rust-lang.org/book/ch03-05-control-flow.html#disambiguating-with-loop-labels"
+    },
+    {
+      "title": "Rust Reference · loop-expr.html#loop-labels",
+      "url": "https://doc.rust-lang.org/reference/expressions/loop-expr.html#loop-labels"
+    }
+  ]
+}

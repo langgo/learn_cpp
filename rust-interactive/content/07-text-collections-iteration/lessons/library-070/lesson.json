@@ -1,0 +1,71 @@
+{
+  "id": "library-070",
+  "title": "binary_search 返回命中位置或插入位置",
+  "category": "分组排序与序列算法",
+  "domain": "07-text-collections-iteration",
+  "question": "没有命中时，binary_search 的 Err 是否表示程序异常？",
+  "prerequisites": [
+    "library-068",
+    "modeling-042",
+    "foundations-029"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-070-rule",
+      "text": "binary_search 要求切片按相同比较规则有序，Ok 是命中索引、Err 是保持有序的插入位置；重复值可命中任一等价项，空切片返回 Err(0)，未排序输入的结果无意义。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "已排序输入才有有效位置含义",
+      "text": "values 升序排列且使用相同 Ord 规则。Ok 为命中索引，Err 为保持有序的插入位置；4 应放在 3 后 5 前，即 2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match values.binary_search(&4)"
+      }
+    },
+    {
+      "title": "不固定重复命中的索引",
+      "text": "重复的 3 可以命中任一等价位置，只核对索引对应值。空输入返回 Err(0)；未排序输入的返回位置没有可靠意义。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "duplicates.binary_search(&3)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "match values.binary_search(&4)",
+    "to": "match values.binary_search(&3)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把查询值改 3，预测唯一命中的索引和值。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "found_index=1, value=3\nduplicate_value=3\nempty=Err(0)\n"
+    }
+  },
+  "quiz": {
+    "question": "升序表[2,6,9]查找 7 返回 Err(2)，表示什么？",
+    "options": [
+      "搜索执行失败，表损坏",
+      "7 不存在，插入索引 2 可保持有序",
+      "索引 2 已经存放 7"
+    ],
+    "answer": 1,
+    "explanation": "Err(2) 表示 7 未命中，索引 2 是保持升序的插入位置。这里的 Err 携带搜索位置，不表示程序执行异常。"
+  },
+  "references": [
+    {
+      "title": "primitive.slice.html#method.binary_search",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.binary_search"
+    }
+  ],
+  "topic": "排序范围与选择"
+}

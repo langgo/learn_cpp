@@ -1,0 +1,86 @@
+{
+  "id": "modeling-079",
+  "title": "unwrap_or_else 的备用闭包参数：Result 带错误，Option 不带",
+  "domain": "06-errors",
+  "category": "成功错误变换与恢复",
+  "question": "Option::unwrap_or_else 的闭包为什么写成 || 而不是 |err|？",
+  "prerequisites": [
+    "modeling-038",
+    "modeling-041",
+    "library-038"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-079-0",
+      "text": "Result::unwrap_or_else 的备用闭包接收一个参数，类型是错误类型 E；Ok 时不调用闭包。"
+    },
+    {
+      "key": "modeling-079-1",
+      "text": "Option::unwrap_or_else 的备用闭包不接收参数；闭包实参仍在方法调用前准备，Some 时不调用备用闭包，只有 None 时才执行闭包体。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Result 闭包收到错误值",
+      "text": "loaded 是 Err(\"offline\")，闭包参数 err 绑定这个 String，打印 err=offline 并返回 0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "loaded.unwrap_or_else(|err| {"
+      }
+    },
+    {
+      "title": "Option 闭包零参数",
+      "text": "missing 是 None，闭包以 || 声明，返回 fallback。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "missing.unwrap_or_else(|| String::from(\"fallback\"))"
+      }
+    },
+    {
+      "title": "Some 不调用闭包",
+      "text": "present 是 Some(\"ready\")，闭包不执行，直接取出 ready。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "present.unwrap_or_else(|| String::from(\"fallback\"))"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let missing: Option<String> = None;",
+    "to": "let missing: Option<String> = Some(String::from(\"given\"));",
+    "prompt": "只把 missing 改成 Some(\"given\")，先预测 opt 一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "err=offline\nvalue=0\nopt=given\nkept=ready\n"
+    }
+  },
+  "quiz": {
+    "question": "Option::unwrap_or_else 的闭包为什么写成 || 而不是 |err|？",
+    "options": [
+      "Option 的备用闭包不接收参数，None 时没有值可传",
+      "闭包可以忽略参数所以两种写法都行",
+      "Option 把内部值传给闭包"
+    ],
+    "answer": 0,
+    "explanation": "Option 没有错误值，备用闭包是 FnOnce() -> T，写成 |err| 会因参数个数不符报 E0593。"
+  },
+  "references": [
+    {
+      "title": "Rust · Option::unwrap_or_else",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.unwrap_or_else"
+    },
+    {
+      "title": "Rust · Result::unwrap_or_else",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.unwrap_or_else"
+    }
+  ]
+}

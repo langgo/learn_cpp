@@ -1,0 +1,82 @@
+{
+  "id": "modeling-040",
+  "title": "用普通函数转换 Some 的内部类型",
+  "category": "可选值的变换与组合",
+  "domain": "06-errors",
+  "question": "转换 Some 内部类型时，能直接传一个具名函数吗？",
+  "prerequisites": [
+    "modeling-035",
+    "control-009",
+    "library-039"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-040-contract",
+      "text": "Option::map只对Some调用转换函数，返回Option<U>，None保持None且不调用。具名函数和闭包都可作为转换；map按值接收Option，非Copy载荷可能移动。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用具名函数描述转换",
+      "text": "text_length 接收拥有的 String，len 返回 UTF-8 字节数，usize 是结果类型。函数打印 convert 让调用次数可观察。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn text_length(text: String) -> usize"
+      }
+    },
+    {
+      "title": "把函数本身交给 map",
+      "text": "此处写函数名，不写 text_length()；map 会在 Some 路径取出内部 String，把这个 String 传给 text_length，再用返回的 usize 构造 Option<usize>。不要求先写闭包。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "present.map(text_length)"
+      }
+    },
+    {
+      "title": "保持 None 且不调用函数",
+      "text": "None 直接转成输出类型的 None；两个 map 只有一个 convert。map 按值消费输入 Option，返回新的 Option。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "missing.map(text_length)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let missing: Option<String> = None;",
+    "to": "let missing: Option<String> = Some(String::from(\"go\"));",
+    "prompt": "先预测：只把缺值改成 Some，函数调用次数和第二个输出类型会怎样？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "convert\nconvert\nSome(4) Some(2)\n"
+    }
+  },
+  "quiz": {
+    "question": "Option<u32> 的 Some 值要转为 String，传 fn render(u32) -> String 给 map，输出类型是什么？",
+    "options": [
+      "Option<u32>，map 只能改变值",
+      "Option<String>，None 路径不调用 render",
+      "String，None 自动变为空串"
+    ],
+    "answer": 1,
+    "explanation": "map 用函数返回类型替换内部类型，并保留 Option 的有值或缺值形态。"
+  },
+  "references": [
+    {
+      "title": "std/option/enum.Option.html#method.map",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.map"
+    },
+    {
+      "title": "Rust1.100.1 · Option::copied",
+      "url": "https://doc.rust-lang.org/1.100.1/std/option/enum.Option.html#method.copied"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "id": "traits-098",
+  "title": "trait 中的 async fn 与 dyn 兼容性",
+  "domain": "13-tokio",
+  "category": "异步trait接口",
+  "question": "trait 中声明 async fn 后，这个 trait 能直接用作 dyn Trait 吗？",
+  "prerequisites": [
+    "traits-080",
+    "supplements-002",
+    "traits-021"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-098-0",
+      "text": "Rust 1.75 起 trait 中可以直接写 async fn（返回位置 impl Future）；各实现可以选择不同的隐藏 Future 类型，调用方只依赖 Future 的 Output。"
+    },
+    {
+      "key": "traits-098-1",
+      "text": "可动态分发的方法不能含不透明返回类型；这里async fn在trait中产生隐藏Future且没有Self:Sized限制，使Fetcher不dyn兼容。一般trait对象并非所有方法必须返回同一类型。需要动态调用可另设计返回Pin<Box<dyn Future<Output=...>+...>>的接口，不加第三方转换库。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "定义 async trait",
+      "text": "trait Fetcher 声明 async fn fetch，Memory 实现返回 Future。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "trait Fetcher {"
+      }
+    },
+    {
+      "title": "泛型调用",
+      "text": "fetch_generic 通过泛型 F: Fetcher 调用，编译期单态化每个实现的 Future 类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "async fn fetch_generic<F: Fetcher>(f: &F) -> String {"
+      }
+    },
+    {
+      "title": "区分泛型与动态接口",
+      "text": "当前fetcher是具体Memory，泛型调用知道其隐藏Future；泛型和动态接口是不同选择，不能因为普通方法可动态分发就推async trait也可。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let fetcher = Memory;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let fetcher = Memory;",
+    "to": "let fetcher: &dyn Fetcher = &Memory;",
+    "prompt": "只把 fetcher 改为 &dyn Fetcher，先预测编译诊断。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0038"
+    }
+  },
+  "quiz": {
+    "question": "trait 中声明 async fn 后，这个 trait 能直接用作 dyn Trait 吗？",
+    "options": [
+      "不能，async fn 方法使 trait 不满足 dyn 兼容",
+      "能，和普通方法一样",
+      "能，但只能单线程调用"
+    ],
+    "answer": 0,
+    "explanation": "这里方法的隐藏Future返回使其不dyn兼容，不能笼统说trait对象要求所有返回类型相同。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · async fn in traits",
+      "url": "https://doc.rust-lang.org/reference/items/traits.html#async-fn-in-traits"
+    }
+  ]
+}

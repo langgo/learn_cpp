@@ -1,0 +1,71 @@
+{
+  "id": "ownership-031",
+  "title": "函数参数中的隐式重借用",
+  "category": "引用值的移动与重借用",
+  "domain": "03-ownership",
+  "question": "把可变引用 r 传给明确的 &mut 参数，为什么调用后还能继续使用 r？",
+  "prerequisites": [
+    "ownership-022",
+    "ownership-030",
+    "control-001",
+    "control-007"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-031-rule",
+      "text": "把 r 传给形参为 &mut String 的函数时通常会隐式重借用；调用结束后可继续用 r，不应把这种调用等同于普通 let 赋值移动。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让形参明确要求可变引用",
+      "text": "函数通过 &mut String 修改既有字符串，push_str 追加 !。返回类型省略表示返回 ()，不保留引用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn append(text: &mut String)"
+      }
+    },
+    {
+      "title": "在函数参数位置隐式重借用",
+      "text": "此调用可对 reference 重借用，调用后仍能使用父引用。普通 let moved = reference 会移动 &mut 引用值，语义不同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "append(reference);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "append(reference);",
+    "to": "let moved = reference; append(moved);",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只改传参前取得引用的方式，加入普通 let 赋值。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "fn edit(x: &mut String) 不返回引用，edit(r) 后通常能否再次用 r？",
+    "options": [
+      "能，参数位置可隐式重借用",
+      "不能，所有按值传参都移动引用",
+      "能，因为 &mut 是 Copy"
+    ],
+    "answer": 0,
+    "explanation": "形参给出 &mut String 的预期类型，调用可重借用；这不意味着可变引用实现 Copy。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Type Coercions · coercion types",
+      "url": "https://doc.rust-lang.org/reference/type-coercions.html#coercion-types"
+    }
+  ]
+}

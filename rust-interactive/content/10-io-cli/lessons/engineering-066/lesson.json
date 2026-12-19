@@ -1,0 +1,83 @@
+{
+  "id": "engineering-066",
+  "title": "追加写入始终写到末尾，继续读取前恢复位置",
+  "domain": "10-io-cli",
+  "category": "文件与目录",
+  "question": "用同一个句柄读文件并追加记录时，seek 设置的位置会决定下一次写入位置吗？",
+  "prerequisites": [
+    "io-file-length",
+    "engineering-042"
+  ],
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-066",
+      "text": "OpenOptions::append(true) 使写入从当时的文件末尾开始。提前 seek 到其他位置不会把追加改成覆盖。读与追加共用句柄时，写入可能改变读取位置；需要继续先前的读取时，在写入前保存位置，写入后显式恢复。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "以读写和追加方式打开文件",
+      "text": "文件初始内容为 AB。read(true) 允许读取，append(true) 让写入追加到末尾，也已经包含写入权限。本例同时保留 write(true)，明确记录读写需求。没有启用 truncate，旧内容保留。",
+      "focus": {
+        "file": "main.rs",
+        "needle": ".append(true)"
+      }
+    },
+    {
+      "title": "读取首字节并保存位置",
+      "text": "seek(Start(0)) 先定位到开头。read_exact 读出一个字节 A 后，stream_position 返回 1。saved 保存的是下一次继续读取的位置。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let saved = file.stream_position()?;"
+      }
+    },
+    {
+      "title": "追加后恢复读取位置",
+      "text": "write_all 把 X 追加到末尾，整份文件为 ABX。seek(Start(saved)) 显式回到 1，再读取余下的 BX。OpenOptions 文档允许追加操作改变读位置，所以需要恢复。本例只有一个写入者，不能据此推断多个写入者的整条消息不会交错。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "file.seek(SeekFrom::Start(saved))?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": ".append(true)",
+    "to": ".append(false)",
+    "prompt": "只关闭 append，保留 read 和 write。预测 whole 与 tail 的内容，再运行观察写入位置。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "whole=\"AX\"\nsaved=1 tail=\"X\"\n"
+    }
+  },
+  "quiz": {
+    "question": "追加模式的文件句柄先 seek 到第 2 字节，再 write_all 一条记录。记录会写到哪里？",
+    "options": [
+      "从第 2 字节开始覆盖",
+      "从写入时的文件末尾开始",
+      "写入会因为调用过 seek 而失败"
+    ],
+    "answer": 1,
+    "explanation": "append 决定写入时定位到文件末尾。seek 仍可用于控制读取；要覆盖指定位置，需要使用普通可写模式。"
+  },
+  "references": [
+    {
+      "title": "标准库 · OpenOptions::append",
+      "url": "https://doc.rust-lang.org/std/fs/struct.OpenOptions.html#method.append"
+    },
+    {
+      "title": "标准库 · Seek::stream_position",
+      "url": "https://doc.rust-lang.org/std/io/trait.Seek.html#method.stream_position"
+    }
+  ],
+  "topic": "位置、长度与更新"
+}

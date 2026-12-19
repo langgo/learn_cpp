@@ -1,0 +1,70 @@
+{
+  "id": "library-056",
+  "title": "fold 从初值按顺序累积",
+  "category": "迭代消费与能力",
+  "domain": "07-text-collections-iteration",
+  "question": "fold 的初值与输入顺序，怎样共同决定累积结果？",
+  "prerequisites": [
+    "library-047",
+    "library-043"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-056-rule",
+      "text": "fold 反复将累积值与当前 Item 交给闭包，空输入返回给定初值；非交换运算会体现迭代顺序，累积类型可以不同于 Item。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "累积值进入每次闭包",
+      "text": "fold 从 0 开始，依次把 acc 和当前 digit 按值交给闭包，返回下一 acc，过程为 1、12、123。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fold(0, |acc, digit| acc * 10 + digit)"
+      }
+    },
+    {
+      "title": "空输入返回初值",
+      "text": "空数组不调用闭包，fold 直接返回 7。累积类型可以不同于 Item，非交换运算不能忽略输入顺序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fold(7, |acc, digit| acc * 10 + digit)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let digits = [1, 2, 3];",
+    "to": "let digits = [3, 2, 1];",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。反转数字顺序，预测每一步累积后的数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "number=321, empty=7\n"
+    }
+  },
+  "quiz": {
+    "question": "用 fold 拼接路径片段，初值为根目录，输入为空时应得到什么？",
+    "options": [
+      "一个新空字符串，与初值无关",
+      "None，因为没有 Item",
+      "初始根目录，不调用拼接闭包"
+    ],
+    "answer": 2,
+    "explanation": "fold 总有给定的累积初值；输入为空时直接返回初始根目录，不调用闭包。fold 不需要先取一个 Item 才能构造累积值。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.fold",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.fold"
+    }
+  ],
+  "topic": "累积与全部存在"
+}

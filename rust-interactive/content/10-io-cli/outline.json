@@ -1,0 +1,1457 @@
+[
+  {
+    "id": "io-read-basic",
+    "title": "Read 一次读取允许短读",
+    "category": "输入输出与内存流",
+    "prerequisites": [
+      "ownership-019",
+      "library-003",
+      "modeling-043",
+      "resources-011"
+    ],
+    "rule": "Read::read借入可写字节缓冲，返回本次已填字节数，可以小于请求。非空缓冲上的Ok(0)通常表示当前EOF；空缓冲无需读取也可Ok0，不能据此判断EOF。 &[u8]实现Read，读取推进切片视图而不删除原字节。read_to_end不断读取并追加Vec，返回本次追加量；持续流必须有EOF，当前输入是有限切片。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.Read.html#method.read",
+      "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_to_end"
+    ],
+    "topic": "字节读取与写入"
+  },
+  {
+    "id": "io-write-basic",
+    "title": "Write 的短写、重试与已写前缀",
+    "category": "输入输出与内存流",
+    "prerequisites": [
+      "traits-017",
+      "library-015",
+      "resources-011",
+      "resources-014"
+    ],
+    "rule": "Write::write只报告本次实际写入量，允许短写。默认write_all持续推进剩余字节，Interrupted重试，非空剩余收到Ok0返回WriteZero；其他错误返回。 write_all失败不撤销已写前缀。Sink是本例受控内存目标，首次Interrupted未写数据，后续每次最多2字节；flush只返回Ok，不表示磁盘持久性。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.Write.html#tymethod.write",
+      "https://doc.rust-lang.org/std/io/trait.Write.html#method.write_all"
+    ],
+    "topic": "字节读取与写入"
+  },
+  {
+    "id": "engineering-085",
+    "title": "默认 write_all 跳过空正文的底层写入",
+    "category": "输入输出与内存流",
+    "prerequisites": [
+      "io-write-basic",
+      "traits-035"
+    ],
+    "rule": "Write::write_all 的默认实现只在剩余切片非空时调用 write；初始切片为空就直接返回 Ok(())，不调用底层 write。 剩余数据非空时，write 返回 Ok(0) 表示没有进展，默认 write_all 返回 WriteZero。本例没有覆盖 write_all，观察的是默认实现。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.Write.html#method.write_all"
+    ],
+    "topic": "字节读取与写入"
+  },
+  {
+    "id": "io-cursor-basic",
+    "title": "Cursor 把内存字节作为输入输出流",
+    "category": "输入输出与内存流",
+    "prerequisites": [
+      "io-read-basic",
+      "io-write-basic"
+    ],
+    "rule": "Cursor在拥有或借用的内存缓冲上提供Read/Write及位置。new即使有内容仍从0开始，读写推进位置不删除已读字节；into_inner消费Cursor交回完整底层值。 本例Vec<u8>可写，XY覆盖前2字节；后续读取cd。Cursor不是磁盘文件，便于用确定输入核流接口；其他后端的可写范围后面比较。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/struct.Cursor.html"
+    ],
+    "topic": "字节读取与写入"
+  },
+  {
+    "id": "engineering-059",
+    "title": "用 read_exact 读满固定宽度的数据",
+    "category": "输入输出与内存流",
+    "prerequisites": [
+      "io-cursor-basic",
+      "io-read-basic",
+      "traits-061"
+    ],
+    "rule": "read_exact持续读取直到目标缓冲填满，提前EOF返回UnexpectedEof，Interrupted重试。失败不保证缓冲内容或已读量，也不回滚读取器位置；空缓冲已满足请求。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_exact",
+      "https://doc.rust-lang.org/std/io/struct.Cursor.html",
+      "https://doc.rust-lang.org/std/io/trait.Read.html#method.read",
+      "https://doc.rust-lang.org/std/io/trait.Read.html#method.read"
+    ],
+    "topic": "字节读取与写入"
+  },
+  {
+    "id": "io-read-frame",
+    "title": "固定帧的正常 EOF 与中途截断",
+    "category": "输入输出与内存流",
+    "prerequisites": [
+      "engineering-059",
+      "modeling-036"
+    ],
+    "rule": "本协议每帧2字节。先用非空缓冲读取首字节：Ok0表示当前无新帧，返回OkNone；已取得首字节后read_exact必须读满余下一字节，否则UnexpectedEof。 短读不等于截断，Interrupted可重试；其他错误不丢弃。此处有限OneByte切片每次最多1字节，不执行等待无限输入。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.Read.html#method.read",
+      "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_exact"
+    ],
+    "topic": "字节读取与写入"
+  },
+  {
+    "id": "engineering-065",
+    "title": "用 Read::chain 顺序读取两个输入源",
+    "category": "输入输出与内存流",
+    "prerequisites": [
+      "engineering-059",
+      "io-read-basic"
+    ],
+    "rule": "Read::chain 取得两个读取器，构造一个仍实现 Read 的适配器。先读第一个输入，到达它的 EOF 后再读第二个。需要在适配器用完后继续持有第一个读取器时，可以先用 by_ref 取得可变引用。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.Read.html#method.chain",
+      "https://doc.rust-lang.org/std/io/trait.Read.html#method.by_ref"
+    ],
+    "topic": "字节读取与写入"
+  },
+  {
+    "id": "io-read-limit",
+    "title": "Read::take 限制字节数而不证明源 EOF",
+    "category": "输入输出与内存流",
+    "prerequisites": [
+      "io-read-basic",
+      "library-040"
+    ],
+    "rule": "Read::take给读取器字节预算，上限用尽向调用者返回EOF，但原源可能有剩余。limit返回剩余预算，真实EOF也可能先发生；不等于Iterator::take按项计数。 借用原源让适配器结束后继续读取。文本预算可能切在UTF8内部而导致文本解码错误，当前全ASCII按字节观察；非ASCII用字节缓冲或完整协议。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.Read.html#method.take"
+    ],
+    "topic": "字节读取与写入"
+  },
+  {
+    "id": "io-read-partial",
+    "title": "读取失败后的已追加字节与显式回退",
+    "category": "输入输出与内存流",
+    "prerequisites": [
+      "engineering-065",
+      "library-051",
+      "resources-011"
+    ],
+    "rule": "read_to_end失败前已读字节可留在Vec。记录original_len后显式truncate只回退目标新增部分，不回退源位置，不把保前缀叫事务。 本例chain先提供ab再遇受控错误，原saved前缀保留。若应避免部分输出，先读取临时Vec、成功后合并；不要filter掉读取错误。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_to_end",
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.truncate"
+    ],
+    "topic": "字节读取与写入"
+  },
+  {
+    "id": "resources-067",
+    "title": "read_to_end 遇到 Interrupted 会自动重试",
+    "category": "输入输出与内存流",
+    "prerequisites": [
+      "io-read-basic",
+      "resources-011"
+    ],
+    "rule": "本例Flaky::read首次直接返回Interrupted，没有自行重试。Read::read是由具体实现提供，不能泛称所有具体读取器内部都不重试。 Read::read_to_end 在读取循环中忽略 Interrupted 并重试，直到读到 EOF 或遇到其他错误；成功时返回本次追加的字节数。 read_to_end 遇到 Interrupted 之外的错误会立即返回该错误；之前已读到的字节可能已追加到目标 Vec。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_to_end",
+      "https://doc.rust-lang.org/std/io/enum.ErrorKind.html#variant.Interrupted"
+    ],
+    "topic": "字节读取与写入"
+  },
+  {
+    "id": "engineering-086",
+    "title": "Cursor 的位置与底层数据分别维护",
+    "category": "输入输出与内存流",
+    "prerequisites": [
+      "io-cursor-basic",
+      "io-read-basic",
+      "io-write-basic"
+    ],
+    "rule": "Cursor::new 的初始位置是零，即使底层缓冲已经有内容。读写从当前位置开始并推进位置；读取不会删除底层缓冲中的前缀。 into_inner 消费 Cursor 并返回完整底层值，不按当前位置裁切。需要未读后缀时，应先保留 position，再从完整缓冲中取后缀。 set_position(u64) 直接设置位置，返回 ()，可以超过当前缓冲末尾。seek 返回 io::Result<u64>，相对定位若产生负位置则报错。set_position 只改游标，不会把缓冲长度改到同样大小。 get_ref 借读底层值，get_mut 返回可变引用；直接改变底层缓冲长度或内容不会自动更新游标，调用者须保证后续操作的位置仍有意义。into_inner 消费整个 Cursor 并交回底层值。 位置超过缓冲末尾时，读取返回 EOF；直接用该位置作切片起点却会越界。取得后缀前应校验位置能转换为 usize 且不超过 len，或用 get 对缺失范围返回 None。本例 whole 的位置是 4，长度是 6，属于可切片范围。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/struct.Cursor.html"
+    ],
+    "topic": "位置与后端范围"
+  },
+  {
+    "id": "engineering-069",
+    "title": "Cursor 的可增长与固定切片写入",
+    "category": "输入输出与内存流",
+    "prerequisites": [
+      "engineering-086",
+      "io-write-basic"
+    ],
+    "rule": "Cursor<Vec<u8>> 写入越过末尾时会扩容并用零填补空档；Cursor<&mut [u8]> 受底层切片长度限制，非空 write_all 无法写入时返回 WriteZero。seek 只设置位置，不扩展存储。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/struct.Cursor.html",
+      "https://doc.rust-lang.org/std/io/trait.Write.html#method.write_all"
+    ],
+    "topic": "位置与后端范围"
+  },
+  {
+    "id": "traits-101",
+    "title": "write! 在 fmt::Write 与 io::Write 之间的选择",
+    "category": "文本格式与标准流",
+    "prerequisites": [
+      "io-write-basic",
+      "traits-037",
+      "engineering-021"
+    ],
+    "rule": "write!/writeln!调用目标的write_fmt；String使用fmt::Write，Vec<u8>使用io::Write。每个调用只需对应目标的方法可用；本例同时操作两个类型，故两trait各以别名导入避免重名。 对 String 写入格式化文本，对 Vec<u8> 写入 UTF-8 字节；writeln! 在 String 追加换行字符，在 Vec 追加 0x0A 字节。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/macro.write.html"
+    ]
+  },
+  {
+    "id": "io-write-target",
+    "title": "文本 Write、字节 Write 与动态目标",
+    "category": "文本格式与标准流",
+    "prerequisites": [
+      "traits-101",
+      "traits-060",
+      "traits-055"
+    ],
+    "rule": "fmt::Write处理文本，String实现它；io::Write处理字节，Vec<u8>实现它。W:fmt::Write+?Sized配合&mut W可接受dyn fmt::Write，不把字节writer当文本writer。 默认fmt::write_fmt通过write_str写格式片段，Reject返回fmt::Error由入口返回，不能吞失败。字节write_all处理短写，record.as_bytes借同一UTF8文本而不转移String。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fmt/trait.Write.html",
+      "https://doc.rust-lang.org/std/io/trait.Write.html"
+    ]
+  },
+  {
+    "id": "io-formatter-options",
+    "title": "Formatter 的宽度、填充和精度传递",
+    "category": "文本格式与标准流",
+    "prerequisites": [
+      "traits-037",
+      "library-012",
+      "traits-014"
+    ],
+    "rule": "Display接收调用方Formatter，其宽度、填充、对齐和文本精度可通过f.pad处理。直接把同一个Formatter交给内层Display::fmt也保留选项。 write!(f,\"{}\",self.0)内部模板使用默认显示选项，不自动传外层宽度精度。这里文本精度按Unicode标量而非UTF8字节，宽度不表示终端列宽。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fmt/struct.Formatter.html#method.pad",
+      "https://doc.rust-lang.org/std/fmt/trait.Display.html"
+    ]
+  },
+  {
+    "id": "engineering-043",
+    "title": "通过标准流读取数据和输出结果",
+    "category": "文本格式与标准流",
+    "prerequisites": [
+      "io-read-basic",
+      "io-write-basic",
+      "traits-101"
+    ],
+    "rule": "每个进程有三个独立的标准流：stdin、stdout 和 stderr。程序从 stdin 读取输入，把结果写到 stdout，把错误信息写到 stderr。写入可能失败，需要用 ? 传播错误。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/index.html",
+      "https://doc.rust-lang.org/std/io/fn.stdin.html",
+      "https://doc.rust-lang.org/std/io/fn.stdout.html",
+      "https://doc.rust-lang.org/std/io/fn.stderr.html"
+    ]
+  },
+  {
+    "id": "library-075",
+    "title": "Path 借用、PathBuf 拥有与路径拼接",
+    "category": "路径与原生文本",
+    "prerequisites": [
+      "ownership-015",
+      "library-039"
+    ],
+    "rule": "Path 借用路径，PathBuf 拥有路径；join 遇到绝对右路径会替换左路径，普通拼接不访问文件系统也不消解符号链接或所有 ..，平台路径语法需要明确。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/path/struct.Path.html#method.join",
+      "https://doc.rust-lang.org/std/path/struct.PathBuf.html",
+      "https://doc.rust-lang.org/std/path/struct.Path.html#method.components",
+      "https://doc.rust-lang.org/std/path/enum.Component.html#variant.ParentDir"
+    ],
+    "topic": "路径值与名称"
+  },
+  {
+    "id": "resources-084",
+    "title": "单段相对路径的 parent 和 pop",
+    "category": "路径与原生文本",
+    "prerequisites": [
+      "library-075"
+    ],
+    "rule": "单段相对路径a.txt的parent返回Some空Path，不是None。这是路径组件语义，不能推出所有文件系统操作都把空路径当作当前目录。 PathBuf::from(\"a.txt\").pop() 返回 true 并留下空路径；空路径 join(\"a.txt\") 得到 \"a.txt\"。根路径 \"/\" 的 pop() 返回 false 且仍为 \"/\"。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/path/struct.Path.html#method.parent",
+      "https://doc.rust-lang.org/std/path/struct.PathBuf.html#method.pop"
+    ],
+    "topic": "路径值与名称"
+  },
+  {
+    "id": "resources-099",
+    "title": "PathBuf::push 遇到绝对路径时替换整个路径",
+    "category": "路径与原生文本",
+    "prerequisites": [
+      "library-075",
+      "resources-084"
+    ],
+    "rule": "PathBuf::push 与 Path::join 遇到绝对路径参数时用该参数替换原有路径；相对参数才追加到末尾。 当前采用Unix路径拼写；Windows的根/盘符前缀有额外规则，不能把这里的字符串输出作跨平台保证。 push 与 pop 只做路径组件拼接和删除，不访问文件系统，也不消解 .. 或符号链接。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/path/struct.PathBuf.html#method.push"
+    ],
+    "topic": "路径值与名称"
+  },
+  {
+    "id": "library-097",
+    "title": "file_stem 与 extension 按最后一个点拆分名称",
+    "category": "路径与原生文本",
+    "prerequisites": [
+      "library-075",
+      "modeling-036"
+    ],
+    "rule": "Path::extension 返回末尾文件名最后一个点之后的扩展名；仅有前导点的隐藏名称没有扩展名。 Path::file_stem 返回去掉最后一个扩展名的主名；没有扩展名时保留完整文件名。 两个方法返回 Option<&OsStr>，借读操作系统原生名称，不读写文件系统。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/path/struct.Path.html#method.extension",
+      "https://doc.rust-lang.org/std/path/struct.Path.html#method.file_stem"
+    ],
+    "topic": "路径值与名称"
+  },
+  {
+    "id": "library-111",
+    "title": "替换或追加 PathBuf 的扩展名",
+    "category": "路径与原生文本",
+    "prerequisites": [
+      "library-075",
+      "library-097"
+    ],
+    "rule": "PathBuf::set_extension 替换末尾扩展名，空参数移除该扩展名。add_extension 在已有完整文件名后追加扩展名，空参数保留原路径；add_extension 从 Rust1.91稳定。 两者在没有 file_name 时返回 false，不改变路径；有文件名时返回 true。true 表示具备该文件名处理条件，不保证路径内容发生变化。这些方法修改路径值，不重命名文件系统中的文件。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/path/struct.PathBuf.html#method.set_extension",
+      "https://doc.rust-lang.org/std/path/struct.PathBuf.html#method.add_extension"
+    ],
+    "topic": "路径值与名称"
+  },
+  {
+    "id": "io-path-suffix",
+    "title": "替换扩展名与追加完整文件名后缀",
+    "category": "路径与原生文本",
+    "prerequisites": [
+      "library-111"
+    ],
+    "rule": "with_extension替换最后扩展，weather.csv与weather.tsv都会变weather.summary，可能碰撞。with_added_extension在完整名称后追加后缀，保留原名区别与父目录。 这些接口只生成PathBuf，不重命名文件或检查目标存在；真实写入仍须决定覆盖／create_new与处理错误。with_added_extension自Rust1.91稳定。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/path/struct.Path.html#method.with_extension",
+      "https://doc.rust-lang.org/std/path/struct.Path.html#method.with_added_extension"
+    ],
+    "topic": "路径值与名称"
+  },
+  {
+    "id": "library-094",
+    "title": "Path::strip_prefix 按路径组件匹配前缀",
+    "category": "路径与原生文本",
+    "prerequisites": [
+      "library-075",
+      "resources-026"
+    ],
+    "rule": "Path::strip_prefix 按路径组件匹配前缀，而不是按字符前缀；/tmp/output 不以组件 /tmp/out 开头，返回 Err。 匹配成功返回去掉前缀后的相对 Path 借用；/tmp/out/a/b.txt 去掉 /tmp/out 得到 a/b.txt。 strip_prefix 只做路径语法比较，不访问文件系统，不解析符号链接或 ..。 相同组件前缀不构成安全目录隔离，剩余..或符号链接仍可改变实际目标；本题Unix路径拼写。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/path/struct.Path.html#method.strip_prefix"
+    ],
+    "topic": "路径值与名称"
+  },
+  {
+    "id": "library-076",
+    "title": "OsString 保留操作系统原生文本",
+    "category": "路径与原生文本",
+    "prerequisites": [
+      "library-075",
+      "library-012",
+      "engineering-013"
+    ],
+    "rule": "OsString 与 OsStr 不保证有效 UTF-8；to_str 无法无损表示时返回 None，to_string_lossy 可能替换非法内容，不能用显示字符串无损还原原路径。Path::to_str返回Option<&str>，路径的原生表示可无损作为UTF-8时返回Some，否则None；等同于对该Path的as_os_str视图调用to_str，不改变原路径或访问文件系统。路径合法不代表其文本必为UTF-8。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/ffi/struct.OsString.html",
+      "https://doc.rust-lang.org/std/ffi/struct.OsStr.html#method.to_str",
+      "https://doc.rust-lang.org/std/ffi/struct.OsStr.html#method.to_string_lossy",
+      "https://doc.rust-lang.org/std/os/unix/ffi/trait.OsStringExt.html",
+      "https://doc.rust-lang.org/1.100.1/std/path/struct.Path.html#method.to_str"
+    ],
+    "topic": "系统文本与原样检查"
+  },
+  {
+    "id": "engineering-040",
+    "title": "OsString 转成 String 必须处理失败",
+    "category": "路径与原生文本",
+    "prerequisites": [
+      "library-076"
+    ],
+    "rule": "OsString 保存平台原生的字符串，不保证是有效的 UTF-8。into_string 把 OsString 转成 String，返回 Result：内容是有效 UTF-8 时返回 Ok(String)，否则返回 Err，Err 中保留原来的 OsString。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/ffi/struct.OsString.html#method.into_string",
+      "https://doc.rust-lang.org/std/os/unix/ffi/trait.OsStringExt.html"
+    ],
+    "topic": "系统文本与原样检查"
+  },
+  {
+    "id": "io-path-name",
+    "title": "按原样输入限制单个普通名称",
+    "category": "路径与原生文本",
+    "prerequisites": [
+      "library-075",
+      "library-076"
+    ],
+    "rule": "file_name只取末尾普通组件，可忽略前面的组件或尾部分隔符。要求输入原样就是单个普通名称时，比较返回OsStr与整个原输入；Some本身不是限制证明。 本例Unix宿主路径语法：report及隐藏名成立，./前缀、尾斜杠、目录路径不成立，..不是普通末尾名称。纯路径比较不访问文件系统，也不防符号链接或竞态。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/path/struct.Path.html#method.file_name"
+    ],
+    "topic": "系统文本与原样检查"
+  },
+  {
+    "id": "io-owned-fixture",
+    "title": "实际新建独占示例目录并检查清理",
+    "category": "文件与目录",
+    "prerequisites": [
+      "library-075",
+      "io-write-basic",
+      "resources-011",
+      "library-040",
+      "engineering-015"
+    ],
+    "rule": "create_dir原子占用空闲目录名，AlreadyExists仅换候选；本例最多32次，其他错误立即返回。不预删碰撞目录，不复用已有数据。 demo只使用传入的绝对root和新文件名。fixture::run正常或Err后都清理本次目录，清理失败返回/报告；不切换进程cwd。当前可信单用户环境不讨论外部恶意替换路径的安全隔离。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/fn.create_dir.html",
+      "https://doc.rust-lang.org/std/fs/fn.remove_dir_all.html"
+    ],
+    "topic": "归属、创建与查询"
+  },
+  {
+    "id": "engineering-041",
+    "title": "read_to_string 同时校验读取与 UTF-8",
+    "category": "文件与目录",
+    "prerequisites": [
+      "io-owned-fixture",
+      "library-012",
+      "resources-011"
+    ],
+    "rule": "fs::read_to_string 把整个文件读入一个 String。文件无法读取，或者内容不是有效的 UTF-8 时，read_to_string 返回 Err(io::Error)。文件不存在时错误类别为 ErrorKind::NotFound；文件可读取但内容不是有效UTF-8时为 ErrorKind::InvalidData。它使用文件打开和Read文本读取的契约，不自动丢弃或替换坏字节。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/fn.read_to_string.html",
+      "https://doc.rust-lang.org/std/fs/fn.read.html",
+      "https://doc.rust-lang.org/1.100.1/std/fs/fn.read_to_string.html#errors",
+      "https://doc.rust-lang.org/1.100.1/std/io/trait.Read.html#method.read_to_string"
+    ],
+    "topic": "归属、创建与查询"
+  },
+  {
+    "id": "engineering-039",
+    "title": "创建末级目录与递归准备目录",
+    "category": "文件与目录",
+    "prerequisites": [
+      "io-owned-fixture",
+      "engineering-041"
+    ],
+    "rule": "create_dir只创建末级目录，父目录需已存在且末级名空闲。create_dir_all可创建缺失中间目录，已经存在的目录也成功；普通文件占据目录位置会报错。 本例root是本次独占新目录，data也用create_dir建立。create_dir_all失败之前可能已有部分目录建立，不是事务。所有示例目录最终只由fixture清理。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/fn.create_dir.html",
+      "https://doc.rust-lang.org/std/fs/fn.create_dir_all.html"
+    ],
+    "topic": "归属、创建与查询"
+  },
+  {
+    "id": "resources-074",
+    "title": "路径存在性查询区分缺失和查询错误",
+    "category": "文件与目录",
+    "prerequisites": [
+      "io-owned-fixture",
+      "library-075",
+      "resources-008"
+    ],
+    "rule": "Path::exists 在查询元数据失败时也返回 false，不能仅凭 false 认定目标不存在。Path::try_exists 返回 io::Result<bool>，以 Err 保留查询错误。 Ok(false) 与 Err 分别表示不存在和查询失败。查询后文件系统仍可能变化，不能把查询当成创建的原子保证。本例在新目录中运行，NUL 不能成为普通路径字符。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/path/struct.Path.html#method.try_exists"
+    ],
+    "topic": "归属、创建与查询"
+  },
+  {
+    "id": "resources-091",
+    "title": "read_dir 遇到缺失路径返回错误",
+    "category": "文件与目录",
+    "prerequisites": [
+      "io-owned-fixture",
+      "engineering-041",
+      "library-068"
+    ],
+    "rule": "fs::read_dir 打开目录并返回迭代器结果；路径不存在返回 NotFound 错误，路径是普通文件时返回 NotADirectory 错误。 read_dir 只遍历给定目录的直接子项，不递归进入子目录；每个条目还需要用 entry? 处理单项错误。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/fn.read_dir.html"
+    ],
+    "topic": "归属、创建与查询"
+  },
+  {
+    "id": "engineering-042",
+    "title": "打开文件：创建、截断与追加",
+    "category": "文件与目录",
+    "prerequisites": [
+      "io-owned-fixture",
+      "engineering-041",
+      "io-write-basic"
+    ],
+    "rule": "File::create创建缺失文件或截断已有文件。OpenOptions各开关默认false；create允许缺失时新建，append保旧内容并写到当时末尾，append也提供写权限。 create(true).append(true)可处理已有/缺失日志；多次写入不构成整体事务，创建或write失败都保Result。本例root内自有文件不存在覆盖读者数据。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/struct.File.html#method.create",
+      "https://doc.rust-lang.org/std/fs/struct.OpenOptions.html#method.append",
+      "https://doc.rust-lang.org/std/fs/struct.OpenOptions.html#method.create"
+    ],
+    "topic": "归属、创建与查询"
+  },
+  {
+    "id": "io-create-new",
+    "title": "create_new 原子拒绝覆盖已有名称",
+    "category": "文件与目录",
+    "prerequisites": [
+      "engineering-042",
+      "resources-026"
+    ],
+    "rule": "File::create_new原子检查名称空闲并新建，已存在返回AlreadyExists而不截断已有内容。父目录必须存在；不需要exists后再create的两次有竞态操作。 本例只在自有root中操作，已有notes保原内容；first新建可写，missing/report父目录缺失。创建成功不等于后续写入成功，每步Result都检查。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/struct.File.html#method.create_new"
+    ],
+    "topic": "归属、创建与查询"
+  },
+  {
+    "id": "engineering-076",
+    "title": "truncate 在成功打开文件时清空原内容",
+    "category": "文件与目录",
+    "prerequisites": [
+      "engineering-042",
+      "resources-024"
+    ],
+    "rule": "OpenOptions::truncate(true) 在文件成功打开时将已有文件的长度截为 0，需要写入权限。本例用 write(true) 启用写入。 write(true) 本身不会清空已有内容；从文件开头写入较短内容时，未覆盖的尾部仍保留。truncate 不负责创建文件，创建行为由 create 或 create_new 决定。 只有 read(true) 且要求 truncate(true) 的选项组合无效，应检查打开操作返回的错误。错误类别和文本可能随平台变化。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/struct.OpenOptions.html#method.truncate",
+      "https://doc.rust-lang.org/std/fs/struct.OpenOptions.html#method.write"
+    ],
+    "topic": "归属、创建与查询"
+  },
+  {
+    "id": "engineering-060",
+    "title": "复制文件句柄与重新打开的偏移",
+    "category": "文件与目录",
+    "prerequisites": [
+      "engineering-041",
+      "engineering-059",
+      "io-owned-fixture"
+    ],
+    "rule": "File::try_clone产生另一个可持有的句柄，但共享读写位置；重新File::open同一路径获得独立位置。释放一个句柄不影响另一个继续使用。 本例有限稳定ASCII文件，每次read_exact1字节，当前偏移按实际调用推进。按同一路径不表示同一打开状态。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/struct.File.html#method.try_clone",
+      "https://doc.rust-lang.org/std/fs/struct.File.html#method.open"
+    ],
+    "topic": "位置、长度与更新"
+  },
+  {
+    "id": "io-file-length",
+    "title": "文件长度与句柄偏移分别维护",
+    "category": "文件与目录",
+    "prerequisites": [
+      "engineering-060",
+      "engineering-086",
+      "engineering-042"
+    ],
+    "rule": "File::set_len改变文件长度，不改变现有句柄偏移。需要读取／定位／覆盖时read(true).write(true)打开；File::open只读，后续write失败。 SeekFrom::End(0)显式定位新末尾，write从当前位置写；这里文件稳定且仅一个写者。读取长度和当前位置不能混同。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/struct.File.html#method.set_len",
+      "https://doc.rust-lang.org/std/io/trait.Seek.html#method.seek"
+    ],
+    "topic": "位置、长度与更新"
+  },
+  {
+    "id": "engineering-066",
+    "title": "追加写入始终写到末尾，继续读取前恢复位置",
+    "category": "文件与目录",
+    "prerequisites": [
+      "io-file-length",
+      "engineering-042"
+    ],
+    "rule": "OpenOptions::append(true) 使写入从当时的文件末尾开始。提前 seek 到其他位置不会把追加改成覆盖。读与追加共用句柄时，写入可能改变读取位置；需要继续先前的读取时，在写入前保存位置，写入后显式恢复。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/struct.OpenOptions.html#method.append",
+      "https://doc.rust-lang.org/std/io/trait.Seek.html#method.stream_position"
+    ],
+    "topic": "位置、长度与更新"
+  },
+  {
+    "id": "resources-066",
+    "title": "从文件末尾读取固定字节时要处理短文件",
+    "category": "文件与目录",
+    "prerequisites": [
+      "io-file-length",
+      "io-read-basic"
+    ],
+    "rule": "SeekFrom::End(n) 以文件末尾为基准，目标偏移是 len + n；负数使目标小于 0 时，标准库返回 InvalidInput。 读取末尾固定字节前，先取得文件长度，用 saturating_sub 把起点夹到 0；短文件因此从开头读取全部内容。 seek 到起点后，read_to_end 从当前位置读到 EOF 并把字节追加到 Vec。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/enum.SeekFrom.html",
+      "https://doc.rust-lang.org/std/fs/struct.File.html#method.seek",
+      "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_to_end"
+    ],
+    "topic": "位置、长度与更新"
+  },
+  {
+    "id": "engineering-063",
+    "title": "UTF-8 校验失败时，缓冲内容与读取位置分别怎样变化",
+    "category": "文件与目录",
+    "prerequisites": [
+      "engineering-041",
+      "io-file-length",
+      "library-012"
+    ],
+    "rule": "Read::read_to_string 将 UTF-8 文本追加到传入的 String。因输入不是有效 UTF-8 而失败时，String 保持不变；这一保证不意味着输入源回退到读取前的位置。其他 I/O 错误需要按各自契约处理。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_to_string",
+      "https://doc.rust-lang.org/std/io/trait.Seek.html#method.stream_position"
+    ],
+    "topic": "位置、长度与更新"
+  },
+  {
+    "id": "engineering-109",
+    "title": "read_to_string 失败时保留目标 String",
+    "category": "文件与目录",
+    "prerequisites": [
+      "engineering-063",
+      "io-cursor-basic"
+    ],
+    "rule": "Read::read_to_string因无效UTF8返回InvalidData时，目标String不变；不规定必须采用某种临时缓冲算法，其他I/O错误按各自契约处理。目标不变不保证输入位置回退。 read_to_string 成功时把读到的文本追加到目标 String 末尾，并返回读入的字节数。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_to_string"
+    ],
+    "topic": "位置、长度与更新"
+  },
+  {
+    "id": "io-replaced-path",
+    "title": "路径替换不改变此前已打开的文件",
+    "category": "文件与目录",
+    "prerequisites": [
+      "engineering-060",
+      "engineering-039"
+    ],
+    "rule": "Unix同文件系统内rename暂存文件可替换已有目标路径；此前打开句柄仍访问原文件，重新按路径打开才得到新文件。名字与已打开文件身份不同。 本例仅自己root内两文件；rename不保证跨文件系统或所有平台相同。未声明sync_data/sync_all，不称断电持久发布。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/fn.rename.html"
+    ],
+    "topic": "位置、长度与更新"
+  },
+  {
+    "id": "io-directory-entry",
+    "title": "用目录项完整路径读取文件",
+    "category": "文件与目录",
+    "prerequisites": [
+      "resources-091",
+      "engineering-041"
+    ],
+    "rule": "DirEntry::file_name只是末尾名称，entry.path含read_dir输入路径前缀。读取用entry.path，展示用file_name；裸名称由调用进程cwd解释，不自动指向被遍历目录。 本例只遍历一个普通直接子项，entry?与file_type?保留错误。to_string_lossy只作显示，不拿显示文本还原真实路径；一般顺序不保证，多个结果需按任务排序。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/struct.DirEntry.html#method.path",
+      "https://doc.rust-lang.org/std/fs/struct.DirEntry.html#method.file_name"
+    ],
+    "topic": "目录、链接与权限"
+  },
+  {
+    "id": "io-link-metadata",
+    "title": "符号链接本身、目标与目录项类型",
+    "category": "文件与目录",
+    "prerequisites": [
+      "io-directory-entry",
+      "engineering-039"
+    ],
+    "rule": "symlink_metadata查询末级链接自身，metadata跟随符号链接查询目标；链接存在不保证目标存在。DirEntry::file_type也查询目录项自身，Path::is_file跟随目标且隐藏查询错误。 当前Unix相对链接目标从链接所在root解释，所有路径由本例独占创建。metadata失败是Result，不当作普通文件；目录迭代每个entry亦需?。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/fn.symlink_metadata.html",
+      "https://doc.rust-lang.org/std/fs/fn.metadata.html",
+      "https://doc.rust-lang.org/std/fs/struct.DirEntry.html#method.file_type"
+    ],
+    "topic": "目录、链接与权限"
+  },
+  {
+    "id": "io-remove-file",
+    "title": "删除缺失文件与保留其他错误",
+    "category": "文件与目录",
+    "prerequisites": [
+      "engineering-041",
+      "io-owned-fixture"
+    ],
+    "rule": "remove_file缺失返回NotFound；清理任务允许缺失时可把它当已完成，其他错误仍保留，不能把所有Err视为成功。remove_file不是递归目录删除。 仅删除自己root下创建的文件，目录删除错误后仍由fixture收尾。查询后再删除不是原子检查，直接按删除结果处理。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/fn.remove_file.html"
+    ],
+    "topic": "目录、链接与权限"
+  },
+  {
+    "id": "io-hard-link",
+    "title": "硬链接共享文件而不是复制内容",
+    "category": "文件与目录",
+    "prerequisites": [
+      "engineering-042",
+      "io-remove-file"
+    ],
+    "rule": "hard_link新增同文件的另一个名称，不复制内容；通过任一名字就地写入另一名可见。删除一个名字不使其他硬链接名字失效。 目标名字已存在时报AlreadyExists且保原文件。当前同一自有目录、稳定路径的本地文件系统演示；不当作抗任意并发路径替换的隔离。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/fn.hard_link.html",
+      "https://doc.rust-lang.org/std/fs/fn.remove_file.html"
+    ],
+    "topic": "目录、链接与权限"
+  },
+  {
+    "id": "resources-064",
+    "title": "复制前判断两个路径是否指向同一个文件",
+    "category": "文件与目录",
+    "prerequisites": [
+      "io-hard-link",
+      "resources-011"
+    ],
+    "rule": "在 Unix 本地文件系统上，设备编号 dev 与 inode 编号 ino 一起标识文件。硬链接可让不同路径拥有相同的这两个编号。 本例在源和目标路径保持稳定的条件下检查文件身份。目标缺失可以继续复制，其他元数据错误立即返回。复制到同一个文件可能截断原内容。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/os/unix/fs/trait.MetadataExt.html",
+      "https://doc.rust-lang.org/std/fs/fn.copy.html",
+      "https://doc.rust-lang.org/std/fs/fn.metadata.html"
+    ],
+    "topic": "目录、链接与权限"
+  },
+  {
+    "id": "resources-069",
+    "title": "remove_dir 只删除空目录",
+    "category": "文件与目录",
+    "prerequisites": [
+      "io-remove-file",
+      "engineering-039"
+    ],
+    "rule": "std::fs::remove_dir 只能删除空目录；目录中还有文件或其他条目时返回 Err。本例的非空目录得到 DirectoryNotEmpty 并保持存在。 先删除目录内的文件，再调用 remove_dir 才能成功；remove_dir 不会递归删除内容。 remove_dir_all 会递归删除目录及其内容；需要只删除空目录时应使用 remove_dir，避免意外清理文件。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/fn.remove_dir.html",
+      "https://doc.rust-lang.org/std/fs/fn.remove_dir_all.html"
+    ],
+    "topic": "目录、链接与权限"
+  },
+  {
+    "id": "resources-072",
+    "title": "remove_dir_all 删除目录时不跟随符号链接",
+    "category": "文件与目录",
+    "prerequisites": [
+      "resources-069",
+      "io-link-metadata"
+    ],
+    "rule": "remove_dir_all 递归删除指定目录的内容，再删除目录自身。遇到符号链接时删除链接本身，不进入链接指向的目标目录。 当前Unix符号链接接口，准备与删除均只在本次root内；外部替换路径不属于可信单用户演示假设。完成后也清理本次root，绝不预删固定旧目录。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/fn.remove_dir_all.html"
+    ],
+    "topic": "目录、链接与权限"
+  },
+  {
+    "id": "engineering-087",
+    "title": "相对符号链接目标以链接目录为基准（Unix）",
+    "category": "文件与目录",
+    "prerequisites": [
+      "io-link-metadata",
+      "library-075"
+    ],
+    "rule": "read_link 返回符号链接保存的目标路径，不自动规范化。Unix 的相对链接目标相对于链接所在目录，而不是调用进程的当前目录。 要按返回的相对目标打开文件，需结合链接的父目录。若目标已经是绝对路径，Path::join 会采用绝对目标。示例只在独立运行目录创建和清理自己的 fixture。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/fn.read_link.html",
+      "https://doc.rust-lang.org/std/os/unix/fs/fn.symlink.html"
+    ],
+    "topic": "目录、链接与权限"
+  },
+  {
+    "id": "engineering-067",
+    "title": "先解析符号链接，再处理路径中的 ..（Unix）",
+    "category": "文件与目录",
+    "prerequisites": [
+      "engineering-087",
+      "library-094"
+    ],
+    "rule": "fs::canonicalize 查询文件系统，返回解析符号链接后的规范绝对路径。先解析符号链接，再处理后面的 ..，目标可能与文字消去得到的路径不同。目标不存在时返回 I/O 错误，不能用于给尚不存在的文件做纯文字整理。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/fn.canonicalize.html",
+      "https://doc.rust-lang.org/std/path/struct.Path.html#method.components"
+    ],
+    "topic": "目录、链接与权限"
+  },
+  {
+    "id": "io-permissions-restore",
+    "title": "保存并恢复原 Unix 权限模式",
+    "category": "文件与目录",
+    "prerequisites": [
+      "io-owned-fixture",
+      "engineering-041",
+      "traits-032"
+    ],
+    "rule": "Unix上set_readonly(true)清除所有写位，false会设置写位，不恢复原先模式。需保存原Permissions并显式恢复；当前只修改自己新建文件。 先保存操作Result再调用恢复，操作失败也尝试恢复。mode&0o777只看普通读写执行位，不据此推断完整ACL或所有平台权限。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/struct.Permissions.html#method.set_readonly",
+      "https://doc.rust-lang.org/std/os/unix/fs/trait.PermissionsExt.html"
+    ],
+    "topic": "目录、链接与权限"
+  },
+  {
+    "id": "io-file-lock",
+    "title": "分别打开文件并试探排他锁",
+    "category": "文件与目录",
+    "prerequisites": [
+      "engineering-042",
+      "io-write-basic",
+      "resources-026"
+    ],
+    "rule": "File锁自Rust1.89稳定；try_lock立即尝试，WouldBlock表示另一个句柄的锁占用，Error携带其他I/O错误。重复对同一或克隆的持锁句柄加锁结果未指定，可能死锁，本例不做。 锁是否强制阻止不持锁读写取决平台，不能由加锁推出读写全被阻断。当前macOS本地新文件，各句柄分别open；第一个只try_lock，不调用无限等锁接口，释放后第二个再尝试。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fs/struct.File.html#method.try_lock",
+      "https://doc.rust-lang.org/std/fs/enum.TryLockError.html"
+    ],
+    "topic": "目录、链接与权限"
+  },
+  {
+    "id": "engineering-044",
+    "title": "read_line 追加到缓冲区并保留换行",
+    "category": "缓冲读取",
+    "prerequisites": [
+      "io-cursor-basic",
+      "library-012",
+      "library-003"
+    ],
+    "rule": "BufRead::read_line把读到的一行追加到String，保留LF或CRLF，返回本次字节数；0表示当前末尾。复用需按任务clear，不以String已有长度当本次读取量。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.BufRead.html#method.read_line",
+      "https://doc.rust-lang.org/std/io/struct.Cursor.html"
+    ]
+  },
+  {
+    "id": "engineering-064",
+    "title": "用 fill_buf 查看缓冲，用 consume 推进读取位置",
+    "category": "缓冲读取",
+    "prerequisites": [
+      "io-cursor-basic",
+      "io-read-basic",
+      "ownership-024"
+    ],
+    "rule": "BufRead::fill_buf 借出当前未读字节；缓冲为空时才从底层补充。查看切片不会消费字节。consume(n) 标记其中 n 字节已经读过，n 不能超过当前未读字节数。一次 fill_buf 不保证包含完整输入或完整一行。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.BufRead.html#tymethod.fill_buf",
+      "https://doc.rust-lang.org/std/io/trait.BufRead.html#tymethod.consume"
+    ]
+  },
+  {
+    "id": "engineering-045",
+    "title": "逐行读取文本并传播每条错误",
+    "category": "缓冲读取",
+    "prerequisites": [
+      "engineering-044",
+      "resources-011",
+      "library-044"
+    ],
+    "rule": "BufRead::lines 逐行返回 io::Result<String>，每一行已经去掉行尾的 LF 或 CRLF。读取失败或者内容不是 UTF-8 时，对应的项是 Err。对每一项使用 ? 会传播错误；使用 filter_map(Result::ok) 会跳过出错的行，不报告错误。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.BufRead.html#method.lines",
+      "https://doc.rust-lang.org/std/io/struct.Lines.html"
+    ]
+  },
+  {
+    "id": "io-byte-marker",
+    "title": "按字节读取前言再读文本正文",
+    "category": "缓冲读取",
+    "prerequisites": [
+      "engineering-045",
+      "resources-009"
+    ],
+    "rule": "read_until按字节读取直到分隔符或EOF，并把分隔符也追加Vec；返回字节数不证明命中，需检查最后字节。前言可含非UTF8，正文lines需文本有效。 lines.next().transpose把Option<Result<String>>变Result<Option<String>>，无正文是OkNone，空行是Some空String，编码或读取失败保Err。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.BufRead.html#method.read_until",
+      "https://doc.rust-lang.org/std/io/trait.BufRead.html#method.lines",
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.transpose"
+    ]
+  },
+  {
+    "id": "engineering-080",
+    "title": "BufRead::split 读取字节记录，lines 解码文本",
+    "category": "缓冲读取",
+    "prerequisites": [
+      "engineering-045",
+      "library-047"
+    ],
+    "rule": "BufRead::split按给定字节分隔输入，产生Result<Vec<u8>>，每段不含分隔字节，不要求记录是UTF8。 BufRead::lines产生Result<String>，需要把记录解码为有效UTF8。下游collect<Result<...>>遇首个Err停止收集。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.BufRead.html#method.split",
+      "https://doc.rust-lang.org/std/io/trait.BufRead.html#method.lines"
+    ]
+  },
+  {
+    "id": "io-buffer-position",
+    "title": "BufReader 的逻辑位置与底层交接",
+    "category": "缓冲读取",
+    "prerequisites": [
+      "engineering-064",
+      "engineering-086",
+      "engineering-059"
+    ],
+    "rule": "BufReader可预读，调用者逻辑位置与底层物理位置不同。into_inner丢弃未消费缓冲，不自动回退底层；可定位底层交接前用seek(Current(0))同步逻辑位置。 当前Rust1.100.1请求容量4、Cursor有限输入；物理4和缓冲2是本次观察，不推任意reader或所有实现。stream_position保留缓冲，seek同步清空。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/struct.BufReader.html#method.into_inner",
+      "https://doc.rust-lang.org/std/io/struct.BufReader.html#method.seek"
+    ]
+  },
+  {
+    "id": "resources-063",
+    "title": "BufWriter 缓冲写入与收尾失败后重试",
+    "category": "缓冲写入",
+    "prerequisites": [
+      "io-write-basic",
+      "io-cursor-basic",
+      "resources-026"
+    ],
+    "rule": "BufWriter 的 write_all 可能只把数据放进缓冲。析构会尝试写出并忽略错误。into_inner 显式写出并返回失败；失败时可从 IntoInnerError 取回原 BufWriter 和其中尚未写出的数据。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/struct.BufWriter.html",
+      "https://doc.rust-lang.org/std/io/struct.IntoInnerError.html#method.into_inner"
+    ],
+    "topic": "提交与错误"
+  },
+  {
+    "id": "resources-070",
+    "title": "into_parts 拆开 BufWriter 并取回未写出的缓冲",
+    "category": "缓冲写入",
+    "prerequisites": [
+      "resources-063"
+    ],
+    "rule": "BufWriter::into_parts 消耗缓冲写入器，返回底层写入器与未写缓冲的结果，不尝试 flush。调用方负责继续处理这些字节。 缓冲结果通常为 Ok(Vec<u8>)。若底层写入器曾 panic，可返回 WriterPanicked；本例的 Vec 写入器没有该情形。不能把 write_all 成功等同于底层已经收到所有字节。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/struct.BufWriter.html#method.into_parts"
+    ],
+    "topic": "提交与错误"
+  },
+  {
+    "id": "resources-082",
+    "title": "BufWriter::into_inner 只写出缓冲，不调用底层 flush",
+    "category": "缓冲写入",
+    "prerequisites": [
+      "resources-070",
+      "io-cursor-basic"
+    ],
+    "rule": "BufWriter::into_inner 尝试把外层缓冲中的字节写给底层写入器，然后返回底层写入器；它不调用底层 Write::flush。 需要底层刷新时，在 into_inner 前对 BufWriter 调用 flush，或在取回底层写入器后显式调用 flush。into_parts 只拆开两者，不写出缓冲。 底层 flush 的失败不会由 into_inner 触发；into_inner 只报告写出外层缓冲时的错误。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/struct.BufWriter.html#method.into_inner",
+      "https://doc.rust-lang.org/std/io/struct.BufWriter.html#method.into_parts",
+      "https://doc.rust-lang.org/std/io/trait.Write.html#tymethod.flush"
+    ],
+    "topic": "提交与错误"
+  },
+  {
+    "id": "resources-093",
+    "title": "BufWriter 丢弃时忽略刷出错误",
+    "category": "缓冲写入",
+    "prerequisites": [
+      "resources-063",
+      "resources-082"
+    ],
+    "rule": "本例空缓冲容量至少16，写8字节留在缓冲。需要检查收尾可flush，或用into_inner检查外层缓冲写出错误；后者不转发底层Write::flush。 BufWriter的Drop尝试写出缓冲，底层返回Err会被忽略，不能据此报告成功。底层主动panic另论，不能泛称Drop永不panic；之前有底层write panic时也不能任意重试。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/struct.BufWriter.html"
+    ],
+    "topic": "提交与错误"
+  },
+  {
+    "id": "io-copy-flush",
+    "title": "io::copy 已写入量与缓冲刷新错误",
+    "category": "缓冲写入",
+    "prerequisites": [
+      "resources-082",
+      "io-read-basic",
+      "io-cursor-basic"
+    ],
+    "rule": "io::copy把输入字节交给指定Write，成功返回该对象接受的总量；目标为BufWriter时可能仍在缓冲。BufWriter::flush先写出缓冲再调用底层flush。 本例write错误留下3缓冲字节、未调用底层flush；底层write成功而flush错误时字节已交付，缓冲空且flush调用1。结果计数与实际状态分开，不由Err推全部没写。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/fn.copy.html",
+      "https://doc.rust-lang.org/std/io/struct.BufWriter.html#method.flush"
+    ],
+    "topic": "提交与错误"
+  },
+  {
+    "id": "io-buffer-seek",
+    "title": "BufWriter 定位前先写出缓冲",
+    "category": "缓冲写入",
+    "prerequisites": [
+      "resources-063",
+      "engineering-086"
+    ],
+    "rule": "BufWriter的seek先尝试写出缓冲，再把定位交给底层。写出失败时返回错误，不转发底层seek；已写部分可能存在，不回滚。 本例Sink第一次write返回Other且无进展，第二次成功后定位0修补003。Cursor内存是受控模拟，不称磁盘持久。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/struct.BufWriter.html#method.seek",
+      "https://doc.rust-lang.org/std/io/trait.Seek.html"
+    ],
+    "topic": "定位、行与片段"
+  },
+  {
+    "id": "io-line-writer",
+    "title": "LineWriter 在换行和显式刷新时提交",
+    "category": "缓冲写入",
+    "prerequisites": [
+      "resources-063"
+    ],
+    "rule": "LineWriter在遇换行时写出完整行，未换行的短尾部可留缓冲；flush提交剩余并报告错误。缓冲满或大写入也可触发底层写，不把换行说成唯一写出条件。 当前Vec底层接受所有字节，first空、line为start换行、next在flush后出现；这不是文件断电持久性保证。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/struct.LineWriter.html"
+    ],
+    "topic": "定位、行与片段"
+  },
+  {
+    "id": "resources-087",
+    "title": "BufWriter 大写入绕过内部缓冲",
+    "category": "缓冲写入",
+    "prerequisites": [
+      "resources-063",
+      "resources-082",
+      "traits-035"
+    ],
+    "rule": "with_capacity只保证至少请求容量，当前实现的write_all大块可先写出已有缓冲再直交底层。具体调用记录依实际capacity和writer接受量，不能把请求8说成所有实现必恰8。 小写能容纳时可留缓冲，后续写入余量不足也可触发已有缓冲写出，并非必须实际填满。into_inner写出外层缓冲而不调用底层flush，into_parts只拆出不提交。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/struct.BufWriter.html"
+    ],
+    "topic": "定位、行与片段"
+  },
+  {
+    "id": "resources-086",
+    "title": "默认 write_vectored 只写第一个非空片段",
+    "category": "缓冲写入",
+    "prerequisites": [
+      "io-write-basic",
+      "engineering-085",
+      "library-044"
+    ],
+    "rule": "默认write_vectored把第一个非空IoSlice交给write；全部为空时仍调用write(empty)。返回值由底层write决定，允许短写或Err，不保证无条件Ok0。 需要写完片段时按实际写入量advance_slices推进；Interrupted重试，仍有非空数据但Ok0报告WriteZero，其他错误返回。不通过break伪报完整成功。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/io/trait.Write.html#method.write_vectored",
+      "https://doc.rust-lang.org/std/io/struct.IoSlice.html#method.advance_slices"
+    ],
+    "topic": "定位、行与片段"
+  },
+  {
+    "id": "library-077",
+    "title": "Duration 用非负时长处理减法边界",
+    "category": "时间与经过时长",
+    "prerequisites": [
+      "modeling-034",
+      "foundations-012"
+    ],
+    "rule": "Duration 表示非负秒与纳秒；checked_sub 在结果为负时返回 None，saturating_sub 返回零，直接减法会 panic，不能把时长当作带符号时间差。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/time/struct.Duration.html#method.checked_sub",
+      "https://doc.rust-lang.org/std/time/struct.Duration.html#method.saturating_sub"
+    ]
+  },
+  {
+    "id": "library-081",
+    "title": "Instant 用于单调经过时间",
+    "category": "时间与经过时长",
+    "prerequisites": [
+      "library-077",
+      "resources-026"
+    ],
+    "rule": "Instant 表示单调时间点，适于测量经过时间，不能当日历时间；测试核对时间差的合法性质，不断言实测耗时等于某个常数。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/time/struct.Instant.html",
+      "https://doc.rust-lang.org/std/time/struct.Instant.html#method.checked_duration_since",
+      "https://doc.rust-lang.org/std/time/struct.Instant.html#method.elapsed"
+    ]
+  },
+  {
+    "id": "library-082",
+    "title": "SystemTime 的先后比较可能失败",
+    "category": "时间与经过时长",
+    "prerequisites": [
+      "library-081",
+      "modeling-042"
+    ],
+    "rule": "SystemTime 是系统时钟时间，duration_since 在被减时间晚于当前值时返回错误；不能用系统时钟差代替总是非负的单调经过时间。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/time/struct.SystemTime.html#method.duration_since",
+      "https://doc.rust-lang.org/std/time/struct.SystemTimeError.html#method.duration"
+    ]
+  },
+  {
+    "id": "engineering-048",
+    "title": "启动自己子程序并分别检查退出码与输出",
+    "category": "参数、环境与进程",
+    "prerequisites": [
+      "engineering-043",
+      "resources-022",
+      "library-081",
+      "library-077",
+      "modeling-025"
+    ],
+    "rule": "Command直接启动程序，arg一项、args逐项，不通过shell。output含ExitStatus/stdout/stderr，错误文字不自动决定状态；main正常返回ExitCode保析构。 本例只启动自己可执行文件的有限子模式，每个结果量有界；managed用try_wait检查750ms预算，超时kill后wait并检查清理错误。它不是任意大输出进程管理器，不能先等退出再读无限管道输出。 managed只用于本课已审读的有限子模式和固定小输出。等待期限750ms在内部收尾，不放宽网页2秒预算；超时/查询错误尝试kill与wait。大输出需要同时读取管道，不可复用本辅助。写入许可也仅固定1字节，不能推广任意大输入。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/process/struct.Command.html",
+      "https://doc.rust-lang.org/std/process/struct.ExitCode.html",
+      "https://doc.rust-lang.org/std/process/struct.Child.html#method.try_wait"
+    ],
+    "topic": "启动与输入"
+  },
+  {
+    "id": "io-child-args",
+    "title": "Command 参数原样传递不经 shell 展开",
+    "category": "参数、环境与进程",
+    "prerequisites": [
+      "engineering-048"
+    ],
+    "rule": "Command::arg传一项、args把每项传成独立参数；直接启动不通过shell，因此空格不分词、星号不扩文件，空String仍是一项。 子程序固定输出有限参数列表，status单独检查；路径/原生参数可用OsString，不用拼接shell字符串。Windows特殊命令处理另有平台规则，本例直接当前Rust程序。 managed只用于本课已审读的有限子模式和固定小输出。等待期限750ms在内部收尾，不放宽网页2秒预算；超时/查询错误尝试kill与wait。大输出需要同时读取管道，不可复用本辅助。写入许可也仅固定1字节，不能推广任意大输入。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/process/struct.Command.html#method.arg",
+      "https://doc.rust-lang.org/std/process/struct.Command.html#method.args"
+    ],
+    "topic": "启动与输入"
+  },
+  {
+    "id": "io-child-input",
+    "title": "写入子进程 stdin 后关闭写端形成 EOF",
+    "category": "参数、环境与进程",
+    "prerequisites": [
+      "engineering-048",
+      "engineering-043",
+      "resources-024"
+    ],
+    "rule": "Stdio::piped建立管道，spawn后Child.stdin是写端。take取出句柄后由新持有者释放，子read_to_string才能读EOF；wait不能关闭外部另持有的句柄。 wait_with_output会关闭仍由Child持有的stdin。此处用有界finish先显式take/drop原持有端，输出是固定短文本；写失败也cancel/wait，不能用sleep建立EOF。 managed只用于本课已审读的有限子模式和固定小输出。等待期限750ms在内部收尾，不放宽网页2秒预算；超时/查询错误尝试kill与wait。大输出需要同时读取管道，不可复用本辅助。写入许可也仅固定1字节，不能推广任意大输入。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/process/struct.Stdio.html#method.piped",
+      "https://doc.rust-lang.org/std/process/struct.Child.html#method.wait_with_output"
+    ],
+    "topic": "启动与输入"
+  },
+  {
+    "id": "io-child-cwd",
+    "title": "子进程工作目录不改变父进程",
+    "category": "参数、环境与进程",
+    "prerequisites": [
+      "engineering-048",
+      "io-owned-fixture",
+      "engineering-041"
+    ],
+    "rule": "Command::current_dir只为子进程设置工作目录；父进程不切cwd。相对路径从各进程cwd解释，使用绝对current_exe避免可执行路径基准变化。 本例目录和文件由fixture独占创建，子有限输出由managed等待回收后才清理。失败状态、stdout与stderr独立，不读取个人文件。 managed只用于本课已审读的有限子模式和固定小输出。等待期限750ms在内部收尾，不放宽网页2秒预算；超时/查询错误尝试kill与wait。大输出需要同时读取管道，不可复用本辅助。写入许可也仅固定1字节，不能推广任意大输入。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/process/struct.Command.html#method.current_dir"
+    ],
+    "topic": "启动与输入"
+  },
+  {
+    "id": "resources-089",
+    "title": "保留 Child 句柄，显式取消并回收",
+    "category": "参数、环境与进程",
+    "prerequisites": [
+      "io-child-input",
+      "io-owned-fixture",
+      "resources-024"
+    ],
+    "rule": "Child的Drop不杀进程也不等待。真正丢弃唯一句柄后标准库不能取回它，故drop(child)仅作静态说明，本课实跑保留Child并验证显式管理，不假称实跑证明Drop。 子程序收到父G许可才写marker；取消分支不发许可直接kill并wait_with_output回收。输入许可决定顺序而非sleep，路径用arg原样传入不拼shell。finish只限短受控子程序，清理错误不能忽略。 managed只用于本课已审读的有限子模式和固定小输出。等待期限750ms在内部收尾，不放宽网页2秒预算；超时/查询错误尝试kill与wait。大输出需要同时读取管道，不可复用本辅助。写入许可也仅固定1字节，不能推广任意大输入。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/process/struct.Child.html",
+      "https://doc.rust-lang.org/std/process/struct.Child.html#method.kill",
+      "https://doc.rust-lang.org/std/process/struct.Child.html#method.wait"
+    ],
+    "topic": "启动与输入"
+  },
+  {
+    "id": "engineering-102",
+    "title": "正常退出码、信号终止与启动失败",
+    "category": "参数、环境与进程",
+    "prerequisites": [
+      "resources-089",
+      "engineering-048"
+    ],
+    "rule": "Unix进程被信号终止时ExitStatus::code为None；正常退出得到Some退出码，success只在正常0时true。发送可忽略信号不保证终止，本例kill未许可的受控自身子程序并回收。 不能启动程序时Command::spawn返回ioError而非非零ExitStatus。本例不存在程序路径在自己root内未创建，不会意外执行全局未知名称。当前Unix实测None，Windows强制终止状态规则不在本例验证。 managed只用于本课已审读的有限子模式和固定小输出。等待期限750ms在内部收尾，不放宽网页2秒预算；超时/查询错误尝试kill与wait。大输出需要同时读取管道，不可复用本辅助。写入许可也仅固定1字节，不能推广任意大输入。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/process/struct.ExitStatus.html#method.code",
+      "https://doc.rust-lang.org/std/process/struct.Command.html#method.spawn"
+    ],
+    "topic": "启动与输入"
+  },
+  {
+    "id": "engineering-046",
+    "title": "args_os 保留不能表示为 UTF-8 的参数",
+    "category": "参数、环境与进程",
+    "prerequisites": [
+      "engineering-048",
+      "library-076",
+      "engineering-040"
+    ],
+    "rule": "env::args() 的迭代器遇到非 Unicode 参数时会 panic。env::args_os() 以 OsString 保留系统传入的参数。文件参数可由 args_os 读取，再存为 PathBuf。 managed只用于本课已审读的有限子模式和固定小输出。等待期限750ms在内部收尾，不放宽网页2秒预算；超时/查询错误尝试kill与wait。大输出需要同时读取管道，不可复用本辅助。写入许可也仅固定1字节，不能推广任意大输入。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/env/fn.args.html",
+      "https://doc.rust-lang.org/std/env/fn.args_os.html",
+      "https://doc.rust-lang.org/std/ffi/struct.OsString.html"
+    ],
+    "topic": "参数、环境与Cargo路径"
+  },
+  {
+    "id": "engineering-047",
+    "title": "区分编译期与运行期的环境变量",
+    "category": "参数、环境与进程",
+    "prerequisites": [
+      "engineering-046",
+      "io-child-args"
+    ],
+    "rule": "env::var 返回 Result<String, VarError>：环境变量不存在时返回 Err(NotPresent)，值不是 Unicode 时返回 Err(NotUnicode)。env::var_os 返回 Option<OsString>，保留系统的原始值。 env! 在编译时读取环境变量，把结果作为字符串常量保存在程序中。缺失变量会使编译失败。option_env! 在缺失时得到 None。std::env::var 读取当前进程运行时的环境。 managed只用于本课已审读的有限子模式和固定小输出。等待期限750ms在内部收尾，不放宽网页2秒预算；超时/查询错误尝试kill与wait。大输出需要同时读取管道，不可复用本辅助。写入许可也仅固定1字节，不能推广任意大输入。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/env/fn.var.html",
+      "https://doc.rust-lang.org/std/env/fn.var_os.html",
+      "https://doc.rust-lang.org/std/env/enum.VarError.html",
+      "https://doc.rust-lang.org/std/process/struct.Command.html#method.env",
+      "https://doc.rust-lang.org/std/macro.env.html",
+      "https://doc.rust-lang.org/std/macro.option_env.html",
+      "https://doc.rust-lang.org/cargo/reference/environment-variables.html#environment-variables-cargo-sets-for-crates"
+    ],
+    "topic": "参数、环境与Cargo路径"
+  },
+  {
+    "id": "engineering-103",
+    "title": "env! 编译期读取环境变量，std::env::var 读取运行时环境",
+    "category": "参数、环境与进程",
+    "prerequisites": [
+      "engineering-047",
+      "engineering-029"
+    ],
+    "rule": "env! 在编译期读取环境变量，缺失时编译失败；option_env! 在编译期读取，缺失时返回 None。 std::env::var读取当前运行进程环境。Cargo原生run/test会提供相应Cargo环境；网页先build再直接执行复制产物，不保证CARGO_PKG_NAME存在。当前网页unset是该执行路径结果，不是Cargo通用规则。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/macro.env.html",
+      "https://doc.rust-lang.org/std/env/fn.var.html",
+      "https://doc.rust-lang.org/cargo/reference/environment-variables.html#environment-variables-cargo-sets-for-crates"
+    ],
+    "topic": "参数、环境与Cargo路径"
+  },
+  {
+    "id": "io-cargo-cwd",
+    "title": "Cargo run、test 与包内路径的工作目录",
+    "category": "参数、环境与进程",
+    "prerequisites": [
+      "io-child-cwd",
+      "engineering-058",
+      "engineering-workspace-tests"
+    ],
+    "rule": "原生cargo run保持调用Cargo的cwd，不因-p选择成员包而切目录。cargo test为每个包的单元／集成测试设置包根cwd。进程cwd是共享状态，不是每线程独立，应使用明确路径不并行切cwd。 env!(CARGO_MANIFEST_DIR)在编译时嵌入本包清单目录，可明确join包内文件。网页程序路径是build后directexec，当前命令cwd分别由配方给出；不注入运行环境伪装Cargo。原生导出命令另实际验证。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/commands/cargo-run.html#description",
+      "https://doc.rust-lang.org/cargo/commands/cargo-test.html#working-directory-of-tests",
+      "https://doc.rust-lang.org/cargo/reference/environment-variables.html#environment-variables-cargo-sets-for-crates"
+    ],
+    "topic": "参数、环境与Cargo路径"
+  },
+  {
+    "id": "engineering-049",
+    "title": "词频项目一：解析输入源与正整数 top",
+    "category": "词频 CLI 项目",
+    "prerequisites": [
+      "engineering-046",
+      "engineering-048",
+      "io-write-target",
+      "resources-020",
+      "resources-013",
+      "modeling-039"
+    ],
+    "rule": "wordfreq 的调用格式是 wordfreq [--top N] [FILE]。parse_args 逐个检查 args_os 中的参数：--top 最多出现一次，N 必须是能表示为 usize 的正整数；FILE 最多一个。--top 缺少值、N 为 0 或负数、未知选项、多余文件都会返回 ArgsError。文件名保存为 PathBuf。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch12-01-accepting-command-line-arguments.html",
+      "https://doc.rust-lang.org/std/env/fn.args_os.html",
+      "https://doc.rust-lang.org/std/primitive.usize.html#method.from_str"
+    ],
+    "topic": "读取与统计"
+  },
+  {
+    "id": "engineering-050",
+    "title": "词频项目二：统一读取标准输入与文件",
+    "category": "词频 CLI 项目",
+    "prerequisites": [
+      "engineering-049",
+      "engineering-041",
+      "io-read-basic"
+    ],
+    "rule": "read_input 负责读取文本：有 FILE 时用 fs::read_to_string 读取文件，没有 FILE 时从标准输入读取。两种情况都返回 io::Result<String>。内容是有效的 UTF-8（包括空文本）时返回 Ok；文件不存在、内容不是 UTF-8 或读取失败时返回 Err。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch12-02-reading-a-file.html",
+      "https://doc.rust-lang.org/std/io/trait.Read.html#method.read_to_string",
+      "https://doc.rust-lang.org/std/fs/fn.read_to_string.html"
+    ],
+    "topic": "读取与统计"
+  },
+  {
+    "id": "engineering-051",
+    "title": "词频项目三：按空白切词后逐词转小写",
+    "category": "词频 CLI 项目",
+    "prerequisites": [
+      "engineering-050",
+      "library-008",
+      "library-014"
+    ],
+    "rule": "words 用 split_whitespace 按空白切分文本，再把每个词转成小写，作为统计时使用的键。Rust 和 rust 转成同一个词 rust；标点保留，go! 仍然是 go!。空输入返回空的 Vec。to_lowercase 不等于完整的 Unicode case folding，例如 ß 不会变成 ss。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.str.html#method.split_whitespace",
+      "https://doc.rust-lang.org/std/primitive.str.html#method.to_lowercase"
+    ],
+    "topic": "读取与统计"
+  },
+  {
+    "id": "engineering-052",
+    "title": "词频项目四：entry 更新相同键的次数",
+    "category": "词频 CLI 项目",
+    "prerequisites": [
+      "engineering-051",
+      "library-027",
+      "library-028"
+    ],
+    "rule": "count_words 用 HashMap 统计每个词出现的次数。counts.entry(word).or_insert(0) 返回这个词对应计数的可变引用，键不存在时先插入 0。每遇到一个词，就把对应的计数加 1。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/collections/struct.HashMap.html#method.entry",
+      "https://doc.rust-lang.org/std/collections/hash_map/enum.Entry.html#method.or_insert"
+    ],
+    "topic": "读取与统计"
+  },
+  {
+    "id": "engineering-053",
+    "title": "词频项目五：排序同时比较次数与词序",
+    "category": "词频 CLI 项目",
+    "prerequisites": [
+      "engineering-052",
+      "library-068",
+      "library-079"
+    ],
+    "rule": "sort_counts 把统计结果排序：次数多的在前；次数相同时，按词的字符串顺序升序排列。比较器先比较次数，次数相同再比较词。排序之后，结果不再受 HashMap 迭代顺序的影响。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by",
+      "https://doc.rust-lang.org/std/cmp/enum.Ordering.html#method.then_with",
+      "https://doc.rust-lang.org/std/primitive.str.html"
+    ],
+    "topic": "输出与验收"
+  },
+  {
+    "id": "engineering-054",
+    "title": "词频项目六：排序后截取 top 并写出行",
+    "category": "词频 CLI 项目",
+    "prerequisites": [
+      "engineering-053",
+      "library-051",
+      "traits-101"
+    ],
+    "rule": "write_rows 在排序完成后调用。如果指定了 --top N，先用 truncate(N) 只保留前 N 行；N 大于行数时保留全部行。每一行输出一个词、一个空格、次数和一个换行。output 的类型是 impl Write，测试可以用内存缓冲区检查输出。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.truncate",
+      "https://doc.rust-lang.org/std/io/trait.Write.html",
+      "https://doc.rust-lang.org/std/macro.writeln.html"
+    ],
+    "topic": "输出与验收"
+  },
+  {
+    "id": "engineering-055",
+    "title": "词频项目七：错误只写 stderr 并返回失败",
+    "category": "词频 CLI 项目",
+    "prerequisites": [
+      "engineering-054",
+      "resources-020",
+      "engineering-048"
+    ],
+    "rule": "main 调用 execute 完成解析、读取、统计和写出。execute 返回 Ok(()) 时，main 返回 ExitCode::SUCCESS。execute 返回 Err 时，main 把错误信息写到标准错误，并返回 ExitCode::FAILURE。 参数或读取错误在write_rows之前返回，stdout无词行；写入失败可能已输出部分前缀，不能承诺任何Err都stdout为空。main诊断写stderr且返回失败，不能回滚目标。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch12-03-improving-error-handling-and-modularity.html",
+      "https://doc.rust-lang.org/book/ch12-06-writing-to-stderr-instead-of-stdout.html",
+      "https://doc.rust-lang.org/std/process/struct.ExitCode.html"
+    ],
+    "topic": "输出与验收"
+  },
+  {
+    "id": "engineering-056",
+    "title": "词频项目八：验收缺失的次级排序",
+    "category": "词频 CLI 项目",
+    "prerequisites": [
+      "engineering-055",
+      "engineering-034"
+    ],
+    "rule": "端到端验收须同时检查状态、stdout和stderr，正常输出应独立于HashMap遍历顺序。只按次数排序遗漏同频词比较，结果可能偶然通过一个输入，不能当完整实现。",
+    "requires_concepts": [],
+    "references": [
+      "https://github.com/kyclark/command-line-rust/blob/main/02_echor/tests/cli.rs",
+      "https://doc.rust-lang.org/std/process/struct.Command.html",
+      "https://doc.rust-lang.org/std/process/struct.Stdio.html",
+      "https://doc.rust-lang.org/cargo/reference/environment-variables.html#environment-variables-cargo-sets-for-crates",
+      "https://doc.rust-lang.org/cargo/reference/environment-variables.html#environment-variables-cargo-sets-for-crates"
+    ],
+    "topic": "输出与验收"
+  }
+]

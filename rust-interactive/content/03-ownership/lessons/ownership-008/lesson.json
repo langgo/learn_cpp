@@ -1,0 +1,74 @@
+{
+  "id": "ownership-008",
+  "title": "把接到的所有权返回给调用者",
+  "category": "按值参数与返回",
+  "domain": "03-ownership",
+  "question": "函数接收 String 又把它返回，调用者应通过哪个绑定继续使用这个 String？",
+  "prerequisites": [
+    "ownership-006",
+    "control-004",
+    "control-005"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-008-rule",
+      "text": "函数返回拥有的 String，把所有权交给接住返回值的绑定，旧实参不自动恢复。返回值既可来自按值参数，也可在函数内创建；块尾表达式同样能把拥有的值移出块。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明拥有的输入和输出",
+      "text": "返回类型 String 表示调用者接到拥有的值。尾表达式可以返回按值参数，也可以返回函数内创建的 String；局部绑定结束不释放已经移出的值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn pass(text: String) -> String"
+      }
+    },
+    {
+      "title": "用新绑定接住返回值",
+      "text": "text已在调用处移走，returned接住函数返回的所有权；旧text不会恢复。块尾表达式也可将局部String交给外层，例如let outside = { let local = String::from(\"x\"); local };。移出后由outside持有，内层局部结束不释放已经交出的值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let returned = pass(text);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "returned);",
+    "to": "text);",
+    "prompt": "先预测输出或编译诊断，再只改这一处。改为打印旧实参，检查 returned 与旧绑定的区别。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "fn echo(s: String) -> String 返回 s，调用后应从哪里继续使用文本？",
+    "options": [
+      "原实参变量会恢复",
+      "接住返回值的变量",
+      "必须把返回类型写成引用"
+    ],
+    "answer": 1,
+    "explanation": "所有权经过形参再移入返回值；旧实参绑定仍已移动。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 4.1 · What Is Ownership? · return values and scope",
+      "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html#return-values-and-scope"
+    },
+    {
+      "title": "Rust Reference · 块表达式",
+      "url": "https://doc.rust-lang.org/reference/expressions/block-expr.html"
+    }
+  ]
+}

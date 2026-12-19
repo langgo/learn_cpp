@@ -1,0 +1,86 @@
+{
+  "id": "supplements-080",
+  "title": "Handle::current 在运行时外 panic，try_current 返回 Err",
+  "domain": "13-tokio",
+  "category": "运行时与异步调用",
+  "question": "在 Tokio 运行时外调用 Handle::current 和 Handle::try_current 分别怎样？",
+  "prerequisites": [
+    "supplements-064",
+    "resources-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-080-0",
+      "text": "Handle::current 要求当前线程处于 Tokio 运行时上下文；在运行时外调用会 panic（there is no reactor running）。"
+    },
+    {
+      "key": "supplements-080-1",
+      "text": "Handle::try_current 在无上下文时返回 Err(TryCurrentError) 而不是 panic；Runtime::block_on 期间或 rt.enter() 守卫存活期间线程处于上下文，两者都成功。 enter只建立当前上下文，不驱动Future；守卫结束恢复先前上下文，本例之前无上下文才再次Err。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "运行时外 try_current 返回 Err",
+      "text": "主线程未进入任何运行时，Handle::try_current() 返回 Err，is_err 为 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"outside_try_err={}\", Handle::try_current().is_err());"
+      }
+    },
+    {
+      "title": "运行时外 current panic",
+      "text": "catch_unwind 捕获 Handle::current() 的 panic，outside_current_panics 为 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let outside_panics = std::panic::catch_unwind(|| {"
+      }
+    },
+    {
+      "title": "enter 守卫建立上下文",
+      "text": "handle.enter() 返回守卫，守卫期间 try_current 成功；drop(guard) 后上下文消失，try_current 再次返回 Err。 当前只有一层enter；嵌套守卫需要逆序释放，不为演示执行违反该契约的分支。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let guard = handle.enter();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "drop(guard);",
+    "to": "let _keep = &guard;\n    println!(\"guard_still_ok={}\", Handle::try_current().is_ok());",
+    "prompt": "只把 drop(guard) 换成在守卫存活时打印 try_current 是否成功，先预测 after_guard_err。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "outside_try_err=true\noutside_current_panics=true\ninside_ok=true\nentered_ok=true\nguard_still_ok=true\nafter_guard_err=false\n"
+    }
+  },
+  "quiz": {
+    "question": "在 Tokio 运行时外调用 Handle::current 和 Handle::try_current 分别怎样？",
+    "options": [
+      "current panic；try_current 返回 Err；运行时内或 enter 守卫期间都成功",
+      "两者都返回 Err",
+      "两者都 panic"
+    ],
+    "answer": 0,
+    "explanation": "current 要求已有运行时上下文，否则 panic；try_current 用 Result 报告缺失。"
+  },
+  "references": [
+    {
+      "title": "Tokio · Handle::current",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/runtime/struct.Handle.html#method.current"
+    },
+    {
+      "title": "Tokio · Handle::try_current",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/runtime/struct.Handle.html#method.try_current"
+    }
+  ],
+  "topic": "运行时上下文"
+}

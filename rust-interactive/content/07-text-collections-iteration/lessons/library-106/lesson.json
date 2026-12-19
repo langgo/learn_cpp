@@ -1,0 +1,74 @@
+{
+  "id": "library-106",
+  "title": "集合子集与无交集回答不同问题",
+  "domain": "07-text-collections-iteration",
+  "category": "映射与集合",
+  "question": "required 为空时，全部权限已满足吗？",
+  "prerequisites": [
+    "library-034",
+    "library-085"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-106-0",
+      "text": "is_subset 判断左集合的全部成员是否都包含在右集合中；is_disjoint 判断双方是否没有共同成员。部分重叠既不是子集，也不是无交集。"
+    },
+    {
+      "key": "library-106-1",
+      "text": "空集合是任意集合的子集，也与任意集合无交集。判断全部权限是否满足时，使用 required.is_subset(&granted)。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按全部成员判断需求",
+      "text": "all 只要求 read，已授予；partial 还要求 admin，因此不满足全部包含。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let granted = BTreeSet::from([\"read\", \"write\"]);"
+      }
+    },
+    {
+      "title": "分开无交集与空需求",
+      "text": "none 没有任何已授予项，empty 没有待满足项。两者 disjoint 都为 true，但 subset 不同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{name}: subset={} disjoint={}\", required.is_subset(&granted), required.is_disjoint(&granted));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "BTreeSet::from([\"read\", \"write\"])",
+    "to": "BTreeSet::from([\"read\", \"write\", \"admin\"])",
+    "prompt": "只增加已授予的 admin 权限，预测四组集合判断。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "all: subset=true disjoint=false\npartial: subset=true disjoint=false\nnone: subset=true disjoint=false\nempty: subset=true disjoint=true\n"
+    }
+  },
+  "quiz": {
+    "question": "required 为空时，全部权限已满足吗？",
+    "options": [
+      "满足，空集合是子集",
+      "不满足，必须至少有一项",
+      "取决于集合遍历顺序"
+    ],
+    "answer": 0,
+    "explanation": "全部包含对空需求成立。"
+  },
+  "references": [
+    {
+      "title": "标准库 · BTreeSet::is_subset",
+      "url": "https://doc.rust-lang.org/std/collections/struct.BTreeSet.html#method.is_subset"
+    }
+  ],
+  "topic": "集合成员与关系"
+}

@@ -1,0 +1,74 @@
+{
+  "id": "control-039",
+  "title": "函数参数也可以用不可反驳的元组模式",
+  "category": "解构与基本匹配",
+  "domain": "04-data-patterns",
+  "question": "函数参数能直接拆开元组吗？为什么不能用字面量限定调用？",
+  "prerequisites": [
+    "control-001",
+    "control-004",
+    "foundations-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-039-rule",
+      "text": "函数参数可用元组模式直接解构实参，但参数模式必须匹配其类型的所有可能值，不能用仅接受某个整数的模式限定调用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "将参数模式与参数类型分开读",
+      "text": "(value,_) 是一个参数模式，后面的 (i32,i32) 是这个参数的元组类型。value 绑定第一个整数，_ 忽略第二个，不会建立一个名为 _ 的变量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn first((value, _): (i32, i32)) -> i32"
+      }
+    },
+    {
+      "title": "要求参数模式不可反驳",
+      "text": "不可反驳表示该模式能匹配参数类型的所有可能值。任意两个整数的元组都能匹配 (value,_)；如果参数模式用整数字面量限定某个位置，就无法覆盖该位置的其他整数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "first((7, 9))"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "(value, _)",
+    "to": "(value, 0)",
+    "prompt": "先预测：只把参数模式的 _ 改成整数 0，函数参数还能匹配声明类型的所有值吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0005"
+    }
+  },
+  "quiz": {
+    "question": "fn use_pair((x,1):(i32,i32)) 的参数模式符合规则吗？",
+    "options": [
+      "符合，调用者只需传第二项为 1",
+      "不符合，它无法匹配第二项为其他整数的元组",
+      "符合，1 被当作变量名"
+    ],
+    "answer": 1,
+    "explanation": "普通函数参数模式必须不可反驳。字面量 1 只匹配一个值，不能覆盖声明的元组类型的所有值。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · functions.html#function-parameters",
+      "url": "https://doc.rust-lang.org/reference/items/functions.html#function-parameters"
+    },
+    {
+      "title": "Rust Book · ch19-02-refutability.html",
+      "url": "https://doc.rust-lang.org/book/ch19-02-refutability.html"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "id": "engineering-057",
+  "title": "声明宏中的函数名从哪里查找",
+  "category": "声明宏",
+  "prerequisites": [
+    "engineering-027",
+    "engineering-028",
+    "engineering-017"
+  ],
+  "domain": "08-engineering",
+  "question": "宏定义库和调用者都定义 helper，普通 helper() 与 $crate::helper() 分别调用谁？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "macro-source/Cargo.toml",
+    "macro-source/src/lib.rs",
+    "Cargo.lock"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-057",
+      "text": "macro_rules! 具有混合位置卫生性：局部变量和标签按定义位置查找，普通函数名等其他符号按调用位置查找。$crate 明确指向宏定义所在 crate，不受调用方依赖改名影响；它仍受条目可见性限制。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "为依赖库指定调用名称",
+      "text": "主项目用 renamed 作为 macro_source 的依赖名。main 通过 renamed 调用库导出的两个宏，主项目还定义了一个返回 7 的 helper。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "renamed = { package"
+      }
+    },
+    {
+      "title": "从宏调用处查找普通函数名",
+      "text": "call_site! 展开为 helper()。这个普通函数名在宏调用处解析，因此找到主项目的 helper，返回 7。宏中的局部变量名和标签遵循定义位置的查找规则。",
+      "focus": {
+        "file": "macro-source/src/lib.rs",
+        "needle": "macro_rules! call_site"
+      }
+    },
+    {
+      "title": "用 $crate 查找定义库中的函数",
+      "text": "answer! 展开为 $crate::helper()。$crate 指向定义宏的库，因此调用返回 42 的 helper。调用者给依赖库起别名后，$crate 仍指向原库。",
+      "focus": {
+        "file": "macro-source/src/lib.rs",
+        "needle": "macro_rules! answer"
+      }
+    },
+    {
+      "title": "公开宏要调用的条目",
+      "text": "库用 pub 公开 helper，外部 crate 展开的宏可以访问它。$crate 只确定路径的起点，访问仍要满足 Rust 的可见性规则。",
+      "focus": {
+        "file": "macro-source/src/lib.rs",
+        "needle": "pub fn helper()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "macro-source/src/lib.rs",
+    "from": "$crate::helper()",
+    "to": "crate::helper()",
+    "prompt": "先预测两个宏分别调用哪个 helper。只把 answer 中的 $crate 改为 crate，比较输出是否仍来自定义库。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "definition=7 call_site=7\n"
+    }
+  },
+  "quiz": {
+    "question": "工具库的宏展开普通 encode()，调用方也有同名函数；要保证用库内公开函数，应如何修改？",
+    "options": [
+      "保持 encode()，普通函数名总在宏定义处查找",
+      "改为 $crate::encode()，同时保证函数可见",
+      "改为 crate::encode()，crate 总代表宏定义库"
+    ],
+    "answer": 1,
+    "explanation": "普通函数名按宏调用位置查找。$crate 明确指向定义宏的 crate；普通 crate 指调用处 crate，且任何路径都不绕过可见性。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html#hygiene"
+    }
+  ],
+  "topic": "名称卫生与导出"
+}

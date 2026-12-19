@@ -1,0 +1,75 @@
+{
+  "id": "engineering-026",
+  "title": "宏重复使用 expr 可能重复执行副作用",
+  "category": "声明宏",
+  "prerequisites": [
+    "engineering-025",
+    "control-005",
+    "foundations-008"
+  ],
+  "domain": "08-engineering",
+  "question": "宏的展开代码两次使用同一个 expr 实参。如果实参有副作用，会出现什么问题？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-026",
+      "text": "宏规则捕获的 expr 在展开代码中出现几次，就可能被求值几次。如果实参有副作用，副作用也会执行多次。要只求值一次，可以先把实参保存到局部变量中。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "计算展开里的求值次数",
+      "text": "repeated 的展开代码是 $value + $value，实参出现两次。实参 { count += 1; count } 第一次执行后 count 是 1，第二次执行后 count 是 2，两次的结果相加得到 3。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "$value + $value"
+      }
+    },
+    {
+      "title": "绑定一次计算结果",
+      "text": "once 的展开代码先把 $value 保存到局部变量 saved，再计算 saved + saved。实参只求值一次。展开代码外层的花括号让整个展开结果是一个块，块的值就是 saved + saved。 本例i32是Copy，saved可两次按值用；其他非Copy类型不由宏自动取得复制能力。最后repeated!(0)的值明确丢弃，不产生日志。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let saved = $value;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "repeated!({ count += 1; count })",
+    "to": "once!({ count += 1; count })",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "2 1\n10\n"
+    }
+  },
+  "quiz": {
+    "question": "调用宏时实参从队列取一个值，宏展开两次实参会有什么风险？",
+    "options": [
+      "可能取走两个值，应先局部绑定一次",
+      "宏参数保证只取一次",
+      "只有 release 模式重复取值"
+    ],
+    "answer": 0,
+    "explanation": "每个展开位置都可能执行实参表达式，次数由展开代码决定。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html#transcribing"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/reference/macros-by-example.html#hygiene"
+    }
+  ],
+  "topic": "匹配与转写"
+}

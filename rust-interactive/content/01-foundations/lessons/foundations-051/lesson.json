@@ -1,0 +1,78 @@
+{
+  "id": "foundations-051",
+  "title": "字符数值转换使用 Unicode 码点",
+  "category": "数值转换",
+  "domain": "01-foundations",
+  "question": "char 转整数取的是 UTF-8 首字节还是 Unicode 码点？",
+  "prerequisites": [
+    "foundations-019",
+    "foundations-023",
+    "foundations-046"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-051",
+      "text": "char as 整数先取 Unicode 码点，再按需要做整数转换；u8 as char 得到对应码点的字符，但一般整数不能直接 as char。字符的码点不是数字字符所表示的数值，也不是UTF-8编码的首字节。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "取出 Unicode 码点",
+      "text": "char as u32 得到该标量的 Unicode 码点，'中' 对应十进制 20013。20013 是整个标量的码点，不是 UTF-8 编码中的某一个字节；继续转成更窄整数时还会应用整数截断规则。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let code = symbol as u32;"
+      }
+    },
+    {
+      "title": "使用受限的整数到字符转换",
+      "text": "u8 as char 为 0 到 255 的值建立相同数值码点，本例 65 为 A。更宽的整数可能超出标量范围，因此不能直接用一般整数 as char。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let letter = 65u8 as char;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "65u8 as char",
+    "to": "65u32 as char",
+    "prompt": "只将整数源类型从 u8 改为 u32。先预测值仍为 65 能否绕过类型限制。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0604"
+    }
+  },
+  "quiz": {
+    "question": "255u8 as char 会得到什么，是否尝试把字节 255 当作 UTF-8 解码？",
+    "options": [
+      "得到 U+00FF 的 char，不进行 UTF-8 解码",
+      "解码失败并 panic",
+      "得到 Unicode 替代字符，因为 255 不是 UTF-8 单字节"
+    ],
+    "answer": 0,
+    "explanation": "u8 as char 直接选择相同数值的 Unicode 码点；数值转换与字节序列的 UTF-8 解码不同。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#primitive-to-integer-cast",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#primitive-to-integer-cast"
+    },
+    {
+      "title": "reference/expressions/operator-expr.html#u8-to-char-cast",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#u8-to-char-cast"
+    },
+    {
+      "title": "reference/expressions/operator-expr.html#type-cast-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#type-cast-expressions"
+    }
+  ]
+}

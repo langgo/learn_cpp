@@ -1,0 +1,72 @@
+{
+  "id": "web-request-extension",
+  "title": "请求扩展的必需与可选值",
+  "category": "应用状态与请求上下文",
+  "prerequisites": [
+    "supplements-033"
+  ],
+  "domain": "15-axum-web",
+  "question": "Extension缺失与State尚未提供是同一种业务状态吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "web-request-extension-0",
+      "text": "请求Extensions按类型保存该请求的值，Extension<T>缺失在handler前500，OptionExtension缺失None可由handler默认处理。"
+    },
+    {
+      "key": "web-request-extension-1",
+      "text": "State是应用级提供状态，Extension是本次请求数据；没有头就不代表必须存在同类型扩展，按入口协议判断。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "向本次请求放值",
+      "text": "extensions_mut.insert将RequestTag拥有值放入Request，后handler按类型取得。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "req.extensions_mut().insert(tag);"
+      }
+    },
+    {
+      "title": "默认与拒绝分别观察",
+      "text": "note可选None返回manual，required缺值500；当前不是身份认证，不把任意标记视为权限。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "async fn required_note"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "RequestTag(\"batch-2\")",
+    "to": "RequestTag(\"batch-3\")",
+    "prompt": "只改本次请求扩展，预测默认与必需缺失。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "/note 200 batch-3\n/note 200 manual\n/required 500\n"
+    }
+  },
+  "quiz": {
+    "question": "Extension缺失与State尚未提供是同一种业务状态吗？",
+    "options": [
+      "不是，请求局部扩展与应用状态来源不同",
+      "是，都会自动查数据库",
+      "不是，因为Extension永不能失败"
+    ],
+    "answer": 0,
+    "explanation": "扩展是类型键请求上下文，不是全局业务状态。"
+  },
+  "references": [
+    {
+      "title": "Axum · Extension",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Extension.html#as-extractor"
+    }
+  ]
+}

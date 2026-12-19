@@ -1,0 +1,75 @@
+{
+  "id": "library-034",
+  "title": "BTreeSet 提供有序成员与范围查询",
+  "category": "映射与集合",
+  "domain": "07-text-collections-iteration",
+  "question": "有序集合怎样同时完成去重和区间选择？",
+  "prerequisites": [
+    "library-029",
+    "library-030",
+    "library-031"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-034-rule",
+      "text": "BTreeSet 依据 Ord 去重并按值排序迭代，range 可在有序成员中选择区间；空命中仍为空，边界有效性与 BTreeMap::range 相同。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按 Ord 去重与排序",
+      "text": "BTreeSet 保留每种等价值一个成员，按 Ord 输出。源数组中 3 出现两次，集合仍只有 4 个成员。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "BTreeSet::from([4, 1, 3, 3, 2])"
+      }
+    },
+    {
+      "title": "区间借出有序成员",
+      "text": "2..4 是含 2 不含 4 的合法范围；改 2..=4 会包含 4。range 不移动集合，边界非法的 panic 条件与 BTreeMap 相同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for value in values.range(2..4)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "values.range(2..4)",
+    "to": "values.range(2..=4)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。只改变终点的包含方式，预测增加的成员。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "ordered={1, 2, 3, 4}, len=4\nin_range=2\nin_range=3\nin_range=4\n"
+    }
+  },
+  "quiz": {
+    "question": "预约编号集合含 1、3、5，range(2..=4)会得到什么？",
+    "options": [
+      "自动生成 2、3、4 三个编号",
+      "仅 3，按有序成员筛选包含双端区间",
+      "仅 1 和 5，因为成员 1 和 5 靠近边界"
+    ],
+    "answer": 1,
+    "explanation": "range 筛选已有成员，不补出不存在的值；2 与 4 虽包含但未在集合中。"
+  },
+  "references": [
+    {
+      "title": "collections/btree_set/struct.BTreeSet.html#method.iter",
+      "url": "https://doc.rust-lang.org/std/collections/btree_set/struct.BTreeSet.html#method.iter"
+    },
+    {
+      "title": "collections/btree_set/struct.BTreeSet.html#method.range",
+      "url": "https://doc.rust-lang.org/std/collections/btree_set/struct.BTreeSet.html#method.range"
+    }
+  ],
+  "topic": "集合成员与关系"
+}

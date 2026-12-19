@@ -1,0 +1,81 @@
+{
+  "id": "supplements-076",
+  "title": "watch::wait_for 先检查当前值并标记已见",
+  "domain": "13-tokio",
+  "category": "状态发布与广播",
+  "question": "watch::Receiver::wait_for 在当前值已经匹配时会等待下一次发布吗？",
+  "prerequisites": [
+    "supplements-045"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-076-0",
+      "text": "watch::Receiver::wait_for 先检查当前值是否满足谓词：匹配时立即返回 Ref 而不等待新发布，并把当前版本标记为已见。"
+    },
+    {
+      "key": "supplements-076-1",
+      "text": "当前值不匹配时 wait_for 等待新发布；发送端已关闭且当前值不匹配时返回 Err，当前值匹配时即使发送端已关闭仍返回 Ok。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "当前值已匹配立即返回",
+      "text": "初值 ready 满足谓词，wait_for 立即返回 Ref，返回的 Ref::has_changed() 为 false，之后 rx.has_changed() 为 Ok(false)，说明版本已标记已见。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let matched = rx.wait_for(|value| *value == \"ready\").await.unwrap();"
+      }
+    },
+    {
+      "title": "等待新发布后匹配",
+      "text": "send(\"next\") 后 wait_for 匹配到 next，返回的 Ref::has_changed() 为 true，读取后该版本被标记已见。随后代码又 send(\"latest\") 制造新版本，所以打印 rx.has_changed() 得到 Ok(true)；若不再发送，则应为 Ok(false)。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let second = rx.wait_for(|value| *value == \"next\").await.unwrap();"
+      }
+    },
+    {
+      "title": "关闭后匹配与不匹配",
+      "text": "发送端关闭后当前值不匹配 99 时 wait_for 返回 Err；当前值匹配 7 时仍返回 Ok。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let err = rx2.wait_for(|value| *value == 99).await.is_err();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let err = rx2.wait_for(|value| *value == 99).await.is_err();",
+    "to": "let err = rx2.wait_for(|value| *value == 1).await.is_err();",
+    "prompt": "只把关闭后不匹配的谓词改成匹配当前值 1，先预测 wait_for 是否返回 Ok。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "matched_now=ready has_changed=false\nafter_wait_has_changed=Ok(false)\nsecond=next has_changed=true\nnew_has_changed=Ok(true)\nclosed_nonmatching_err=false\nclosed_matching_ok=true\n"
+    }
+  },
+  "quiz": {
+    "question": "watch::Receiver::wait_for 在当前值已经匹配时会等待下一次发布吗？",
+    "options": [
+      "不会，先检查当前值，匹配就立即返回并标记已见",
+      "会，总是等待新发布",
+      "不会，但不会标记已见"
+    ],
+    "answer": 0,
+    "explanation": "wait_for 先检查当前值，匹配时立即返回并标记当前版本已见。"
+  },
+  "references": [
+    {
+      "title": "Tokio · Receiver::wait_for",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/watch/struct.Receiver.html#method.wait_for"
+    }
+  ],
+  "topic": "最新值与版本"
+}

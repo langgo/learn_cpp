@@ -1,0 +1,91 @@
+{
+  "id": "library-015",
+  "title": "Vec 的长度与容量含义不同",
+  "category": "Vec构造与状态",
+  "domain": "07-text-collections-iteration",
+  "question": "预留容量后，容器已经有几个可读取的元素？",
+  "prerequisites": [
+    "ownership-039",
+    "modeling-034",
+    "foundations-027"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-015-0",
+      "text": "Vec<T>是可增长的同类型序列。len统计已初始化元素，capacity表示无需重新分配可容纳的元素数；with_capacity只预留至少指定容量，不创建元素。不能据capacity索引。clear移除全部元素、长度变零且保留容量。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分预留空间与初始化值",
+      "text": "Vec<i32>是可增长的同类型序列。with_capacity(4)只预留至少容纳 4 个 i32 的空间，len 仍为 0，不要求 capacity 恰好等于 4。 Vec::new创建空向量；vec![a,b]直接建立已有元素的向量，类型仍由元素和上下文决定。存储布局与零大小元素在布局章对照。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Vec::with_capacity(4)"
+      }
+    },
+    {
+      "title": "按已初始化长度读取",
+      "text": "get(0)借出首元素或返回 None。push 才真正增加一个元素，随后 len 为 1；不能依据 capacity 访问未初始化位置。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values.push(7);"
+      }
+    },
+    {
+      "title": "清空元素后保留容量",
+      "text": "先记录 capacity，再调用 values.clear()。所有元素随调用移除，len 变成 0。capacity 与原值相同，后续添加仍可复用已分配的存储。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "    values.clear();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Vec::with_capacity(4)",
+    "to": "Vec::with_capacity(0)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把预留容量改成 0，预测 push 前长度与 capacity>=4。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "len=0, enough=false\nfirst=None\nlen=1, first=Some(7)\ncleared=0 retained_capacity=true\n"
+    }
+  },
+  "quiz": {
+    "question": "预留 100 个订单的位置后立即读取第 99 个元素，是否存在有效订单？",
+    "options": [
+      "不存在，预留容量不创建元素",
+      "存在，所有位置自动含默认订单",
+      "存在，只要 capacity 至少 100"
+    ],
+    "answer": 0,
+    "explanation": "len 统计已初始化值。容量只表示无需重分配可容纳多少元素，读取要以 len 为边界。"
+  },
+  "references": [
+    {
+      "title": "vec/struct.Vec.html#method.with_capacity",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.with_capacity"
+    },
+    {
+      "title": "vec/struct.Vec.html#method.len",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.len"
+    },
+    {
+      "title": "vec/struct.Vec.html#method.capacity",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.capacity"
+    },
+    {
+      "title": "Rust 标准库 · Vec::clear",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.clear"
+    }
+  ],
+  "topic": "构造与初始化"
+}

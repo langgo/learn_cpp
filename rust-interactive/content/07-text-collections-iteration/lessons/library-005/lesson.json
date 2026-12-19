@@ -1,0 +1,75 @@
+{
+  "id": "library-005",
+  "title": "char_indices给出真实UTF8字节起点",
+  "category": "文本与编码",
+  "domain": "07-text-collections-iteration",
+  "question": "怎样取得每个 Unicode 标量值的真实字节起点，并截出它对应的完整 UTF-8 文本？",
+  "prerequisites": [
+    "library-003",
+    "library-004",
+    "foundations-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-005-rule",
+      "text": "char_indices 返回每个 Unicode 标量值及其起始字节偏移。这个偏移是 UTF-8 字节位置，不是第几个字符；结合下一偏移或文本长度才能取得完整字符切片。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "读取偏移与字符",
+      "text": "char_indices 逐项返回 (usize, char)。for 中的元组模式把字节偏移与标量值分别绑定，汉字后的偏移不是连续的字符序号。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for (offset, scalar) in text.char_indices()"
+      }
+    },
+    {
+      "title": "计算完整字符终点",
+      "text": "len_utf8 返回当前 char 的编码字节数，offset 加这个长度得到下一个边界；最后一个字符的终点就是 text.len()。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let end = offset + scalar.len_utf8();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"A中B\"",
+    "to": "\"é中\"",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。换成é中，先算每个标量的 UTF-8 长度。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "offset=0, scalar=é, slice=é\noffset=2, scalar=中, slice=中\n"
+    }
+  },
+  "quiz": {
+    "question": "文本“é中 x”中x的标量序号为3，怎样取得它的字节起点？",
+    "options": [
+      "遍历char_indices取第四项，偏移6",
+      "直接序号3当字节",
+      "第三项偏移5是x"
+    ],
+    "answer": 0,
+    "explanation": "遍历char_indices取第四项，偏移6；按本节的接口契约判断，不把一次观察扩大成额外保证。"
+  },
+  "references": [
+    {
+      "title": "primitive.str.html#method.char_indices",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.char_indices"
+    },
+    {
+      "title": "标准库 · char::len_utf16",
+      "url": "https://doc.rust-lang.org/std/primitive.char.html#method.len_utf16"
+    }
+  ],
+  "topic": "UTF16与定位换算"
+}

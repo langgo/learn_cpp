@@ -1,0 +1,90 @@
+{
+  "id": "concurrency-040",
+  "title": "park 与 unpark 使用令牌并复查状态",
+  "category": "线程停驻",
+  "domain": "11-threads-network",
+  "question": "先通知后等待，或重复通知时，park 如何判断可继续？",
+  "prerequisites": [
+    "concurrency-038",
+    "concurrency-016",
+    "library-077"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-040-main-rule",
+      "text": "每个线程最多有一个令牌。unpark 让目标线程的令牌变为可用。park 在令牌可用时消费令牌并返回，也可能在没有令牌时返回。多次 unpark 不累积令牌，等待方仍需检查业务条件。 当前程序未在同线程运行其他使用park的库，单令牌可被其他park使用者消费；最终true由join确认，不由通知次数证明。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先发布状态再通知线程",
+      "text": "thread::current() 返回主线程的 Thread，保存在 waiter 中。工作线程先用 Release 把 ready 写成 true，再调用 waiter.unpark() 唤醒主线程。ready 是需要检查的条件，unpark 只是唤醒机制。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for _ in 0..notifications { waiter.unpark(); }"
+      }
+    },
+    {
+      "title": "每次等待前后都检查条件",
+      "text": "主线程的循环最多执行 4 次。每次先检查 ready.load(Ordering::Acquire)，为 true 时退出循环；否则调用 thread::park_timeout 等待最多 1 毫秒。park_timeout 返回后仍然要重新检查 ready。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "thread::park_timeout(Duration::from_millis(1));"
+      }
+    },
+    {
+      "title": "用回收确认最终状态",
+      "text": "handle.join() 返回后，工作线程已经结束，ready 已经是 true，所以打印 最终就绪 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"最终就绪 {}\", ready.load(Ordering::Acquire));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let notifications = 1;",
+    "to": "let notifications = 3;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let notifications = 1; → let notifications = 3;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "最终就绪 true\n"
+    }
+  },
+  "quiz": {
+    "question": "worker 连续 unpark 三次，等待者随后调用 park 三次，能保证每次都立刻返回吗？",
+    "options": [
+      "能，通知会排队计数",
+      "不能，只有单个令牌且可能伪返回，仍须检查业务谓词",
+      "能，只要使用 SeqCst"
+    ],
+    "answer": 1,
+    "explanation": "park 和 unpark 只有一个令牌，重复 unpark 不会累积；park 也可能在没有令牌时返回。要表示多个事件，应当使用计数器或通道。"
+  },
+  "references": [
+    {
+      "title": "thread::park：令牌、伪唤醒与同步条件",
+      "url": "https://doc.rust-lang.org/std/thread/fn.park.html"
+    },
+    {
+      "title": "thread::park_timeout：有限等待且可伪返回",
+      "url": "https://doc.rust-lang.org/std/thread/fn.park_timeout.html"
+    },
+    {
+      "title": "Thread::unpark：单个令牌",
+      "url": "https://doc.rust-lang.org/std/thread/struct.Thread.html#method.unpark"
+    },
+    {
+      "title": "Atomics and Locks 1：Thread Parking",
+      "url": "https://marabos.nl/atomics/basics.html#waiting"
+    }
+  ]
+}

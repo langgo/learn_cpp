@@ -1,0 +1,82 @@
+{
+  "id": "supplements-046",
+  "title": "用 broadcast 向多个订阅者发送更新",
+  "category": "状态发布与广播",
+  "question": "接收者跟不上发送速度时，怎样知道错过了多少消息？",
+  "domain": "13-tokio",
+  "prerequisites": [
+    "supplements-045",
+    "concurrency-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-046",
+      "text": "broadcast 为每个接收端记录独立的接收位置。超过缓冲能保留的消息时，慢接收端收到 Lagged，并可从最早保留的消息继续。没有发送端且当前接收端读尽后，recv 返回 Closed。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "订阅从当前位置开始",
+      "text": "early 从通道创建时接收。late 在 A、B 发送之后订阅，只有后续的 C、D 在它的订阅范围内。两个接收端的进度独立。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let late = sender.subscribe();"
+      }
+    },
+    {
+      "title": "恢复积压后的读取",
+      "text": "容量是 2，C、D 占用最后两个槽，A、B 已被覆盖。early 开始读取时得到 Lagged(2)，再次 recv 从最早保留的 C 开始。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err(RecvError::Lagged(count))"
+      }
+    },
+    {
+      "title": "区分读完和暂时落后",
+      "text": "最后一个 sender 释放后，接收端仍可读取保留的消息。全部读尽才收到 Closed。Lagged 表示有值丢失，仍可以继续读。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err(RecvError::Closed)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "    let late = sender.subscribe();\n    sender.send(\"C\").unwrap();\n    sender.send(\"D\").unwrap();",
+    "to": "    sender.send(\"C\").unwrap();\n    sender.send(\"D\").unwrap();\n    let late = sender.subscribe();",
+    "prompt": "预测改变 late 的订阅时点后，两个接收端各会读到哪些消息。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "early lagged 2\nearly C\nearly D\nearly closed\nlate closed\n"
+    }
+  },
+  "quiz": {
+    "question": "subscribe 之前已经发送了两条消息。新接收端一定能读到这两条吗？",
+    "options": [
+      "能，broadcast 给所有接收者回放历史",
+      "不能，新接收端从订阅后发送的消息开始",
+      "取决于接收端先于旧接收端执行"
+    ],
+    "answer": 1,
+    "explanation": "订阅建立新的接收位置。之前已经发送的消息不进入新接收端的范围。"
+  },
+  "references": [
+    {
+      "title": "Tokio · broadcast 模块",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/broadcast/index.html"
+    },
+    {
+      "title": "Tokio · broadcast::Receiver::recv",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/broadcast/struct.Receiver.html#method.recv"
+    }
+  ],
+  "topic": "订阅与落后"
+}

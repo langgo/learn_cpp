@@ -1,0 +1,87 @@
+{
+  "id": "library-100",
+  "title": "数组 map 移动元素，each_ref 借出每项引用",
+  "domain": "07-text-collections-iteration",
+  "category": "数组与切片",
+  "question": "[String; N] 调用数组 map 时，闭包默认接收什么？",
+  "prerequisites": [
+    "ownership-038",
+    "library-039",
+    "foundations-027"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-100-0",
+      "text": "数组自己的 map 按值接收 [T; N]，闭包接收每个 T，返回相同长度的 [U; N]。它与 Iterator::map 是不同接口。"
+    },
+    {
+      "key": "library-100-1",
+      "text": "each_ref 借用数组，得到 [&T; N]。再对这个引用数组调用 map，只移动引用项，不移动原数组中的 String。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先获得引用数组",
+      "text": "each_ref 得到 [&String; 2]。map 的闭包 text 因而是 &String；len 只借读文本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let lengths = labels.each_ref().map(|text| text.len());"
+      }
+    },
+    {
+      "title": "映射后仍读原数组",
+      "text": "结果是 [usize; 2]，保存 UTF-8 字节长度 3、4。labels 的 String 没有移出，仍可完整显示。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"lengths={lengths:?} labels={labels:?}\");"
+      }
+    },
+    {
+      "title": "空数组保持长度",
+      "text": "数组 map 保持 N。空引用数组没有元素，结果仍是长度为 0 的数组。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let empty_lengths = empty.each_ref().map(|text| text.len());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "labels.each_ref().map(|text| text.len())",
+    "to": "labels.map(|text| text.len())",
+    "prompt": "只移除第一次数组映射前的 each_ref。预测后面的 labels 读取能否通过编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "[String; N] 调用数组 map 时，闭包默认接收什么？",
+    "options": [
+      "拥有的 String",
+      "&String",
+      "&mut String"
+    ],
+    "answer": 0,
+    "explanation": "数组 map 的闭包接收 T。需要 &T 时先用 each_ref 取得引用数组。"
+  },
+  "references": [
+    {
+      "title": "标准库 · array::map",
+      "url": "https://doc.rust-lang.org/std/primitive.array.html#method.map"
+    },
+    {
+      "title": "标准库 · array::each_ref",
+      "url": "https://doc.rust-lang.org/std/primitive.array.html#method.each_ref"
+    }
+  ],
+  "topic": "拥有数组与构造"
+}

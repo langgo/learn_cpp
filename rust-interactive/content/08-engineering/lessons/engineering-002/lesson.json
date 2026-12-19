@@ -1,0 +1,144 @@
+{
+  "id": "engineering-002",
+  "title": "check通过不保证泛型实例代码生成成功",
+  "category": "Cargo与构建",
+  "prerequisites": [
+    "control-044",
+    "traits-038",
+    "foundations-002"
+  ],
+  "domain": "08-engineering",
+  "question": "依赖泛型常量N的断言，在check与生成具体实例build时都必然求值吗？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-002",
+      "text": "cargo check检查名称、类型等条件，不生成最终程序、不运行main；不能据check成功证明运行期写入或全部泛型实例的代码生成成功。"
+    },
+    {
+      "key": "engineering-002-codegen",
+      "text": "cargo check 会检查类型，但省去最后的代码生成。一些错误只在生成具体的泛型实例时出现。依赖 const 参数的内联 const 块可能在此阶段求值失败。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "检查参数类型",
+      "text": "doubled 的参数类型是 i32。cargo check 会检查调用 doubled(4) 时实参的类型是否匹配。cargo check 不运行 main，所以标准输出为空。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "fn doubled"
+      }
+    },
+    {
+      "title": "检查与运行分开",
+      "text": "doubled4满足i32参数。三个操作分别check、build、直接产物，前两者stdout空；一份类型正确源码仍可能在生成具体泛型实例时出错。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "doubled(4)"
+      }
+    },
+    {
+      "title": "在生成具体批次时核对编译期约束",
+      "text": "batch的const块使用泛型参数N，而不是运行时形参；当前调用batch4生成四项，N大于零。这种依赖具体实例的检查可能发生在代码生成，普通check不生成最终程序，不能保证所有实例都已验证。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "const { assert!(N > 0, \"empty batch\") };"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "batch::<4>()",
+    "to": "batch::<0>()",
+    "prompt": "只改变当前泛型调用的N为0。先预测check、build和直接执行哪步会拒绝，再核对逐步回执。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0080",
+      "commands": [
+        {
+          "exit_code": 0,
+          "stdout": ""
+        },
+        {
+          "exit_code": 101,
+          "diagnostic": "E0080",
+          "stdout": ""
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "check成功但build在batch0常量断言报E0080，是运行时失败吗？",
+    "options": [
+      "不是，是具体实例的代码生成常量求值失败",
+      "是，build总先运行main",
+      "不是，所以check也一定报同一错误"
+    ],
+    "answer": 0,
+    "explanation": "check不执行程序且可省去实例代码生成；本例必须生成batch0导致编译期失败。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-check.html"
+    },
+    {
+      "title": "Cargo Book · cargo check",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-check.html"
+    },
+    {
+      "title": "Rust Reference · const 块",
+      "url": "https://doc.rust-lang.org/reference/expressions/block-expr.html#const-blocks"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "check",
+        "--quiet",
+        "--message-format=json"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "build",
+        "--quiet"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "run-binary",
+      "args": []
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout": "8\nbatch=4\n",
+    "commands": [
+      {
+        "exit_code": 0,
+        "stdout": ""
+      },
+      {
+        "exit_code": 0,
+        "stdout": ""
+      },
+      {
+        "exit_code": 0,
+        "stdout": "8\nbatch=4\n"
+      }
+    ]
+  },
+  "topic": "项目创建与构建目标"
+}

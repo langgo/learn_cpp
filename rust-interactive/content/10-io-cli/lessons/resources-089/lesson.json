@@ -1,0 +1,97 @@
+{
+  "id": "resources-089",
+  "title": "保留 Child 句柄，显式取消并回收",
+  "domain": "10-io-cli",
+  "category": "参数、环境与进程",
+  "question": "drop(Child)会自动终止和等待吗？",
+  "prerequisites": [
+    "io-child-input",
+    "io-owned-fixture",
+    "resources-024"
+  ],
+  "files": [
+    "main.rs",
+    "managed.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-089-0",
+      "text": "Child的Drop不杀进程也不等待。真正丢弃唯一句柄后标准库不能取回它，故drop(child)仅作静态说明，本课实跑保留Child并验证显式管理，不假称实跑证明Drop。"
+    },
+    {
+      "key": "resources-089-1",
+      "text": "子程序收到父G许可才写marker；取消分支不发许可直接kill并wait_with_output回收。输入许可决定顺序而非sleep，路径用arg原样传入不拼shell。finish只限短受控子程序，清理错误不能忽略。"
+    },
+    {
+      "key": "bounded-child-scope",
+      "text": "managed只用于本课已审读的有限子模式和固定小输出。等待期限750ms在内部收尾，不放宽网页2秒预算；超时/查询错误尝试kill与wait。大输出需要同时读取管道，不可复用本辅助。写入许可也仅固定1字节，不能推广任意大输入。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只发许可后子程序可写",
+      "text": "child先read_exact1字节，未获许可绝不写；marker只在本次root。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::io::stdin().read_exact"
+      }
+    },
+    {
+      "title": "取消仍真正等待",
+      "text": "cancel持有句柄kill后等待输出，正常finish有750ms预算。没有运行dropChild遗弃进程。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let output=if cancel"
+      }
+    },
+    {
+      "title": "回收后检查状态与自己的文件",
+      "text": "只有管理函数返回后才看marker，取消/正常状态与协议一致。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert_eq!(written,!cancel);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let cancel=false;",
+    "to": "let cancel=true;",
+    "prompt": "只选择取消且不发送许可，预测marker与退出成败；不用调度时长猜测。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "cancelled=true marker=false reaped=true\n"
+    }
+  },
+  "quiz": {
+    "question": "drop(Child)会自动终止和等待吗？",
+    "options": [
+      "不会，终止与回收分别用kill和wait；实跑保句柄",
+      "会drop自动kill和wait",
+      "会只要子程序未写文件"
+    ],
+    "answer": 0,
+    "explanation": "不会，终止与回收分别用kill和wait；实跑保句柄"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/process/struct.Child.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/process/struct.Child.html#method.kill"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/process/struct.Child.html#method.wait"
+    }
+  ],
+  "topic": "启动与输入"
+}

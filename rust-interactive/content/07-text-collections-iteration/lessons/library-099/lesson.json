@@ -1,0 +1,92 @@
+{
+  "id": "library-099",
+  "title": "partition 按谓词把元素分入两个集合",
+  "category": "迭代消费与能力",
+  "domain": "07-text-collections-iteration",
+  "question": "partition 的谓词返回 true 时，元素进入哪里？",
+  "prerequisites": [
+    "library-047",
+    "collections-collect",
+    "library-100",
+    "traits-035"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-099-0",
+      "text": "Iterator::partition 消耗迭代器，谓词为 true 的元素进入返回元组的第一项，false 的进入第二项。目标集合需要 Default 和 Extend<Item>。"
+    },
+    {
+      "key": "library-099-1",
+      "text": "谓词接收 &Item，即使迭代器产生拥有的 String，谓词也只是借读待分类元素；元素随后移入选中的目标集合。"
+    },
+    {
+      "key": "library-099-2",
+      "text": "本例目标为 Vec，按迭代顺序追加元素，所以每组保留输入中的相对顺序。换用其他集合时，应按其接口判断顺序，不能把 Vec 的行为推广到所有集合。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "明确两个目标集合",
+      "text": "类型标注 (Vec<_>, Vec<_>) 决定结果是两个 Vec<String>。partition 消耗 items.into_iter()，String 移入结果集合。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (yes, no): (Vec<_>, Vec<_>)"
+      }
+    },
+    {
+      "title": "用引用判断分类条件",
+      "text": "s 是对当前 String 的共享引用。谓词只读长度，不取走该字符串；bb、dddd 长度为偶数，进入 yes。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "|s| s.len() % 2 == 0"
+      }
+    },
+    {
+      "title": "分别保留组内顺序",
+      "text": "yes 按输入顺序保存 bb、dddd，no 保存 a、ccc。partition 的 true 分组放在返回元组第一项。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"yes={yes:?}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "s.len() % 2 == 0",
+    "to": "s.len() > 2",
+    "prompt": "只把谓词改为长度大于 2。预测两个 Vec 的内容和组内顺序。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "yes=[\"dddd\", \"ccc\"]\nno=[\"bb\", \"a\"]\n"
+    }
+  },
+  "quiz": {
+    "question": "partition 的谓词返回 true 时，元素进入哪里？",
+    "options": [
+      "返回元组的第一项",
+      "返回元组的第二项",
+      "同时进入两项"
+    ],
+    "answer": 0,
+    "explanation": "partition 将满足谓词的元素放入第一组，其他元素放入第二组；谓词借读元素。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Iterator::partition",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.partition"
+    },
+    {
+      "title": "标准库 · Vec 的 Extend 实现",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#impl-Extend%3CT%3E-for-Vec%3CT,+A%3E"
+    }
+  ],
+  "topic": "累积与全部存在"
+}

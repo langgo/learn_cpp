@@ -1,0 +1,82 @@
+{
+  "id": "supplements-083",
+  "title": "tokio::sync::RwLock 读写守卫与 try_write",
+  "domain": "13-tokio",
+  "category": "异步锁与会合",
+  "question": "持有读守卫时 tokio RwLock 的 try_write 与 try_read 各返回什么？",
+  "prerequisites": [
+    "supplements-020",
+    "concurrency-025"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-083-0",
+      "text": "tokio::sync::RwLock 提供 async 的 read/write 守卫以及不等待的 try_read/try_write；多个读守卫可同时持有，写守卫独占。"
+    },
+    {
+      "key": "supplements-083-1",
+      "text": "当前没有已排写者时，持读锁的try_write失败、try_read可成功。Tokio写优先公平队列：先排写者会阻止后来读者，即使旧读守卫仍在；取消read/write等待失去排队位置。持写锁时两种try都失败。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "读守卫期间 try_write 失败",
+      "text": "持有读守卫 r 时 try_write() 返回 Err，不阻塞等待。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"try_write_err={}\", lock.try_write().is_err());"
+      }
+    },
+    {
+      "title": "多个读守卫可共存",
+      "text": "本例尚无登记写者且未达到读者上限，第二个try_read可取得读锁；不能推广到已有写者排在前面的情况。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"second_read_ok={}\", lock.try_read().is_ok());"
+      }
+    },
+    {
+      "title": "释放后可写",
+      "text": "drop(r) 后 write().await 取得写守卫，push(3) 后打印 [1, 2, 3]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut w = lock.write().await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"second_read_ok={}\", lock.try_read().is_ok());",
+    "to": "println!(\"second_read_ok={}\", lock.try_read().is_err());",
+    "prompt": "只把 try_read().is_ok() 改为 is_err()，先预测该行输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "try_write_err=true\nsecond_read_ok=false\n[1, 2, 3]\n"
+    }
+  },
+  "quiz": {
+    "question": "已有旧读守卫，并有写者先登记等待，新try_read一定成功吗？",
+    "options": [
+      "不一定，写优先队列会阻止后来读者",
+      "一定，读锁永不阻读锁",
+      "一定，只要没有持写守卫"
+    ],
+    "answer": 0,
+    "explanation": "Tokio公平写优先，当前原例成功是没有已排写者的条件。"
+  },
+  "references": [
+    {
+      "title": "Tokio · sync::RwLock",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/struct.RwLock.html"
+    }
+  ],
+  "topic": "锁的选择与守卫"
+}

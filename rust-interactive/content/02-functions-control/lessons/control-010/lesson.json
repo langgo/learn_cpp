@@ -1,0 +1,74 @@
+{
+  "id": "control-010",
+  "title": "if 的条件必须产生 bool",
+  "category": "条件分支与初始化",
+  "domain": "02-functions-control",
+  "question": "if 条件能否直接使用非零整数？",
+  "prerequisites": [
+    "foundations-018",
+    "foundations-041",
+    "control-005"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-010-rule",
+      "text": "if条件必须为bool，整数即使非零也不能直接充当条件。条件为true执行成立分支，为false执行else分支；一次只执行被选择的分支。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用比较生成条件",
+      "text": "count>0 是比较表达式，产生 bool。本例 2>0 为 true，所以进入第一个块。if 不要求条件外面额外加括号。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if count > 0 {"
+      }
+    },
+    {
+      "title": "整数不自动转真假",
+      "text": "直接写count提供整数，不是bool。else在条件为false时执行；两个分支都只输出文字，语句有分号，正常结果都是单元值()。编译器仍检查两个分支的代码，运行时只选一支并不免除类型检查。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"nonpositive\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "count > 0",
+    "to": "count",
+    "prompt": "先预测：只把条件 count > 0 改成 count，整数 2 能直接当作 true 吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "已知 attempts: u32，要在 attempts 不为零时执行操作，应写哪种条件？",
+    "options": [
+      "if attempts",
+      "if attempts != 0",
+      "if attempts as bool"
+    ],
+    "answer": 1,
+    "explanation": "比较 attempts!=0 会产生 bool。整数不能直接作为 if 条件，Rust 也不提供整数 as bool 的转换。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch03-05-control-flow.html#if-expressions",
+      "url": "https://doc.rust-lang.org/book/ch03-05-control-flow.html#if-expressions"
+    },
+    {
+      "title": "Rust Reference · if-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/if-expr.html"
+    }
+  ]
+}

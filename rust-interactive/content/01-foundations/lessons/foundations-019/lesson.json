@@ -1,0 +1,72 @@
+{
+  "id": "foundations-019",
+  "title": "char 表示一个 Unicode 标量值",
+  "category": "字符、文本与字节",
+  "domain": "01-foundations",
+  "question": "char 保存的是一个字节还是一个 Unicode 标量值？",
+  "prerequisites": [
+    "foundations-004"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-019",
+      "text": "单引号字面量的 char 表示一个 Unicode 标量值，大小为四字节；一个显示出来的字形可能由多个标量值组成，不能都放进一个 char。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用单引号保存一个标量值",
+      "text": "'中' 表示一个 Unicode 标量值，可以放进一个 char。char 保存的单位是标量值，不是单个 UTF-8 字节，也不一定对应屏幕上的一个完整字形。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let symbol: char = '中';"
+      }
+    },
+    {
+      "title": "区分标量与完整字形",
+      "text": "char 类型占四字节，不等于这个标量的 UTF-8 编码长度。一个屏幕字形可能由多个 Unicode 标量组成，例如字母与组合重音；char 只能保存一个标量。本例直接显示它，没有用内存大小代替字符语义。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"symbol={symbol}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "'中'",
+    "to": "'ab'",
+    "prompt": "只把单引号内换成两个字母。先预测能否成为一个 char，再读取编译原因。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "character literal may only contain one codepoint"
+    }
+  },
+  "quiz": {
+    "question": "文本 e 后接一个组合重音标量，显示成一个字形。能把两个标量原样放进一个 char 吗？",
+    "options": [
+      "能；只要屏幕显示为一个字形",
+      "不能；char 只保存一个 Unicode 标量值",
+      "能；char 有四字节，总能装下两个标量"
+    ],
+    "answer": 1,
+    "explanation": "char 的单位是 Unicode 标量值，而不是字形或字节数；两个标量应作为文本处理。"
+  },
+  "references": [
+    {
+      "title": "reference/types/char.html",
+      "url": "https://doc.rust-lang.org/reference/types/char.html"
+    },
+    {
+      "title": "book/ch03-02-data-types.html#the-character-type",
+      "url": "https://doc.rust-lang.org/book/ch03-02-data-types.html#the-character-type"
+    }
+  ]
+}

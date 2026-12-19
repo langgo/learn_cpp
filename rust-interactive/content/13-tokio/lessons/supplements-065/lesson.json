@@ -1,0 +1,75 @@
+{
+  "id": "supplements-065",
+  "title": "任务局部值只在指定 Future 的 scope 内生效",
+  "domain": "13-tokio",
+  "category": "任务组与局部状态",
+  "question": "父任务设置的 task-local 会自动传给 spawn 子任务吗？",
+  "prerequisites": [
+    "supplements-006",
+    "supplements-080",
+    "concurrency-041",
+    "resources-005"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-065-0",
+      "text": "Tokio 的 task_local! 声明任务局部键。LocalKey::scope 为所包装 Future 设置值，在该 Future 完成时移除；它不创建普通全局共享值。"
+    },
+    {
+      "key": "supplements-065-1",
+      "text": "tokio::spawn 创建独立任务，不自动继承父任务的任务局部值。需要给子任务设置时，显式用 scope 包装其 Future；try_with 在当前值未设置时返回 AccessError，with 会恐慌。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "给当前 Future 设置值",
+      "text": "REQUEST.scope 把 17 放在所包装 async 块的任务局部环境中，with 在这块执行时可读到 17。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "REQUEST.scope(17, async {"
+      }
+    },
+    {
+      "title": "区分子任务与 scope 外访问",
+      "text": "spawn 提交另一 Future，它没有自动取得 REQUEST 值；try_with 返回错误并被 ok 转为 None。scope 完成后，外部 try_with 也返回错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let child = tokio::spawn(async { REQUEST.try_with(|value| *value).ok() });"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "tokio::spawn(async { REQUEST.try_with(|value| *value).ok() })",
+    "to": "tokio::spawn(REQUEST.scope(24, async { REQUEST.try_with(|value| *value).ok() }))",
+    "prompt": "只给子任务的 Future 显式包一层 scope，预测父、子与外部三处访问。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "parent=17\nchild=Some(24)\noutside_set=false\n"
+    }
+  },
+  "quiz": {
+    "question": "父任务设置的 task-local 会自动传给 spawn 子任务吗？",
+    "options": [
+      "不会，子任务须显式设置",
+      "会，所有子任务共享该值",
+      "只在单线程 runtime 会"
+    ],
+    "answer": 0,
+    "explanation": "任务局部 scope 针对所包装 Future。"
+  },
+  "references": [
+    {
+      "title": "Tokio · LocalKey",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/task/struct.LocalKey.html"
+    }
+  ]
+}

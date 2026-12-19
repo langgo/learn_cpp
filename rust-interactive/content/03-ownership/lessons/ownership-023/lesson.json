@@ -1,0 +1,69 @@
+{
+  "id": "ownership-023",
+  "title": "多个共享引用可以同时读取",
+  "category": "借用冲突与最后使用",
+  "domain": "03-ownership",
+  "question": "同一 String 的两个共享引用可以在一行中共同读取吗？",
+  "prerequisites": [
+    "ownership-015",
+    "ownership-018"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-023-rule",
+      "text": "同一 String 的多个共享引用可以在重叠的使用区间中共同读取；创建更多共享引用不会获得修改 String 的权限。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "同时建立第二个共享借用",
+      "text": "first 与 second 都是指向同一个 String 的 &String，第一处 println! 同时读取两个引用。两次共享借用的使用区间可以重叠。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let second = &text;"
+      }
+    },
+    {
+      "title": "读取结束后才修改所有者",
+      "text": "两个引用最后使用后，text 可以重新取得可变借用并追加文本。多个共享借用不会增加普通写权限。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text.push_str(\"!\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let second = &text;",
+    "to": "let second = &mut text;",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只把第二个借用改成可变，第一引用仍会被读取。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0502"
+    }
+  },
+  "quiz": {
+    "question": "两个不同函数分别持有同一 String 的 &String，并在同一段代码中读取，是否冲突？",
+    "options": [
+      "不冲突，均为共享读取",
+      "冲突，同一值只能有一个引用",
+      "不冲突，因此也都能修改"
+    ],
+    "answer": 0,
+    "explanation": "两个 &String 可以同时读取同一个 String；共享引用不会因此获得修改权限。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 4.2 · References and Borrowing · the rules of references",
+      "url": "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#the-rules-of-references"
+    }
+  ]
+}

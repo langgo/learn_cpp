@@ -1,0 +1,78 @@
+{
+  "id": "engineering-036",
+  "title": "no_run 与 compile_fail 检查不同条件",
+  "category": "文档测试",
+  "prerequisites": [
+    "engineering-035"
+  ],
+  "domain": "08-engineering",
+  "question": "文档示例能编译但运行会访问真实服务，no_run 能证明服务返回正确吗？",
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs",
+    "probes/wrong_type.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "std",
+  "action": "doc-test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-036",
+      "text": "文档代码块标有 no_run 时，文档测试只编译代码块，不执行。标有 compile_fail 时，文档测试要求代码块编译失败。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让 no_run 检查编译条件",
+      "text": "第一个代码块标有 no_run。文档测试只检查 lesson::double(2) 能否编译，不执行 assert_eq!，所以断言中的 5 不会被检查。no_run 适合有副作用、不适合在测试中运行的示例。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "/// ```no_run"
+      }
+    },
+    {
+      "title": "要求错误示例编译失败",
+      "text": "第二个代码块标有 compile_fail,E0308。compile_fail 要求编译失败。lesson::double(\"two\") 把字符串切片传给 i32 参数，本例另外用普通编译检查核对错误码 E0308。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "lesson::double(\"two\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "```no_run",
+    "to": "```",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": "test result: FAILED."
+    }
+  },
+  "quiz": {
+    "question": "文档示例能编译但运行会访问真实服务，no_run 能证明服务返回正确吗？",
+    "options": [
+      "不能，它只保证示例能编译",
+      "能，它自动模拟服务",
+      "能，只要写了 assert_eq!"
+    ],
+    "answer": 0,
+    "explanation": "no_run 只检查示例能否编译，不执行示例；示例的运行结果需要另外测试。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/rustdoc/write-documentation/documentation-tests.html#attributes"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": "1 passed; 0 failed"
+  },
+  "diagnostic_probe": {
+    "file": "probes/wrong_type.rs",
+    "diagnostic": "E0308"
+  }
+}

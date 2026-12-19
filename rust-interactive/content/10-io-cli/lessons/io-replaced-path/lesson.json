@@ -1,0 +1,75 @@
+{
+  "id": "io-replaced-path",
+  "title": "路径替换不改变此前已打开的文件",
+  "category": "文件与目录",
+  "question": "rename替换路径后旧File会自动改读新文件吗？",
+  "domain": "10-io-cli",
+  "prerequisites": [
+    "engineering-060",
+    "engineering-039"
+  ],
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-replaced-path-0",
+      "text": "Unix同文件系统内rename暂存文件可替换已有目标路径；此前打开句柄仍访问原文件，重新按路径打开才得到新文件。名字与已打开文件身份不同。"
+    },
+    {
+      "key": "io-replaced-path-1",
+      "text": "本例仅自己root内两文件；rename不保证跨文件系统或所有平台相同。未声明sync_data/sync_all，不称断电持久发布。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先打开旧文件",
+      "text": "held已持有old，next另文件保存new。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut held = File::open"
+      }
+    },
+    {
+      "title": "替换后分别读取",
+      "text": "held读原old，新路径read_to_string重新打开读new。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fs::rename(root.join"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fs::rename(root.join(\"next.txt\"), root.join(\"published.txt\"))?;",
+    "to": "let _ = root.join(\"next.txt\");",
+    "prompt": "只跳过rename，预测旧句柄和路径读取。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "held=old current=old\n"
+    }
+  },
+  "quiz": {
+    "question": "Unix同文件系统rename替换路径后旧File读哪份？",
+    "options": [
+      "原来已打开的文件，新open才读替换后文件",
+      "自动转新文件",
+      "不能再读取，所有旧句柄必失效"
+    ],
+    "answer": 0,
+    "explanation": "原来已打开的文件，新open才读替换后文件"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/fn.rename.html"
+    }
+  ],
+  "topic": "位置、长度与更新"
+}

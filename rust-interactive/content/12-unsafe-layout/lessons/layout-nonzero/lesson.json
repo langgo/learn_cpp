@@ -1,0 +1,77 @@
+{
+  "id": "layout-nonzero",
+  "title": "NonZero的Option布局保证",
+  "domain": "12-unsafe-layout",
+  "category": "大小、对齐与拥有数据",
+  "question": "Option<NonZeroU16>与u16同大小、对齐只是本机巧合吗？",
+  "prerequisites": [
+    "layout-alignment",
+    "modeling-052"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "layout-nonzero-0",
+      "text": "NonZeroU16与u16有相同布局，但排除全零位模式。Option<NonZeroU16>与u16大小、对齐及ABI兼容是标准库保证，不是全部Option<T>的规则。"
+    },
+    {
+      "key": "layout-nonzero-1",
+      "text": "Option可利用排除的0表示None；普通Option<u16>大小仅当前实现观测，不要求固定4。不要经裸指针或transmute把0构造成NonZeroU16。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用标准保证而不造非法位模式",
+      "text": "new只生成Some非零或None；两个断言对应特定保证，普通Option观测单列，不读取内存表示。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert_eq!(align_of::<Option<NonZeroU16>>(), align_of::<u16>());"
+      }
+    },
+    {
+      "title": "特定保证不扩散到普通Option",
+      "text": "Option<NonZeroU16>大小对齐由标准保证；observed_plain_option打印当前实现对Option<u16>的大小，不直接读取位模式或作非法构造。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "size_of::<Option<u16>>()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "NonZeroU16::new(7)",
+    "to": "NonZeroU16::new(0)",
+    "prompt": "只用安全构造器尝试零值，预测值与布局性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout_contains": "same_size=true same_align=true value=None"
+    }
+  },
+  "quiz": {
+    "question": "Option<NonZeroU16>与u16同大小、对齐只是本机巧合吗？",
+    "options": [
+      "不是，这是特定类型的标准库保证",
+      "是，所有Option都要本机猜测",
+      "不是，所以所有OptionT都与T同大小"
+    ],
+    "answer": 0,
+    "explanation": "保证针对指定NonZero类型，普通Optionu16精确大小不推广。"
+  },
+  "references": [
+    {
+      "title": "标准库 · NonZero布局",
+      "url": "https://doc.rust-lang.org/std/num/struct.NonZero.html#layout-1"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": "same_size=true same_align=true value=Some(7)"
+  }
+}

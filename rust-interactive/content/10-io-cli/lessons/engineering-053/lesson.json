@@ -1,0 +1,138 @@
+{
+  "id": "engineering-053",
+  "title": "词频项目五：排序同时比较次数与词序",
+  "category": "词频 CLI 项目",
+  "prerequisites": [
+    "engineering-052",
+    "library-068",
+    "library-079"
+  ],
+  "domain": "10-io-cli",
+  "question": "cat 和 ant 都出现两次，sort_counts 应该把哪个排在前面？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/lib.rs",
+    "tests/contract.rs",
+    "starter/Cargo.toml",
+    "starter/src/main.rs",
+    "starter/src/lib.rs",
+    "starter/tests/contract.rs",
+    "starter/README.txt"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-053",
+      "text": "sort_counts 把统计结果排序：次数多的在前；次数相同时，按词的字符串顺序升序排列。比较器先比较次数，次数相同再比较词。排序之后，结果不再受 HashMap 迭代顺序的影响。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只实现当前阶段的边界",
+      "text": "比较器 b.1.cmp(&a.1) 按次数降序排列。次数相同时，then_with(|| a.0.cmp(&b.0)) 按词升序排列。所以 ant 排在 cat 前面。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0))"
+      }
+    },
+    {
+      "title": "运行完整调用路径",
+      "text": "本节整工程提供正确参考，当前只修改指定函数。主要数据流是args→Config→read_input→words→count_words→sort_counts→write_rows→main的状态选择；其他函数是已完成上下文，可按前课定位。输出/输入/参数/退出状态分别验，不凭测试构建成功断言已执行。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "let result = lesson::execute("
+      }
+    },
+    {
+      "title": "用起始项目练习并拒绝错误实现",
+      "text": "starter是独立未完成工程，网页挑战可直接运行其readonly契约；完整测试需要实际执行14个body。fixture使用create_dir独占32候选，只清理自己目录，进程固定小输出和750ms等待；stdin写端关闭后等退出，错误也kill/wait。不是任意大输入管道测试框架。",
+      "focus": {
+        "file": "tests/contract.rs",
+        "needle": "fn invalid_utf8_is_rejected_on_both_sources()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0))",
+    "to": "b.1.cmp(&a.1).then_with(|| b.0.cmp(&a.0))",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": [
+        "test result: FAILED",
+        "failed"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "cat 与 ant 都出现两次，哪行应先输出？",
+    "options": [
+      "ant 2",
+      "cat 2",
+      "取决于 HashMap 顺序"
+    ],
+    "answer": 0,
+    "explanation": "同频时按 Rust 字符串 Ord 升序，ant 排在 cat 前，哈希迭代顺序不进入契约。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/std/cmp/enum.Ordering.html#method.then_with"
+    },
+    {
+      "title": "Rust 官方资料 3",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "running 14 tests",
+      "14 passed; 0 failed"
+    ]
+  },
+  "project": {
+    "kind": "wordfreq",
+    "stage": 5,
+    "starter_manifest": "starter/Cargo.toml",
+    "editable": [
+      "src/lib.rs"
+    ],
+    "reference": [
+      "tests/contract.rs"
+    ]
+  },
+  "challenge": {
+    "goal": "修复 sort_counts，使同频词按字符串 Ord 升序排列，同时保持次数降序。",
+    "hint": "主比较相等后，次比较使用 a.word 与 b.word 的正向比较。",
+    "starter_dir": "starter",
+    "entry": "src/lib.rs",
+    "test_action": "test",
+    "readonly_files": [
+      "tests/contract.rs"
+    ]
+  },
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--test",
+        "contract",
+        "--",
+        "--test-threads=1"
+      ]
+    }
+  ],
+  "topic": "输出与验收"
+}

@@ -1,0 +1,81 @@
+{
+  "id": "modeling-021",
+  "title": "在一个模式中解构嵌套变体",
+  "category": "枚举与有效载荷",
+  "domain": "04-data-patterns",
+  "question": "一个分支如何同时检查外层与内层枚举？",
+  "prerequisites": [
+    "modeling-018",
+    "modeling-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-021-contract",
+      "text": "嵌套模式逐层检验枚举变体与字段子模式，只有每层都匹配才进入分支；内层未覆盖的组合也须有后续分支。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把一个枚举作为另一个载荷",
+      "text": "Solid 的字段类型是 Color，因此有 Red 与 Blue 两种内部形态；Clear 没有 Color。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Solid(Color)"
+      }
+    },
+    {
+      "title": "逐层匹配完整路径",
+      "text": "先检查 Solid，再检查内部 Red，两层同时满足才执行 red 分支。内层未匹配不能绕过检查。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Paint::Solid(Color::Red) =>"
+      }
+    },
+    {
+      "title": "覆盖内层剩余组合",
+      "text": "外层 Solid 不能仅靠 Red 分支视为已处理；还要覆盖 Blue。Clear 由独立分支覆盖。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Paint::Solid(Color::Blue) =>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "        Paint::Solid(Color::Blue) => println!(\"blue\"),\n",
+    "to": "",
+    "prompt": "先预测：只删掉 Blue 分支，已有 Solid(Red) 能否代表所有 Solid？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0004"
+    }
+  },
+  "quiz": {
+    "question": "enum Envelope { Data(Status), Empty }，Status 有 Good 与 Bad。只处理 Data(Good) 和 Empty 是否穷尽？",
+    "options": [
+      "不穷尽，Data(Bad) 仍可能出现",
+      "穷尽，Data 已出现一次",
+      "取决于运行时是否构造 Bad"
+    ],
+    "answer": 0,
+    "explanation": "嵌套模式检查内外每层，外层变体出现一次不意味着其全部载荷都已覆盖。"
+  },
+  "references": [
+    {
+      "title": "book/ch19-03-pattern-syntax.html#destructuring-nested-structs-and-enums",
+      "url": "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#destructuring-nested-structs-and-enums"
+    },
+    {
+      "title": "reference/patterns.html#destructuring",
+      "url": "https://doc.rust-lang.org/reference/patterns.html#destructuring"
+    }
+  ]
+}

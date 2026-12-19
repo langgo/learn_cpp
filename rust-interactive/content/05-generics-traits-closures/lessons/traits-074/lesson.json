@@ -1,0 +1,82 @@
+{
+  "id": "traits-074",
+  "title": "关联常量默认值可以由具体实现覆盖",
+  "domain": "05-generics-traits-closures",
+  "category": "trait声明与实现",
+  "question": "具体实现只覆盖关联常量时，默认方法能使用新值吗？",
+  "prerequisites": [
+    "traits-019",
+    "traits-027"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-074-0",
+      "text": "trait 的关联常量可在声明处给默认值；具体实现省略该常量时使用默认值，也可以提供自己的值。"
+    },
+    {
+      "key": "traits-074-1",
+      "text": "默认方法通过 Self::常量 读取当前实现选择的常量。覆盖常量不要求同时覆盖使用它的默认方法。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在trait处提供默认值",
+      "text": "PREFIX 默认是 plain，Plain 的空实现仍满足这项常量义务。 format!使用与println!相似的格式语法，但返回拥有的String而不直接输出；to_string把可显示值转为拥有文本，正式ToString实现关系在对应标准trait主题说明。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "const PREFIX: &'static str = \"plain\";"
+      }
+    },
+    {
+      "title": "只覆盖常量",
+      "text": "Alert 给出 alert，但继承同一个 render。Self 在这次调用中是 Alert，使用它选择的 PREFIX。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Label for Alert { const PREFIX: &'static str = \"alert\"; }"
+      }
+    },
+    {
+      "title": "分别调用继承的方法",
+      "text": "两个类型都没有重写 render。输出不同来自关联常量的选择。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn main() { println!(\"{}\", Plain.render()); println!(\"{}\", Alert.render()); }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "= \"alert\";",
+    "to": "= \"warn\";",
+    "prompt": "只改 Alert 的关联常量值。预测两个 render 的结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "plain:ready\nwarn:ready\n"
+    }
+  },
+  "quiz": {
+    "question": "具体实现只覆盖关联常量时，默认方法能使用新值吗？",
+    "options": [
+      "能，通过Self读取当前实现",
+      "不能，默认方法固定使用trait初值",
+      "必须重写方法才能使用"
+    ],
+    "answer": 0,
+    "explanation": "关联常量按当前具体实现解析。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 关联常量",
+      "url": "https://doc.rust-lang.org/reference/items/associated-items.html#associated-constants"
+    }
+  ],
+  "topic": "关联项与实现选择"
+}

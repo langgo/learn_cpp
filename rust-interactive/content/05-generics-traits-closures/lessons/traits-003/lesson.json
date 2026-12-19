@@ -1,0 +1,75 @@
+{
+  "id": "traits-003",
+  "title": "让调用上下文推断类型参数",
+  "category": "类型身份与泛型基础",
+  "prerequisites": [
+    "traits-001",
+    "traits-002",
+    "modeling-016",
+    "modeling-018"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "无输入的泛型函数返回自定义空状态，怎样提供类型选择？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-003",
+      "text": "泛型实参由参数和期望返回类型共同推断；信息不足时可用类型注解或 ::<类型> 明确选择。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "期望类型确定空变体",
+      "text": "自定义Empty<T>的Missing没有载荷来确定T。value的Empty<u32>注解为empty返回类型提供约束；泛型参数仍需确定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value: Empty<u32>"
+      }
+    },
+    {
+      "title": "显式类型实参提供选择",
+      "text": "::<bool>在表达式路径中显式选择T，常称turbofish。missing只用已教match观察变体，不使用未来Option接口。Present(7)有载荷，可由值推断类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "empty::<bool>()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let value: Empty<u32>",
+    "to": "let value",
+    "prompt": "只删除空结果的变量类型注解。预测后面的变体判断是否足以确定T。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0282"
+    }
+  },
+  "quiz": {
+    "question": "无参数的factory<T>返回没有T载荷的自定义状态，怎样明确T为String？",
+    "options": [
+      "写factory::<String>()或变量类型注解",
+      "空状态不需要类型参数",
+      "没有输入时必定选择String"
+    ],
+    "answer": 0,
+    "explanation": "写factory::<String>()或变量类型注解；依据本节的类型或借用规则判断，不由一次输出替代该规则。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/paths.html#paths-in-expressions"
+    },
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-01-syntax.html"
+    }
+  ]
+}

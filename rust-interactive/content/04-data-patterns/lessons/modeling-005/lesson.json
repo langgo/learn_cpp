@@ -1,0 +1,79 @@
+{
+  "id": "modeling-005",
+  "title": "判断结构更新后哪些字段仍可用",
+  "category": "结构体构造与更新",
+  "domain": "04-data-patterns",
+  "question": "结构更新之后，基础实例的哪些字段还可读？",
+  "prerequisites": [
+    "modeling-004",
+    "ownership-052",
+    "ownership-001",
+    "ownership-003"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-005-contract",
+      "text": "结构更新只移动实际从 base 取得的非 Copy 字段；显式覆盖的原字段不被移动，Copy 字段复制后仍可用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分非 Copy 与 Copy 字段",
+      "text": "String 的按值读取会移动所有权，u32 会复制。Account 整体不自动实现 Copy。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "    name: String,"
+      }
+    },
+    {
+      "title": "只取未覆盖字段",
+      "text": "next 从 base 移动 name，复制 level。note 有新初值，所以原 base.note 不被读取或移动。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "note: String::from(\"new\"), ..base"
+      }
+    },
+    {
+      "title": "读取仍有效的成员",
+      "text": "base.note 与 base.level 仍可读；base.name 已移动，不能再作为值使用，base 也不能整体使用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "base.note, base.level"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "base.note, base.level",
+    "to": "base.name, base.level",
+    "prompt": "先预测：只把最后一行读取的 note 换成 name，会遇到哪条所有权规则？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "文档结构含 title: String、body: String、revision: u32。新值覆盖 body 并从 old 更新，其后还能读取什么？",
+    "options": [
+      "old.title 与 old.revision",
+      "old 的全部字段与完整值",
+      "old.body 与 old.revision"
+    ],
+    "answer": 2,
+    "explanation": "title 从 old 移走；被覆盖的 body 原值保留，revision 复制。部分移动只限制已移字段和整体使用。"
+  },
+  "references": [
+    {
+      "title": "book/ch05-01-defining-structs.html#creating-instances-with-struct-update-syntax",
+      "url": "https://doc.rust-lang.org/book/ch05-01-defining-structs.html#creating-instances-with-struct-update-syntax"
+    }
+  ]
+}

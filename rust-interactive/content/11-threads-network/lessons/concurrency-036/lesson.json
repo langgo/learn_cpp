@@ -1,0 +1,81 @@
+{
+  "id": "concurrency-036",
+  "title": "weak CAS 在伪失败后重新尝试",
+  "category": "原子操作",
+  "domain": "11-threads-network",
+  "question": "weak CAS 单次失败能证明当前值不相等吗？",
+  "prerequisites": [
+    "concurrency-035"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-036-main-rule",
+      "text": "compare_exchange_weak 与 compare_exchange 的区别是：即使当前值等于 expected，compare_exchange_weak 也可能返回 Err，这称为伪失败。重试时应当用 Err 中的值更新 expected，再重新计算要写入的值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把预期值作为可更新状态",
+      "text": "compare_exchange_weak(expected, expected + 1, ...) 在当前值等于 expected 时把值改成 expected + 1。返回 Err(observed) 时，expected = observed 用读取到的值更新 expected，下一轮重新计算 expected + 1。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err(observed) => { expected = observed; }"
+      }
+    },
+    {
+      "title": "只尝试有限次",
+      "text": "for 循环最多尝试 8 次。成功时 completed 为 true，值变成 8。8 次都没有成功时 completed 为 false，值仍然是 7。assert! 检查 completed 与最终值一致。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for _ in 0..8 {"
+      }
+    },
+    {
+      "title": "失败后不沿用陈旧候选",
+      "text": "每一轮都按 expected + 1 重新计算要写入的值，所以 expected 更新之后，写入的值也随之更新。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert!((completed && final_value == 8) || (!completed && final_value == 7));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut expected = 7;",
+    "to": "let mut expected = 99;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let mut expected = 7; → let mut expected = 99;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "完成或有限退出的状态一致 true\n"
+    }
+  },
+  "quiz": {
+    "question": "weak CAS 返回 Err(v)，v 恰好等于原 expected，应该怎样处理？",
+    "options": [
+      "证明值不同，直接报业务冲突",
+      "允许是伪失败；按观察值重算并按策略重试",
+      "证明更新成功，忽略 Err"
+    ],
+    "answer": 1,
+    "explanation": "compare_exchange_weak 可能伪失败，一次 Err 不能说明当前值与 expected 不相等。有限次数的重试可能仍然失败，程序需要处理这种情况。"
+  },
+  "references": [
+    {
+      "title": "Atomic::compare_exchange_weak：允许伪失败",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.compare_exchange_weak"
+    },
+    {
+      "title": "Atomics and Locks 2：weak CAS 重试",
+      "url": "https://marabos.nl/atomics/atomics.html#index-atomic-compare-and-exchangeoperations-weak"
+    }
+  ],
+  "topic": "条件更新与排序"
+}

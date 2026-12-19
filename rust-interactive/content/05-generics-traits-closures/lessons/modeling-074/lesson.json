@@ -1,0 +1,83 @@
+{
+  "id": "modeling-074",
+  "title": "类型参数状态：publish 消费草稿返回新类型",
+  "domain": "05-generics-traits-closures",
+  "category": "类型身份与泛型基础",
+  "question": "为什么 Article<Draft> 不能直接调用只在 impl Article<Published> 上的 label？",
+  "prerequisites": [
+    "traits-004",
+    "traits-008",
+    "modeling-010",
+    "modeling-011"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-074-0",
+      "text": "类型参数可表示状态：Article<Draft> 与 Article<Published> 是不同类型，只在对应状态的 impl 上提供方法。"
+    },
+    {
+      "key": "modeling-074-1",
+      "text": "publish(self) 按值消费旧状态并构造新类型返回；方法调用后旧状态类型不能再调用其专属方法，状态转换由类型系统检查。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "状态专属方法",
+      "text": "label只定义在Article<Published>上，Article<Draft>没有这项方法。new用String::from保存输入文本；label中的format!使用格式字符串返回拥有的String而不直接打印，语法与已教println!占位符相同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Article<Published> {"
+      }
+    },
+    {
+      "title": "消费旧状态",
+      "text": "publish(self) 取得 Article<Draft> 的所有权，移动 title 并返回 Article<Published>。 状态参数S在state字段实际保存一个标记值；#[allow(dead_code)]这里只避免未读取标记的诊断，不补任何状态转换规则。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn publish(self) -> Article<Published> {"
+      }
+    },
+    {
+      "title": "新状态调用方法",
+      "text": "published 类型为 Article<Published>，可以调用 label 输出 published:Rust。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{}\", published.label());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let published = draft.publish();",
+    "to": "let published = draft;",
+    "prompt": "只把 publish 调用去掉改为直接使用 draft，先预测编译诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0599"
+    }
+  },
+  "quiz": {
+    "question": "为什么 Article<Draft> 不能直接调用只在 impl Article<Published> 上的 label？",
+    "options": [
+      "状态类型参数不同，方法只属于 Article<Published>",
+      "label 是私有方法",
+      "必须先 clone"
+    ],
+    "answer": 0,
+    "explanation": "impl 限定具体类型参数，Article<Draft> 与 Article<Published> 是不同类型。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · generic types",
+      "url": "https://doc.rust-lang.org/book/ch10-01-syntax.html"
+    }
+  ]
+}

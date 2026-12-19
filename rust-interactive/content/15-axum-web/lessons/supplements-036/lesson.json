@@ -1,0 +1,128 @@
+{
+  "id": "supplements-036",
+  "title": "进程内验证中间件范围与多值头",
+  "category": "中间件与正文流",
+  "prerequisites": [
+    "supplements-032",
+    "supplements-035",
+    "supplements-071"
+  ],
+  "domain": "15-axum-web",
+  "question": "怎样在进程内测试 Axum 的响应内容、错误状态和中间件范围？",
+  "files": [
+    "main.rs",
+    "Cargo.toml"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-036",
+      "text": "tower::ServiceExt::oneshot 把一个 Request 直接交给 Router，返回响应。请求经过路由和提取，但不经过网络和监听端口。BodyExt::collect 可以收集响应正文。"
+    },
+    {
+      "key": "supplements-036-route-layer",
+      "text": "Router::layer 给已注册的路由和路由器的 fallback 加中间件。Router::route_layer 给已注册的路由加中间件，请求路径未匹配时由原 fallback 处理。两种方法都须放在想处理的路由登记之后。后登记的路由不会继承这一层。"
+    },
+    {
+      "key": "supplements-036-header-values",
+      "text": "HeaderMap::insert 替换同名字段已有的值。append 在同名字段的末尾添加一个独立值，保留已有值。get_all 返回该字段的所有值，可以按添加顺序迭代。Set-Cookie 每条 cookie 单独保存。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "直接把 Request 交给 Router",
+      "text": "app.oneshot(request) 消耗 Router 并执行一次请求。要发送多个请求，需要用 app.clone() 为每个请求创建一份 Router。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert_eq!(response.headers().get(\"x-echo-route\").unwrap(), \"yes\");"
+      }
+    },
+    {
+      "title": "收集正文并按字段断言",
+      "text": "response.into_body().collect().await 取出响应正文，to_bytes() 得到字节，serde_json::from_slice 把字节解析为 Item。后面的循环分别发送媒体类型错误、字段类型错误和路径不存在的请求，核对状态码 415、422 和 404。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let item: Item = serde_json::from_slice(&bytes).unwrap();"
+      }
+    },
+    {
+      "title": "检查中间件经过哪些请求",
+      "text": "mark_echo 先调用 Next::run，再给得到的响应加上 x-echo-route。调用 route_layer 时只有 /echo 注册，所以 /echo 有标记。之后注册的 /status 不经过该层，/missing 则走未匹配路径的 fallback。三种情况都通过直接发送请求检查。",
+      "focus": {
+        "file": "main.rs",
+        "needle": ".route_layer(middleware::from_fn(mark_echo))"
+      }
+    },
+    {
+      "title": "给一个响应添加两条 cookie",
+      "text": "mark_echo 用 insert 设置单值标记，再用两次 append 分别添加 view 和 rows 两条 Set-Cookie。测试通过 get_all 读取两个独立的值，并核对顺序、响应状态和正文。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "headers.append(header::SET_COOKIE, HeaderValue::from_static(\"view=compact; Path=/\"));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "r#\"{\"title\":\"test\"}\"#",
+    "to": "r#\"{\"title\":\"changed\"}\"#",
+    "prompt": "只改正常请求标题。预测响应字段及三个错误用例。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "echo marked=true\ncookies=2\ntitle=changed\nreject=415\nreject=422\nreject=404\nstatus and missing unmarked\n"
+    }
+  },
+  "quiz": {
+    "question": "Router oneshot 测试通过，能证明监听地址、防火墙和 TCP 连接也都经过测试吗？",
+    "options": [
+      "不能，它直接调用服务，没有真实端口",
+      "能，oneshot 自动开启监听服务",
+      "能，只要 Request 含 HTTP 头部就经过 TCP"
+    ],
+    "answer": 0,
+    "explanation": "oneshot 在进程内调用 Router。要验证监听和 TCP 连接，需要针对已启动的本地服务发出实际 HTTP 请求。"
+  },
+  "references": [
+    {
+      "title": "tower · tower / util / trait.ServiceExt.html#method.oneshot",
+      "url": "https://docs.rs/tower/latest/tower/util/trait.ServiceExt.html#method.oneshot"
+    },
+    {
+      "title": "http-body-util · http_body_util / trait.BodyExt.html#method.collect",
+      "url": "https://docs.rs/http-body-util/latest/http_body_util/trait.BodyExt.html#method.collect"
+    },
+    {
+      "title": "Axum 官方示例 · testing/src/main.rs",
+      "url": "https://github.com/tokio-rs/axum/blob/main/examples/testing/src/main.rs"
+    },
+    {
+      "title": "Axum · Router::layer",
+      "url": "https://docs.rs/axum/latest/axum/struct.Router.html#method.layer"
+    },
+    {
+      "title": "Axum · Router::route_layer",
+      "url": "https://docs.rs/axum/latest/axum/struct.Router.html#method.route_layer"
+    },
+    {
+      "title": "http 1.6.0 · HeaderMap::append",
+      "url": "https://docs.rs/http/1.6.0/http/header/struct.HeaderMap.html#method.append"
+    },
+    {
+      "title": "http 1.6.0 · HeaderMap::get_all",
+      "url": "https://docs.rs/http/1.6.0/http/header/struct.HeaderMap.html#method.get_all"
+    },
+    {
+      "title": "Axum 0.8.9 · Body::from_stream",
+      "url": "https://docs.rs/axum/0.8.9/axum/body/struct.Body.html#method.from_stream"
+    },
+    {
+      "title": "http-body-util · BodyExt::frame",
+      "url": "https://docs.rs/http-body-util/0.1.5/http_body_util/trait.BodyExt.html#method.frame"
+    }
+  ],
+  "topic": "包裹顺序与请求传递"
+}

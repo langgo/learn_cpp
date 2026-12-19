@@ -1,0 +1,90 @@
+{
+  "id": "library-098",
+  "title": "split_off 在索引处拆成两个 Vec",
+  "category": "顺序容器更新",
+  "domain": "07-text-collections-iteration",
+  "question": "split_off(0) 后，原 Vec 的容量会怎样？",
+  "prerequisites": [
+    "library-015",
+    "library-021"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-098-0",
+      "text": "Vec::split_off(at) 把 [at, len) 的元素移入新分配的 Vec；原 Vec 保留 [0, at) 的元素和原容量。元素不需要实现 Clone。"
+    },
+    {
+      "key": "library-098-1",
+      "text": "at 等于 len 时返回空 Vec；at 等于 0 时移出全部元素，原 Vec 仍保留原容量；at 大于 len 时 panic。"
+    },
+    {
+      "key": "library-098-2",
+      "text": "split_off 返回拥有元素的新 Vec。若只需两个引用视图，可使用切片的 split_at；若要取走全部内容和容量，可用 std::mem::take。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "拆出尾部元素",
+      "text": "split_off(2) 把索引 2 的 blue 移入 right。left 保留 red、green；两个 Vec 各自拥有其中的 String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let right = left.split_off(2);"
+      }
+    },
+    {
+      "title": "原容量保持不变",
+      "text": "先保存 capacity，再比较拆分后的容量。原 Vec 的长度变短，已分配容量保持不变；新 Vec 的具体容量不要从本次输出推断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let capacity = left.capacity();"
+      }
+    },
+    {
+      "title": "在长度处拆分",
+      "text": "left.len() 是合法的边界位置。该位置之后没有元素，因此 empty 是空 Vec，left 内容不变。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let empty = left.split_off(left.len());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "left.split_off(2)",
+    "to": "left.split_off(1)",
+    "prompt": "只把拆分位置从 2 改为 1。预测两个 Vec 的内容，以及容量比较结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "left=[\"red\"] right=[\"green\", \"blue\"]\nsame_capacity=true\nempty=true\n"
+    }
+  },
+  "quiz": {
+    "question": "split_off(0) 后，原 Vec 的容量会怎样？",
+    "options": [
+      "保持原容量",
+      "必定变为 0",
+      "转移给返回的 Vec"
+    ],
+    "answer": 0,
+    "explanation": "split_off 移出元素，但保持原 Vec 的容量。取走内容和容量可以用 mem::take。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Vec::split_off",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.split_off"
+    },
+    {
+      "title": "标准库 · slice::split_at",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.split_at"
+    }
+  ],
+  "topic": "保序删除与移动"
+}

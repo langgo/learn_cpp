@@ -1,0 +1,82 @@
+{
+  "id": "concurrency-022",
+  "title": "显式释放 guard 缩短持锁范围",
+  "category": "互斥与共享数据",
+  "domain": "11-threads-network",
+  "question": "guard 最后一次使用之后，锁会立即释放吗？",
+  "prerequisites": [
+    "concurrency-020",
+    "resources-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-022-main-rule",
+      "text": "具名MutexGuard持锁到实际释放，最后使用位置不会自动解锁。drop/离块是常见释放方式，移交给消费函数也可释放；锁忙与毒化结果分别判断。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分借用结束与析构",
+      "text": "println!(\"读取 {}\", *guard) 是最后一次使用 guard，但 guard 仍然存在，锁仍然被持有。编译器对最后使用位置的分析不会提前释放 guard。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"读取 {}\", *guard);"
+      }
+    },
+    {
+      "title": "有限检查锁仍否占用",
+      "text": "release 为 true 时，drop(guard) 释放 guard，锁被解开。lock.try_lock() 不等待，取得锁后返回 Ok，打印 已取得 3。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match lock.try_lock()"
+      }
+    },
+    {
+      "title": "区分锁忙与毒化",
+      "text": "try_lock 不等待。锁仍被持有时返回 Err(WouldBlock)。如果取得的是被毒化的锁，结果是 Err(Poisoned(error))，error 中仍包含 MutexGuard。用 Ok 分支读取的零是库存值，不能用它代替 Busy 或 Poisoned。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err(TryLockError::WouldBlock) =>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let release = true;",
+    "to": "let release = false;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let release = true; → let release = false;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "读取 3\n仍持锁\n"
+    }
+  },
+  "quiz": {
+    "question": "线程读完 guard 后准备 join 一个需要这把锁的 worker，应怎样安排？",
+    "options": [
+      "直接 join，最后一次读取已经解锁",
+      "在 join 前显式 drop guard 或结束持锁块",
+      "先再 lock 一次确认锁已释放"
+    ],
+    "answer": 1,
+    "explanation": "如果等待者仍然持有 worker 需要的锁，worker 无法结束，join 就会一直等待。应当在 join 之前显式 drop guard。"
+  },
+  "references": [
+    {
+      "title": "Atomics and Locks 1：MutexGuard 生命周期",
+      "url": "https://marabos.nl/atomics/basics.html#lifetime-of-mutexguard"
+    },
+    {
+      "title": "Mutex::try_lock：WouldBlock",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.try_lock"
+    }
+  ],
+  "topic": "守卫与临界区"
+}

@@ -1,0 +1,79 @@
+{
+  "id": "library-138",
+  "title": "copy_from_slice 与 extend_from_slice 的长度规则",
+  "domain": "07-text-collections-iteration",
+  "category": "分组排序与序列算法",
+  "question": "copy_from_slice 的源与目标长度不相等时会怎样？",
+  "prerequisites": [
+    "library-108",
+    "library-016",
+    "traits-032"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-138-0",
+      "text": "copy_from_slice 要求源切片与目标切片长度相等，按元素覆写目标区域且不改变长度；长度不等时直接 panic。 元素要求Copy。"
+    },
+    {
+      "key": "library-138-1",
+      "text": "Vec::extend_from_slice将源元素克隆追加到末尾，增长长度并要求T:Clone；数组长度固定，无该方法。这里只对比Vec与数组，不把接口存在范围泛化到所有可变长容器。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "等长覆写",
+      "text": "buffer[..2] 与 [9, 8] 都是 2 个元素，copy_from_slice 把前两项覆写为 9 和 8。 长度不等时panic；不截短、不增长固定目标。本例仅正常等长，不用捕获panic证明接口合同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "buffer[..2].copy_from_slice(&[9, 8]);"
+      }
+    },
+    {
+      "title": "追加增长",
+      "text": "extend_from_slice 把 [7, 6] 追加到末尾，得到 [9, 8, 3, 4, 7, 6]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "buffer.extend_from_slice(&[7, 6]);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "buffer.extend_from_slice(&[7, 6]);",
+    "to": "buffer.extend_from_slice(&[7, 6, 5]);",
+    "prompt": "只把追加源改成三个元素，先预测第一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "[9, 8, 3, 4, 7, 6, 5]\n"
+    }
+  },
+  "quiz": {
+    "question": "copy_from_slice 的源与目标长度不相等时会怎样？",
+    "options": [
+      "直接 panic",
+      "只复制较短的那部分",
+      "编译错误，长度在编译期检查"
+    ],
+    "answer": 0,
+    "explanation": "文档保证两者长度不等时 panic，长度是运行期属性。"
+  },
+  "references": [
+    {
+      "title": "Rust · slice::copy_from_slice",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.copy_from_slice"
+    },
+    {
+      "title": "Rust · Vec::extend_from_slice",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.extend_from_slice"
+    }
+  ],
+  "topic": "复制追加与相邻合并"
+}

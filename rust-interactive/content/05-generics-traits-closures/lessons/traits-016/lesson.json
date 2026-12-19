@@ -1,0 +1,75 @@
+{
+  "id": "traits-016",
+  "title": "方法的借用期可以独立于结构体参数",
+  "category": "借用期与类型关系",
+  "prerequisites": [
+    "traits-013",
+    "traits-015",
+    "modeling-014"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Registry<'r> 的方法返回临时传入的 &'q str，输出应关联哪一个？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-016",
+      "text": "泛型结构体的方法可声明新的生命周期参数；返回字段中的引用与返回新传入引用应使用各自真实的生命周期关系。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "返回字段原有的引用",
+      "text": "字段保存 &'a str，返回该字段时可沿用原有生命周期 'a，不要求输出生命周期等于这次借用 self 的时长。这里保存的是 'static 字面量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn saved(&self) -> &'a str"
+      }
+    },
+    {
+      "title": "给新输入独立生命周期",
+      "text": "方法另声明 b，返回引用来自 text，所以输出应关联 b。不能仅因方法属于 Label<a> 就把输入借用视为 a。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn incoming<'b>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn incoming<'b>(&self, text: &'b str) -> &'b str",
+    "to": "fn incoming<'b>(&self, text: &'b str) -> &'a str",
+    "prompt": "只改变 incoming 的返回生命周期为 a。先预测 b 的输入能否满足任意 a，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "lifetime may not live long enough"
+    }
+  },
+  "quiz": {
+    "question": "Registry<'r> 的方法返回临时传入的 &'q str，输出应关联哪一个？",
+    "options": [
+      "总是 'r，因为 'r 是结构体参数",
+      "总是 self 的借用期",
+      "'q，除非另有能证明关系的界限"
+    ],
+    "answer": 2,
+    "explanation": "返回值来自新参数，应如实关联 q。结构体字段的 r 不会自动约束这个独立输入。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#lifetime-annotations-in-method-definitions"
+    },
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/generics.html"
+    }
+  ],
+  "topic": "泛型借用与标记关系"
+}

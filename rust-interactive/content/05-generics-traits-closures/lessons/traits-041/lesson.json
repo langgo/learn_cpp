@@ -1,0 +1,83 @@
+{
+  "id": "traits-041",
+  "title": "PartialOrd 允许两个值不可比较",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-039",
+    "foundations-059",
+    "control-040"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "两个测量值的 partial_cmp 返回 None，可以把这两个值归为“数值相同”吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-041",
+      "text": "PartialOrd::partial_cmp 返回 Option<Ordering>，None表示不可比较，不能当作Equal。元组按字典序逐项比较，仅前项相等才继续；到达NaN字段时才可能None，前项已经确定大小时不比较后面的NaN。trait实现取决于元素类型，不取决于某次值是否含NaN。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "读取可能没有次序的结果",
+      "text": "PartialOrd的partial_cmp返回Option<Ordering>。这里所需的最小状态是Some(Less/Equal/Greater)表示有次序，None表示无比较关系；它是标准枚举类型，不是把None当Equal。完整Option变换/错误处理在下一章展开。Ordering是标准比较结果枚举。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let order = value.partial_cmp"
+      }
+    },
+    {
+      "title": "保留不可比较分支",
+      "text": "None表示无比较关系，不是Equal；match分别处理Some(Equal)、Some其他次序、None。Some把已有Ordering包在有结果的变体，None不带Ordering。比较表达式借读操作数，不移出String；PartialOrd的次序与PartialEq要一致，编译器不证明手写逻辑正确。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "None => println!(\"unordered\")"
+      }
+    },
+    {
+      "title": "字典序先比较前字段",
+      "text": "本例元组第一项0.0小于1.0，已经决定Less，所以不检查后面的NaN。若前项相等，才继续到不可比较的字段并返回None；不能把‘含NaN的元组’写成无条件不可比较。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let left = (0.0_f64, f64::NAN);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let value = f64::NAN;",
+    "to": "let value = 3.0_f64;",
+    "prompt": "只改待比较的浮点值。先预测 partial_cmp 与自身比较的 Option 分支，再运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "comparison=Some(Equal)\nequal\ntuple=Some(Less)\n"
+    }
+  },
+  "quiz": {
+    "question": "两个测量值的 partial_cmp 返回 None，可以把这两个值归为“数值相同”吗？",
+    "options": [
+      "可以，None 自动转成 Equal",
+      "不能，None 表示不可比较",
+      "可以，既不小也不大就是相等"
+    ],
+    "answer": 1,
+    "explanation": "偏序允许没有比较关系，不能由缺少 Less/Greater 推出 Equal。必须保留独立的不可比较处理。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/cmp/trait.PartialOrd.html"
+    },
+    {
+      "title": "标准库 · tuple PartialOrd",
+      "url": "https://doc.rust-lang.org/std/primitive.tuple.html"
+    }
+  ],
+  "topic": "相等顺序和散列"
+}

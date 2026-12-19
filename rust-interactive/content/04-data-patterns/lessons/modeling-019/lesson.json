@@ -1,0 +1,84 @@
+{
+  "id": "modeling-019",
+  "title": "从元组变体绑定有效载荷",
+  "category": "枚举与有效载荷",
+  "domain": "04-data-patterns",
+  "question": "怎样从元组变体中取得 String，而不是只识别变体？",
+  "prerequisites": [
+    "modeling-016",
+    "modeling-018",
+    "ownership-001",
+    "ownership-052",
+    "control-043"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-019-contract",
+      "text": "Enum::Variant(name) 模式只匹配指定变体并绑定其数据；按值匹配时非 Copy 有效载荷会被移动到绑定中。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "给载荷建立局部绑定",
+      "text": "Text(content) 检查 Text 变体，并把其 String 载荷绑定为 content。名称是新变量，作用域在对应分支。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Parcel::Text(content)"
+      }
+    },
+    {
+      "title": "识别按值匹配的移动",
+      "text": "parcel 为拥有的非 Copy 枚举，成功的按值 Text 模式把 String 移入 content；之后不能再读取完整 parcel。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn show(parcel: Parcel)"
+      }
+    },
+    {
+      "title": "处理没有载荷的变体",
+      "text": "Empty 分支没有载荷，因此不会建立 content。Text 分支中，模式已把 String 移入 content；println! 随后只临时借用 content 来显示文本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Parcel::Empty =>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"{}\", content)",
+    "to": "println!(\"{} {}\", content, match parcel { Parcel::Text(_) => \"text\", Parcel::Empty => \"empty\" })",
+    "prompt": "先预测：只在成功分支增加一次完整 parcel 匹配，载荷已移动后还可这样使用吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "匹配 enum File { Open(String), Closed } 的拥有值，Open(path) 分支里 path 的类型与所有权是什么？",
+    "options": [
+      "始终是 &str",
+      "拥有的 String，非 Copy 载荷被移动",
+      "始终是 &String"
+    ],
+    "answer": 1,
+    "explanation": "按值匹配拥有枚举时，普通绑定依载荷的移动或复制规则取得值；String 不实现 Copy。"
+  },
+  "references": [
+    {
+      "title": "book/ch06-02-match.html#patterns-that-bind-to-values",
+      "url": "https://doc.rust-lang.org/book/ch06-02-match.html#patterns-that-bind-to-values"
+    },
+    {
+      "title": "reference/patterns.html#tuple-struct-patterns",
+      "url": "https://doc.rust-lang.org/reference/patterns.html#tuple-struct-patterns"
+    }
+  ]
+}

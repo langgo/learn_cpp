@@ -1,0 +1,72 @@
+{
+  "id": "foundations-011",
+  "title": "按符号与位宽选择整数类型",
+  "category": "整数与字面量",
+  "domain": "01-foundations",
+  "question": "整数名字中的 i、u 和位数分别表示什么？",
+  "prerequisites": [
+    "foundations-004"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-011",
+      "text": "固定宽度整数为 i8/i16/i32/i64/i128 与 u8/u16/u32/u64/u128；i 系列能表示负值，u 系列的最小值为零。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "列出固定宽度有符号整数",
+      "text": "i8/i16/i32/i64/i128分别使用8/16/32/64/128位，都能表示负值。源码只用i8的-1观察符号；完整家族列在规则中，不需要先学元组。后缀i8指定这个字面量的整数类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let signed = -1i8;"
+      }
+    },
+    {
+      "title": "对照无符号整数",
+      "text": "u8/u16/u32/u64/u128对应相同位宽，最小值均为零。源码的u8后缀选8位无符号整数，直接输出标量；变宽不会给无符号类型增加负值范围。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let unsigned = 0u8;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let unsigned = 0u8;",
+    "to": "let unsigned = -1u8;",
+    "prompt": "只把无符号初值的零改为负一，保留u8后缀。先预测运行或编译结果。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0600"
+    }
+  },
+  "quiz": {
+    "question": "一个计数器需要表示 -2，u64 比 i8 更宽，能否用 u64 保存这个负值？",
+    "options": [
+      "可以；位数足够大就支持负值",
+      "可以；u 只表示更大的整数",
+      "不能直接保存；u64 没有负值，有符号范围应选 i 系列"
+    ],
+    "answer": 2,
+    "explanation": "符号能力由 i/u 区分，位宽影响可表示范围；无符号整数再宽也不包含负值。"
+  },
+  "references": [
+    {
+      "title": "reference/types/numeric.html#integer-types",
+      "url": "https://doc.rust-lang.org/reference/types/numeric.html#integer-types"
+    },
+    {
+      "title": "book/ch03-02-data-types.html#integer-types",
+      "url": "https://doc.rust-lang.org/book/ch03-02-data-types.html#integer-types"
+    }
+  ]
+}

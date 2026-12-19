@@ -1,0 +1,85 @@
+{
+  "id": "traits-097",
+  "title": "ToOwned允许不同的拥有类型",
+  "domain": "07-text-collections-iteration",
+  "category": "文本编辑与解析",
+  "question": "str::to_owned 与 str::clone 有什么区别？",
+  "prerequisites": [
+    "traits-026",
+    "traits-060",
+    "ownership-050",
+    "library-015",
+    "traits-032"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-097-0",
+      "text": "ToOwned的关联Owned要求能Borrow<Self>，str的拥有形式String；元素T:Clone时[T]的拥有形式Vec<T>。Clone的返回Self与此不同；不要求所有借用形式都是Sized。"
+    },
+    {
+      "key": "traits-097-1",
+      "text": "Clone要求Self:Sized并返回Self；可Clone类型有同型ToOwned实现。Cow使用ToOwned的拥有形式，具体Cow在后面应用，不把此源未使用的Cow当已演示。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "str 的拥有形式",
+      "text": "duplicate(text) 调用 str::to_owned 得到 String，Owned 类型与 str 不同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let owned: String = duplicate(text);"
+      }
+    },
+    {
+      "title": "切片拥有形式",
+      "text": "&[i32] 的 to_owned 返回 Vec<i32>。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let copied: Vec<i32> = duplicate(nums);"
+      }
+    },
+    {
+      "title": "普通类型仍可用",
+      "text": "bool 实现 Clone 也实现 ToOwned，Owned 仍是 bool。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let same: bool = duplicate(&flag);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let owned: String = duplicate(text);",
+    "to": "let owned: &str = duplicate(text);",
+    "prompt": "只把 owned 类型改成 &str，先预测编译诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "str::to_owned 与 str::clone 有什么区别？",
+    "options": [
+      "str 的 ToOwned::Owned 是 String，而 Clone 只能返回 Self（str 是 ?Sized）",
+      "to_owned 只复制引用",
+      "clone 返回 Vec"
+    ],
+    "answer": 0,
+    "explanation": "ToOwned 的关联类型 Owned 允许与 Self 不同，适合 str→String、[T]→Vec<T>。"
+  },
+  "references": [
+    {
+      "title": "Rust · ToOwned",
+      "url": "https://doc.rust-lang.org/std/borrow/trait.ToOwned.html"
+    }
+  ],
+  "topic": "借用拥有转换"
+}

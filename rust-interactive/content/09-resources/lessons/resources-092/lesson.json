@@ -1,0 +1,82 @@
+{
+  "id": "resources-092",
+  "title": "遮蔽与嵌套块的析构顺序",
+  "domain": "09-resources",
+  "category": "析构与资源替换",
+  "question": "同名 let 遮蔽后旧值何时析构？",
+  "prerequisites": [
+    "resources-022",
+    "foundations-009"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-092-0",
+      "text": "同一作用域内的局部值按声明顺序的逆序析构；内层块结束先析构块内局部值，再继续外层。"
+    },
+    {
+      "key": "resources-092-1",
+      "text": "let 遮蔽创建新绑定，旧绑定仍拥有其值并存活到作用域结束（按声明顺序参与逆序析构），不会在遮蔽处立即析构；drop 可提前析构指定绑定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "内层块先析构",
+      "text": "块内 inner 在离开块时析构打印 drop inner，随后才执行外层后续代码。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let inner = Mark(\"inner\");"
+      }
+    },
+    {
+      "title": "遮蔽保留旧绑定",
+      "text": "old=old在遮蔽之前打印。随后let old=Mark(\"new\")创建新绑定，不析构旧值；旧名被遮蔽，但原Mark仍等作用域清理。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let old = Mark(\"new\");"
+      }
+    },
+    {
+      "title": "drop 与作用域结束",
+      "text": "drop(old) 提前析构新的 Mark(\"new\")，main 结束时按逆序析构旧的 Mark(\"old\") 与外层 _outer。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(old);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "drop(old);",
+    "to": "let _ = old;",
+    "prompt": "只把 drop(old) 改成 let _ = old，先预测 after shadow 之后 drop 的顺序。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "in block inner\ndrop inner\nold=old\nafter shadow\nend\ndrop new\ndrop old\ndrop outer\n"
+    }
+  },
+  "quiz": {
+    "question": "同名 let 遮蔽后旧值何时析构？",
+    "options": [
+      "旧绑定仍在作用域中，按声明顺序在作用域结束时析构",
+      "遮蔽处立即析构",
+      "永不析构"
+    ],
+    "answer": 0,
+    "explanation": "遮蔽只创建新绑定，旧值仍归旧绑定，直到其作用域结束按逆序析构。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · destructors",
+      "url": "https://doc.rust-lang.org/reference/destructors.html"
+    }
+  ],
+  "topic": "自动析构与拥有值"
+}

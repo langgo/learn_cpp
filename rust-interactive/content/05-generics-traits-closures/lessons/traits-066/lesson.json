@@ -1,0 +1,75 @@
+{
+  "id": "traits-066",
+  "title": "Rust 2024 可精确指定 impl Trait 捕获",
+  "category": "隐藏返回类型与借用对象",
+  "prerequisites": [
+    "traits-054",
+    "traits-012",
+    "ownership-024"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Rust 2024 中，函数返回拥有的 usize 隐藏类型时，怎样声明该输出不借用输入 x？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-066",
+      "text": "Rust 2024 的返回位置 impl Trait 默认可捕获作用域生命周期；use<...> 限制精确捕获。返回不依赖输入引用的拥有值时，可排除无关生命周期以避免延长借用；声明必须与真实隐藏类型一致。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "限定隐藏类型的捕获集合",
+      "text": "Rust 2024 的返回 impl Trait 在没有 use 列表时默认捕获作用域泛型参数，包括隐藏类型没有实际使用的生命周期 'a。use<> 明确隐藏类型不捕获这些参数；这里的 usize 不携带输入引用，因此输出可与输入借用解耦。precise capturing 于 Rust 1.82 引入，也可用于较早 edition。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "-> impl Amount + use<>"
+      }
+    },
+    {
+      "title": "在仍使用输出时修改输入",
+      "text": "snapshot 返回拥有的长度数值。use<> 排除 'a 后，共享借用可以结束，随后可修改 String，而 saved 仍保持数值 3。隐藏类型若真正借用 'a，就不能把它排除。use 列表只能出现一次，并须列出作用域中的类型、常量参数及返回 bounds 用到的生命周期；匿名的参数位置 impl Trait 无法点名，必要时要改成命名泛型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text.push_str(\"s\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "impl Amount + use<>",
+    "to": "impl Amount",
+    "prompt": "只删除精确捕获列表，保持返回 usize 的实现不变。先预测 Rust2024 默认捕获是否使 saved 的后续使用延长共享借用，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0502"
+    }
+  },
+  "quiz": {
+    "question": "Rust 2024 中，函数返回拥有的 usize 隐藏类型时，怎样声明该输出不借用输入 x？",
+    "options": [
+      "在适用签名中用 impl View+use<> 排除 a，且真实隐藏类型不借用 a",
+      "把 a 改成 static 以自动释放借用",
+      "仅在函数体复制数值，签名捕获永不影响借用"
+    ],
+    "answer": 0,
+    "explanation": "返回 impl Trait 的捕获是签名承诺的一部分。Rust 2024 默认可捕获 'a；use<> 排除 'a 后，签名才明确隐藏类型不依赖输入借用，而且这个声明必须与实现一致。"
+  },
+  "references": [
+    {
+      "title": "Rust Edition Guide",
+      "url": "https://doc.rust-lang.org/edition-guide/rust-2024/rpit-lifetime-capture.html"
+    },
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/types/impl-trait.html#precise-capturing"
+    }
+  ],
+  "topic": "匿名泛型和隐藏结果"
+}

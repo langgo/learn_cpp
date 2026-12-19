@@ -1,0 +1,907 @@
+[
+  {
+    "id": "foundations-001",
+    "title": "从 main 输出第一行文字",
+    "category": "首次运行与诊断",
+    "rule": "可执行程序从main开始。把源码保存为main.rs，在macOS/Linux该目录的终端执行rustc --edition=2024 main.rs -o hello，再执行./hello；前一步编译生成另一份可执行文件，后一步才运行。main.rs是源文本，不是hello程序本身；修改源文本后须重新编译再运行。println!的文字出现在程序标准输出，不把编译器进度文字算作该输出。",
+    "prerequisites": [],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch01-02-hello-world.html"
+    ]
+  },
+  {
+    "id": "foundations-print",
+    "title": "用显示与调试格式观察文字",
+    "category": "首次运行与诊断",
+    "rule": "println! 的格式字符串使用双引号。{} 按普通显示格式输出后面提供的值，{:?} 按调试格式输出；文字的调试表示带外层引号。格式选择在编译时检查，不会修改被显示的值。",
+    "prerequisites": [
+      "foundations-001"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fmt/index.html#usage"
+    ]
+  },
+  {
+    "id": "foundations-002",
+    "title": "用 Cargo 创建并运行最小项目",
+    "category": "首次运行与诊断",
+    "rule": "Cargo.toml 描述包，src/main.rs 是默认可执行入口。edition=\"2024\" 选择 Rust 2024 语法规则，不表示编译器版本。cargo check 不执行程序，cargo build 生成产物；原生 cargo run 构建并启动程序。网页的运行是构建后直接执行产物，不是原生 cargo run。",
+    "prerequisites": [
+      "foundations-001"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch01-03-hello-cargo.html"
+    ]
+  },
+  {
+    "id": "foundations-003",
+    "title": "按位置和错误码读编译诊断",
+    "category": "首次运行与诊断",
+    "rule": "编译错误会阻止生成本次程序；诊断标出文件、行列和原因，有错误码时可用 rustc --explain 查询，warning 本身通常不阻止编译。",
+    "prerequisites": [
+      "foundations-001",
+      "foundations-002"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/rustc/command-line-arguments.html#--explain-provide-a-detailed-explanation-of-an-error-message",
+      "https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#unused-variables"
+    ]
+  },
+  {
+    "id": "foundations-004",
+    "title": "let 绑定与类型推断",
+    "category": "绑定与初始化",
+    "rule": "let把初始值绑定到名字；未写类型时编译器根据初值及使用位置推断类型。let name: Type = value显式约束初值，无后缀整数可由上下文定型；已定型值不会因接收类型而隐式转换，绑定类型也不在运行时随值变化。",
+    "prerequisites": [
+      "foundations-print"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/statements.html#let-statements",
+      "https://doc.rust-lang.org/book/ch03-02-data-types.html"
+    ]
+  },
+  {
+    "id": "foundations-007",
+    "title": "声明以后先初始化再读取",
+    "category": "绑定与初始化",
+    "rule": "let 可以先声明、后完成一次初始化；编译器必须能确认每次读取前已初始化，未初始化的局部变量没有可读取的默认值。",
+    "prerequisites": [
+      "foundations-004"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/statements.html#let-statements",
+      "https://doc.rust-lang.org/error_codes/E0381.html"
+    ]
+  },
+  {
+    "id": "foundations-008",
+    "title": "不可变绑定与 mut 的更新权限",
+    "category": "绑定与初始化",
+    "rule": "未使用 mut 的绑定在初始化后不能再次赋值，即使新旧数值相同；重复赋值是编译错误 E0384。let mut 允许更新同一个绑定，但不改变其类型。 let mut 允许对已初始化绑定再次赋值，但新值仍须满足该绑定已经确定的类型。",
+    "prerequisites": [
+      "foundations-004",
+      "foundations-007"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html",
+      "https://doc.rust-lang.org/error_codes/E0384.html"
+    ]
+  },
+  {
+    "id": "foundations-009",
+    "title": "shadowing 创建同名新绑定",
+    "category": "绑定与初始化",
+    "rule": "再次写 let 可用同一个名字建立新绑定；新绑定能有不同类型，初始化表达式仍可使用前一个同名绑定。",
+    "prerequisites": [
+      "foundations-004",
+      "foundations-008"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html#shadowing"
+    ]
+  },
+  {
+    "id": "foundations-010",
+    "title": "const 需要类型和常量初值",
+    "category": "绑定与初始化",
+    "rule": "const 必须显式写出类型并提供能在编译时求值的初值，不能用运行时局部变量作为该初值；常量项始终不可变，名称不能出现在赋值左侧，不能用 mut 或运行时重新赋值。",
+    "prerequisites": [
+      "foundations-004",
+      "foundations-008"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html#constants",
+      "https://doc.rust-lang.org/reference/items/constant-items.html"
+    ]
+  },
+  {
+    "id": "foundations-011",
+    "title": "按符号与位宽选择整数类型",
+    "category": "整数与字面量",
+    "rule": "固定宽度整数为 i8/i16/i32/i64/i128 与 u8/u16/u32/u64/u128；i 系列能表示负值，u 系列的最小值为零。",
+    "prerequisites": [
+      "foundations-004"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/numeric.html#integer-types",
+      "https://doc.rust-lang.org/book/ch03-02-data-types.html#integer-types"
+    ]
+  },
+  {
+    "id": "foundations-012",
+    "title": "usize 与 isize 跟随目标平台",
+    "category": "整数与字面量",
+    "rule": "usize 和 isize 的位宽与编译目标的指针位宽相同；不能把本机测到的位宽写成所有平台的保证。 expected.txt 中的 64 对应本任务的 aarch64-apple-darwin 目标；这个数是当前目标的执行结果，换编译目标后需按目标位宽更新参考输出。",
+    "prerequisites": [
+      "foundations-011"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/numeric.html#machine-dependent-integer-types"
+    ]
+  },
+  {
+    "id": "foundations-013",
+    "title": "整数的进制、分隔符与后缀",
+    "category": "整数与字面量",
+    "rule": "十进制以及 0b/0o/0x 前缀表示整数的不同进制，数字中的下划线只帮助阅读，整数类型后缀决定字面量的类型。",
+    "prerequisites": [
+      "foundations-004",
+      "foundations-011",
+      "foundations-012"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/literal-expr.html#integer-literal-expressions"
+    ]
+  },
+  {
+    "id": "foundations-014",
+    "title": "MIN、MAX 与超出范围的字面量",
+    "category": "整数与字面量",
+    "rule": "整数类型的 MIN/MAX 给出可表示边界；默认 rustc 会拒绝超出目标类型范围的整数字面量，该诊断不同于运行时算术溢出。",
+    "prerequisites": [
+      "foundations-011",
+      "foundations-013"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/numeric.html#integer-types",
+      "https://doc.rust-lang.org/reference/expressions/literal-expr.html#integer-literal-expressions",
+      "https://doc.rust-lang.org/std/primitive.i8.html#associatedconstant.MIN",
+      "https://doc.rust-lang.org/std/primitive.u8.html#associatedconstant.MAX"
+    ]
+  },
+  {
+    "id": "foundations-015",
+    "title": "f32 与 f64 的类型和默认值",
+    "category": "浮点类型与布尔值",
+    "rule": "f32 与 f64 分别使用 IEEE 754 binary32 与 binary64 表示；未受其他上下文约束的浮点数默认为 f64。",
+    "prerequisites": [
+      "foundations-004"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/numeric.html#floating-point-types",
+      "https://doc.rust-lang.org/reference/expressions/literal-expr.html#floating-point-literal-expressions"
+    ]
+  },
+  {
+    "id": "foundations-016",
+    "title": "浮点字面量与方法接收者类型",
+    "category": "浮点类型与布尔值",
+    "rule": "浮点字面量可使用小数或十进制指数形式，f32 和 f64 后缀指定类型。特殊值通过类型的关联常量取得，例如 f64::NAN 和 f64::INFINITY。裸写 NaN 或 inf 会被解析为普通名字。 当数值上的同名方法无法确定接收者类型时，给变量写类型或给字面量写后缀。点号选择方法，括号执行调用；small.abs() 返回绝对值，类型仍与 small 相同。",
+    "prerequisites": [
+      "foundations-013",
+      "foundations-015"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/literal-expr.html#floating-point-literal-expressions",
+      "https://doc.rust-lang.org/error_codes/E0689.html",
+      "https://doc.rust-lang.org/std/primitive.f32.html#method.abs"
+    ]
+  },
+  {
+    "id": "foundations-018",
+    "title": "bool 只取 true 与 false",
+    "category": "浮点类型与布尔值",
+    "rule": "bool 只有 true 与 false 两个值；整数或字符串不会自动变成布尔值。",
+    "prerequisites": [
+      "foundations-004"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/boolean.html"
+    ]
+  },
+  {
+    "id": "foundations-019",
+    "title": "char 表示一个 Unicode 标量值",
+    "category": "字符、文本与字节",
+    "rule": "单引号字面量的 char 表示一个 Unicode 标量值，大小为四字节；一个显示出来的字形可能由多个标量值组成，不能都放进一个 char。",
+    "prerequisites": [
+      "foundations-004"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/char.html",
+      "https://doc.rust-lang.org/book/ch03-02-data-types.html#the-character-type"
+    ]
+  },
+  {
+    "id": "foundations-020",
+    "title": "字符转义仍只产生一个标量值",
+    "category": "字符、文本与字节",
+    "rule": "字符字面量中的简单转义或 Unicode 转义表示一个标量值；Unicode 转义不能使用代理项或超出 U+10FFFF 的数值。",
+    "prerequisites": [
+      "foundations-019",
+      "foundations-print"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/literal-expr.html#character-literal-expressions",
+      "https://doc.rust-lang.org/reference/types/char.html"
+    ]
+  },
+  {
+    "id": "foundations-021",
+    "title": "双引号文字是字符串字面量",
+    "category": "字符、文本与字节",
+    "rule": "双引号字符串字面量形成 UTF-8 文本的共享引用，类型写作 &str。一个 &str 可以包含多个标量值；单引号的 char 只能表示一个标量值。",
+    "prerequisites": [
+      "foundations-019",
+      "foundations-020"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/literal-expr.html#string-literal-expressions",
+      "https://doc.rust-lang.org/reference/types/textual.html"
+    ]
+  },
+  {
+    "id": "foundations-022",
+    "title": "普通字符串的转义与原始字符串",
+    "category": "字符、文本与字节",
+    "rule": "r 开头的原始字符串不处理反斜线转义；开始与结束使用同样数量的 #，可用增加 # 的方式包含引号。 普通字符串的单字符短转义是 \\n、\\r、\\t、\\0、\\\"、\\'、\\\\。其中 \\\\ 表示一个反斜线，\\n 表示换行，\\\" 表示双引号。其他字符可以用 Unicode 转义表示，如 \\u{c} 表示换页符。编译器会拒绝无法识别的转义。",
+    "prerequisites": [
+      "foundations-021"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/tokens.html#raw-string-literals",
+      "https://doc.rust-lang.org/reference/expressions/literal-expr.html#string-literal-expressions"
+    ]
+  },
+  {
+    "id": "foundations-023",
+    "title": "字节字面量的类型是 u8",
+    "category": "字符、文本与字节",
+    "rule": "b'A' 是 u8 字节字面量而不是 char；直接内容受 ASCII 限制，8 位转义可表示 0 到 255 的任意字节。",
+    "prerequisites": [
+      "foundations-011",
+      "foundations-013",
+      "foundations-019",
+      "foundations-020"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/literal-expr.html#byte-literal-expressions",
+      "https://doc.rust-lang.org/reference/tokens.html#byte-and-byte-string-literals"
+    ]
+  },
+  {
+    "id": "foundations-024",
+    "title": "元组按位置保存不同类型",
+    "category": "复合值",
+    "rule": "元组把固定数量的值按位置组合，每个位置可有不同类型；用 .0、.1 等固定字段编号访问对应元素。单元素元组的值和类型都要写尾逗号，例如(9,)和(u8,)；(9)只是整数表达式的分组，不会建立元组。",
+    "prerequisites": [
+      "foundations-004",
+      "foundations-011",
+      "foundations-015",
+      "foundations-018",
+      "foundations-021"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/tuple.html",
+      "https://doc.rust-lang.org/book/ch03-02-data-types.html#the-tuple-type"
+    ]
+  },
+  {
+    "id": "foundations-027",
+    "title": "数组的元素类型和长度都固定",
+    "category": "复合值",
+    "rule": "数组类型 [T; N] 同时包含元素类型与固定长度；所有元素必须同型，长度不同也属于不同的数组类型。",
+    "prerequisites": [
+      "foundations-004",
+      "foundations-010",
+      "foundations-011",
+      "foundations-print"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/array.html",
+      "https://doc.rust-lang.org/book/ch03-02-data-types.html#the-array-type"
+    ]
+  },
+  {
+    "id": "foundations-028",
+    "title": "用重复形式初始化数值数组",
+    "category": "复合值",
+    "rule": "[value; N] 是数组的重复形式，N 是编译期确定的长度。本节用 u8 作初值，先求值一次，再复制结果填满多个元素。逗号分隔的列表从左到右分别计算每个元素。",
+    "prerequisites": [
+      "foundations-010",
+      "foundations-011",
+      "foundations-027"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/array-expr.html#array-expressions"
+    ]
+  },
+  {
+    "id": "foundations-029",
+    "title": "数组索引从零开始且使用 usize",
+    "category": "复合值",
+    "rule": "数组用 [index] 访问元素，首个索引为零；索引表达式要求 usize，不能用已确定为其他整数类型的变量直接索引。",
+    "prerequisites": [
+      "foundations-012",
+      "foundations-027",
+      "foundations-028"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/array-expr.html#array-and-slice-indexing-expressions"
+    ]
+  },
+  {
+    "id": "foundations-030",
+    "title": "安全数组索引总要满足边界",
+    "category": "复合值",
+    "rule": "安全索引要求 index 小于数组长度；超界访问会 panic，不能读取相邻内存，编译器还能提前诊断部分必然越界的表达式。",
+    "prerequisites": [
+      "foundations-003",
+      "foundations-027",
+      "foundations-029"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/array-expr.html#array-and-slice-indexing-expressions",
+      "https://doc.rust-lang.org/reference/types/array.html"
+    ]
+  },
+  {
+    "id": "foundations-031",
+    "title": "字节字符串指向 u8 数组",
+    "category": "复合值",
+    "rule": "b\"...\" 字节字符串产生对 [u8; N] 的共享引用，类型是 &[u8; N]，N 为实际字节数。源码中直接写出的字符必须是 ASCII；八位转义可以表示不构成合法 UTF-8 的字节。",
+    "prerequisites": [
+      "foundations-021",
+      "foundations-023",
+      "foundations-027",
+      "foundations-029",
+      "foundations-print"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/literal-expr.html#byte-string-literal-expressions"
+    ]
+  },
+  {
+    "id": "foundations-032",
+    "title": "单元类型有唯一的值 ()",
+    "category": "复合值",
+    "rule": "空元组类型 () 也叫单元类型，只有单元值 ()。这个值表示没有需要携带的结果，但它仍是已经初始化的实际值。",
+    "prerequisites": [
+      "foundations-007",
+      "foundations-024",
+      "foundations-print"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/tuple.html#r-type.tuple.unit",
+      "https://doc.rust-lang.org/reference/types/tuple.html"
+    ]
+  },
+  {
+    "id": "foundations-060",
+    "title": "{} 与 {:?} 使用不同表示",
+    "category": "复合值",
+    "rule": "{} 请求面向使用者的显示，{:?} 请求调试表示；整数两者都支持，元组和数组通常用 {:?}，不支持的格式会在编译时被拒绝。",
+    "prerequisites": [
+      "foundations-003",
+      "foundations-021",
+      "foundations-024",
+      "foundations-027",
+      "foundations-032"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fmt/index.html#usage",
+      "https://doc.rust-lang.org/std/fmt/index.html#formatting-traits"
+    ]
+  },
+  {
+    "id": "foundations-034",
+    "title": "加减乘不会自动混合数值类型",
+    "category": "算术、比较与逻辑",
+    "rule": "内建 +、-、* 的两个数值操作数须为同一类型，结果仍为该类型；不同整数宽度或整数与浮点数不能直接混算。",
+    "prerequisites": [
+      "foundations-004",
+      "foundations-011",
+      "foundations-015"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators"
+    ]
+  },
+  {
+    "id": "foundations-035",
+    "title": "一元负号只用于有符号数值",
+    "category": "算术、比较与逻辑",
+    "rule": "一元 - 对有符号整数或浮点数取负，不能直接用于无符号整数；负整数的书写是对正数字面量应用一元操作符。",
+    "prerequisites": [
+      "foundations-011",
+      "foundations-013",
+      "foundations-015",
+      "foundations-034"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#negation-operators",
+      "https://doc.rust-lang.org/reference/expressions/literal-expr.html#integer-literal-expressions"
+    ]
+  },
+  {
+    "id": "foundations-036",
+    "title": "整数除法向零截断",
+    "category": "算术、比较与逻辑",
+    "rule": "整数/的结果向零截断，正负数都不按四舍五入或向下取整计算。无符号分页计算需要向上取整时可用div_ceil，例如10u32.div_ceil(4)为3；它仍返回整数，零除数仍会panic，不用先转浮点求商。",
+    "prerequisites": [
+      "foundations-034",
+      "foundations-035"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators",
+      "https://doc.rust-lang.org/book/ch03-02-data-types.html#numeric-operations",
+      "https://doc.rust-lang.org/std/primitive.u32.html#method.div_ceil"
+    ]
+  },
+  {
+    "id": "foundations-037",
+    "title": "整数余数跟随被除数的符号",
+    "category": "算术、比较与逻辑",
+    "rule": "整数%基于向零截断的商计算余数；非零余数的符号与被除数相同，不一定非负。需要非负整数余数时可用rem_euclid；例如(-7i32).rem_euclid(3)得到2，对应商由div_euclid给出。除零和MIN/-1的失败条件仍需检查。",
+    "prerequisites": [
+      "foundations-035",
+      "foundations-036"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators",
+      "https://doc.rust-lang.org/std/primitive.i32.html#method.rem_euclid"
+    ]
+  },
+  {
+    "id": "foundations-039",
+    "title": "用括号明确运算分组",
+    "category": "算术、比较与逻辑",
+    "rule": "乘、除、余数的优先级高于加减；同级算术按左结合分组，括号可以明确另一种分组。分组规则不等同于带副作用的操作数求值顺序。 方法调用的优先级高于一元负号。-2_i32.pow(2) 先对正数求平方，再对结果取负。要让负数成为方法接收者，把负号和 2_i32 括起来。",
+    "prerequisites": [
+      "foundations-034",
+      "foundations-035",
+      "foundations-036",
+      "foundations-037"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions.html#expression-precedence"
+    ]
+  },
+  {
+    "id": "foundations-040",
+    "title": "复合赋值更新已有数值",
+    "category": "算术、比较与逻辑",
+    "rule": "+=、-= 等复合赋值把运算结果写回可变数值绑定；左侧必须是可赋值的位置，整个赋值表达式的结果是单元值 ()。",
+    "prerequisites": [
+      "foundations-008",
+      "foundations-032",
+      "foundations-034",
+      "foundations-036",
+      "foundations-037"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#compound-assignment-expressions"
+    ]
+  },
+  {
+    "id": "foundations-041",
+    "title": "比较操作产生 bool 结果",
+    "category": "算术、比较与逻辑",
+    "rule": "==、!=、<、<=、>、>= 对可比较的数值产生 bool；数学式 a < b < c 不能直接连写，必须分别比较后组合。",
+    "prerequisites": [
+      "foundations-011",
+      "foundations-015",
+      "foundations-018",
+      "foundations-034"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#comparison-operators"
+    ]
+  },
+  {
+    "id": "foundations-042",
+    "title": "&& 与 || 决定是否执行右侧",
+    "category": "算术、比较与逻辑",
+    "rule": "&& 与 || 要求 bool 操作数，左侧已决定结果时跳过右侧；短路会影响右侧的副作用或错误是否实际发生。",
+    "prerequisites": [
+      "foundations-018",
+      "foundations-041"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#lazy-boolean-operators"
+    ]
+  },
+  {
+    "id": "foundations-043",
+    "title": "布尔 ! 将真值取反",
+    "category": "算术、比较与逻辑",
+    "rule": "! 应用于 bool 时把 true 与 false 互换，结果仍是 bool。! 是一元操作符，优先级高于 && 和 ||。",
+    "prerequisites": [
+      "foundations-018",
+      "foundations-039",
+      "foundations-042"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#negation-operators",
+      "https://doc.rust-lang.org/reference/expressions.html#expression-precedence"
+    ]
+  },
+  {
+    "id": "foundations-017",
+    "title": "浮点近似与相等比较",
+    "category": "浮点计算与特殊值",
+    "rule": "多数十进制小数不能被二进制浮点精确表示；存储和计算会舍入，不能要求近似小数计算总得到十进制的精确结果。浮点近似比较应使用任务指定的容差，不用格式显示的小数位数推断相等；f64::EPSILON只描述1.0附近的相邻间距，不是任意量级的通用绝对误差上限。",
+    "prerequisites": [
+      "foundations-015",
+      "foundations-016",
+      "foundations-034",
+      "foundations-041",
+      "foundations-print"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.f64.html",
+      "https://doc.rust-lang.org/std/primitive.f32.html",
+      "https://doc.rust-lang.org/std/primitive.f64.html#associatedconstant.EPSILON"
+    ]
+  },
+  {
+    "id": "foundations-038",
+    "title": "浮点除以零产生非有限结果",
+    "category": "浮点计算与特殊值",
+    "rule": "浮点除法遵循浮点规则，非零数除以零可得到无穷，零除以零得到 NaN；可用 is_infinite/is_nan 检查，不沿用整数除零的 panic 规则。",
+    "prerequisites": [
+      "foundations-015",
+      "foundations-016",
+      "foundations-017",
+      "foundations-036"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.f64.html",
+      "https://doc.rust-lang.org/std/primitive.f64.html#method.is_infinite",
+      "https://doc.rust-lang.org/std/primitive.f64.html#method.is_nan"
+    ]
+  },
+  {
+    "id": "foundations-059",
+    "title": "NaN 不等于自身也无法排序",
+    "category": "浮点计算与特殊值",
+    "rule": "NaN 与任意浮点值的 ==、<、<=、>、>= 比较都为 false，!= 为 true；检查 NaN 应用 is_nan，不能与 NAN 常量直接比较。",
+    "prerequisites": [
+      "foundations-017",
+      "foundations-018",
+      "foundations-038",
+      "foundations-041"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.f64.html",
+      "https://doc.rust-lang.org/std/primitive.f64.html#method.is_nan"
+    ]
+  },
+  {
+    "id": "foundations-float-remainder",
+    "title": "浮点余数与 NaN",
+    "category": "浮点计算与特殊值",
+    "rule": "浮点 % 与整数 % 不使用相同的零除数失败方式。有限浮点数对零取余得到 NaN；非零除数的余数不保证非负，使用 is_nan 检查 NaN。自定义类型的运算规则由其实现决定，在 trait 章节另讲。",
+    "prerequisites": [
+      "foundations-037",
+      "foundations-059"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators",
+      "https://doc.rust-lang.org/std/primitive.f64.html#method.is_nan"
+    ]
+  },
+  {
+    "id": "foundations-044",
+    "title": "整数按位运算逐位处理",
+    "category": "位运算",
+    "rule": "整数&、|、^、!分别逐位求与、或、异或、取反，结果保留整数类型；&和|用于bool时求值两侧，不能当作短路操作符。混写时加法强于移位，按位&强于^、^强于|，按位操作强于比较；常用掩码判断写成(value & mask) == mask明确意图。 bool 同样支持 &、|、^：分别表示两者都真、至少一个真、真假不同。三者都按普通二元规则求值两侧；^ 不属于短路操作符。",
+    "prerequisites": [
+      "foundations-011",
+      "foundations-013",
+      "foundations-018",
+      "foundations-042",
+      "foundations-043"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators",
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#negation-operators",
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#lazy-boolean-operators"
+    ]
+  },
+  {
+    "id": "foundations-045",
+    "title": "移位由左操作数决定结果类型",
+    "category": "位运算",
+    "rule": "<< 与 >> 移动整数位，结果类型由左操作数决定；有符号数右移补符号位，无符号数右移补零。",
+    "prerequisites": [
+      "foundations-011",
+      "foundations-013",
+      "foundations-035",
+      "foundations-044"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators"
+    ]
+  },
+  {
+    "id": "foundations-046",
+    "title": "整数 as 按目标位宽转换",
+    "category": "数值转换",
+    "rule": "整数 as 转换按目标位宽处理位模式：变窄截断高位，变宽按源类型零扩展或符号扩展，同宽转换保留位模式。as 会直接产生按这些规则转换后的值，不报告运行时范围错误。",
+    "prerequisites": [
+      "foundations-011",
+      "foundations-014",
+      "foundations-035",
+      "foundations-044",
+      "foundations-045"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#numeric-cast"
+    ]
+  },
+  {
+    "id": "foundations-047",
+    "title": "浮点转整数的截断、饱和与显式舍入",
+    "category": "数值转换",
+    "rule": "浮点数 as 整数先向零截断；超出目标整数范围时饱和到边界，NaN 转为零，而不是 panic 或整数式回绕。 round选择最近的整数值，中点取离零更远的一项；trunc向零、floor向负无穷、ceil向正无穷取整，返回值仍是浮点类型。需要整数类型时再显式转换，不能把显示的小数精度当作数值取整。",
+    "prerequisites": [
+      "foundations-014",
+      "foundations-015",
+      "foundations-017",
+      "foundations-035",
+      "foundations-038",
+      "foundations-046"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#numeric-cast",
+      "https://doc.rust-lang.org/std/primitive.f64.html#method.round"
+    ]
+  },
+  {
+    "id": "foundations-048",
+    "title": "整数转浮点可能丢失精度",
+    "category": "数值转换",
+    "rule": "整数 as 浮点数取可表示的最近值，必要时舍入；整数原值可能无法精确保留，超出浮点范围时得到同号无穷。范围足够大不等于精度足以保留每个整数。",
+    "prerequisites": [
+      "foundations-011",
+      "foundations-014",
+      "foundations-015",
+      "foundations-017",
+      "foundations-038",
+      "foundations-046"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#numeric-cast"
+    ]
+  },
+  {
+    "id": "foundations-049",
+    "title": "浮点变宽与变窄的精度",
+    "category": "数值转换",
+    "rule": "f32 as f64 可精确保留原浮点值；f64 as f32 可能舍入，有限值过大时变为同号无穷。",
+    "prerequisites": [
+      "foundations-015",
+      "foundations-017",
+      "foundations-038",
+      "foundations-047",
+      "foundations-048"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#numeric-cast",
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#type-cast-expressions"
+    ]
+  },
+  {
+    "id": "foundations-050",
+    "title": "bool 可以显式转成整数",
+    "category": "数值转换",
+    "rule": "bool as 整数把 false 转为零、true 转为一；整数 as bool 不属于合法的 as 转换。",
+    "prerequisites": [
+      "foundations-018",
+      "foundations-046"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#primitive-to-integer-cast",
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#type-cast-expressions"
+    ]
+  },
+  {
+    "id": "foundations-051",
+    "title": "字符数值转换使用 Unicode 码点",
+    "category": "数值转换",
+    "rule": "char as 整数先取 Unicode 码点，再按需要做整数转换；u8 as char 得到对应码点的字符，但一般整数不能直接 as char。字符的码点不是数字字符所表示的数值，也不是UTF-8编码的首字节。",
+    "prerequisites": [
+      "foundations-019",
+      "foundations-023",
+      "foundations-046"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#primitive-to-integer-cast",
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#u8-to-char-cast",
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#type-cast-expressions"
+    ]
+  },
+  {
+    "id": "foundations-052",
+    "title": "普通整数溢出受检查配置控制",
+    "category": "整数运算边界",
+    "rule": "运行时整数 +、-、* 溢出在启用 overflow-checks 时 panic；Cargo 开发与 release 的默认检查配置不同，不能将默认构建行为写成无条件的语言保证。 要在更宽的类型里计算，先把操作数转成该类型。乘法完成后再转换结果，已经来不及改变中间结果的位宽。有符号整数MIN没有同宽的正数对应；对已存入变量的MIN取负可能溢出，合法的最小负数字面量写法另行判断。",
+    "prerequisites": [
+      "foundations-002",
+      "foundations-014",
+      "foundations-034",
+      "foundations-046"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#overflow",
+      "https://doc.rust-lang.org/rustc/codegen-options/index.html#overflow-checks",
+      "https://doc.rust-lang.org/cargo/reference/profiles.html#overflow-checks"
+    ]
+  },
+  {
+    "id": "foundations-053",
+    "title": "选择回绕、饱和或溢出标志",
+    "category": "整数运算边界",
+    "rule": "wrapping_add 等方法把整数结果按位宽回绕，正常调用不因加法越界而 panic；该语义不随普通溢出检查配置改变。 saturating_add 将超界结果限制在MAX，未超界时保留实际结果；saturating_sub 低于下界时限制在MIN。overflowing_add 返回(回绕结果, 是否溢出)元组，标志不表示结果非零，也不表示调用失败。三者不会因普通加法溢出检查配置改变语义。",
+    "prerequisites": [
+      "foundations-014",
+      "foundations-034",
+      "foundations-046",
+      "foundations-052",
+      "foundations-024"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/primitive.u8.html#method.wrapping_add",
+      "https://doc.rust-lang.org/std/primitive.u8.html#method.saturating_add",
+      "https://doc.rust-lang.org/std/primitive.u8.html#method.overflowing_add"
+    ]
+  },
+  {
+    "id": "foundations-056",
+    "title": "整数除数为零总会 panic",
+    "category": "整数运算边界",
+    "rule": "整数 / 和 % 的除数为零时都会panic；有符号整数MIN / -1与MIN % -1也会因商不可表示而panic，余数的数学结果为0不能放行。关闭普通overflow-checks仍检查这两种特殊失败条件。MIN / 1则正常得到MIN。",
+    "prerequisites": [
+      "foundations-036",
+      "foundations-037",
+      "foundations-038",
+      "foundations-052"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators"
+    ]
+  },
+  {
+    "id": "foundations-058",
+    "title": "移位次数越界也是溢出条件",
+    "category": "整数运算边界",
+    "rule": "普通移位次数为负或达到左操作数位宽时属于溢出检查范围；wrapping_shl 明确将次数按位宽取模，且不因次数越界触发这项检查。不能把 wrapping_shl 的方法契约套到普通移位上，普通移位需按当前检查配置判断。 本例使用 rustc 默认的开发检查配置，这个配置会检查普通算术运算的溢出。wrapping_shl 的取模语义不依赖溢出检查是否开启。",
+    "prerequisites": [
+      "foundations-014",
+      "foundations-045",
+      "foundations-052",
+      "foundations-053"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#overflow",
+      "https://doc.rust-lang.org/std/primitive.u8.html#method.wrapping_shl"
+    ]
+  },
+  {
+    "id": "foundations-061",
+    "title": "按位置或名字选择格式参数",
+    "category": "格式输出",
+    "rule": "格式占位符可用自动顺序、显式位置或名字选择参数，也可捕获当前绑定；格式字符串须为字面量，参数对应关系在编译时检查。{{与}}输出字面花括号，不能用反斜线转义代替；原始字符串也仍解析格式占位符。",
+    "prerequisites": [
+      "foundations-004",
+      "foundations-021",
+      "foundations-060"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fmt/index.html#usage",
+      "https://doc.rust-lang.org/std/fmt/index.html#positional-parameters",
+      "https://doc.rust-lang.org/std/fmt/index.html#named-parameters"
+    ]
+  },
+  {
+    "id": "foundations-063",
+    "title": "二进制、八进制与十六进制输出",
+    "category": "格式输出",
+    "rule": "{:b}、{:o}、{:x}/{:X}选择整数输出进制，#可添加进制前缀；显示进制不改变数值或类型。负整数的十六进制格式显示对应位宽的补码，不带负号，例如-1i8为ff、-1i16为ffff；普通十进制仍显示-1。",
+    "prerequisites": [
+      "foundations-011",
+      "foundations-013",
+      "foundations-060",
+      "foundations-061"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fmt/index.html#formatting-traits",
+      "https://doc.rust-lang.org/std/fmt/index.html#sign0"
+    ]
+  },
+  {
+    "id": "foundations-064",
+    "title": "宽度与精度只控制显示",
+    "category": "格式输出",
+    "rule": "格式宽度指定最小显示宽度而不截断较长数值；数值零填充不改变保存的值。 普通浮点 .N 精度指定小数位数并舍入输出文本，不写回原值；整数补零使用宽度和 0 标志。",
+    "prerequisites": [
+      "foundations-015",
+      "foundations-017",
+      "foundations-060",
+      "foundations-061",
+      "foundations-063"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fmt/index.html#width",
+      "https://doc.rust-lang.org/std/fmt/index.html#precision"
+    ]
+  }
+]

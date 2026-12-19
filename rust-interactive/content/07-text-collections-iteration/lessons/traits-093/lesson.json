@@ -1,0 +1,83 @@
+{
+  "id": "traits-093",
+  "title": "跨类型相等需要各方向实现与一致契约",
+  "domain": "07-text-collections-iteration",
+  "category": "映射与集合",
+  "question": "实现Meter == Centimeter后，反向比较自动可用吗？",
+  "prerequisites": [
+    "traits-039",
+    "library-031",
+    "foundations-048"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-093-0",
+      "text": "PartialEq<Rhs>只提供声明方向，反向需另实现。若有双向或比较链，结果必须对称、传递；近似容差不应伪装这些相等保证。此例按精确共同厘米单位比较，u64扩宽避免u32乘100越界。"
+    },
+    {
+      "key": "traits-093-1",
+      "text": "Vec::contains要求元素PartialEq<Self>，仅跨类型比较不足。本例derive的自比较与跨类型精确换算一致。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "精确统一单位",
+      "text": "Meter非负整米，Centimeter整数厘米；先扩宽再乘100，是精确值关系不是浮点容差。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "u64::from(self.0) * 100"
+      }
+    },
+    {
+      "title": "两个方向分别提供",
+      "text": "反向实现委托正向保持对称；不由语言自动生成。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl PartialEq<Meter> for Centimeter"
+      }
+    },
+    {
+      "title": "自比较支持contains",
+      "text": "list.contains借读Meter并按Meter自身PartialEq比较，不把Centimeter当查询类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "list.contains(&m)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "impl PartialEq<Meter> for Centimeter {\n    fn eq(&self, other: &Meter) -> bool { other == self }\n}",
+    "to": "",
+    "prompt": "只删除反向实现，保留两个方向的调用，预测是否能编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "实现Meter == Centimeter后反向会自动可用吗？",
+    "options": [
+      "不会，反向需独立实现，并保持对称/传递契约",
+      "会自动生成",
+      "不会所以两方向可任意不一致"
+    ],
+    "answer": 0,
+    "explanation": "不会，反向需独立实现，并保持对称/传递契约；按本节的接口契约判断，不把一次观察扩大成额外保证。"
+  },
+  "references": [
+    {
+      "title": "Rust · PartialEq",
+      "url": "https://doc.rust-lang.org/std/cmp/trait.PartialEq.html"
+    }
+  ],
+  "topic": "集合成员与关系"
+}

@@ -1,0 +1,78 @@
+{
+  "id": "threads-identity",
+  "title": "线程名可重复，身份用 ThreadId 比较",
+  "category": "线程创建与回收",
+  "domain": "11-threads-network",
+  "question": "两个同名线程会有相同ThreadId吗？",
+  "prerequisites": [
+    "concurrency-007",
+    "concurrency-002"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-identity-0",
+      "text": "ThreadId标识线程身份，不同线程不同，名字可重复。句柄thread.id与当前线程current.id一致，不依可打印数字或名称区分身份。"
+    },
+    {
+      "key": "threads-identity-1",
+      "text": "先两次join再处理失败，不因第一条panic遗弃第二条。Builder创建失败也需处理，此例创建成功路径；不扩线程管理平台。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "从句柄和线程各取ID",
+      "text": "两个checker各返回自身id，主同时保句柄id。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let left_id = left.thread().id();"
+      }
+    },
+    {
+      "title": "两条回收之后比较",
+      "text": "join均已执行，ID不因先后结果改变。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let left_result=left.join();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "name(\"checker\".into())",
+    "to": "name(\"same\".into())",
+    "prompt": "只改两条线程的共同名字，身份比较是否变化？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "句柄身份匹配 true\n同名线程身份不同 true\n"
+    }
+  },
+  "quiz": {
+    "question": "两个同名线程会有相同ThreadId吗？",
+    "options": [
+      "不同，名字可重复但ThreadId是不同线程身份",
+      "同名必同ID",
+      "只要先join就改成同ID"
+    ],
+    "answer": 0,
+    "explanation": "不同，名字可重复但ThreadId是不同线程身份"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/thread/struct.ThreadId.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/thread/struct.JoinHandle.html#method.thread"
+    }
+  ],
+  "topic": "创建、结果与失败"
+}

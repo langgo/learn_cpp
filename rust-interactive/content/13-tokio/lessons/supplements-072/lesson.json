@@ -1,0 +1,74 @@
+{
+  "id": "supplements-072",
+  "title": "Notified 显式注册避免通知合并",
+  "domain": "13-tokio",
+  "category": "名额与通知",
+  "question": "enable 返回 false 表示登记失败吗？",
+  "prerequisites": [
+    "supplements-067",
+    "traits-099"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-072-0",
+      "text": "Notify::new 初始没有通知许可。notified 创建输出为 () 的 Future；对 notify_one 而言，创建不等于加入等待队列。Pin<&mut Notified>::enable 显式启用等待，返回 true 表示已取得通知、当前可就绪，false 表示已登记但仍在等待。"
+    },
+    {
+      "key": "supplements-072-1",
+      "text": "多个接收者检查共享条件时，应先创建并注册等待，再检查受保护条件；条件仍不满足才 await，处理后创建新一轮 Future。先检查再登记可能让两次 notify_one 合成一份许可，造成丢失唤醒。enable 不代替条件检查。 当前示例只验证通知登记／合并，不实现完整共享条件队列；这条谓词协议是使用规则，不声称已由ready布尔复现所有丢失唤醒。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "固定位置并登记两个等待者",
+      "text": "tokio::pin! 在本作用域固定两个 Future，再用 as_mut 取得 Pin<&mut Notified>。初始无许可，两个 enable 返回 false；这表示等待中，非登记失败。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let other = if register { second.as_mut().enable() } else { false };"
+      }
+    },
+    {
+      "title": "分别交付两次通知",
+      "text": "两个等待者都已登记，连续两次 notify_one 分别通知它们。biased 先检查相应 Future，再采用立即就绪的后备分支，只观察就绪性，不用计时猜调度。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "notice.notify_one();\n    notice.notify_one();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let register = true;",
+    "to": "let register = false;",
+    "prompt": "只取消两个 Future 的提前登记，保留两次通知及固定检查顺序，预测第二个 Future 是否可就绪。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "already_ready=false,false\nready=true,false\n"
+    }
+  },
+  "quiz": {
+    "question": "enable 返回 false 表示登记失败吗？",
+    "options": [
+      "不表示，它已登记但仍未取得通知",
+      "表示，必须立即创建新 Future",
+      "表示，Notify 已关闭"
+    ],
+    "answer": 0,
+    "explanation": "enable 的 bool 表示当前就绪状态，false 不等同于操作失败。"
+  },
+  "references": [
+    {
+      "title": "Tokio 1.54.2 · Notified::enable",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/futures/struct.Notified.html#method.enable"
+    }
+  ],
+  "topic": "通知许可与注册"
+}

@@ -1,0 +1,70 @@
+{
+  "id": "traits-011",
+  "title": "为泛型结构体设置默认类型参数",
+  "category": "常量参数与声明作用域",
+  "prerequisites": [
+    "traits-003",
+    "traits-004",
+    "foundations-004"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Config<T=u8> 的变量写 let c:Config，是否能把 String 放进 T 字段？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-011",
+      "text": "结构体默认类型参数用于在类型位置省略该类型实参；构造表达式仍受类型推断约束，默认参数不保证消除所有歧义。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "省略类型实参",
+      "text": "类型位置的 Setting 省略 T，使用默认 u32。因此字段 10 必须符合 u32。默认值是类型参数，不是字段的数值默认值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let defaulted: Setting"
+      }
+    },
+    {
+      "title": "构造仍参与推断",
+      "text": "此构造由 true 推断 T=bool，并不被默认 u32 强行覆盖。缺少约束时仍可能需要注解。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let inferred = Setting"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "value: 10",
+    "to": "value: false",
+    "prompt": "只改变带 Setting 类型注解的字段值。先预测默认 T 与 bool 是否一致，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "Config<T=u8> 的变量写 let c:Config，是否能把 String 放进 T 字段？",
+    "options": [
+      "能，默认参数只在文档里起作用",
+      "不能，省略实参的类型注解选择 u8",
+      "能，构造总覆盖明确注解"
+    ],
+    "answer": 1,
+    "explanation": "类型注解只写 Config 时，默认类型实参把 T 选为 u8，构造表达式必须满足 Config<u8>。要让 T 成为 String，应显式写 Config<String>。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/generics.html"
+    }
+  ]
+}

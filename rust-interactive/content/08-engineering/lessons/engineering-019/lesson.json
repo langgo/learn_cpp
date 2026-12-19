@@ -1,0 +1,85 @@
+{
+  "id": "engineering-019",
+  "title": "use 只为当前作用域引入名称",
+  "category": "模块与crate",
+  "prerequisites": [
+    "engineering-015"
+  ],
+  "domain": "08-engineering",
+  "question": "crate 根 use crate::config::load; 后，子模块想写 load()，还要做什么？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-019",
+      "text": "use 在当前作用域中为一个路径绑定名称，不会复制条目。use ... as ... 为路径指定另一个名称。父模块中的 use 不会自动作用于子模块。 同一作用域内，重复显式导入同一短名会冲突。通配导入可以带入重叠候选，使用歧义短名时编译失败，显式导入可选定该短名。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用别名区分同名 API",
+      "text": "red 和 blue 两个模块都有函数 value。use red::value as red_value 和 use blue::value as blue_value 为两个函数各绑定一个不同的名称。red_value() 和 blue_value() 调用的仍然是原来的函数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "use red::value as red_value;"
+      }
+    },
+    {
+      "title": "子模块显式导入",
+      "text": "crate 根中的 use 只在 crate 根中有效。子模块 child 需要自己写 use crate::red::value as red_value，才能在模块中使用 red_value。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "use crate::red::value as red_value;"
+      }
+    },
+    {
+      "title": "给重名函数明确来源",
+      "text": "显式导入 red::value 与 blue::value 且都叫 value，会在本模块造成重名。两条通配导入同时带入这两个函数时，使用无前缀的 value 才会遇到歧义。本例 mixed 从 blue 通配导入，再显式从 red 导入 value，所以 value() 调用 red，extra() 来自 blue。也可以直接写全路径。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "use crate::blue::*;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "    use crate::red::value as red_value;",
+    "to": "    // 子模块没有短名称导入",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0425"
+    }
+  },
+  "quiz": {
+    "question": "crate 根 use crate::config::load; 后，子模块想写 load()，还要做什么？",
+    "options": [
+      "在子模块导入 load 或使用完整路径",
+      "不需要，所有 use 递归生效",
+      "把配置文件复制到子模块"
+    ],
+    "answer": 0,
+    "explanation": "名称绑定属于当前作用域，不自动传给子模块。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch07-04-bringing-paths-into-scope-with-the-use-keyword.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/reference/items/use-declarations.html"
+    },
+    {
+      "title": "Rust Reference · 通配导入和显式导入",
+      "url": "https://doc.rust-lang.org/reference/items/use-declarations.html#glob-imports"
+    }
+  ],
+  "topic": "根与模块树"
+}

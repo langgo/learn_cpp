@@ -1,0 +1,68 @@
+{
+  "id": "resources-006",
+  "title": "inspect_err 保留错误值并记录上下文",
+  "category": "成功错误变换与恢复",
+  "domain": "06-errors",
+  "question": "网络请求 Err 经 inspect_err 写日志后，调用者还能按原错误类型重试吗？",
+  "prerequisites": [
+    "resources-005"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-006-rule",
+      "text": "inspect_err 以共享借用观察 Err 后返回原 Result，既不把错误转换成成功，也不更改错误类型；实际恢复仍需显式处理。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用借用记录错误",
+      "text": "回调收到 &String，记录错误而不取得其所有权。inspect_err 消费输入，再把同一错误值放在返回的 Result 中。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let kept = result.inspect_err"
+      }
+    },
+    {
+      "title": "检查日志与结果是两个行为",
+      "text": "Err 使 logs 增加，但 kept 仍为 Err；Ok 不调用错误观察函数。日志不是恢复动作，也不更改错误类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"kept={kept:?}; logs={logs}\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Err(String::from(\"timeout\"))",
+    "to": "Ok(5)",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "kept=Ok(5); logs=0\n"
+    }
+  },
+  "quiz": {
+    "question": "网络请求 Err 经 inspect_err 写日志后，调用者还能按原错误类型重试吗？",
+    "options": [
+      "不能；写日志会把 Err 消耗成 ()",
+      "无需重试；日志会把 Err 改成 Ok",
+      "能；返回的仍是原 Err"
+    ],
+    "answer": 2,
+    "explanation": "inspect_err 仅借读错误执行观察函数，返回原 Result。恢复须调用者另行处理。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · enum.Result.html#method.inspect_err",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.inspect_err"
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "id": "supplements-041",
+  "title": "字段改名、缺省值与显式null",
+  "category": "字段名、缺省与可选值",
+  "domain": "14-serde-json",
+  "question": "字段缺失和显式 null 都会触发 default 吗？",
+  "prerequisites": [
+    "supplements-025",
+    "resources-005"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-041-rule",
+      "text": "rename指定序列化/反序列化键名，当前没有alias时不会从原字段名读取；另设alias可接受其他键。default仅字段缺失才生成默认，显式null按实际类型解析，u32不接受null。Option<String>缺失或null可None，未知字段默认忽略。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按改名键读字段",
+      "text": "当前name只配置renameuser，没有alias；只给name而缺user输入不能构造name字段。rename与别名是不同选择，不推广原键永远不能被任何属性接受。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[serde(rename = \"user\")]"
+      }
+    },
+    {
+      "title": "只为缺失字段使用默认值",
+      "text": "count 字段标有 #[serde(default = \"one\")]。第一个输入没有 count，调用 one() 得到 1。第二个输入的 count 是 null，不属于字段缺失，u32 不能接收 null，反序列化失败。第三个输入的 count 是 0，使用这个值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[serde(default = \"one\")]"
+      }
+    },
+    {
+      "title": "分别处理可选值和未知字段",
+      "text": "note是Option<String>，当前缺失或null均None，#[serde(default)]对此冗余但合法。extra默认忽略与count的缺省／类型检查不同，不能因未知键被忽略就认为count:null被接受。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[serde(default)]\n    note: Option<String>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn one() -> u32 { 1 }",
+    "to": "fn one() -> u32 { 2 }",
+    "prompt": "只改缺省函数返回值，预测缺count与显式null/0是否分别变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "ok:Lin:2:None\nerror\nok:Lin:0:None\nerror\n"
+    }
+  },
+  "quiz": {
+    "question": "count:u32 带 default，输入明确写 count:null，会使用默认整数吗？",
+    "options": [
+      "不会；null 是显式值，仍须按 u32 解析并失败",
+      "会；null 总等于字段缺失",
+      "会；u32 自动把 null 变 0"
+    ],
+    "answer": 0,
+    "explanation": "#[serde(default)] 只处理字段缺失；显式的 null 能否接受，由字段的类型决定。"
+  },
+  "references": [
+    {
+      "title": "Serde field attributes",
+      "url": "https://serde.rs/field-attrs.html"
+    },
+    {
+      "title": "Serde · Option序列化",
+      "url": "https://serde.rs/impl-serialize.html"
+    },
+    {
+      "title": "serde_json1.0.157 · Option反序列化实现",
+      "url": "https://docs.rs/serde_json/1.0.157/src/serde_json/de.rs.html"
+    },
+    {
+      "title": "Serde default",
+      "url": "https://serde.rs/attr-default.html"
+    },
+    {
+      "title": "Serde deny_unknown_fields",
+      "url": "https://serde.rs/container-attrs.html#deny_unknown_fields"
+    }
+  ]
+}

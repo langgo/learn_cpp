@@ -1,0 +1,86 @@
+{
+  "id": "library-094",
+  "title": "Path::strip_prefix 按路径组件匹配前缀",
+  "category": "路径与原生文本",
+  "domain": "10-io-cli",
+  "question": "从完整路径取出归档目录内的相对路径时，为什么不能用字符串前缀裁剪？",
+  "prerequisites": [
+    "library-075",
+    "resources-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-094-component",
+      "text": "Path::strip_prefix 按路径组件匹配前缀，而不是按字符前缀；/tmp/output 不以组件 /tmp/out 开头，返回 Err。"
+    },
+    {
+      "key": "library-094-rest",
+      "text": "匹配成功返回去掉前缀后的相对 Path 借用；/tmp/out/a/b.txt 去掉 /tmp/out 得到 a/b.txt。"
+    },
+    {
+      "key": "library-094-syntax",
+      "text": "strip_prefix 只做路径语法比较，不访问文件系统，不解析符号链接或 ..。 相同组件前缀不构成安全目录隔离，剩余..或符号链接仍可改变实际目标；本题Unix路径拼写。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "路径前缀以组件为单位",
+      "text": "/tmp/out/a/b.txt 的组件依次是 /、tmp、out、a、b.txt；/tmp/out 的组件正好是它的前缀，所以 strip_prefix 成功，剩余 a/b.txt。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let root = Path::new(\"/tmp/out\");"
+      }
+    },
+    {
+      "title": "字符前缀相同但组件不同",
+      "text": "/tmp/output/a.txt 的第一个不同组件是 output，而不是 out；虽然字符串以 /tmp/out 开头，Path::strip_prefix 仍返回 Err。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let sibling = Path::new(\"/tmp/output/a.txt\");"
+      }
+    },
+    {
+      "title": "结果仍是路径借用",
+      "text": "strip_prefix 返回 Result<&Path, StripPrefixError>；成功时 rest 是原路径中剩余组件的借用，不复制字符串。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let stripped = inside.strip_prefix(root);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let inside = Path::new(\"/tmp/out/a/b.txt\");",
+    "to": "let inside = Path::new(\"/tmp/out-archive/a/b.txt\");",
+    "prompt": "只把 inside 的目录改成 out-archive。先预测 inside_ok 和 rest 是否仍成功。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "inside_ok=false rest=None\nsibling_ok=false\n"
+    }
+  },
+  "quiz": {
+    "question": "Path::new(\"/tmp/output/a.txt\").strip_prefix(\"/tmp/out\") 的结果是什么？",
+    "options": [
+      "Err，因为组件 output 不等于 out",
+      "Ok(\"put/a.txt\")，按字符前缀裁剪",
+      "Ok(\"\")，前缀总是匹配"
+    ],
+    "answer": 0,
+    "explanation": "Path::strip_prefix 按路径组件匹配，不按字符前缀；/tmp/output 的组件 output 与 out 不同，因此返回 Err。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Path::strip_prefix",
+      "url": "https://doc.rust-lang.org/std/path/struct.Path.html#method.strip_prefix"
+    }
+  ],
+  "topic": "路径值与名称"
+}

@@ -1,0 +1,81 @@
+{
+  "id": "foundations-037",
+  "title": "整数余数跟随被除数的符号",
+  "category": "算术、比较与逻辑",
+  "domain": "01-foundations",
+  "question": "负数的整数余数是否一定非负？",
+  "prerequisites": [
+    "foundations-035",
+    "foundations-036"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-037",
+      "text": "整数%基于向零截断的商计算余数；非零余数的符号与被除数相同，不一定非负。需要非负整数余数时可用rem_euclid；例如(-7i32).rem_euclid(3)得到2，对应商由div_euclid给出。除零和MIN/-1的失败条件仍需检查。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "由向零商计算余数",
+      "text": "商是 -2，余数满足 被除数 = 商 * 除数 + 余数，因此为 -1。% 不是保证非负结果的欧几里得模运算。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let remainder = dividend % divisor;"
+      }
+    },
+    {
+      "title": "核对余数的符号与关系",
+      "text": "非零整数余数跟随被除数符号。第二行将商、除数、余数组合回 -7；除数换成负数也不将负被除数的余数变正。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "quotient * divisor + remainder"
+      }
+    },
+    {
+      "title": "选择非负整数余数",
+      "text": "rem_euclid 对本例返回非负余数 2，与普通 % 得到 -1 不同。点号选择整数的方法，括号传入除数。除数不能为零，有符号 MIN/-1 的特殊检查在数值边界中讲解。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "dividend.rem_euclid(divisor)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let divisor = 3i32;",
+    "to": "let divisor = -3i32;",
+    "prompt": "只改除数符号。先预测商与余数哪一个符号变化，再核对重建值。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "q=2 r=-1\nrebuilt=-7\neuclidean=2\n"
+    }
+  },
+  "quiz": {
+    "question": "8i32 % -3i32 的结果是什么？",
+    "options": [
+      "-2；余数跟随除数 -3",
+      "2；非零余数跟随被除数 8 的正号",
+      "0；不同符号不能计算余数"
+    ],
+    "answer": 1,
+    "explanation": "8 / -3 向零截断为 -2，8 = (-2)*(-3)+2，因此余数为 2。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators"
+    },
+    {
+      "title": "标准库 · i32::rem_euclid",
+      "url": "https://doc.rust-lang.org/std/primitive.i32.html#method.rem_euclid"
+    }
+  ]
+}

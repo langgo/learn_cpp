@@ -1,0 +1,92 @@
+{
+  "id": "foundations-053",
+  "title": "选择回绕、饱和或溢出标志",
+  "category": "整数运算边界",
+  "domain": "01-foundations",
+  "question": "同一加法越界时，怎样选择回绕、限制边界或保留溢出信息？",
+  "prerequisites": [
+    "foundations-014",
+    "foundations-034",
+    "foundations-046",
+    "foundations-052",
+    "foundations-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-053",
+      "text": "wrapping_add 等方法把整数结果按位宽回绕，正常调用不因加法越界而 panic；该语义不随普通溢出检查配置改变。"
+    },
+    {
+      "key": "foundations-053-strategies",
+      "text": "saturating_add 将超界结果限制在MAX，未超界时保留实际结果；saturating_sub 低于下界时限制在MIN。overflowing_add 返回(回绕结果, 是否溢出)元组，标志不表示结果非零，也不表示调用失败。三者不会因普通加法溢出检查配置改变语义。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "明确请求按位宽回绕",
+      "text": "wrapping_add 是整数方法，主动选择按 u8 的八位宽度回绕。250 + increment 的数学结果为260，保留八位后得到4；括号中的 increment 是传给方法的增量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = value.wrapping_add(increment);"
+      }
+    },
+    {
+      "title": "限制在可表示边界",
+      "text": "saturating_add 把超出u8上界的结果限制为255，而非回绕为4。饱和减法同理，例如0u8.saturating_sub(1)限制为0。方法不扩大整数类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value.saturating_add(increment)"
+      }
+    },
+    {
+      "title": "把数值与溢出事实分开",
+      "text": "overflowing_add 返回二字段元组。wrapped.0 是第零字段的回绕结果，wrapped.1 是第二字段的溢出标志；结果为零也可能溢出。这里按位置读取，不使用解构模式。需要检查结果是否仍在范围内的 checked 方法，其 Option 用法在缺失值章节讲解。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let wrapped = value.overflowing_add(increment);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let increment = 10u8;",
+    "to": "let increment = 5u8;",
+    "prompt": "只把增量改成5，保持三个方法不变。先预测数值和标志分别怎样变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "wrapped=255 saturated=255\noverflowing=255 overflowed=false\n"
+    }
+  },
+  "quiz": {
+    "question": "在启用 overflow-checks 的构建中，255u8.wrapping_add(1) 会怎样？",
+    "options": [
+      "panic；dev 构建禁止一切回绕",
+      "返回 256；方法自动扩大类型",
+      "返回 0；wrapping_add 明确选择回绕"
+    ],
+    "answer": 2,
+    "explanation": "wrapping_add 的方法契约明确采用模 2^8 的结果，不因普通整数加法检查设置而改变。"
+  },
+  "references": [
+    {
+      "title": "std/primitive.u8.html#method.wrapping_add",
+      "url": "https://doc.rust-lang.org/std/primitive.u8.html#method.wrapping_add"
+    },
+    {
+      "title": "Rust 标准库 · u8::saturating_add",
+      "url": "https://doc.rust-lang.org/std/primitive.u8.html#method.saturating_add"
+    },
+    {
+      "title": "Rust 标准库 · u8::overflowing_add",
+      "url": "https://doc.rust-lang.org/std/primitive.u8.html#method.overflowing_add"
+    }
+  ]
+}

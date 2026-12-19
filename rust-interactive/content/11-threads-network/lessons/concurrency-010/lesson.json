@@ -1,0 +1,78 @@
+{
+  "id": "concurrency-010",
+  "title": "通道发送转移消息的所有权",
+  "category": "消息通道",
+  "domain": "11-threads-network",
+  "question": "send 把字符串借给接收者，还是交出所有权？",
+  "prerequisites": [
+    "concurrency-004",
+    "ownership-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-010-0",
+      "text": "channel创建发送端与接收端。send按值取得消息，非Copy String成功发送后原绑定不能再用；Copy消息传副本，原绑定仍可用。send成功不保证消费者业务处理完成。"
+    },
+    {
+      "key": "concurrency-010-1",
+      "text": "接收返回拥有消息，recv结果与线程是否退出是两件事，保留JoinHandle进行join。丢句柄不等待是静态规则，此例不执行无法确认已回收的分离线程。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "分别拥有发送端和接收端",
+      "text": "mpsc::channel() 返回 (tx, rx)：tx 是发送端，rx 是接收端。消息的类型由 tx.send 的参数推断，这里是 String。move 把 tx 移入线程，线程通过 tx 发送消息。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (tx, rx) = mpsc::channel();"
+      }
+    },
+    {
+      "title": "发送拥有型消息",
+      "text": "tx.send(text) 把 text 的所有权转移给通道。rx.recv() 等待消息，返回 Result，unwrap 取出消息，接收端取得这个 String 的所有权。发送之后，工作线程不能再使用 text。handle.join() 等待工作线程结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "tx.send(text).unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "tx.send(text).unwrap();",
+    "to": "tx.send(text).unwrap(); println!(\"{text}\");",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：tx.send(text).unwrap(); → tx.send(text).unwrap(); println!(\"{text}\");。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "把 Vec<u8> 发送给存储线程后，原线程还想修改同一个 Vec，应怎样处理？",
+    "options": [
+      "成功发送后可继续直接 push",
+      "发送前明确复制一份，或改变所有权设计",
+      "send 只借用 Vec，不影响原值"
+    ],
+    "answer": 1,
+    "explanation": "非Copy_Vec转移所有权。若还需独立数据可先clone，或重新设计所有权，不是唯一可行办法。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 16.2：消息所有权",
+      "url": "https://doc.rust-lang.org/book/ch16-02-message-passing.html#channels-and-ownership-transference"
+    },
+    {
+      "title": "Sender::send：转移消息并返回结果",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/struct.Sender.html#method.send"
+    }
+  ],
+  "topic": "所有权、关闭与非阻塞接收"
+}

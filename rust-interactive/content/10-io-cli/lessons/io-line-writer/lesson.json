@@ -1,0 +1,73 @@
+{
+  "id": "io-line-writer",
+  "title": "LineWriter 在换行和显式刷新时提交",
+  "category": "缓冲写入",
+  "domain": "10-io-cli",
+  "question": "尚无换行的短正文一定已到底层吗？",
+  "prerequisites": [
+    "resources-063"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-line-writer-0",
+      "text": "LineWriter在遇换行时写出完整行，未换行的短尾部可留缓冲；flush提交剩余并报告错误。缓冲满或大写入也可触发底层写，不把换行说成唯一写出条件。"
+    },
+    {
+      "key": "io-line-writer-1",
+      "text": "当前Vec底层接受所有字节，first空、line为start换行、next在flush后出现；这不是文件断电持久性保证。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "短尾部还在缓冲",
+      "text": "start无换行，本例get_ref观察底层为空。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "progress.write_all(b\"start\")?;"
+      }
+    },
+    {
+      "title": "完成行与剩余尾部",
+      "text": "写换行next后仅完成行提交，flush再把next交底层。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "progress.flush()?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "progress.flush()?;",
+    "to": "let _ = &progress;",
+    "prompt": "只跳过显式flush，预测final的底层内容。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "first=\"\"\nline=\"start\\n\"\nfinal=\"start\\n\"\n"
+    }
+  },
+  "quiz": {
+    "question": "短正文还没有换行，必定已到底层吗？",
+    "options": [
+      "不保证，可在缓冲；显式flush可检查提交",
+      "保证，LineWriter不缓冲",
+      "不保证，但带换行时所有writer永远不失败"
+    ],
+    "answer": 0,
+    "explanation": "不保证，可在缓冲；显式flush可检查提交"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/struct.LineWriter.html"
+    }
+  ],
+  "topic": "定位、行与片段"
+}

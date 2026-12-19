@@ -1,0 +1,73 @@
+{
+  "id": "control-004",
+  "title": "用返回类型约束函数的正常出口",
+  "category": "函数与表达式",
+  "domain": "02-functions-control",
+  "question": "函数结果的类型由哪里声明？",
+  "prerequisites": [
+    "control-001",
+    "foundations-034"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-004-rule",
+      "text": "签名中的 -> T 约束函数结果；每条正常结束或显式返回的路径都必须提供与 T 兼容的值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明正常返回类型",
+      "text": "-> i32 声明调用结果为 i32 整数。value * 2 是计算值的表达式；let result = twice(6); 是保存该值的语句。语句末尾用分号结束，不能凭输出文字决定函数返回类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn twice(value: i32) -> i32"
+      }
+    },
+    {
+      "title": "让函数体提供尾值",
+      "text": "函数体最后的 value * 2 没有分号，因此它的值成为正常返回值。twice(6) 返回12，main保存后显示它。加分号会丢弃该表达式的值，使正常结束的函数体没有整数尾值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value * 2"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "-> i32",
+    "to": "-> bool",
+    "prompt": "先预测：只把返回类型改为 bool，整数乘法结果会自动变成真假吗？核对返回位置的 E0308。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "fn ready() -> bool 的函数体只有尾表达式 1。应该怎样判断？",
+    "options": [
+      "1 会自动解释为 true",
+      "编译失败，尾表达式不是 bool",
+      "声明会被推断成 i32"
+    ],
+    "answer": 1,
+    "explanation": "显式返回类型 bool 约束正常出口。整数 1 与 bool 不匹配，函数声明不会被函数体改写。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch03-03-how-functions-work.html#functions-with-return-values",
+      "url": "https://doc.rust-lang.org/book/ch03-03-how-functions-work.html#functions-with-return-values"
+    },
+    {
+      "title": "Rust Reference · functions.html#function-body",
+      "url": "https://doc.rust-lang.org/reference/items/functions.html#function-body"
+    }
+  ]
+}

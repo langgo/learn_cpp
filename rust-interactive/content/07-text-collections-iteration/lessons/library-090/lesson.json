@@ -1,0 +1,78 @@
+{
+  "id": "library-090",
+  "title": "retain_mut 在筛选时修改元素",
+  "category": "顺序容器更新",
+  "domain": "07-text-collections-iteration",
+  "question": "如何在原来的 Vec 中先更新每项，再按更新后的值决定是否保留？",
+  "prerequisites": [
+    "library-020",
+    "ownership-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-090-contract",
+      "text": "正常遍历时，retain_mut 按原顺序给每个原元素提供一次可变引用。返回 true 的元素保留更新后的值及原相对顺序。retain 则给判断函数提供共享引用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "判断函数可以写入当前元素",
+      "text": "retain_mut 把每个元素的可变引用传给 update。通过 *value 修改当前元素，再用更新后的值返回是否保留。retain 的判断函数接收 &i32，不能用这种方式写回。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn update(value: &mut i32) -> bool"
+      }
+    },
+    {
+      "title": "按原顺序检查并保留",
+      "text": "3、1、4、2 各访问一次，依次更新为 13、11、14、12。更新值大于等于 12 的三项留下，顺序仍为 13、14、12。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values.retain_mut(update);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "*value >= 12",
+    "to": "*value >= 13",
+    "prompt": "提高保留门槛后，预测访问日志和最终序列，再应用这一处修改。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "visit=3\nvisit=1\nvisit=4\nvisit=2\nremaining=[13, 14]\n"
+    }
+  },
+  "quiz": {
+    "question": "按到达顺序更新每条记录的计数，并移除达到上限的记录，哪个方法能在原 Vec 中遍历一次完成？",
+    "options": [
+      "用 retain_mut 在判断函数中更新计数并返回保留条件",
+      "用 retain 并通过它给出的 &T 改写普通字段",
+      "用 swap_remove 保证其余记录的原相对顺序"
+    ],
+    "answer": 0,
+    "explanation": "retain_mut 允许通过 &mut T 改写普通字段，并按原相对顺序保留返回 true 的项。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Vec::retain_mut",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.retain_mut"
+    },
+    {
+      "title": "标准库 · Vec::retain",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.retain"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout": "visit=3\nvisit=1\nvisit=4\nvisit=2\nremaining=[13, 14, 12]\n"
+  },
+  "topic": "保序删除与移动"
+}

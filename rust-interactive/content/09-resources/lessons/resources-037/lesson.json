@@ -1,0 +1,77 @@
+{
+  "id": "resources-037",
+  "title": "Arc 原子计数与共享所有权",
+  "category": "引用计数所有权",
+  "domain": "09-resources",
+  "question": "Arc::clone 是否自动为内部普通整数提供多个线程的可变引用？",
+  "prerequisites": [
+    "resources-033"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-037-0",
+      "text": "Arc::clone增加同分配强所有者，不cloneT。Arc用原子计数管理句柄；Send是允许拥有值跨线程传递的条件，Sync是允许共享引用跨线程的条件。标准Arc<T>的相应能力要求T:Send+Sync，原子计数不使任意T线程安全。本例仅单线程观察所有权。"
+    },
+    {
+      "key": "resources-037-1",
+      "text": "最后强所有者正常释放时析构T；Arc不提供DerefMut。跨线程具体Send/Sync与同步在11章解释，本例不依赖线程运行。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用原子机制管理共享所有权",
+      "text": "Arc::clone(&first) 让 second 也成为这个 Mark 的强所有者，强引用计数变为 2。Arc::clone 没有复制 Mark，所以 Arc::ptr_eq(&first, &second) 为 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let second = Arc::clone(&first)"
+      }
+    },
+    {
+      "title": "由最后强引用释放内部值",
+      "text": "drop(first) 后，强引用计数变为 1，Mark 不析构。drop(second) 释放最后一个强所有者，Mark 析构。原子操作只用于维护引用计数，不会让 T 的访问自动同步；T 能否跨线程由 Send 和 Sync 决定，并发部分会讲解。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"remaining={}\", Arc::strong_count(&second))"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let second = Arc::clone(&first);",
+    "to": "let second = Arc::new(Mark(\"separate\"));",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "same=false; count=1\ndrop atomic\nremaining=1\ndrop separate\n"
+    }
+  },
+  "quiz": {
+    "question": "Arc::clone 是否自动为内部普通整数提供多个线程的可变引用？",
+    "options": [
+      "不会；共享所有权与共享可变访问是不同能力",
+      "会；原子计数使所有字段自动原子化",
+      "会；每个 clone 各得到独立可变整数"
+    ],
+    "answer": 0,
+    "explanation": "Arc 用原子操作维护的是引用计数；内部 T 能否跨线程、能否修改，由 T 自己的类型决定。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · struct.Arc.html",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Arc.html"
+    },
+    {
+      "title": "Rust Effective Rust · references.html#smart-pointer-types",
+      "url": "https://www.lurklurk.org/effective-rust/references.html#smart-pointer-types"
+    }
+  ],
+  "topic": "Arc 与独占操作"
+}

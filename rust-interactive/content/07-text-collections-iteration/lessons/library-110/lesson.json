@@ -1,0 +1,90 @@
+{
+  "id": "library-110",
+  "title": "reserve 为当前长度预留追加空间",
+  "domain": "07-text-collections-iteration",
+  "category": "顺序容器更新",
+  "question": "len为3、已有capacity至少64，reserve(7)保证的最低总容量是多少？",
+  "prerequisites": [
+    "library-015",
+    "modeling-041"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-110-0",
+      "text": "reserve(additional) 准备空间，使容量至少为当前 len+additional；已初始化元素和 len 保持不变。已有容量足够时不增长，容量不足时允许多预留，不能把 additional 当作在 capacity 上累加。"
+    },
+    {
+      "key": "library-110-1",
+      "text": "reserve_exact 同样保证 len+additional，尽量不额外预留，但分配器可能给更多空间，不承诺结果恰好等于目标。with_capacity 的参数也只是下限。"
+    },
+    {
+      "key": "library-110-2",
+      "text": "try_reserve 使用同样的追加容量含义，以 Result 报告容量溢出或分配失败。本例 u16 的 usize::MAX 项已无法满足字节容量上限，直接返回 Err，不申请这一巨大元素区。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保留已初始化长度",
+      "text": "两个 push 使 len 为2；with_capacity 只准备至少8项容量。reserve 返回 ()，enough 是程序自行比较得到的布尔值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let goal = values.len() + additional;"
+      }
+    },
+    {
+      "title": "按长度计算最低保障",
+      "text": "当前追加需求6，最低总数为8，已有容量满足要求，所以 capacity_changed 为 false。它比较容量数字，不比较元素地址。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values.reserve(additional);"
+      }
+    },
+    {
+      "title": "保留可处理的容量错误",
+      "text": "try_reserve 对不可表示的元素计数给 Err。is_err 在 Err 时为 true、Ok 时为 false；断言只检查这个确定的容量溢出性质。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let error = oversized.try_reserve(usize::MAX).is_err();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let additional = 6;",
+    "to": "let additional = 8;",
+    "prompt": "只增加追加需求，预测长度和最低总容量；实际容量是否变化按本机观察，不猜精确扩容值。",
+    "expect": {
+      "exit_code": 0,
+      "stdout_contains": "len=2 goal=10 enough=true"
+    }
+  },
+  "quiz": {
+    "question": "len为3、已有capacity至少64，reserve(7)保证的最低总容量是多少？",
+    "options": [
+      "10项，已有64足够",
+      "71项，在容量上再加7",
+      "7项，将容量改为7"
+    ],
+    "answer": 0,
+    "explanation": "追加需求以已初始化长度为基准，不改变长度。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Vec::reserve",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.reserve"
+    },
+    {
+      "title": "标准库 · Vec::reserve_exact",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.reserve_exact"
+    }
+  ],
+  "topic": "空间管理与双端队列"
+}

@@ -1,0 +1,84 @@
+{
+  "id": "modeling-066",
+  "title": "不同变体不能复用同一个判别值",
+  "domain": "04-data-patterns",
+  "category": "枚举编号与转换边界",
+  "question": "两个不同变体能否用同一个显式编号表示同一个协议状态？",
+  "prerequisites": [
+    "modeling-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-066-0",
+      "text": "同一枚举的不同变体不能使用相同的判别值。编译器在定义处拒绝重复编号并报告 E0081；变体是否使用、名称是否不同都不改变这项限制。"
+    },
+    {
+      "key": "modeling-066-1",
+      "text": "未显式写出的判别值取上一项加一。协议需要稳定编号时，为各变体写明互不相同的值；显式编号仍须落在 repr 指定类型的范围内。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "为每个变体给出编号",
+      "text": "Low、Normal、High 分别写明 1、2、3。无数据枚举可以用 as 转成整数，结果由显式判别值决定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Low = 1,"
+      }
+    },
+    {
+      "title": "读出协议编号",
+      "text": "三个变体属于同一枚举类型，as u8 分别得到 1、2、3。编号是变体的判别值，不是声明位置。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Priority::High as u8"
+      }
+    },
+    {
+      "title": "检查重复编号",
+      "text": "若另一个变体也写成已有编号，定义本身就违反判别值唯一的要求。程序还没有运行，错误出现在编译期。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "High = 3,"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "High = 3,",
+    "to": "High = 2,",
+    "prompt": "只把 High 的编号改成已有值，先预测定义处是否还能通过编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0081"
+    }
+  },
+  "quiz": {
+    "question": "两个不同变体能否用同一个显式编号表示同一个协议状态？",
+    "options": [
+      "不能，编译器以 E0081 拒绝重复判别值",
+      "能，后声明的变体自动改名",
+      "能，只要从不比较它们"
+    ],
+    "answer": 0,
+    "explanation": "判别值是变体身份的一部分；重复编号在定义处被拒绝。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 枚举判别值",
+      "url": "https://doc.rust-lang.org/reference/items/enumerations.html#discriminants"
+    },
+    {
+      "title": "rustc · E0081",
+      "url": "https://doc.rust-lang.org/error_codes/E0081.html"
+    }
+  ]
+}

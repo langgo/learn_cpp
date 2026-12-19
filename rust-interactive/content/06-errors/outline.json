@@ -1,0 +1,881 @@
+[
+  {
+    "id": "modeling-034",
+    "title": "用 Option 表示可能缺少的值",
+    "category": "Option与缺失值",
+    "rule": "Option<T>具有Some(T)与None两个变体，T是内部值类型；单独None无法推断T时须给上下文类型，Option<T>不能直接当作T。内建整数的checked_add返回Option<该整数类型>：数学和可表示时Some(和)，越界时None，不回绕、不因该加法越界panic，结果不随普通overflow-checks开关改变。它不扩大整数类型；例如u8的成功或越界都明确保留为Option<u8>。",
+    "prerequisites": [
+      "traits-004",
+      "modeling-018",
+      "foundations-014",
+      "foundations-034"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html#the-option-enum",
+      "https://doc.rust-lang.org/std/option/enum.Option.html",
+      "https://doc.rust-lang.org/1.100.1/std/primitive.u8.html#method.checked_add"
+    ]
+  },
+  {
+    "id": "modeling-035",
+    "title": "匹配 Some 与 None 后取得值",
+    "category": "Option与缺失值",
+    "rule": "从 Option<T> 取得 T 需区分 Some 与 None；按值匹配 Some 会按 T 的移动或复制规则取得内部值，None 分支没有 T 可用。",
+    "prerequisites": [
+      "modeling-034",
+      "modeling-019"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch06-02-match.html#matching-with-optiont",
+      "https://doc.rust-lang.org/std/option/enum.Option.html"
+    ]
+  },
+  {
+    "id": "modeling-036",
+    "title": "借用 Option 而保留原有值",
+    "category": "Option与缺失值",
+    "rule": "as_ref 与 as_mut 把借用的 Option<T> 投影成 Option<&T> 与 Option<&mut T>，可匹配或修改内部值而不移走原 Option。",
+    "prerequisites": [
+      "modeling-034",
+      "modeling-035",
+      "ownership-024",
+      "ownership-025"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.as_ref",
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.as_mut"
+    ]
+  },
+  {
+    "id": "modeling-037",
+    "title": "明确 unwrap 和 expect 的失败条件",
+    "category": "Option与缺失值",
+    "rule": "unwrap 与 expect 按值取得 Some 内部值，遇到 None 会 panic；expect 只为 panic 添加预期说明，不提供可恢复的缺值分支。",
+    "prerequisites": [
+      "modeling-035",
+      "ownership-003"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.unwrap",
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.expect"
+    ]
+  },
+  {
+    "id": "modeling-052",
+    "title": "NonZero 类型把零值排除在类型之外",
+    "category": "Option与缺失值",
+    "rule": "NonZeroU16/NonZeroUsize只表示非零整数。new(0)返回None，非零返回Some；get取回内部整数。固定非零分母排除除零，但其他运算条件仍需检查。Option的存储表示对照在布局章讲解，不把本机Option<u16>大小当标准保证。",
+    "prerequisites": [
+      "modeling-037",
+      "modeling-035",
+      "foundations-036"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/num/struct.NonZeroU16.html",
+      "https://doc.rust-lang.org/std/num/struct.NonZeroUsize.html",
+      "https://doc.rust-lang.org/reference/type-layout.html"
+    ]
+  },
+  {
+    "id": "errors-copy-view",
+    "title": "从可选引用复制或克隆出拥有值",
+    "category": "Option与缺失值",
+    "rule": "Option<&T>::copied在T:Copy时复制所指值，cloned在T:Clone时克隆所指值，返回Option<T>。None仍为None，原来源不移走；它们是Option方法，不是Iterator同名适配器。Option<&mut T>也可复制所指Copy值，不代表可变引用本身Copy。",
+    "prerequisites": [
+      "modeling-036",
+      "ownership-003",
+      "ownership-005"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.copied",
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.cloned"
+    ]
+  },
+  {
+    "id": "modeling-038",
+    "title": "为 Option 选择立即计算或延迟计算的备用值",
+    "category": "可选状态的缺省与更新",
+    "rule": "unwrap_or和or的备用实参在调用前求值。unwrap_or_else和or_else接收可调用值（具名函数或闭包），只在None时调用；or与or_else保留Option外层。",
+    "prerequisites": [
+      "modeling-035",
+      "control-009",
+      "control-002"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.unwrap_or",
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.unwrap_or_else",
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.or"
+    ]
+  },
+  {
+    "id": "modeling-039",
+    "title": "取走或替换 Option 中的值",
+    "category": "可选状态的缺省与更新",
+    "rule": "take 与 replace 通过可变借用返回原 Option 值，并分别把槽位留下 None 或新的 Some；移动的是返回的旧值，原槽位仍有效。",
+    "prerequisites": [
+      "modeling-036",
+      "ownership-019"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.take",
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.replace"
+    ]
+  },
+  {
+    "id": "resources-001",
+    "title": "get_or_insert_with 只在缺失时建立值",
+    "category": "可选状态的缺省与更新",
+    "rule": "get_or_insert_with只在None时调用构造函数，填入Some并返回内部值的可变借用；已有Some时保留值、不调用构造函数，仍返回内部可变借用。",
+    "prerequisites": [
+      "modeling-036",
+      "library-040"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.get_or_insert_with"
+    ]
+  },
+  {
+    "id": "modeling-073",
+    "title": "Option::insert 替换旧值并返回可变引用",
+    "category": "可选状态的缺省与更新",
+    "rule": "Option::insert 无论原来是 None 还是 Some，都写入新值并返回指向新值的 &mut T；原来的 Some 值被丢弃并立即析构。 Option::get_or_insert_with 只在 None 时调用构造函数插入，已有 Some 时保留原值并返回其可变引用。",
+    "prerequisites": [
+      "modeling-039",
+      "resources-001"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.insert"
+    ]
+  },
+  {
+    "id": "modeling-040",
+    "title": "用普通函数转换 Some 的内部类型",
+    "category": "可选值的变换与组合",
+    "rule": "Option::map只对Some调用转换函数，返回Option<U>，None保持None且不调用。具名函数和闭包都可作为转换；map按值接收Option，非Copy载荷可能移动。",
+    "prerequisites": [
+      "modeling-035",
+      "control-009",
+      "library-039"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.map",
+      "https://doc.rust-lang.org/1.100.1/std/option/enum.Option.html#method.copied"
+    ]
+  },
+  {
+    "id": "modeling-075",
+    "title": "借用 Option 后 map 仍由返回值决定内部类型",
+    "category": "可选值的变换与组合",
+    "rule": "Option::map 按值消费 Option，Some 时对内部值应用闭包并返回 Some(新值)，None 时直接返回 None 且不调用闭包。 需要保留原Option时，as_ref/as_mut先得到Option<&T>或Option<&mut T>；再map的输出为Option<U>，U由转换函数返回类型决定。本例返回长度，所以是Option<usize>，不是Option<&String>。",
+    "prerequisites": [
+      "modeling-040",
+      "modeling-036",
+      "library-040"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.map"
+    ]
+  },
+  {
+    "id": "resources-003",
+    "title": "用 filter 拒绝不满足条件的 Some",
+    "category": "可选值的变换与组合",
+    "rule": "Option::filter 对 Some 内部值的共享引用执行谓词，不通过则返回 None。filter 只决定是否保留原值，不变换值的类型，也不对 None 调用谓词。",
+    "prerequisites": [
+      "modeling-034",
+      "ownership-016",
+      "library-040"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.filter"
+    ]
+  },
+  {
+    "id": "traits-094",
+    "title": "Option::is_some_and 消费自身与 is_none_or",
+    "category": "可选值的变换与组合",
+    "rule": "is_some_and按值接收Option，Some时调用谓词，None返回false。is_none_or的None为true且不调用。按值接收会移动非Copy的Option<String>，但Copy的Option<i32>仍可复制复用；不能泛称所有调用后原绑定不可用。 Option::is_none_or(self, f) 在 None 时返回 true 且不调用闭包，Some 时调用闭包返回其结果；需要保留原 Option 时先用 as_ref()。",
+    "prerequisites": [
+      "modeling-036",
+      "library-039",
+      "ownership-003"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.is_some_and"
+    ]
+  },
+  {
+    "id": "modeling-072",
+    "title": "Option<Option<T>> 区分缺失与空值与 flatten",
+    "category": "可选值的变换与组合",
+    "rule": "Option<Option<T>> 的 is_some 只反映外层；匹配 None、Some(None)、Some(Some(v)) 三种情形才能区分缺失与存在但为空。 Option::flatten 把 Some(inner) 展开为 inner，None 保持 None，因此 Some(None) 与 None 都变成 None，丢失存在但为空的信息。",
+    "prerequisites": [
+      "modeling-034",
+      "modeling-035"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.flatten"
+    ]
+  },
+  {
+    "id": "resources-002",
+    "title": "用 and_then 串联可能缺失的步骤",
+    "category": "可选值的变换与组合",
+    "rule": "当后一步返回 Option 时，and_then 直接返回该 Option，避免 map 产生嵌套 Option；前一步为 None 时短路。",
+    "prerequisites": [
+      "modeling-040",
+      "modeling-072",
+      "library-040"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.and_then"
+    ]
+  },
+  {
+    "id": "modeling-060",
+    "title": "Option::xor 只保留恰好一项 Some",
+    "category": "可选值的变换与组合",
+    "rule": "Option::xor 消耗两个 Option。恰好一项是 Some 时返回该项；两项都为 None 或都为 Some 时返回 None。 它只检查是否存在，不比较内部值，也不要求 PartialEq。返回 None 本身不能区分未提供输入与同时提供两个输入。",
+    "prerequisites": [
+      "modeling-034",
+      "ownership-003",
+      "foundations-026"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.xor"
+    ]
+  },
+  {
+    "id": "modeling-063",
+    "title": "Option 的 zip 与 unzip 不能恢复单侧输入",
+    "category": "可选值的变换与组合",
+    "rule": "Option::zip 仅在两边都是 Some 时得到 Some((T,U))；任一侧 None 都得到 None。它按值接收两个 Option。 Option<(T,U)>::unzip 把 Some 中的成对数据拆成两个 Some，把 None 拆成两个 None。zip 已丢失单侧数据时，unzip 无法恢复原先只有一侧 Some 的输入。",
+    "prerequisites": [
+      "modeling-034",
+      "ownership-003",
+      "foundations-026"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.zip",
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.unzip"
+    ]
+  },
+  {
+    "id": "modeling-041",
+    "title": "用 Result 区分成功值与错误值",
+    "category": "Result与成功失败",
+    "rule": "Result<T, E> 有 Ok(T) 与 Err(E) 两个变体；T 和 E 分别约束成功与错误数据，可用明确类型构造任一结果，不要求自定义错误 trait。",
+    "prerequisites": [
+      "traits-002",
+      "modeling-018",
+      "foundations-021"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html",
+      "https://doc.rust-lang.org/std/result/enum.Result.html"
+    ]
+  },
+  {
+    "id": "modeling-042",
+    "title": "匹配 Ok 与 Err 分别处理数据",
+    "category": "Result与成功失败",
+    "rule": "match Result 必须处理 Ok 与 Err；各分支只取得所属变体的数据，按值绑定非 Copy 数据会移动该数据。",
+    "prerequisites": [
+      "modeling-041",
+      "modeling-019"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html",
+      "https://doc.rust-lang.org/std/result/enum.Result.html"
+    ]
+  },
+  {
+    "id": "modeling-043",
+    "title": "借用 Result 的两个分支",
+    "category": "Result与成功失败",
+    "rule": "Result::as_ref 产生 Result<&T, &E>，Result::as_mut 产生 Result<&mut T, &mut E>。两者都只借用当前分支的载荷，不消耗原 Result。",
+    "prerequisites": [
+      "modeling-042",
+      "modeling-036"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.as_ref",
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.as_mut"
+    ]
+  },
+  {
+    "id": "modeling-048",
+    "title": "识别被忽略的 Result 警告",
+    "category": "Result与成功失败",
+    "rule": "Result 标有 must_use，直接忽略函数返回的 Result 会触发 unused_must_use 警告；let _ = operation(); 明确选择忽略本次返回值，这种写法并未处理 Err。",
+    "prerequisites": [
+      "modeling-041",
+      "modeling-042",
+      "foundations-003"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/result/enum.Result.html",
+      "https://doc.rust-lang.org/reference/attributes/diagnostics.html#the-must_use-attribute"
+    ]
+  },
+  {
+    "id": "resources-026",
+    "title": "unwrap、expect 与 unwrap_err 的取值规则",
+    "category": "Result与成功失败",
+    "rule": "unwrap 和 expect 在值为 Some 或 Ok 时取出其中的值，在值为 None 或 Err 时 panic。expect 与 unwrap 的区别只是 panic 信息中多一段说明文字。只有能证明值一定是 Some 或 Ok 时，才适合使用 unwrap 或 expect。 Result::unwrap_err 在 Err 时取得错误值，遇到 Ok 时用 Debug 格式化成功值并 panic。因此成功类型 T 必须实现 Debug。用 match 或 matches! 检查 Err 分支时，只需要匹配要核对的值。",
+    "prerequisites": [
+      "modeling-037",
+      "modeling-042"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.expect",
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.expect",
+      "https://doc.rust-lang.org/book/ch09-03-to-panic-or-not-to-panic.html",
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.unwrap_err"
+    ]
+  },
+  {
+    "id": "engineering-099",
+    "title": "Result::unwrap 要求错误类型实现 Debug",
+    "category": "Result与成功失败",
+    "rule": "Result::unwrap 在 Err 分支要用 Debug 格式化错误值，因此签名要求 E: Debug；错误类型未实现 Debug 时即使值是 Ok 也编译失败（E0277）。 Option::unwrap 不格式化内部值，对 T 没有 Debug 约束；Result::unwrap_or 直接返回备用值，对 E 也没有 Debug 约束。",
+    "prerequisites": [
+      "resources-026",
+      "modeling-037"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.unwrap"
+    ]
+  },
+  {
+    "id": "resources-021",
+    "title": "main 返回 Result 时怎样表示失败",
+    "category": "Result与成功失败",
+    "rule": "main 可以返回 Result<(), E>，其中 E: Debug。返回 Ok(()) 时进程以成功状态结束；返回 Err(e) 时，标准库把 e 的 Debug 输出写到标准错误，进程以失败状态结束。失败状态是一个非零值，具体数值由实现决定。",
+    "prerequisites": [
+      "modeling-042",
+      "traits-036"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html#where-the--operator-can-be-used",
+      "https://doc.rust-lang.org/std/process/trait.Termination.html"
+    ]
+  },
+  {
+    "id": "modeling-045",
+    "title": "转换成功数据并保留原错误",
+    "category": "成功错误变换与恢复",
+    "rule": "Result::map 只在 Ok 时调用转换函数，把 Result<T, E> 转成 Result<U, E>；Err 原样传递且不执行成功转换函数。",
+    "prerequisites": [
+      "modeling-042",
+      "control-009"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.map"
+    ]
+  },
+  {
+    "id": "modeling-047",
+    "title": "转换错误数据并保留成功值",
+    "category": "成功错误变换与恢复",
+    "rule": "Result::map_err 只在 Err 时调用转换函数，把 Result<T, E> 转成 Result<T, F>；Ok 的类型和值保持不变。",
+    "prerequisites": [
+      "modeling-042",
+      "modeling-045",
+      "traits-037"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.map_err"
+    ]
+  },
+  {
+    "id": "resources-005",
+    "title": "inspect 观察成功值并保留原 Result",
+    "category": "成功错误变换与恢复",
+    "rule": "inspect 仅在 Ok 时以共享引用调用观察函数，随后返回原来的 Result；观察回调返回单元值 ()，不会像 map 那样替换成功载荷。",
+    "prerequisites": [
+      "modeling-042",
+      "library-040"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.inspect"
+    ]
+  },
+  {
+    "id": "resources-006",
+    "title": "inspect_err 保留错误值并记录上下文",
+    "category": "成功错误变换与恢复",
+    "rule": "inspect_err 以共享借用观察 Err 后返回原 Result，既不把错误转换成成功，也不更改错误类型；实际恢复仍需显式处理。",
+    "prerequisites": [
+      "resources-005"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.inspect_err"
+    ]
+  },
+  {
+    "id": "modeling-079",
+    "title": "unwrap_or_else 的备用闭包参数：Result 带错误，Option 不带",
+    "category": "成功错误变换与恢复",
+    "rule": "Result::unwrap_or_else 的备用闭包接收一个参数，类型是错误类型 E；Ok 时不调用闭包。 Option::unwrap_or_else 的备用闭包不接收参数；闭包实参仍在方法调用前准备，Some 时不调用备用闭包，只有 None 时才执行闭包体。",
+    "prerequisites": [
+      "modeling-038",
+      "modeling-041",
+      "library-038"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.unwrap_or_else",
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.unwrap_or_else"
+    ]
+  },
+  {
+    "id": "errors-default-loss",
+    "title": "默认提取可能把失败与真实空值合并",
+    "category": "成功错误变换与恢复",
+    "rule": "Result::unwrap_or_default在Ok时取得成功值，在Err时丢弃错误并取T::default()，要求T:Default。String默认值为空文本，失败与真实空结果可变成同一值；不需要E:Debug，也不是重试或错误恢复。",
+    "prerequisites": [
+      "modeling-079",
+      "traits-035"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.unwrap_or_default"
+    ]
+  },
+  {
+    "id": "resources-007",
+    "title": "用 and_then 串联可失败计算",
+    "category": "成功错误变换与恢复",
+    "rule": "Result::and_then 的后一步返回 Result，前一步 Err 会短路，后一步须使用相同错误类型。用调用记录验证失败后不继续执行。",
+    "prerequisites": [
+      "modeling-045",
+      "modeling-042",
+      "library-040"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.and_then"
+    ]
+  },
+  {
+    "id": "resources-008",
+    "title": "用 or_else 按错误类型选择恢复方式",
+    "category": "成功错误变换与恢复",
+    "rule": "Result::or 对任意 Err 采用右侧 Result，保留原 Ok；右侧参数先求值。or_else 仅在 Err 时调用闭包，可按错误分类恢复并改变错误类型。io::ErrorKind::NotFound 表示目标不存在，不包含 PermissionDenied 等其他失败。",
+    "prerequisites": [
+      "resources-007",
+      "modeling-079"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.or_else",
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.or",
+      "https://doc.rust-lang.org/std/io/enum.ErrorKind.html#variant.NotFound"
+    ]
+  },
+  {
+    "id": "modeling-044",
+    "title": "把 Result 的指定分支转成 Option",
+    "category": "缺失失败的层次转换",
+    "rule": "ok 与 err 按值把目标分支转为 Some，把另一分支转为 None，并丢弃另一分支所携带的数据。",
+    "prerequisites": [
+      "modeling-041",
+      "modeling-034"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.ok",
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.err"
+    ]
+  },
+  {
+    "id": "modeling-046",
+    "title": "给缺失的 Option 补上错误值",
+    "category": "缺失失败的层次转换",
+    "rule": "Option::ok_or(error) 把 Some(T) 变为 Ok(T)，把 None 变为 Err(error)；error 实参会预先求值，成功时也会被构造。",
+    "prerequisites": [
+      "modeling-041",
+      "modeling-038",
+      "ownership-062"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.ok_or"
+    ]
+  },
+  {
+    "id": "resources-004",
+    "title": "用 ok_or_else 把缺失变成错误",
+    "category": "缺失失败的层次转换",
+    "rule": "ok_or_else 把 Some 转成 Ok、None 转成 Err，并仅在 None 时构造错误；ok_or 的错误参数在调用前求值。用计数区分急切参数与惰性闭包。",
+    "prerequisites": [
+      "modeling-046",
+      "library-040"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.ok_or_else",
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.ok_or"
+    ]
+  },
+  {
+    "id": "resources-009",
+    "title": "用 transpose 调整可选失败值的层次",
+    "category": "缺失失败的层次转换",
+    "rule": "Option<Result<T, E>>::transpose 交换两层：None 变为 Ok(None)，Some(Ok(v)) 变为 Ok(Some(v))，Some(Err(e)) 变为 Err(e)。缺失与失败仍是两种不同的状态。Result<Option<T>, E> 的 transpose 是反向变换。",
+    "prerequisites": [
+      "modeling-034",
+      "modeling-041",
+      "modeling-072"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.transpose",
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.transpose"
+    ]
+  },
+  {
+    "id": "resources-010",
+    "title": "as_deref 从 Result 借出 Deref 目标",
+    "category": "缺失失败的层次转换",
+    "rule": "Result<String,String>::as_deref共享借读当前分支，得到Result<&str,&String>。成功值借为String的标准文本视图，错误仅借String本身；不移动原Result。完整Deref目标规则在资源章展开。",
+    "prerequisites": [
+      "modeling-043",
+      "modeling-042"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.as_deref"
+    ]
+  },
+  {
+    "id": "resources-077",
+    "title": "as_deref 把 Option 中的拥有值投影为目标引用",
+    "category": "缺失失败的层次转换",
+    "rule": "Option<String>::as_ref得到Option<&String>，as_deref得到Option<&str>，借出String的标准文本视图。二者都不移走原String；完整泛型Deref目标规则在资源章展开。 两种方法均保留原 Option 的所有权，None 仍对应 None。期望 Option<&str> 不会自动把 Option<&String> 逐项解引用；可以显式 map 内部引用。",
+    "prerequisites": [
+      "modeling-036",
+      "resources-010"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.as_deref"
+    ]
+  },
+  {
+    "id": "resources-011",
+    "title": "在 Result 函数中用问号提前返回",
+    "category": "问号与可失败转换",
+    "rule": "对 Result 使用 ? 时，Ok 取出成功值并继续执行下一句；Err 从所在函数提前返回，函数内后续语句不再执行。? 的效果等同于对 Result 做 match。",
+    "prerequisites": [
+      "modeling-042",
+      "control-008"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html#propagating-errors",
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#the-try-propagation-expression"
+    ]
+  },
+  {
+    "id": "resources-012",
+    "title": "Option 的问号不能自动转成 Result 错误",
+    "category": "问号与可失败转换",
+    "rule": "在返回 Option 的函数中，对 Option 使用 ? 时，None 会直接成为函数的返回值。在返回 Result 的函数中，None 没有对应的错误值，所以必须先用 ok_or_else 等方法把 Option 变成 Result，再使用 ?。 在返回 Option 的函数中，对 Result 使用 ? 不能把 Err 转成 None，会报 E0277；可以先用 .ok() 把 Result 转成 Option，再用 ? 传播 None。",
+    "prerequisites": [
+      "resources-004",
+      "resources-011",
+      "modeling-044"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html#where-the--operator-can-be-used",
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#the-try-propagation-expression"
+    ]
+  },
+  {
+    "id": "traits-047",
+    "title": "TryFrom 用 Result 保留转换失败",
+    "category": "问号与可失败转换",
+    "rule": "TryFrom返回Result<Self,Self::Error>，关联Error由具体实现选定；TryFrom<T> for U自动提供T:TryInto<U>。反身或已有Into方向的TryFrom可使用Infallible错误。可失败转换不应再在同方向实现From，否则可能与标准实现重叠。借用文本解析在文本应用中另讲。",
+    "prerequisites": [
+      "traits-026",
+      "traits-045",
+      "traits-046",
+      "modeling-042"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/convert/trait.TryFrom.html",
+      "https://doc.rust-lang.org/std/convert/trait.TryInto.html",
+      "https://effective-rust.com/casts.html",
+      "https://doc.rust-lang.org/std/convert/trait.TryFrom.html",
+      "https://doc.rust-lang.org/std/str/trait.FromStr.html"
+    ]
+  },
+  {
+    "id": "traits-103",
+    "title": "反身 From 已由标准库实现",
+    "category": "问号与可失败转换",
+    "rule": "标准库提供From<T> for T，反身转换直接返回输入值。再为同一类型手写From<Self>会与之重叠报E0119。它不自动克隆，非Copy输入仍按值移动。",
+    "prerequisites": [
+      "traits-046",
+      "traits-031"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/convert/trait.From.html",
+      "https://doc.rust-lang.org/std/convert/trait.TryFrom.html"
+    ]
+  },
+  {
+    "id": "traits-091",
+    "title": "实现 FromStr 使用自定义关联错误类型",
+    "category": "问号与可失败转换",
+    "rule": "str::parse 调用目标类型的 FromStr 实现，错误类型是关联类型 Self::Err；实现者决定解析规则与错误分类。 FromStr::from_str 不会自动跳过空白，前后空白或不匹配的前后缀由实现自行拒绝。",
+    "prerequisites": [
+      "resources-011",
+      "modeling-047",
+      "modeling-046",
+      "traits-026"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/str/trait.FromStr.html"
+    ]
+  },
+  {
+    "id": "control-058",
+    "title": "闭包里的 ? 只从闭包返回",
+    "category": "问号与可失败转换",
+    "rule": "闭包里的 ? 在失败时只从闭包返回 None/Err，本例外层接收闭包结果后继续执行；外层若自己再使用?或return，仍可能向外传播。这与闭包内return的目标只属于本次闭包调用一致。 闭包的返回类型由显式标注、闭包体和使用上下文决定，不自动继承外层函数返回类型。此处闭包返回Option<i32>，?在Some时取i32，None时返回闭包的None；最后需再用Some包装成功值，不把取出的i32当作Option。",
+    "prerequisites": [
+      "resources-012",
+      "traits-091",
+      "control-049"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#the-question-mark-operator"
+    ]
+  },
+  {
+    "id": "resources-013",
+    "title": "用错误枚举保留不同失败原因",
+    "category": "问号与可失败转换",
+    "rule": "错误 enum 用不同变体区分失败原因，变体还可以保存相关的数据。调用者按变体选择处理方式，不需要解析错误字符串。",
+    "prerequisites": [
+      "traits-091",
+      "modeling-047",
+      "modeling-016"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://www.lurklurk.org/effective-rust/errors.html#nested-errors",
+      "https://doc.rust-lang.org/std/error/index.html"
+    ]
+  },
+  {
+    "id": "resources-014",
+    "title": "为错误实现面向使用者的 Display",
+    "category": "问号与可失败转换",
+    "rule": "实现 Display 后，{} 按 fmt 中写入的文字显示错误；{:?} 按 Debug 显示。fmt 只负责生成文字，不修改错误数据，文字也不表示错误的类别。",
+    "prerequisites": [
+      "resources-013",
+      "traits-037"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/fmt/trait.Display.html",
+      "https://www.lurklurk.org/effective-rust/errors.html#the-error-trait"
+    ]
+  },
+  {
+    "id": "resources-016",
+    "title": "用 From 定义底层错误到业务错误的转换",
+    "category": "问号与可失败转换",
+    "rule": "为业务错误实现 From<底层错误> 后，可以用 from 或 into 把底层错误转换成业务错误，并把原错误保存到变体中。From 只转换值，不会失败，也不改变控制流。",
+    "prerequisites": [
+      "traits-045",
+      "resources-013",
+      "resources-026"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/convert/trait.From.html#examples",
+      "https://www.lurklurk.org/effective-rust/errors.html"
+    ]
+  },
+  {
+    "id": "resources-017",
+    "title": "问号通过 From 统一不同错误类型",
+    "category": "问号与可失败转换",
+    "rule": "标准Result的?在错误类型不同时用From<源错误> for 返回错误转换，然后从当前函数提前返回；方向相反的From不能代替。相同错误类型由反身转换支持。",
+    "prerequisites": [
+      "resources-011",
+      "resources-016"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html#a-shortcut-for-propagating-errors-the--operator",
+      "https://doc.rust-lang.org/std/convert/trait.From.html#examples"
+    ]
+  },
+  {
+    "id": "control-062",
+    "title": "闭包里的问号与错误类型转换",
+    "category": "问号与可失败转换",
+    "rule": "闭包里的 ? 失败时只从闭包返回，不结束外层函数；闭包返回类型决定 ? 使用的 From 转换目标错误类型。 Result的?通过From把源错误转成当前函数/闭包的错误类型。本例ParseIntError没有到String的From，可用map_err显式转换；也可选择合适错误类型或实现适当From，不将map_err写成唯一合法修法。",
+    "prerequisites": [
+      "resources-017",
+      "traits-091",
+      "control-049"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#the-question-mark-operator"
+    ]
+  },
+  {
+    "id": "resources-015",
+    "title": "用 Error::source 保留底层错误链",
+    "category": "错误链与业务上下文",
+    "rule": "实现 std::error::Error 的类型必须同时实现 Debug 和 Display。source 默认返回 None；包装错误需要覆盖 source，返回底层错误的共享引用。Display 文案和结构体字段都不会自动成为错误链。",
+    "prerequisites": [
+      "resources-014",
+      "traits-061",
+      "resources-026",
+      "traits-094"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/error/trait.Error.html#method.source",
+      "https://www.lurklurk.org/effective-rust/errors.html#nested-errors",
+      "https://doc.rust-lang.org/std/error/trait.Error.html#method.is",
+      "https://doc.rust-lang.org/std/option/enum.Option.html#method.is_some_and"
+    ]
+  },
+  {
+    "id": "resources-018",
+    "title": "错误传播不等于恢复或添加上下文",
+    "category": "错误链与业务上下文",
+    "rule": "?不会自动读取调用处字段名或输入来生成上下文；需要时由map_err或自己的错误转换显式加入。?可能调用自定义From，不表示自定义转换不能添加自己的信息，也不自动恢复。source显式保留底层原因。",
+    "prerequisites": [
+      "resources-015",
+      "resources-017",
+      "modeling-047"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/result/enum.Result.html#method.map_err",
+      "https://www.lurklurk.org/effective-rust/errors.html#nested-errors"
+    ]
+  },
+  {
+    "id": "resources-028",
+    "title": "assert 与 debug_assert 的启用条件不同",
+    "category": "断言panic与恢复边界",
+    "rule": "assert! 在所有构建配置中都求值条件。debug_assert! 由 debug_assertions 配置控制：配置为 false 时，debug_assert! 连条件表达式都不求值。必须执行的代码不能放在 debug_assert! 的条件中。 直接调用 rustc 时，未指定优化或调试断言选项的默认情况启用调试断言；只加 -O 时默认关闭。-C debug-assertions 可显式改变该行为。 未覆盖 Cargo 配置时，cargo run 使用 dev profile，默认启用调试断言。cargo run --release 使用 release profile，默认关闭调试断言。debug_assert_eq! 与 debug_assert_ne! 同样受这个设置控制。",
+    "prerequisites": [
+      "resources-026",
+      "foundations-002",
+      "foundations-008"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/macro.assert.html",
+      "https://doc.rust-lang.org/std/macro.debug_assert.html",
+      "https://doc.rust-lang.org/rustc/codegen-options/index.html#debug-assertions",
+      "https://doc.rust-lang.org/cargo/reference/profiles.html#debug-assertions"
+    ]
+  },
+  {
+    "id": "resources-065",
+    "title": "assert! 何时计算消息参数",
+    "category": "断言panic与恢复边界",
+    "rule": "普通 assert! 在调试构建和发布构建中都会检查条件。只有条件为 false 时，宏才计算自定义错误消息里的格式化参数。",
+    "prerequisites": [
+      "resources-028",
+      "traits-037"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/macro.assert.html#custom-messages"
+    ]
+  },
+  {
+    "id": "resources-029",
+    "title": "catch_unwind 只捕获展开的 panic",
+    "category": "断言panic与恢复边界",
+    "rule": "catch_unwind 执行一个闭包：闭包正常返回时，catch_unwind 返回 Ok(返回值)；闭包 panic 并展开时，catch_unwind 返回 Err(panic 载荷)。catch_unwind 不能捕获 abort。panic 发生时，panic hook 先运行，然后才开始展开。",
+    "prerequisites": [
+      "library-038",
+      "resources-026"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/panic/fn.catch_unwind.html"
+    ]
+  },
+  {
+    "id": "resources-030",
+    "title": "UnwindSafe 约束捕获后仍可见的状态",
+    "category": "断言panic与恢复边界",
+    "rule": "catch_unwind 要求闭包实现 UnwindSafe。这个约束提醒：panic 之后，闭包修改过的外部状态可能不再满足程序的不变量。AssertUnwindSafe 表示作者已经检查过这种风险；它不会恢复状态，也不增加内存安全保证。",
+    "prerequisites": [
+      "library-040",
+      "resources-029"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/panic/trait.UnwindSafe.html",
+      "https://doc.rust-lang.org/std/panic/struct.AssertUnwindSafe.html"
+    ]
+  },
+  {
+    "id": "resources-031",
+    "title": "abort 不展开也不保证析构",
+    "category": "断言panic与恢复边界",
+    "rule": "process::abort 直接结束进程，不展开调用栈。panic 策略为 abort 时，panic 同样直接结束进程。这两种情况下，都不能依赖 Drop::drop 或 catch_unwind 完成清理。",
+    "prerequisites": [
+      "resources-029",
+      "ownership-012"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/process/fn.abort.html",
+      "https://doc.rust-lang.org/book/ch09-01-unrecoverable-errors-with-panic.html#unwinding-the-stack-or-aborting-in-response-to-a-panic",
+      "https://doc.rust-lang.org/reference/destructors.html#not-running-destructors"
+    ]
+  }
+]

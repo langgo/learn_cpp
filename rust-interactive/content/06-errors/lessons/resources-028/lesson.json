@@ -1,0 +1,95 @@
+{
+  "id": "resources-028",
+  "title": "assert 与 debug_assert 的启用条件不同",
+  "category": "断言panic与恢复边界",
+  "domain": "06-errors",
+  "question": "某段必要写入放在 debug_assert! 的条件中，关闭 debug_assertions 会怎样？",
+  "prerequisites": [
+    "resources-026",
+    "foundations-002",
+    "foundations-008"
+  ],
+  "files": [
+    "main.rs",
+    "Cargo.toml"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-028-rule",
+      "text": "assert! 在所有构建配置中都求值条件。debug_assert! 由 debug_assertions 配置控制：配置为 false 时，debug_assert! 连条件表达式都不求值。必须执行的代码不能放在 debug_assert! 的条件中。 直接调用 rustc 时，未指定优化或调试断言选项的默认情况启用调试断言；只加 -O 时默认关闭。-C debug-assertions 可显式改变该行为。"
+    },
+    {
+      "key": "resources-028-cargo-profile",
+      "text": "未覆盖 Cargo 配置时，cargo run 使用 dev profile，默认启用调试断言。cargo run --release 使用 release profile，默认关闭调试断言。debug_assert_eq! 与 debug_assert_ne! 同样受这个设置控制。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把必要检查与调试检查分开",
+      "text": "assert总求值条件，debug_assert按配置选择是否求值。这里直接用整数状态计数，条件块先加一再返回true。无需内部可变性Cell；Cargo.toml明确优化且debug-assertions=true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert!({ assertions += 1; true });"
+      }
+    },
+    {
+      "title": "用副作用观察条件是否求值",
+      "text": "debug_assert! 是否生效由 debug_assertions 配置决定，与是否优化无关。本例设置 debug-assertions = true，所以 debug_assert! 的条件也会求值。debug_assertions = false 时，debug_assert! 连条件都不求值。因此，必须执行的代码不能写在 debug_assert! 的条件中。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "debug_assert!({ debug_checks += 1; true });"
+      }
+    },
+    {
+      "title": "区分默认选项和显式覆盖",
+      "text": "Cargo 的 dev 和 release 默认各自开启与关闭调试断言，本例的 [profile.dev] 则显式设置了优化和调试断言。直接调 rustc 时，默认的 debug calls 是 1，只加 -O 时是 0。必要的读取应写在正常语句里，输入合法性由 if 或 match 校验。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"assert calls={assertions}; debug calls={debug_checks}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "Cargo.toml",
+    "from": "debug-assertions=true",
+    "to": "debug-assertions=false",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "assert calls=1; debug calls=0\n"
+    }
+  },
+  "quiz": {
+    "question": "某段必要写入放在 debug_assert! 的条件中，关闭 debug_assertions 会怎样？",
+    "options": [
+      "条件不求值，写入也不发生",
+      "只跳过报错，条件仍执行",
+      "assert 和 debug_assert 都完全关闭"
+    ],
+    "answer": 0,
+    "explanation": "debug_assert! 被禁用时不求值条件；必须执行的代码要写在断言之外。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · macro.assert.html",
+      "url": "https://doc.rust-lang.org/std/macro.assert.html"
+    },
+    {
+      "title": "Rust 标准库 · macro.debug_assert.html",
+      "url": "https://doc.rust-lang.org/std/macro.debug_assert.html"
+    },
+    {
+      "title": "rustc Book · debug-assertions",
+      "url": "https://doc.rust-lang.org/rustc/codegen-options/index.html#debug-assertions"
+    },
+    {
+      "title": "Cargo Book · debug-assertions",
+      "url": "https://doc.rust-lang.org/cargo/reference/profiles.html#debug-assertions"
+    }
+  ]
+}

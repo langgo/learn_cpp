@@ -1,0 +1,73 @@
+{
+  "id": "traits-103",
+  "title": "反身 From 已由标准库实现",
+  "domain": "06-errors",
+  "category": "问号与可失败转换",
+  "question": "自定义类型还需再写From<Self> for Self吗？",
+  "prerequisites": [
+    "traits-046",
+    "traits-031"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-103",
+      "text": "标准库提供From<T> for T，反身转换直接返回输入值。再为同一类型手写From<Self>会与之重叠报E0119。它不自动克隆，非Copy输入仍按值移动。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "使用已有反身转换",
+      "text": "Port::from(original)使用标准From<Port> for Port，按值交出输入。它不会自动clone，也不是为u16到Port新增转换。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let same: Port = Port::from(original);"
+      }
+    },
+    {
+      "title": "不要重复提供同一实现",
+      "text": "已有blanket impl覆盖Port，无需再手写。新增冲突实现不能凭更具体而覆盖标准库版本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Port(u16);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "struct Port(u16);",
+    "to": "struct Port(u16);\nimpl From<Port> for Port { fn from(value: Port) -> Self { value } }",
+    "prompt": "只添加Port到自身的From，预测是否与标准库已有实现重叠。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0119"
+    }
+  },
+  "quiz": {
+    "question": "Port是非Copy类型，Port::from(port)会自动克隆port吗？",
+    "options": [
+      "不会，反身转换按值移动，不恢复原绑定",
+      "会，反身转换不可能移动",
+      "会，所有From都先clone"
+    ],
+    "answer": 0,
+    "explanation": "反身From直接返回输入值，所有权仍按参数/返回规则转交。"
+  },
+  "references": [
+    {
+      "title": "Rust · From",
+      "url": "https://doc.rust-lang.org/std/convert/trait.From.html"
+    },
+    {
+      "title": "Rust · TryFrom",
+      "url": "https://doc.rust-lang.org/std/convert/trait.TryFrom.html"
+    }
+  ]
+}

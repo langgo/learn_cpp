@@ -1,0 +1,83 @@
+{
+  "id": "library-119",
+  "title": "Iterator::eq 在首个不等处短路并比较长度",
+  "domain": "07-text-collections-iteration",
+  "category": "迭代消费与能力",
+  "question": "两个前缀相同但长度不同的迭代器，Iterator::eq 与 zip().all() 结果一样吗？",
+  "prerequisites": [
+    "library-053",
+    "library-062",
+    "library-065"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-119-0",
+      "text": "Iterator::eq 逐个比较两侧元素，在首个不等处短路返回 false，同时消耗两侧迭代器；两侧长度不同也返回 false。"
+    },
+    {
+      "key": "library-119-1",
+      "text": "zip().all() 只比较到较短一侧，长度不同仍可能为 true；需要比较后继续使用迭代器时先用 by_ref 保留。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "首个不等处短路",
+      "text": "a 与 b 在第二个元素 2 与 9 不等，eq 返回 false，两侧各消费两个元素，剩余 [3, 4]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "a.by_ref().eq(b.by_ref())"
+      }
+    },
+    {
+      "title": "长度不同返回 false",
+      "text": "c 有 3 项、d 有 4 项，eq 比较长度后返回 false；zip 只比较到较短侧，得到 3 对。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "c.iter().eq(d.iter())"
+      }
+    },
+    {
+      "title": "by_ref 保留迭代器",
+      "text": "eq 按值消耗迭代器，用 by_ref 借用后才能读取剩余元素。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let pairs = c.iter().zip(d.iter()).count();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"eq different lengths = {}\", c.iter().eq(d.iter()));",
+    "to": "println!(\"prefix all = {}\", c.iter().zip(d.iter()).all(|(x, y)| x == y));",
+    "prompt": "只把长度不同的比较改成 zip().all()，先预测前缀相同时的结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "eq different = false\nleft remaining = [3, 4]\nright remaining = [3, 4]\nprefix all = true\nzip pairs = 3\n"
+    }
+  },
+  "quiz": {
+    "question": "两个前缀相同但长度不同的迭代器，Iterator::eq 与 zip().all() 结果一样吗？",
+    "options": [
+      "不一样，eq 比较长度返回 false，zip().all() 只看较短侧返回 true",
+      "一样，都返回 false",
+      "一样，都返回 true"
+    ],
+    "answer": 0,
+    "explanation": "eq 比较长度并在首个不等处短路；zip 只到较短侧。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Iterator::eq",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.eq"
+    }
+  ],
+  "topic": "查询搜索与比较"
+}

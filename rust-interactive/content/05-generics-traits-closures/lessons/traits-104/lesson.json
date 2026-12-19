@@ -1,0 +1,79 @@
+{
+  "id": "traits-104",
+  "title": "为 dyn Trait 实现 Debug 并区分具体类型",
+  "domain": "05-generics-traits-closures",
+  "category": "隐藏返回类型与借用对象",
+  "question": "具体Worker与&dyn Role分别用Debug打印，使用哪项实现？",
+  "prerequisites": [
+    "traits-055",
+    "traits-037",
+    "traits-036"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-104-0",
+      "text": "为dyn Role + '_实现Debug可为借用trait对象提供显示；'_不要求对象内部引用一概static。具体类型仍用自身Debug。Box拥有对象的委托在资源应用中对照。"
+    },
+    {
+      "key": "traits-104-1",
+      "text": "具体类型按静态分派走自己的 Debug 实现，不受 trait 对象实现影响。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "具体类型走自己的实现",
+      "text": "worker的具体类型为Worker，调试显示调用其派生Debug。dynamic是借用对象引用，委托dyn Role的Debug，使用类型公开的role信息。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{worker:?} {dynamic:?}\");"
+      }
+    },
+    {
+      "title": "trait 对象用 dyn 实现",
+      "text": "dynamic 的类型是 &dyn Role，{:?} 走 impl Debug for dyn Role，输出 Role(ops)。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let dynamic: &dyn Role = &worker"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "write!(f, \"Role({})\", self.role())",
+    "to": "write!(f, \"role:{}\", self.role())",
+    "prompt": "只改dyn Role的Debug格式。先预测同一行的具体值与对象表示是否都改变。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "Worker role:ops\n"
+    }
+  },
+  "quiz": {
+    "question": "具体Worker与&dyn Role分别用Debug打印，使用哪项实现？",
+    "options": [
+      "具体值用自身Debug，对象引用委托dyn Role的Debug",
+      "两者都自动用Worker的派生实现",
+      "对象引用一定显示地址"
+    ],
+    "answer": 0,
+    "explanation": "具体值用自身Debug，对象引用委托dyn Role的Debug；依据本节的类型或借用规则判断，不由一次输出替代该规则。"
+  },
+  "references": [
+    {
+      "title": "标准库Debug",
+      "url": "https://doc.rust-lang.org/std/fmt/trait.Debug.html"
+    },
+    {
+      "title": "Rust Reference：trait对象借用期",
+      "url": "https://doc.rust-lang.org/reference/types/trait-object.html#trait-object-lifetime-bounds"
+    }
+  ],
+  "topic": "dyn接口与大小界限"
+}

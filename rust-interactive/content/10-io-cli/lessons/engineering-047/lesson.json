@@ -1,0 +1,113 @@
+{
+  "id": "engineering-047",
+  "title": "区分编译期与运行期的环境变量",
+  "category": "参数、环境与进程",
+  "prerequisites": [
+    "engineering-046",
+    "io-child-args"
+  ],
+  "domain": "10-io-cli",
+  "question": "配置环境变量存在但非 Unicode，var_os 和 var 有何区别？",
+  "files": [
+    "main.rs",
+    "Cargo.toml",
+    "managed.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-047",
+      "text": "env::var 返回 Result<String, VarError>：环境变量不存在时返回 Err(NotPresent)，值不是 Unicode 时返回 Err(NotUnicode)。env::var_os 返回 Option<OsString>，保留系统的原始值。"
+    },
+    {
+      "key": "engineering-047-build-time",
+      "text": "env! 在编译时读取环境变量，把结果作为字符串常量保存在程序中。缺失变量会使编译失败。option_env! 在缺失时得到 None。std::env::var 读取当前进程运行时的环境。"
+    },
+    {
+      "key": "bounded-child-scope",
+      "text": "managed只用于本课已审读的有限子模式和固定小输出。等待期限750ms在内部收尾，不放宽网页2秒预算；超时/查询错误尝试kill与wait。大输出需要同时读取管道，不可复用本辅助。写入许可也仅固定1字节，不能推广任意大输入。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分两种读取失败",
+      "text": "子进程用 env::var(\"LESSON_VALUE\") 读取环境变量。返回 Ok(value) 时打印 value；返回 Err(NotPresent) 时打印 missing；返回 Err(NotUnicode) 时打印 nonunicode。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err(VarError::NotUnicode(_))"
+      }
+    },
+    {
+      "title": "只配置子进程环境",
+      "text": "父进程用 Command::new(exe) 启动子进程。command.env(\"LESSON_VALUE\", \"yes\") 只为子进程设置环境变量，env_remove 只为子进程移除环境变量，父进程自己的环境不变。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "command.arg(\"child\").env_remove"
+      }
+    },
+    {
+      "title": "比较构建环境与子进程环境",
+      "text": "Cargo 编译当前包时把包名 lesson 放在 CARGO_PKG_NAME 中，env! 读到后将其保存为 BUILT_FOR。父进程启动 build-env 子命令时把同一个变量设为 runtime-label。子进程的 env::var 读出 runtime-label，BUILT_FOR 仍是已写入程序的 lesson。 本例自身子模式输出有界，managed等待期限与错误回收沿前课；没有启动外部任意命令。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "const BUILT_FOR: &str = env!(\"CARGO_PKG_NAME\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "command.env(\"LESSON_VALUE\", \"yes\")",
+    "to": "command.env(\"LESSON_VALUE\", \"no\")",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "missing\nvalue=no\nnonunicode\ncompile=lesson runtime=runtime-label\n"
+    }
+  },
+  "quiz": {
+    "question": "配置环境变量存在但非 Unicode，var_os 和 var 有何区别？",
+    "options": [
+      "var_os 可返回 Some 原生值，var 返回 NotUnicode",
+      "两者都视为 NotPresent",
+      "var 自动忽略非法字节"
+    ],
+    "answer": 0,
+    "explanation": "环境变量是否存在，以及它的值能否转成 String，是两个不同的判断；应当按配置的要求选择 var 或 var_os。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/std/env/fn.var.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/std/env/fn.var_os.html"
+    },
+    {
+      "title": "Rust 官方资料 3",
+      "url": "https://doc.rust-lang.org/std/env/enum.VarError.html"
+    },
+    {
+      "title": "Rust 官方资料 4",
+      "url": "https://doc.rust-lang.org/std/process/struct.Command.html#method.env"
+    },
+    {
+      "title": "标准库 · env!",
+      "url": "https://doc.rust-lang.org/std/macro.env.html"
+    },
+    {
+      "title": "标准库 · option_env!",
+      "url": "https://doc.rust-lang.org/std/macro.option_env.html"
+    },
+    {
+      "title": "Cargo Book · 编译时传给 crate 的环境变量",
+      "url": "https://doc.rust-lang.org/cargo/reference/environment-variables.html#environment-variables-cargo-sets-for-crates"
+    }
+  ],
+  "platform": "unix",
+  "topic": "参数、环境与Cargo路径"
+}

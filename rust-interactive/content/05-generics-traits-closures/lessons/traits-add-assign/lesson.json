@@ -1,0 +1,76 @@
+{
+  "id": "traits-add-assign",
+  "title": "Add 与 AddAssign 分别返回新值和更新目标",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-052",
+    "traits-026",
+    "ownership-006",
+    "ownership-019"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "只实现Add之后，+=会自动获得对应实现吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-add-assign",
+      "text": "Add::add按值接收左侧，返回关联Output；AddAssign::add_assign取得左侧可变引用并更新目标。两个trait需分别实现，+可用不自动使+=可用；本例右侧借用Weight不移走extra。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "加法返回新值",
+      "text": "impl Add<&Weight>明确右侧是引用；Output为Weight。combined接到13，extra仍拥有原Weight，不要求它Copy。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let combined = Weight(10) + &extra;"
+      }
+    },
+    {
+      "title": "复合赋值更新原目标",
+      "text": "AddAssign以&mut self更新pool，调用方pool需可变，extra仍通过共享引用提供3。和01内建复合赋值不同，自定义能力来自对应trait实现。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "pool += &extra;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "impl std::ops::AddAssign<&Weight> for Weight {\n    fn add_assign(&mut self, rhs: &Weight) { self.0 += rhs.0; }\n}",
+    "to": "",
+    "prompt": "只移除AddAssign实现，保留Add与两次调用。预测+=能力是否仍存在。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0368"
+    }
+  },
+  "quiz": {
+    "question": "类型只实现Add<Rhs>，+=自动可用吗？",
+    "options": [
+      "不自动可用，需要相应AddAssign<Rhs>实现",
+      "自动可用，两个操作符是同一trait",
+      "只有类型实现Copy才自动可用"
+    ],
+    "answer": 0,
+    "explanation": "不自动可用，需要相应AddAssign<Rhs>实现；依据本节的类型或借用规则判断，不由一次输出替代该规则。"
+  },
+  "references": [
+    {
+      "title": "标准库 Add",
+      "url": "https://doc.rust-lang.org/std/ops/trait.Add.html"
+    },
+    {
+      "title": "标准库 AddAssign",
+      "url": "https://doc.rust-lang.org/std/ops/trait.AddAssign.html"
+    }
+  ],
+  "topic": "转换与运算接口"
+}

@@ -1,0 +1,95 @@
+{
+  "id": "supplements-037",
+  "title": "端口零的真实 HTTP 请求补齐监听路径验证",
+  "category": "真实HTTP与服务关闭",
+  "prerequisites": [
+    "supplements-036",
+    "supplements-013",
+    "async-tcp-basic"
+  ],
+  "domain": "15-axum-web",
+  "question": "怎样绑定端口 0，并用真实的 HTTP 请求测试服务，而不需要用 sleep 等待服务就绪？",
+  "files": [
+    "main.rs",
+    "managed.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-037",
+      "text": "TcpListener 绑定 127.0.0.1:0 时，系统分配一个空闲端口，local_addr() 返回实际的地址。客户端通过这个地址发送真实的 HTTP 请求，请求经过网络连接和 HTTP 传输。"
+    },
+    {
+      "key": "supplements-037-budget",
+      "text": "graceful自身无固定时限。本例有限测试先完成/取消HTTP等待，释放client，再等server；500ms是进入超时收尾的条件，不是硬实时。abortouter等待只确认外层任务，不可推广已回收任意内部连接handler；任意长业务需自有任务结束协议，当前没有这种工作。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先绑定再取得实际端口",
+      "text": "TcpListener::bind(\"127.0.0.1:0\") 绑定端口 0，系统分配一个空闲端口。listener.local_addr() 返回实际的地址，保存在 address 中。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let listener = tokio::net::TcpListener::bind"
+      }
+    },
+    {
+      "title": "发起真实 HTTP 请求",
+      "text": "客户端500ms请求预算包含响应读取，no_proxy不使用环境代理；固定回环服务与已bind监听器无需sleep猜就绪。保存HTTPResult而不在服务收尾前unwrap。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let response = client.get"
+      }
+    },
+    {
+      "title": "有限生命周期内回收服务",
+      "text": "客户异步块结束释放客户端，再发送关闭信号，借用server限500ms等待graceful；超时abortouter并await后报告，不冒所有内部连接任意任务均已优雅完成。当前固定短handler正常可回收，任何错误先走finish再传播首HTTP错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let cleanup = managed::finish(stop,server).await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "/health\")).send()",
+    "to": "/missing\")).send()",
+    "prompt": "只改客户端请求路径。先预测真实连接成功但路由缺失的响应。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "status=404 body=\nserver_joined\n"
+    }
+  },
+  "quiz": {
+    "question": "并行测试应该写死 8080 还是绑定端口 0 后读取 local_addr？",
+    "options": [
+      "绑定端口 0，使用已取得的实际地址",
+      "写死 8080，sleep 一秒就不会冲突",
+      "使用同一端口但忽略绑定错误"
+    ],
+    "answer": 0,
+    "explanation": "绑定端口 0 时，系统分配可用的端口；取得监听器的实际地址后，客户端可以直接使用这个地址。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / net / struct.TcpListener.html#method.bind",
+      "url": "https://docs.rs/tokio/latest/tokio/net/struct.TcpListener.html#method.bind"
+    },
+    {
+      "title": "axum · axum / fn.serve.html",
+      "url": "https://docs.rs/axum/latest/axum/fn.serve.html"
+    },
+    {
+      "title": "reqwest · reqwest / struct.Client.html",
+      "url": "https://docs.rs/reqwest/latest/reqwest/struct.Client.html"
+    },
+    {
+      "title": "Axum 官方示例 · testing/src/main.rs",
+      "url": "https://github.com/tokio-rs/axum/blob/main/examples/testing/src/main.rs"
+    }
+  ]
+}

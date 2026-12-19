@@ -1,0 +1,6 @@
+first /plain: status=400 plain=0 caught=0
+first /caught: status=422 plain=0 caught=1
+second /plain: status=200 plain=1 caught=1
+second /caught: status=200 plain=1 caught=2
+typed /plain: status=422 plain=1 caught=2
+typed /caught: status=422 plain=1 caught=3

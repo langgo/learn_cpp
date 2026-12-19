@@ -1,0 +1,95 @@
+{
+  "id": "library-001",
+  "title": "from_utf8 检查字节后借出字符串",
+  "category": "文本与编码",
+  "domain": "07-text-collections-iteration",
+  "question": "收到一段字节，怎样验证编码并直接借读原文本？",
+  "prerequisites": [
+    "ownership-044",
+    "ownership-039",
+    "modeling-042",
+    "foundations-031"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-001-rule",
+      "text": "str::from_utf8校验借来的字节切片，成功返回指向原字节的&str，不复制；错误含有效前缀位置，非法编码不自动替换。拥有Vec校验与取回字节在下一课说明。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "验证借来的字节",
+      "text": "&bytes 提供字节切片，from_utf8 返回 Result<&str, Utf8Error>。match 分别处理有效文本视图与编码错误，不能在检查前把任意字节当作 str。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match std::str::from_utf8(&bytes)"
+      }
+    },
+    {
+      "title": "确认文本没有复制",
+      "text": "as_ptr 给出数据起始位置。两个地址相等只用于核对本例借用同一字节；这里没有解引用裸指针。text 的有效期受 bytes 限制。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text.as_ptr() == bytes.as_ptr()"
+      }
+    },
+    {
+      "title": "保留原字节",
+      "text": "from_utf8 不消费数组。错误的 valid_up_to 是有效前缀字节数；非法字节不会被替换成字符。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"bytes={bytes:?}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "[82_u8, 117, 115, 116]",
+    "to": "[82_u8, 255, 115, 116]",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把第二个字节改成 255，判断有效前缀长度。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "invalid_at=1\nbytes=[82, 255, 115, 116]\n",
+      "warnings": [
+        "invalid_from_utf8"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "网络报文存在于借用的 &[u8] 中，只想暂时读取 UTF-8 文本，应选哪项？",
+    "options": [
+      "String::from_utf8，直接接收 &[u8] 并借出字符串",
+      "str::from_utf8，成功得到受报文字节寿命约束的 &str",
+      "把每个 u8 转成 char，编码就自动正确"
+    ],
+    "answer": 1,
+    "explanation": "from_utf8 校验整段 UTF-8 并借出视图，不取得报文的所有权；逐字节转换不能处理多字节字符。"
+  },
+  "references": [
+    {
+      "title": "str/fn.from_utf8.html",
+      "url": "https://doc.rust-lang.org/std/str/fn.from_utf8.html"
+    },
+    {
+      "title": "string/struct.String.html#method.from_utf8",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#method.from_utf8"
+    },
+    {
+      "title": "标准库 · FromUtf8Error::into_bytes",
+      "url": "https://doc.rust-lang.org/std/string/struct.FromUtf8Error.html#method.into_bytes"
+    },
+    {
+      "title": "标准库 · Utf8Error::error_len",
+      "url": "https://doc.rust-lang.org/std/str/struct.Utf8Error.html#method.error_len"
+    }
+  ],
+  "topic": "UTF8计数边界与校验"
+}

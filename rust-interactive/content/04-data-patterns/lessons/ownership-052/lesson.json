@@ -1,0 +1,75 @@
+{
+  "id": "ownership-052",
+  "title": "移动一个字段后其余字段仍可用",
+  "category": "字段位置与所有权",
+  "domain": "04-data-patterns",
+  "question": "移出元组的一个 String 字段后，哪些位置还可使用？",
+  "prerequisites": [
+    "ownership-003",
+    "ownership-001",
+    "ownership-034",
+    "foundations-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-052-rule",
+      "text": "按值取出 String 字段会部分移动，未移动字段仍可用，整体不可用；取出 Copy 字段只复制。可变元组补回被移出的字段后可恢复整体。字段引用还在使用时，也不能移动整个所有者。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按值移出非 Copy 字段",
+      "text": "pair.0 是 String，移动给 name 后元组只剩其他未移动字段可读，称为部分移动。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let name = pair.0;"
+      }
+    },
+    {
+      "title": "使用未移动的字段",
+      "text": "pair.1 是未移动的 i32，可以复制读取；pair 的整体非 Copy 不妨碍复制这个字段。此时不能完整使用 pair。若 pair 可变，可给 pair.0 赋入新 String 恢复整体；若字段仍被借用，也要等引用最后使用后才能整体移动。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "pair.1);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"name={} remaining={}\", name, pair.1);",
+    "to": "println!(\"name={} remaining={} whole={:?}\", name, pair.1, pair);",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只增加对整个部分移动元组的读取。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "元组 (String, i32) 的第零字段移出后，能否读取第一个字段和整个元组？",
+    "options": [
+      "第一个字段可读，完整元组不可读",
+      "两者都不可读",
+      "两者都可读"
+    ],
+    "answer": 0,
+    "explanation": "字段位置可以分别移动；未移动字段保持可用，完整值要求全部字段仍有效。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Field Access Expressions · borrowing",
+      "url": "https://doc.rust-lang.org/reference/expressions/field-expr.html#borrowing"
+    },
+    {
+      "title": "Rust by Example · Partial Moves",
+      "url": "https://doc.rust-lang.org/rust-by-example/scope/move/partial_move.html"
+    }
+  ]
+}

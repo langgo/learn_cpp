@@ -1,0 +1,89 @@
+{
+  "id": "supplements-060",
+  "title": "send_if_modified 的返回值决定 watch 是否发布变更",
+  "category": "状态发布与广播",
+  "domain": "13-tokio",
+  "question": "闭包写入新值但返回 false，会怎样？",
+  "prerequisites": [
+    "supplements-045"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-060-0",
+      "text": "watch::Sender::send_if_modified 把当前值的可变引用交给同步闭包。闭包返回 true 时才发布变更、通知接收端，方法也返回 true。它不自动比较修改前后的值。"
+    },
+    {
+      "key": "supplements-060-1",
+      "text": "闭包修改值但返回 false 时，新值保留，通道不发布新版本；接收端 borrow 可以看到新值，has_changed 仍可能返回 false。返回 false 不会撤销写入。"
+    },
+    {
+      "key": "supplements-060-2",
+      "text": "borrow 只借读当前值，不将版本标记为已读。需要读值并更新已读状态时使用 borrow_and_update，或成功等待 changed。不要持有接收端读守卫再调用需要写入的发送方法。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "修改值与发布通知是两个动作",
+      "text": "第一个闭包直接把内部整数写成 20，同时返回 false。因此 first 为 false，接收端没有新的变更版本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first = tx.send_if_modified(|value| {"
+      }
+    },
+    {
+      "title": "借读能看到静默修改",
+      "text": "has_changed 检查版本是否有未读变更。borrow 读取当前值，所以本例没有新版本时仍能读到 20。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"value={}\", *rx.borrow());\n    let second"
+      }
+    },
+    {
+      "title": "由闭包明确发布变更",
+      "text": "第二个闭包写入 30 并返回 true，通道发布变更，second 与接收端 has_changed 均为 true。闭包可以依据业务条件决定是否发布。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let second = tx.send_if_modified(|value| {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "        false\n",
+    "to": "        true\n",
+    "prompt": "只把第一个闭包的返回值改为 true，写入值不变。预测两次 has_changed 和借读的值。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "first=true changed=true\nvalue=20\nsecond=true changed=true\nvalue=30\n"
+    }
+  },
+  "quiz": {
+    "question": "闭包写入新值但返回 false，会怎样？",
+    "options": [
+      "新值保留，通道不发布变更",
+      "恢复为旧值",
+      "自动比较并发布变更"
+    ],
+    "answer": 0,
+    "explanation": "返回值控制是否发布变更；写入不会回滚。borrow 读取当前值，版本检查与值读取是两件事。"
+  },
+  "references": [
+    {
+      "title": "Tokio 1.54.2 · Sender::send_if_modified",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/watch/struct.Sender.html#method.send_if_modified"
+    },
+    {
+      "title": "Tokio 1.54.2 · Receiver::borrow",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/watch/struct.Receiver.html#method.borrow"
+    }
+  ],
+  "topic": "最新值与版本"
+}

@@ -1,0 +1,79 @@
+{
+  "id": "io-hard-link",
+  "title": "硬链接共享文件而不是复制内容",
+  "category": "文件与目录",
+  "prerequisites": [
+    "engineering-042",
+    "io-remove-file"
+  ],
+  "domain": "10-io-cli",
+  "question": "删除原名称会同时删除另一个硬链接吗？",
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-hard-link-0",
+      "text": "hard_link新增同文件的另一个名称，不复制内容；通过任一名字就地写入另一名可见。删除一个名字不使其他硬链接名字失效。"
+    },
+    {
+      "key": "io-hard-link-1",
+      "text": "目标名字已存在时报AlreadyExists且保原文件。当前同一自有目录、稳定路径的本地文件系统演示；不当作抗任意并发路径替换的隔离。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "通过别名更新同一文件",
+      "text": "fs::write截断自己原文件并写updated，两名字读同一份。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fs::write(root.join(\"published-alias.txt\"), b\"updated\")?;"
+      }
+    },
+    {
+      "title": "只移除一个名称",
+      "text": "原名删除后仍可按别名读取；不存在其他归属内容。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fs::remove_file(root.join(\"published.txt\"))?;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "b\"updated\"",
+    "to": "b\"revised\"",
+    "prompt": "只改别名写入内容，预测原名与剩余别名内容。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "shared path=revised\nlink exists=AlreadyExists\nremaining alias=revised\n"
+    }
+  },
+  "quiz": {
+    "question": "删除文件原名称后其他硬链接会失效吗？",
+    "options": [
+      "不会，其他名称继续指向同一文件",
+      "会，所有名称共享删除动作",
+      "不会，因为hard_link创建独立副本"
+    ],
+    "answer": 0,
+    "explanation": "不会，其他名称继续指向同一文件"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/fn.hard_link.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/fn.remove_file.html"
+    }
+  ],
+  "topic": "目录、链接与权限"
+}

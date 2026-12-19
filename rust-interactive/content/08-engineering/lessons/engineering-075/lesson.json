@@ -1,0 +1,92 @@
+{
+  "id": "engineering-075",
+  "title": "expect 标注的 lint 需要实际触发",
+  "category": "诊断与测试边界",
+  "domain": "08-engineering",
+  "question": "为保留的函数标注 expect(dead_code) 后，编译器会检查什么？",
+  "prerequisites": [
+    "engineering-071"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-075-0",
+      "text": "#[expect(lint)] 表示预期指定 lint 会触发；触发时抑制该条 lint 诊断。 expect lint属性稳定于Rust1.81。"
+    },
+    {
+      "key": "engineering-075-1",
+      "text": "指定 lint 没有触发时，编译器报告 unfulfilled_lint_expectations，默认级别为 warn。"
+    },
+    {
+      "key": "engineering-075-2",
+      "text": "expect 与 allow 不同：allow 不要求对应 lint 发生。expect 的 reason 文本说明标注原因。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明保留未使用函数的原因",
+      "text": "compatibility 没有被调用，会触发 dead_code。expect 标注接住这一条 lint，reason 说明保留原因。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[expect(dead_code, reason = \"保留兼容入口\")]"
+      }
+    },
+    {
+      "title": "预期只针对指定 lint",
+      "text": "expect 作用于函数声明的 dead_code，不会关闭其他类型检查或其他诊断。main 当前只输出 ready。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn compatibility() -> u32 { 7 }"
+      }
+    },
+    {
+      "title": "区分预期与允许",
+      "text": "expect 还检查对应 lint 是否确实发生。默认未兑现诊断是警告；allow 只是允许指定 lint，不检查预期是否兑现。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"ready\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"ready\");",
+    "to": "println!(\"value={}\", compatibility());",
+    "prompt": "只把 main 的输出改为调用 compatibility。先预测输出和编译诊断。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "value=7\n",
+      "stderr_contains": "unfulfilled_lint_expectations",
+      "warnings": [
+        "this lint expectation is unfulfilled"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "函数已被实际使用，仍标注 expect(dead_code)，默认配置会怎样？",
+    "options": [
+      "报告未兑现的 lint 预期警告",
+      "始终静默通过",
+      "必然产生类型错误"
+    ],
+    "answer": 0,
+    "explanation": "函数被使用后不会触发 dead_code，expect 的预期未兑现，默认产生 unfulfilled_lint_expectations 警告。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · The expect attribute",
+      "url": "https://doc.rust-lang.org/reference/attributes/diagnostics.html#the-expect-attribute"
+    },
+    {
+      "title": "Rust lint · unfulfilled_lint_expectations",
+      "url": "https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#unfulfilled-lint-expectations"
+    }
+  ]
+}

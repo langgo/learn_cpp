@@ -1,0 +1,75 @@
+{
+  "id": "supplements-020",
+  "title": "决定锁是否必须跨 await 持有",
+  "category": "异步锁与会合",
+  "prerequisites": [
+    "supplements-008",
+    "concurrency-020",
+    "supplements-002"
+  ],
+  "domain": "13-tokio",
+  "question": "只更新一次内存计数时，std::sync::Mutex 的 guard 应该在什么时候释放？什么时候需要使用 Tokio 的异步锁？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-020",
+      "text": "短暂的内存更新使用 std::sync::Mutex，并且在 await 之前释放 guard。需要在 await 期间持有锁时，使用 Tokio 的 Mutex，它的 lock().await 是异步等待。异步锁不能避免长临界区和循环等待。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "短临界区使用同步锁",
+      "text": "块末实际Drop同步guard，之后才yield，符合spawn的Send。一般本地非SendFuture可保存同步guard，但可能阻塞工作线程或形成死锁，所以短更新仍应先解锁，不执行这类危险等待。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "{ let mut guard = shared.lock().unwrap(); *guard += 1; }"
+      }
+    },
+    {
+      "title": "必须跨等待时使用异步锁",
+      "text": "TokioMutex.lock().await等待锁不会阻塞系统线程，所得guard可跨yield。但当前计数更新并不需要跨等待；这里只示范能力，不推广持锁跨长IO的设计。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut guard = async_lock.lock().await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "{ let mut guard = shared.lock().unwrap(); *guard += 1; }\n        tokio::task::yield_now().await;",
+    "to": "let mut guard = shared.lock().unwrap();\n        tokio::task::yield_now().await;\n        *guard += 1;",
+    "prompt": "只延长同步 guard 的持有范围，使其跨 await。预测 spawn 的 Send 诊断。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "future cannot be sent between threads safely"
+    }
+  },
+  "quiz": {
+    "question": "handler 只更新一次内存计数，推荐怎样安排锁与后续 I/O？",
+    "options": [
+      "同步锁短块内更新并释放，再 await I/O",
+      "同步 guard 一直持有到所有 I/O 结束",
+      "使用异步锁就可以忽略循环等待"
+    ],
+    "answer": 0,
+    "explanation": "短暂的内存操作可以使用同步 Mutex，在块结束时释放 guard，之后的 await 不持有锁；需要在 await 期间持有锁时，使用异步锁。"
+  },
+  "references": [
+    {
+      "title": "Tokio 官方教程 · shared-state",
+      "url": "https://tokio.rs/tokio/tutorial/shared-state"
+    },
+    {
+      "title": "tokio · tokio / sync / struct.Mutex.html",
+      "url": "https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html"
+    }
+  ],
+  "topic": "锁的选择与守卫"
+}

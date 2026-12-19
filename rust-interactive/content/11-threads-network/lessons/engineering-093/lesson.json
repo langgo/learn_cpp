@@ -1,0 +1,86 @@
+{
+  "id": "engineering-093",
+  "title": "UdpSocket 保留数据报边界与空报文",
+  "domain": "11-threads-network",
+  "category": "本地网络通信",
+  "question": "一次UDP接收返回0，就应按TCP流式EOF停止吗？",
+  "prerequisites": [
+    "threads-tcp-basic",
+    "library-077",
+    "ownership-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-093-0",
+      "text": "UdpSocket::recv_from 每次接收一个数据报，返回已写入缓冲的字节数与来源SocketAddr；较大的缓冲不会把多条消息拼成一条。空数据报可以成功返回0，这个0不表示流式EOF。"
+    },
+    {
+      "key": "engineering-093-1",
+      "text": "函数在一次调用中借用可变字节切片写入，返回后可借读buffer[..count]。缓冲应装得下一整条报文，过小可能丢弃超出部分，平台错误路径另需核对；本例16字节足够。"
+    },
+    {
+      "key": "engineering-093-2",
+      "text": "UDP不保证可靠交付、顺序或仅一次到达。原例记录本机成功接收的结果，错误由?传播；超时只防止无限等待，不以耗时判断消息语义。 本机接收500ms期限与网页2秒预算区别，实际网络失败返回Err不改预期伪造可靠性。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "建立两个本机端点",
+      "text": "127.0.0.1是IPv4回环，端口0让系统选空闲端口。local_addr取得接收端实际地址，发送端将数据发到它。 receiver读超时500ms，非旧3秒超过网页预算；send结果也核字节量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let destination = receiver.local_addr()?;"
+      }
+    },
+    {
+      "title": "按单条报文取得字节",
+      "text": "messages用&[u8]统一表示四条不同长度字节串。每轮发送一条再接收；count只选择本次写入的前缀，来源地址在此忽略。 b\"up\"是字节字符串字面量，类型为&[u8;2]，这里可借成&[u8]。SocketAddr是IP地址和端口组成的地址值；_origin记录发送方地址，destination是接收方地址。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (count, _origin) = receiver.recv_from(&mut buffer)?;"
+      }
+    },
+    {
+      "title": "把空报文与结束条件分开",
+      "text": "第三项当前为空，成功接收得到count=0和空前缀。套接字仍可用于后续消息，原例继续接收第四条next，不把这个数当关闭信号。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let empty: &[u8] = b\"\";"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let empty: &[u8] = b\"\";",
+    "to": "let empty: &[u8] = b\"ok\";",
+    "prompt": "只把第三条报文改为两个ASCII字节，先预测该项字节数和前缀；不要推断UDP普遍可靠性。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "count=2 bytes=[117, 112]\ncount=4 bytes=[100, 111, 119, 110]\ncount=2 bytes=[111, 107]\ncount=4 bytes=[110, 101, 120, 116]\n"
+    }
+  },
+  "quiz": {
+    "question": "一次UDP接收返回0，就应按TCP流式EOF停止吗？",
+    "options": [
+      "不应，它可是一条空数据报",
+      "应，所有网络读取0都表示断连",
+      "应，缓冲没有填满就是结束"
+    ],
+    "answer": 0,
+    "explanation": "数据报与字节流接口对零字节结果的含义不同。"
+  },
+  "references": [
+    {
+      "title": "标准库 · UdpSocket::recv_from",
+      "url": "https://doc.rust-lang.org/std/net/struct.UdpSocket.html#method.recv_from"
+    }
+  ]
+}

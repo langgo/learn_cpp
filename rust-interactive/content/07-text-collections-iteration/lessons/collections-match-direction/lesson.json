@@ -1,0 +1,72 @@
+{
+  "id": "collections-match-direction",
+  "title": "从左右选择不重叠文本匹配",
+  "question": "从右匹配等同于倒排左侧匹配结果吗？",
+  "domain": "07-text-collections-iteration",
+  "category": "文本编辑与解析",
+  "prerequisites": [
+    "library-005",
+    "library-124",
+    "library-047",
+    "collections-collect"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "references": [
+    {
+      "title": "rmatch_indices",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.rmatch_indices"
+    }
+  ],
+  "rules": [
+    {
+      "key": "collections-match-direction-0",
+      "text": "match_indices/rmatch_indices按各自方向选择不重叠匹配，返回字节偏移和匹配片段。重叠候选时选中的位置可以不同；倒排左扫结果不会重新选匹配。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "偏移是字节位置",
+      "text": "组和一占多字节，偏移不是标量序号；左扫三个冒号先选前两个。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "line.match_indices(\"::\")"
+      }
+    },
+    {
+      "title": "方向改变匹配选择",
+      "text": "右扫先从末尾选，三个冒号中选择后两个。&str模式的MatchIndices不支持rev；收集后reverse仍仅倒排原匹配。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "line.rmatch_indices(\"::\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"组:::一::::末\"",
+    "to": "\"组::一::末\"",
+    "prompt": "只消除重叠候选，预测两种方向的字节偏移。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "left=[3, 8]; right=[8, 3]\n"
+    }
+  },
+  "quiz": {
+    "question": "从右匹配等同于倒排左侧匹配结果吗？",
+    "options": [
+      "不等同，重叠候选的选择可不同",
+      "总等同",
+      "从右只改字节编码"
+    ],
+    "answer": 0,
+    "explanation": "不等同，重叠候选的选择可不同；按本节的接口契约判断，不把一次观察扩大成额外保证。"
+  },
+  "topic": "行空白与分隔策略"
+}

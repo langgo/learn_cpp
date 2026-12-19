@@ -1,0 +1,90 @@
+{
+  "id": "io-owned-fixture",
+  "title": "实际新建独占示例目录并检查清理",
+  "category": "文件与目录",
+  "prerequisites": [
+    "library-075",
+    "io-write-basic",
+    "resources-011",
+    "library-040",
+    "engineering-015"
+  ],
+  "domain": "10-io-cli",
+  "question": "create_dir_all成功就证明目录归本次运行吗？",
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-owned-fixture-0",
+      "text": "create_dir原子占用空闲目录名，AlreadyExists仅换候选；本例最多32次，其他错误立即返回。不预删碰撞目录，不复用已有数据。"
+    },
+    {
+      "key": "io-owned-fixture-1",
+      "text": "demo只使用传入的绝对root和新文件名。fixture::run正常或Err后都清理本次目录，清理失败返回/报告；不切换进程cwd。当前可信单用户环境不讨论外部恶意替换路径的安全隔离。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "取得路径而不是复用旧目录",
+      "text": "fixture模块用create_dir确定归属，32候选耗尽报错误。创建成功root传给demo，父目录是调用进程cwd。",
+      "focus": {
+        "file": "fixture.rs",
+        "needle": "match fs::create_dir(&path)"
+      }
+    },
+    {
+      "title": "所有读写都在root下",
+      "text": "report.txt当前不存在，write只改变自己的新文件；missing查询亦在此目录。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let report=root.join(\"report.txt\");"
+      }
+    },
+    {
+      "title": "错误路径也尝试清理",
+      "text": "run保存任务result，再remove_dir_all本次root，保原错误并报告清理失败；已有碰撞路径完全不碰。panic或进程强制结束不保证这里正常收尾，不把它当安全沙箱。",
+      "focus": {
+        "file": "fixture.rs",
+        "needle": "match (result, cleanup)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"owned\"",
+    "to": "\"revised\"",
+    "prompt": "只改自己文件的内容，预测读取与缺失查询。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "report=revised\nmissing=true\n"
+    }
+  },
+  "quiz": {
+    "question": "create_dir_all成功就证明目录归本次运行吗？",
+    "options": [
+      "不证明；需create_dir成功占用新目录，已有目录不能随意删除",
+      "证明所有内容都可清理",
+      "只要名字带PID就证明归属"
+    ],
+    "answer": 0,
+    "explanation": "不证明；需create_dir成功占用新目录，已有目录不能随意删除"
+  },
+  "references": [
+    {
+      "title": "create_dir",
+      "url": "https://doc.rust-lang.org/std/fs/fn.create_dir.html"
+    },
+    {
+      "title": "remove_dir_all",
+      "url": "https://doc.rust-lang.org/std/fs/fn.remove_dir_all.html"
+    }
+  ],
+  "topic": "归属、创建与查询"
+}

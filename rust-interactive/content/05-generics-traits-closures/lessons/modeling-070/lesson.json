@@ -1,0 +1,83 @@
+{
+  "id": "modeling-070",
+  "title": "同一 impl 内不能同名定义关联函数与方法",
+  "domain": "05-generics-traits-closures",
+  "category": "trait声明与实现",
+  "question": "同一 impl 里能同时写 fn parse(&self) 和 fn parse(raw: &str) 吗？",
+  "prerequisites": [
+    "traits-017",
+    "traits-029",
+    "modeling-011"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-070-0",
+      "text": "同一 impl 块内所有项共享命名空间，不能同时定义同名关联函数与实例方法，即使接收者不同也报 E0592。"
+    },
+    {
+      "key": "modeling-070-1",
+      "text": "固有实现与 trait 实现属于不同 impl，可以同名共存；不同 trait 提供同名关联函数时直接写 Type::name 有歧义（E0034），需用完全限定语法 <Type as Trait>::name 选择。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "固有方法与 trait 关联函数共存",
+      "text": "impl Parser 提供 parse(&self, raw)，impl ParseRaw for Parser 提供关联函数 parse(raw)，两者不冲突。 format!使用与println!相似的格式语法，但返回拥有的String而不直接输出；to_string把可显示值转为拥有文本，正式ToString实现关系在对应标准trait主题说明。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn parse(&self, raw: &str) -> String {"
+      }
+    },
+    {
+      "title": "点号调用与完全限定调用",
+      "text": "parser.parse(\"42\") 调用固有方法得到 id:42；<Parser as ParseRaw>::parse(\"42\") 得到 <42>。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"trait={}\", <Parser as ParseRaw>::parse(\"42\"));"
+      }
+    },
+    {
+      "title": "同名方法属于不同实现",
+      "text": "Parser::parse(&parser, \"42\") 显式按固有实现传入接收者。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"assoc={}\", Parser::parse(&parser, \"42\"));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn parse(&self, raw: &str) -> String {\n        format!(\"id:{raw}\")\n    }",
+    "to": "fn parse(&self, raw: &str) -> String {\n        format!(\"id:{raw}\")\n    }\n    fn parse(raw: &str) -> String {\n        format!(\"assoc:{raw}\")\n    }",
+    "prompt": "只给固有 impl 再加一个同名关联函数 parse(raw)，先预测编译诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0592"
+    }
+  },
+  "quiz": {
+    "question": "同一 impl 里能同时写 fn parse(&self) 和 fn parse(raw: &str) 吗？",
+    "options": [
+      "不能，同一 impl 同名项报 E0592；可拆到 trait 或改名",
+      "可以，接收者不同即重载",
+      "只有关联函数会报错"
+    ],
+    "answer": 0,
+    "explanation": "同一 impl 块内名字唯一，接收者不同也不允许同名；trait 实现提供另一命名空间。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · E0592",
+      "url": "https://doc.rust-lang.org/error_codes/E0592.html"
+    }
+  ],
+  "topic": "关联项与实现选择"
+}

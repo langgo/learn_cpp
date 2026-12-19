@@ -1,0 +1,75 @@
+{
+  "id": "library-102",
+  "title": "split_at_checked 用 Option 表示切片拆分越界",
+  "domain": "07-text-collections-iteration",
+  "category": "数组与切片",
+  "question": "在 len 处调用 split_at_checked 会怎样？",
+  "prerequisites": [
+    "ownership-043",
+    "modeling-035",
+    "foundations-031"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-102-0",
+      "text": "slice::split_at_checked 在位置不超过 len 时返回 Some((左片, 右片))，两片是对原切片的共享引用；位置大于 len 时返回 None。"
+    },
+    {
+      "key": "library-102-1",
+      "text": "位置 0 与 len 都有效，一侧为空。它不因索引越界 panic，与 split_at 的错误处理方式不同。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把边界也作为拆分位置",
+      "text": "abc 长度为 3。位置 0 的左片为空，位置 3 的右片为空，两者都返回 Some。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for index in [0, 3, 4]"
+      }
+    },
+    {
+      "title": "按 Option 处理越界",
+      "text": "位置 4 大于长度，进入 None 分支；原字节数组没有被移走或修改。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "None => println!(\"{index}: none\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "b\"abc\"",
+    "to": "b\"abcd\"",
+    "prompt": "只把输入扩展为四个字节。预测位置 3 和 4 的两片内容。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "0: left=[] right=[97, 98, 99, 100]\n3: left=[97, 98, 99] right=[100]\n4: left=[97, 98, 99, 100] right=[]\n"
+    }
+  },
+  "quiz": {
+    "question": "在 len 处调用 split_at_checked 会怎样？",
+    "options": [
+      "返回 Some，右片为空",
+      "返回 None",
+      "发生 panic"
+    ],
+    "answer": 0,
+    "explanation": "等于 len 的位置有效，只有大于 len 才越界。"
+  },
+  "references": [
+    {
+      "title": "标准库 · slice::split_at_checked",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.split_at_checked"
+    }
+  ],
+  "topic": "借用视图与安全拆分"
+}

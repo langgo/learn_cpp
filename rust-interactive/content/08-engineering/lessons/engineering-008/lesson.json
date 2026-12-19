@@ -1,0 +1,74 @@
+{
+  "id": "engineering-008",
+  "title": "同一工具链编译不同edition的crate",
+  "category": "编译期与条件选择",
+  "prerequisites": [
+    "control-048",
+    "foundations-002"
+  ],
+  "domain": "08-engineering",
+  "question": "用 Rust 1.100.1 构建 edition=2021 的库，实际使用哪套语法规则？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-008",
+      "text": "Cargo.toml 中的 edition 决定 crate 使用哪一套语言规则，不决定编译器的版本。同一个编译器可以编译不同的 edition。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分 edition 和工具链",
+      "text": "本例设置 edition = \"2021\"，所以 crate 使用 Rust 2021 的语言规则。编译器仍然是 Rust 1.100.1，同一个编译器也可以编译 edition = \"2024\" 的 crate。在 Rust 2021 中，gen 可以作为普通的函数名。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "edition = \"2021\""
+      }
+    },
+    {
+      "title": "识别 2024 保留字",
+      "text": "在 Rust 2024 中，gen 是保留关键字，不能作为普通名称。如果改用 edition = \"2024\"，函数定义和函数调用中的 gen 都会被编译器拒绝。迁移时可以写成 r#gen，继续使用这个名称。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "fn gen()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "Cargo.toml",
+    "from": "edition = \"2021\"",
+    "to": "edition = \"2024\"",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "expected identifier, found reserved keyword"
+    }
+  },
+  "quiz": {
+    "question": "用 Rust 1.100.1 构建 edition=2021 的库，实际使用哪套语法规则？",
+    "options": [
+      "2021 edition 规则",
+      "自动使用 2024 规则",
+      "由 Cargo.lock 的 edition 决定"
+    ],
+    "answer": 0,
+    "explanation": "编译器版本决定有哪些实现，edition 由当前 crate 的 Cargo.toml 决定，与 Cargo.lock 无关。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/cargo/reference/manifest.html#the-edition-field"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/edition-guide/rust-2024/gen-keyword.html"
+    }
+  ]
+}

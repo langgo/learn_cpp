@@ -1,0 +1,91 @@
+{
+  "id": "supplements-032",
+  "title": "Json 提取失败与业务校验失败分开处理",
+  "category": "请求提取",
+  "prerequisites": [
+    "web-body-kind",
+    "supplements-025",
+    "supplements-027"
+  ],
+  "domain": "15-axum-web",
+  "question": "Json 提取失败和提取成功后的业务校验失败，怎样区分？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-032",
+      "text": "Json<T> 读取请求正文，把 JSON 转换成类型 T。媒体类型不是 JSON、JSON 语法错误或者字段类型不匹配时，Json 提取失败，handler 不执行。Json 提取成功后，handler 中的代码再检查业务规则。Axum 0.8.9 的 Option<Json<T>> 只在没有 Content-Type 时给出 None。有请求头就验证媒体类型，兼容媒体类型进入 JSON 解析。 Json是消耗正文的最后一个提取器；其他FromRequestParts先执行，单个Body不能被两个提取器消费。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先完成正文提取",
+      "text": "Json<Input> 消费请求正文，所以放在其他提取器之后。本例使用的 Axum 版本中，媒体类型不是 JSON 时返回 415，JSON 语法错误时返回 400，字段类型不匹配时返回 422。这些响应由框架返回，handler 不执行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "async fn create(Json(input): Json<Input>) -> StatusCode {"
+      }
+    },
+    {
+      "title": "成功提取后再校验业务",
+      "text": "{\"title\":\"\"} 可以成功提取，input.title 是空字符串。handler 检查 input.title.trim().is_empty()，为 true 时返回 400。这个 400 来自 handler 中的业务校验。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if input.title.trim().is_empty() { StatusCode::BAD_REQUEST } else { StatusCode::CREATED }"
+      }
+    },
+    {
+      "title": "只在媒体类型缺失时走默认分支",
+      "text": "Axum 0.8.9 的 Option<Json<Input>> 在缺少 Content-Type 时传给 handler 一个 None，optional选择默认结果，响应为 200。提供 application/json 后，框架会解析正文，单个左花括号得到 400。显式用 text/plain 得到 415。可选提取仍会拒绝已提供但无法解析的输入。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "async fn optional(payload: Option<Json<Input>>)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "r#\"{\"title\":2}\"#",
+    "to": "r#\"{\"title\":\"2\"}\"#",
+    "prompt": "只把错误字段类型改成非空字符串，预测框架拒绝和业务结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "201\n400\n400\n201\n415\noptional None: 200\noptional Some(\"application/json\"): 400\noptional Some(\"text/plain\"): 415\n"
+    }
+  },
+  "quiz": {
+    "question": "请求 title 为数字被返回 422，业务的空标题检查运行了吗？",
+    "options": [
+      "没有，Json 类型提取已经拒绝",
+      "运行了，空标题都会返回 422",
+      "运行了，数字自动转换为空字符串"
+    ],
+    "answer": 0,
+    "explanation": "Json<Input> 在 handler 执行之前检查字段类型，类型错误时 handler 不执行；空标题的检查在 handler 中执行。"
+  },
+  "references": [
+    {
+      "title": "axum · axum / struct.Json.html",
+      "url": "https://docs.rs/axum/latest/axum/struct.Json.html"
+    },
+    {
+      "title": "axum · axum / extract / rejection / enum.JsonRejection.html",
+      "url": "https://docs.rs/axum/latest/axum/extract/rejection/enum.JsonRejection.html"
+    },
+    {
+      "title": "axum · axum / extract / index.html#the-order-of-extractors",
+      "url": "https://docs.rs/axum/latest/axum/extract/index.html#the-order-of-extractors"
+    },
+    {
+      "title": "Axum 0.8.9 · Json 的 OptionalFromRequest 实现",
+      "url": "https://docs.rs/axum/0.8.9/src/axum/json.rs.html#116-136"
+    }
+  ],
+  "topic": "正文与类型拒绝"
+}

@@ -1,0 +1,83 @@
+{
+  "id": "library-131",
+  "title": "or_insert_with_key 把键传给闭包",
+  "domain": "07-text-collections-iteration",
+  "category": "映射与集合",
+  "question": "or_insert_with_key 与 or_insert_with 的区别是什么？",
+  "prerequisites": [
+    "library-029",
+    "library-027",
+    "library-047"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-131-0",
+      "text": "Entry::or_insert_with_key 在键不存在时把键的引用传给闭包，用键构造初始值；键已存在时保留原值不调用闭包。"
+    },
+    {
+      "key": "library-131-1",
+      "text": "or_insert_with闭包无形式参数，但可捕获外部键信息；with_key提供已进入Entry的键引用，免为闭包另复制键。不是只有with_key才能生成依键值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按当前键初始化",
+      "text": "首次插入 rust 时闭包收到键 \"rust\"，生成 \"rust:0\"。",
+      "focus": {
+        "file": "main.rs",
+        "needle": ".or_insert_with_key(|k| format!(\"{k}:0\"));"
+      }
+    },
+    {
+      "title": "已有键修改",
+      "text": "再次遇到 rust 时 and_modify 把 \"rust:0\" 改为 \"rust:0x\"。",
+      "focus": {
+        "file": "main.rs",
+        "needle": ".and_modify(|v| *v = format!(\"{}x\", v))"
+      }
+    },
+    {
+      "title": "无参数闭包也能捕获键",
+      "text": "普通闭包可捕获循环key。本例另保key的&str，不拥有额外String；with_key则借entry实际拥有键，不需另保外部副本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "placeholder.entry(key.to_string()).or_insert_with(|| format!(\"{key}:0\"));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "for key in [\"go\"] {",
+    "to": "for key in [\"go\", \"go\"] {",
+    "prompt": "只让普通闭包的循环重复处理go，预测是否覆盖已有值。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "go => go:0\nrust => rust:0x\nplaceholder={\"go\": \"go:0\"}\n"
+    }
+  },
+  "quiz": {
+    "question": "or_insert_with_key 与 or_insert_with 的区别是什么？",
+    "options": [
+      "前者把键引用传给闭包，后者闭包无参数",
+      "两者完全相同",
+      "前者只在键存在时调用"
+    ],
+    "answer": 0,
+    "explanation": "or_insert_with_key 的闭包接收键引用，可按键生成初始值；or_insert_with 无参数。"
+  },
+  "references": [
+    {
+      "title": "Rust · Entry::or_insert_with_key",
+      "url": "https://doc.rust-lang.org/std/collections/btree_map/enum.Entry.html#method.or_insert_with_key"
+    }
+  ],
+  "topic": "键值查询更新"
+}

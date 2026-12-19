@@ -1,0 +1,71 @@
+{
+  "id": "collections-position",
+  "title": "查找相对位置与保留原行号",
+  "question": "重复position会从原始输入零点重新计数吗？",
+  "domain": "07-text-collections-iteration",
+  "category": "迭代消费与能力",
+  "prerequisites": [
+    "library-060",
+    "library-054",
+    "library-065"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "references": [
+    {
+      "title": "Iterator position",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.position"
+    }
+  ],
+  "rules": [
+    {
+      "key": "collections-position-0",
+      "text": "position从当前剩余迭代器零点计数并消耗匹配项；保留原行号需先enumerate再跳过/查找。find接收&Item，position接收Item。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "相对剩余序列定位",
+      "text": "先去header，每次position从剩余序列零计，不重置已消费状态。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let second = cursor.position"
+      }
+    },
+    {
+      "title": "原序号随项保留",
+      "text": "enumerate在跳过和查找之前，find拿到原序号；加1才是从1起的行号。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut numbered ="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let rows = [\"header\", \"ok\", \"warn\", \"ok\", \"ok\", \"warn\", \"done\"];",
+    "to": "let rows = [\"header\", \"warn\", \"ok\", \"ok\", \"ok\", \"warn\", \"done\"];",
+    "prompt": "只前移第一处warn，预测两次相对位置与原行号。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "relative=0,3 next=Some(\"done\")\nlines=2,6 next=Some(\"done\")\n"
+    }
+  },
+  "quiz": {
+    "question": "重复position会从原始输入零点重新计数吗？",
+    "options": [
+      "不会，从当前剩余序列开始",
+      "会每次原始零点",
+      "不会因此必须返回原索引"
+    ],
+    "answer": 0,
+    "explanation": "不会，从当前剩余序列开始；按本节的接口契约判断，不把一次观察扩大成额外保证。"
+  },
+  "topic": "查询搜索与比较"
+}

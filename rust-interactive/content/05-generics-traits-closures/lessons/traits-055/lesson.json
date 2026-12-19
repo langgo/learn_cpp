@@ -1,0 +1,91 @@
+{
+  "id": "traits-055",
+  "title": "借用 trait 对象及其父接口",
+  "category": "隐藏返回类型与借用对象",
+  "prerequisites": [
+    "traits-017",
+    "traits-028",
+    "ownership-015"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "一个 &dyn Render 变量先指向 button、再改为指向 textbox，是否必须复制这两个对象？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-055",
+      "text": "&dyn Trait 是指向某个实现值的共享引用，调用行为在运行时由实际类型选择；同一个引用绑定可先后指向不同实现类型，而不复制这些实现值。"
+    },
+    {
+      "key": "traits-055-upcast",
+      "text": "NamedSound: Sound提供父接口约束，&dyn NamedSound可向上转换为&dyn Sound，仍指向同一实现值。稳定Rust1.86起支持此转换；拥有指针与可变引用转换在相应资源/借用应用中再对照。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "建立 trait 对象借用",
+      "text": "&dyn Sound 共享借用某个实现值，并携带运行时分发所需的信息。这个 trait 对象引用不拥有或复制 Bell，引用值本身有确定大小。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut sound: &dyn Sound"
+      }
+    },
+    {
+      "title": "用实际类型选择方法",
+      "text": "变量类型保持 &dyn Sound，可改指向另一实现。调用通过实际 Bell 或 Horn 的实现分发，原值仍由本地变量拥有并保持有效。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "sound = &horn;"
+      }
+    },
+    {
+      "title": "借给只知道父接口的函数",
+      "text": "hear只需要Sound父接口，named的向上转换借读同一个Bell。named仍能调用子接口name；动态分发不复制Bell。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "hear(named), named.name()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "sound: &dyn Sound",
+    "to": "sound: &Bell",
+    "prompt": "只把引用变量改成具体 &Bell。先预测后来赋值 &Horn 是否仍合法，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "一个 &dyn Render 变量先指向 button、再改为指向 textbox，是否必须复制这两个对象？",
+    "options": [
+      "必须，dyn 会深拷贝对象",
+      "不必，因为 dyn 根本不调用实际实现",
+      "不必，它共享借用对象并按实际类型分发"
+    ],
+    "answer": 2,
+    "explanation": "trait 对象借用保留对原实现值的访问，动态分发只改变方法选择方式，不要求复制实现值。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/types/trait-object.html"
+    },
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch18-02-trait-objects.html"
+    },
+    {
+      "title": "Rust Reference · trait 对象向上转换",
+      "url": "https://doc.rust-lang.org/reference/type-coercions.html#unsized-coercions"
+    }
+  ],
+  "topic": "dyn接口与大小界限"
+}

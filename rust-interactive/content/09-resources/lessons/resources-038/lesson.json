@@ -1,0 +1,70 @@
+{
+  "id": "resources-038",
+  "title": "Arc 不自动提供内部值的共享可变访问",
+  "category": "引用计数所有权",
+  "domain": "09-resources",
+  "question": "Arc<T> 只有一个强所有者，却有一个 Weak，能调用 get_mut 成功吗？",
+  "prerequisites": [
+    "resources-037",
+    "resources-036"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-038-rule",
+      "text": "Arc<T> 不提供 DerefMut，不能通过 Arc 直接取得 &mut T。Arc::get_mut 在没有其他 Arc、也没有 Weak 指向同一个值时，才返回 Some(&mut T)。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "共享阶段不能取得独占引用",
+      "text": "peer 是另一个指向同一个值的 Arc。peer 存活时，Arc::get_mut(&mut owner) 返回 None，shared mutable 为 false。把 owner 声明为 mut 不能改变这个结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Arc::get_mut(&mut owner).is_some()"
+      }
+    },
+    {
+      "title": "唯一所有权阶段可修改",
+      "text": "drop(peer) 后，owner 是唯一的指针，Arc::get_mut 返回 Some(&mut i32)。if let 把这个可变引用交给 value，*value = 7 把内部的 4 改成 7。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if let Some(value) = Arc::get_mut"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "drop(peer);",
+    "to": "let _peer = peer;",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "shared mutable=false\nvalue=4\n"
+    }
+  },
+  "quiz": {
+    "question": "Arc<T> 只有一个强所有者，却有一个 Weak，能调用 get_mut 成功吗？",
+    "options": [
+      "能；原子计数只检查强引用",
+      "不能；独占条件也排除 Weak",
+      "能；Arc 与 Rc 的 get_mut 条件相反"
+    ],
+    "answer": 1,
+    "explanation": "Arc::get_mut 要求没有其他 Arc，也没有 Weak 指向同一个值，才能返回 &mut T。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · struct.Arc.html#method.get_mut",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Arc.html#method.get_mut"
+    }
+  ],
+  "topic": "Arc 与独占操作"
+}

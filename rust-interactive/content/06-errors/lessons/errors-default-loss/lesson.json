@@ -1,0 +1,69 @@
+{
+  "id": "errors-default-loss",
+  "title": "默认提取可能把失败与真实空值合并",
+  "category": "成功错误变换与恢复",
+  "domain": "06-errors",
+  "question": "空文本和读取失败都取默认值后，还能区分来源吗？",
+  "prerequisites": [
+    "modeling-079",
+    "traits-035"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "errors-default-loss",
+      "text": "Result::unwrap_or_default在Ok时取得成功值，在Err时丢弃错误并取T::default()，要求T:Default。String默认值为空文本，失败与真实空结果可变成同一值；不需要E:Debug，也不是重试或错误恢复。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先保留两种来源",
+      "text": "empty为Ok空String，failed为Err。as_ref借读当前Result，先显示来源，不消费原值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"before={:?} {:?}\""
+      }
+    },
+    {
+      "title": "明确接受丢失错误信息",
+      "text": "unwrap_or_default按值取得成功值或默认String，两行都得到空文本。不依据最终空字符串宣称读取成功；重要错误应match或保持Result。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "empty.unwrap_or_default()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Ok(String::new())",
+    "to": "Ok(String::from(\"saved\"))",
+    "prompt": "只把真实空成功改成saved，预测两种来源与默认提取结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "before=Ok(\"saved\") Err(\"missing\")\nempty=\"saved\"; failed=\"\"\n"
+    }
+  },
+  "quiz": {
+    "question": "失败与真实空结果均得到空String，能从最终文本恢复错误原因吗？",
+    "options": [
+      "不能，错误载荷已被丢弃，需保留Result或先处理",
+      "能，空String保存了隐藏错误",
+      "能，Default会重试原操作"
+    ],
+    "answer": 0,
+    "explanation": "Default只给成功类型的默认值，不保存错误，也不执行原操作。"
+  },
+  "references": [
+    {
+      "title": "Result::unwrap_or_default",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.unwrap_or_default"
+    }
+  ]
+}

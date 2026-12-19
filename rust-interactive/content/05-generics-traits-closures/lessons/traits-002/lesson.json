@@ -1,0 +1,70 @@
+{
+  "id": "traits-002",
+  "title": "用 T 和 U 表达两种独立类型",
+  "category": "类型身份与泛型基础",
+  "prerequisites": [
+    "traits-001",
+    "foundations-024",
+    "foundations-026"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "pair<T,U>接收String和u64，两种类型必须不同吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-002",
+      "text": "不同类型参数可以分别推断为不同具体类型；只有需要相同类型时才复用同一个参数名。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "分别声明两种选择",
+      "text": "T 与 U 分别声明，返回 (T,U) 是按位置保存两种值的元组。不同名字允许不同类型，也允许恰好相同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn pair<T, U>"
+      }
+    },
+    {
+      "title": "解构对应位置",
+      "text": "本次 T=u32、U=bool。let 的元组模式分别取出第一个和第二个值，类型由对应位置确定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (count, enabled)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn pair<T, U>(left: T, right: U) -> (T, U)",
+    "to": "fn pair<T>(left: T, right: T) -> (T, T)",
+    "prompt": "只把函数签名的两种独立类型选择合并成同一个 T，返回元组也按该签名保持一致。先预测原来的 u32 与 bool 调用是否仍合法，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "pair<T,U>接收String和u64，两种类型必须不同吗？",
+    "options": [
+      "必须相同，因为同属一个结构",
+      "可以不同，也可以相同；两者独立确定",
+      "必须不同，否则泛型非法"
+    ],
+    "answer": 1,
+    "explanation": "两个类型参数独立选择，允许不同，也允许恰好相同；不需要提前引入泛型结构体。"
+  },
+  "references": [
+    {
+      "title": "Rust Book：泛型函数类型参数",
+      "url": "https://doc.rust-lang.org/book/ch10-01-syntax.html#in-function-definitions"
+    }
+  ]
+}

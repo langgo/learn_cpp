@@ -1,0 +1,83 @@
+{
+  "id": "library-124",
+  "title": "rsplit_once 按最后一个分隔符切一次",
+  "domain": "07-text-collections-iteration",
+  "category": "文本编辑与解析",
+  "question": "\"a=b=c\" 的 split_once('=') 与 rsplit_once('=') 各返回什么？",
+  "prerequisites": [
+    "library-009",
+    "library-104",
+    "modeling-034"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-124-0",
+      "text": "str::split_once 按第一个匹配分隔符切开，rsplit_once 按最后一个匹配分隔符切开；两者都返回 Option<(&str, &str)>，无匹配返回 None。"
+    },
+    {
+      "key": "library-124-1",
+      "text": "空分隔符匹配字符串开头或结尾，split_once(\"\") 返回 (\"\", s)，rsplit_once(\"\") 返回 (s, \"\")。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "split_once 切首个",
+      "text": "line.split_once('=') 得到 Some((\"host\", \"localhost=8080\"))。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"first={:?}\", line.split_once('='));"
+      }
+    },
+    {
+      "title": "rsplit_once 切最后一个",
+      "text": "line.rsplit_once('=') 得到 Some((\"host=localhost\", \"8080\"))。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"last={:?}\", line.rsplit_once('='));"
+      }
+    },
+    {
+      "title": "无匹配与空分隔符",
+      "text": "\"host\" 无等号返回 None；空分隔符按开头/结尾匹配。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"missing={:?}\", \"host\".rsplit_once('='));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let line = \"host=localhost=8080\";",
+    "to": "let line = \"host=localhost\";",
+    "prompt": "只把 line 改成只有一个等号，先预测 first 与 last 两行输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "first=Some((\"host\", \"localhost\"))\nlast=Some((\"host\", \"localhost\"))\nmissing=None\nempty=Some((\"abc\", \"\"))\n"
+    }
+  },
+  "quiz": {
+    "question": "\"a=b=c\" 的 split_once('=') 与 rsplit_once('=') 各返回什么？",
+    "options": [
+      "前者 (\"a\",\"b=c\")，后者 (\"a=b\",\"c\")",
+      "两者都 (\"a\",\"b=c\")",
+      "两者都 (\"a=b\",\"c\")"
+    ],
+    "answer": 0,
+    "explanation": "split_once 取首个分隔符，rsplit_once 取最后一个，剩余分隔符保留在未切的一侧。"
+  },
+  "references": [
+    {
+      "title": "Rust · str::rsplit_once",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.rsplit_once"
+    }
+  ],
+  "topic": "行空白与分隔策略"
+}

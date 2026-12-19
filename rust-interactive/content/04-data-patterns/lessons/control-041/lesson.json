@@ -1,0 +1,70 @@
+{
+  "id": "control-041",
+  "title": "match 的各分支要形成兼容的结果类型",
+  "category": "解构与基本匹配",
+  "domain": "04-data-patterns",
+  "question": "match 的各个分支怎样确定整个表达式的结果类型？",
+  "prerequisites": [
+    "control-040",
+    "control-013",
+    "foundations-021"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-041-rule",
+      "text": "match 是表达式，各个正常执行完毕的分支必须形成兼容结果类型；只会在运行时选择一个分支，不会免除其他分支的类型检查。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "将各支合成一个结果类型",
+      "text": "match 是表达式，label 接收整个 match 的结果。两个分支都产生字符串字面量，结果类型兼容；原例 code=0，选择 zero。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let label = match code {"
+      }
+    },
+    {
+      "title": "未执行分支仍被类型检查",
+      "text": "如果一个正常分支产生字符串、另一个正常分支产生整数，match 就无法形成共同结果类型。编译器检查所有分支，不会因为当前只选中某一支而跳过其他分支。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "_ => \"other\","
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "_ => \"other\",",
+    "to": "_ => 7,",
+    "prompt": "先预测：只把通配分支的字符串改为整数 7，code 仍为零时也会出现类型错误吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "let n=match 1 { 1=>10, _=>false }; 怎样？",
+    "options": [
+      "编译成功，只运行整数分支",
+      "编译失败，整数和 bool 分支不兼容",
+      "编译成功，match 会自动转换 bool"
+    ],
+    "answer": 1,
+    "explanation": "各正常完成分支必须形成兼容类型。编译时检查整数与 bool 两种结果，当前匹配值为 1 不能免除通配支的检查。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · match-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/match-expr.html"
+    }
+  ]
+}

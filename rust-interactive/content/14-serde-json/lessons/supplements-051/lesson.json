@@ -1,0 +1,101 @@
+{
+  "id": "supplements-051",
+  "title": "内部标签的载荷形状与失败阶段",
+  "category": "枚举标签与载荷",
+  "domain": "14-serde-json",
+  "question": "用内部标签序列化事件枚举时，结构体变体和单元变体正常，哪种变体会在输出时失败？",
+  "prerequisites": [
+    "json-enum-external",
+    "json-unknown-fields"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-051-struct",
+      "text": "#[serde(tag = \"kind\")] 使用内部标签：结构体变体序列化为带 kind 字段的 JSON 对象，单元变体只输出 kind 字段。"
+    },
+    {
+      "key": "supplements-051-newtype",
+      "text": "内部标签支持结构体变体、单元和含结构体／map的单字段新类型载荷。Removed(u32)是新类型变体，不是多字段tuple；整数不能与标签组成对象，当前序列化返回Err。真正多字段tuple的内部标签派生编译失败，二者阶段不同。"
+    },
+    {
+      "key": "supplements-051-alternatives",
+      "text": "外部标签或相邻tag+content不把标签合进载荷，支持整数新类型和tuple；也可改命名结构体载荷。内部map载荷不要与tag键冲突。"
+    },
+    {
+      "key": "supplements-051-untagged",
+      "text": "#[serde(untagged)] 不写标签，直接序列化变体载荷：结构体变体输出对象，单元变体输出 null，新类型变体输出内部值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "结构体变体带内部标签",
+      "text": "Event::Created { id: 7 } 有命名字段，序列化为 {\"kind\":\"Created\",\"id\":7}。kind 字段由 #[serde(tag = \"kind\")] 自动加入。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Created { id: 7 }"
+      }
+    },
+    {
+      "title": "单元变体只写标签",
+      "text": "Event::Ping 没有载荷，序列化为 {\"kind\":\"Ping\"}。结构体变体和单元变体都能与内部标签共存。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Event::Ping"
+      }
+    },
+    {
+      "title": "整数新类型无法合入标签对象",
+      "text": "Removed(u32)载荷整数，与同宽度内存无关；serde_json不能合成带kind对象，返回明确Err，不是Rust枚举编译拒绝。结构体／map载荷新类型可以成立。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Removed(u32)"
+      }
+    },
+    {
+      "title": "按格式另选载荷表示",
+      "text": "untagged直接按变体载荷序列化，结构体成对象、unit成null、整数新类型成整数；这只是输出表示，不自动提供明确反序列化变体身份。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[serde(tag = \"kind\")]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "#[serde(tag = \"kind\")]",
+    "to": "#[serde(untagged)]",
+    "prompt": "只把内部标签改为untagged，预测三个已有载荷的JSON输出，以及整数新类型是否还会失败。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "created={\"id\":7}\nping=null\nremoved=9\n"
+    }
+  },
+  "quiz": {
+    "question": "为什么 #[serde(tag = \"kind\")] 下的 Removed(u32) 序列化会失败？",
+    "options": [
+      "该整数载荷不能与内部标签合成对象；含map的新类型并不因此禁止",
+      "因为u32不是Serialize",
+      "因为所有单字段新类型都不能内部标签"
+    ],
+    "answer": 0,
+    "explanation": "失败针对整数载荷而非新类型语法整体；多字段tuple是另一个派生编译错误。"
+  },
+  "references": [
+    {
+      "title": "Serde · enum representations",
+      "url": "https://serde.rs/enum-representations.html"
+    },
+    {
+      "title": "Serde · container attributes",
+      "url": "https://serde.rs/container-attrs.html"
+    }
+  ]
+}

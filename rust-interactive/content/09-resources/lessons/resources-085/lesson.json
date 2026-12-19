@@ -1,0 +1,85 @@
+{
+  "id": "resources-085",
+  "title": "Cell::swap 用共享引用交换内容",
+  "domain": "09-resources",
+  "category": "Cell 与值访问",
+  "question": "为什么 Cell::swap(&a, &b) 能交换，而 mem::swap(&a, &b) 不能？",
+  "prerequisites": [
+    "resources-039",
+    "resources-045"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-085-0",
+      "text": "Cell::swap 接受两个共享引用 &Cell<T>，通过内部可变性交换内容，原绑定不被移动或独占借用，交换后仍可读取。 本例a和b独立；同一Cell与自身交换不改变值。部分重叠的Cell可使swap panic，不执行unsafe构造重叠。"
+    },
+    {
+      "key": "resources-085-1",
+      "text": "std::mem::swap 要求两个独占可变借用 &mut T；把共享引用 &Cell<T> 传给它会因 mutability 不匹配报 E0308。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "共享引用交换 Cell",
+      "text": "Cell::swap(&a, &b) 后 a 为 2、b 为 1，a、b 都是不可变绑定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Cell::swap(&a, &b);"
+      }
+    },
+    {
+      "title": "mem::swap 需要可变引用",
+      "text": "普通整数 x、y 声明为 mut，mem::swap(&mut x, &mut y) 交换为 20、10。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::mem::swap(&mut x, &mut y);"
+      }
+    },
+    {
+      "title": "交换后仍可共享读取",
+      "text": "ra、rb 是共享引用，仍能读到交换后的值 2、1。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let ra = &a;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Cell::swap(&a, &b);",
+    "to": "std::mem::swap(&a, &b);",
+    "prompt": "只把 Cell::swap 换成 mem::swap 并传共享引用，先预测编译结果。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "为什么 Cell::swap(&a, &b) 能交换，而 mem::swap(&a, &b) 不能？",
+    "options": [
+      "Cell::swap 接受共享引用并通过内部可变性修改，mem::swap 要求 &mut T",
+      "Cell::swap 会克隆值",
+      "mem::swap 只能交换 Copy 类型"
+    ],
+    "answer": 0,
+    "explanation": "Cell 提供内部可变性；mem::swap 需要独占可变借用。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Cell::swap",
+      "url": "https://doc.rust-lang.org/std/cell/struct.Cell.html#method.swap"
+    },
+    {
+      "title": "标准库 · mem::swap",
+      "url": "https://doc.rust-lang.org/std/mem/fn.swap.html"
+    }
+  ]
+}

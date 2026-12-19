@@ -1,0 +1,75 @@
+{
+  "id": "foundations-035",
+  "title": "一元负号只用于有符号数值",
+  "category": "算术、比较与逻辑",
+  "domain": "01-foundations",
+  "question": "一元负号能作用于无符号整数吗？",
+  "prerequisites": [
+    "foundations-011",
+    "foundations-013",
+    "foundations-015",
+    "foundations-034"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-035",
+      "text": "一元 - 对有符号整数或浮点数取负，不能直接用于无符号整数；负整数的书写是对正数字面量应用一元操作符。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "对有符号数值取负",
+      "text": "一元 - 只需要一个操作数；i32 的 7 取负后得到 -7，f64 的 1.5 得到 -1.5。这里没有溢出。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "-integer, -fraction"
+      }
+    },
+    {
+      "title": "区分无符号类型",
+      "text": "integer 的 i32 后缀提供负值范围。改为 u32 后不支持一元 -；负数源码写法也由负号操作符作用于字面量组成。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let integer = 7i32;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let integer = 7i32;",
+    "to": "let integer = 7u32;",
+    "prompt": "只改整数的符号类型。先预测负号会回绕还是被编译拒绝。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0600"
+    }
+  },
+  "quiz": {
+    "question": "表达式 -5u8 是否能直接产生一个 u8 的负五？",
+    "options": [
+      "能；数值自动回绕成 251",
+      "能；负号将类型自动改为 i8",
+      "不能；u8 不支持这个一元负号操作"
+    ],
+    "answer": 2,
+    "explanation": "后缀把正字面量确定为 u8，一元负号不能作用于无符号整数。显式转换与回绕计算是不同操作。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#negation-operators",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#negation-operators"
+    },
+    {
+      "title": "reference/expressions/literal-expr.html#integer-literal-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/literal-expr.html#integer-literal-expressions"
+    }
+  ]
+}

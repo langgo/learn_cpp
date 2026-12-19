@@ -1,0 +1,74 @@
+{
+  "id": "ownership-016",
+  "title": "解引用 Copy 值会得到副本",
+  "category": "共享引用与可变引用",
+  "domain": "03-ownership",
+  "question": "从 &i32 解引用并复制出整数 n，再修改 n，会写回原来的 count 吗？",
+  "prerequisites": [
+    "ownership-003",
+    "ownership-015",
+    "foundations-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-016-rule",
+      "text": "对 &i32 使用 * 并按值赋给整数绑定会复制指向的值；引用及原整数仍有效。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借读一个整数",
+      "text": "reference 的类型是 &i32。格式化 reference 会显示它指向的整数，不取得 count 的所有权。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let reference = &count;"
+      }
+    },
+    {
+      "title": "解引用并复制 Copy 值",
+      "text": "* 访问引用指向的位置；在按值赋值中，i32 被复制到 copied。修改副本不会修改借来的整数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut copied = *reference;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "copied += 2;",
+    "to": "copied += 9;",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只改副本增量，核对原值和引用。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "owner=6 reference=6 copied=15\n"
+    }
+  },
+  "quiz": {
+    "question": "对 &i32 做 let n = *r，n 与借来的整数是什么关系？",
+    "options": [
+      "n 是独立整数副本",
+      "n 拥有 r 指向的 String",
+      "n 自动成为可变引用"
+    ],
+    "answer": 0,
+    "explanation": "解引用用于按值读取时，Copy 类型得到副本；这条规则不能泛化到 String。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Operator Expressions · the dereference operator",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#the-dereference-operator"
+    },
+    {
+      "title": "Rust Book 4.1 · What Is Ownership? · stack only data copy",
+      "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html#stack-only-data-copy"
+    }
+  ]
+}

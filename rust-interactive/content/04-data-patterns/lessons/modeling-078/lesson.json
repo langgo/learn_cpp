@@ -1,0 +1,73 @@
+{
+  "id": "modeling-078",
+  "title": "结构体更新先求值显式字段再补齐 base",
+  "domain": "04-data-patterns",
+  "category": "结构体构造与更新",
+  "question": "结构体所有字段都是 Copy 时，..base 后 base 还能整体使用吗？",
+  "prerequisites": [
+    "modeling-004",
+    "modeling-005"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-078-0",
+      "text": "结构体更新表达式先求值显式写出的字段，再求值 ..base 并用未指定的字段补齐；显式覆盖的字段不从 base 移出。"
+    },
+    {
+      "key": "modeling-078-1",
+      "text": "..base 只移动实际取用的非 Copy 字段，被覆盖的 base 字段和 Copy 字段仍可用；若本次取用的所有字段均为Copy，更新不移走任何字段，base仍可整体使用；这不意味着结构体自动实现Copy。单独把整个base赋值给其他绑定，是否移动仍取决于结构体自身实现。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先求显式字段，再求基础值",
+      "text": "explicit先打印并提供max=20，随后base打印并构造基础Limits；按名称补min=1。日志展示实际求值顺序，而非只换一个常量数字。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "max: explicit(), ..base()"
+      }
+    },
+    {
+      "title": "字段复制不等于整个类型Copy",
+      "text": "Limits没有实现Copy，但本次更新只取用u32字段，original仍完整可用。若把整个original按值赋给另一个变量，会按类型自身的移动规则处理。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let copied_fields = Limits"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "max: explicit(), ..base()",
+    "to": "max: { println!(\"explicit changed\"); 22 }, ..base()",
+    "prompt": "只替换显式字段计算，保留基础值函数。先预测求值顺序、字段值和后面original是否仍可读。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "explicit changed\nbase\nnext=22 1\ncopied=21 1 original=10 1\n"
+    }
+  },
+  "quiz": {
+    "question": "结构体所有字段都是 Copy 时，..base 后 base 还能整体使用吗？",
+    "options": [
+      "能，所有字段复制而非移动，base 保持完整",
+      "不能，base 总是被部分移出",
+      "不能，除非 base 是 mut"
+    ],
+    "answer": 0,
+    "explanation": "全部字段 Copy 时结构更新只复制字段，base 不被移动。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · struct expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/struct-expr.html#struct-expression"
+    }
+  ]
+}

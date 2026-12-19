@@ -1,0 +1,82 @@
+{
+  "id": "resources-019",
+  "title": "Box 的唯一所有权与取出内部值",
+  "category": "Box 与间接存储",
+  "domain": "09-resources",
+  "question": "Box<String> 移到新变量后，旧变量能继续读取字符串吗？",
+  "prerequisites": [
+    "ownership-001",
+    "ownership-019",
+    "ownership-044"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-019-rule",
+      "text": "Box<T> 唯一拥有堆上的值。把 Box 赋给另一个变量会转移整个 Box 的所有权。对拥有的 Box<T> 解引用，既能借用 T，也能在按值赋值时把 T 移出来。Box 析构时释放堆分配。如果 T 已经移出，T 由新所有者负责释放。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用 Box 唯一拥有内部值",
+      "text": "Box::new(String::from(\"heap\")) 把 String 放到堆上，owner 拥有这个 Box。owner 声明为 mut，所以可以修改其中的 String。方法调用会自动解引用，owner.push('!') 调用的是 String::push。 Box自带借读和可变解引用；这里先使用具体Box接口，后面再解释Deref关联类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut owner = Box::new"
+      }
+    },
+    {
+      "title": "移动整个 Box，再借读其中的字符串",
+      "text": "let moved = owner 把 Box 的所有权转给 moved，owner 随后不能使用。moved.as_str() 借出字符串切片，preview 指向其中的文本。这次共享借用在打印 preview 后结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let moved = owner"
+      }
+    },
+    {
+      "title": "从 Box 移出 String",
+      "text": "let text: String = *moved 按值取出盒中的 String。text 接管这个 String，字符串内容无需复制。不再使用 moved 中已移出的值。若来源是 &String，解引用只能访问所指的 String，不能把它按值移走。 Box的按值解引用取出是语言支持，不能由任意自定义Deref类推。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let text: String = *moved;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let text: String = *moved;",
+    "to": "let text: String = *moved.as_ref();",
+    "prompt": "先预测能否编译。比较改动前后解引用的对象，以及 text 能否取得 String 的所有权。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0507"
+    }
+  },
+  "quiz": {
+    "question": "Box<String> 移到新变量后，旧变量能继续读取字符串吗？",
+    "options": [
+      "不能；Box 的所有权已经移动",
+      "能；指针赋值会复制 Box 所有权",
+      "能；只有 String 直接赋值才移动"
+    ],
+    "answer": 0,
+    "explanation": "Box 不是 Copy，按值赋值转移唯一所有权；需要独立值时须显式克隆。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档 · struct.Box.html",
+      "url": "https://doc.rust-lang.org/std/boxed/struct.Box.html"
+    },
+    {
+      "title": "Rust 官方文档 · expressions.html#moved-and-copied-types",
+      "url": "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types"
+    }
+  ]
+}

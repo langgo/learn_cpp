@@ -1,0 +1,81 @@
+{
+  "id": "modeling-043",
+  "title": "借用 Result 的两个分支",
+  "category": "Result与成功失败",
+  "domain": "06-errors",
+  "question": "查看 Result 的错误文字后，怎样仍保留原结果？",
+  "prerequisites": [
+    "modeling-042",
+    "modeling-036"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-043-contract",
+      "text": "Result::as_ref 产生 Result<&T, &E>，Result::as_mut 产生 Result<&mut T, &mut E>。两者都只借用当前分支的载荷，不消耗原 Result。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "投影两种共享载荷",
+      "text": "as_ref 把 &Result<String, String> 投影成 Result<&String, &String>。无论当前变体是什么，都只借读其内部数据。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "result.as_ref()"
+      }
+    },
+    {
+      "title": "投影两种可变载荷",
+      "text": "as_mut 返回 Result<&mut String, &mut String>，匹配分支获得对应可变引用；不改变 Ok/Err 的选择。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match result.as_mut()"
+      }
+    },
+    {
+      "title": "通过错误引用改原结果",
+      "text": "Err 路径修改原错误载荷。最后 result 仍完整且属于 Err；若改为 Ok 则只修改成功载荷。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err(problem) => problem.push_str(\"!\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "= Err(String::from(\"disk\"));",
+    "to": "= Ok(String::from(\"disk\"));",
+    "prompt": "先预测：只把构造变体改成 Ok，as_ref 与 as_mut 保留哪种分支？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "Ok(\"disk\")\nOk(\"disk!\")\n"
+    }
+  },
+  "quiz": {
+    "question": "Result<u32, String> 的 as_ref 返回什么？",
+    "options": [
+      "Option<&u32>",
+      "Result<&u32, &String>",
+      "Result<u32, &String>"
+    ],
+    "answer": 1,
+    "explanation": "as_ref 对两个可能载荷都建立共享引用，保持 Result 分支，不复制或移走拥有的数据。"
+  },
+  "references": [
+    {
+      "title": "std/result/enum.Result.html#method.as_ref",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.as_ref"
+    },
+    {
+      "title": "std/result/enum.Result.html#method.as_mut",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.as_mut"
+    }
+  ]
+}

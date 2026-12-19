@@ -1,0 +1,82 @@
+{
+  "id": "engineering-064",
+  "title": "用 fill_buf 查看缓冲，用 consume 推进读取位置",
+  "domain": "10-io-cli",
+  "category": "缓冲读取",
+  "question": "查看 BufReader 的当前字节后，怎样告诉它哪些字节已经处理过？",
+  "prerequisites": [
+    "io-cursor-basic",
+    "io-read-basic",
+    "ownership-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-064",
+      "text": "BufRead::fill_buf 借出当前未读字节；缓冲为空时才从底层补充。查看切片不会消费字节。consume(n) 标记其中 n 字节已经读过，n 不能超过当前未读字节数。一次 fill_buf 不保证包含完整输入或完整一行。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借读当前已有的字节",
+      "text": "BufReader缓冲读取底层Cursor；with_capacity请求至少3。当前Rust1.100.1实际容量3，首次fill_buf读ABC；这是当前实现观测，不保证任意reader一次填满或跨实现固定容量。block只是未读缓冲切片。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let block = reader.fill_buf()?;"
+      }
+    },
+    {
+      "title": "按切片长度决定处理量",
+      "text": "min(limit) 取切片长度与本次上限中的较小值。used 为 2，只标记已经处理的 A、B。block 的借用在块内用完，随后调用 consume。consume 超过切片长度属于逻辑错误，不能用它跨过尚未读入的数据。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "reader.consume(used);"
+      }
+    },
+    {
+      "title": "先读剩余缓冲，再读后续字节",
+      "text": "消费 A、B 后缓冲仍有 C。再次 fill_buf 返回 C，不会因为缓冲未满而立即追加 D、E。read_to_end 先取 C，再从底层读 D、E，tail 为 CDE。一般读取器可能短读，不能凭一次切片较短判断整个输入结束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"next={:?}\", reader.fill_buf()?);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let limit = 2;",
+    "to": "let limit = 0;",
+    "prompt": "只把本次处理上限 limit 从 2 改为 0。预测 next 和 tail 是否还包含 A、B，再运行核对。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "peek=[65, 66, 67]\nnext=[65, 66, 67]\ntail=[65, 66, 67, 68, 69]\n"
+    }
+  },
+  "quiz": {
+    "question": "用 fill_buf 查看了 5 个字节，又调用 fill_buf，期间没有 consume 或其他读取。第二次返回的是下一批数据吗？",
+    "options": [
+      "是，每次 fill_buf 都推进到下一批",
+      "不是，已查看的字节还没有被标记为读过",
+      "是，第二次已经重新创建借用"
+    ],
+    "answer": 1,
+    "explanation": "fill_buf 只提供当前未读缓冲。处理完多少字节就 consume 多少字节，后续读取才会从剩余部分继续。"
+  },
+  "references": [
+    {
+      "title": "标准库 · BufRead::fill_buf",
+      "url": "https://doc.rust-lang.org/std/io/trait.BufRead.html#tymethod.fill_buf"
+    },
+    {
+      "title": "标准库 · BufRead::consume",
+      "url": "https://doc.rust-lang.org/std/io/trait.BufRead.html#tymethod.consume"
+    }
+  ]
+}

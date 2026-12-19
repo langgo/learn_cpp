@@ -1,0 +1,69 @@
+{
+  "id": "control-007",
+  "title": "省略返回类型的函数返回单元值",
+  "category": "函数与表达式",
+  "domain": "02-functions-control",
+  "question": "没有写 -> 的函数正常返回什么？",
+  "prerequisites": [
+    "control-004",
+    "foundations-032"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-007-rule",
+      "text": "普通函数省略 -> 返回类型时，返回类型固定为单元类型 ()；函数体中的整数表达式不会让编译器改为推断其他返回类型。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "识别省略的返回类型",
+      "text": "fn announce() 没有 ->，等同于声明正常返回单元类型 ()。println! 输出文字后结束；分号让函数体没有其他尾值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn announce()"
+      }
+    },
+    {
+      "title": "观察唯一的单元值",
+      "text": "let result = announce() 保存调用结果 ()。{:?} 使用调试格式，能显示单元值。省略返回类型不会像 let 那样从任意整数尾值推断为 i32。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"result={:?}\", result);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"ready\");",
+    "to": "7",
+    "prompt": "先预测：只把 announce 的输出语句改为尾表达式 7，省略的返回类型会自动推断为 i32 吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "fn record() { let count=2; println!(\"{}\", count); } 的调用结果是什么？",
+    "options": [
+      "整数 2",
+      "文字 \"2\"",
+      "单元值 ()"
+    ],
+    "answer": 2,
+    "explanation": "record 没有写 ->，所以正常返回单元值 ()。println! 把 count 写到标准输出，但 record 没有把 count 作为函数结果交给调用者。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · functions.html#function-body",
+      "url": "https://doc.rust-lang.org/reference/items/functions.html#function-body"
+    }
+  ]
+}

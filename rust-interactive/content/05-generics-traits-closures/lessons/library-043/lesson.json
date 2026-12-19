@@ -1,0 +1,104 @@
+{
+  "id": "library-043",
+  "title": "FnMut 的重复调用与输入借用",
+  "category": "函数值与闭包",
+  "domain": "05-generics-traits-closures",
+  "question": "接受会修改状态的回调并调用两次，应选择哪种 trait 约束？",
+  "prerequisites": [
+    "library-040",
+    "library-041",
+    "traits-023",
+    "traits-012"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-043-rule",
+      "text": "只调用一次的接口可接受 FnOnce，反复调用且允许修改状态的接口需要 FnMut；更强的 Fn 约束会排除本可满足任务的修改状态闭包。"
+    },
+    {
+      "key": "library-043-lending",
+      "text": "FnMut 调用时通过 &mut self 访问闭包环境。返回类型无法关联这一次 &mut self 的借用，因此闭包不能把这次从自有捕获值借出的引用交给调用者。要返回从调用者数据借出的引用，可以让闭包显式接收引用参数，并让输出引用关联该参数。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按调用方式约束接口",
+      "text": "FnMut() -> i32 说明无参数、返回 i32 并允许修改捕获状态。next 是对闭包的可变引用，函数内通过可变调用访问执行两次。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn twice<F: FnMut() -> i32>(next: &mut F)"
+      }
+    },
+    {
+      "title": "任务需要重复调用",
+      "text": "FnOnce-only 只能消费一次，不满足两次调用。更强 Fn 会排除修改 counter 的回调；只调用一次的函数则可接受 FnOnce。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "counter += 1;"
+      }
+    },
+    {
+      "title": "每次从参数借入原文",
+      "text": "preview按值捕获visit，每次更新它；text来自本次参数。for<'a>表示回调接受每次调用选定的输入借用期，输出引用关联该输入，不关联这次&mut self调用。不能把借自闭包自有捕获的数据也当成这种参数借用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut preview = numbered(move |text| {"
+      }
+    },
+    {
+      "title": "打印后再编辑原文",
+      "text": "第一次打印是旧 text 引用的最后一次使用。借用结束后，main 可以给 label 追加感叹号，再创建新引用传给 preview。闭包中的 visit 持续累加，所以两次分别打印 1 和 2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "label.push_str(\"!\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "F: FnMut() -> i32",
+    "to": "F: Fn() -> i32",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把接口约束改成 Fn，预测 counter 修改为何被拒绝。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0594"
+    }
+  },
+  "quiz": {
+    "question": "接口只执行一次清理回调，回调可能移出拥有资源，应使用哪项？",
+    "options": [
+      "Fn，强制所有回调都只读",
+      "FnOnce，允许消费回调一次",
+      "FnMut，自动允许移出捕获值"
+    ],
+    "answer": 1,
+    "explanation": "一次调用无需更强的重复调用承诺；FnOnce 可接收只读、可修改或移出环境的闭包。"
+  },
+  "references": [
+    {
+      "title": "ch13-01-closures.html#moving-captured-values-out-of-closures-and-the-fn-traits",
+      "url": "https://doc.rust-lang.org/book/ch13-01-closures.html#moving-captured-values-out-of-closures-and-the-fn-traits"
+    },
+    {
+      "title": "ops/trait.FnOnce.html",
+      "url": "https://doc.rust-lang.org/std/ops/trait.FnOnce.html"
+    },
+    {
+      "title": "标准库 · FnMut::call_mut",
+      "url": "https://doc.rust-lang.org/std/ops/trait.FnMut.html#tymethod.call_mut"
+    },
+    {
+      "title": "Rust Reference · 闭包调用 trait",
+      "url": "https://doc.rust-lang.org/reference/types/closure.html#call-traits-and-coercions"
+    }
+  ],
+  "topic": "回调接口与复制能力"
+}

@@ -1,0 +1,83 @@
+{
+  "id": "traits-035",
+  "title": "Default 提供约定的初始值",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-017",
+    "traits-036",
+    "modeling-029"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "NonEmptyName 实现 Default 返回约定名称，是否可以用零填充内存来替代 default？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-035",
+      "text": "Default::default 构造类型约定的默认值，结构体派生实现要求并依次使用每个字段的 Default；枚举派生要求用 #[default] 标出一个单元变体，带数据变体即使字段可 Default 也不能直接标记。默认值不等同于业务上的有效值或任意类型的全零表示。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按字段构造默认值",
+      "text": "结构体派生 Default 要求每个字段类型都实现 Default，并逐个调用。这里 u32 为 0、bool 为 false；如果再加一个没有 Default 实现的字段，结构体派生会产生 E0277。Preferences::default 是关联函数，不需要旧实例。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "struct Preferences"
+      }
+    },
+    {
+      "title": "为枚举选择单元默认变体",
+      "text": "枚举派生 Default 时，#[default] 只能标在没有载荷的单元变体上，所以 State::default() 得到 Empty。Ready(u8) 有载荷；u8 本身可 Default 也不会让这个变体接受该标记，需要带数据默认值时应手写整个 impl Default。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[default]\n    Empty"
+      }
+    },
+    {
+      "title": "分开默认与业务有效",
+      "text": "若业务要求至少一次尝试，默认设置未必有效。Default 是类型约定的构造方式，不承诺业务校验通过，也不等同任意类型的全零内存。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "settings.retries > 0"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "#[default]\n    Empty,\n    Ready(u8),",
+    "to": "Empty,\n    #[default]\n    Ready(u8),",
+    "prompt": "只把 #[default] 从单元变体移到带 u8 载荷的变体。先判断字段类型已有 Default 是否足够，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "may only be used on unit enum variants"
+    }
+  },
+  "quiz": {
+    "question": "NonEmptyName 实现 Default 返回约定名称，是否可以用零填充内存来替代 default？",
+    "options": [
+      "可以，只要结构体字段少",
+      "不能，Default 是构造契约，不是内存全零契约",
+      "可以，所有默认值按位为零"
+    ],
+    "answer": 1,
+    "explanation": "不同类型可手写不同默认行为，且有效表示未必允许全零。应调用构造接口，并另核对业务有效性。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/default/trait.Default.html"
+    },
+    {
+      "title": "Effective Rust",
+      "url": "https://effective-rust.com/std-traits.html"
+    }
+  ],
+  "topic": "显示与构造"
+}

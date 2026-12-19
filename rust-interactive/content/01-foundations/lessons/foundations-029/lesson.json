@@ -1,0 +1,70 @@
+{
+  "id": "foundations-029",
+  "title": "数组索引从零开始且使用 usize",
+  "category": "复合值",
+  "domain": "01-foundations",
+  "question": "数组索引为什么要求 usize？",
+  "prerequisites": [
+    "foundations-012",
+    "foundations-027",
+    "foundations-028"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-029",
+      "text": "数组用 [index] 访问元素，首个索引为零；索引表达式要求 usize，不能用已确定为其他整数类型的变量直接索引。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "从零编号选择元素",
+      "text": "values[0] 是第一项，values[1] 是第二项；本例 index 为 1，因此得到 20。索引是运行时表达式；本节只判断数组中的位置，不需要元组字段知识。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values[index]"
+      }
+    },
+    {
+      "title": "约束索引变量的类型",
+      "text": "数组索引要求 usize。这里显式标注 usize；无后缀整数可以由索引上下文推断，但已经确定为 u8 的变量不会隐式转成 usize。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let index: usize = 1;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let index: usize = 1;",
+    "to": "let index: u8 = 1;",
+    "prompt": "只将索引变量的类型改为 u8。先预测数值在界内是否足以通过。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "let position = 0u32; 之后直接访问 data[position] 是否合法？",
+    "options": [
+      "合法；零总是允许的索引类型",
+      "合法；所有无符号整数都能索引",
+      "不合法；已确定为 u32 的值不能直接作为数组索引"
+    ],
+    "answer": 2,
+    "explanation": "索引检查包含类型要求和边界要求；数值为零不免除 usize 的类型约束。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/array-expr.html#array-and-slice-indexing-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/array-expr.html#array-and-slice-indexing-expressions"
+    }
+  ]
+}

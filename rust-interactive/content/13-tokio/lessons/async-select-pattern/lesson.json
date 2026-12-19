@@ -1,0 +1,86 @@
+{
+  "id": "async-select-pattern",
+  "title": "select模式失败、禁用与else",
+  "category": "组合多个等待",
+  "prerequisites": [
+    "supplements-014",
+    "async-future-poll"
+  ],
+  "domain": "13-tokio",
+  "question": "一支结果模式不匹配，另一支Pending，else会立刻运行吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "async-select-pattern-0",
+      "text": "Future完成但不匹配分支模式时，本次select禁用该支；其他启用分支仍Pending则继续等待，全禁用才else。"
+    },
+    {
+      "key": "async-select-pattern-1",
+      "text": "本例poll_once只观察一轮，noopWaker不驱动任意I/O，不反复忙poll或await永久pending。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "匹配失败不是业务Err自动传播",
+      "text": "leftReadyErr不匹配Ok，右支同样Err则全部禁用，else返回None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Ok(report) = ready::<Report>(Err(\"left\")) => Some(report),"
+      }
+    },
+    {
+      "title": "区分等待和全禁用",
+      "text": "右支pending仍启用时一轮观察Pending；不执行无限等待，Future随后释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "future.as_mut().poll(&mut Context::from_waker(Waker::noop()))"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "ready(Err(\"right\"))",
+    "to": "ready(Ok(\"right\"))",
+    "prompt": "只使已完成右支匹配Ok，预测一轮结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "pattern_ready=Ready(Some(\"right\"))\npattern_pending=Pending\n"
+    }
+  },
+  "quiz": {
+    "question": "一支结果模式不匹配，另一支Pending，else会立刻运行吗？",
+    "options": [
+      "不会，仍有启用Pending分支",
+      "会，任何Err就else",
+      "会，noopWaker自动超时"
+    ],
+    "answer": 0,
+    "explanation": "else只在全部禁用时执行。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / macro.select.html",
+      "url": "https://docs.rs/tokio/latest/tokio/macro.select.html"
+    },
+    {
+      "title": "Tokio 官方教程 · select",
+      "url": "https://tokio.rs/tokio/tutorial/select"
+    },
+    {
+      "title": "Tokio 1.54.2 · select! 的生命周期",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/macro.select.html"
+    },
+    {
+      "title": "Tokio 1.54.2 · select! 分支求值",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/macro.select.html"
+    }
+  ],
+  "topic": "选择与分支生命周期"
+}

@@ -1,0 +1,14 @@
+[package]
+name = "lesson"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+default = ["verbose"]
+verbose = []
+via-export = ["dep:exporter"]
+audit = ["audit_data/audit"]
+
+[dependencies]
+audit_data = { path = "audit-data", default-features = false }
+exporter = { path = "exporter", optional = true }

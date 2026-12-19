@@ -1,0 +1,74 @@
+{
+  "id": "library-057",
+  "title": "collect 的目标类型决定构造结果",
+  "category": "映射与集合",
+  "domain": "07-text-collections-iteration",
+  "question": "同一个迭代流 collect 到 Vec 和集合，为什么结果性质不同？",
+  "prerequisites": [
+    "collections-collect",
+    "library-034"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-057-rule",
+      "text": "collect 通过目标类型的 FromIterator 消费所有项，必须能推断或显式指定结果类型；收集到集合保留其自身的顺序和去重契约，不保证照搬源容器性质。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "上下文决定目标类型",
+      "text": "collect 通过目标类型的 FromIterator 构建结果。Vec<i32>注解解决类型推断，按流顺序保留全部项。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let vector: Vec<i32>"
+      }
+    },
+    {
+      "title": "目标保留自身容器契约",
+      "text": "BTreeSet 按 Ord 去重并排序，因此 1、3 各一项；相同流不意味着相同顺序与重复性质。Copy 数组可分别按值迭代。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let set: BTreeSet<i32>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let values = [3, 1, 3];",
+    "to": "let values = [4, 2, 4];",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。更换输入值但保留重复结构，预测两个目标结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "vector=[4, 2, 4]\nset={2, 4}\n"
+    }
+  },
+  "quiz": {
+    "question": "流中有重复用户 ID，collect::<BTreeSet<_>>()是否保留原重复次数？",
+    "options": [
+      "不保留，目标集合按相等关系去重且有序",
+      "保留，collect 总照搬源性质",
+      "只去掉相邻重复"
+    ],
+    "answer": 0,
+    "explanation": "collect 负责构建指定目标，结果的重复与顺序行为取决于目标 FromIterator 实现。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.collect",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.collect"
+    },
+    {
+      "title": "iter/trait.FromIterator.html",
+      "url": "https://doc.rust-lang.org/std/iter/trait.FromIterator.html"
+    }
+  ],
+  "topic": "集合成员与关系"
+}

@@ -1,0 +1,70 @@
+{
+  "id": "ownership-057",
+  "title": "一个引用输入可省略输出生命周期",
+  "category": "借用期与类型关系",
+  "domain": "05-generics-traits-closures",
+  "question": "函数只有一个引用输入时，省略的返回引用有效期关联谁？",
+  "prerequisites": [
+    "ownership-056",
+    "ownership-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-057-rule",
+      "text": "函数只有一个引用输入生命周期时，返回引用的省略生命周期与该输入关联；省略是签名规则，不是把返回引用变成独立所有者。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "唯一输入提供输出借用关系",
+      "text": "函数只有一个引用输入时，省略输出借用期关联该输入。本例返回原&String，不创建文本副本。非引用参数不增加候选借用期。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn view(text: &String) -> &String"
+      }
+    },
+    {
+      "title": "借用源必须仍有效",
+      "text": "borrowed仍指向text，使用期间源需有效。函数内新建临时String不是输入源，不能凭省略规则返回它的引用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let borrowed = view(&text);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "{ text }",
+    "to": "{ &String::from(\"x\") }",
+    "prompt": "只把返回源改为函数内部创建的临时String。预测省略签名是否允许该返回。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0515"
+    }
+  },
+  "quiz": {
+    "question": "fn prefix(s: &str, n: usize) -> &str 的输出省略关系与谁关联？",
+    "options": [
+      "唯一引用输入 s",
+      "整数参数 n",
+      "没有关联，输出独立拥有"
+    ],
+    "answer": 0,
+    "explanation": "省略规则把唯一输入引用生命周期赋给省略的输出生命周期；非引用参数 n 不提供第二个候选。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Lifetime Elision · lifetime elision in functions",
+      "url": "https://doc.rust-lang.org/reference/lifetime-elision.html#lifetime-elision-in-functions"
+    }
+  ],
+  "topic": "输入输出的有效关系"
+}

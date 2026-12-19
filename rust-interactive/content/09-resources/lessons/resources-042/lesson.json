@@ -1,0 +1,82 @@
+{
+  "id": "resources-042",
+  "title": "try_borrow 以 Result 报告借用冲突",
+  "category": "RefCell 与守卫",
+  "domain": "09-resources",
+  "question": "try_borrow_mut 因为已有共享借用而返回 Err，此时之前的 Ref 还能继续读取吗？",
+  "prerequisites": [
+    "resources-041",
+    "modeling-043"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-042-rule",
+      "text": "try_borrow/try_borrow_mut冲突返回Err，不建立新守卫也不修改值或释放旧守卫。前者Result<Ref<T>,BorrowError>，后者Result<RefMut<T>,BorrowMutError>；borrow_mut直接返回RefMut，不能把Result的is_err方法当守卫方法。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "共享借用仍允许另一个读 guard",
+      "text": "value.try_borrow() 返回 Result<Ref<T>, BorrowError>。read 存活时，共享借用仍然可以并存，所以 try_borrow 返回 Ok，is_ok() 得到 true。is_ok() 在 Ok 时返回 true，在 Err 时返回 false；is_err() 正好相反。try_borrow 返回的 Ref 是临时值，在这条语句结束时释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value.try_borrow().is_ok()"
+      }
+    },
+    {
+      "title": "用 Err 处理冲突而不 panic",
+      "text": "read 存活时，value.try_borrow_mut() 返回 Err，is_err() 得到 true。这次失败不影响 read，也不修改内部值，所以 *read 仍然读取 5。区分返回类型与动态冲突：对返回的 RefMut<i32> 或 RefMut<Vec<String>> 调用 is_err 会因没有该方法而编译失败；类型正确的 borrow_mut 调用若遇到存活的共享守卫，才在运行期 panic。方法调用可经守卫访问其目标，但目标本身也须提供该方法。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value.try_borrow_mut().is_err()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"write conflict={}\", value.try_borrow_mut().is_err());",
+    "to": "drop(read);\n    let read = value.borrow_mut();\n    println!(\"read conflict={}\", value.try_borrow().is_err());",
+    "prompt": "原例持有 Ref 读 guard，再尝试独占借用。只替换这一处后，持有的变为 RefMut 写 guard，探测变为共享借用。先预测冲突方向和 guard 的值，再运行；比较 write conflict 与 read conflict 两行标签。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "second read=true\nread conflict=true\nguard=5\n"
+    }
+  },
+  "quiz": {
+    "question": "try_borrow_mut 因共享 guard 存活返回 Err，之前的 guard 还可读吗？",
+    "options": [
+      "不可以；返回 Err 会使旧 guard 失效",
+      "可以；因为冲突会被自动忽略",
+      "可以；失败不释放旧 guard，也不修改内容"
+    ],
+    "answer": 2,
+    "explanation": "try_borrow_mut 失败时不会建立新的借用；已有的 Ref 和内部值保持有效。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · struct.RefCell.html#method.try_borrow",
+      "url": "https://doc.rust-lang.org/std/cell/struct.RefCell.html#method.try_borrow"
+    },
+    {
+      "title": "Rust 标准库 · struct.RefCell.html#method.try_borrow_mut",
+      "url": "https://doc.rust-lang.org/std/cell/struct.RefCell.html#method.try_borrow_mut"
+    },
+    {
+      "title": "Rust 1.100.1 · borrow_mut 的返回类型",
+      "url": "https://doc.rust-lang.org/1.100.1/std/cell/struct.RefCell.html#method.borrow_mut"
+    },
+    {
+      "title": "Rust 1.100.1 · RefMut 及目标访问",
+      "url": "https://doc.rust-lang.org/1.100.1/std/cell/struct.RefMut.html"
+    }
+  ],
+  "topic": "动态借用与投影"
+}

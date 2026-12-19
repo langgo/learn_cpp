@@ -1,0 +1,81 @@
+{
+  "id": "concurrency-055",
+  "title": "fetch_max 与 fetch_min 返回旧值",
+  "domain": "11-threads-network",
+  "category": "原子操作",
+  "question": "当前值为 5 时 fetch_max(2) 返回什么？",
+  "prerequisites": [
+    "concurrency-034"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-055-0",
+      "text": "fetch_max原子更新为当前值与参数最大值，fetch_min更新为最小值，二者返回旧值。数值不变时仍是读改写RMW，不可宣称无写入部分或当作普通load。"
+    },
+    {
+      "key": "concurrency-055-1",
+      "text": "本例无竞争，后续load读本次结果；并发时他人可在随后load前更新，返回旧值才属于本次操作。排序参数的load/store半部按RMW契约处理。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "fetch_max 写入更大值",
+      "text": "初始 3 调用 fetch_max(5) 写入 5，返回旧值 3。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let old = limit.fetch_max(5, Ordering::Relaxed);"
+      }
+    },
+    {
+      "title": "参数较小时数值不变",
+      "text": "当前 5 调用 fetch_max(2) 不改变值，仍返回旧值 5。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let old = limit.fetch_max(2, Ordering::Relaxed);"
+      }
+    },
+    {
+      "title": "fetch_min 对称",
+      "text": "当前 5 调用 fetch_min(4) 写入 4，返回旧值 5。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let old = limit.fetch_min(4, Ordering::Relaxed);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let old = limit.fetch_min(4, Ordering::Relaxed);",
+    "to": "let old = limit.fetch_min(1, Ordering::Relaxed);",
+    "prompt": "只把 fetch_min 参数改成 1，先预测该行输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "old=3 now=5\nold=5 now=5\nold=5 now=1\n"
+    }
+  },
+  "quiz": {
+    "question": "当前5调用fetch_max2返回什么？",
+    "options": [
+      "返回旧5，数值仍5，但仍是RMW",
+      "返回2并改成2",
+      "返回5所以只是普通load"
+    ],
+    "answer": 0,
+    "explanation": "返回旧5，数值仍5，但仍是RMW"
+  },
+  "references": [
+    {
+      "title": "Rust · AtomicI32::fetch_max",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/type.AtomicI32.html#method.fetch_max"
+    }
+  ],
+  "topic": "读写、更新与位运算"
+}

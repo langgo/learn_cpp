@@ -1,0 +1,75 @@
+{
+  "id": "traits-061",
+  "title": "trait 对象的生命周期约束内部借用",
+  "category": "隐藏返回类型与借用对象",
+  "prerequisites": [
+    "traits-014",
+    "traits-015",
+    "traits-055"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "一个 &'short (dyn Read+'long) 中，long 约束什么？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-061",
+      "text": "dyn Trait + 'a 限制对象实现值内部引用的有效期，与外层引用的借用期是不同关系；借用位置常能推断对象生命周期，不能因此假定所有 dyn 对象都是 static。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分内外两个有效期",
+      "text": "外层 outer 是对 Borrowed 实例的借用期；对象的 +data 要求实现值内部借用至少对 data 有效。两者不同，data:outer 保证内部数据覆盖这次外层访问。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "-> &'outer (dyn Text + 'data)"
+      }
+    },
+    {
+      "title": "借用位置可保留局部对象",
+      "text": "内部 str 来自局部 String，本例在 owner 有效时调用。对象引用的上下文常可推断合适生命周期，不能由 dyn 一词直接推断实现值内部引用都为 static。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let borrowed = Borrowed(&owner)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "dyn Text + 'data",
+    "to": "dyn Text + 'static",
+    "prompt": "只把对象内部生命周期要求提高到 'static。先预测借用局部 owner 文本的 Borrowed 实现能否满足，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "lifetime may not live long enough"
+    }
+  },
+  "quiz": {
+    "question": "一个 &'short (dyn Read+'long) 中，long 约束什么？",
+    "options": [
+      "只约束指针变量必须活到 long",
+      "表示实现值永久 static",
+      "实现值内部引用的有效性，short 约束外层借用"
+    ],
+    "answer": 2,
+    "explanation": "对象生命周期界限 'long 限制实现值内部引用，外层 &'short 引用另有自己的使用期。两个生命周期描述不同关系，不能互相替代。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/types/trait-object.html#trait-object-lifetime-bounds"
+    },
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/lifetime-elision.html#default-trait-object-lifetimes"
+    }
+  ],
+  "topic": "dyn接口与大小界限"
+}

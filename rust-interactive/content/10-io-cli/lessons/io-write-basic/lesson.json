@@ -1,0 +1,88 @@
+{
+  "id": "io-write-basic",
+  "title": "Write 的短写、重试与已写前缀",
+  "domain": "10-io-cli",
+  "category": "输入输出与内存流",
+  "question": "write_all失败会撤销已写入前缀吗？",
+  "prerequisites": [
+    "traits-017",
+    "library-015",
+    "resources-011",
+    "resources-014"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-write-basic-0",
+      "text": "Write::write只报告本次实际写入量，允许短写。默认write_all持续推进剩余字节，Interrupted重试，非空剩余收到Ok0返回WriteZero；其他错误返回。"
+    },
+    {
+      "key": "io-write-basic-1",
+      "text": "write_all失败不撤销已写前缀。Sink是本例受控内存目标，首次Interrupted未写数据，后续每次最多2字节；flush只返回Ok，不表示磁盘持久性。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "提供最小写入接口",
+      "text": "write是Write的必需方法，返回当前已写字节量；本例至多接受2字节并记录chunks。flush为必需方法，此内存例不额外操作。write_all是默认便利方法，首次Interrupted没有写数据。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let written=input.len().min(self.remaining).min(2);"
+      }
+    },
+    {
+      "title": "默认write_all重试",
+      "text": "首次Interrupted不改变已写字节，默认方法再尝试剩余输入；成功写2+2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result=sink.write_all"
+      }
+    },
+    {
+      "title": "结果不代表事务",
+      "text": "ErrorKind与实际data分别观察；没有进展时返回WriteZero，而不是把未写数据静默丢弃。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"result="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "remaining:4,",
+    "to": "remaining:2,",
+    "prompt": "只缩小总量，预测已写字节、错误与调用记录。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "result=Err(WriteZero) data=ab\nwrites=[2, 0]\n"
+    }
+  },
+  "quiz": {
+    "question": "write_all失败会撤销已写前缀吗？",
+    "options": [
+      "不会，必须按实际目标状态处理",
+      "会自动事务回滚",
+      "只会一次write所以无前缀"
+    ],
+    "answer": 0,
+    "explanation": "不会，必须按实际目标状态处理"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/trait.Write.html#tymethod.write"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/trait.Write.html#method.write_all"
+    }
+  ],
+  "topic": "字节读取与写入"
+}

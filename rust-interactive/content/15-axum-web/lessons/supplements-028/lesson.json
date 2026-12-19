@@ -1,0 +1,78 @@
+{
+  "id": "supplements-028",
+  "title": "从 HTTP 请求和响应识别接口契约",
+  "category": "HTTP消息与头字段",
+  "prerequisites": [
+    "supplements-003",
+    "supplements-025",
+    "traits-026"
+  ],
+  "domain": "15-axum-web",
+  "question": "HTTP 请求和响应中，方法、路径、媒体类型和状态码分别在哪里？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-028-http",
+      "text": "HTTP请求包含方法、目标URI、头部和正文；响应包含状态码、头部和正文。Content-Type说明正文媒体类型，方法/路径与业务状态分别判断，收到响应不代表业务成功。"
+    },
+    {
+      "key": "supplements-028-local",
+      "text": "Axum Router把请求路由给handler（处理函数），post注册POST方法。tower::ServiceExt::oneshot消费一份Router并用Request直接调用服务，返回Future，await取Response；不监听端口、不经过TCP。固定请求builder的unwrap只用于本例已知合法值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "读出请求各部分",
+      "text": "Request::builder() 构造请求：method 设置方法，uri 设置路径，header(\"content-type\", ...) 设置媒体类型，body 设置正文。request.method()、request.uri() 和 request.headers() 分别读取这些部分。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let request = Request::builder().method(\"POST\").uri(\"/tasks\")"
+      }
+    },
+    {
+      "title": "分别核对状态和正文",
+      "text": "Request::builder的body完成构造，Body承载正文；String提取器交给handler的是UTF8文本，不自动解析JSON。handler返回元组(StatusCode,String)组合响应，201与媒体类型/正文独立。oneshot属于进程内服务调用，真实网络后节单独验证。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"status={}"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": ".method(\"POST\")",
+    "to": ".method(\"GET\")",
+    "prompt": "只改 HTTP 方法，保持路径、头部和正文。预测响应是否仍表示创建成功。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "method=GET target=/tasks media=application/json\nstatus=405\n"
+    }
+  },
+  "quiz": {
+    "question": "HTTP 请求已收到响应，但状态为 404，能说明目标任务查询成功吗？",
+    "options": [
+      "不能，传输完成与业务成功分开判断",
+      "能，只要有响应就是成功",
+      "只看 Content-Type 就能确定成功"
+    ],
+    "answer": 0,
+    "explanation": "状态码表示请求的结果，404 表示没有找到资源；收到响应不表示请求成功。"
+  },
+  "references": [
+    {
+      "title": "HTTP消息",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Messages"
+    },
+    {
+      "title": "Axum · Router",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Router.html"
+    }
+  ]
+}

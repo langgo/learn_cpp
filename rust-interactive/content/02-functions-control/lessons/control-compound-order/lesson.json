@@ -1,0 +1,69 @@
+{
+  "id": "control-compound-order",
+  "title": "内建数值复合赋值先求右值",
+  "category": "位置赋值与求值顺序",
+  "domain": "02-functions-control",
+  "question": "右侧先修改下标，+=更新哪个数组元素？",
+  "prerequisites": [
+    "control-053",
+    "foundations-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-compound-order",
+      "text": "复合赋值两边在单态化前都已知为原始数值类型时，先求右值，再求左侧位置，最后更新。泛型或自定义类型有不同求值规则，需在相应trait与借用知识之后再对照；不能把这里的结论推广到所有+=。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "原始数值类型先求右值",
+      "text": "两边均已知为i32，右侧块先把index改成1，再返回3。块末表达式和可变绑定已经讲解，不需要引入Cell或可变引用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "index = 1;"
+      }
+    },
+    {
+      "title": "再选择目标并更新",
+      "text": "左侧此时选择slots[1]，把20加3写回23，slots[0]保留10。带副作用的代码只是用于观察规则，实际程序应尽量避免依赖这种顺序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "slots[index] +="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "index = 1;",
+    "to": "index = 0;",
+    "prompt": "只把右侧的新下标改为0。先预测数组内容与最终下标。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "before=0\nslots=[13, 20] index=0\n"
+    }
+  },
+  "quiz": {
+    "question": "两边已知为i32，右侧块先把下标改为1再返回2。data[index]+=该块会用哪个下标？",
+    "options": [
+      "1，左侧位置在右侧完成后计算",
+      "0，复合赋值总先保存原位置",
+      "两个都更新"
+    ],
+    "answer": 0,
+    "explanation": "这个原始类型例子先求右值再求左侧位置；泛型/自定义类型不能直接套用。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Assignment expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#assignment-expressions"
+    }
+  ]
+}

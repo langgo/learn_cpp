@@ -1,0 +1,161 @@
+{
+  "id": "engineering-068",
+  "title": "选择普通测试与标记忽略的测试",
+  "domain": "08-engineering",
+  "category": "测试组织",
+  "question": "怎样分别运行普通测试、被忽略的测试，以及这两类测试的全部用例？",
+  "prerequisites": [
+    "engineering-test-output",
+    "engineering-013"
+  ],
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-068",
+      "text": "cargo test 默认不执行带 #[ignore] 的测试。--ignored 只选择这些测试，普通测试被筛掉；--include-ignored 同时选择普通测试和被忽略的测试。这些参数写在 Cargo 的 -- 之后，交给测试执行器。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分编译与测试选择",
+      "text": "#[cfg(test)] 下的两个函数都是测试代码。#[ignore] 不免除编译和类型检查，只影响执行时的选择。三个命令都用 --lib 限定为当前库的单元测试；--test-threads=1 固定本例的输出顺序。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "#[cfg(test)]"
+      }
+    },
+    {
+      "title": "对照默认运行与只补跑忽略项",
+      "text": "第一条命令没有选择开关，checks_total 执行，manual_empty 被忽略：1 passed、1 ignored。第二条命令在 -- 后加 --ignored，只执行 manual_empty；checks_total 被筛掉，所以是 1 passed、0 ignored、1 filtered out。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "    #[ignore]"
+      }
+    },
+    {
+      "title": "一次执行两类测试",
+      "text": "第三条命令在 -- 后加 --include-ignored，两项都执行，汇总为 2 passed、0 ignored、0 filtered out。需要检查所有测试时使用这个开关。只运行 --ignored 不会包含普通测试。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "fn manual_empty()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "    #[ignore]\n",
+    "to": "",
+    "prompt": "只移除 manual_empty 上的 #[ignore]。分别预测三个命令会执行多少个测试，再运行比较汇总。",
+    "expect": {
+      "exit_code": 0,
+      "commands": [
+        {
+          "stdout_contains": "2 passed; 0 failed"
+        },
+        {
+          "stdout_contains": [
+            "0 passed; 0 failed",
+            "2 filtered out"
+          ],
+          "stdout_absent": [
+            "checks_total ... ok",
+            "manual_empty ... ok"
+          ]
+        },
+        {
+          "stdout_contains": "2 passed; 0 failed"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "普通测试有 4 项，被 #[ignore] 标记的测试有 2 项。一次运行要检查全部 6 项，应使用哪个命令？",
+    "options": [
+      "cargo test --lib -- --ignored",
+      "cargo test --lib",
+      "cargo test --lib -- --include-ignored"
+    ],
+    "answer": 2,
+    "explanation": "--include-ignored 将标记忽略的测试也纳入选择。--ignored 只运行那 2 项，默认运行只执行普通的 4 项。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · Running a Subset of Tests by Name",
+      "url": "https://doc.rust-lang.org/book/ch11-02-running-tests.html"
+    },
+    {
+      "title": "Cargo Book · cargo test",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-test.html"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib",
+        "--",
+        "--test-threads=1"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib",
+        "--",
+        "--test-threads=1",
+        "--ignored"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib",
+        "--",
+        "--test-threads=1",
+        "--include-ignored"
+      ],
+      "cwd": "."
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "commands": [
+      {
+        "stdout_contains": [
+          "1 passed; 0 failed; 1 ignored",
+          "checks_total ... ok",
+          "manual_empty ... ignored"
+        ]
+      },
+      {
+        "stdout_contains": [
+          "manual_empty ... ok",
+          "1 passed; 0 failed; 0 ignored",
+          "1 filtered out"
+        ],
+        "stdout_absent": "checks_total ... ok"
+      },
+      {
+        "stdout_contains": [
+          "checks_total ... ok",
+          "manual_empty ... ok",
+          "2 passed; 0 failed"
+        ]
+      }
+    ]
+  },
+  "topic": "入口与执行判断"
+}

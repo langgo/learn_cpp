@@ -1,0 +1,70 @@
+{
+  "id": "ownership-005",
+  "title": "显式 clone 得到独立 String",
+  "category": "拥有值、移动与复制",
+  "domain": "03-ownership",
+  "question": "需要一份可独立修改的文本副本时，clone 与直接赋值有什么区别？",
+  "prerequisites": [
+    "ownership-001",
+    "ownership-003",
+    "foundations-008"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-005-rule",
+      "text": "String::clone 产生独立拥有的字符串；修改克隆值不会修改原值，且原绑定仍可使用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "显式复制拥有的文本",
+      "text": "original.clone()借读原String并显式构造新的拥有文本，不移走original。点号从值选择clone方法，括号执行它；该String副本可以独立修改。不把任意类型的Clone都称为底层数据独立复制，后续共享指针会有不同语义。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut cloned = original.clone();"
+      }
+    },
+    {
+      "title": "修改克隆的 String",
+      "text": "push_str 向接收者追加文本，需要可变的 String。只改变 cloned，不改变 original；这里不要求两者容量相等。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "cloned.push_str(\"!\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "original.clone()",
+    "to": "original",
+    "prompt": "先预测输出或编译诊断，再只改这一处。把克隆改成按值赋值，检查最后对 original 的读取。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "把配置文本 clone 到工作副本，再追加后缀，会改变配置原文吗？",
+    "options": [
+      "会，clone 只复制引用",
+      "不会，两者独立拥有文本",
+      "取决于后缀长度"
+    ],
+    "answer": 1,
+    "explanation": "String::clone 复制文本为独立所有者，工作副本的修改不会作用于原 String。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 4.1 · What Is Ownership? · variables and data interacting with clone",
+      "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html#variables-and-data-interacting-with-clone"
+    }
+  ]
+}

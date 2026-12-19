@@ -1,0 +1,70 @@
+{
+  "id": "library-061",
+  "title": "any 遇到首个真值就停止",
+  "category": "迭代消费与能力",
+  "domain": "07-text-collections-iteration",
+  "question": "any 的闭包会查看每一项吗？",
+  "prerequisites": [
+    "library-060",
+    "library-046"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-061-rule",
+      "text": "any 将 Item 交给判断闭包，遇到 true 立即返回 true；空输入返回 false，短路之后的项不会进入判断函数。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按值判断当前 Item",
+      "text": "any 闭包接收 i32 而非 &i32，返回 bool。遇到 2 使判断 true 后立即停止，返回 hit=true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value == 2"
+      }
+    },
+    {
+      "title": "短路保留后缀",
+      "text": "数值 3 没有进入判断闭包，随后调用 next 仍可读取 3。空序列没有任何 true 项，所以 any 返回 false；empty::<i32> 明确空迭代器的 Item 类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"empty={}\", std::iter::empty::<i32>().any(|value| value > 0));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "value == 2",
+    "to": "value == 9",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。改成不可能命中的 9，预测检查日志与剩余项。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "test=1\ntest=2\ntest=3\nhit=false, remaining=None\nempty=false\n"
+    }
+  },
+  "quiz": {
+    "question": "检查文件是否含敏感词，用 any 遇到第一处命中后，后续检测回调会怎样？",
+    "options": [
+      "仍会检查完整文件再返回",
+      "不再执行，any 已经返回 true",
+      "会只跳过下一个词"
+    ],
+    "answer": 1,
+    "explanation": "any 在第一次得到 true 时立即返回，后续 Item 不再进入判断闭包，因此不能用 any 保证所有项都执行带副作用的检测。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.any",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.any"
+    }
+  ],
+  "topic": "查询搜索与比较"
+}

@@ -1,0 +1,78 @@
+{
+  "id": "foundations-061",
+  "title": "按位置或名字选择格式参数",
+  "category": "格式输出",
+  "domain": "01-foundations",
+  "question": "格式参数怎样按位置或名字选择？",
+  "prerequisites": [
+    "foundations-004",
+    "foundations-021",
+    "foundations-060"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-061",
+      "text": "格式占位符可用自动顺序、显式位置或名字选择参数，也可捕获当前绑定；格式字符串须为字面量，参数对应关系在编译时检查。{{与}}输出字面花括号，不能用反斜线转义代替；原始字符串也仍解析格式占位符。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分自动和显式位置",
+      "text": "空占位符按参数顺序选择；{1}/{0} 用从零开始的位置编号主动重排，本例先输出 right，再输出 left。位置编号不是数组索引操作。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"position={1}/{0}\", \"left\", \"right\");"
+      }
+    },
+    {
+      "title": "使用显式名字与绑定捕获",
+      "text": "item = \"book\" 提供命名参数，{name} 直接捕获当前绑定。格式字符串必须是字面量，所用位置和名字在编译时检查。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"named={item} captured={name}\", item = \"book\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "position={1}/{0}",
+    "to": "position={2}/{0}",
+    "prompt": "只把位置 1 改为 2。先预测两参数调用是否有第 2 号参数。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "invalid reference to positional argument 2"
+    }
+  },
+  "quiz": {
+    "question": "let template = \"{}\"; println!(template, 7); 能把运行时变量当格式模板吗？",
+    "options": [
+      "能；只要模板内容合法",
+      "不能；println! 的格式字符串须是字面量",
+      "能；只要模板变量没有 mut"
+    ],
+    "answer": 1,
+    "explanation": "编译器需要在编译时检查占位符和参数对应关系，println! 的格式字符串位置要求字面量。普通 let 不满足这个宏语法要求。"
+  },
+  "references": [
+    {
+      "title": "std/fmt/index.html#usage",
+      "url": "https://doc.rust-lang.org/std/fmt/index.html#usage"
+    },
+    {
+      "title": "std/fmt/index.html#positional-parameters",
+      "url": "https://doc.rust-lang.org/std/fmt/index.html#positional-parameters"
+    },
+    {
+      "title": "std/fmt/index.html#named-parameters",
+      "url": "https://doc.rust-lang.org/std/fmt/index.html#named-parameters"
+    }
+  ]
+}

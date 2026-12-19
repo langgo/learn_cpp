@@ -1,0 +1,75 @@
+{
+  "id": "modeling-027",
+  "title": "区分忽略字段与下划线开头的绑定",
+  "category": "借用模式与字段访问",
+  "domain": "04-data-patterns",
+  "question": "忽略 String 载荷时，_ 与 _name 会不会影响后续使用？",
+  "prerequisites": [
+    "modeling-019",
+    "modeling-020",
+    "ownership-001",
+    "ownership-052"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-027-contract",
+      "text": "_ 通配模式不绑定也不移动匹配字段；_name 仍是普通绑定，按值匹配非 Copy 字段会移动数据，只抑制未使用变量警告。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "忽略而不建立变量",
+      "text": "_ 是通配模式，不绑定此字段，也不按值移走 String。File 只有一个变体，所以这个 let 模式不会失败。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let File::Named(_) = file;"
+      }
+    },
+    {
+      "title": "后续仍可取出载荷",
+      "text": "第一次忽略保留字段，此次普通 name 绑定才移动 String。_name 也是普通标识符，会移动；前导下划线仅抑制未使用警告。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let File::Named(name) = file;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let File::Named(_) = file;",
+    "to": "let File::Named(_ignored) = file;",
+    "prompt": "先预测：只把 _ 换成 _ignored，后面的按值提取是否仍成功？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "let (_, flag) = (String 字段, bool 字段) 与绑定 (_text, flag) 的关键区别是什么？",
+    "options": [
+      "_ 不绑定 String，_text 仍按值绑定这个 String",
+      "两者都不会移动任何字段",
+      "_text 自动借用 String"
+    ],
+    "answer": 0,
+    "explanation": "前导下划线名称仍遵守普通绑定的移动或复制规则；单独 _ 才是忽略模式。"
+  },
+  "references": [
+    {
+      "title": "book/ch19-03-pattern-syntax.html#ignoring-an-unused-variable-by-starting-its-name-with-_",
+      "url": "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#ignoring-an-unused-variable-by-starting-its-name-with-_"
+    },
+    {
+      "title": "reference/patterns.html#wildcard-pattern",
+      "url": "https://doc.rust-lang.org/reference/patterns.html#wildcard-pattern"
+    }
+  ]
+}

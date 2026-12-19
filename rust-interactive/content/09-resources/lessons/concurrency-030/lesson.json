@@ -1,0 +1,98 @@
+{
+  "id": "concurrency-030",
+  "title": "OnceLock 保存一次并交回未采用的值",
+  "category": "一次初始化",
+  "domain": "09-resources",
+  "question": "配置已经发布后，第二次提交的字符串归谁？",
+  "prerequisites": [
+    "modeling-034",
+    "library-040",
+    "resources-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-030-0",
+      "text": "OnceLock::get未初始化时立即None，不执行初始化；set首次保存值返回Ok，已有值时Err交回这次提交值。get_or_init只在需要时执行初始化闭包，成功后共享同一值。"
+    },
+    {
+      "key": "concurrency-030-1",
+      "text": "into_inner消费容器取得Option<T>。wait阻塞等待及并发初始化在11用实际线程演示，本章不调用可能无限等的wait。OnceLock自1.70稳定，wait自1.86稳定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先检查再发布",
+      "text": "get为空，set保存port7，随后get共享借读。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "config.set(String::from(\"port=7\"))"
+      }
+    },
+    {
+      "title": "已有值不运行新闭包",
+      "text": "lazy仍port7，unused闭包体不执行；闭包建立和执行是不同动作。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "config.get_or_init("
+      }
+    },
+    {
+      "title": "失败归还候选",
+      "text": "第二次set的port8在Err，into_inner取得保存的port7。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let returned=config.set("
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "config.set(String::from(\"port=8\"))",
+    "to": "config.set(String::from(\"port=9\"))",
+    "prompt": "只修改第二个候选，哪些值会变化？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "empty=true\npublished=port=7\nlazy=port=7\nkept=port=7; returned=port=9\n"
+    }
+  },
+  "quiz": {
+    "question": "已有配置后第二次set返回什么？",
+    "options": [
+      "Err携带这次候选，保留已保存值",
+      "Err携带旧配置",
+      "Ok覆盖旧配置"
+    ],
+    "answer": 0,
+    "explanation": "Err携带这次候选，保留已保存值"
+  },
+  "references": [
+    {
+      "title": "OnceLock::get_or_init：一次成功初始化",
+      "url": "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.get_or_init"
+    },
+    {
+      "title": "OnceLock::get：未初始化时为 None",
+      "url": "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.get"
+    },
+    {
+      "title": "标准库 · OnceLock::set",
+      "url": "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.set"
+    },
+    {
+      "title": "标准库 · OnceLock::wait",
+      "url": "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.wait"
+    },
+    {
+      "title": "标准库 · OnceLock::into_inner",
+      "url": "https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.into_inner"
+    }
+  ]
+}

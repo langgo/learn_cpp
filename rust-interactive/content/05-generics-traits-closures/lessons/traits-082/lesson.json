@@ -1,0 +1,91 @@
+{
+  "id": "traits-082",
+  "title": "两个 trait 的同名关联类型需要显式声明相等",
+  "domain": "05-generics-traits-closures",
+  "category": "trait声明与实现",
+  "question": "泛型函数要求 T: Source + Sink，两个 trait 都声明 type Item。直接把 pipe.read() 的值传给 pipe.write() 能编译吗？",
+  "prerequisites": [
+    "traits-026",
+    "traits-021",
+    "traits-029"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-082-0",
+      "text": "两个 trait 都声明关联类型 Item 时，泛型签名里的 T::Item 有歧义，编译器报 E0221。限定路径 <T as Source>::Item 只说明取哪一边，不表示两边的关联类型相等。"
+    },
+    {
+      "key": "traits-082-1",
+      "text": "要在泛型函数里把 Source::Item 传给 Sink::write，需在约束里写 Sink<Item = <T as Source>::Item>，显式声明两个关联类型相等。泛型函数体按声明的约束检查，某个具体类型恰好两边相同不足以替代约束。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "同时约束两个 trait",
+      "text": "transfer 要求 T: Source + Sink<Item = <T as Source>::Item>，把 Sink 的关联类型固定为 Source::Item。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "T: Source + Sink<Item = <T as Source>::Item>,"
+      }
+    },
+    {
+      "title": "读取后写入",
+      "text": "value 的类型是 <T as Source>::Item，pipe.write(value) 需要 Sink::Item，两者在约束下相等，编译通过。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value: <T as Source>::Item = pipe.read();"
+      }
+    },
+    {
+      "title": "去掉相等约束会怎样",
+      "text": "只写 T: Source + Sink 时，T::Item 无法区分来源，即使 Pipe 的两个 Item 都是 u16，泛型体也不能证明它们相等。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "pipe.write(value);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let value: <T as Source>::Item = pipe.read();",
+    "to": "let value: T::Item = pipe.read();",
+    "prompt": "只把局部变量类型改成 T::Item，保留 where 约束，先预测编译器能否确定它指哪个关联类型。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0221"
+    }
+  },
+  "quiz": {
+    "question": "泛型函数要求 T: Source + Sink，两个 trait 都声明 type Item。直接把 pipe.read() 的值传给 pipe.write() 能编译吗？",
+    "options": [
+      "不能，需声明 Sink<Item = <T as Source>::Item> 才保证相等",
+      "能，Item 名字相同就是同一个类型",
+      "能，只要调用方类型两边实现相同"
+    ],
+    "answer": 0,
+    "explanation": "关联类型属于各自的 trait；必须用约束声明相等。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 关联类型",
+      "url": "https://doc.rust-lang.org/reference/items/associated-items.html#associated-types"
+    },
+    {
+      "title": "Rust Reference · trait 约束",
+      "url": "https://doc.rust-lang.org/reference/trait-bounds.html"
+    },
+    {
+      "title": "rustc · E0221",
+      "url": "https://doc.rust-lang.org/error_codes/E0221.html"
+    }
+  ],
+  "topic": "关联项与实现选择"
+}

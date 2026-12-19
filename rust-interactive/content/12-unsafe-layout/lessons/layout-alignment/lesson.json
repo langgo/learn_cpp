@@ -1,0 +1,73 @@
+{
+  "id": "layout-alignment",
+  "title": "大小、对齐与零大小类型",
+  "domain": "12-unsafe-layout",
+  "category": "大小、对齐与拥有数据",
+  "question": "零大小类型必须具有一字节对齐吗？",
+  "prerequisites": [
+    "resources-078",
+    "engineering-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "layout-alignment-0",
+      "text": "对齐n约束起始地址为n的倍数，n是至少1的二次幂。类型大小包含填充，是数组相邻元素的字节步长，大小是对齐的倍数；零仍是任意n的倍数。"
+    },
+    {
+      "key": "layout-alignment-1",
+      "text": "repr(align(n))提高该类型对齐，不能降低已有对齐。零字段类型可以大小0、对齐8；不打印固定地址，不推所有原始数值的对齐等于大小。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "分开查询两个量",
+      "text": "AlignedEmpty没有字段，size为0；repr(align(8))使align为8，数组仍每项零字节。没有读取任何未对齐数据。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert!(align_of::<AlignedEmpty>() >= 8);"
+      }
+    },
+    {
+      "title": "数组步长包含对齐填充",
+      "text": "[AlignedEmpty;3]的大小是3乘单项大小；零大小每项没有数据字节，数组整体仍保持元素对齐。对齐约束地址，不是每项都要占8字节。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "size_of::<[AlignedEmpty; 3]>()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "#[repr(align(8))]",
+    "to": "#[repr(align(16))]",
+    "prompt": "只提高空类型对齐，预测大小和数组大小。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "bytes=0 alignment=16 array_bytes=0\n"
+    }
+  },
+  "quiz": {
+    "question": "零大小类型必须具有一字节对齐吗？",
+    "options": [
+      "不必，零大小与非一对齐可以同时成立",
+      "必须，否则无法分配",
+      "不必，因为对齐可以为零"
+    ],
+    "answer": 0,
+    "explanation": "大小与地址对齐是不同性质，0是8和16的倍数。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 大小与对齐",
+      "url": "https://doc.rust-lang.org/reference/type-layout.html#size-and-alignment"
+    }
+  ]
+}

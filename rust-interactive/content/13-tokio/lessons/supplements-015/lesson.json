@@ -1,0 +1,74 @@
+{
+  "id": "supplements-015",
+  "title": "mpsc 把消息所有权交给单一接收端",
+  "category": "异步消息通道",
+  "prerequisites": [
+    "supplements-006",
+    "concurrency-010"
+  ],
+  "domain": "13-tokio",
+  "question": "发送自有消息后，原消息还能继续用吗，接收端取得什么？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-015",
+      "text": "Tokio 的有界 mpsc 通道可以有多个发送端，但只有一个接收端。send 取得消息的所有权，recv 返回下一条消息的所有权。发送成功不表示接收端已经处理这条消息。 这里Job含String非Copy，send后旧绑定不可用；Copy消息按值复制，不能推广所有发送都禁止原变量使用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "转移消息所有权",
+      "text": "tokio::sync::mpsc::channel(1) 创建容量为 1 的通道。tx.send(job).await 把 job 的所有权转移给通道，发送之后 job 不能再使用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "tx.send(job).await.unwrap();"
+      }
+    },
+    {
+      "title": "接收端获得自有消息",
+      "text": "rx.recv().await 返回 Option<Job>，unwrap 取出 Some 中的 Job，保存在 received 中。received 拥有这个 Job，可以读取 received.id 和 received.text。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let received = rx.recv().await.unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "tx.send(job).await.unwrap();",
+    "to": "tx.send(job).await.unwrap();\n    println!(\"{}\", job.text);",
+    "prompt": "只在发送后读取原消息，预测所有权诊断。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "send(String) 成功后立即用原 String 记日志，编译为什么拒绝？",
+    "options": [
+      "String 已移动给通道",
+      "send 自动借用了它直到进程退出",
+      "接收端必须先 clone 才能发送"
+    ],
+    "answer": 0,
+    "explanation": "send 取得消息的所有权；发送之后还需要使用消息中的数据时，应当在发送前 clone。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / sync / mpsc / index.html",
+      "url": "https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html"
+    },
+    {
+      "title": "Tokio 官方教程 · channels",
+      "url": "https://tokio.rs/tokio/tutorial/channels"
+    }
+  ],
+  "topic": "消息与容量"
+}

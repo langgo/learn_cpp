@@ -1,0 +1,82 @@
+{
+  "id": "traits-094",
+  "title": "Option::is_some_and 消费自身与 is_none_or",
+  "domain": "06-errors",
+  "category": "可选值的变换与组合",
+  "question": "Option::is_some_and 与 is_none_or 对 None 分别返回什么？",
+  "prerequisites": [
+    "modeling-036",
+    "library-039",
+    "ownership-003"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-094-0",
+      "text": "is_some_and按值接收Option，Some时调用谓词，None返回false。is_none_or的None为true且不调用。按值接收会移动非Copy的Option<String>，但Copy的Option<i32>仍可复制复用；不能泛称所有调用后原绑定不可用。"
+    },
+    {
+      "key": "traits-094-1",
+      "text": "Option::is_none_or(self, f) 在 None 时返回 true 且不调用闭包，Some 时调用闭包返回其结果；需要保留原 Option 时先用 as_ref()。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "as_ref 保留原值",
+      "text": "value.as_ref().is_some_and 消费的是 Option<&String>，原 value 仍可打印。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let borrowed = value.as_ref().is_some_and(|s| s.len() == 2);"
+      }
+    },
+    {
+      "title": "is_some_and 消费 Option",
+      "text": "value.is_some_and 把 String 移入闭包，之后 value 不能直接再用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let check = value.is_some_and(|s| s.len() == 2);"
+      }
+    },
+    {
+      "title": "None 上的两个谓词",
+      "text": "None 调用 is_none_or 返回 true，is_some_and 返回 false，都不执行闭包。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"none_or={} some_and={}\", none.is_none_or(|x| x > 5), none.is_some_and(|x| x > 5));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let check = value.is_some_and(|s| s.len() == 2);",
+    "to": "let check = value.as_ref().is_some_and(|s| s.len() == 2);\n    println!(\"still={value:?}\");",
+    "prompt": "只把 check 改为借用版本并打印 value，先预测输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "borrowed=true value=Some(\"12\")\nstill=Some(\"12\")\ncheck=true\nnone_or=true some_and=false\nsome_none_or=true\n"
+    }
+  },
+  "quiz": {
+    "question": "Option::is_some_and 与 is_none_or 对 None 分别返回什么？",
+    "options": [
+      "is_some_and 返回 false，is_none_or 返回 true，都不调用闭包",
+      "两者都返回 false",
+      "两者都返回 true"
+    ],
+    "answer": 0,
+    "explanation": "is_some_and 在 None 为 false，is_none_or 在 None 为 true，谓词只在 Some 执行。"
+  },
+  "references": [
+    {
+      "title": "Rust · Option::is_some_and",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.is_some_and"
+    }
+  ]
+}

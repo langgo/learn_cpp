@@ -1,0 +1,86 @@
+{
+  "id": "supplements-062",
+  "title": "Result 包装 Json 提取器把拒绝交给处理函数",
+  "domain": "15-axum-web",
+  "category": "应用状态与请求上下文",
+  "question": "Result<Json<T>,JsonRejection>遇到坏JSON时，处理函数会执行吗？",
+  "prerequisites": [
+    "supplements-032",
+    "supplements-033",
+    "concurrency-032"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-062-0",
+      "text": "普通Json<T>提取失败时由框架返回拒绝，处理函数不执行。Result<Json<T>,JsonRejection>把失败放入Err交给处理函数，处理函数可以自己选择状态和正文。"
+    },
+    {
+      "key": "supplements-062-1",
+      "text": "输入提取Result与处理函数返回的业务Result处在不同阶段。普通Json遇JSON语法错误返回400；语法合法但字段类型不符时返回422。Result包装可捕获这两类拒绝，本例在Err分支自己返回422。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "分别设置两个入口",
+      "text": "plain接收成功Json，caught接收包含拒绝的Result。State先取得共享计数，正文提取器放在最后。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "async fn caught(State(calls): State<Calls>, input: Result<Json<Input>, JsonRejection>)"
+      }
+    },
+    {
+      "title": "用计数观察处理函数是否执行",
+      "text": "first_body是JSON语法错误。plain由框架返回400且不计数，caught进入函数后自定422。typed的JSON语法合法，但count是字符串；plain由框架返回422，caught仍收到Err并执行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first_body = \"{\";"
+      }
+    },
+    {
+      "title": "使用内存请求路径",
+      "text": "oneshot逐个请求同一Router，不监听端口。计数按请求先后增加，不依赖调度。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for path in [\"/plain\", \"/caught\"] {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let first_body = \"{\";",
+    "to": "let first_body = \"{\\\"count\\\":0}\";",
+    "prompt": "只把第一组请求正文改为合法count=0。预测两类入口状态与计数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "first /plain: status=200 plain=1 caught=0\nfirst /caught: status=200 plain=1 caught=1\nsecond /plain: status=200 plain=2 caught=1\nsecond /caught: status=200 plain=2 caught=2\ntyped /plain: status=422 plain=2 caught=2\ntyped /caught: status=422 plain=2 caught=3\n"
+    }
+  },
+  "quiz": {
+    "question": "Result<Json<T>,JsonRejection>遇到坏JSON时，处理函数会执行吗？",
+    "options": [
+      "会，收到Err后可自己响应",
+      "不会，仍由框架直接拒绝",
+      "只在没有Content-Type时会"
+    ],
+    "answer": 0,
+    "explanation": "Result包装将提取拒绝作为输入交给函数。"
+  },
+  "references": [
+    {
+      "title": "Axum 0.8.9 · 自定义提取拒绝处理",
+      "url": "https://docs.rs/axum/0.8.9/axum/extract/index.html#customizing-extractor-responses"
+    },
+    {
+      "title": "Axum 0.8.9 · JsonRejection",
+      "url": "https://docs.rs/axum/0.8.9/axum/extract/rejection/enum.JsonRejection.html"
+    }
+  ]
+}

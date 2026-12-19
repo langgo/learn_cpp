@@ -1,0 +1,74 @@
+{
+  "id": "supplements-007",
+  "title": "spawn 的 static 约束要求任务不借用外部短命数据",
+  "category": "任务与回收",
+  "prerequisites": [
+    "supplements-006",
+    "concurrency-004"
+  ],
+  "domain": "13-tokio",
+  "question": "为什么 spawn 任务移动自有 String 可以通过，借用局部 String 却不行？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-007",
+      "text": "tokio::spawn 要求任务的 Future 和返回值都是 'static，因为任务可能在创建它的作用域结束之后才运行。把 String 的所有权移入任务可以满足 'static，借用局部变量则不满足。'static 不表示值必须存活到程序结束。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把短命数据改为自有捕获",
+      "text": "async move { text.len() } 把 text 的所有权移入任务，任务自己拥有这个 String，不借用 main 中的任何变量，所以满足 'static。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let handle = tokio::spawn(async move { text.len() });"
+      }
+    },
+    {
+      "title": "解释 static 的实际含义",
+      "text": "'static 只要求类型中不包含生命周期较短的引用。任务结束后，任务拥有的 String 照常释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"length={}\", handle.await.unwrap());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "async move { text.len() }",
+    "to": "async { text.len() }",
+    "prompt": "只移除 move，预测借用局部 String 的任务是否满足 spawn 约束。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0373"
+    }
+  },
+  "quiz": {
+    "question": "拥有 Vec 的任务在几毫秒后结束，仍可能满足 static 吗？",
+    "options": [
+      "可以，自有 Vec 没有外部短命借用",
+      "不可以，数据必须活到进程结束",
+      "只有全局变量才可以"
+    ],
+    "answer": 0,
+    "explanation": "'static 表示类型中不包含生命周期较短的引用；任务自己拥有的 Vec 满足 'static，并在任务结束时释放。"
+  },
+  "references": [
+    {
+      "title": "Tokio 官方教程 · spawning#static-bound",
+      "url": "https://tokio.rs/tokio/tutorial/spawning#static-bound"
+    },
+    {
+      "title": "tokio · tokio / task / fn.spawn.html",
+      "url": "https://docs.rs/tokio/latest/tokio/task/fn.spawn.html"
+    }
+  ],
+  "topic": "提交与类型条件"
+}

@@ -1,0 +1,75 @@
+{
+  "id": "ownership-066",
+  "title": "目标类型决定引用强制转换的位置",
+  "category": "数组与切片",
+  "domain": "07-text-collections-iteration",
+  "question": "数组引用在哪里可变成切片引用，为什么去掉目标类型会改变后续赋值能力？",
+  "prerequisites": [
+    "ownership-039",
+    "ownership-030",
+    "control-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-066-rule",
+      "text": "显式类型的绑定和函数参数提供目标类型，允许把数组引用隐式转换为切片引用；不复制元素。普通绑定推断仍保留具体数组引用类型，不会为后续赋值主动改成切片类型。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用目标类型选择切片引用",
+      "text": "inferred 推断为 &[i32; 3]，数组长度仍在类型中。显式 &[i32] 的 let 位置允许数组引用转换为切片引用，且不复制任何元素。没有这个目标类型时，普通推断会保留具体数组引用类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut view: &[i32] = inferred;"
+      }
+    },
+    {
+      "title": "参数类型提供转换位置",
+      "text": "函数形参明确要求切片，调用参数可按该目标进行规定的 coercion。本节 length 只读取切片的元素数量，没有按值取走数组。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn length(values: &[i32]) -> usize"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut view: &[i32] = inferred;",
+    "to": "let mut view = inferred;",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只移除 view 的目标类型标注，保留后续赋入另一个长度的数组引用。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "先 let mut r = &array3，后面 r = &array2，为什么不自动把 r 推断成 &[i32]？",
+    "options": [
+      "普通绑定保留数组引用类型；应在绑定处明确切片目标",
+      "两个数组长度不同，所以切片也绝不能接收它们",
+      "所有引用都必须写 as 才能转换"
+    ],
+    "answer": 0,
+    "explanation": "普通变量推断不为任意后续需求插入数组到切片的转换；显式 &[i32] 目标提供允许的 coercion 位置，切片引用可借不同长度数组。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Type Coercions · coercion sites",
+      "url": "https://doc.rust-lang.org/reference/type-coercions.html#coercion-sites"
+    },
+    {
+      "title": "Rust Reference · Type Coercions · unsized coercions",
+      "url": "https://doc.rust-lang.org/reference/type-coercions.html#unsized-coercions"
+    }
+  ],
+  "topic": "借用视图与安全拆分"
+}

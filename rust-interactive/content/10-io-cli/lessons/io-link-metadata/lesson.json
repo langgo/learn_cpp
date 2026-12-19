@@ -1,0 +1,83 @@
+{
+  "id": "io-link-metadata",
+  "title": "符号链接本身、目标与目录项类型",
+  "category": "文件与目录",
+  "prerequisites": [
+    "io-directory-entry",
+    "engineering-039"
+  ],
+  "domain": "10-io-cli",
+  "question": "链接存在但目标不存在，metadata和symlink_metadata一样吗？",
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-link-metadata-0",
+      "text": "symlink_metadata查询末级链接自身，metadata跟随符号链接查询目标；链接存在不保证目标存在。DirEntry::file_type也查询目录项自身，Path::is_file跟随目标且隐藏查询错误。"
+    },
+    {
+      "key": "io-link-metadata-1",
+      "text": "当前Unix相对链接目标从链接所在root解释，所有路径由本例独占创建。metadata失败是Result，不当作普通文件；目录迭代每个entry亦需?。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "链接与目标分别查询",
+      "text": "live指向notes，dangling指向未创建absent，两者链接存在而目标不同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let error=fs::metadata(&dangling).unwrap_err();"
+      }
+    },
+    {
+      "title": "目录项类型不跟随末级链接",
+      "text": "entry.file_type保有Result，链接自身非文件；entry.path().is_file跟随目标。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if entry.file_name()==\"live\""
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "symlink(\"absent.txt\",&dangling)?;",
+    "to": "symlink(\"notes.txt\",&dangling)?;",
+    "prompt": "只把悬空链接指向已创建文件，后续unwrap_err是否成立？",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "called `Result::unwrap_err()`"
+    }
+  },
+  "quiz": {
+    "question": "悬空符号链接自身存在，metadata与symlink_metadata一样吗？",
+    "options": [
+      "不同，前者查目标可Err，后者查链接自身",
+      "一样，都返回空文件元数据",
+      "一样，链接存在就保证目标存在"
+    ],
+    "answer": 0,
+    "explanation": "不同，前者查目标可Err，后者查链接自身"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/fn.symlink_metadata.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/fn.metadata.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/struct.DirEntry.html#method.file_type"
+    }
+  ],
+  "topic": "目录、链接与权限"
+}

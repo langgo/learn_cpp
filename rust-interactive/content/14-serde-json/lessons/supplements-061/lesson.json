@@ -1,0 +1,74 @@
+{
+  "id": "supplements-061",
+  "title": "serde_json 把非有限 f64 写成 null",
+  "domain": "14-serde-json",
+  "category": "非有限数值与信息损失",
+  "question": "只看编码后的 null 能区分 NaN 与正无穷吗？",
+  "prerequisites": [
+    "supplements-026",
+    "json-value",
+    "foundations-046"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-061-0",
+      "text": "本课固定的 serde_json 1.0.157 把有限 f64 写成 JSON 数字，把 NaN、正负无穷写成 null。这些非有限值本身不会触发序列化失败。"
+    },
+    {
+      "key": "supplements-061-1",
+      "text": "null丢失NaN与无穷的区别，需要明确状态建模或序列化前校验；不承诺JSON可以往返恢复非有限f64。当前只运行serde_json，原AxumJson响应应用保留第15章。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "构造有限和非有限数值",
+      "text": "finite普通1.5，其他字段INFINITY/NAN。JSON不提供这些非有限数值字面量，当前serde_json编码null而非返回Err。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let reading = Reading { finite: 1.5, infinite: f64::INFINITY, nan: f64::NAN };"
+      }
+    },
+    {
+      "title": "解析后核对信息损失",
+      "text": "Value检查infinite/nan是否null，finite仍是1.5。该二进制分数可精确表示，断言用于固定样本，不推广一般浮点精确比较；两个null已无法还原来源。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value: serde_json::Value = serde_json::from_str(&encoded).unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "infinite: f64::INFINITY",
+    "to": "infinite: 3.0",
+    "prompt": "只把infinite改为3.0，预测JSON值是否仍为null，不涉HTTP状态。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "finite=1.5 infinite_null=false nan_null=true\n"
+    }
+  },
+  "quiz": {
+    "question": "只看编码后的 null 能区分 NaN 与正无穷吗？",
+    "options": [
+      "不能，需要另行保存来源状态",
+      "可以，字段类型会区分",
+      "编码遇到它们会失败"
+    ],
+    "answer": 0,
+    "explanation": "这两个非有限值都写成 null，原来的区别没有保留。"
+  },
+  "references": [
+    {
+      "title": "serde_json 1.0.157 · 浮点序列化",
+      "url": "https://docs.rs/serde_json/1.0.157/serde_json/ser/struct.Serializer.html"
+    }
+  ]
+}

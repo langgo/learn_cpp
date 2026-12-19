@@ -1,0 +1,82 @@
+{
+  "id": "library-133",
+  "title": "split_at_checked 对非字符边界返回 None",
+  "domain": "07-text-collections-iteration",
+  "category": "文本与编码",
+  "question": "str::split_at_checked(2) 对 \"héllo\" 返回什么？",
+  "prerequisites": [
+    "library-004",
+    "library-102"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-133-0",
+      "text": "str::split_at_checked 在字节位置是合法 UTF-8 字符边界且不超过 len 时返回 Some((左, 右))，落在字符中间或越界返回 None。"
+    },
+    {
+      "key": "library-133-1",
+      "text": "str::split_at 要求位置是合法字符边界，落在多字节字符中间会 panic；需要可失败结果时使用 split_at_checked。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "字符中间返回 None",
+      "text": "\"héllo\" 中 é 占 2 字节，位置 2 落在 é 内部，split_at_checked(2) 返回 None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"mid={:?}\", text.split_at_checked(2));"
+      }
+    },
+    {
+      "title": "合法边界返回 Some",
+      "text": "位置 3 是 é 之后的字符边界，返回 Some((\"hé\", \"llo\"))。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"ok={:?}\", text.split_at_checked(3));"
+      }
+    },
+    {
+      "title": "split_at 合法边界",
+      "text": "位置 3 对 split_at 也合法，不 panic。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let plain = text.split_at(3);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"ok={:?}\", text.split_at_checked(3));",
+    "to": "println!(\"ok={:?}\", text.split_at_checked(4));",
+    "prompt": "只把位置3改成4。h为字节0，é为1–2，后两个l分别从3和4开始；预测合法新边界的两片，不把ASCII字母看成多字节。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "byte_len=6\nmid=None\nok=Some((\"hél\", \"lo\"))\nplain=(\"hé\", \"llo\")\n"
+    }
+  },
+  "quiz": {
+    "question": "str::split_at_checked(2) 对 \"héllo\" 返回什么？",
+    "options": [
+      "None，位置 2 落在多字节字符 é 内部",
+      "Some((\"h\", \"éllo\"))",
+      "panic"
+    ],
+    "answer": 0,
+    "explanation": "split_at_checked 在非字符边界返回 None，plain split_at 则 panic。"
+  },
+  "references": [
+    {
+      "title": "Rust · str::split_at_checked",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.split_at_checked"
+    }
+  ],
+  "topic": "UTF8计数边界与校验"
+}

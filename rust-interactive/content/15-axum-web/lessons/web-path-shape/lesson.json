@@ -1,0 +1,81 @@
+{
+  "id": "web-path-shape",
+  "title": "路径的多参数、编码与通配边界",
+  "category": "请求提取",
+  "prerequisites": [
+    "supplements-030"
+  ],
+  "domain": "15-axum-web",
+  "question": "编码的斜线与实际URI斜线都影响同样的匹配段数吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "web-path-shape-0",
+      "text": "Path元组按捕获位置填，结构体按捕获名填；类型转换失败400，不冒存在性。"
+    },
+    {
+      "key": "web-path-shape-1",
+      "text": "先按URI实际路径段匹配再解码捕获，%2F可在单段内成为slash，非UTF8捕获400。{*path}要求非空尾部，保内部slash；解码路径绝不可无校验直接作文件系统路径。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "多参数类型位置与名称",
+      "text": "tuple反位置会尝试ops为u16失败，具名JobPath即路由反位置也按名字取7。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "async fn by_name("
+      }
+    },
+    {
+      "title": "编码与通配的匹配阶段",
+      "text": "编码slash在已匹配段内解码；真实slash增加段。files无尾部404，本例只返回文本不打开任意文件。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "\"/labels/ops%2Fwest\""
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"/files/quarter/report.csv\"",
+    "to": "\"/files/quarter/notes.csv\"",
+    "prompt": "只改通配尾部文件名，预测捕获文本。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "/tuple/ops/7 200\nops/7\n/reversed/7/ops 400\n/named/7/ops 200\nops/7\n/named/nope/ops 400\n/labels/ops%2Fwest 200\nops/west\n/labels/ops/west 404\n/labels/%FF 400\n/files 404\n/files/ 404\n/files/latest.csv 200\nlatest.csv\n/files/quarter/notes.csv 200\nquarter/notes.csv\n"
+    }
+  },
+  "quiz": {
+    "question": "编码的斜线与实际URI斜线都影响同样的匹配段数吗？",
+    "options": [
+      "不相同，先匹配实际段再解码捕获",
+      "相同，解码后再重新切路由",
+      "不相同，Path从不解码slash"
+    ],
+    "answer": 0,
+    "explanation": "编码阶段不可混同路径选择，也不等filesystem安全校验。"
+  },
+  "references": [
+    {
+      "title": "axum · axum / extract / struct.Path.html",
+      "url": "https://docs.rs/axum/latest/axum/extract/struct.Path.html"
+    },
+    {
+      "title": "Axum 0.8.9 · Path 的多参数提取",
+      "url": "https://docs.rs/axum/0.8.9/axum/extract/struct.Path.html"
+    },
+    {
+      "title": "Axum 0.8.9 · Router 通配路由",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Router.html#wildcards"
+    }
+  ],
+  "topic": "路径、查询与表单"
+}

@@ -1,0 +1,74 @@
+{
+  "id": "ownership-001",
+  "title": "把 String 移到新绑定",
+  "category": "拥有值、移动与复制",
+  "domain": "03-ownership",
+  "question": "同一个 String 赋给新绑定后，应该从哪个名字继续读取文本？",
+  "prerequisites": [
+    "foundations-004",
+    "foundations-021",
+    "control-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-001-rule",
+      "text": "String是拥有文本的值。所有权(ownership)表示谁负责持有和释放这个值；普通局部String未被移出时，在其释放作用域结束时自动释放。按值移动(move)把这个责任交给接收方，不复制文本，旧绑定不能继续读已移走的值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "创建拥有文本的 String",
+      "text": "String::from从字面量创建拥有文本的String。::从String类型选择from关联函数，括号提供文本初值。source绑定持有这个值，负责它的正常释放；它与只借读文字的&str不同。这里先用固定文字，不要求先掌握系统UTF-8操作。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "String::from(\"red\")"
+      }
+    },
+    {
+      "title": "把所有权交给新绑定",
+      "text": "let destination = source把String移到新绑定，不复制文本；后续由destination持有它并在正常作用域结束时释放。原source不能再读取已移走的值。println!临时借读destination，不取得所有权。mut只允许重新赋入一个新的完整值，不恢复已经移出的旧值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let destination = source;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "destination);",
+    "to": "source);",
+    "prompt": "先预测输出或编译诊断，再只改这一处。把最后一行改成读取旧绑定，检查 moved value 诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "把 String 文件名赋给 new_name 后还能打印 old_name 吗？",
+    "options": [
+      "能，两个名字拥有同一 String",
+      "不能，old_name 已移动",
+      "能，只要 old_name 没有 mut"
+    ],
+    "answer": 1,
+    "explanation": "String 按值赋值转移所有权；绑定是否可变不改变这条规则。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 4.1 · What Is Ownership? · variables and data interacting with move",
+      "url": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html#variables-and-data-interacting-with-move"
+    },
+    {
+      "title": "Rust Reference · Expressions · moved and copied types",
+      "url": "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types"
+    }
+  ]
+}

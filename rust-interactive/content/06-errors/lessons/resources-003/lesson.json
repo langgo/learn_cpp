@@ -1,0 +1,70 @@
+{
+  "id": "resources-003",
+  "title": "用 filter 拒绝不满足条件的 Some",
+  "category": "可选值的变换与组合",
+  "domain": "06-errors",
+  "question": "Some(String) 经 filter 检查长度通过后，输出包含什么？",
+  "prerequisites": [
+    "modeling-034",
+    "ownership-016",
+    "library-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-003-rule",
+      "text": "Option::filter 对 Some 内部值的共享引用执行谓词，不通过则返回 None。filter 只决定是否保留原值，不变换值的类型，也不对 None 调用谓词。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借读候选值判断条件",
+      "text": "filter 的闭包接收 &i32，*value 读取整数副本。谓词返回 bool，仅决定保留还是拒绝，不改变成功值类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "*value >= 10"
+      }
+    },
+    {
+      "title": "保留原来的 Some 或成为 None",
+      "text": "原例中的 9 不满足条件，所以结果为 None。Some 值通过条件时，filter 会原样保留内部值；输入本来就是 None 时，谓词不执行，checks 为零。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = candidate.filter"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Some(9)",
+    "to": "Some(12)",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "result=Some(12); checks=1\n"
+    }
+  },
+  "quiz": {
+    "question": "Some(String) 经 filter 检查长度通过后，输出包含什么？",
+    "options": [
+      "长度整数，类型变成 Option<usize>",
+      "一个指向长度的引用",
+      "原来的 String，类型仍是 Option<String>"
+    ],
+    "answer": 2,
+    "explanation": "filter 借读内部值作判断，保留的是输入值；变换值应使用 map 等接口。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · enum.Option.html#method.filter",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.filter"
+    }
+  ]
+}

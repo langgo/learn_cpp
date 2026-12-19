@@ -1,0 +1,104 @@
+{
+  "id": "resources-cleanup-test",
+  "title": "捕获展开时 Drop 用 Cell 记录清理",
+  "category": "Cell 与值访问",
+  "domain": "09-resources",
+  "question": "catch_unwind返回Err时资源清理已经经过吗？",
+  "prerequisites": [
+    "resources-027",
+    "resources-039",
+    "resources-029",
+    "resources-030",
+    "engineering-091"
+  ],
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-cleanup-test-0",
+      "text": "标准cargo test采用unwind，忽略普通目标profile.dev的abort。Cleanup的Drop把Cell置true；捕获返回Err时展开路径上已初始化资源已清理。这里不运行panic=abort普通目标。"
+    },
+    {
+      "key": "resources-cleanup-test-1",
+      "text": "AssertUnwindSafe不回滚，不保证任意资源都已释放；捕获边界外仍拥有的资源不会因内部panic被销毁。本Cell仅记录该Cleanup，析构不得再次panic。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用Cell记录回调",
+      "text": "Cleanup借用外部Cell，Drop通过共享引用set。守卫在捕获闭包内部创建，展开经过它。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "impl Drop for Cleanup"
+      }
+    },
+    {
+      "title": "用实际测试核清理和策略",
+      "text": "caught返回后断言cleaned和策略，输出证明测试body执行；默认panic hook仍可能报消息。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "assert!(caught.is_err() && cleaned.get());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "let _cleanup = Cleanup(&cleaned);",
+    "to": "let _ = Cleanup;\n            let _cleanup = ();",
+    "prompt": "只移除有清理作用的守卫，标准测试是否仍可通过清理断言？",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": [
+        "standard_test_unwinds ... FAILED",
+        "0 passed; 1 failed"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "捕获内部panic是否回滚所有数据？",
+    "options": [
+      "不会，当前Drop明确设置Cell，捕获不回滚且外部资源另有所有者",
+      "会自动回滚",
+      "AssertUnwindSafe会变成abort"
+    ],
+    "answer": 0,
+    "explanation": "不会，当前Drop明确设置Cell，捕获不回滚且外部资源另有所有者"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档 · fn.catch_unwind.html",
+      "url": "https://doc.rust-lang.org/std/panic/fn.catch_unwind.html"
+    },
+    {
+      "title": "Rust 官方文档 · profiles.html#panic",
+      "url": "https://doc.rust-lang.org/cargo/reference/profiles.html#panic"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib",
+        "--",
+        "--nocapture",
+        "--test-threads=1"
+      ]
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "standard_test_unwinds",
+      "test_abort=false caught=true cleaned=true",
+      "1 passed"
+    ]
+  }
+}

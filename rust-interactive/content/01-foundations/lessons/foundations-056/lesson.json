@@ -1,0 +1,72 @@
+{
+  "id": "foundations-056",
+  "title": "整数除数为零总会 panic",
+  "category": "整数运算边界",
+  "domain": "01-foundations",
+  "question": "关闭普通溢出检查是否允许整数除以零？",
+  "prerequisites": [
+    "foundations-036",
+    "foundations-037",
+    "foundations-038",
+    "foundations-052"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-056",
+      "text": "整数 / 和 % 的除数为零时都会panic；有符号整数MIN / -1与MIN % -1也会因商不可表示而panic，余数的数学结果为0不能放行。关闭普通overflow-checks仍检查这两种特殊失败条件。MIN / 1则正常得到MIN。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让除数在运行时参与计算",
+      "text": "black_box 原样返回值，避免已知零除数在编译时被先行诊断。原例除数 3 合法，分别得到商 4 和余数 0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::hint::black_box(3i32)"
+      }
+    },
+    {
+      "title": "区分除零检查与普通溢出开关",
+      "text": "原例的12/3和12%3都合法。这里的panic指当前线程异常结束，而非返回一个默认数值。普通overflow-checks可配置，但不能关闭整数除零以及有符号MIN/-1的特殊检查；失败前已写出的stdout不会撤回。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "dividend / divisor"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "black_box(3i32)",
+    "to": "black_box(0i32)",
+    "prompt": "只把运行时除数改成零。先预测哪一行先失败以及 stdout。",
+    "expect": {
+      "exit_code": 101,
+      "stdout": "",
+      "stderr_contains": "attempt to divide by zero"
+    }
+  },
+  "quiz": {
+    "question": "关闭 overflow-checks 后，对运行时整数计算 8 % 0，可以取得一个余数吗？",
+    "options": [
+      "能；得到 8",
+      "能；得到 0",
+      "不能；整数余数除零仍会 panic"
+    ],
+    "answer": 2,
+    "explanation": "除零是整数 / 与 % 的独立禁止条件，不受普通加减乘溢出检查配置关闭的影响。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators"
+    }
+  ]
+}

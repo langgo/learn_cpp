@@ -1,0 +1,89 @@
+{
+  "id": "supplements-078",
+  "title": "Tokio interval 首次 tick 立即完成与错过的节拍",
+  "domain": "13-tokio",
+  "category": "异步测试与计时",
+  "question": "首次tick会等一个周期吗？错过节拍的策略保证哪些性质？",
+  "prerequisites": [
+    "supplements-023",
+    "supplements-012"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-078-0",
+      "text": "tokio::time::interval 首次 tick().await 立即完成（时刻为起点），之后每 period 产生一个节拍。"
+    },
+    {
+      "key": "supplements-078-1",
+      "text": "默认Burst补齐旧网格；Skip跳过错过的后续节拍并保持原网格，Delay从发现错过的当前时刻重新计周期。tick返回计划时刻，不等代码实际获得执行的墙钟时刻；Delay具体毫秒可能受粒度影响，只作观测。interval_at(start,period)显式指定共同起点，period需非零。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "共享起点而不靠调用时差",
+      "text": "interval_at给三份计时器相同start，各首tick交回start。本例先取首tick再advance120ms，观察后续计划时刻。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let b0 = burst.tick().await;"
+      }
+    },
+    {
+      "title": "分别处理错过的后续节拍",
+      "text": "第一次错过的tick仍交回原50ms计划，接下来Burst补100ms；Skip与Delay选择更晚计划，具体Delay毫秒单列观测，不锁171/221。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let d2 = delay.tick().await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "delay.set_missed_tick_behavior(MissedTickBehavior::Delay);",
+    "to": "delay.set_missed_tick_behavior(MissedTickBehavior::Skip);",
+    "prompt": "只把delay策略改为Skip，预测与skip的计划时刻关系；具体毫秒仍按实际观察。",
+    "expect": {
+      "exit_code": 0,
+      "stdout_contains": [
+        "first_at_start=true burst_second_grid=100",
+        "skip_second_after_missed=true delay_second_after_missed=true",
+        "delay_later_than_skip=false"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "tokio::time::interval的首次tick和默认错过策略是什么？",
+    "options": [
+      "首次立即完成，默认Burst补错过节拍",
+      "首次等一周期，默认Burst",
+      "首次立即完成，默认Skip"
+    ],
+    "answer": 0,
+    "explanation": "interval起点是创建时刻；本例interval_at显式同起点，验证计划时刻而不猜墙钟调度。"
+  },
+  "references": [
+    {
+      "title": "Tokio · interval",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/time/fn.interval.html"
+    },
+    {
+      "title": "Tokio · MissedTickBehavior",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/time/enum.MissedTickBehavior.html"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": [
+      "first_at_start=true burst_second_grid=100",
+      "skip_second_after_missed=true delay_second_after_missed=true",
+      "delay_later_than_skip=true"
+    ]
+  }
+}

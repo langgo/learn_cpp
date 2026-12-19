@@ -1,0 +1,76 @@
+{
+  "id": "resources-091",
+  "title": "read_dir 遇到缺失路径返回错误",
+  "domain": "10-io-cli",
+  "category": "文件与目录",
+  "question": "fs::read_dir 对不存在的路径返回什么？",
+  "prerequisites": [
+    "io-owned-fixture",
+    "engineering-041",
+    "library-068"
+  ],
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-091-0",
+      "text": "fs::read_dir 打开目录并返回迭代器结果；路径不存在返回 NotFound 错误，路径是普通文件时返回 NotADirectory 错误。"
+    },
+    {
+      "key": "resources-091-1",
+      "text": "read_dir 只遍历给定目录的直接子项，不递归进入子目录；每个条目还需要用 entry? 处理单项错误。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "查询自有目录下的缺失路径",
+      "text": "未创建missing，所以查询Err；文件存在但不是目录也Err，不使用全局路径猜测。 本例额外明确使用保留接口或变量而不改变输出，避免单改实验产生无关未使用诊断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let absent=root.join(\"missing\");"
+      }
+    },
+    {
+      "title": "逐个处理直接目录项",
+      "text": "read_dir自身返回Result，迭代每个entry仍有Result；entry?保留单项错误。只拿直接项，child.txt不直接列出；排序后输出不依赖文件系统顺序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "for entry in fs::read_dir(root)?"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fs::read_dir(&absent).is_err()",
+    "to": "fs::read_dir(root).is_err()",
+    "prompt": "只把缺失查询改为已创建root，预测状态与直接项。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "missing_is_err=false\nfile_is_err=true\ndirect=[\"nested\", \"report.txt\"]\n"
+    }
+  },
+  "quiz": {
+    "question": "fs::read_dir 对不存在的路径返回什么？",
+    "options": [
+      "返回 Err，而不是空迭代器",
+      "返回空迭代器",
+      "返回 Ok 但第一次 next 为 None"
+    ],
+    "answer": 0,
+    "explanation": "read_dir 返回 Result，打开失败直接得到 Err。"
+  },
+  "references": [
+    {
+      "title": "Rust · fs::read_dir",
+      "url": "https://doc.rust-lang.org/std/fs/fn.read_dir.html"
+    }
+  ],
+  "topic": "归属、创建与查询"
+}

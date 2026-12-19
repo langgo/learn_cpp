@@ -1,0 +1,84 @@
+{
+  "id": "engineering-078",
+  "title": "assert_eq 还要求比较值支持 Debug",
+  "domain": "08-engineering",
+  "category": "测试组织",
+  "question": "只实现PartialEq的类型，可以使用哪种断言避免额外Debug要求？",
+  "prerequisites": [
+    "engineering-030",
+    "traits-039",
+    "traits-036"
+  ],
+  "files": [
+    "Cargo.toml",
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-078-0",
+      "text": "assert_eq! 使用相等比较，并在失败时用调试格式展示两侧值，因此要求比较关系与 Debug。即使本次值相等，类型要求仍在编译时检查。"
+    },
+    {
+      "key": "engineering-078-1",
+      "text": "assert!(布尔表达式) 只接收条件，布尔比较所用的对象不因此额外需要 Debug。两者都需要实际执行才验收断言结果。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "为值准备比较和展示",
+      "text": "Stage 派生 PartialEq 与 Debug。两个变体都进入测试，支持比较与失败诊断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[derive(PartialEq, Debug)]"
+      }
+    },
+    {
+      "title": "运行两种断言",
+      "text": "第一条直接比较两个 Stage 值；第二条先产生 bool，再由 assert 验证。cargo test 执行 equal_stage。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert_eq!(Stage::Ready, Stage::Ready);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "#[derive(PartialEq, Debug)]",
+    "to": "#[derive(PartialEq)]",
+    "prompt": "只移除 Debug 派生。预测哪条断言的类型要求首先无法满足。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "只实现PartialEq的类型，可以使用哪种断言避免额外Debug要求？",
+    "options": [
+      "assert!(left == right)",
+      "assert_eq!(left,right)",
+      "两种都自动补Debug"
+    ],
+    "answer": 0,
+    "explanation": "布尔断言不格式化比较对象。"
+  },
+  "references": [
+    {
+      "title": "标准库 · assert_eq!",
+      "url": "https://doc.rust-lang.org/std/macro.assert_eq.html"
+    },
+    {
+      "title": "标准库 · assert!",
+      "url": "https://doc.rust-lang.org/std/macro.assert.html"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": "1 passed"
+  },
+  "topic": "入口与执行判断"
+}

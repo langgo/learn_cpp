@@ -1,0 +1,120 @@
+{
+  "id": "engineering-058",
+  "title": "工作区成员、依赖名与字段继承",
+  "category": "Cargo与构建",
+  "domain": "08-engineering",
+  "question": "间接依赖的类型能被推断，为什么不能直接在 use 中写它的名字？",
+  "prerequisites": [
+    "engineering-014",
+    "engineering-011",
+    "engineering-019"
+  ],
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "checkout/Cargo.toml",
+    "checkout/src/lib.rs",
+    "money/Cargo.toml",
+    "money/src/lib.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-058-rule",
+      "text": "Cargo 代码使用直接依赖的名称，显式重命名时使用清单中的依赖键。传递依赖不会自动成为可导入的 crate。调用者仍可推断公开函数返回的值，并调用它的公开方法。 Cargo 工作区负责共同管理成员；各成员的编译依赖要在自己的清单声明。相对 path 指向目标包目录，以声明依赖的清单所在目录为起点。"
+    },
+    {
+      "key": "engineering-058-inherit-edition",
+      "text": "[workspace.package] 中的 edition 供成员继承。成员在自己的 [package] 中写 edition.workspace = true 才会采用根清单中的值，也可以显式填写自己的 edition。既未继承也未填写时，Cargo 使用 2015 edition。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "由直接依赖决定导入名",
+      "text": "当前包用 checkout 作为依赖键，指向包 checkout-engine，所以源码写 use checkout::total。Money 在 money-types 中，根包需要用 use money_types::Money 时就在自己的清单声明直接依赖。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "checkout = { package"
+      }
+    },
+    {
+      "title": "由返回类型推断并调用方法",
+      "text": "let inferred = total() 让编译器从 total 的返回类型推断 Money。调用 inferred.cents() 使用公开的固有方法，源码不需要写出 Money 的路径。只有推断写法时，也可以省略该直接依赖。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "let inferred=total();"
+      }
+    },
+    {
+      "title": "区分工作区成员和依赖",
+      "text": "根清单用 workspace 让 checkout 和 money 参与共同构建，共享锁文件和构建输出目录。成员列表不建立编译依赖。本例 receipt 的 dependencies 才让它能在源代码中引用 money_types。checkout 自己的清单用 ../money，从 checkout 的目录找到 money 包。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "members = [\"checkout\", \"money\"]"
+      }
+    },
+    {
+      "title": "从根清单继承 edition",
+      "text": "checkout 的 [package] 声明 edition.workspace = true，所以 Cargo 从根清单的 [workspace.package] 取 2024。money 在自己的清单中直接填写 2024。省略成员的 edition 配置时，该成员会按 2015 的语言规则编译，成员列表本身不会替它继承。",
+      "focus": {
+        "file": "checkout/Cargo.toml",
+        "needle": "edition.workspace = true"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "Cargo.toml",
+    "from": "money-types = { path = \"money\" }\n",
+    "to": "",
+    "prompt": "先预测删除直接依赖后，哪些名称仍能使用，再编译核对。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0432"
+    }
+  },
+  "quiz": {
+    "question": "依赖 a 提供 pub fn read() -> b::Item，包只直接依赖 a。只写 let value = a::read();，是否必须增加 b 依赖？",
+    "options": [
+      "必须，因为要调用任何返回 b 类型的函数都得直接依赖 b",
+      "这条调用无需显式命名 b::Item，因此可由编译器推断",
+      "编译器会把 b 自动添加到根 Cargo.toml"
+    ],
+    "answer": 1,
+    "explanation": "返回类型可由函数签名推断。源码若要写 use b::Item，需要可用的公开路径或相应的直接依赖。"
+  },
+  "references": [
+    {
+      "title": "Cargo Reference · 重命名依赖",
+      "url": "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#renaming-dependencies-in-cargotoml"
+    },
+    {
+      "title": "Cargo Reference · 路径依赖",
+      "url": "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-path-dependencies"
+    },
+    {
+      "title": "Cargo Book · Workspaces",
+      "url": "https://doc.rust-lang.org/cargo/reference/workspaces.html"
+    },
+    {
+      "title": "Cargo Book · 本地路径依赖",
+      "url": "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-path-dependencies"
+    },
+    {
+      "title": "Cargo Reference · 工作区包字段",
+      "url": "https://doc.rust-lang.org/cargo/reference/workspaces.html#the-package-table"
+    },
+    {
+      "title": "Cargo Reference · edition 默认值",
+      "url": "https://doc.rust-lang.org/cargo/reference/manifest.html#the-edition-field"
+    },
+    {
+      "title": "Cargo Reference · 工作区默认成员",
+      "url": "https://doc.rust-lang.org/cargo/reference/workspaces.html#the-default-members-field"
+    }
+  ],
+  "topic": "版本依赖与工作区"
+}

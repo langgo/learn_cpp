@@ -1,0 +1,78 @@
+{
+  "id": "resources-080",
+  "title": "Vec 转为拥有切片后不保留追加容量",
+  "domain": "09-resources",
+  "category": "Box 与间接存储",
+  "question": "Vec 转 Box<[u16]> 再转回 Vec，会恢复原预留容量吗？",
+  "prerequisites": [
+    "resources-019",
+    "library-015",
+    "library-045"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-080-0",
+      "text": "Vec::into_boxed_slice 消费 Vec，生成拥有元素的 Box<[T]>，并丢弃多余容量。元素和长度保留，未初始化的追加余量不属于切片。"
+    },
+    {
+      "key": "resources-080-1",
+      "text": "Box<[T]>::into_vec 消费盒子，使用原来的元素分配生成 Vec，不重新分配也不克隆元素。对于本例非零大小的 u16，恢复的 Vec 容量等于切片长度；Vec→Box 的前向转换已经丢弃旧追加容量，可能为缩减容量调整分配。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先分开长度与容量",
+      "text": "预留至少十六项，实际只初始化三项；enough 比较标准保证，不猜分配器具体容量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"requested={requested} len={} enough={}\", values.len(), values.capacity() >= requested);"
+      }
+    },
+    {
+      "title": "拥有转换不等于保存全部元数据",
+      "text": "boxed 拥有三个元素；恢复后的 Vec 仍是三个元素，容量为三，旧预留空间没有恢复。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let restored = boxed.into_vec();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let requested = 16;",
+    "to": "let requested = 32;",
+    "prompt": "只增加转换前预留的容量，预测拥有切片和恢复 Vec 的长度、容量。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "requested=32 len=3 enough=true\nboxed_len=3 values=[10, 20, 30]\nrestored_len=3 capacity=3 values=[10, 20, 30]\n"
+    }
+  },
+  "quiz": {
+    "question": "Vec 转 Box<[u16]> 再转回 Vec，会恢复原预留容量吗？",
+    "options": [
+      "不会，切片只保留元素与长度",
+      "会，Box 保存整个 Vec 结构",
+      "只要元素是 Copy 就会"
+    ],
+    "answer": 0,
+    "explanation": "数据所有权保留，原 Vec 的容量信息不保留。"
+  },
+  "references": [
+    {
+      "title": "标准库 · into_boxed_slice",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.into_boxed_slice"
+    },
+    {
+      "title": "标准库 · into_vec",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.into_vec"
+    }
+  ]
+}

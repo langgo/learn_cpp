@@ -1,0 +1,92 @@
+{
+  "id": "library-003",
+  "title": "区分 bytes、chars 与可见字形",
+  "category": "文本与编码",
+  "domain": "07-text-collections-iteration",
+  "question": "同一个可见字形，为什么可能有不同字节数与字符数？",
+  "prerequisites": [
+    "ownership-044",
+    "foundations-020",
+    "foundations-051",
+    "library-044"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-003-rule",
+      "text": "bytes 产生 UTF-8 字节，chars 产生 Unicode 标量值；一个可见字形可能包含多个标量值，标准库没有字素簇分割接口。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "观察组合标量值",
+      "text": "\\u{301} 是组合重音符。e 加重音通常显示成一个字形，但字符串中实际有两个 Unicode 标量值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let text = \"e\\u{301}\";"
+      }
+    },
+    {
+      "title": "逐字节与逐标量读取",
+      "text": "bytes 逐个产生 u8，chars 逐个产生 char。for 驱动序列，count 消费 chars 序列并计数；len 直接给 UTF-8 字节数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text.chars().count()"
+      }
+    },
+    {
+      "title": "区分字形边界",
+      "text": "char 转成 u32 显示码点。单独的 char 并不一定是一个用户可见字形，标准库没有字素簇分割方法。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"scalar=U+{:04X}\", scalar as u32);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"e\\u{301}\"",
+    "to": "\"é\"",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。将组合形式换成单一码点é，预测字节序列与标量数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "bytes=2, scalars=1\nbyte=195\nbyte=169\nscalar=U+00E9\n"
+    }
+  },
+  "quiz": {
+    "question": "昵称长度限制为 10 个用户可见字形，直接用 chars().count() 合适吗？",
+    "options": [
+      "不充分，组合标量值和组合 emoji 可能属于同一个字形",
+      "合适，char 始终等于一个可见字形",
+      "改用 bytes().count()即可正确计算字形"
+    ],
+    "answer": 0,
+    "explanation": "chars 统计 Unicode 标量值，bytes 统计编码字节，都不是字素簇计数。"
+  },
+  "references": [
+    {
+      "title": "primitive.str.html#method.bytes",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.bytes"
+    },
+    {
+      "title": "primitive.str.html#method.chars",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.chars"
+    },
+    {
+      "title": "Rust 标准库 · str · method.len",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.len"
+    },
+    {
+      "title": "Rust 标准库 · str · method.chars",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.chars"
+    }
+  ],
+  "topic": "UTF8计数边界与校验"
+}

@@ -1,0 +1,74 @@
+{
+  "id": "traits-034",
+  "title": "字段决定结构体能否实现 Copy",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-033",
+    "traits-013"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "包装字段为&String时，是否因String不能Copy而禁止包装Copy？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-034",
+      "text": "结构体只有在全部字段都可 Copy 时才可实现 Copy；共享引用字段可 Copy，即使被引用类型不可 Copy，独占引用则不可 Copy。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "检查字段类型而非目标类型",
+      "text": "String 所有者不能 Copy，但共享引用 &String 可以 Copy。复制 Link 时只复制 &String 引用值，不复制引用所指的 String 数据。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text: &'a String"
+      }
+    },
+    {
+      "title": "派生依赖每个字段",
+      "text": "derive 根据字段生成实现。Link 的共享引用字段可 Copy，Owned 的 String 字段不能 Copy，因而不能给 Owned 派生 Copy。&mut T 也不可 Copy，因为复制可变引用会破坏独占访问保证。判断结构体能否 Copy 时应检查字段类型本身。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[derive(Clone, Copy)]"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "struct Owned {",
+    "to": "#[derive(Clone, Copy)]\nstruct Owned {",
+    "prompt": "只为 Owned 添加 Clone、Copy 派生。先比较 String 字段与 Link 的共享引用字段，预测为什么 Copy 会被拒绝，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0204"
+    }
+  },
+  "quiz": {
+    "question": "包装字段为&String时，是否因String不能Copy而禁止包装Copy？",
+    "options": [
+      "会，被引用对象必须 Copy",
+      "不会，所有引用包括 &mut 都 Copy",
+      "不会，字段是可 Copy 的共享引用"
+    ],
+    "answer": 2,
+    "explanation": "Copy 检查字段本身。共享引用可复制而共享目标，独占引用不可复制；这不同于检查被引用对象。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/marker/trait.Copy.html#when-can-my-type-be-copy"
+    },
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/marker/trait.Copy.html#when-cant-my-type-be-copy"
+    }
+  ],
+  "topic": "复制与派生界限"
+}

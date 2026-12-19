@@ -1,0 +1,83 @@
+{
+  "id": "modeling-024",
+  "title": "给匹配分支增加 guard 条件",
+  "category": "守卫与组合模式",
+  "domain": "04-data-patterns",
+  "question": "guard 为 false 时，是退出 match 还是继续找分支？",
+  "prerequisites": [
+    "modeling-018",
+    "modeling-019",
+    "foundations-041",
+    "control-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-024-contract",
+      "text": "match guard 在模式匹配后检验条件，条件为 false 时继续后续分支；带 guard 的分支不能独自证明该变体已穷尽覆盖。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在模式之后检查 guard",
+      "text": "guard 是 match 分支上的附加布尔条件。先匹配 Seats 并建立 count，再计算条件；这里 2 >= 3 为 false。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if count >= 3"
+      }
+    },
+    {
+      "title": "继续选择后续分支",
+      "text": "guard 失败继续查找后面的分支，因此输出 small 2。带 guard 的分支不能单独证明 Seats 被穷尽覆盖，仍须有无 guard 的处理。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Ticket::Seats(count) =>"
+      }
+    },
+    {
+      "title": "保持类型整体穷尽",
+      "text": "Closed 没有 count。match 的穷尽检查不能把运行时 guard 当作全部变体的证明，即使条件写成 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Ticket::Closed =>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "        Ticket::Seats(count) => println!(\"small {}\", count),\n",
+    "to": "",
+    "prompt": "先预测：只删去无 guard 的 Seats 分支，其余 guard 能否证明所有 Seats 都有处理？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0004"
+    }
+  },
+  "quiz": {
+    "question": "Packet::Data(n) if n > 0 分支 guard 失败，后面还有 Packet::Data(n) 分支，会怎样？",
+    "options": [
+      "继续后面的 Data 分支，该分支也可绑定这份数据",
+      "整个 match 立即结束",
+      "数据已经从类型中永久丢失"
+    ],
+    "answer": 0,
+    "explanation": "guard 只是本分支的额外选择条件；失败后继续后续候选，穷尽性仍需无 guard 分支支持。"
+  },
+  "references": [
+    {
+      "title": "book/ch19-03-pattern-syntax.html#extra-conditionals-with-match-guards",
+      "url": "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#extra-conditionals-with-match-guards"
+    },
+    {
+      "title": "reference/expressions/match-expr.html#match-guards",
+      "url": "https://doc.rust-lang.org/reference/expressions/match-expr.html#match-guards"
+    }
+  ]
+}

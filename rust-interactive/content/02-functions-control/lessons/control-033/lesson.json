@@ -1,0 +1,73 @@
+{
+  "id": "control-033",
+  "title": "循环体内的 let 会在每轮重新初始化",
+  "category": "局部作用域",
+  "domain": "02-functions-control",
+  "question": "为什么循环体内的可变整数没有跨轮累加？",
+  "prerequisites": [
+    "control-016",
+    "control-031"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-033-rule",
+      "text": "循环体内的 let 初始化语句在每轮执行时都会重新建立绑定；需要跨轮累计的整数状态应在循环外建立。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "每次执行 let 都初始化绑定",
+      "text": "let mut local=0 位于循环体内，每轮都会执行，重新建立初值为零的绑定。随后 local+=1，所以每轮输出 1；mut 并不延长绑定到下一轮。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut local = 0;"
+      }
+    },
+    {
+      "title": "把跨轮状态建立在循环外",
+      "text": "rounds 在循环外只初始化一次，三轮分别加到 1、2、3，第三轮 break。本例rounds在循环前初始化一次，循环体只更新这个绑定；这是本例累计状态的安排，不是对所有合法程序初始化位置的限制。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut rounds = 0;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "loop {\n        let mut local = 0;",
+    "to": "let mut local = 0;\n    loop {",
+    "prompt": "先预测：只把 local 的 let 声明移到 loop 之前，三轮输出会怎样？不要改变任何加一语句。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "local=1\nlocal=2\nlocal=3\n"
+    }
+  },
+  "quiz": {
+    "question": "需要在三轮循环后得到累计次数 3，counter 应在哪里初始化为零？",
+    "options": [
+      "循环体内，每轮重置后加一",
+      "循环前，循环体内只加一",
+      "每轮结束时重置"
+    ],
+    "answer": 1,
+    "explanation": "跨轮累加需要保留同一绑定。循环前初始化一次，循环体每轮只更新；循环体内初始化会每轮重新从零开始。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · loop-expr.html#infinite-loops",
+      "url": "https://doc.rust-lang.org/reference/expressions/loop-expr.html#infinite-loops"
+    },
+    {
+      "title": "Rust Reference · statements.html#let-statements",
+      "url": "https://doc.rust-lang.org/reference/statements.html#let-statements"
+    }
+  ]
+}

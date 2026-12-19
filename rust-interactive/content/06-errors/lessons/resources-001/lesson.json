@@ -1,0 +1,69 @@
+{
+  "id": "resources-001",
+  "title": "get_or_insert_with 只在缺失时建立值",
+  "category": "可选状态的缺省与更新",
+  "domain": "06-errors",
+  "question": "缓存已是 Some(\"old\")，get_or_insert_with 的构造闭包还负责刷新缓存吗？",
+  "prerequisites": [
+    "modeling-036",
+    "library-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-001-rule",
+      "text": "get_or_insert_with只在None时调用构造函数，填入Some并返回内部值的可变借用；已有Some时保留值、不调用构造函数，仍返回内部可变借用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "准备可选的存储位置",
+      "text": "None::<String> 明确缺失值的内部类型；mut 允许填入 Some。calls 是闭包调用次数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut slot"
+      }
+    },
+    {
+      "title": "在缺失时初始化并借用内部值",
+      "text": "只在None时调用闭包，返回&mut String指向slot内部。push_str通过引用追加文本；本例内层块让使用结束清楚，但普通引用借用也可在最后一次使用后结束，不要求一律等到整个块退出。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value = slot.get_or_insert_with"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "None::<String>",
+    "to": "Some(String::from(\"cached\"))",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "slot=Some(\"cached!\"); calls=0\n"
+    }
+  },
+  "quiz": {
+    "question": "缓存已是 Some(\"old\")，get_or_insert_with 的构造闭包还负责刷新缓存吗？",
+    "options": [
+      "不会；get_or_insert_with 保留原值，并借出该值供调用者修改",
+      "会；get_or_insert_with 每次都替换为构造结果",
+      "不会调用，也不会返回可变借用"
+    ],
+    "answer": 0,
+    "explanation": "该方法仅为 None 建立值；Some 分支仍返回内部值的可变借用，刷新须显式实现。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · enum.Option.html#method.get_or_insert_with",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.get_or_insert_with"
+    }
+  ]
+}

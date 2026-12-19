@@ -1,0 +1,76 @@
+{
+  "id": "supplements-064",
+  "title": "Tokio 计时器在创建时需要运行时上下文",
+  "domain": "13-tokio",
+  "category": "运行时与异步调用",
+  "question": "只创建 Runtime，就能在任意位置创建 Tokio Sleep 吗？",
+  "prerequisites": [
+    "supplements-003",
+    "supplements-005",
+    "library-077",
+    "resources-029"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-064-0",
+      "text": "Tokio 的 sleep 在创建 Sleep 时需要当前运行时计时器上下文。创建并启用 Runtime 不等于已经进入这个上下文。"
+    },
+    {
+      "key": "supplements-064-1",
+      "text": "函数实参先于函数调用准备。block_on 会进入运行时执行 Future；async 块的正文在 Future 被轮询时执行，适合在该处创建依赖运行时的对象。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先创建运行时",
+      "text": "Builder创建current_thread运行时，enable_time启用计时驱动。DurationZERO仍要求创建时已有上下文；catch_unwind捕获展开而保默认panic诊断，不改全局hook。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let rt = tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap();"
+      }
+    },
+    {
+      "title": "对照两处创建时点",
+      "text": "第一处 sleep 是 block_on 实参，创建时还没进入调用；catch_unwind 取得恐慌。第二处在 async 正文里创建，此时由运行时轮询，能够完成。AssertUnwindSafe 明确允许捕获本探针的闭包。 AssertUnwindSafe只声明本受控捕获路径，不回滚运行时状态。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "rt.block_on(sleep(Duration::ZERO));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "rt.block_on(sleep(Duration::ZERO));",
+    "to": "rt.block_on(async { sleep(Duration::ZERO).await });",
+    "prompt": "只把 catch_unwind 中的调用改为先传入 async 块，预测是否还会捕获恐慌。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "early_panic=false\ninside_done=true\n"
+    }
+  },
+  "quiz": {
+    "question": "只创建 Runtime，就能在任意位置创建 Tokio Sleep 吗？",
+    "options": [
+      "不能，还需当前计时器上下文",
+      "能，Runtime 是全局对象",
+      "能，只要时长为零"
+    ],
+    "answer": 0,
+    "explanation": "计时器创建有当前上下文前提。"
+  },
+  "references": [
+    {
+      "title": "Tokio · sleep",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/time/fn.sleep.html"
+    }
+  ],
+  "topic": "运行时上下文"
+}

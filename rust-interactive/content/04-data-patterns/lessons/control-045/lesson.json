@@ -1,0 +1,74 @@
+{
+  "id": "control-045",
+  "title": "用整数范围模式匹配一段值",
+  "category": "解构与基本匹配",
+  "domain": "04-data-patterns",
+  "question": "范围模式的端点为什么需要常量，而不能直接使用局部变量？",
+  "prerequisites": [
+    "control-027",
+    "control-040",
+    "foundations-010"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-045-rule",
+      "text": "整数 a..=b 范围模式按值覆盖两个端点之间的整数，端点须是有效的常量模式边界，不能直接使用运行时局部变量作为边界。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把整数范围写在模式位置",
+      "text": "LOW..=HIGH 位于 => 左边，是范围模式。LOW 和 HIGH 是 i32 常量，匹配从 1 到 3 的所有整数，包含两端。整数模式 ..=0 省略下界，匹配该整数类型中所有小于等于 0 的值；4.. 省略上界，匹配所有大于等于 4 的值。输入-2、2、9 依次得到 below、inside、above。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "LOW..=HIGH => \"inside\","
+      }
+    },
+    {
+      "title": "区分模式边界与普通范围表达式",
+      "text": "模式边界要由有效常量确定。普通 let value 即使绑定字面量 2，仍是运行时局部绑定，不能直接作为范围模式边界。需要动态边界时，应改用明确的运行时比较。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "const HIGH: i32 = 3;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "LOW..=HIGH",
+    "to": "LOW..=value",
+    "prompt": "先预测：只把范围模式的 HIGH 改成运行时局部变量 value，模式边界允许读取这个绑定吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "runtime values cannot be referenced in patterns"
+    }
+  },
+  "quiz": {
+    "question": "已知 let max=9;，可以在 match 分支写 1..=max => ... 吗？",
+    "options": [
+      "可以，只要 max 没有 mut",
+      "不可以，普通局部绑定不能作为范围模式边界",
+      "可以，整数会自动提升为 const"
+    ],
+    "answer": 1,
+    "explanation": "不可变 let 仍是局部绑定，不等于常量项。范围模式边界要求有效常量；动态上界可以通过普通条件比较来处理。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · patterns.html#range-patterns",
+      "url": "https://doc.rust-lang.org/reference/patterns.html#range-patterns"
+    },
+    {
+      "title": "Rust Book · ch19-03-pattern-syntax.html#matching-ranges-of-values-with-",
+      "url": "https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html#matching-ranges-of-values-with-"
+    }
+  ]
+}

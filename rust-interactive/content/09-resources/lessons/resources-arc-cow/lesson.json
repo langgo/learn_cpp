@@ -1,0 +1,75 @@
+{
+  "id": "resources-arc-cow",
+  "title": "Arc 写时复制不等于共享可变访问",
+  "category": "引用计数所有权",
+  "domain": "09-resources",
+  "question": "Arc保留强快照后make_mut修改哪份值？",
+  "prerequisites": [
+    "resources-038",
+    "resources-rc-cow",
+    "traits-032"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-037-arc-make-mut",
+      "text": "没有其它强或弱引用时，Arc::make_mut 直接借出内部值的可变引用。有其它强所有者时，它先克隆内部值，把当前 Arc 切换到新的分配，再返回可变引用。原来的强所有者继续持有旧值。"
+    },
+    {
+      "key": "resources-037-weak-only",
+      "text": "只有当前Arc强所有者而仍有Weak时，Arc::make_mut使旧Weak与当前值脱离，返回可变引用，不克隆内部值。旧Weak升级失败，当前Arc继续拥有值；有其它强所有者时则需克隆以保留旧共享值。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "修改发布版时保留快照",
+      "text": "第一次 make_mut 直接在独占的向量追加 4。snapshot 创建后有两个强所有者，下一次 make_mut 克隆向量并修改 current 的内容。snapshot 继续读取 [2, 3, 4]，发布版多了 7。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Arc::make_mut(&mut current).push(7);"
+      }
+    },
+    {
+      "title": "在仅有弱观察者时取得独占值",
+      "text": "weak_only是唯一强所有者，observer只保持弱关系。make_mut后它不能升级，weak_only继续读取8。Probe提供克隆能力以满足本例接口条件，但这条分支没有打印clone_probe。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Arc::make_mut(&mut weak_only).0 = 8;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Arc::make_mut(&mut current).push(7);",
+    "to": "Arc::make_mut(&mut current).push(9);",
+    "prompt": "只改变发布版追加值，预测旧快照与弱关联。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "snapshot=[2, 3, 4] published=[2, 3, 4, 9]\nweak_upgrades=false value=8\n"
+    }
+  },
+  "quiz": {
+    "question": "Arc保留强快照后make_mut修改哪份值？",
+    "options": [
+      "克隆给当前句柄的值；旧强快照不变",
+      "原共享值所有者一起变",
+      "复制Arc句柄使两方自动独占"
+    ],
+    "answer": 0,
+    "explanation": "克隆给当前句柄的值；旧强快照不变"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档 · struct.Arc.html#method.make_mut",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Arc.html#method.make_mut"
+    }
+  ],
+  "topic": "Arc 与独占操作"
+}

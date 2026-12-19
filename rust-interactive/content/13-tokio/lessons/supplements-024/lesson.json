@@ -1,0 +1,117 @@
+{
+  "id": "supplements-024",
+  "title": "任务处理器以回执核对终态并回收全部任务",
+  "category": "任务处理项目",
+  "prerequisites": [
+    "supplements-013",
+    "supplements-019",
+    "supplements-018",
+    "supplements-009",
+    "supplements-011",
+    "async-future-poll",
+    "supplements-023",
+    "traits-080",
+    "supplements-021"
+  ],
+  "domain": "13-tokio",
+  "question": "怎样让只读验收检查输入工作真实执行、超时或取消后不提交，且回收全部资源？",
+  "files": [
+    "src/lib.rs",
+    "src/main.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-024-input",
+      "text": "调用方拥有输入工作及只读验收：传入Job含ID、Action和真实Future。processor从有界Receiver排空工作，不预制固定终态；Work装箱且固定，Send允许Run/Cancel交spawn，Output是实际业务Result。"
+    },
+    {
+      "key": "supplements-024-lifecycle",
+      "text": "Run通过await句柄取得业务Result，Timeout直接拥有Future并在超时后释放，Cancel先等entered再abort并await。取消请求不等完成，Drop资源回执与独立提交计数能拒绝只返回取消文本的错误。 输入协议要求有限可让出的工作：Cancel必须先发entered再等闸门，不能自行先完成；此示例不是任意用户Future的强制取消或安全沙箱。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "消费调用方提供的队列",
+      "text": "Job字段由只读驱动创建，每组不同ID和返回值；sender关闭后逐个recv直到None，不添加内部假任务。状态按Action和实际完成结果决定。Work是Pin<Box<dyn Future<Output=Result<u32,()>>+Send>>，显式擦除具体Future类型。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "while let Some(job) = receiver.recv().await {"
+      }
+    },
+    {
+      "title": "区分拥有计时与后台取消",
+      "text": "Timeout直接拥有job.work，超时后普通Future释放，没有额外句柄。Cancel提交独立任务，entered是它body发出的确认，abort后await才检查取消；当前工作等待只读驱动保留的gate，不会先自行完成。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "let joined = task.await;"
+      }
+    },
+    {
+      "title": "只读观测不只检查输出文字",
+      "text": "验收用两组不同ID和值及空队列，持有started/committed/dropped计数与Drop通知。processor返回后放行保留gate，使错误detach也能有界继续并暴露额外提交；先等回执再断言，不能删可编辑lib断言骗过。100ms是虚拟受控等待，不是系统硬实时预算。 返回时先保存Drop计数，再放行错误工作和等待清理；最终也核对返回前已经清理，不让晚到析构冒充处理器已回收。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "assert_eq!(committed, wanted,"
+      }
+    },
+    {
+      "title": "完成起点与独立契约",
+      "text": "开始项目加载未完成starter，编辑lib，main与清单只读。修改接口应保持Job工作／回执协议，真实工作必须各执行一次并Drop一次，返回结果按ID唯一且完整；起点应失败，参考与核心错误分支实际验证。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "verify(40, 23, false).await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "let cancel_correctly = true;",
+    "to": "let cancel_correctly = false;",
+    "prompt": "只切换为丢弃句柄的错误取消实现。只读驱动随后放行受控工作，预测额外提交与回收验收。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "取消或超时的工作不得提交结果"
+    }
+  },
+  "quiz": {
+    "question": "队列程序把超时任务的句柄丢弃后立即记录“已取消”，怎样的验收能发现问题？",
+    "options": [
+      "释放其受控等待点，检查是否还会提交，再核对取消与回收回执",
+      "只检查终态文本含有取消二字",
+      "只检查任务数为四"
+    ],
+    "answer": 0,
+    "explanation": "detach 的任务仍然可以继续执行；需要通过确认消息和 await 句柄检查任务的真实状态，不能只看打印的文字。"
+  },
+  "references": [
+    {
+      "title": "Tokio 官方主题 · shutdown",
+      "url": "https://tokio.rs/tokio/topics/shutdown"
+    },
+    {
+      "title": "Tokio 官方教程 · channels",
+      "url": "https://tokio.rs/tokio/tutorial/channels"
+    },
+    {
+      "title": "tokio · tokio / task / struct.JoinHandle.html",
+      "url": "https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html"
+    }
+  ],
+  "challenge": {
+    "goal": "接收并排空调用方提供的有界Job队列，以真实Future结果生成四种终态；支持不同ID／值和空输入，取消／超时不能额外提交，全部工作资源回收。",
+    "hint": "按Action调用或提交实际work；Cancel等entered后abort并await，Timeout直接拥有Future，Run await业务结果；只读驱动掌握资源／提交回执，不只比返回文本。",
+    "starter_dir": "starter",
+    "entry": "src/lib.rs",
+    "test_action": "run",
+    "readonly_files": [
+      "src/main.rs",
+      "Cargo.toml",
+      "Cargo.lock"
+    ]
+  }
+}

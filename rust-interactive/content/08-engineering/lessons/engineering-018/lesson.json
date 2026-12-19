@@ -1,0 +1,70 @@
+{
+  "id": "engineering-018",
+  "title": "把可见性限制在 crate 或祖先模块",
+  "category": "模块与crate",
+  "prerequisites": [
+    "engineering-017",
+    "engineering-020"
+  ],
+  "domain": "08-engineering",
+  "question": "internal 模块内函数写 pub(in crate::internal::child)，合法吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-018",
+      "text": "pub(crate) 让条目在整个 crate 内可见。pub(super) 让条目在父模块内可见。pub(in 路径) 让条目在指定的祖先模块内可见，路径必须是条目所在模块的祖先。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把范围限制到祖先",
+      "text": "local 定义在 outer 中，pub(in crate::outer) 表示 local 在 outer 模块内可以访问。pub(in 路径) 中的路径必须是祖先模块，所以不能写成 outer 的子模块 inner。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "pub(in crate::outer)"
+      }
+    },
+    {
+      "title": "让子模块向父模块公开",
+      "text": "value 定义在 inner 中，pub(super) 表示 value 在 inner 的父模块 outer 中可以访问。result 声明为 pub(crate)，所以同一个 crate 中的 main 可以调用 outer::result()。这两种写法都不让条目对 crate 外可见。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "pub(crate) fn result"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "pub(in crate::outer)",
+    "to": "pub(in crate::outer::inner)",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0742"
+    }
+  },
+  "quiz": {
+    "question": "internal 模块内函数写 pub(in crate::internal::child)，合法吗？",
+    "options": [
+      "不合法，child 不是该函数的祖先",
+      "合法，任何模块路径都可当范围",
+      "合法，只有函数参数会被限制"
+    ],
+    "answer": 0,
+    "explanation": "pub(in 路径) 中的路径必须是定义条目的祖先模块，不能是其他模块。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/reference/visibility-and-privacy.html#pubin-path-pubcrate-pubsuper-and-pubself"
+    }
+  ],
+  "topic": "公开路径与封装"
+}

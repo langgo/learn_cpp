@@ -1,0 +1,79 @@
+{
+  "id": "io-copy-flush",
+  "title": "io::copy 已写入量与缓冲刷新错误",
+  "category": "缓冲写入",
+  "domain": "10-io-cli",
+  "question": "copy成功代表缓冲已写入底层并flush了吗？",
+  "prerequisites": [
+    "resources-082",
+    "io-read-basic",
+    "io-cursor-basic"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-copy-flush-0",
+      "text": "io::copy把输入字节交给指定Write，成功返回该对象接受的总量；目标为BufWriter时可能仍在缓冲。BufWriter::flush先写出缓冲再调用底层flush。"
+    },
+    {
+      "key": "io-copy-flush-1",
+      "text": "本例write错误留下3缓冲字节、未调用底层flush；底层write成功而flush错误时字节已交付，缓冲空且flush调用1。结果计数与实际状态分开，不由Err推全部没写。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "分别记录缓冲与底层字节",
+      "text": "before/after分别取buffer与Sink文件长度，copied3不推出底层3。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let before ="
+      }
+    },
+    {
+      "title": "区分错误时点",
+      "text": "write失败不进入底层flush，flush失败已交字节。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let error = output.flush().unwrap_err();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "(\"write\", Sink { fail_once: true,",
+    "to": "(\"write\", Sink { fail_flush: true,",
+    "prompt": "只把第一个错误从write阶段改为底层flush，预测字节与计数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "copy/write copied=3 before=(3, 0) error=BrokenPipe after=(0, 3) flushes=1\ncopy/flush copied=3 before=(3, 0) error=BrokenPipe after=(0, 3) flushes=1\n"
+    }
+  },
+  "quiz": {
+    "question": "io::copy返回3，目标BufWriter底层必有3字节吗？",
+    "options": [
+      "不保证，可能仍在缓冲，flush错误还需看时点",
+      "保证，copy总刷新底层",
+      "不保证，但返回Err必然底层为空"
+    ],
+    "answer": 0,
+    "explanation": "不保证，可能仍在缓冲，flush错误还需看时点"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/fn.copy.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/struct.BufWriter.html#method.flush"
+    }
+  ],
+  "topic": "提交与错误"
+}

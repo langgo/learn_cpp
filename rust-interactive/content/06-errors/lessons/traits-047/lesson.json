@@ -1,0 +1,103 @@
+{
+  "id": "traits-047",
+  "title": "TryFrom 用 Result 保留转换失败",
+  "category": "问号与可失败转换",
+  "prerequisites": [
+    "traits-026",
+    "traits-045",
+    "traits-046",
+    "modeling-042"
+  ],
+  "domain": "06-errors",
+  "question": "百分比类型只接受 0..=100，转换 150 时希望报告原因，哪种签名表达得准确？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-047",
+      "text": "TryFrom返回Result<Self,Self::Error>，关联Error由具体实现选定；TryFrom<T> for U自动提供T:TryInto<U>。反身或已有Into方向的TryFrom可使用Infallible错误。可失败转换不应再在同方向实现From，否则可能与标准实现重叠。借用文本解析在文本应用中另讲。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明失败类型和返回分支",
+      "text": "TryFrom 定义关联 Error，try_from 返回 Result<Self,Error>。u8::try_from 检查范围，匹配 Ok 时包装数值，Err 时返回固定错误文字，没有截断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match u8::try_from(value) {"
+      }
+    },
+    {
+      "title": "使用自动获得的 TryInto",
+      "text": "标准库由 TryFrom 提供 TryInto。into_small 的 T: TryInto<Small> 固定成功目标，T::Error 保留输入类型对应的关联错误。这里只实现 TryFrom<u16>，不会额外生成 From<u16>；可失败转换不能冒充无失败转换。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn into_small<T: TryInto<Small>>"
+      }
+    },
+    {
+      "title": "同一类型转换使用不同的错误类型",
+      "text": "标准库为每个 T 提供 TryFrom<T> for T，同型转换直接成功；关联 Error 是没有任何值的枚举 Infallible。因此 Small 转 Small 不会走 Err 分支，得到 same=9。u16 转 Small 的错误却是本节声明的 &str。泛型函数必须保留 T::Error，或另写错误约束/转换；不能只把返回类型改为 Result<Small,&str>，便假设所有输入都有同一种错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let same: Result<Small, std::convert::Infallible>"
+      }
+    },
+    {
+      "title": "检查与自动生成的 TryFrom 是否重叠",
+      "text": "已有 Into<U> 时，标准库会为 U 提供从该输入的 TryFrom，错误类型是 Infallible。From<T> for U 又会自动提供 Into<U>。所以同一方向既实现 From 又写自定义 TryFrom 会冲突。可失败的进入方向使用 TryFrom，保证成功的返回方向可用 From。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "u16::try_from(5_u8)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "200_u16",
+    "to": "300_u16",
+    "prompt": "只把输入增至 300。先预测 u8 范围检查及 Result 分支，再运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "error=too large\nsame=9\nwidened=5\n"
+    }
+  },
+  "quiz": {
+    "question": "百分比类型只接受 0..=100，转换 150 时希望报告原因，哪种签名表达得准确？",
+    "options": [
+      "Into<bool>，只保留是否成功",
+      "TryFrom，返回 Result 与关联 Error",
+      "From，返回任意默认百分比"
+    ],
+    "answer": 1,
+    "explanation": "输入 150 不符合百分比的有效范围，转换需要同时表达成功的百分比值或失败原因；TryFrom 返回 Result，并用关联 Error 指定错误类型。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/convert/trait.TryFrom.html"
+    },
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/convert/trait.TryInto.html"
+    },
+    {
+      "title": "Effective Rust",
+      "url": "https://effective-rust.com/casts.html"
+    },
+    {
+      "title": "标准库 · TryFrom 通用实现",
+      "url": "https://doc.rust-lang.org/std/convert/trait.TryFrom.html"
+    },
+    {
+      "title": "标准库 · FromStr",
+      "url": "https://doc.rust-lang.org/std/str/trait.FromStr.html"
+    }
+  ]
+}

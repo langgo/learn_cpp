@@ -1,0 +1,81 @@
+{
+  "id": "engineering-106",
+  "title": "用 trait 依赖注入做单元测试替身",
+  "domain": "08-engineering",
+  "category": "诊断与测试边界",
+  "question": "为什么用 trait 注入时钟而不是直接调用系统时间？",
+  "prerequisites": [
+    "engineering-033",
+    "traits-021"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-106-0",
+      "text": "通过 trait 抽象外部依赖（如时钟、网络、文件系统），被测函数接收泛型或 dyn 引用，可以在测试中注入返回固定结果的替身实现。"
+    },
+    {
+      "key": "engineering-106-1",
+      "text": "本例两个实现都是确定性示范，测试不依赖真实时间。真实生产依赖需对应真实接口，不能由trait或DemoClock名称推断本例读取系统时间。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "抽象依赖",
+      "text": "Clock trait 声明 now 方法，被测函数只依赖该行为。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "trait Clock {"
+      }
+    },
+    {
+      "title": "确定性示范实现与注入",
+      "text": "DemoClock恒返回100，是示范替身不是系统时钟；FixedClock提供不同固定值。is_expired按本任务规则now>deadline，恰好等于未过期，生产真实时钟实现不在本例冒称已运行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn is_expired<C: Clock>(clock: &C, deadline: u64) -> bool {"
+      }
+    },
+    {
+      "title": "确定性断言",
+      "text": "FixedClock(150) 对 deadline 120 返回 true，FixedClock(100) 返回 false，测试不依赖真实时间。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert!(is_expired(&FixedClock(150), 120));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let fixed = FixedClock(150);",
+    "to": "let fixed = FixedClock(50);",
+    "prompt": "只把 fixed 改为 FixedClock(50)，先预测 fixed 输出与断言结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "demo=false fixed=false\nassertions passed\n"
+    }
+  },
+  "quiz": {
+    "question": "为什么用 trait 注入时钟而不是直接调用系统时间？",
+    "options": [
+      "让测试注入固定时间的替身，断言确定可重复",
+      "为了运行更快",
+      "trait 会自动读取系统时间"
+    ],
+    "answer": 0,
+    "explanation": "trait 抽象外部依赖后可注入固定实现的测试替身，避免测试依赖真实时间和环境。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · test organization",
+      "url": "https://doc.rust-lang.org/book/ch11-03-test-organization.html"
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "id": "io-write-target",
+  "title": "文本 Write、字节 Write 与动态目标",
+  "domain": "10-io-cli",
+  "category": "文本格式与标准流",
+  "question": "fmt::Write目标能直接接收Vec<u8>吗？",
+  "prerequisites": [
+    "traits-101",
+    "traits-060",
+    "traits-055"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-write-target-0",
+      "text": "fmt::Write处理文本，String实现它；io::Write处理字节，Vec<u8>实现它。W:fmt::Write+?Sized配合&mut W可接受dyn fmt::Write，不把字节writer当文本writer。"
+    },
+    {
+      "key": "io-write-target-1",
+      "text": "默认fmt::write_fmt通过write_str写格式片段，Reject返回fmt::Error由入口返回，不能吞失败。字节write_all处理短写，record.as_bytes借同一UTF8文本而不转移String。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "泛型借入真实目标",
+      "text": "&mut W大小已知，?Sized允许W为dyn接口；同一函数写String和借用dyn目标。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn write_count<W: std::fmt::Write + ?Sized>"
+      }
+    },
+    {
+      "title": "把目标错误传回",
+      "text": "Reject总拒write_str，write_count返回错误而非造输出。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err(std::fmt::Error)"
+      }
+    },
+    {
+      "title": "区分两种写接口",
+      "text": "write_str写文本，write_all写record.as_bytes，已存summary前缀不丢。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::io::Write::write_all"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "std::fmt::Write + ?Sized",
+    "to": "std::fmt::Write",
+    "prompt": "只移除?Sized，dyn目标调用是否仍合法？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "Vec<u8>自动满足fmt::Write吗？",
+    "options": [
+      "不满足，需io::Write字节接口或正确文本目标",
+      "满足因为UTF8",
+      "只要?Sized就满足"
+    ],
+    "answer": 0,
+    "explanation": "不满足，需io::Write字节接口或正确文本目标"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fmt/trait.Write.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/io/trait.Write.html"
+    }
+  ]
+}

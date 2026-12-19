@@ -1,0 +1,80 @@
+{
+  "id": "io-permissions-restore",
+  "title": "保存并恢复原 Unix 权限模式",
+  "category": "文件与目录",
+  "prerequisites": [
+    "io-owned-fixture",
+    "engineering-041",
+    "traits-032"
+  ],
+  "domain": "10-io-cli",
+  "question": "set_readonly(false)等于恢复原权限吗？",
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-permissions-restore-0",
+      "text": "Unix上set_readonly(true)清除所有写位，false会设置写位，不恢复原先模式。需保存原Permissions并显式恢复；当前只修改自己新建文件。"
+    },
+    {
+      "key": "io-permissions-restore-1",
+      "text": "先保存操作Result再调用恢复，操作失败也尝试恢复。mode&0o777只看普通读写执行位，不据此推断完整ACL或所有平台权限。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保存原状态再修改副本",
+      "text": "750有用户写位，设只读变550，原saved不变。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut read_only=saved.clone();"
+      }
+    },
+    {
+      "title": "失败也尝试恢复",
+      "text": "恢复调用先于result?，所以操作Err也会尝试恢复；恢复Err先报告，两者同时失败仍保第一操作错误。只改本次root文件，不覆盖用户原路径。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let restored=fs::set_permissions(&path,saved);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "read_only.set_readonly(true);",
+    "to": "read_only.set_readonly(false);",
+    "prompt": "只把副本设置为可写，预测普通权限位与最终恢复。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "permissions=750 -> 772 -> 750\n"
+    }
+  },
+  "quiz": {
+    "question": "Unix set_readonly(false)能恢复先前750吗？",
+    "options": [
+      "不能，保存原Permissions再恢复",
+      "能，它记住先前模式",
+      "能，不改变组和其他用户写位"
+    ],
+    "answer": 0,
+    "explanation": "不能，保存原Permissions再恢复"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/struct.Permissions.html#method.set_readonly"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/os/unix/fs/trait.PermissionsExt.html"
+    }
+  ],
+  "topic": "目录、链接与权限"
+}

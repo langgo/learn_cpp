@@ -1,0 +1,72 @@
+{
+  "id": "traits-007",
+  "title": "方法可以引入自己的类型参数",
+  "category": "类型身份与泛型基础",
+  "prerequisites": [
+    "traits-002",
+    "traits-003",
+    "traits-006",
+    "foundations-026",
+    "modeling-010"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Store<String> 的方法 fn attach<V>(self,v:V) 能接收 u64 时间戳吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-007",
+      "text": "泛型类型的方法可以另外声明 U；方法的 U 与实现块的 T 分别由各自使用位置确定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保留实现块的 T",
+      "text": "Boxed<u32> 确定本次 T。方法的 self 按值接收整个实例，可以把 value 移到返回元组。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl<T> Boxed<T>"
+      }
+    },
+    {
+      "title": "方法另选 U",
+      "text": "U 只属于 join，由 other 实参决定；此调用 U=bool。T 与 U 没有相同类型约束。调用时的 ::<类型> 可显式选择方法的 U，而不会改变实例已经确定的 T。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn join<U>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "item.join(true)",
+    "to": "item.join::<u32>(true)",
+    "prompt": "只在调用处用 ::<u32> 显式选择方法参数 U，保留结构体的 T=u32。先预测 bool 实参是否满足 U，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "Store<String> 的方法 fn attach<V>(self,v:V) 能接收 u64 时间戳吗？",
+    "options": [
+      "不能，所有泛型必须是 String",
+      "只能通过 dyn 才能接收",
+      "能，V 独立于结构体的 String"
+    ],
+    "answer": 2,
+    "explanation": "实现块参数决定 Store 的字段类型，方法参数 V 由 attach 的调用决定，二者没有自动相等关系。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-01-syntax.html#in-method-definitions"
+    }
+  ]
+}

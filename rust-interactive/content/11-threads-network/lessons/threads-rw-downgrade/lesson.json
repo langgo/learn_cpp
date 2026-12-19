@@ -1,0 +1,73 @@
+{
+  "id": "threads-rw-downgrade",
+  "title": "写锁原子降级为共享读守卫",
+  "category": "读写锁",
+  "domain": "11-threads-network",
+  "question": "downgrade交接期间别的写者能写入吗？",
+  "prerequisites": [
+    "concurrency-025",
+    "concurrency-005"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-rw-downgrade-0",
+      "text": "RwLockWriteGuard::downgrade自Rust1.92稳定，消费写守卫并原子返回读守卫；中间不释放锁，所以其他写者不能插入。共享读者可继续读同版本。"
+    },
+    {
+      "key": "threads-rw-downgrade-1",
+      "text": "降级不承诺公平/无饥饿；snapshot最后使用后也需实际释放。worker只tryread/trywrite，不执行无限等待，scope回收后drop读guard允许写。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "降级保住同版本",
+      "text": "由拥有写guard转读snapshot，其他writer无法在交接中改8。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let snapshot = RwLockWriteGuard::downgrade(writer);"
+      }
+    },
+    {
+      "title": "观察者只读与试写",
+      "text": "workertryread8/trywrite忙，drop后才能newwrite。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(snapshot);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "*writer=8;",
+    "to": "*writer=9;",
+    "prompt": "只改写入版本，预测读取观察与锁状态。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "交付 9 观察 9 写者等待 true\n交付后可写 true\n"
+    }
+  },
+  "quiz": {
+    "question": "downgrade交接期间别的写者能写入吗？",
+    "options": [
+      "不能插写，写守卫原子交成读守卫而不中间解锁",
+      "能，必须先drop再read",
+      "不能，因为永久变成只读锁"
+    ],
+    "answer": 0,
+    "explanation": "不能插写，写守卫原子交成读守卫而不中间解锁"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/sync/struct.RwLockWriteGuard.html#method.downgrade"
+    }
+  ]
+}

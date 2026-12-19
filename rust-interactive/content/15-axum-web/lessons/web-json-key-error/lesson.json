@@ -1,0 +1,86 @@
+{
+  "id": "web-json-key-error",
+  "title": "复合对象键失败与外层状态覆盖",
+  "category": "响应状态与表示",
+  "prerequisites": [
+    "supplements-035",
+    "library-032"
+  ],
+  "domain": "15-axum-web",
+  "question": "Json编码失败500能保证外层CREATED组合最终也500吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "web-json-key-error-0",
+      "text": "JSON对象键是字符串表示，数字键可以按规则编码，不是一切非String都失败；当前结构体Group复合键无法编码，空表没有键故不会发现问题。"
+    },
+    {
+      "key": "web-json-key-error-1",
+      "text": "裸Json失败500加文本正文，(StatusCodeCREATED,Json)仍可最终201且文本错误，状态不证明成功JSON；保错误状态需先检查响应成功才改状态。将复合键转数组字段可保信息。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "对照裸Json与外状态",
+      "text": "Group复合键非空时Json生成500文本错误，外层CREATED会覆盖成201；核body包含当前固定错误原因。空表不转换键，{}不能证明未来非空键都可编码。 消费body之前读取outer.status，再打印真实outer_status，不以硬编码201冒覆盖验证。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let outer = (StatusCode::CREATED, Json(&counts)).into_response();"
+      }
+    },
+    {
+      "title": "数组保存复合字段",
+      "text": "BTreeMap按键排序，Row保station/shift/count；空数组与非空同形状，不丢复合键。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let rows: Vec<_> = counts.into_iter()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "shift:2},7",
+    "to": "shift:2},9",
+    "prompt": "只改第二组计数，预测错误状态和数组字段。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "legacy status=200 body={}\nrows status=200 body=[]\nouter status=201 text=true\nlegacy status=500 text=true\nrows status=200 body=[{\"station\":\"A\",\"shift\":1,\"count\":3},{\"station\":\"A\",\"shift\":2,\"count\":9}]\n"
+    }
+  },
+  "quiz": {
+    "question": "Json编码失败500能保证外层CREATED组合最终也500吗？",
+    "options": [
+      "不能，外层状态会覆盖，需分别检查编码状态媒体正文",
+      "能，所有Json错误必最终500",
+      "不能，因为Group不能保存整数"
+    ],
+    "answer": 0,
+    "explanation": "响应各部分的组合顺序决定最终契约。"
+  },
+  "references": [
+    {
+      "title": "axum · axum / response / index.html",
+      "url": "https://docs.rs/axum/latest/axum/response/index.html"
+    },
+    {
+      "title": "axum · axum / struct.Json.html",
+      "url": "https://docs.rs/axum/latest/axum/struct.Json.html"
+    },
+    {
+      "title": "Axum 0.8.9 · Json 响应的序列化失败",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Json.html"
+    },
+    {
+      "title": "serde_json · 不支持的对象键",
+      "url": "https://docs.rs/serde_json/1.0.157/serde_json/fn.to_value.html#errors"
+    }
+  ],
+  "topic": "业务错误与JSON"
+}

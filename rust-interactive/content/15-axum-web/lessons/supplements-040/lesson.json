@@ -1,0 +1,117 @@
+{
+  "id": "supplements-040",
+  "title": "任务服务用双路径测试验证错误不破坏状态",
+  "category": "内存任务服务项目",
+  "prerequisites": [
+    "supplements-039",
+    "supplements-037",
+    "supplements-038"
+  ],
+  "domain": "15-axum-web",
+  "question": "怎样同时用 Router 测试和真实 HTTP 请求，验证错误的请求不会修改记录，并在结束后关闭服务？",
+  "files": [
+    "src/lib.rs",
+    "src/main.rs",
+    "src/managed.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-040",
+      "text": "本节用两种方式测试任务服务：Router 测试直接把请求交给 Router，真实 HTTP 测试通过端口发送请求。两种测试都检查错误请求得到约定的响应，并且失败的修改不改变记录。"
+    },
+    {
+      "key": "supplements-040-update",
+      "text": "Update的Option字段缺失或null都None，当前表示不改原字段，不能表达把某字段清成null。先校验所有候选字段再写共享状态，响应错误不自动回滚。内存ID按checked_add前进，耗尽错误不改表，当前有限小样本。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把框架拒绝与业务错误分别验收",
+      "text": "router_boundaries 用 Router 测试检查：JSON 语法错误返回 400，字段类型错误返回 422，媒体类型错误返回 415，空标题返回 400，路径不存在或记录不存在返回 404。失败的修改之后，GET 取回的记录与修改之前相同。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "assert_eq!(after, before, \"失败修改必须保留原状态\");"
+      }
+    },
+    {
+      "title": "通过真实 HTTP 验证同一状态序列",
+      "text": "real_http 绑定端口 0，用 Reqwest 发送创建、失败的修改、成功的修改、查询和删除请求，分别核对状态码、Content-Type 和字段值。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "let rejected=client.patch"
+      }
+    },
+    {
+      "title": "结束请求后关闭并回收",
+      "text": "客户异步块将每次状态／正文保存成Result，块末释放client；请求错误也先发送关闭并等待有限graceful。所有状态保全断言放在finish之后，不因失败留下唯一服务句柄。500ms外层超时会abort并awaitouter，不声称任意内部连接业务均已优雅完成。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "let cleanup=managed::finish(stop,server).await;"
+      }
+    },
+    {
+      "title": "从起始项目重建并手动请求",
+      "text": "点击“开始项目”加载 starter，编辑 src/lib.rs，用只读的 src/main.rs 运行两种测试。导出项目后，在终端执行 cargo run -- --serve，服务持续运行并打印本地地址。把这个地址赋给 BASE，然后执行 curl -X POST \"$BASE/tasks\" -H \"Content-Type: application/json\" -d '{\"title\":\"read\"}' 和 curl \"$BASE/tasks\"。按 Ctrl-C 触发优雅关闭，等待 服务已退出 出现后再结束终端。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "async fn serve_terminal() {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "const VALIDATE_BEFORE_UPDATE: bool = true;",
+    "to": "const VALIDATE_BEFORE_UPDATE: bool = false;",
+    "prompt": "只切换更新次序。错误实现先写入空标题和 done，再返回 400。预测状态保留断言能否发现破坏。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "失败修改必须保留原状态"
+    }
+  },
+  "quiz": {
+    "question": "修改接口返回 400，下一次 GET 却发现标题为空且 done 变 true，如何修复并验证？",
+    "options": [
+      "先完成业务校验再改状态，比较失败前后完整记录",
+      "只把状态码改成 422 就能修复",
+      "响应正文加一条错误文字即可"
+    ],
+    "answer": 0,
+    "explanation": "返回错误响应不会自动撤销已经写入内存的修改。应当先检查修改是否合法，再写入记录；两种测试都要比较失败请求前后的记录。"
+  },
+  "references": [
+    {
+      "title": "Axum 官方示例 · testing/src/main.rs",
+      "url": "https://github.com/tokio-rs/axum/blob/main/examples/testing/src/main.rs"
+    },
+    {
+      "title": "axum · axum / extract / rejection / enum.JsonRejection.html",
+      "url": "https://docs.rs/axum/latest/axum/extract/rejection/enum.JsonRejection.html"
+    },
+    {
+      "title": "axum · axum / serve / struct.Serve.html#method.with_graceful_shutdown",
+      "url": "https://docs.rs/axum/latest/axum/serve/struct.Serve.html#method.with_graceful_shutdown"
+    },
+    {
+      "title": "Tokio signal::ctrl_c",
+      "url": "https://docs.rs/tokio/latest/tokio/signal/fn.ctrl_c.html"
+    }
+  ],
+  "challenge": {
+    "goal": "完成任务服务并通过Router和真实HTTP双路径验收，分清JSON默认拒绝与业务错误，错误请求不新增记录、不破坏原状态，优雅关闭后回收服务任务。",
+    "hint": "先实现短临界区的共享表和IntoResponse业务错误；Json放最后。修改前验证所有候选字段，再更新。只读main默认运行状态序列及错误用例；持续服务只在原生终端执行 cargo run -- --serve，按Ctrl-C优雅关闭。",
+    "starter_dir": "starter",
+    "entry": "src/lib.rs",
+    "test_action": "run",
+    "readonly_files": [
+      "src/main.rs",
+      "Cargo.toml",
+      "Cargo.lock",
+      "src/managed.rs"
+    ]
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "id": "resources-box-upcast",
+  "title": "Box 父接口转换与可变重借用",
+  "domain": "09-resources",
+  "category": "拥有 trait 对象与错误",
+  "question": "转换成父trait接口会复制实现值吗？",
+  "prerequisites": [
+    "resources-019",
+    "traits-055",
+    "traits-028",
+    "ownership-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-box-upcast-0",
+      "text": "Rust1.86起trait对象支持父接口向上转换。Box<dyn NamedSound>转Box<dyn Sound>移动拥有句柄，不克隆Bell；转换后只通过父接口使用。"
+    },
+    {
+      "key": "resources-box-upcast-1",
+      "text": "&mut *named显式建立短期可变重借用再转成父接口。具有明确目标类型的强制转换位置也可隐式重借用，因此let parent: &mut dyn Sound = named仍可保留named；不应一概叫按值移动。无转换目标类型的let parent = named则按普通赋值移动该可变引用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先重借用再转换",
+      "text": "parent显式短期重借用同一Bell并转父接口，ring修改原值。目标类型明确的强制转换位置也可由编译器隐式重借用；引用非Copy不意味着每个使用位置都移动。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let parent:&mut dyn Sound=&mut *named;"
+      }
+    },
+    {
+      "title": "重借用后使用原接口",
+      "text": "parent最后使用结束，named再借读名字，最后bell读已更新rings。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"parent="
+      }
+    },
+    {
+      "title": "转交拥有对象",
+      "text": "Box向父接口转换不创建新Bell，named移动后不可再用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let parent:Box<dyn Sound>=named;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let parent:&mut dyn Sound=&mut *named;",
+    "to": "let parent = named;",
+    "prompt": "只去掉明确父接口类型与显式重借用，改为普通let赋值。预测后续named是否仍可用。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "Box向父trait接口转换会复制实现值吗？",
+    "options": [
+      "不会，转交拥有句柄；短期可变重借用另保留原接口",
+      "会自动clone",
+      "会让两Box独立拥有同一值"
+    ],
+    "answer": 0,
+    "explanation": "不会，转交拥有句柄；短期可变重借用另保留原接口"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档 · type-coercions.html#unsized-coercions",
+      "url": "https://doc.rust-lang.org/reference/type-coercions.html#unsized-coercions"
+    },
+    {
+      "title": "Rust 官方文档 · expressions.html#moved-and-copied-types",
+      "url": "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types"
+    }
+  ]
+}

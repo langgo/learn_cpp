@@ -1,0 +1,78 @@
+{
+  "id": "supplements-022",
+  "title": "tokio test 为异步断言建立测试 runtime",
+  "category": "异步测试与计时",
+  "prerequisites": [
+    "supplements-017",
+    "engineering-012"
+  ],
+  "domain": "13-tokio",
+  "question": "#[tokio::test] 标记的异步测试怎样运行异步代码并检查结果？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-022",
+      "text": "#[tokio::test] 为 async 测试函数创建 runtime，测试函数中的 await 由这个 runtime 驱动。测试需要 await 任务并执行断言，才能检查任务的结果。测试中创建的任务应当显式 await 并回收。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "为异步测试建立 runtime",
+      "text": "#[tokio::test(flavor = \"current_thread\")] 把 async fn receipt_after_work 标记为测试，并为它创建 current_thread 的 runtime。点击“测试”会编译并运行这个测试。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[tokio::test(flavor = \"current_thread\")]"
+      }
+    },
+    {
+      "title": "等待实际结果再断言",
+      "text": "先保存回执再await句柄，最后断言，不因断言失败提前丢句柄；测试确实执行body和assert，属性不会自动推进你另存而未await的Future。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let received = rx.await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "assert_eq!(received.unwrap(), 6);",
+    "to": "assert_eq!(received.unwrap(), 7);",
+    "prompt": "只改断言预期，再执行测试。测试是否能发现实际结果不同？",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": "assertion `left == right` failed"
+    },
+    "action": "test"
+  },
+  "quiz": {
+    "question": "异步测试里创建 Future 但不 await，也没有提交任务，能验证这个计算吗？",
+    "options": [
+      "不能，要驱动计算并断言结果",
+      "能，test 属性会自动运行所有 Future",
+      "只要函数名以 test 开头就能"
+    ],
+    "answer": 0,
+    "explanation": "测试 runtime 只驱动测试函数；没有 await 的 Future 不会执行，需要显式 await 并回收创建的任务。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / attr.test.html",
+      "url": "https://docs.rs/tokio/latest/tokio/attr.test.html"
+    },
+    {
+      "title": "Tokio 官方主题 · testing",
+      "url": "https://tokio.rs/tokio/topics/testing"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": "test result: ok. 1 passed; 0 failed;"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "id": "modeling-046",
+  "title": "给缺失的 Option 补上错误值",
+  "category": "缺失失败的层次转换",
+  "domain": "06-errors",
+  "question": "给 Option 补错误时，错误构造函数只在缺值时执行吗？",
+  "prerequisites": [
+    "modeling-041",
+    "modeling-038",
+    "ownership-062"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-046-contract",
+      "text": "Option::ok_or(error) 把 Some(T) 变为 Ok(T)，把 None 变为 Err(error)；error 实参会预先求值，成功时也会被构造。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "定义可观察的错误构造",
+      "text": "具名函数返回字符串字面量的长效引用，并打印构造时点。本节错误类型仅为 &str，无需自定义错误 trait。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn missing_reason() -> &'static str"
+      }
+    },
+    {
+      "title": "在求值后改变枚举形态",
+      "text": "ok_or 先接收已求值的 error 实参，把 Some(6) 转 Ok(6)。即便成功，missing_reason() 在调用前也已执行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value.ok_or(missing_reason())"
+      }
+    },
+    {
+      "title": "说明缺值转换的类型",
+      "text": "None 会成为 Err(error)，Some 保留原载荷为 Ok。Option 表示缺值，Result 让该缺值带上选定的错误信息。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result: Result<i32, &str>"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let value = Some(6);",
+    "to": "let value: Option<i32> = None;",
+    "prompt": "先预测：只把输入改成 None，错误构造时点与最终分支如何变化？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "build error\nErr(\"missing\")\n"
+    }
+  },
+  "quiz": {
+    "question": "Some(token).ok_or(expensive_error()) 能免去错误构造成本吗？",
+    "options": [
+      "能，错误值被丢弃就不会构造",
+      "不能，error 实参在调用前已经求值",
+      "能，Some 不会执行任何参数"
+    ],
+    "answer": 1,
+    "explanation": "ok_or 接收已经准备好的错误值。Some 分支不会把这个错误放进结果，但 expensive_error() 的实参求值在调用前已经发生。"
+  },
+  "references": [
+    {
+      "title": "std/option/enum.Option.html#method.ok_or",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.ok_or"
+    }
+  ]
+}

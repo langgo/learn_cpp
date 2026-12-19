@@ -1,0 +1,103 @@
+{
+  "id": "engineering-086",
+  "title": "Cursor 的位置与底层数据分别维护",
+  "domain": "10-io-cli",
+  "category": "输入输出与内存流",
+  "question": "Cursor 已经读取过一段，into_inner 只返回剩余部分吗？",
+  "prerequisites": [
+    "io-cursor-basic",
+    "io-read-basic",
+    "io-write-basic"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-086-0",
+      "text": "Cursor::new 的初始位置是零，即使底层缓冲已经有内容。读写从当前位置开始并推进位置；读取不会删除底层缓冲中的前缀。"
+    },
+    {
+      "key": "engineering-086-1",
+      "text": "into_inner 消费 Cursor 并返回完整底层值，不按当前位置裁切。需要未读后缀时，应先保留 position，再从完整缓冲中取后缀。"
+    },
+    {
+      "key": "engineering-086-position",
+      "text": "set_position(u64) 直接设置位置，返回 ()，可以超过当前缓冲末尾。seek 返回 io::Result<u64>，相对定位若产生负位置则报错。set_position 只改游标，不会把缓冲长度改到同样大小。"
+    },
+    {
+      "key": "engineering-086-inner",
+      "text": "get_ref 借读底层值，get_mut 返回可变引用；直接改变底层缓冲长度或内容不会自动更新游标，调用者须保证后续操作的位置仍有意义。into_inner 消费整个 Cursor 并交回底层值。"
+    },
+    {
+      "key": "engineering-086-tail-bounds",
+      "text": "位置超过缓冲末尾时，读取返回 EOF；直接用该位置作切片起点却会越界。取得后缀前应校验位置能转换为 usize 且不超过 len，或用 get 对缺失范围返回 None。本例 whole 的位置是 4，长度是 6，属于可切片范围。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先写入，再从新位置读取",
+      "text": "XY 覆盖开头两个字节，位置变成二。read_exact 向两字节数组填入 cd，位置推进到四；不足时会返回 I/O 错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "cursor.read_exact(&mut read)?;"
+      }
+    },
+    {
+      "title": "拆封时保留数据与位置",
+      "text": "whole 仍为 XYcdef，position 为四，因此后缀是 ef。from_utf8_lossy 只用于显示本例确定的 ASCII 字节。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let whole = cursor.into_inner();"
+      }
+    },
+    {
+      "title": "直接设位置不扩充数据",
+      "text": "probe 的缓冲只有两字节，set_position(5) 仍成功。get_mut().clear() 清空数据但位置仍为 5。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "probe.set_position(5);"
+      }
+    },
+    {
+      "title": "为相对定位保留错误",
+      "text": "Seek是可定位接口。Start(0)是绝对字节0，Current(-1)相对当前位置往前1；当前位置0时目标负数报Err，具体缓冲长度不会阻止set_position超末尾。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"negative_seek_error={}\", failed.is_err());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "cursor.write_all(b\"XY\")?;",
+    "to": "cursor.write_all(b\"X\")?;",
+    "prompt": "只把写入长度缩为一字节，预测后续读取位置、完整缓冲和后缀。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "initial=0\nread=[98, 99] position=3\nwhole=Xbcdef tail=def\nset_position=5 len=2\nafter_clear_position=5 len=0\nnegative_seek_error=true\n"
+    }
+  },
+  "quiz": {
+    "question": "Cursor 已经读取过一段，into_inner 只返回剩余部分吗？",
+    "options": [
+      "不是，它返回完整底层值",
+      "是，已读前缀会被删除",
+      "只有 Vec 后端会删除"
+    ],
+    "answer": 0,
+    "explanation": "游标位置和拥有的底层数据是不同信息。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Cursor",
+      "url": "https://doc.rust-lang.org/std/io/struct.Cursor.html"
+    }
+  ],
+  "topic": "位置与后端范围"
+}

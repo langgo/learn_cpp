@@ -1,0 +1,81 @@
+{
+  "id": "supplements-084",
+  "title": "Tokio mpsc 丢弃 Permit 归还容量",
+  "domain": "13-tokio",
+  "category": "异步消息通道",
+  "question": "持有 Tokio mpsc Permit 时丢弃它，会发生什么？",
+  "prerequisites": [
+    "supplements-016"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-084-0",
+      "text": "reserve占一份容量，不代表缓冲已有消息。当前容量1、未关闭且许可占唯一空位，try_send返回Full；一般仍可能有空闲容量或关闭错误，不能说任意Permit在手就必Full。"
+    },
+    {
+      "key": "supplements-084-1",
+      "text": "permit.send(value) 用已取得的许可交付消息而不再检查容量；丢弃 Permit 会把容量归还，之后 try_send 可以成功。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "reserve 占用容量",
+      "text": "reserve占唯一可用空位，但缓冲没有消息。容量1未关闭的当前通道中，try_send1因无空位Full，不应写成消息缓冲已有一条。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let permit = tx.reserve().await.unwrap();"
+      }
+    },
+    {
+      "title": "丢弃 Permit 归还",
+      "text": "drop(permit) 释放预留容量，try_send(5) 立即成功。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(permit);"
+      }
+    },
+    {
+      "title": "接收消息",
+      "text": "rx.recv().await 取到刚发送的 5。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"recv={:?}\", rx.recv().await);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "drop(permit);",
+    "to": "permit.send(7);",
+    "prompt": "只把 drop(permit) 改为 permit.send(7)，先预测 send_after_drop 与 recv。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "try_send_full=true\nsend_after_drop=false\nrecv=Some(7)\n"
+    }
+  },
+  "quiz": {
+    "question": "持有 Tokio mpsc Permit 时丢弃它，会发生什么？",
+    "options": [
+      "容量归还，之后 try_send 可以成功",
+      "通道关闭",
+      "permit 自动发送默认值"
+    ],
+    "answer": 0,
+    "explanation": "Permit 代表预留的容量；drop 释放预留，try_send 可以再次使用该空位。"
+  },
+  "references": [
+    {
+      "title": "Tokio · mpsc::Permit",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Permit.html"
+    }
+  ],
+  "topic": "消息与容量"
+}

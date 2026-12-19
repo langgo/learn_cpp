@@ -1,0 +1,16 @@
+[package]
+name = "receipt"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+members = ["checkout", "money"]
+default-members = ["."]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+
+[dependencies]
+checkout = { package = "checkout-engine", path = "checkout" }
+money-types = { path = "money" }

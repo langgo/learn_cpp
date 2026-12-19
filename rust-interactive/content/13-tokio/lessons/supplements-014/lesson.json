@@ -1,0 +1,86 @@
+{
+  "id": "supplements-014",
+  "title": "select等待一个可选结果",
+  "category": "组合多个等待",
+  "prerequisites": [
+    "supplements-004",
+    "supplements-013"
+  ],
+  "domain": "13-tokio",
+  "question": "两个select分支都就绪时，可以依赖前项总胜出吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-014-0",
+      "text": "select!选择一个完成且匹配模式的分支执行handler，释放其他本次等待Future。默认多个就绪分支没有书写顺序优先保证，biased才按书写顺序。"
+    },
+    {
+      "key": "supplements-014-1",
+      "text": "分支在同一任务轮询，不生成线程。若等待对象是独立任务句柄，丢弃等待不等取消任务，需另收尾。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "选择能完成的分支",
+      "text": "async6立即完成，pending永不Ready；本例只有一支可选择，不依靠随机调度。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value = tokio::select! {"
+      }
+    },
+    {
+      "title": "丢本次等待不等停后台任务",
+      "text": "当前两支都是普通Future，选中返回结果后另支释放；不是自动spawn和abort。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "() = std::future::pending::<()>() => 0,"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "async { 6 }",
+    "to": "async { 8 }",
+    "prompt": "只改唯一可完成的值，预测结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "selected=8\n"
+    }
+  },
+  "quiz": {
+    "question": "两个select分支都就绪时，可以依赖前项总胜出吗？",
+    "options": [
+      "不能，默认不保证固定优先",
+      "能，永按书写顺序",
+      "两个handler都必执行"
+    ],
+    "answer": 0,
+    "explanation": "只有一个handler获选，默认就绪竞争不能依赖顺序。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / macro.select.html",
+      "url": "https://docs.rs/tokio/latest/tokio/macro.select.html"
+    },
+    {
+      "title": "Tokio 官方教程 · select",
+      "url": "https://tokio.rs/tokio/tutorial/select"
+    },
+    {
+      "title": "Tokio 1.54.2 · select! 的生命周期",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/macro.select.html"
+    },
+    {
+      "title": "Tokio 1.54.2 · select! 分支求值",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/macro.select.html"
+    }
+  ],
+  "topic": "选择与分支生命周期"
+}

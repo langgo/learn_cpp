@@ -1,0 +1,73 @@
+{
+  "id": "control-013",
+  "title": "if 的正常分支结果必须兼容",
+  "category": "条件分支与初始化",
+  "domain": "02-functions-control",
+  "question": "永远没有选中的分支也要满足 if 的类型要求吗？",
+  "prerequisites": [
+    "control-012",
+    "foundations-021"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-013-rule",
+      "text": "同一个 if 表达式的正常取值分支必须能形成共同结果类型，不能根据运行时条件在整数与字符串等不兼容类型之间变化。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "为 if 建立共同结果类型",
+      "text": "let width 接收整个 if 的结果。正常结束的两个分支分别产生整数 20 和 80，类型兼容，因此可以共同形成整数结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let width = if compact {"
+      }
+    },
+    {
+      "title": "编译时检查全部分支",
+      "text": "编译器检查所有分支，不只看当前 compact=true 会走哪支。一个分支产生整数、另一个分支产生字符串时，两支结果不兼容；运行时只选择一支，不能消除另一支的类型错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "        80"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "        80",
+    "to": "        \"wide\"",
+    "prompt": "先预测：只把 else 中的整数改为字符串 \"wide\"，即使 compact 为 true，程序能通过类型检查吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "let value=if true { 2 } else { false }; 怎样？",
+    "options": [
+      "成功，因为 false 分支不运行",
+      "失败，因为两个分支结果类型不兼容",
+      "成功，value 被推断为 bool"
+    ],
+    "answer": 1,
+    "explanation": "if 的正常分支需要兼容的结果类型。整数和 bool 不能形成这里的共同类型，即使条件字面量为 true 也要检查 else。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch03-05-control-flow.html#using-if-in-a-let-statement",
+      "url": "https://doc.rust-lang.org/book/ch03-05-control-flow.html#using-if-in-a-let-statement"
+    },
+    {
+      "title": "Rust Reference · if-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/if-expr.html"
+    }
+  ]
+}

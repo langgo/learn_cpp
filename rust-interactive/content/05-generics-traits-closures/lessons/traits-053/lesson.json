@@ -1,0 +1,74 @@
+{
+  "id": "traits-053",
+  "title": "参数位置的 impl Trait 是独立匿名泛型",
+  "category": "隐藏返回类型与借用对象",
+  "prerequisites": [
+    "traits-021",
+    "traits-003"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "fn copy(a:impl Read,b:impl Read) 接收 Disk 与 Memory，是否必须改成 dyn 才允许类型不同？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-053",
+      "text": "两个 impl Trait 参数分别对应独立的匿名类型参数，可以接收不同具体类型；这两个匿名参数不像复用同一个 T 那样要求类型相同，也不能由调用者逐个显式指定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "参数各自对应匿名泛型",
+      "text": "参数位置 impl Value 等价于给该参数独立的匿名类型参数和 bound。两个参数可有不同实现类型，也可同型，不是一个 T 的重复使用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn total(left: impl Value, right: impl Value)"
+      }
+    },
+    {
+      "title": "调用只给实参不点名匿名类型",
+      "text": "Apple 与 Orange 分别满足 Value，结果是 2+5。调用者不能用 total::<Apple,...> 单独显式指定这些匿名参数；需要显式类型选择时可使用命名泛型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "total(Apple, Orange)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn total(left: impl Value, right: impl Value)",
+    "to": "fn total<T: Value>(left: T, right: T)",
+    "prompt": "只把两个匿名参数换成复用一个命名 T。先预测两种实现能否继续同时传入，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "fn copy(a:impl Read,b:impl Read) 接收 Disk 与 Memory，是否必须改成 dyn 才允许类型不同？",
+    "options": [
+      "不必，因为所有 trait 实现类型都相同",
+      "不必，两个 impl Read 参数独立",
+      "必须，impl Trait 必须同型"
+    ],
+    "answer": 1,
+    "explanation": "参数位置的每个 impl Trait 对应独立匿名泛型，因此 Disk 与 Memory 可以同时传入。impl Trait 仍使用静态分发，不会擦除具体类型。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/types/impl-trait.html#anonymous-type-parameters"
+    },
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-02-traits.html#traits-as-parameters"
+    }
+  ],
+  "topic": "匿名泛型和隐藏结果"
+}

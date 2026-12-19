@@ -1,0 +1,83 @@
+{
+  "id": "library-083",
+  "title": "LazyLock 在首次访问时初始化共享值",
+  "category": "一次初始化",
+  "domain": "09-resources",
+  "question": "静态共享表为什么可以在第一次读取时才真正构造？",
+  "prerequisites": [
+    "concurrency-030",
+    "library-025",
+    "control-046",
+    "library-038"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-083-rule",
+      "text": "LazyLock 在首次强制访问时调用初始化函数，后续访问共享同一值；静态初值的惰性构造与 const 编译期求值不同，初始化 panic 的毒化行为须按接口保证解释。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "静态保存惰性初始化状态",
+      "text": "LazyLock 自 Rust1.80 稳定。new 的静态初值可编译期构造锁状态，但初始化闭包体不会在编译期执行；闭包持有构造 HashMap 的逻辑。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "static COUNTS: LazyLock<HashMap<&'static str, i32>>"
+      }
+    },
+    {
+      "title": "第一次 force 触发闭包",
+      "text": "before access 先输出，首次 force 调用初始化闭包，再返回 &HashMap。普通解引用访问也会强制初始化，多线程首次访问会等待同次初始化。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let first = LazyLock::force(&COUNTS);"
+      }
+    },
+    {
+      "title": "后续共享同一值",
+      "text": "第二次 force 不再执行初始化，ptr::eq 仅比较共享引用是否指向同一个对象，不涉及裸指针解引用。初始化若 panic 会永久毒化，后续强制访问也 panic；本例未触发该分支。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::ptr::eq(first, second)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "(\"rust\", 3)",
+    "to": "(\"rust\", 8)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。只改初始表值，预测 initialize 行次数与两次读取。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "before access\ninitialize\nfirst=Some(8)\nsame_value=true\nsecond=Some(8)\n"
+    }
+  },
+  "quiz": {
+    "question": "静态 LazyLock 保存解析好的配置，首次 force 成功后再次 force 会怎样？",
+    "options": [
+      "每次都重新解析得到独立值",
+      "初始化闭包必定在 const 阶段已执行",
+      "共享已初始化的同一值，不重新执行初始化函数"
+    ],
+    "answer": 2,
+    "explanation": "LazyLock 区分静态锁状态构造与首次运行时初始化；成功后共享同一值，初始化 panic 的毒化不可恢复。"
+  },
+  "references": [
+    {
+      "title": "sync/struct.LazyLock.html",
+      "url": "https://doc.rust-lang.org/std/sync/struct.LazyLock.html"
+    },
+    {
+      "title": "LazyLock force",
+      "url": "https://doc.rust-lang.org/std/sync/struct.LazyLock.html#method.force"
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "id": "engineering-010",
+  "title": "默认feature与显式选择",
+  "category": "编译期与条件选择",
+  "prerequisites": [
+    "foundations-002",
+    "engineering-014",
+    "control-036"
+  ],
+  "domain": "08-engineering",
+  "question": "启用 verbose 这个 feature 后，两个 mode 函数都会参与编译吗？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-010",
+      "text": "Cargo feature 可以决定哪些条目参与编译。default 列表决定默认启用项。--no-default-features 关闭默认列表，--features 按名称启用需要的项。#[cfg] 按实际启用的 feature 保留或移除条目。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明特性名称",
+      "text": "verbose = [] 声明名为 verbose 的 feature。default = [\"verbose\"] 将 verbose 加入默认列表。按默认配置运行时，程序打印 verbose。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "default = [\"verbose\"]"
+      }
+    },
+    {
+      "title": "选择参与编译的条目",
+      "text": "两个 mode 函数的 #[cfg] 条件互斥。启用 verbose 时保留第一个 mode，关闭时保留第二个 mode。在任一配置中，只有一个 mode 参与编译。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "#[cfg(feature = \"verbose\")]"
+      }
+    },
+    {
+      "title": "比较默认、关闭与显式启用",
+      "text": "本例从同一份源码运行三次。cargo run 使用默认列表。cargo run --no-default-features 关闭默认列表，所以得到 quiet。在关闭默认列表的同时加 --features verbose，会显式启用 verbose。",
+      "focus": {
+        "file": "Cargo.toml",
+        "needle": "verbose = []"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "Cargo.toml",
+    "from": "default = [\"verbose\"]",
+    "to": "default = []",
+    "prompt": "修改根包默认的 verbose 清单。先预测只受默认列表影响的输出，再看其余配置的回执。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "quiet\nquiet\nverbose\n"
+    }
+  },
+  "quiz": {
+    "question": "启用 feature=verbose 后，两个 mode 都会存在吗？",
+    "options": [
+      "不会，互斥 cfg 只保留一个",
+      "会，并在运行时随机选择",
+      "会，名称会自动重写"
+    ],
+    "answer": 0,
+    "explanation": "feature 进入条件编译配置，cfg 属性决定条目是否参与编译。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/cargo/reference/features.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/reference/conditional-compilation.html"
+    },
+    {
+      "title": "Cargo Reference · 依赖特性",
+      "url": "https://doc.rust-lang.org/cargo/reference/features.html#dependency-features"
+    },
+    {
+      "title": "Cargo Reference · 特性合并",
+      "url": "https://doc.rust-lang.org/cargo/reference/features.html#feature-unification"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet",
+        "--no-default-features"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet",
+        "--no-default-features",
+        "--features",
+        "verbose"
+      ],
+      "cwd": "."
+    }
+  ]
+}

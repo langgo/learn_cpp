@@ -1,0 +1,83 @@
+{
+  "id": "library-135",
+  "title": "rchunks 从末尾向前分组",
+  "domain": "07-text-collections-iteration",
+  "category": "分组排序与序列算法",
+  "question": "[1,2,3,4,5].rchunks(2) 依次产出哪些组？",
+  "prerequisites": [
+    "library-067",
+    "library-047",
+    "collections-collect"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-135-0",
+      "text": "rchunks(n) 从切片末尾向前按 n 个一组，组按末尾到开头依次产出，不足 n 的组留在最后产出。"
+    },
+    {
+      "key": "library-135-1",
+      "text": "chunks从开头向后分组。n>len且输入非空时两者各给一个整片；空片无组，n=0时panic。每块内部仍按原元素顺序，不会逐元素反转。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "末尾优先分组",
+      "text": "rchunks(2) 对 [1,2,3,4,5] 依次给出 [4,5]、[2,3]、[1]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "data.rchunks(2)"
+      }
+    },
+    {
+      "title": "与 chunks 对照",
+      "text": "chunks(2) 从开头分组，得到 [1,2]、[3,4]、[5]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "data.chunks(2)"
+      }
+    },
+    {
+      "title": "n 大于长度",
+      "text": "短切片 [7,8] 调用 rchunks(3) 只产出一个组 [7,8]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "short.rchunks(3)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "data.rchunks(2)",
+    "to": "data.rchunks(3)",
+    "prompt": "只把 rchunks 的组大小从 2 改成 3，先预测 rchunks 一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "rchunks=[[3, 4, 5], [1, 2]]\nchunks=[[1, 2], [3, 4], [5]]\nrchunks3=[[7, 8]]\n"
+    }
+  },
+  "quiz": {
+    "question": "[1,2,3,4,5].rchunks(2) 依次产出哪些组？",
+    "options": [
+      "[4,5]、[2,3]、[1]",
+      "[1]、[2,3]、[4,5]",
+      "[1,2]、[3,4]、[5]"
+    ],
+    "answer": 0,
+    "explanation": "rchunks 从末尾向前分组，短组最后产出。"
+  },
+  "references": [
+    {
+      "title": "Rust · slice::rchunks",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.rchunks"
+    }
+  ],
+  "topic": "分组与窗口位置"
+}

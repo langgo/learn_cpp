@@ -1,0 +1,117 @@
+{
+  "id": "supplements-039",
+  "title": "任务服务以请求序列核对内存记录的变化",
+  "category": "内存任务服务项目",
+  "prerequisites": [
+    "supplements-030",
+    "supplements-031",
+    "supplements-032",
+    "supplements-033",
+    "supplements-034",
+    "supplements-035",
+    "supplements-036",
+    "json-option",
+    "library-032"
+  ],
+  "domain": "15-axum-web",
+  "question": "怎样用同一个 ID 的创建、查询、修改、删除请求，核对内存任务服务的状态变化？",
+  "files": [
+    "src/lib.rs",
+    "src/main.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-039",
+      "text": "任务服务提供 /tasks 和 /tasks/{id} 两组路径，支持 GET、POST、PATCH、DELETE。验收代码按顺序发送创建、查询、修改、删除请求，核对同一个 ID 的记录怎样变化。数据保存在内存中，进程退出后丢失。"
+    },
+    {
+      "key": "supplements-039-update",
+      "text": "Update的Option字段缺失或null都None，当前表示不改原字段，不能表达把某字段清成null。先校验所有候选字段再写共享状态，响应错误不自动回滚。内存ID按checked_add前进，耗尽错误不改表，当前有限小样本。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "接纳创建并验证同一 ID",
+      "text": "POST /tasks 返回 201 和创建的任务。随后 GET /tasks/1 取回同一个任务，两次得到的 JSON 相同。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "let created = request(&app, \"POST\", \"/tasks\", r#\"{\"title\":\"read\"}\"#).await;"
+      }
+    },
+    {
+      "title": "更新后读取真实状态",
+      "text": "PATCH /tasks/1 把标题改成 review、done 改成 true，再 GET /tasks/1 核对修改后的任务。GET /tasks 返回按 ID 排序的列表，GET /tasks?limit=1 只返回一个任务。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "let changed = request(&app, \"PATCH\", \"/tasks/1\", r#\"{\"title\":\"review\",\"done\":true}\"#).await;"
+      }
+    },
+    {
+      "title": "删除必须改变共享记录",
+      "text": "DELETE /tasks/1 返回 204，正文为空。随后 GET /tasks/1 返回 404，正文中的 error 是 task missing。GET /tasks 的列表中只剩下 ID 为 2 的任务。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "assert_eq!(not_found.status().as_u16(), 404, \"删除后必须查不到任务\");"
+      }
+    },
+    {
+      "title": "从起始版本完成项目",
+      "text": "点击“开始项目”加载 starter 目录。src/lib.rs 是编辑入口，src/main.rs 是只读的验收代码；点击参考实现可以比较正确的代码。每次调用 app() 都创建一个新的内存任务表。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "pub fn app() -> Router {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "const REMOVE_ON_DELETE: bool = true;",
+    "to": "const REMOVE_ON_DELETE: bool = false;",
+    "prompt": "只切换删除实现，错误分支返回 204 却保留记录。预测创建→修改→删除验收是否能揭露问题。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "删除后必须查不到任务"
+    }
+  },
+  "quiz": {
+    "question": "删除接口返回 204，但下一次查询同一 ID 仍成功，为什么项目验收失败？",
+    "options": [
+      "删除状态没有落实到共享任务表",
+      "204 不能用于任何删除接口",
+      "必须增加数据库才能删除内存记录"
+    ],
+    "answer": 0,
+    "explanation": "响应的状态码和记录的变化都需要检查；按顺序请求同一个 ID，可以发现只返回成功但没有修改记录的错误。"
+  },
+  "references": [
+    {
+      "title": "Axum 官方示例 · todos/src/main.rs",
+      "url": "https://github.com/tokio-rs/axum/blob/main/examples/todos/src/main.rs"
+    },
+    {
+      "title": "axum · axum / routing / method_routing / struct.MethodRouter.html",
+      "url": "https://docs.rs/axum/latest/axum/routing/method_routing/struct.MethodRouter.html"
+    },
+    {
+      "title": "axum · axum / extract / struct.State.html",
+      "url": "https://docs.rs/axum/latest/axum/extract/struct.State.html"
+    }
+  ],
+  "challenge": {
+    "goal": "完成内存CRUD任务服务，创建201、查询和修改200、删除204、缺失404，列表按ID排序并支持limit，按同一ID请求序列核对状态。",
+    "hint": "先实现短临界区的共享表和IntoResponse业务错误；Json放最后。修改前验证所有候选字段，再更新。只读main包含状态序列及错误用例。",
+    "starter_dir": "starter",
+    "entry": "src/lib.rs",
+    "test_action": "run",
+    "readonly_files": [
+      "src/main.rs",
+      "Cargo.toml",
+      "Cargo.lock"
+    ]
+  }
+}

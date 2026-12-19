@@ -1,0 +1,96 @@
+{
+  "id": "supplements-029",
+  "title": "路径、方法与两级fallback",
+  "category": "路由匹配与方法分派",
+  "prerequisites": [
+    "supplements-028"
+  ],
+  "domain": "15-axum-web",
+  "question": "同一路径的方法不支持，与路径不存在，默认状态有何区别？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-029",
+      "text": "Axum 的 Router 先匹配路径，再选 HTTP 方法。路径未注册由 Router 的 fallback 处理，默认 404。路径存在但方法未注册由 MethodRouter 处理，默认 405，可用对应方法路由的 fallback 自定义正文。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "注册路径与方法",
+      "text": "get(hello) 为 /hello 注册 GET 处理器。GET 返回 200 和 hello，HEAD 调用同一个处理器但响应正文为空，POST 默认返回 405。/missing 没有匹配路径，由 Router 返回 404。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let method=get(hello);"
+      }
+    },
+    {
+      "title": "为两级未匹配条件给出不同正文",
+      "text": "自定义 Router 的 fallback 后，GET /missing 返回 route missing。在 /hello 的 MethodRouter 上设置 fallback 后，POST /hello 返回 method missing。两类兜底各自只处理本层未匹配的请求。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "get(hello).fallback(wrong_method)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let method=get(hello);",
+    "to": "let method=axum::routing::post(hello);",
+    "prompt": "先预测默认路由的四个请求。改动默认路由注册的方法后，哪些状态和正文会变化？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "default GET /hello 405 \"\"\ndefault HEAD /hello 405 \"\"\ndefault POST /hello 200 \"hello\"\ndefault GET /missing 404 \"\"\ncustom GET /hello 200 \"hello\"\ncustom HEAD /hello 200 \"\"\ncustom POST /hello 405 \"method missing\"\ncustom GET /missing 404 \"route missing\"\n"
+    }
+  },
+  "quiz": {
+    "question": "只注册 GET /items，客户端 POST /items，默认失败是什么？",
+    "options": [
+      "405，路径存在但方法不支持",
+      "404，任何未处理请求都一样",
+      "201，Router 自动推断创建操作"
+    ],
+    "answer": 0,
+    "explanation": "Router 先匹配路径，再匹配方法。路径已注册但没有对应的 HTTP 方法时，返回 405。"
+  },
+  "references": [
+    {
+      "title": "axum · axum / struct.Router.html#method.route",
+      "url": "https://docs.rs/axum/latest/axum/struct.Router.html#method.route"
+    },
+    {
+      "title": "axum · axum / routing / method_routing / struct.MethodRouter.html",
+      "url": "https://docs.rs/axum/latest/axum/routing/method_routing/struct.MethodRouter.html"
+    },
+    {
+      "title": "Axum · MethodRouter::fallback",
+      "url": "https://docs.rs/axum/0.8.9/axum/routing/method_routing/struct.MethodRouter.html#method.fallback"
+    },
+    {
+      "title": "Axum · Router::fallback",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.fallback"
+    },
+    {
+      "title": "Axum 0.8.9 · Router::nest",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.nest"
+    },
+    {
+      "title": "Axum · OriginalUri",
+      "url": "https://docs.rs/axum/latest/axum/extract/struct.OriginalUri.html"
+    },
+    {
+      "title": "Axum 0.8.9 · GET 和 HEAD 的分派",
+      "url": "https://docs.rs/axum/0.8.9/axum/routing/method_routing/fn.get.html"
+    },
+    {
+      "title": "Axum 0.8.9 · MethodRouter::head",
+      "url": "https://docs.rs/axum/0.8.9/axum/routing/method_routing/struct.MethodRouter.html#method.head"
+    }
+  ]
+}

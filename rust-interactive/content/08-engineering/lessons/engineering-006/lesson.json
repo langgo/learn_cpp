@@ -1,0 +1,108 @@
+{
+  "id": "engineering-006",
+  "title": "让 Clippy 检查可编译的冗余写法",
+  "category": "Cargo与构建",
+  "prerequisites": [
+    "foundations-002",
+    "control-001",
+    "control-010"
+  ],
+  "domain": "08-engineering",
+  "question": "验证权限的函数写 if allowed { true } else { false }，Clippy 提醒冗余，合理改法是什么？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-006",
+      "text": "Clippy 检查能通过编译的代码，并对冗余或有问题的写法发出 lint 警告。本例的 needless_bool lint 针对 if 条件 { true } else { false } 这种冗余写法。cargo clippy -- -D warnings把warnings组内的全部警告提升为错误，包括rustc警告和Clippy警告；有任何警告就不能通过。特定lint的-D只控制该lint，不等价于全警告门禁。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "定位可编译的冗余分支",
+      "text": "positive 返回 bool。if value > 0 { true } else { false } 的两个分支只是重复 value > 0 的结果。文件开头的 #![warn(clippy::needless_bool)] 让 Clippy 对这种写法发出警告。这段代码可以通过 rustc 的类型检查。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "if value > 0"
+      }
+    },
+    {
+      "title": "比较等价表达式",
+      "text": "把函数体改成 value > 0 后，positive 返回同样的布尔值，Clippy 不再发出 needless_bool 警告。lint 检查的是写法，不是运行结果。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "positive(3)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "if value > 0 { true } else { false }",
+    "to": "value > 0",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "true\n"
+    }
+  },
+  "quiz": {
+    "question": "验证权限的函数写 if allowed { true } else { false }，Clippy 提醒冗余，合理改法是什么？",
+    "options": [
+      "直接返回 allowed，并保留权限测试",
+      "把两个分支都改成 true",
+      "忽略 allowed 的类型检查"
+    ],
+    "answer": 0,
+    "explanation": "条件本身就是 bool，直接返回保持逻辑；测试仍需验证权限判断。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-clippy.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://rust-lang.github.io/rust-clippy/master/index.html#needless_bool"
+    },
+    {
+      "title": "Rust1.100.1 · Clippy警告门禁",
+      "url": "https://doc.rust-lang.org/1.100.1/clippy/usage.html"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout": "true\n",
+    "warnings": [
+      "needless_bool"
+    ]
+  },
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "clippy",
+        "--quiet",
+        "--",
+        "-W",
+        "clippy::needless_bool"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "run",
+        "--quiet"
+      ],
+      "cwd": "."
+    }
+  ],
+  "topic": "检查文档与生成"
+}

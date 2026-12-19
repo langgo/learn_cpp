@@ -1,0 +1,79 @@
+{
+  "id": "supplements-012",
+  "title": "异步计时等待让当前任务挂起",
+  "category": "任务与回收",
+  "prerequisites": [
+    "supplements-017",
+    "supplements-003",
+    "library-077"
+  ],
+  "domain": "13-tokio",
+  "question": "在 current_thread 的 runtime 中，一个任务在 tokio::time::sleep 上等待时，其他任务能继续执行吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-012",
+      "text": "tokio::time::sleep 返回计时 Future。await 时当前任务可以挂起，让当前线程推进其他就绪任务。std::thread::sleep 会阻塞当前线程，因此该线程上的任务无法在这段时间继续执行。"
+    },
+    {
+      "key": "supplements-012-pause",
+      "text": "time::pause要求current_thread且test-util。暂停只作用Tokio时钟，在没有其他就绪工作时可自动跳到下个计时事件；不改变std::time或系统时钟。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "等待计时 Future",
+      "text": "tokio::time::pause() 启用 Tokio 的虚拟时间，runtime 在没有其他任务可运行时自动推进时间。tokio::time::sleep(...).await 让 main 挂起，runtime 可以运行 task，task 发送消息。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "tokio::time::sleep(Duration::from_secs(10)).await;"
+      }
+    },
+    {
+      "title": "验证推进而非精确耗时",
+      "text": "sleep之后取得回执，说明task已发消息；这个时点的回执不单独证明task必定在某个具体睡眠瞬间运行。先保存回执再await有限task，最后检查。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let joined = task.await;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Duration::from_secs(10)",
+    "to": "Duration::from_secs(30)",
+    "prompt": "只改虚拟等待长度，预测是否改变任务确认值。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "其他任务已推进\n"
+    }
+  },
+  "quiz": {
+    "question": "单线程 runtime 内需要等待网络重试间隔，应使用哪一种等待？",
+    "options": [
+      "tokio::time::sleep(...).await",
+      "std::thread::sleep(...) 阻塞工作线程",
+      "忙循环直到系统时间变化"
+    ],
+    "answer": 0,
+    "explanation": "tokio::time::sleep 让出执行机会；std::thread::sleep 或忙循环会阻塞线程，使同一个线程上的其他任务无法运行。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / time / fn.sleep.html",
+      "url": "https://docs.rs/tokio/latest/tokio/time/fn.sleep.html"
+    },
+    {
+      "title": "Tokio 官方教程 · spawning#tasks",
+      "url": "https://tokio.rs/tokio/tutorial/spawning#tasks"
+    }
+  ],
+  "topic": "等待预算与资源"
+}

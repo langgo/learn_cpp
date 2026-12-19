@@ -1,0 +1,90 @@
+{
+  "id": "concurrency-050",
+  "title": "标准通道的本地使用与 Send Sync 条件",
+  "domain": "11-threads-network",
+  "category": "消息通道",
+  "question": "本地 channel<Rc<String>> 可用，能据此把 Sender<Rc<String>> 送到其他线程吗？",
+  "prerequisites": [
+    "concurrency-017",
+    "concurrency-009"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-050-0",
+      "text": "channel<T>() 创建本地通道不要求 T:Send。Sender<T> 在 T:Send 时实现 Send 和 Sync，Receiver<T> 在 T:Send 时实现 Send，但不实现 Sync。 SyncSender是前节sync_channel有界发送端，不因消息非Sync就不能共享发送端。"
+    },
+    {
+      "key": "concurrency-050-1",
+      "text": "共享 &Sender<T> 跨线程需要 Sender<T>:Sync。这与 Sender 可 clone、Receiver 只能单独接收是不同能力；条件由消息类型静态决定，不因当前队列为空放宽。"
+    },
+    {
+      "key": "concurrency-050-endpoints",
+      "text": "T:Send 就足以让 Sender<T> 与 SyncSender<T> 同时满足 Send、Sync，不额外要求 T:Sync；Receiver<T> 仍不实现 Sync。无界 channel 的 send 不因等待缓冲空间而阻塞；有界和零容量 sync_channel 的 send 有各自等待条件。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在本线程往返非 Send 值",
+      "text": "Rc<String> 留在本线程，通道创建和本地 send/recv 都可用。require_send_sync 用泛型界限检查端点类型的能力。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "require_send_sync::<Sender<String>>();"
+      }
+    },
+    {
+      "title": "直接共享发送端引用",
+      "text": "三个作用域线程各借读同一个 shared_tx，不需额外 Mutex。scope 回收后释放发送端，收齐消息再排序，不猜发送顺序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "scope.spawn(move || sender.send(value).unwrap());"
+      }
+    },
+    {
+      "title": "把端点共享与消息共享分开",
+      "text": "Cell<u32> 可以 Send 但不能 Sync。两个静态检查仍成立，因为共享发送端只是安全地交出消息，不把消息的共享引用直接交给各线程。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "require_send_sync::<mpsc::SyncSender<std::cell::Cell<u32>>>();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "require_send_sync::<Sender<String>>();",
+    "to": "require_send_sync::<Sender<Rc<String>>>();",
+    "prompt": "只把类型能力检查的消息类型改为 Rc<String>，预测 Send/Sync 条件。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "本地 channel<Rc<String>> 可用，能据此把 Sender<Rc<String>> 送到其他线程吗？",
+    "options": [
+      "不能，端点跨线程另有 Send 条件",
+      "能，通道创建成功就保证 Send",
+      "能，只要队列目前是空的"
+    ],
+    "answer": 0,
+    "explanation": "创建接口与跨线程类型能力分别检查。"
+  },
+  "references": [
+    {
+      "title": "标准库 · channel",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/fn.channel.html"
+    },
+    {
+      "title": "标准库 · Sender",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/struct.Sender.html"
+    }
+  ],
+  "topic": "容量与等待"
+}

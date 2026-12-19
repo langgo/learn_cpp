@@ -1,0 +1,82 @@
+{
+  "id": "engineering-101",
+  "title": "cfg! 宏可用于常量与表达式",
+  "domain": "08-engineering",
+  "category": "编译期与条件选择",
+  "question": "cfg!(unix) 能用于 const 初始化吗？",
+  "prerequisites": [
+    "engineering-013",
+    "control-044",
+    "modeling-018"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-101-0",
+      "text": "cfg!(条件) 宏在编译期求值为 true 或 false 字面量，可用于 const 初始化、match 分支和普通表达式。"
+    },
+    {
+      "key": "engineering-101-1",
+      "text": "#[cfg(条件)] 是属性，条件不满足时直接移除被标注条目；cfg! 不删除分支，普通 if 的两侧仍参与类型检查。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "常量中的 cfg!",
+      "text": "const DEFAULT_LIMIT 用 if cfg!(unix) { 2 } else { 3 } 初始化，编译期确定为 2。 当前Unix目标；其他目标走else得3，不把本机unix输出当所有平台规则。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "const DEFAULT_LIMIT: usize = if cfg!(unix) { 2 } else { 3 };"
+      }
+    },
+    {
+      "title": "match 中的 cfg!",
+      "text": "match cfg!(unix) 匹配 true 分支，label 返回 unix。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match cfg!(unix) { true => \"unix\", false => \"other\" }"
+      }
+    },
+    {
+      "title": "表达式与 #[cfg] 区别",
+      "text": "let enabled: bool = cfg!(unix) 是普通布尔值；#[cfg] 会移除代码而非产生 bool。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"enabled={}\", cfg!(unix));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let limit = if cfg!(unix) { DEFAULT_LIMIT + 1 } else { DEFAULT_LIMIT };",
+    "to": "let limit = DEFAULT_LIMIT;",
+    "prompt": "只把 limit 改为直接取 DEFAULT_LIMIT，先预测 limit 一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "label=unix\nlimit=2\nenabled=true\n"
+    }
+  },
+  "quiz": {
+    "question": "cfg!(unix) 能用于 const 初始化吗？",
+    "options": [
+      "能，cfg! 在编译期展开为 true/false 字面量",
+      "不能，只能在 if 条件里用",
+      "只能在 #[cfg] 里用"
+    ],
+    "answer": 0,
+    "explanation": "cfg! 是返回布尔字面量的宏，可用于常量和表达式；#[cfg] 才移除条目。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · cfg!",
+      "url": "https://doc.rust-lang.org/reference/conditional-compilation.html#the-cfg-macro"
+    }
+  ]
+}

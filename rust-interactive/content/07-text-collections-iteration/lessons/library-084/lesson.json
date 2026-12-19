@@ -1,0 +1,79 @@
+{
+  "id": "library-084",
+  "title": "try_fold 失败后继续使用剩余迭代器",
+  "category": "迭代消费与能力",
+  "domain": "07-text-collections-iteration",
+  "question": "累计在一项上失败后，这一项和后面的项还在迭代器里吗？",
+  "prerequisites": [
+    "library-056",
+    "library-065",
+    "modeling-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-084-rule",
+      "text": "try_fold 以可变借用推进迭代器；Result 闭包返回 Ok 时继续累计，返回 Err 时立即短路并返回该错误。触发失败的项已被取出，后续项仍可继续迭代；需要保留部分累计值时，闭包须把累计值放进错误载荷。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把成功累计值交给下一项",
+      "text": "初值是 0。闭包每次取得当前累计值 sum 和一个 Item，返回 Ok 的新值用于下一轮。这里 3、2 依次使累计值成为 3、5；Result 注解同时确定成功值和错误载荷的类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values.try_fold(0, |sum, value|"
+      }
+    },
+    {
+      "title": "在失败载荷中保存所需状态",
+      "text": "数值 0 已被迭代器取出，闭包才能检查这个 Item。返回 Err((sum,value)) 后立即停止，得到 Err((5,0))。try_fold 不会自动把先前累计值另存给调用者；本例由错误元组显式保留 5 和失败项 0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err((sum, value))"
+      }
+    },
+    {
+      "title": "从失败项的后面继续",
+      "text": "try_fold 接收 &mut self，没有移走 values。失败后 next 取得尚未消费的 4，不会再次返回 0；next 消费 4 后，随后 collect 只能收集空的剩余区间。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values.next()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "[3_u32, 2, 0, 4]",
+    "to": "[3_u32, 2, 1, 4]",
+    "prompt": "只把失败项 0 换成 1。先预测累计结果与后续 next，再运行；检查完整消费与短路两条路径。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "result=Ok(10)\nnext=None\nrest=[]\n"
+    }
+  },
+  "quiz": {
+    "question": "初值为 2，输入[4,0,7]，仍在遇 0 时返回 Err((sum,value))。失败后再次 next 得到什么？",
+    "options": [
+      "Some(0)，失败项自动退回",
+      "Some(7)，0 已被取出，7 尚未消费",
+      "None，失败会清空后面的项"
+    ],
+    "answer": 1,
+    "explanation": "累计先成为 6，0 被取出后产生 Err((6,0))并停止；迭代器仍保留后面的 7。"
+  },
+  "references": [
+    {
+      "title": "Iterator::try_fold：短路与恢复迭代",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.try_fold"
+    }
+  ],
+  "topic": "累积与全部存在"
+}

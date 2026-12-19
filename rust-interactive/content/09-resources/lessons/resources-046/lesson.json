@@ -1,0 +1,70 @@
+{
+  "id": "resources-046",
+  "title": "mem take 用 Default 留下合法替代值",
+  "category": "析构与资源替换",
+  "domain": "09-resources",
+  "question": "某类型的 Default 返回“未连接”状态，mem::take 后原位置是什么？",
+  "prerequisites": [
+    "resources-045",
+    "traits-035"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-046-rule",
+      "text": "std::mem::take 把一个位置上的值替换为 T::default()，并返回原来的值，要求 T: Default。替换后这个位置仍然是已初始化的值，默认值也不一定是零。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "为类型定义合法默认值",
+      "text": "Setting 实现了 Default，default() 返回 Setting(7)。默认值由类型的 Default 实现决定，不一定是零或空值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn default() -> Self { Self(7) }"
+      }
+    },
+    {
+      "title": "取走旧值并留下默认值",
+      "text": "std::mem::take(&mut current) 把 current 替换为 Setting::default()，也就是 Setting(7)，并返回原来的 Setting(20)。old 因此拥有 Setting(20)，current 的值是 Setting(7)。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::mem::take(&mut current)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "std::mem::take(&mut current)",
+    "to": "std::mem::replace(&mut current, Setting(0))",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "old=20; current=0\n"
+    }
+  },
+  "quiz": {
+    "question": "某类型的 Default 返回“未连接”状态，mem::take 后原位置是什么？",
+    "options": [
+      "该 Default 状态，仍是合法已初始化值",
+      "零位模式，不调用 Default",
+      "空洞，需重新初始化后才能访问"
+    ],
+    "answer": 0,
+    "explanation": "take 用 T::default() 作为替换值；默认值由类型的 Default 实现决定，不一定是零。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · fn.take.html",
+      "url": "https://doc.rust-lang.org/std/mem/fn.take.html"
+    }
+  ],
+  "topic": "替换与控制流清理"
+}

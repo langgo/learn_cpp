@@ -1,0 +1,94 @@
+{
+  "id": "resources-082",
+  "title": "BufWriter::into_inner 只写出缓冲，不调用底层 flush",
+  "domain": "10-io-cli",
+  "category": "缓冲写入",
+  "question": "BufWriter::into_inner 成功返回后，底层 Write::flush 一定已经调用过吗？",
+  "prerequisites": [
+    "resources-070",
+    "io-cursor-basic"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-082-0",
+      "text": "BufWriter::into_inner 尝试把外层缓冲中的字节写给底层写入器，然后返回底层写入器；它不调用底层 Write::flush。"
+    },
+    {
+      "key": "resources-082-1",
+      "text": "需要底层刷新时，在 into_inner 前对 BufWriter 调用 flush，或在取回底层写入器后显式调用 flush。into_parts 只拆开两者，不写出缓冲。"
+    },
+    {
+      "key": "resources-082-2",
+      "text": "底层 flush 的失败不会由 into_inner 触发；into_inner 只报告写出外层缓冲时的错误。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先观察缓冲中的字节",
+      "text": "容量 16 的 BufWriter 接受 row 后把三字节留在外层缓冲，buffer 长度是 3，底层 Cursor 还没有字节。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "out.buffer().len()"
+      }
+    },
+    {
+      "title": "取回底层写入器",
+      "text": "into_inner 把外层缓冲写给 Sink，底层文件得到 3 字节；flushes 仍为 0，说明没有调用底层 flush。之后显式 flush 才把计数变为 1。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "out.into_inner()"
+      }
+    },
+    {
+      "title": "底层 flush 失败也不影响成功路径",
+      "text": "FailingFlush 的 write 接受字节，flush 总是返回 BrokenPipe。into_inner 不调用它，因此成功返回且 flushes 为 0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "buffered.into_inner()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut sink = out.into_inner().map_err(|error| error.into_error())?;",
+    "to": "out.flush()?;\n    let mut sink = out.into_inner().map_err(|error| error.into_error())?;",
+    "prompt": "只在取回底层写入器前加一次 flush，先预测 flushes 计数的变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "buffered=3\ndelivered=3 flushes=1\nafter_flush=2\nfailing_flushes=0\n"
+    }
+  },
+  "quiz": {
+    "question": "BufWriter::into_inner 成功返回后，底层 Write::flush 一定已经调用过吗？",
+    "options": [
+      "不一定，into_inner 只写出外层缓冲",
+      "一定，成功返回前会自动 flush",
+      "一定，否则只能返回 IntoInnerError"
+    ],
+    "answer": 0,
+    "explanation": "into_inner 写出缓冲但不转发底层 flush；需要时显式调用。"
+  },
+  "references": [
+    {
+      "title": "标准库 · BufWriter::into_inner",
+      "url": "https://doc.rust-lang.org/std/io/struct.BufWriter.html#method.into_inner"
+    },
+    {
+      "title": "标准库 · BufWriter::into_parts",
+      "url": "https://doc.rust-lang.org/std/io/struct.BufWriter.html#method.into_parts"
+    },
+    {
+      "title": "标准库 · Write::flush",
+      "url": "https://doc.rust-lang.org/std/io/trait.Write.html#tymethod.flush"
+    }
+  ],
+  "topic": "提交与错误"
+}

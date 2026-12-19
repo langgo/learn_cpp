@@ -1,0 +1,84 @@
+{
+  "id": "library-125",
+  "title": "parse 拒绝首尾空白与千位分隔符",
+  "domain": "07-text-collections-iteration",
+  "category": "文本编辑与解析",
+  "question": "\" 42 \" 与 \"99999999999\" 解析为 i32 各得到什么？",
+  "prerequisites": [
+    "library-122",
+    "library-011",
+    "traits-091",
+    "modeling-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-125-0",
+      "text": "整数与浮点 parse 不跳过首尾空白，也不接受千位分隔符或下划线；格式不匹配返回 Err。"
+    },
+    {
+      "key": "library-125-1",
+      "text": "超出目标整数范围时parse返回Err，而不是截断或回绕。from_str_radix按指定进制解析字符与范围，不接受源码的0x/0b前缀或下划线；有符号类型接受开头正负号，无符号只接受加号。失败保留在Result，不称为已经解析成功。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "精确匹配格式",
+      "text": "\"42\".parse::<i32>() 得到 Ok(42)，带空格 \" 42 \" 得到 Err。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{:?}\", \" 42 \".parse::<i32>());"
+      }
+    },
+    {
+      "title": "分隔符不接受",
+      "text": "整数解析i32拒绝1_000中的下划线；浮点解析f64拒绝3,5中的逗号小数点，后者是ParseFloatError，不是整数字面量错误。源码数字字面量允许下划线，不等于文本parse允许。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{:?}\", \"1_000\".parse::<i32>());"
+      }
+    },
+    {
+      "title": "溢出返回 Err",
+      "text": "99999999999 超过 i32 上界，parse 返回 Err 而不是截断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{:?}\", \"99999999999\".parse::<i32>());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"{:?}\", \" 42 \".parse::<i32>());",
+    "to": "println!(\"{:?}\", \" 42 \".trim().parse::<i32>());",
+    "prompt": "只给带空格的输入加 trim()，先预测该行输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "Ok(42)\nOk(42)\nErr(ParseIntError { kind: InvalidDigit })\nErr(ParseIntError { kind: PosOverflow })\nErr(ParseFloatError { kind: Invalid })\n"
+    }
+  },
+  "quiz": {
+    "question": "\" 42 \" 与 \"99999999999\" 解析为 i32 各得到什么？",
+    "options": [
+      "前者 InvalidDigit，后者 PosOverflow，均为 Err",
+      "前者 Ok(42)，后者 Err",
+      "两者都 Ok"
+    ],
+    "answer": 0,
+    "explanation": "parse 不跳过空白且溢出返回 Err，错误类别分别反映非法数字与溢出。"
+  },
+  "references": [
+    {
+      "title": "Rust · str::parse",
+      "url": "https://doc.rust-lang.org/std/primitive.str.html#method.parse"
+    }
+  ],
+  "topic": "首尾清理与数字解析"
+}

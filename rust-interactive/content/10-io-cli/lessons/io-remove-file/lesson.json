@@ -1,0 +1,75 @@
+{
+  "id": "io-remove-file",
+  "title": "删除缺失文件与保留其他错误",
+  "category": "文件与目录",
+  "prerequisites": [
+    "engineering-041",
+    "io-owned-fixture"
+  ],
+  "domain": "10-io-cli",
+  "question": "remove_file返回NotFound可当作目标已缺失吗？",
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "io-remove-file-0",
+      "text": "remove_file缺失返回NotFound；清理任务允许缺失时可把它当已完成，其他错误仍保留，不能把所有Err视为成功。remove_file不是递归目录删除。"
+    },
+    {
+      "key": "io-remove-file-1",
+      "text": "仅删除自己root下创建的文件，目录删除错误后仍由fixture收尾。查询后再删除不是原子检查，直接按删除结果处理。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按错误类别判断",
+      "text": "NotFound只是缺失，权限或目录等其他错误不丢。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match fs::remove_file(path)"
+      }
+    },
+    {
+      "title": "删除目录不冒成功",
+      "text": "root仍存在说明remove_file不递归，整体fixture负责清理。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"directory error="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Err(e) if e.kind()==io::ErrorKind::NotFound=>Ok(())",
+    "to": "Err(_)=>Ok(())",
+    "prompt": "只把错误处理改为吞所有Err，目录错误报告会如何变化？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "again ok=true\ndirectory error=false exists=true\n"
+    }
+  },
+  "quiz": {
+    "question": "清理文件时可以把全部remove_file错误都当成功吗？",
+    "options": [
+      "不可以，允许NotFound时只特别处理它",
+      "可以，目标内容不重要",
+      "可以，Err表示文件已经不存在"
+    ],
+    "answer": 0,
+    "explanation": "不可以，允许NotFound时只特别处理它"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/fs/fn.remove_file.html"
+    }
+  ],
+  "topic": "目录、链接与权限"
+}

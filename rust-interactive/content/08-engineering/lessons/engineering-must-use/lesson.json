@@ -1,0 +1,72 @@
+{
+  "id": "engineering-must-use",
+  "title": "函数must_use不会传递给转发函数",
+  "category": "诊断与测试边界",
+  "domain": "08-engineering",
+  "question": "函数属性会自动标记调用它的转发函数吗？",
+  "prerequisites": [
+    "modeling-048",
+    "engineering-075"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-must-use-0",
+      "text": "函数上的must_use只检查直接调用该函数返回值是否使用。forwarded把prepared结果作为尾值返回，因此未忽略；忽略普通u32的forwarded返回不继承prepared属性。Result自身的must_use为类型属性，不依返回函数是谁。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "函数属性不是传染",
+      "text": "prepared结果在forwarded作返回值，已经使用。 main额外取forwarded函数值并明确丢弃，保持变体不出现无关dead_code；它不调用prepared。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn forwarded()"
+      }
+    },
+    {
+      "title": "实际调用处核对",
+      "text": "forwarded自身未标属性，忽略u32不报相同lint。直接prepared()被忽略则警告，不代表运行成功或错误恢复。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn main()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "forwarded();",
+    "to": "prepared();",
+    "prompt": "只将被忽略的直接调用改为带属性的prepared，预测诊断和输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "continued\n",
+      "warnings": [
+        "unused return value of `prepared`"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "must_use函数属性会自动传递到forwarded吗？",
+    "options": [
+      "不会，函数属性与Result类型属性分别控制",
+      "会",
+      "只release会"
+    ],
+    "answer": 0,
+    "explanation": "不会，函数属性与Result类型属性分别控制"
+  },
+  "references": [
+    {
+      "title": "must_use",
+      "url": "https://doc.rust-lang.org/reference/attributes/diagnostics.html#the-must_use-attribute"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+[package]
+name = "lesson"
+version = "0.1.0"
+edition = "2024"
+
+[profile.dev]
+overflow-checks = true
+
+[profile.release]
+overflow-checks = false

@@ -1,0 +1,76 @@
+{
+  "id": "supplements-066",
+  "title": "请求头名称与头值采用不同的大小写规则",
+  "domain": "15-axum-web",
+  "category": "HTTP消息与头字段",
+  "question": "名称可忽略大小写，是否说明 HeaderValue 也自动转小写？",
+  "prerequisites": [
+    "supplements-028"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-066-0",
+      "text": "HeaderName 的比较和哈希不区分 ASCII 大小写；合法名称可以用不同大小写查同一条记录。from_bytes 校验并规范化字段名，失败时返回错误。"
+    },
+    {
+      "key": "supplements-066-1",
+      "text": "HeaderValue 保存原始值字节，不按字段名规则把内容转为小写。to_str 返回可显示文本或错误；本例静态值都是合法 ASCII。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "构造规范名称",
+      "text": "from_bytes 接受 X-Report，HeaderName 显示为 x-report。这个规范化只作用于字段名。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let name = HeaderName::from_bytes(b\"X-Report\").unwrap();"
+      }
+    },
+    {
+      "title": "用不同拼写查同一值",
+      "text": "三个 get 都取得 Ready-AB，大小写保持不变。这不定义任何业务认证或令牌规则。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{key}={}\", headers.get(key).unwrap().to_str().unwrap());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"Ready-AB\"",
+    "to": "\"ready-ab\"",
+    "prompt": "只改变保存的头值文本，预测三种名称查询和返回值。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "normalized=x-report\nX-Report=ready-ab\nx-report=ready-ab\nX-REPORT=ready-ab\n"
+    }
+  },
+  "quiz": {
+    "question": "名称可忽略大小写，是否说明 HeaderValue 也自动转小写？",
+    "options": [
+      "不说明，名称和值规则分开",
+      "说明，两者都是 HTTP 文本",
+      "说明，只有非 ASCII 值例外"
+    ],
+    "answer": 0,
+    "explanation": "字段名查找与值的保存是不同操作。"
+  },
+  "references": [
+    {
+      "title": "http 1.6.0 · HeaderName",
+      "url": "https://docs.rs/http/1.6.0/http/header/struct.HeaderName.html"
+    },
+    {
+      "title": "http 1.6.0 · HeaderValue",
+      "url": "https://docs.rs/http/1.6.0/http/header/struct.HeaderValue.html"
+    }
+  ]
+}

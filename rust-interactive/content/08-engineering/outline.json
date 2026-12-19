@@ -1,0 +1,1408 @@
+[
+  {
+    "id": "engineering-014",
+    "title": "一个 package 的库与程序是不同 crate",
+    "category": "模块与crate",
+    "prerequisites": [
+      "foundations-002",
+      "control-001"
+    ],
+    "rule": "同一个 package 的库 crate 和二进制 crate 分别编译。库目标默认沿用包名，把短横线转为下划线。清单中的 [lib] name 可以为库指定另一个名称。二进制通过库目标名访问库的公开函数。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch07-01-packages-and-crates.html",
+      "https://doc.rust-lang.org/cargo/guide/project-layout.html",
+      "https://doc.rust-lang.org/cargo/reference/cargo-targets.html#the-name-field"
+    ],
+    "topic": "根与模块树"
+  },
+  {
+    "id": "engineering-015",
+    "title": "内联模块形成独立命名空间",
+    "category": "模块与crate",
+    "prerequisites": [
+      "engineering-014"
+    ],
+    "rule": "mod 在 crate 内定义一个模块，模块是一个独立的命名空间。两个模块可以定义同名的函数，调用时用模块路径区分。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch07-02-defining-modules-to-control-scope-and-privacy.html",
+      "https://doc.rust-lang.org/reference/items/modules.html"
+    ],
+    "topic": "根与模块树"
+  },
+  {
+    "id": "engineering-016",
+    "title": "mod 声明把外部源文件纳入模块树",
+    "category": "模块与crate",
+    "prerequisites": [
+      "engineering-015",
+      "library-008"
+    ],
+    "rule": "mod parser; 声明一个模块，模块的内容来自 src/parser.rs。只把文件放进 src 目录，文件不会自动参与编译。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch07-05-separating-modules-into-different-files.html",
+      "https://doc.rust-lang.org/reference/items/modules.html#module-source-filenames",
+      "https://doc.rust-lang.org/reference/items/modules.html#module-source-filenames"
+    ],
+    "topic": "根与模块树"
+  },
+  {
+    "id": "engineering-019",
+    "title": "use 只为当前作用域引入名称",
+    "category": "模块与crate",
+    "prerequisites": [
+      "engineering-015"
+    ],
+    "rule": "use 在当前作用域中为一个路径绑定名称，不会复制条目。use ... as ... 为路径指定另一个名称。父模块中的 use 不会自动作用于子模块。 同一作用域内，重复显式导入同一短名会冲突。通配导入可以带入重叠候选，使用歧义短名时编译失败，显式导入可选定该短名。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch07-04-bringing-paths-into-scope-with-the-use-keyword.html",
+      "https://doc.rust-lang.org/reference/items/use-declarations.html",
+      "https://doc.rust-lang.org/reference/items/use-declarations.html#glob-imports"
+    ],
+    "topic": "根与模块树"
+  },
+  {
+    "id": "engineering-020",
+    "title": "用 crate self 与 super 定位模块路径",
+    "category": "模块与crate",
+    "prerequisites": [
+      "engineering-016",
+      "engineering-019"
+    ],
+    "rule": "路径开头的 crate 表示当前 crate 的根，self 表示当前模块，super 表示父模块。模块路径只在编译时使用，与程序运行时的工作目录无关。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch07-03-paths-for-referring-to-an-item-in-the-module-tree.html",
+      "https://doc.rust-lang.org/reference/paths.html#path-qualifiers"
+    ],
+    "topic": "根与模块树"
+  },
+  {
+    "id": "engineering-110",
+    "title": "module_path! 报告 crate 名与模块路径",
+    "category": "模块与crate",
+    "prerequisites": [
+      "engineering-020",
+      "engineering-014"
+    ],
+    "rule": "module_path!给书写位置所在模块的路径，首段为实际crate名。Cargo库默认由包名规范化，但[lib] name可覆盖；二进制由bin目标名确定。此单文件rustc未指定crate-name，取文件stem main，不泛称库总取包名。 嵌套模块的路径以 :: 连接，函数体内调用时报告该函数所在模块，而不是调用点。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/macro.module_path.html"
+    ],
+    "topic": "根与模块树"
+  },
+  {
+    "id": "engineering-017",
+    "title": "公开条目的访问仍受路径可见性约束",
+    "category": "模块与crate",
+    "prerequisites": [
+      "engineering-014",
+      "engineering-015"
+    ],
+    "rule": "默认条目私有，pub改变被标注条目可见性；跨crate通过原路径调用时，该路径各模块和函数都须可达。pub use可另外建立公开路径，不由函数pub自动公开父模块。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch07-03-paths-for-referring-to-an-item-in-the-module-tree.html",
+      "https://doc.rust-lang.org/reference/visibility-and-privacy.html"
+    ],
+    "topic": "公开路径与封装"
+  },
+  {
+    "id": "engineering-018",
+    "title": "把可见性限制在 crate 或祖先模块",
+    "category": "模块与crate",
+    "prerequisites": [
+      "engineering-017",
+      "engineering-020"
+    ],
+    "rule": "pub(crate) 让条目在整个 crate 内可见。pub(super) 让条目在父模块内可见。pub(in 路径) 让条目在指定的祖先模块内可见，路径必须是条目所在模块的祖先。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/visibility-and-privacy.html#pubin-path-pubcrate-pubsuper-and-pubself"
+    ],
+    "topic": "公开路径与封装"
+  },
+  {
+    "id": "engineering-021",
+    "title": "pub use 为外部 API 提供新路径",
+    "category": "模块与crate",
+    "prerequisites": [
+      "engineering-017",
+      "engineering-019"
+    ],
+    "rule": "pub use 把一个条目重新导出到当前路径。即使条目所在的模块是私有的，外部也可以通过 pub use 提供的路径访问这个条目。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch07-04-bringing-paths-into-scope-with-the-use-keyword.html#re-exporting-names-with-pub-use",
+      "https://doc.rust-lang.org/reference/items/use-declarations.html#use-visibility"
+    ],
+    "topic": "公开路径与封装"
+  },
+  {
+    "id": "engineering-022",
+    "title": "公开类型不自动公开 struct 字段",
+    "category": "模块与crate",
+    "prerequisites": [
+      "engineering-014",
+      "engineering-017",
+      "modeling-001",
+      "modeling-008"
+    ],
+    "rule": "pub struct 只公开类型名称，字段的可见性需要单独声明。pub enum 公开时，它的所有变体同时公开。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch07-03-paths-for-referring-to-an-item-in-the-module-tree.html#making-structs-and-enums-public",
+      "https://doc.rust-lang.org/reference/visibility-and-privacy.html"
+    ],
+    "topic": "公开路径与封装"
+  },
+  {
+    "id": "engineering-084",
+    "title": "枚举变体字段共享枚举的可见性",
+    "category": "模块与crate",
+    "prerequisites": [
+      "engineering-022",
+      "modeling-017"
+    ],
+    "rule": "枚举变体及其字段共享枚举的可见性，不能为变体或变体字段另加 pub 等可见性限定。 能否访问仍要核对路径；枚举可达时，其变体字段不遵循普通结构体字段默认私有的规则。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/visibility-and-privacy.html"
+    ],
+    "topic": "公开路径与封装"
+  },
+  {
+    "id": "engineering-089",
+    "title": "结构体更新也要求所有字段可见",
+    "category": "模块与crate",
+    "prerequisites": [
+      "engineering-022",
+      "modeling-004"
+    ],
+    "rule": "Type { field: value, ..base } 要求该结构体的全部字段在构造处可见，包括没有显式写出的字段。持有一个合法的 base，并不能绕过私有字段的访问边界。 需要从模块外更新公开配置时，可由定义模块提供方法。方法内部能访问私有字段，返回新值并保留封装。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/struct-expr.html#functional-update-syntax"
+    ],
+    "topic": "公开路径与封装"
+  },
+  {
+    "id": "modeling-076",
+    "title": "私有字段加构造器校验维护不变量",
+    "category": "模块与crate",
+    "prerequisites": [
+      "engineering-022",
+      "modeling-011",
+      "modeling-042",
+      "resources-026"
+    ],
+    "rule": "本例Percent定义在validated模块，字段私有，模块外只可通过公开new构造；new拒越界不返回非法Percent，get公开借读。定义模块自身仍负责不绕过不变量，私有并非自动数值校验。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch17-01-what-is-oo.html"
+    ],
+    "topic": "公开路径与封装"
+  },
+  {
+    "id": "modeling-050",
+    "title": "non_exhaustive 为外部枚举匹配保留未来分支",
+    "category": "模块与crate",
+    "prerequisites": [
+      "engineering-014",
+      "engineering-022",
+      "modeling-018",
+      "modeling-021"
+    ],
+    "rule": "enum 上的 #[non_exhaustive] 允许定义 crate 继续穷尽当前变体，但要求外部 crate 的 match 保留通配分支以接住未来变体。这个枚举属性不禁止外部构造当前公开变体；结构变体自身的同名属性才会另行限制外部结构表达式构造。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/attributes/type_system.html#the-non_exhaustive-attribute"
+    ],
+    "topic": "公开路径与封装"
+  },
+  {
+    "id": "modeling-068",
+    "title": "跨 crate 的 non_exhaustive 结构体不能直接构造",
+    "category": "模块与crate",
+    "prerequisites": [
+      "modeling-050",
+      "engineering-022",
+      "modeling-004"
+    ],
+    "rule": "结构体上的 #[non_exhaustive] 限制其他 crate 使用结构体字面量构造（包括带 ..base 的更新语法），报 E0639；定义 crate 内不受限制。 其他 crate 的字段模式必须写 .. 忽略未列出的字段，否则报 E0638；公开字段读取和库提供的构造函数仍可用。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/attributes/type_system.html#the-non_exhaustive-attribute",
+      "https://doc.rust-lang.org/error_codes/E0639.html"
+    ],
+    "topic": "公开路径与封装"
+  },
+  {
+    "id": "traits-030",
+    "title": "外部类型的固有方法与 trait 实现",
+    "category": "模块与crate",
+    "prerequisites": [
+      "engineering-014",
+      "traits-017",
+      "traits-026",
+      "traits-037"
+    ],
+    "rule": "不能直接为外部类型实现外部 trait；本地 trait 或符合规则的本地类型可成为合法实现入口，泛型实参的顺序还受未覆盖参数限制。 不带 trait 名的 impl Type 是固有实现。它只能写在定义 Type 的 crate 中。需要为另一个 crate 的类型提供本地方法时，可声明本地 trait、为外部类型实现它，并在调用处让 trait 可见。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/implementations.html#orphan-rules",
+      "https://doc.rust-lang.org/book/ch10-02-traits.html#implementing-a-trait-on-a-type",
+      "https://doc.rust-lang.org/reference/items/implementations.html#inherent-implementations"
+    ],
+    "topic": "公开路径与封装"
+  },
+  {
+    "id": "traits-096",
+    "title": "sealed trait 用私有父 trait 限制外部实现",
+    "category": "模块与crate",
+    "prerequisites": [
+      "engineering-017",
+      "engineering-021",
+      "traits-028"
+    ],
+    "rule": "sealed trait 模式让公开 trait 以私有模块中的父 trait 作为 supertrait；只有实现私有父 trait 的类型才能实现公开 trait。 私有父 trait 对下游 crate 不可见且无法实现，因此公开 trait 的实现集合被密封在当前 crate 内；同 crate 内类型未实现 Sealed 时尝试实现 Public 会报 E0277。",
+    "requires_concepts": [],
+    "references": [
+      "https://rust-lang.github.io/api-guidelines/future-proofing.html"
+    ],
+    "topic": "公开路径与封装"
+  },
+  {
+    "id": "control-036",
+    "title": "const fn 的常量调用与普通调用",
+    "category": "编译期与条件选择",
+    "prerequisites": [
+      "control-004",
+      "foundations-010",
+      "foundations-034"
+    ],
+    "rule": "const fn 声明函数允许在常量上下文求值，但普通调用仍可使用运行时实参；只有调用位置要求常量时，求值才必须在编译期完成。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/const_eval.html#const-functions"
+    ]
+  },
+  {
+    "id": "control-044",
+    "title": "用 const 块要求表达式在编译期求值",
+    "category": "编译期与条件选择",
+    "prerequisites": [
+      "control-036",
+      "resources-028"
+    ],
+    "rule": "const { ... }建立常量求值上下文。本例必经的初始化要求编译期求值成功，失败断言导致编译失败；未执行路径中的const块允许求值或不求值，不能一概保证诊断。普通块运行时panic不是同一检查阶段。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/block-expr.html#const-blocks"
+    ]
+  },
+  {
+    "id": "control-046",
+    "title": "static 与 const 具有不同的存储身份",
+    "category": "编译期与条件选择",
+    "prerequisites": [
+      "control-036",
+      "foundations-010",
+      "ownership-003"
+    ],
+    "rule": "static项有指定存储位置；同项访问同存储。const表示常量值，各处使用不保证同一存储身份。static初值需常量求值，不可变static读取不赋予修改权限；复制到mut局部只修改局部。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/items/static-items.html",
+      "https://doc.rust-lang.org/reference/items/constant-items.html"
+    ]
+  },
+  {
+    "id": "control-048",
+    "title": "用原始标识符引用保留关键字名称",
+    "category": "编译期与条件选择",
+    "prerequisites": [
+      "foundations-004",
+      "control-001"
+    ],
+    "rule": "r#name 在允许的位置把关键字作为标识符，保留实际名称；Rust 2024 的 gen 等保留字需要这种写法，r# 不改变变量或函数的类型。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/identifiers.html#raw-identifiers",
+      "https://doc.rust-lang.org/edition-guide/rust-2024/gen-keyword.html"
+    ]
+  },
+  {
+    "id": "engineering-008",
+    "title": "同一工具链编译不同edition的crate",
+    "category": "编译期与条件选择",
+    "prerequisites": [
+      "control-048",
+      "foundations-002"
+    ],
+    "rule": "Cargo.toml 中的 edition 决定 crate 使用哪一套语言规则，不决定编译器的版本。同一个编译器可以编译不同的 edition。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/reference/manifest.html#the-edition-field",
+      "https://doc.rust-lang.org/edition-guide/rust-2024/gen-keyword.html"
+    ]
+  },
+  {
+    "id": "modeling-069",
+    "title": "原始标识符写在字段、方法与模式里仍要保留 r#",
+    "category": "编译期与条件选择",
+    "prerequisites": [
+      "control-048",
+      "modeling-008"
+    ],
+    "rule": "原始标识符 r#name 让关键字作标识符：字段定义 r#type、方法 fn r#match、绑定 r#fn 都合法。访问字段和模式中仍须写 item.r#type、Item { r#type, .. }，省略 r# 会按关键字解析而编译失败。 格式字符串占位符不接受 r# 前缀，{r#fn} 报 invalid format string；关键字变量可直接写不带 r# 的占位符（如 {fn} 捕获绑定 fn），或用位置参数 {} 传入。 字符串字面量里的 r#\"...\"# 是原始字符串定界符，与原始标识符无关，只是不处理转义。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/identifiers.html#raw-identifiers"
+    ]
+  },
+  {
+    "id": "engineering-010",
+    "title": "默认feature与显式选择",
+    "category": "编译期与条件选择",
+    "prerequisites": [
+      "foundations-002",
+      "engineering-014",
+      "control-036"
+    ],
+    "rule": "Cargo feature 可以决定哪些条目参与编译。default 列表决定默认启用项。--no-default-features 关闭默认列表，--features 按名称启用需要的项。#[cfg] 按实际启用的 feature 保留或移除条目。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/reference/features.html",
+      "https://doc.rust-lang.org/reference/conditional-compilation.html",
+      "https://doc.rust-lang.org/cargo/reference/features.html#dependency-features",
+      "https://doc.rust-lang.org/cargo/reference/features.html#feature-unification"
+    ]
+  },
+  {
+    "id": "engineering-013",
+    "title": "选择条件编译并检查功能名",
+    "category": "编译期与条件选择",
+    "prerequisites": [
+      "engineering-010",
+      "control-010",
+      "traits-036"
+    ],
+    "rule": "#[cfg(条件)] 是属性，条件不满足时，被标注的代码不参与编译。cfg!(条件) 是宏，只返回 true 或 false；普通 if 的两个分支都会参与类型检查。 cfg_attr 在条件为真时附加指定属性。条件为假时省略该属性，原条目仍参与编译。 Cargo 把清单已声明的所有特性名传给 rustc 的 cfg 检查。合法但未启用的特性通过检查，条件求值为 false。拼错名字会触发 unexpected_cfgs。设为 deny 时，该诊断阻止编译。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/conditional-compilation.html#the-cfg-attribute",
+      "https://doc.rust-lang.org/std/macro.cfg.html",
+      "https://doc.rust-lang.org/reference/conditional-compilation.html#the-cfg_attr-attribute",
+      "https://doc.rust-lang.org/rustc/check-cfg/cargo-specifics.html"
+    ]
+  },
+  {
+    "id": "engineering-101",
+    "title": "cfg! 宏可用于常量与表达式",
+    "category": "编译期与条件选择",
+    "prerequisites": [
+      "engineering-013",
+      "control-044",
+      "modeling-018"
+    ],
+    "rule": "cfg!(条件) 宏在编译期求值为 true 或 false 字面量，可用于 const 初始化、match 分支和普通表达式。 #[cfg(条件)] 是属性，条件不满足时直接移除被标注条目；cfg! 不删除分支，普通 if 的两侧仍参与类型检查。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/conditional-compilation.html#the-cfg-macro"
+    ]
+  },
+  {
+    "id": "engineering-023",
+    "title": "声明宏分别匹配表达式和语句",
+    "category": "声明宏",
+    "prerequisites": [
+      "control-005",
+      "foundations-034"
+    ],
+    "rule": "macro_rules! 的 matcher 匹配语法片段，transcriber 生成仍需通过 Rust 检查的代码。expr 接收表达式，可转写到值位置；stmt 接收语句，let 语句不产生可用于乘法等值位置的表达式。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch20-05-macros.html",
+      "https://doc.rust-lang.org/reference/macros-by-example.html",
+      "https://doc.rust-lang.org/reference/macros-by-example.html#metavariables"
+    ],
+    "topic": "匹配与转写"
+  },
+  {
+    "id": "engineering-107",
+    "title": "macro_rules 的 literal 与 expr 片段",
+    "category": "声明宏",
+    "prerequisites": [
+      "engineering-023",
+      "traits-037"
+    ],
+    "rule": "literal匹配字面量形式（可含数字前的负号），不能匹配2+3或变量。stringify展示输入token文本，字符串字面量通常保引号；不把它当稳定源码序列化契约。 expr按定义edition匹配表达式；本宏用format按Display展示求值结果，生成代码仍需对应类型满足Display，不能因匹配成功跳过类型检查。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/macros-by-example.html#metavariables"
+    ],
+    "topic": "匹配与转写"
+  },
+  {
+    "id": "engineering-024",
+    "title": "宏片段的 edition 与规则匹配顺序",
+    "category": "声明宏",
+    "prerequisites": [
+      "engineering-023",
+      "control-044"
+    ],
+    "rule": "宏的匹配规则由宏定义所在的 edition 决定。在 Rust 2024 中，expr 片段可以匹配顶层的 const 块和 _ 表达式；expr_2021 片段保持 Rust 2021 的匹配范围，不匹配这两种写法。 macro_rules! 按声明顺序尝试各规则，采用第一个成功匹配的规则。匹配范围有重叠时，将更具体的规则放在前面可以先识别该输入。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/macros-by-example.html#metavariables",
+      "https://doc.rust-lang.org/edition-guide/rust-2024/macro-fragment-specifiers.html",
+      "https://doc.rust-lang.org/reference/macros-by-example.html#transcribing"
+    ],
+    "topic": "匹配与转写"
+  },
+  {
+    "id": "engineering-025",
+    "title": "重复匹配把多个实参展开为多个操作",
+    "category": "声明宏",
+    "prerequisites": [
+      "engineering-023",
+      "library-015"
+    ],
+    "rule": "宏规则中的 $(...),* 匹配零项或多项，$(...),+ 至少匹配一项。$(...)? 匹配零项或一项，这种重复不能指定分隔符。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/macros-by-example.html#repetitions"
+    ],
+    "topic": "匹配与转写"
+  },
+  {
+    "id": "engineering-026",
+    "title": "宏重复使用 expr 可能重复执行副作用",
+    "category": "声明宏",
+    "prerequisites": [
+      "engineering-025",
+      "control-005",
+      "foundations-008"
+    ],
+    "rule": "宏规则捕获的 expr 在展开代码中出现几次，就可能被求值几次。如果实参有副作用，副作用也会执行多次。要只求值一次，可以先把实参保存到局部变量中。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/macros-by-example.html#transcribing",
+      "https://doc.rust-lang.org/reference/macros-by-example.html#hygiene"
+    ],
+    "topic": "匹配与转写"
+  },
+  {
+    "id": "engineering-092",
+    "title": "宏重复展开要求绑定次数一致",
+    "category": "声明宏",
+    "prerequisites": [
+      "engineering-025",
+      "foundations-026"
+    ],
+    "rule": "匹配中的两个独立重复组可以各自捕获多项。转写将多个宏变量放进同一重复段时，这些变量必须在对应层级绑定相同次数，编译器才能逐次形成结果。 捕获与转写的重复嵌套层级要对齐；共同展开的数量不一致属于编译展开错误。程序尚未运行，没有按短列自动配对的运行时过程。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/macros-by-example.html#repetitions"
+    ],
+    "topic": "匹配与转写"
+  },
+  {
+    "id": "engineering-090",
+    "title": "转发 expr 片段保留不透明的语法结构",
+    "category": "声明宏",
+    "prerequisites": [
+      "engineering-024"
+    ],
+    "rule": "外层宏捕获 expr 后再转发给另一个 macro_rules!，内层收到的是不透明的表达式语法片段。内层可以用 expr 再接收，但不能把它当作原始 token 用字面量规则拆开匹配。 ident、lifetime 和 tt 是可用字面 token 再匹配的例外。tt 捕获一个 token tree，例如一个字面量或一组带定界符的 token；它的捕获范围与完整 expr 不同。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/macros-by-example.html#forwarding-a-matched-fragment"
+    ],
+    "topic": "匹配与转写"
+  },
+  {
+    "id": "engineering-094",
+    "title": "宏的重复匹配不能靠向前看保留最后一个标识符",
+    "category": "声明宏",
+    "prerequisites": [
+      "engineering-025",
+      "engineering-090"
+    ],
+    "rule": "当前位置存在重复ident与末ident两种选择时，匹配器不任意向前看来决定，报告局部歧义。只有调用输入加符号而matcher结构不分离，不能保证解歧；本例第一规则用明确分号分开，能正常匹配。 需要用不会与重复元素混淆的显式分隔符（如 ;）把最后一项隔开，或调整规则结构。加入可选的重复分隔符（如 $(,)?）不能消除歧义。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/macros-by-example.html#repetitions"
+    ],
+    "topic": "匹配与转写"
+  },
+  {
+    "id": "engineering-100",
+    "title": "宏片段后随记号限制：ty 后不能跟 +",
+    "category": "声明宏",
+    "prerequisites": [
+      "engineering-090",
+      "engineering-107"
+    ],
+    "rule": "macro_rules! 对片段说明符限制后随记号：ty 片段后只能跟 { [ => , > = : ; | as where，不能直接跟 +；expr 片段后只能跟 => , ;，不能直接跟 ?。 使用允许逗号分隔，或让片段位于嵌套matcher末尾，可把外部操作记号隔离。闭合定界符表示该matcher结束，不把它当作ty/expr后随记号列表里的普通token。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/macros-by-example.html#metavariables",
+      "https://doc.rust-lang.org/reference/macros-by-example.html#follow-set-ambiguity-restrictions"
+    ],
+    "topic": "匹配与转写"
+  },
+  {
+    "id": "engineering-027",
+    "title": "宏的文本作用域与导出路径不同",
+    "category": "声明宏",
+    "prerequisites": [
+      "engineering-014",
+      "engineering-015",
+      "engineering-023"
+    ],
+    "rule": "macro_rules! 的文本作用域从定义之后开始，可延伸到后续子模块。宏也可通过路径调用。#[macro_export] 将宏导出到 crate 根。 按文本作用域查找同名宏时，后出现的定义会遮蔽同一作用域内更早的定义。子块的同名宏也从定义处起遮蔽外层宏，离开子块后外层定义重新可用。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/macros-by-example.html#scoping-exporting-and-importing",
+      "https://doc.rust-lang.org/reference/macros-by-example.html#path-based-scope",
+      "https://doc.rust-lang.org/reference/macros-by-example.html#textual-scope"
+    ],
+    "topic": "名称卫生与导出"
+  },
+  {
+    "id": "engineering-028",
+    "title": "声明宏的局部绑定不会捕获调用者变量",
+    "category": "声明宏",
+    "prerequisites": [
+      "engineering-023",
+      "engineering-026",
+      "foundations-008"
+    ],
+    "rule": "macro_rules采用混合位置卫生性：局部变量/标签按定义位置，普通函数等按调用位置。展开定义的局部绑定不覆盖调用方同名绑定；操作定义位置不可见的调用方局部，可显式传ident或表达式，不泛称所有访问都必须传名称。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/macros-by-example.html#hygiene"
+    ],
+    "topic": "名称卫生与导出"
+  },
+  {
+    "id": "engineering-057",
+    "title": "声明宏中的函数名从哪里查找",
+    "category": "声明宏",
+    "prerequisites": [
+      "engineering-027",
+      "engineering-028",
+      "engineering-017"
+    ],
+    "rule": "macro_rules! 具有混合位置卫生性：局部变量和标签按定义位置查找，普通函数名等其他符号按调用位置查找。$crate 明确指向宏定义所在 crate，不受调用方依赖改名影响；它仍受条目可见性限制。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/macros-by-example.html#hygiene"
+    ],
+    "topic": "名称卫生与导出"
+  },
+  {
+    "id": "engineering-108",
+    "title": "宏调用与函数调用属于不同命名空间",
+    "category": "声明宏",
+    "prerequisites": [
+      "engineering-023",
+      "modeling-008",
+      "control-002"
+    ],
+    "rule": "macro_rules! 定义的宏与函数位于不同命名空间：同名宏 answer!() 与函数 answer() 可以共存，带感叹号调用宏、不带感叹号调用函数。 方法调用只在接收者类型的方法集合和 trait 中查找，不会与同名自由函数或宏冲突。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/macros-by-example.html"
+    ],
+    "topic": "名称卫生与导出"
+  },
+  {
+    "id": "engineering-104",
+    "title": "concat! 只接受字面量，运行时拼接用 format!",
+    "category": "标准宏与借用格式",
+    "prerequisites": [
+      "engineering-023",
+      "traits-037",
+      "library-007"
+    ],
+    "rule": "concat在展开期组合字面量，结果&'static str。普通变量/const标识符及算术表达式不是所需字面量；部分内建宏可先展开成字面量，不能泛称任何宏调用形式都非法。 需要在运行时组合变量或动态值时使用 format!（或 push_str），它返回拥有所有权的 String。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/macro.concat.html"
+    ]
+  },
+  {
+    "id": "engineering-095",
+    "title": "include_str! 的路径必须是字面量",
+    "category": "标准宏与借用格式",
+    "prerequisites": [
+      "engineering-104",
+      "foundations-010"
+    ],
+    "rule": "include_str! 的路径参数必须是字符串字面量，或能在宏展开时产生字面量的内建宏（如 concat!）。类型为 &str 的 const 标识符不是字面量，编译报 argument must be a string literal。 路径相对调用源文件，文件内容在编译期读取并嵌入；运行时工作目录不影响读取结果。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/macro.include_str.html",
+      "https://doc.rust-lang.org/std/macro.concat.html"
+    ]
+  },
+  {
+    "id": "engineering-029",
+    "title": "编译期嵌入文件与已有产物",
+    "category": "标准宏与借用格式",
+    "prerequisites": [
+      "engineering-095",
+      "engineering-016",
+      "foundations-002"
+    ],
+    "rule": "include_str在编译时按当前源文件相对路径嵌入文本为&'static str。构建后修改磁盘文件，已有产物不改变；再次构建才采用新输入。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/macro.include_str.html"
+    ]
+  },
+  {
+    "id": "engineering-097",
+    "title": "format_args! 借用参数不能逃出作用域",
+    "category": "标准宏与借用格式",
+    "prerequisites": [
+      "traits-009",
+      "traits-037",
+      "ownership-024",
+      "engineering-104"
+    ],
+    "rule": "format_args! 返回 std::fmt::Arguments，它是借用视图：保存格式片段和对参数/临时值的引用，不拥有数据；在 let 初始化器里可借助临时寿命延长用于当前作用域。 携局部参数或临时借用的Arguments必须满足来源有效期；本实验内块赋值被E0716拒绝，不能说合法编译后已经悬垂。无格式化参数时format_args!(\"ready\")可提供Arguments<'static>，是可返回特例；拥有动态结果用format生成String。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/macro.format_args.html",
+      "https://doc.rust-lang.org/std/fmt/struct.Arguments.html"
+    ]
+  },
+  {
+    "id": "engineering-098",
+    "title": "dbg! 返回原值并在 stderr 打印位置",
+    "category": "标准宏与借用格式",
+    "prerequisites": [
+      "traits-036",
+      "engineering-023",
+      "control-002"
+    ],
+    "rule": "dbg! 是返回原值的表达式宏：每个参数只求值一次，在 stderr 打印文件、行号和表达式/值，并把结果作为表达式值返回；多参数返回元组。 dbg在release仍执行，要求参数Debug，按值取得并返回参数；非Copy输入可移动，打印到stderr，不保证整个程序完全无其他影响。当前stdout与诊断分别核对。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/macro.dbg.html"
+    ]
+  },
+  {
+    "id": "engineering-009",
+    "title": "rust-version 声明最低编译器要求",
+    "category": "Cargo与构建",
+    "prerequisites": [
+      "foundations-002",
+      "engineering-014"
+    ],
+    "rule": "Cargo.toml 中的 rust-version 声明这个包要求的最低 Rust 版本。如果当前编译器的版本低于 rust-version，Cargo 拒绝构建。rust-version 只是一个声明，不会安装编译器，也不能证明代码在旧版本上能编译。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/reference/rust-version.html",
+      "https://doc.rust-lang.org/cargo/reference/manifest.html#the-rust-version-field"
+    ],
+    "topic": "版本依赖与工作区"
+  },
+  {
+    "id": "engineering-011",
+    "title": "锁文件与 locked 约束依赖解析",
+    "category": "Cargo与构建",
+    "prerequisites": [
+      "foundations-002",
+      "engineering-014"
+    ],
+    "rule": "Cargo.toml 记录依赖的要求，Cargo.lock 记录 Cargo 实际选定的依赖版本。使用 --locked 时，Cargo 要求 Cargo.lock 已经存在，并且不需要更新；否则构建失败。version写作=1.54.2只接受精确1.54.2；写作1.54.2默认等价于^1.54.2，允许>=1.54.2且<2.0.0的兼容版本。0.x兼容上界按最左非零部分确定，例如0.8.9允许<0.9.0，不可照搬1.x上界。锁文件记录实际版本，不扩大清单允许范围；--locked不等于禁止联网，离线条件另由--offline约束。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/guide/cargo-toml-vs-cargo-lock.html",
+      "https://doc.rust-lang.org/cargo/commands/cargo-build.html#manifest-options",
+      "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-path-dependencies",
+      "https://doc.rust-lang.org/1.100.1/cargo/reference/specifying-dependencies.html#version-requirement-syntax"
+    ],
+    "topic": "版本依赖与工作区"
+  },
+  {
+    "id": "engineering-012",
+    "title": "离线构建依赖本地已有材料",
+    "category": "Cargo与构建",
+    "prerequisites": [
+      "engineering-011"
+    ],
+    "rule": "--offline 禁止 Cargo 访问网络，Cargo 只能使用本地已有的依赖。--frozen 等同于同时使用 --offline 和 --locked，所以 Cargo.lock 需要更新时构建失败。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/commands/cargo-build.html#manifest-options",
+      "https://doc.rust-lang.org/cargo/commands/cargo-fetch.html"
+    ],
+    "topic": "版本依赖与工作区"
+  },
+  {
+    "id": "engineering-058",
+    "title": "工作区成员、依赖名与字段继承",
+    "category": "Cargo与构建",
+    "prerequisites": [
+      "engineering-014",
+      "engineering-011",
+      "engineering-019"
+    ],
+    "rule": "Cargo 代码使用直接依赖的名称，显式重命名时使用清单中的依赖键。传递依赖不会自动成为可导入的 crate。调用者仍可推断公开函数返回的值，并调用它的公开方法。 Cargo 工作区负责共同管理成员；各成员的编译依赖要在自己的清单声明。相对 path 指向目标包目录，以声明依赖的清单所在目录为起点。 [workspace.package] 中的 edition 供成员继承。成员在自己的 [package] 中写 edition.workspace = true 才会采用根清单中的值，也可以显式填写自己的 edition。既未继承也未填写时，Cargo 使用 2015 edition。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#renaming-dependencies-in-cargotoml",
+      "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-path-dependencies",
+      "https://doc.rust-lang.org/cargo/reference/workspaces.html",
+      "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-path-dependencies",
+      "https://doc.rust-lang.org/cargo/reference/workspaces.html#the-package-table",
+      "https://doc.rust-lang.org/cargo/reference/manifest.html#the-edition-field",
+      "https://doc.rust-lang.org/cargo/reference/workspaces.html#the-default-members-field"
+    ],
+    "topic": "版本依赖与工作区"
+  },
+  {
+    "id": "engineering-062",
+    "title": "同名依赖的不同版本定义不同类型",
+    "category": "Cargo与构建",
+    "prerequisites": [
+      "engineering-058",
+      "modeling-001"
+    ],
+    "rule": "同一个应用可以同时依赖一个包的两个版本。分别编译的两个 crate 各自定义 Report，即使名称和字段相同，Rust 也会把它们当作不同类型。 清单里的依赖键给应用两条导入路径。跨版本交接时按公开字段显式构造目标版本的值。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/reference/resolver.html#version-incompatibility-hazards",
+      "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#renaming-dependencies-in-cargotoml"
+    ],
+    "topic": "版本依赖与工作区"
+  },
+  {
+    "id": "engineering-feature-forward",
+    "title": "依赖特性的归属转发与合并",
+    "category": "Cargo与构建",
+    "prerequisites": [
+      "engineering-010",
+      "engineering-058",
+      "library-061"
+    ],
+    "rule": "依赖项的 default-features = false 仅停止该依赖声明请求默认特性。features 列表可以请求具体特性。同一次构建中，如果普通依赖路径指向同一版本和来源的包，Cargo 会合并这些路径请求的特性。 每个包各自拥有特性名称。启用依赖包的 audit 不会自动启用当前包的同名特性。当前包可用 audit = [\"audit_data/audit\"] 在启用自身特性时明确把请求转给依赖。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/reference/features.html",
+      "https://doc.rust-lang.org/reference/conditional-compilation.html",
+      "https://doc.rust-lang.org/cargo/reference/features.html#dependency-features",
+      "https://doc.rust-lang.org/cargo/reference/features.html#feature-unification"
+    ],
+    "topic": "版本依赖与工作区"
+  },
+  {
+    "id": "engineering-001",
+    "title": "新建项目与初始化已有目录",
+    "category": "Cargo与构建",
+    "prerequisites": [
+      "foundations-002",
+      "engineering-014"
+    ],
+    "rule": "cargo new 在新目录中创建 Cargo 项目，cargo init 在已有目录中创建 Cargo 项目。两个命令都生成 Cargo.toml 和 src/main.rs。Cargo.toml 保存包的信息，src/main.rs 是程序的入口。 当前只在自有fixture目录验证已有note不被init删除，不说它能修复任意现有清单或覆盖已有main。 创建命令是一次性操作：目标已存在时new拒绝，已是Cargo项目时init拒绝，不为重复运行自动删除已有目录；导出后创建新项目时用新的练习目录。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/guide/creating-a-new-project.html",
+      "https://doc.rust-lang.org/cargo/commands/cargo-init.html"
+    ],
+    "topic": "项目创建与构建目标"
+  },
+  {
+    "id": "engineering-002",
+    "title": "check通过不保证泛型实例代码生成成功",
+    "category": "Cargo与构建",
+    "prerequisites": [
+      "control-044",
+      "traits-038",
+      "foundations-002"
+    ],
+    "rule": "cargo check检查名称、类型等条件，不生成最终程序、不运行main；不能据check成功证明运行期写入或全部泛型实例的代码生成成功。 cargo check 会检查类型，但省去最后的代码生成。一些错误只在生成具体的泛型实例时出现。依赖 const 参数的内联 const 块可能在此阶段求值失败。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/commands/cargo-check.html",
+      "https://doc.rust-lang.org/cargo/commands/cargo-check.html",
+      "https://doc.rust-lang.org/reference/expressions/block-expr.html#const-blocks"
+    ],
+    "topic": "项目创建与构建目标"
+  },
+  {
+    "id": "engineering-004",
+    "title": "二进制目标选择、default-run与required-features",
+    "category": "Cargo与构建",
+    "prerequisites": [
+      "engineering-014",
+      "engineering-010",
+      "engineering-013",
+      "library-052"
+    ],
+    "rule": "cargo run 先构建，再运行程序。cargo run 命令中，-- 之后的参数交给程序，-- 之前的参数由 Cargo 处理。 Cargo 可以从 src/main.rs 和 src/bin 下发现多个可执行目标。有多个目标且命令不指定 --bin 时，用 [package] 的 default-run 选默认程序。没有明确目标也没有默认值时，cargo run 会要求指定目标。 [[bin]] 中的 required-features 由 Cargo 检查。缺少必选特性时，cargo build 跳过该目标，显式用 --bin 选择时则报告缺少特性。源码的 #[cfg] 只决定编译器保留哪些条目。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/commands/cargo-run.html",
+      "https://doc.rust-lang.org/std/env/fn.args_os.html",
+      "https://doc.rust-lang.org/cargo/commands/cargo-run.html#target-selection",
+      "https://doc.rust-lang.org/cargo/reference/manifest.html#the-default-run-field",
+      "https://doc.rust-lang.org/cargo/reference/cargo-targets.html#the-required-features-field"
+    ],
+    "topic": "项目创建与构建目标"
+  },
+  {
+    "id": "engineering-005",
+    "title": "检查格式与运行同一计算",
+    "category": "Cargo与构建",
+    "prerequisites": [
+      "foundations-002",
+      "control-001"
+    ],
+    "rule": "cargo fmt 按 rustfmt 的规则调整源文件的格式。cargo fmt --check 只检查格式，不修改文件。格式化不改变程序的计算，格式检查与类型检查是两种不同的检查。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/commands/cargo-fmt.html"
+    ],
+    "topic": "检查文档与生成"
+  },
+  {
+    "id": "engineering-006",
+    "title": "让 Clippy 检查可编译的冗余写法",
+    "category": "Cargo与构建",
+    "prerequisites": [
+      "foundations-002",
+      "control-001",
+      "control-010"
+    ],
+    "rule": "Clippy 检查能通过编译的代码，并对冗余或有问题的写法发出 lint 警告。本例的 needless_bool lint 针对 if 条件 { true } else { false } 这种冗余写法。cargo clippy -- -D warnings把warnings组内的全部警告提升为错误，包括rustc警告和Clippy警告；有任何警告就不能通过。特定lint的-D只控制该lint，不等价于全警告门禁。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/commands/cargo-clippy.html",
+      "https://rust-lang.github.io/rust-clippy/master/index.html#needless_bool",
+      "https://doc.rust-lang.org/1.100.1/clippy/usage.html"
+    ],
+    "topic": "检查文档与生成"
+  },
+  {
+    "id": "engineering-007",
+    "title": "生成带公开 API 注释的文档",
+    "category": "Cargo与构建",
+    "prerequisites": [
+      "engineering-022",
+      "engineering-021",
+      "engineering-012"
+    ],
+    "rule": "cargo doc 把文档注释和代码条目生成 HTML 文档。生成文档不会运行文档中的代码，也不会验证程序的行为。 doc(hidden) 让默认生成的文档省略条目，条目的 Rust 可见性由 pub 等修饰决定。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/commands/cargo-doc.html",
+      "https://doc.rust-lang.org/rustdoc/how-to-write-documentation.html",
+      "https://doc.rust-lang.org/rustdoc/write-documentation/the-doc-attribute.html#hidden"
+    ],
+    "topic": "检查文档与生成"
+  },
+  {
+    "id": "engineering-073",
+    "title": "构建脚本的依赖放进 build-dependencies",
+    "category": "Cargo与构建",
+    "prerequisites": [
+      "engineering-029",
+      "engineering-058"
+    ],
+    "rule": "build.rs 是独立的构建脚本 crate，编译时只链接 [build-dependencies]；普通 [dependencies] 对构建脚本不可见。 普通程序使用的依赖仍在 [dependencies]；构建脚本需要调用的辅助 crate 必须放入 [build-dependencies]。 构建脚本通过 OUT_DIR 写出生成文件，主程序用 include! 引入；cargo build 会先编译并运行构建脚本。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#build-dependencies",
+      "https://doc.rust-lang.org/cargo/reference/build-scripts.html"
+    ],
+    "topic": "检查文档与生成"
+  },
+  {
+    "id": "engineering-generated-input",
+    "title": "构建输入追踪与源码包材料",
+    "category": "Cargo与构建",
+    "prerequisites": [
+      "engineering-073",
+      "engineering-029",
+      "library-125",
+      "resources-011"
+    ],
+    "rule": "Cargo.toml 的 [package].include 指定纳入源码包的路径模式。编译时读取的文件和程序运行时需要的文件都要检查是否进入源码包。cargo package --list 列出打包时实际选择的文件。 build.rs把受控整数输入生成Rust常量到OUT_DIR，include在编译时纳入。rerun-if-changed登记输入，文件更改后才可靠重生成；源码包include必须带构建输入。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/macro.include_str.html",
+      "https://doc.rust-lang.org/cargo/reference/build-scripts.html",
+      "https://doc.rust-lang.org/cargo/reference/build-scripts.html#rerun-if-changed",
+      "https://doc.rust-lang.org/std/macro.include.html",
+      "https://doc.rust-lang.org/cargo/reference/manifest.html#the-exclude-and-include-fields",
+      "https://doc.rust-lang.org/cargo/commands/cargo-package.html"
+    ],
+    "topic": "检查文档与生成"
+  },
+  {
+    "id": "engineering-096",
+    "title": "proc-macro crate 只能导出过程宏入口",
+    "category": "Cargo与构建",
+    "prerequisites": [
+      "engineering-057",
+      "engineering-058",
+      "engineering-104",
+      "library-048",
+      "library-057"
+    ],
+    "rule": "proc-macro=true专用crate只导出proc_macro/proc_macro_derive/proc_macro_attribute入口。普通共享函数放普通库；本例过程宏需独立编译不能同crate调用。 输入只接受一个字符串literal token，转义和rawstring保原token交concat处理；不用TokenStream拼写trim引号生成源码。固定suffix由Literal::string构造，未知形态给编译错误。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/reference/cargo-targets.html#the-proc-macro-field"
+    ],
+    "topic": "检查文档与生成"
+  },
+  {
+    "id": "engineering-030",
+    "title": "写一个实际执行断言的测试",
+    "category": "测试组织",
+    "prerequisites": [
+      "foundations-002",
+      "resources-028",
+      "traits-036"
+    ],
+    "rule": "cargo test编译后执行选中测试。#[test]注册无参数同步自由函数，body断言通过才算成功；assert_eq可用字面量格式参数补说明，不把编译成功当断言成立。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch11-01-writing-tests.html",
+      "https://doc.rust-lang.org/cargo/commands/cargo-test.html",
+      "https://doc.rust-lang.org/std/macro.assert_eq.html",
+      "https://doc.rust-lang.org/cargo/commands/cargo-test.html#options"
+    ],
+    "topic": "入口与执行判断"
+  },
+  {
+    "id": "engineering-081",
+    "title": "标准 test 函数用无参数入口取得测试数据",
+    "category": "测试组织",
+    "prerequisites": [
+      "engineering-030",
+      "modeling-034",
+      "control-001"
+    ],
+    "rule": "标准#[test]标记无参数、没有泛型参数的自由函数。测试数据由测试体自行建立或调用普通辅助函数取得，框架不会自动注入形参。 测试返回类型须满足Termination，可以是单元或支持的Result等类型。cargo test --no-run只编译，普通cargo test才执行断言。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/attributes/testing.html#the-test-attribute"
+    ],
+    "topic": "入口与执行判断"
+  },
+  {
+    "id": "engineering-082",
+    "title": "标准测试入口必须是同步函数",
+    "category": "测试组织",
+    "prerequisites": [
+      "engineering-081"
+    ],
+    "rule": "内建 #[test] 标记非 async、无参数、无泛型参数的自由函数，返回类型须实现 Termination。测试体是否出现 await 不会改变 async 签名。 cargo test 编译测试入口并执行断言。不符合入口要求时编译器会拒绝函数；需要异步执行时须选择能驱动 Future 的测试入口。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/attributes/testing.html#the-test-attribute"
+    ],
+    "topic": "入口与执行判断"
+  },
+  {
+    "id": "engineering-078",
+    "title": "assert_eq 还要求比较值支持 Debug",
+    "category": "测试组织",
+    "prerequisites": [
+      "engineering-030",
+      "traits-039",
+      "traits-036"
+    ],
+    "rule": "assert_eq! 使用相等比较，并在失败时用调试格式展示两侧值，因此要求比较关系与 Debug。即使本次值相等，类型要求仍在编译时检查。 assert!(布尔表达式) 只接收条件，布尔比较所用的对象不因此额外需要 Debug。两者都需要实际执行才验收断言结果。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/macro.assert_eq.html",
+      "https://doc.rust-lang.org/std/macro.assert.html"
+    ],
+    "topic": "入口与执行判断"
+  },
+  {
+    "id": "engineering-038",
+    "title": "返回 Result 的测试用问号传播失败",
+    "category": "测试组织",
+    "prerequisites": [
+      "engineering-030",
+      "resources-011",
+      "resources-021"
+    ],
+    "rule": "标准测试返回Result<(),E>时需要该返回实现Termination（此形式E:Debug）。Ok()通过、Err失败；?只返回当前测试错误，不能同should_panic使用。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch11-01-writing-tests.html#using-resultt-e-in-tests",
+      "https://doc.rust-lang.org/reference/attributes/testing.html"
+    ],
+    "topic": "入口与执行判断"
+  },
+  {
+    "id": "engineering-037",
+    "title": "should_panic需核对目标原因",
+    "category": "测试组织",
+    "prerequisites": [
+      "engineering-030",
+      "resources-028"
+    ],
+    "rule": "#[should_panic] 要求测试函数发生 panic，否则测试失败。加上 expected = \"文本\" 后，panic 信息还必须包含这段文本，否则测试失败。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch11-01-writing-tests.html#checking-for-panics-with-should_panic"
+    ],
+    "topic": "入口与执行判断"
+  },
+  {
+    "id": "engineering-test-output",
+    "title": "测试编译、清单与输出捕获",
+    "category": "测试组织",
+    "prerequisites": [
+      "engineering-030"
+    ],
+    "rule": "cargo test --no-run构建不执行；-- --list列出不执行；普通test执行body，--show-output显示成功测试捕获日志。输出时间可变，不作语言保证。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/commands/cargo-test.html",
+      "https://doc.rust-lang.org/cargo/commands/cargo-test.html#options",
+      "https://doc.rust-lang.org/rustc/tests/index.html#output-options"
+    ],
+    "topic": "入口与执行判断"
+  },
+  {
+    "id": "engineering-test-discovery",
+    "title": "函数内部test不会成为注册入口",
+    "category": "测试组织",
+    "prerequisites": [
+      "engineering-030",
+      "engineering-015"
+    ],
+    "rule": "标准test自由函数在模块层级可注册，函数体内test条目不能由libtest命名注册，产生unnameable_test_items警告；不是标test就必执行。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/commands/cargo-test.html",
+      "https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#unnameable-test-items",
+      "https://doc.rust-lang.org/cargo/commands/cargo-test.html#options"
+    ],
+    "topic": "入口与执行判断"
+  },
+  {
+    "id": "engineering-068",
+    "title": "选择普通测试与标记忽略的测试",
+    "category": "测试组织",
+    "prerequisites": [
+      "engineering-test-output",
+      "engineering-013"
+    ],
+    "rule": "cargo test 默认不执行带 #[ignore] 的测试。--ignored 只选择这些测试，普通测试被筛掉；--include-ignored 同时选择普通测试和被忽略的测试。这些参数写在 Cargo 的 -- 之后，交给测试执行器。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch11-02-running-tests.html",
+      "https://doc.rust-lang.org/cargo/commands/cargo-test.html"
+    ],
+    "topic": "入口与执行判断"
+  },
+  {
+    "id": "engineering-031",
+    "title": "cfg(test) 只在当前 crate 的测试编译中启用",
+    "category": "测试组织",
+    "prerequisites": [
+      "engineering-013",
+      "engineering-030",
+      "engineering-014"
+    ],
+    "rule": "#[cfg(test)] 标注的代码只在当前 crate 的测试构建中参与编译。普通构建会移除这些代码。集成测试把库当作普通依赖编译，库中的 #[cfg(test)] 代码不会参与编译。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch11-03-test-organization.html#the-tests-module-and-cfgtest",
+      "https://doc.rust-lang.org/reference/conditional-compilation.html#test"
+    ],
+    "topic": "目标选择与共享源码"
+  },
+  {
+    "id": "engineering-032",
+    "title": "测试私有函数与选择单个测试",
+    "category": "测试组织",
+    "prerequisites": [
+      "engineering-020",
+      "engineering-031",
+      "engineering-030"
+    ],
+    "rule": "源文件中的 tests 子模块可以通过 super 访问父模块的私有函数。测试私有函数不需要把它改成 pub，其他 crate 仍然不能访问这个函数。 Cargo 先用 --lib 等选项选择测试目标，再把测试名过滤串交给测试程序。默认过滤按完整测试名做子串匹配。传入 -- --exact 后，测试名必须与包括模块路径在内的完整名称完全相同。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch11-03-test-organization.html#testing-private-functions",
+      "https://doc.rust-lang.org/reference/visibility-and-privacy.html",
+      "https://doc.rust-lang.org/book/ch11-02-running-tests.html#running-a-subset-of-tests-by-name"
+    ],
+    "topic": "目标选择与共享源码"
+  },
+  {
+    "id": "engineering-033",
+    "title": "区分单元测试、集成测试与 Cargo 示例",
+    "category": "测试组织",
+    "prerequisites": [
+      "engineering-032",
+      "engineering-011",
+      "engineering-014"
+    ],
+    "rule": "tests/*.rs 中的集成测试是独立 crate，只能按库的公开 API 调用；src/main.rs 不自动提供库 API。cargo test --lib 只选择库的测试目标，默认 cargo test 还选择符合默认条件的集成等目标；通过前者不能代替后者。 [dev-dependencies] 为测试、示例和基准提供依赖。常规库目标不会使用这类依赖，正式 API 使用的依赖应在 [dependencies]。 Cargo 默认会在 cargo test 中编译 examples/ 下的普通示例，以检查示例还能构建。不会自动运行这些示例的 main。cargo run --example 名称 才会选择并执行指定示例。 未指定目标时，cargo check 检查所选包的库与二进制目标。cargo check --all-targets 同时选择示例、测试和基准等目标。两条 check 命令都只检查编译，不执行示例的 main。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch11-03-test-organization.html#integration-tests",
+      "https://doc.rust-lang.org/book/ch11-03-test-organization.html#integration-tests-for-binary-crates",
+      "https://doc.rust-lang.org/cargo/commands/cargo-test.html#target-selection",
+      "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#development-dependencies",
+      "https://doc.rust-lang.org/cargo/reference/cargo-targets.html#examples",
+      "https://doc.rust-lang.org/cargo/commands/cargo-check.html#target-selection"
+    ],
+    "topic": "目标选择与共享源码"
+  },
+  {
+    "id": "engineering-034",
+    "title": "共享测试辅助代码放进子模块",
+    "category": "测试组织",
+    "prerequisites": [
+      "engineering-033",
+      "engineering-016"
+    ],
+    "rule": "tests 目录中的每个顶层 .rs 文件分别编译成一个测试 crate。公共的辅助代码放在 tests/common/mod.rs 中，每个测试文件用 mod common; 引入。不同的测试 crate 不共享内存中的状态。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch11-03-test-organization.html#submodules-in-integration-tests"
+    ],
+    "topic": "目标选择与共享源码"
+  },
+  {
+    "id": "engineering-077",
+    "title": "二进制入口也能包含单元测试",
+    "category": "测试组织",
+    "prerequisites": [
+      "engineering-032",
+      "engineering-014"
+    ],
+    "rule": "src/main.rs 是二进制目标，也可以包含 #[test]。默认 cargo test 在清单未关闭测试时会运行该目标的单元测试；cargo test --bin 名称可明确选择二进制目标。 单元测试由测试框架调用，普通 main 不作为测试执行。需要观察普通入口时单独执行 cargo run。 cargo test --lib 只选择库目标；只有 src/main.rs 且没有库目标的包不能用 --lib 运行其中的单元测试。默认 cargo test 会构建的目标不都作为独立测试执行，例如通常只编译检查 examples。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/commands/cargo-test.html#target-selection",
+      "https://doc.rust-lang.org/cargo/reference/cargo-targets.html#binaries"
+    ],
+    "topic": "目标选择与共享源码"
+  },
+  {
+    "id": "engineering-070",
+    "title": "Cargo 默认在首个失败目标后停止，--no-fail-fast 继续",
+    "category": "测试组织",
+    "prerequisites": [
+      "engineering-033",
+      "engineering-test-output"
+    ],
+    "rule": "Cargo 默认在首个失败的测试目标后停止，不再运行后续目标；--no-fail-fast 是 Cargo 的选项，放在 -- 之前，会继续运行其余目标，但整体退出状态仍为非零。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/commands/cargo-test.html",
+      "https://doc.rust-lang.org/book/ch11-02-running-tests.html"
+    ],
+    "topic": "目标选择与共享源码"
+  },
+  {
+    "id": "engineering-083",
+    "title": "Cargo 的 tests 目标选择包含库内单元测试",
+    "category": "测试组织",
+    "prerequisites": [
+      "engineering-033",
+      "engineering-007",
+      "engineering-test-output"
+    ],
+    "rule": "cargo test --tests 选择清单中启用 test 的测试目标，默认包括库、二进制和集成测试；它不是只选择 tests 目录。库内单元测试也属于所选目标。 --tests 不运行文档测试。test=false 控制相应目标的默认测试选择；doctest=false 使默认 cargo test 跳过库文档测试，但显式 cargo test --doc 仍选择库文档测试。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/commands/cargo-test.html#target-selection"
+    ],
+    "topic": "目标选择与共享源码"
+  },
+  {
+    "id": "engineering-workspace-tests",
+    "title": "工作区的默认成员与测试包选择",
+    "category": "测试组织",
+    "prerequisites": [
+      "engineering-058",
+      "engineering-033",
+      "engineering-077"
+    ],
+    "rule": "cargo test默认选择工作区default-members；虚拟工作区未指定时默认所有成员，非虚拟含根包默认根包。--workspace选所有，-p package只选指定包；选到目标不等于未执行断言也算通过。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/reference/workspaces.html",
+      "https://doc.rust-lang.org/cargo/reference/workspaces.html#the-package-table",
+      "https://doc.rust-lang.org/cargo/reference/workspaces.html#the-default-members-field",
+      "https://doc.rust-lang.org/cargo/commands/cargo-test.html#package-selection"
+    ],
+    "topic": "目标选择与共享源码"
+  },
+  {
+    "id": "engineering-035",
+    "title": "用 README 维护 Rustdoc 示例与链接",
+    "category": "文档测试",
+    "prerequisites": [
+      "engineering-007",
+      "engineering-029",
+      "engineering-030",
+      "engineering-033"
+    ],
+    "rule": "rustdoc将Rust代码块作为文档测试处理，正常块编译并执行；只能使用crate公开API，隐藏#行仍参与。Rust2024可能合并多个兼容测试编译，不表示这些块共享局部作用域。 rustdoc 文档链接的目标可以是 Rust 项路径，例如函数名或 Type::method。用单独的显示文字和括号中的目标时，修改目标不会改变可见文字。严格检查可将 rustdoc::broken_intra_doc_links 提升为错误。 crate 级的 doc 属性可以接收 include_str! 读出的 README 内容。rustdoc 读取同一份 Markdown 生成 API 文档，cargo test --doc 编译并运行其中的 Rust 代码块。 相邻文档代码块的局部作用域独立，不共享局部类型定义。后一块直接用前一块定义的类型可报E0422；需块内补定义或隐藏准备行。不能把作用域独立误写成每块必单独编译或单独进程。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/rustdoc/write-documentation/documentation-tests.html",
+      "https://doc.rust-lang.org/book/ch14-02-publishing-to-crates-io.html#documentation-comments-as-tests",
+      "https://doc.rust-lang.org/rustdoc/write-documentation/linking-to-items-by-name.html",
+      "https://doc.rust-lang.org/rustdoc/lints.html#broken_intra_doc_links",
+      "https://doc.rust-lang.org/rustdoc/write-documentation/the-doc-attribute.html"
+    ]
+  },
+  {
+    "id": "engineering-036",
+    "title": "no_run 与 compile_fail 检查不同条件",
+    "category": "文档测试",
+    "prerequisites": [
+      "engineering-035"
+    ],
+    "rule": "文档代码块标有 no_run 时，文档测试只编译代码块，不执行。标有 compile_fail 时，文档测试要求代码块编译失败。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/rustdoc/write-documentation/documentation-tests.html#attributes"
+    ]
+  },
+  {
+    "id": "engineering-072",
+    "title": "cargo test 只运行库目标的文档测试",
+    "category": "文档测试",
+    "prerequisites": [
+      "engineering-035",
+      "engineering-036"
+    ],
+    "rule": "cargo test 会为库目标运行文档测试；src/lib.rs 中的 Rust 文档代码块由 rustdoc 编译并执行。 二进制目标的文档注释不会作为 cargo test 的文档测试执行；src/main.rs 中即使有会失败的文档示例，cargo test 也不会运行它。 cargo test --doc 选择文档测试，同样只运行库目标的文档测试；不能把 --doc 与 --bins 等目标选择选项混用。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/commands/cargo-test.html",
+      "https://doc.rust-lang.org/rustdoc/write-documentation/documentation-tests.html"
+    ]
+  },
+  {
+    "id": "engineering-caller-location",
+    "title": "诊断位置由track_caller链传递",
+    "category": "诊断与测试边界",
+    "prerequisites": [
+      "engineering-037",
+      "engineering-033",
+      "ownership-062"
+    ],
+    "rule": "#[track_caller] 让函数取得调用方的位置。连续标注公开入口和辅助函数时，Location::caller() 沿调用链使用外层调用点。遇到未标注的函数，位置从其中的调用点重新算起。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/attributes/codegen.html#the-track_caller-attribute",
+      "https://doc.rust-lang.org/std/panic/struct.Location.html#method.caller"
+    ]
+  },
+  {
+    "id": "engineering-091",
+    "title": "Cargo 的 panic 配置与标准测试策略",
+    "category": "诊断与测试边界",
+    "prerequisites": [
+      "engineering-038",
+      "resources-029",
+      "resources-030",
+      "engineering-013"
+    ],
+    "rule": "Cargo 的 profile panic 选择正常目标的展开或中止策略；稳定版标准测试框架要求unwind，忽略这个profile设置。测试、基准、构建脚本和proc macro属于该设置的例外。 基准目标用于性能测量，构建脚本在编译中准备产物，过程宏在编译时变换代码；本例只演示普通程序与标准测试。 标准测试忽略profile的panic设置而要求unwind，catch_unwind可捕获展开。AssertUnwindSafe不改变策略也不回滚；具体Drop清理在资源章应用。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/cargo/reference/profiles.html#panic",
+      "https://doc.rust-lang.org/reference/conditional-compilation.html#panic"
+    ]
+  },
+  {
+    "id": "engineering-106",
+    "title": "用 trait 依赖注入做单元测试替身",
+    "category": "诊断与测试边界",
+    "prerequisites": [
+      "engineering-033",
+      "traits-021"
+    ],
+    "rule": "通过 trait 抽象外部依赖（如时钟、网络、文件系统），被测函数接收泛型或 dyn 引用，可以在测试中注入返回固定结果的替身实现。 本例两个实现都是确定性示范，测试不依赖真实时间。真实生产依赖需对应真实接口，不能由trait或DemoClock名称推断本例读取系统时间。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch11-03-test-organization.html"
+    ]
+  },
+  {
+    "id": "engineering-071",
+    "title": "deprecated 标记旧 API 并触发 lint 诊断",
+    "category": "诊断与测试边界",
+    "prerequisites": [
+      "engineering-006",
+      "engineering-030"
+    ],
+    "rule": "#[deprecated] 保留函数定义，在调用处产生弃用诊断；默认级别为警告。用 #![deny(deprecated)] 或向 rustc 传 -D deprecated 可将该诊断提升为错误，使构建失败。 since是API版本说明，不决定Rust编译器版本；不自动切实现。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/attributes/diagnostics.html#the-deprecated-attribute",
+      "https://doc.rust-lang.org/rustc/lints/levels.html#via-compiler-flag"
+    ]
+  },
+  {
+    "id": "engineering-075",
+    "title": "expect 标注的 lint 需要实际触发",
+    "category": "诊断与测试边界",
+    "prerequisites": [
+      "engineering-071"
+    ],
+    "rule": "#[expect(lint)] 表示预期指定 lint 会触发；触发时抑制该条 lint 诊断。 expect lint属性稳定于Rust1.81。 指定 lint 没有触发时，编译器报告 unfulfilled_lint_expectations，默认级别为 warn。 expect 与 allow 不同：allow 不要求对应 lint 发生。expect 的 reason 文本说明标注原因。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/attributes/diagnostics.html#the-expect-attribute",
+      "https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#unfulfilled-lint-expectations"
+    ]
+  },
+  {
+    "id": "engineering-079",
+    "title": "forbid 阻止子作用域降低 lint 等级",
+    "category": "诊断与测试边界",
+    "prerequisites": [
+      "engineering-013",
+      "engineering-071"
+    ],
+    "rule": "forbid与deny都会把对应lint作为错误；forbid还禁止后续属性降低该lint等级。父作用域forbid不能被子作用域allow覆盖。 lint等级约束在属性层级检查。函数体是安全实现，也仍受外层forbid规定的等级约束。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/attributes/diagnostics.html#lint-check-attributes"
+    ]
+  },
+  {
+    "id": "engineering-must-use",
+    "title": "函数must_use不会传递给转发函数",
+    "category": "诊断与测试边界",
+    "prerequisites": [
+      "modeling-048",
+      "engineering-075"
+    ],
+    "rule": "函数上的must_use只检查直接调用该函数返回值是否使用。forwarded把prepared结果作为尾值返回，因此未忽略；忽略普通u32的forwarded返回不继承prepared属性。Result自身的must_use为类型属性，不依返回函数是谁。",
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/attributes/diagnostics.html#the-must_use-attribute"
+    ]
+  }
+]

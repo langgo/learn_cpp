@@ -1,0 +1,69 @@
+{
+  "id": "traits-010",
+  "title": "区分常量实参和泛型常量表达式",
+  "category": "常量参数与声明作用域",
+  "prerequisites": [
+    "traits-009",
+    "foundations-028"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "fn size<const K:usize>() -> usize { K*2 } 与字段 [u8;K*2] 在稳定版都可用吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-010",
+      "text": "稳定 Rust 中常量参数可用于运行时表达式，但类型或数组重复长度中通常只能作为独立参数使用；N + 1 不能按普通表达式直接替代长度。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把 N 用作独立长度",
+      "text": "稳定 Rust 允许常量参数直接作为数组长度和重复次数。这里返回与声明一致的 [u8;N]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "[0; N]"
+      }
+    },
+    {
+      "title": "在值计算中做加法",
+      "text": "函数体可用 N 计算普通 usize 值。把同样的 N+1 放进依赖泛型的数组重复长度，需要尚未稳定的泛型常量表达式能力。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "N + 1"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "[0; N]",
+    "to": "[0; N + 1]",
+    "prompt": "只改变数组重复长度。先预测值表达式规则能否直接用于此泛型类型长度，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "generic parameters may not be used in const operations"
+    }
+  },
+  "quiz": {
+    "question": "fn size<const K:usize>() -> usize { K*2 } 与字段 [u8;K*2] 在稳定版都可用吗？",
+    "options": [
+      "都不可用，K 只能写在声明里",
+      "都可用，都是常量",
+      "前者可用；后者不能直接依赖这个泛型算式"
+    ],
+    "answer": 2,
+    "explanation": "普通函数值计算可以使用常量参数；稳定版对类型中的泛型常量表达式有额外限制，不能由值计算合法推导类型长度合法。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/generics.html#const-generics"
+    }
+  ]
+}

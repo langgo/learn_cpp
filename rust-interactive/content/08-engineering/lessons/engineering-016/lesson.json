@@ -1,0 +1,97 @@
+{
+  "id": "engineering-016",
+  "title": "mod 声明把外部源文件纳入模块树",
+  "category": "模块与crate",
+  "prerequisites": [
+    "engineering-015",
+    "library-008"
+  ],
+  "domain": "08-engineering",
+  "question": "src/cache.rs 已存在但 crate 根没有 mod cache;，能直接用 cache::load 吗？",
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "src/parser.rs",
+    "src/parser/words.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-016",
+      "text": "mod parser; 声明一个模块，模块的内容来自 src/parser.rs。只把文件放进 src 目录，文件不会自动参与编译。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把文件接到模块树",
+      "text": "src/main.rs 中的 mod parser; 让编译器读取 src/parser.rs，并把其中的内容作为模块 parser。这个模块的作用与在 main.rs 中写内联模块相同。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "mod parser;"
+      }
+    },
+    {
+      "title": "从声明的路径调用",
+      "text": "parser::count 借读 &str，再调用自己的子模块 words。子模块用 split_whitespace 按空白切分，返回词数。",
+      "focus": {
+        "file": "src/parser.rs",
+        "needle": "pub fn count"
+      }
+    },
+    {
+      "title": "按所在模块查找子模块文件",
+      "text": "src/parser.rs 中的 mod words; 会找 src/parser/words.rs 或 src/parser/words/mod.rs。把 words.rs 放到 src 根目录找不到。pub(super) 让父模块 parser 可调用子模块的函数。",
+      "focus": {
+        "file": "src/parser.rs",
+        "needle": "mod words;"
+      }
+    },
+    {
+      "title": "为同一个模块选择一种文件入口",
+      "text": "src/main.rs 的 mod parser; 可以由 src/parser.rs 或 src/parser/mod.rs 提供。只保留后一种入口时，它的子模块仍在 src/parser/ 下。两个入口同时存在会因模块文件歧义被拒绝。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "mod parser;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/main.rs",
+    "from": "mod parser;",
+    "to": "// 移除模块声明",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0433"
+    }
+  },
+  "quiz": {
+    "question": "src/cache.rs 已存在但 crate 根没有 mod cache;，能直接用 cache::load 吗？",
+    "options": [
+      "不能，要先声明模块或其他显式包含关系",
+      "能，Cargo 会扫描所有 rs 文件",
+      "能，但只能 release 构建"
+    ],
+    "answer": 0,
+    "explanation": "模块只能通过 mod 声明加入模块树，Cargo 不会自动编译 src 目录中的所有文件。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch07-05-separating-modules-into-different-files.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/reference/items/modules.html#module-source-filenames"
+    },
+    {
+      "title": "Rust Reference · 模块源文件",
+      "url": "https://doc.rust-lang.org/reference/items/modules.html#module-source-filenames"
+    }
+  ],
+  "topic": "根与模块树"
+}

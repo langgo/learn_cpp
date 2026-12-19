@@ -1,0 +1,13 @@
+[package]
+name = "lesson"
+version = "0.1.0"
+edition = "2024"
+default-run = "lesson"
+
+[features]
+preview = []
+
+[[bin]]
+name = "preview"
+path = "src/bin/preview.rs"
+required-features = ["preview"]

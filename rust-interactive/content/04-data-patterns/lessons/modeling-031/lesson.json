@@ -1,0 +1,84 @@
+{
+  "id": "modeling-031",
+  "title": "用 let else 保留成功绑定并提前离开",
+  "category": "条件模式与成功绑定",
+  "domain": "04-data-patterns",
+  "question": "怎样把匹配成功的变量留到后续代码中？",
+  "prerequisites": [
+    "modeling-019",
+    "modeling-029",
+    "control-008",
+    "control-031",
+    "foundations-033"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-031-contract",
+      "text": "let pattern = value else { ... }; 的成功绑定进入后续作用域，else 必须发散，例如 return 或 break，不能执行完再继续。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在 let 中写明失败出口",
+      "text": "成功时 value 进入后续函数作用域。不同于 if let 的成功块局部绑定，后续代码可以直接用 value。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let Input::Number(value) = input else"
+      }
+    },
+    {
+      "title": "让 else 分支发散",
+      "text": "else 必须保证不沿正常路径走到下一行。return 结束当前函数；break、panic 等也可在适当上下文提供发散路径。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "return;"
+      }
+    },
+    {
+      "title": "只在成功路径使用绑定",
+      "text": "分号结束完整 let else 声明；Missing 已返回，不会带着未初始化的 value 继续运行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "value * 2"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "        return;",
+    "to": "        ();",
+    "prompt": "先预测：只把 return 换成单元表达式，else 执行完后是否允许继续？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "let Input::Number(value)=input else { println!(\"missing\"); }; 为什么不能仅打印后继续？",
+    "options": [
+      "Input不允许用于模式",
+      "失败分支必须发散，后续 config 才保证存在",
+      "打印宏不能放 else"
+    ],
+    "answer": 1,
+    "explanation": "let else 的失败路径必须离开当前正常流程；打印后继续会让成功绑定缺失。"
+  },
+  "references": [
+    {
+      "title": "book/ch06-03-if-let.html#staying-on-the-happy-path-with-letelse",
+      "url": "https://doc.rust-lang.org/book/ch06-03-if-let.html#staying-on-the-happy-path-with-letelse"
+    },
+    {
+      "title": "reference/statements.html#let-statements",
+      "url": "https://doc.rust-lang.org/reference/statements.html#let-statements"
+    }
+  ]
+}

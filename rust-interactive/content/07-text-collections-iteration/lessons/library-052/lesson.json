@@ -1,0 +1,86 @@
+{
+  "id": "library-052",
+  "title": "skip 丢弃前缀仍会执行其计算",
+  "category": "迭代变换",
+  "domain": "07-text-collections-iteration",
+  "question": "skip 丢弃的前缀，前面的 map 闭包还会执行吗？",
+  "prerequisites": [
+    "library-051",
+    "library-048"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-052-rule",
+      "text": "skip(n) 在开始输出前消费并丢弃 n 项，前缀上的 map 等闭包仍执行；超过有限源长度得到空序列，先 filter 还是先 skip 会改变被跳过的项。"
+    },
+    {
+      "key": "library-052-nth",
+      "text": "nth(n) 从迭代器当前位置消费并丢弃前 n 项，再消费并返回下一项；缺项时返回 None。每次调用都会推进状态，不是针对原始序列的随机索引。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "跳过也是消费",
+      "text": "skip(2)先向 map 要前两项并丢弃，所以 visit=1 和 2 仍出现；创建 skip 本身不立即执行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "}).skip(2).collect();"
+      }
+    },
+    {
+      "title": "只不产出，不免除计算",
+      "text": "剩余 30、40 进入 Vec，超过有限输入长度则输出空 Vec。先 filter 再 skip 跳过匹配项，先 skip 再 filter 跳过原始项，顺序可能改变结果。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"output={output:?}\");"
+      }
+    },
+    {
+      "title": "从当前位置选择并消费",
+      "text": "第一次 nth(1) 丢弃 10 并取走 20；第二次从剩余序列开始，丢弃 30 并取走 40，next 随后取 50。println! 的参数按源码从左到右求值，这三次调用依次推进同一个迭代器。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut selected = [10, 20, 30, 40, 50].into_iter();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": ".skip(2)",
+    "to": ".skip(5)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把跳过数改成 5，预测整个有限源的访问日志与结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "visit=1\nvisit=2\nvisit=3\nvisit=4\noutput=[]\nnth_first=Some(20) nth_second=Some(40) next=Some(50)\n"
+    }
+  },
+  "quiz": {
+    "question": "每条记录 map 会写访问日志，随后 skip(100)，前 100 条会不会留下访问日志？",
+    "options": [
+      "不会，skip 能跳过所有计算",
+      "会，skip 仍推进并丢弃前 100 个 map 结果",
+      "只会记录第 100 条"
+    ],
+    "answer": 1,
+    "explanation": "skip 在迭代层消费前缀，前置 map 为了生成这些项仍会执行。"
+  },
+  "references": [
+    {
+      "title": "iter/trait.Iterator.html#method.skip",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.skip"
+    },
+    {
+      "title": "标准库 · Iterator::nth",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.nth"
+    }
+  ],
+  "topic": "前缀位置与连接"
+}

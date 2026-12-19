@@ -1,0 +1,75 @@
+{
+  "id": "library-073",
+  "title": "切片原地旋转有合法位移范围",
+  "category": "分组排序与序列算法",
+  "domain": "07-text-collections-iteration",
+  "question": "循环移位的数量可以任意超过切片长度吗？",
+  "prerequisites": [
+    "ownership-039",
+    "ownership-019",
+    "ownership-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-073-rule",
+      "text": "rotate_left 或 rotate_right 按指定数量原地循环移位，位移零或等于长度合法，超过长度会 panic；空切片只允许零位移。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "原地改变元素位置",
+      "text": "rotate_left(1)把首项放末尾，其余前移；rotate_right(1)做相反方向，此处恢复原序列。两者都独占借用同一切片。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values.rotate_left(1);"
+      }
+    },
+    {
+      "title": "合法数量包含 0 与长度",
+      "text": "位移等于 len 合法且排列不变，超过 len 会 panic；空切片只允许 0。先取得 length 再调用切片方法，避免接收者的独占借用与 len 读取交叠。方法不自动取模。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values.rotate_left(length);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "values.rotate_left(1);",
+    "to": "values.rotate_left(5);",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。将第一次位移改 5，预测是否能到达 restored 输出。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "assertion failed"
+    }
+  },
+  "quiz": {
+    "question": "长度 3 的循环缓冲区想左移 4，直接 rotate_left(4)会怎样？",
+    "options": [
+      "自动等价于左移 1",
+      "panic，调用者应先决定合法位移且处理空长度",
+      "自动扩容为 4"
+    ],
+    "answer": 1,
+    "explanation": "切片旋转要求位移不超过长度；若业务要取模，应由调用者显式处理空切片与位移。"
+  },
+  "references": [
+    {
+      "title": "primitive.slice.html#method.rotate_left",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.rotate_left"
+    },
+    {
+      "title": "primitive.slice.html#method.rotate_right",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.rotate_right"
+    }
+  ],
+  "topic": "复制追加与相邻合并"
+}

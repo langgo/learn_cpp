@@ -1,0 +1,73 @@
+{
+  "id": "threads-arc-into-inner",
+  "title": "各线程交出 Arc 时只有一方取回拥有值",
+  "category": "线程类型与局部状态",
+  "domain": "11-threads-network",
+  "question": "所有强句柄都into_inner时哪方取到值？",
+  "prerequisites": [
+    "threads-arc-read",
+    "concurrency-019"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-arc-into-inner-0",
+      "text": "每份强Arc都调用into_inner时恰好一次Some(T)，其余None；线程胜者不固定。None也消费强句柄，与try_unwrap失败Err保句柄不同。"
+    },
+    {
+      "key": "threads-arc-into-inner-1",
+      "text": "两次join都先执行，再处理结果，不依线程身份推谁获得值。只对返回并集数量和内容验收。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "每份交出强所有权",
+      "text": "first/second各移入线程，into_inner消费句柄。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let a=thread::spawn"
+      }
+    },
+    {
+      "title": "等两线程结果再判并集",
+      "text": "a_result和b_result均join后再unwrap，Returned恰一String。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let a_result=a.join();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "String::from(\"batch\")",
+    "to": "String::from(\"work\")",
+    "prompt": "只改初值文本，预测返回集合。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "returned=[\"work\"]\n"
+    }
+  },
+  "quiz": {
+    "question": "所有强句柄都into_inner时哪方取到值？",
+    "options": [
+      "恰一次取值，但线程胜者不保证",
+      "先创建的线程必获Some",
+      "两份都Some因为StringClone"
+    ],
+    "answer": 0,
+    "explanation": "恰一次取值，但线程胜者不保证"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Arc.html#method.into_inner"
+    }
+  ]
+}

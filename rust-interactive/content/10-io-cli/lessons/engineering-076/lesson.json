@@ -1,0 +1,99 @@
+{
+  "id": "engineering-076",
+  "title": "truncate 在成功打开文件时清空原内容",
+  "category": "文件与目录",
+  "domain": "10-io-cli",
+  "question": "已有文件是 ABCDEF，只用 write(true) 从头写入 xy 后是什么？",
+  "prerequisites": [
+    "engineering-042",
+    "resources-024"
+  ],
+  "files": [
+    "main.rs",
+    "fixture.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-076-0",
+      "text": "OpenOptions::truncate(true) 在文件成功打开时将已有文件的长度截为 0，需要写入权限。本例用 write(true) 启用写入。"
+    },
+    {
+      "key": "engineering-076-1",
+      "text": "write(true) 本身不会清空已有内容；从文件开头写入较短内容时，未覆盖的尾部仍保留。truncate 不负责创建文件，创建行为由 create 或 create_new 决定。"
+    },
+    {
+      "key": "engineering-076-2",
+      "text": "只有 read(true) 且要求 truncate(true) 的选项组合无效，应检查打开操作返回的错误。错误类别和文本可能随平台变化。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "准备已有内容",
+      "text": "fs::write 创建或覆盖 note.txt，内容是 ABCDEF。接下来的 OpenOptions 操作都针对这个已有文件。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fs::write(root.join(\"note.txt\"), \"ABCDEF\")?;"
+      }
+    },
+    {
+      "title": "检查无写入权限的组合",
+      "text": "read(true) 只请求读取权限。再要求截断，open 返回错误。这里检查 is_err，不依赖具体操作系统的错误文本。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"read_only_rejected={}\", invalid.is_err());"
+      }
+    },
+    {
+      "title": "在打开时清空，再写新内容",
+      "text": "write(true).truncate(true) 成功打开后，旧文件长度已变为 0。write_all 随后写入 xy，最终读出的内容只有 xy。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut file = OpenOptions::new().write(true).truncate(true).open(root.join(\"note.txt\"))?;"
+      }
+    },
+    {
+      "title": "释放句柄后读取结果",
+      "text": "drop(file) 结束当前句柄的使用，然后读取磁盘内容。文件句柄位置与文件长度是不同状态。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(file);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "write(true).truncate(true)",
+    "to": "write(true).truncate(false)",
+    "prompt": "只关闭第二次打开的截断选项。预测写入 xy 后的完整文件内容。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "read_only_rejected=true\ncontent=xyCDEF\n"
+    }
+  },
+  "quiz": {
+    "question": "需要打开时清空旧文件，并在文件不存在时创建，应怎样设置 OpenOptions？",
+    "options": [
+      "write(true).truncate(true).create(true)",
+      "read(true).truncate(true).create(true)",
+      "write(true).create(true)"
+    ],
+    "answer": 0,
+    "explanation": "write 开启写入，truncate 在成功打开时清空已有文件，create 允许创建缺失文件。只有 write 和 create 不会清空旧内容。"
+  },
+  "references": [
+    {
+      "title": "标准库 · OpenOptions::truncate",
+      "url": "https://doc.rust-lang.org/std/fs/struct.OpenOptions.html#method.truncate"
+    },
+    {
+      "title": "标准库 · OpenOptions::write",
+      "url": "https://doc.rust-lang.org/std/fs/struct.OpenOptions.html#method.write"
+    }
+  ],
+  "topic": "归属、创建与查询"
+}

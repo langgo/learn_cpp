@@ -1,0 +1,73 @@
+{
+  "id": "json-option",
+  "title": "Option在JSON中保存内部值或null",
+  "category": "字段名、缺省与可选值",
+  "domain": "14-serde-json",
+  "question": "Some(Task)会自动序列化成带Some标签的对象吗？",
+  "prerequisites": [
+    "supplements-041",
+    "supplements-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "json-option-0",
+      "text": "None编码null，Some(value)编码内部value而不额外包Some标签。null反序列化None，非null要先满足T才能Some(T)。"
+    },
+    {
+      "key": "json-option-1",
+      "text": "Option<结构体>也遵守内部类型条件，不表示任意对象都能变任意T；Option字段缺省可None，与显式null是否被别的类型接受不同。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "字符串可选值不含Some包装",
+      "text": "解析\"note\"成SomeString再序列化为JSON字符串，None成null，类型信息来自目标OptionString。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let present: Option<String> = serde_json::from_str(r#\"\"note\"\"#).unwrap();"
+      }
+    },
+    {
+      "title": "可选结构体仍按结构体编码",
+      "text": "SomeTask直接对象，解析回OptionTask后核对title，不依赖键次序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let restored: Option<Task> = serde_json::from_str(&json).unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "serde_json::from_str(r#\"\"note\"\"#)",
+    "to": "serde_json::from_str(\"null\")",
+    "prompt": "只改可选字符串输入为null，预测编码。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "some=null none=null\nobject={\"title\":\"draft\"} restored=true\n"
+    }
+  },
+  "quiz": {
+    "question": "Some(Task)会自动序列化成带Some标签的对象吗？",
+    "options": [
+      "不会，直接编码内部Task对象",
+      "会，必须输出Some标签",
+      "不会，所以不检查内部字段类型"
+    ],
+    "answer": 0,
+    "explanation": "OptionSome是Rust类型状态，JSON表示由Serde模型定义。"
+  },
+  "references": [
+    {
+      "title": "Serde · 数据模型",
+      "url": "https://serde.rs/data-model.html"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "id": "supplements-035",
+  "title": "Json响应的状态、媒体与字段值",
+  "category": "响应状态与表示",
+  "prerequisites": [
+    "supplements-034",
+    "supplements-026"
+  ],
+  "domain": "15-axum-web",
+  "question": "创建成功的响应，应该怎样分别核对状态码、媒体类型和字段值？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-035",
+      "text": "(StatusCode, Json<T>) 把状态码和 JSON 正文组合成一个响应。Json 自动把 Content-Type 设为 application/json。创建成功返回 201，查询成功返回 200。 Json序列化失败会产生错误响应，外层StatusCode仍会覆盖该响应状态；复合键后节独立演示，不能把201本身当编码成功保证。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "组成显式状态与 JSON 正文",
+      "text": "(StatusCode::CREATED, Json(Task { id: 7 })) 把状态码 201 和 Json<Task> 组合成响应。Json 把 Task 序列化为 JSON，并把 Content-Type 设为 application/json。单独返回 Json<T> 时，默认的状态码是 200；要返回 201，需要像本例一样显式组合状态码。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let response = (StatusCode::CREATED, Json(Task { id: 7 })).into_response();"
+      }
+    },
+    {
+      "title": "核对三部分契约",
+      "text": "BodyExt::collect是响应体收集扩展，把固定小体取得Bytes，再from_slice解析；这里只已知小内容，输入信任边界仍须限制。核状态／Content-Type／id分别，不用201证明JSON序列化成功。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value: serde_json::Value = serde_json::from_slice(&body).unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "StatusCode::CREATED",
+    "to": "StatusCode::OK",
+    "prompt": "只改响应状态。预测正文保持一致是否就代表创建契约仍正确。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "status=200 media=application/json\nid=7\n"
+    }
+  },
+  "quiz": {
+    "question": "创建接口返回正确任务 JSON 但状态为 200，如何评价验收？",
+    "options": [
+      "正文正确，创建应返回 201 的状态契约仍失败",
+      "完全通过，只要正文是 JSON",
+      "完全失败，200 表示语法错误"
+    ],
+    "answer": 0,
+    "explanation": "状态码、媒体类型和字段值需要分别核对。200 表示成功，但不满足创建接口返回 201 的约定。"
+  },
+  "references": [
+    {
+      "title": "axum · axum / response / index.html",
+      "url": "https://docs.rs/axum/latest/axum/response/index.html"
+    },
+    {
+      "title": "axum · axum / struct.Json.html",
+      "url": "https://docs.rs/axum/latest/axum/struct.Json.html"
+    },
+    {
+      "title": "Axum 0.8.9 · Json 响应的序列化失败",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Json.html"
+    },
+    {
+      "title": "serde_json · 不支持的对象键",
+      "url": "https://docs.rs/serde_json/1.0.157/serde_json/fn.to_value.html#errors"
+    }
+  ],
+  "topic": "业务错误与JSON"
+}

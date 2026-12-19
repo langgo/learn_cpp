@@ -1,0 +1,81 @@
+{
+  "id": "foundations-014",
+  "title": "MIN、MAX 与超出范围的字面量",
+  "category": "整数与字面量",
+  "domain": "01-foundations",
+  "question": "超范围字面量与运行时溢出是同一件事吗？",
+  "prerequisites": [
+    "foundations-011",
+    "foundations-013"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-014",
+      "text": "整数类型的 MIN/MAX 给出可表示边界；默认 rustc 会拒绝超出目标类型范围的整数字面量，该诊断不同于运行时算术溢出。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "读取类型的表示边界",
+      "text": "MIN 和 MAX 是关联常量。i8 可表示 -128 到 127，u8 可表示 0 到 255；这是类型可表示的范围。 双冒号从类型选择关联常量；MIN 和 MAX 分别是可表示的最小值和最大值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "i8::MIN, i8::MAX"
+      }
+    },
+    {
+      "title": "在编译时检查字面量范围",
+      "text": "255 能作为 u8 的初值。任何大于 255 的数值都超出 u8 表示范围；直接写成 u8 初值时，默认的 overflowing_literals 检查会在编译期拒绝。程序尚未运行，因此这种失败不是运行时算术 panic。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let edge: u8 = 255;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let edge: u8 = 255;",
+    "to": "let edge: u8 = 256;",
+    "prompt": "只将初值加一。先预测是否存在一次运行，核对字面量越界消息。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "literal out of range for `u8`"
+    }
+  },
+  "quiz": {
+    "question": "let value: i8 = 128; 与运行时将 127 加一，诊断发生阶段是否必然相同？",
+    "options": [
+      "相同；都是运行时 panic",
+      "相同；默认都会静默变成 -128",
+      "不相同；前者默认在编译时被拒绝，后者涉及运行时溢出检查"
+    ],
+    "answer": 2,
+    "explanation": "超出范围的字面量受到编译期 lint 检查；运行时算术另受溢出检查配置影响。两种情况碰到的数学边界相同，检查发生的阶段却不同。"
+  },
+  "references": [
+    {
+      "title": "reference/types/numeric.html#integer-types",
+      "url": "https://doc.rust-lang.org/reference/types/numeric.html#integer-types"
+    },
+    {
+      "title": "reference/expressions/literal-expr.html#integer-literal-expressions",
+      "url": "https://doc.rust-lang.org/reference/expressions/literal-expr.html#integer-literal-expressions"
+    },
+    {
+      "title": "std/primitive.i8.html#associatedconstant.MIN",
+      "url": "https://doc.rust-lang.org/std/primitive.i8.html#associatedconstant.MIN"
+    },
+    {
+      "title": "std/primitive.u8.html#associatedconstant.MAX",
+      "url": "https://doc.rust-lang.org/std/primitive.u8.html#associatedconstant.MAX"
+    }
+  ]
+}

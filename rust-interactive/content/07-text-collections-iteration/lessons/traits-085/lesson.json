@@ -1,0 +1,85 @@
+{
+  "id": "traits-085",
+  "title": "GAT 借出 self 数据需要 where Self: 'a",
+  "domain": "07-text-collections-iteration",
+  "category": "泛型集合与迭代接口",
+  "question": "GAT 借出 self 内部数据的关联类型为什么需要 where Self: 'a？",
+  "prerequisites": [
+    "traits-026",
+    "traits-057",
+    "traits-070",
+    "library-017",
+    "resources-011",
+    "collections-collect"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-085-0",
+      "text": "泛型关联类型（GAT）可以带生命周期参数：type Borrowed<'a> where Self: 'a; 表示对每个满足 Self: 'a 的 'a 选择一个关联类型。"
+    },
+    {
+      "key": "traits-085-1",
+      "text": "这类关联输出要随本次&mut self借用期选择不同引用类型，普通单一关联类型不能表达该族。trait声明的Self:a是本接口必需良构约束；Words没有内部借用、对所有a满足条件，因此实现别名无需重复，不推广到所有实现。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "声明带生命周期参数的关联类型",
+      "text": "Lending 声明 type Borrowed<'a> where Self: 'a;，next 返回 Option<Self::Borrowed<'_>>，把返回引用的寿命与 &mut self 绑定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "where\n        Self: 'a;"
+      }
+    },
+    {
+      "title": "实现借出内部切片",
+      "text": "Words 实现 type Borrowed<'a> = &'a str;，next 借出 items 中当前字符串的切片并推进 pos。 get借读当前String，?传播None；返回&str与self本次借用关联，推进pos与借items是分离字段。收集用to_string拥有副本，不能把跨多次可变借用的引用直接存起来。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "type Borrowed<'a> = &'a str;"
+      }
+    },
+    {
+      "title": "where Self: 'a 的必要性",
+      "text": "去掉 where Self: 'a 后，编译器无法证明 Self 活到 'a，报 missing required bound on Borrowed，提示补回该约束。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Self: 'a;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "type Borrowed<'a>\n    where\n        Self: 'a;",
+    "to": "type Borrowed<'a>;",
+    "prompt": "只去掉 where Self: 'a 约束，保留实现，先预测是否还能借出内部切片。",
+    "expect": {
+      "exit_code": 1,
+      "stderr_contains": "missing required bound"
+    }
+  },
+  "quiz": {
+    "question": "GAT 借出 self 内部数据的关联类型为什么需要 where Self: 'a？",
+    "options": [
+      "约束 'a 不超过 Self 的存活期，否则无法证明借出数据有效",
+      "为了让关联类型实现 Copy",
+      "为了禁止 dyn 使用该 trait"
+    ],
+    "answer": 0,
+    "explanation": "where Self: 'a 是借用型 GAT 的必要良构约束。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 泛型关联类型",
+      "url": "https://doc.rust-lang.org/reference/items/associated-items.html#associated-types"
+    }
+  ]
+}

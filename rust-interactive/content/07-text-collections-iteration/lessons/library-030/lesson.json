@@ -1,0 +1,75 @@
+{
+  "id": "library-030",
+  "title": "BTreeMap 的范围查询有界限条件",
+  "category": "映射与集合",
+  "domain": "07-text-collections-iteration",
+  "question": "范围查询怎样分别包含起点与排除终点？",
+  "prerequisites": [
+    "library-029",
+    "control-026",
+    "foundations-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-030-rule",
+      "text": "range 根据包含或排除的键边界返回有序借用条目；没有命中得到空迭代器，起点大于终点或相等且两端均排除会 panic。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用 Bound 描述两端",
+      "text": "Included(2)包含 2，Excluded(4)排除 4，因此选出 2 和 3。Bound 是枚举变体，本例明确导入所用名称。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "values.range((Included(2), Excluded(4)))"
+      }
+    },
+    {
+      "title": "有序借用与合法边界",
+      "text": "range 借出有序键值项，不移动表。没有匹配是空序列；起点大于终点，以及相等且两端都排除，会 panic。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"{key}={value}\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Included(2), Excluded(4)",
+    "to": "Included(4), Excluded(2)",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把起点改 4、终点改 2，预测是否进入循环。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "range start is greater than range end"
+    }
+  },
+  "quiz": {
+    "question": "查询键区间(5,5)，两端都 Excluded，应该怎样理解？",
+    "options": [
+      "边界非法会 panic，而不是普通空命中",
+      "始终返回键 5",
+      "一定是合法空结果"
+    ],
+    "answer": 0,
+    "explanation": "BTreeMap::range 明确拒绝相等且双端排除的边界；空命中须建立在合法区间之上。"
+  },
+  "references": [
+    {
+      "title": "collections/btree_map/struct.BTreeMap.html#method.range",
+      "url": "https://doc.rust-lang.org/std/collections/btree_map/struct.BTreeMap.html#method.range"
+    },
+    {
+      "title": "ops/enum.Bound.html",
+      "url": "https://doc.rust-lang.org/std/ops/enum.Bound.html"
+    }
+  ],
+  "topic": "键值查询更新"
+}

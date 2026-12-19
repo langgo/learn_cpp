@@ -1,0 +1,75 @@
+{
+  "id": "ownership-049",
+  "title": "保留字符串切片会延长源的共享借用",
+  "category": "文本与编码",
+  "domain": "07-text-collections-iteration",
+  "question": "字符串切片还会使用时，为什么源 String 不能追加文本？",
+  "prerequisites": [
+    "ownership-047",
+    "ownership-024",
+    "library-006"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-049-rule",
+      "text": "由 String 取得的 &str 切片还会读取时，源 String 不能执行要求 &mut self 的修改；禁止修改不依赖此次操作是否真的重新分配。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "切片保留对源的共享借用",
+      "text": "word 是借自 text 前三个字节的 &str，不拥有独立字符串。每次读取 word 都要求它指向的 text 内容仍处于有效共享借用中。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let word = &text[..3];"
+      }
+    },
+    {
+      "title": "在切片最后使用后修改源",
+      "text": "word 最后一次读取后，共享借用可以结束，此时才能调用 text.push_str 创建可变借用。能否修改取决于借用使用区间，不取决于追加时是否真的重新分配。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text.push_str(\"!\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"owner={}\", text);",
+    "to": "println!(\"word again={}\", word);",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只把末行换成保留的字符串切片。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0502"
+    }
+  },
+  "quiz": {
+    "question": "已有 &str 借自 String，后面还会读取，源有足够容量时能先 push_str 吗？",
+    "options": [
+      "能，容量足够不会失效",
+      "不能，修改要求的可变借用与共享借用冲突",
+      "能，切片会跟着更新"
+    ],
+    "answer": 1,
+    "explanation": "借用规则按接口需要 &mut self 与引用使用关系检查，不能用容量推测绕过。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 4.3 · The Slice Type · string slices",
+      "url": "https://doc.rust-lang.org/book/ch04-03-slices.html#string-slices"
+    },
+    {
+      "title": "Rust Book 4.2 · References and Borrowing · mutable references",
+      "url": "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#mutable-references"
+    }
+  ],
+  "topic": "UTF8计数边界与校验"
+}

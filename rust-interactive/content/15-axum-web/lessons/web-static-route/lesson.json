@@ -1,0 +1,72 @@
+{
+  "id": "web-static-route",
+  "title": "固定路径优先与尾随斜线",
+  "category": "路由匹配与方法分派",
+  "prerequisites": [
+    "supplements-029"
+  ],
+  "domain": "15-axum-web",
+  "question": "捕获路由先注册会抢走/tasks/new吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "web-static-route-0",
+      "text": "静态与捕获路径都匹配时静态优先，不依声明先后；捕获语法{id}只选路径，参数类型转换后课说明。"
+    },
+    {
+      "key": "web-static-route-1",
+      "text": "尾随斜线属于路径，未登记/tasks/new/则404，不自动归一化或重定向。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "交换顺序仍静态优先",
+      "text": "两个Router路由相同但注册顺序反，new均静态返回newform。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let a=Router::new()"
+      }
+    },
+    {
+      "title": "完整路径必须匹配",
+      "text": "9是捕获，new/末尾有额外slash不在相同路由内。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "\"/tasks/new/\""
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"/tasks/new/\"",
+    "to": "\"/tasks/new\"",
+    "prompt": "只去请求末尾slash，预测该请求。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "dynamic-first /tasks/new 200 \"new form\"\nstatic-first /tasks/new 200 \"new form\"\nstatic-first /tasks/9 200 \"task\"\nstatic-first /tasks/new 200 \"new form\"\n"
+    }
+  },
+  "quiz": {
+    "question": "捕获路由先注册会抢走/tasks/new吗？",
+    "options": [
+      "不会，静态优先",
+      "会，永按声明顺序",
+      "不会，因为捕获只匹配数字"
+    ],
+    "answer": 0,
+    "explanation": "路由选择不是按注册次序逐个字符串试验。"
+  },
+  "references": [
+    {
+      "title": "Axum · 静态/捕获路由",
+      "url": "https://docs.rs/axum/0.8.9/axum/struct.Router.html#method.route"
+    }
+  ]
+}

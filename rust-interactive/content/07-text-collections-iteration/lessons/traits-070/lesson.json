@@ -1,0 +1,91 @@
+{
+  "id": "traits-070",
+  "title": "trait 方法返回 impl Iterator 时各实现可选不同类型",
+  "category": "泛型集合与迭代接口",
+  "domain": "07-text-collections-iteration",
+  "question": "两个数据源各自返回不同迭代器类型，trait 方法能直接写 impl Iterator 吗？",
+  "prerequisites": [
+    "traits-054",
+    "library-045",
+    "library-058",
+    "library-059"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-070-rpitit",
+      "text": "trait 方法可以声明返回 impl Iterator<Item = ...>；每个实现分别选择一个具体的隐藏迭代器类型，调用方只依赖 Iterator 行为。 返回位置impl Trait在trait方法中稳定于Rust1.75。"
+    },
+    {
+      "key": "traits-070-per-impl",
+      "text": "不同 trait 实现可以返回各自不同的具体迭代器类型；这与单个函数的不同分支必须返回同一具体类型不同。"
+    },
+    {
+      "key": "traits-070-call",
+      "text": "泛型调用方通过 Source 约束调用 values()，并使用 Iterator 的 sum 等消费方法，无需知道隐藏类型名称或使用 Box。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "trait 声明只公开迭代行为",
+      "text": "Source 的 values 方法返回 impl Iterator<Item = u32>。调用方只知道结果能逐个产出 u32，看不到具体迭代器类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn values(&self) -> impl Iterator<Item = u32>;"
+      }
+    },
+    {
+      "title": "每个实现选择自己的隐藏类型",
+      "text": "SliceSource 返回 self.0.iter().copied()，RangeSource 返回 0..self.0。两个具体类型不同，但各自实现同一个 trait 方法，编译器分别为每个实现确定隐藏类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "0..self.0"
+      }
+    },
+    {
+      "title": "泛型调用方按 Iterator 使用",
+      "text": "total 接收实现 Source 的类型，调用 source.values().sum()。泛型约束只要求 Source，迭代器的具体类型由实现决定，sum 通过 Iterator 行为完成求和。 std::iter::once在实验中创建仅产出一项的迭代器，不是容器索引。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "source.values().sum()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "0..self.0",
+    "to": "std::iter::once(self.0)",
+    "prompt": "只把 RangeSource 返回的迭代器换成 std::iter::once(self.0)。先预测输出是否还能编译，以及 range 求和变成多少。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "slice=6 range=5\n"
+    }
+  },
+  "quiz": {
+    "question": "trait 方法返回 impl Iterator 时，两个实现能否返回不同的迭代器类型？",
+    "options": [
+      "能，每个实现选择自己的隐藏具体类型",
+      "不能，必须返回同一个具体类型",
+      "只能返回 Box<dyn Iterator>"
+    ],
+    "answer": 0,
+    "explanation": "trait 方法中的 impl Trait 由每个实现确定隐藏类型；调用方只依赖公开的 Iterator 行为，因此不同实现可以返回不同具体迭代器。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · abstract return types",
+      "url": "https://doc.rust-lang.org/reference/types/impl-trait.html#abstract-return-types"
+    },
+    {
+      "title": "Rust Reference · traits",
+      "url": "https://doc.rust-lang.org/reference/items/traits.html"
+    }
+  ]
+}

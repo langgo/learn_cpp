@@ -1,0 +1,158 @@
+{
+  "id": "engineering-test-output",
+  "title": "测试编译、清单与输出捕获",
+  "category": "测试组织",
+  "prerequisites": [
+    "engineering-030"
+  ],
+  "domain": "08-engineering",
+  "question": "测试清单存在就证明断言已经执行吗？",
+  "files": [
+    "Cargo.toml",
+    "src/lib.rs"
+  ],
+  "entry": "src/lib.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-test-output-0",
+      "text": "cargo test --no-run构建不执行；-- --list列出不执行；普通test执行body，--show-output显示成功测试捕获日志。输出时间可变，不作语言保证。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只构建与列出不执行断言",
+      "text": "--no-run只构建，--list列出已注册测试；两者不执行body。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "fn checks_double()"
+      }
+    },
+    {
+      "title": "实际运行与捕获输出",
+      "text": "默认成功测试日志被捕获，--show-output在结束显示；测试名和通过数与日志分别验。",
+      "focus": {
+        "file": "src/lib.rs",
+        "needle": "println!(\"summary_value="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "src/lib.rs",
+    "from": "double(3),6",
+    "to": "double(3),7",
+    "prompt": "只改变测试断言，先构建/list仍成功，实际test失败，不把未执行当通过。",
+    "expect": {
+      "exit_code": 101,
+      "commands": [
+        {
+          "exit_code": 0
+        },
+        {
+          "exit_code": 0,
+          "stdout_contains": "checks_double: test"
+        },
+        {
+          "exit_code": 101,
+          "stdout_contains": "checks_double ... FAILED"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "清单存在是否证明断言已执行？",
+    "options": [
+      "不证明，需实际test运行body",
+      "证明",
+      "no-run也是运行"
+    ],
+    "answer": 0,
+    "explanation": "不证明，需实际test运行body"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-test.html"
+    },
+    {
+      "title": "Cargo Book · cargo test 选项",
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-test.html#options"
+    },
+    {
+      "title": "rustc Book · 测试程序的输出选项",
+      "url": "https://doc.rust-lang.org/rustc/tests/index.html#output-options"
+    }
+  ],
+  "commands": [
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib",
+        "--no-run"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib",
+        "--",
+        "--list"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib",
+        "--",
+        "--test-threads=1"
+      ],
+      "cwd": "."
+    },
+    {
+      "action": "cargo",
+      "args": [
+        "test",
+        "--lib",
+        "--",
+        "--show-output",
+        "--test-threads=1"
+      ],
+      "cwd": "."
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "commands": [
+      {
+        "stdout_absent": "summary_value"
+      },
+      {
+        "stdout_contains": "checks_double: test",
+        "stdout_absent": "summary_value"
+      },
+      {
+        "stdout_contains": [
+          "checks_double ... ok",
+          "1 passed"
+        ],
+        "stdout_absent": "summary_value"
+      },
+      {
+        "stdout_contains": [
+          "checks_double ... ok",
+          "summary_value=6",
+          "1 passed"
+        ]
+      }
+    ]
+  },
+  "topic": "入口与执行判断"
+}

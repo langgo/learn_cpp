@@ -1,0 +1,74 @@
+{
+  "id": "traits-077",
+  "title": "Clone 派生要求每个字段支持 Clone",
+  "domain": "05-generics-traits-closures",
+  "category": "标准trait契约",
+  "question": "包含 &mut String 的普通记录能直接派生 Clone 吗？",
+  "prerequisites": [
+    "traits-032",
+    "traits-013"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-077-0",
+      "text": "derive(Clone) 为结构体逐字段调用 Clone。字段类型必须满足 Clone；外层产生新值，不代表所有底层数据都独立。"
+    },
+    {
+      "key": "traits-077-1",
+      "text": "共享引用 &T 实现 Clone，无需 T 本身实现 Clone，结果仍指向原目标。可变引用 &mut T 不实现 Clone，不能通过派生复制独占访问。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让编译器检查类型能力",
+      "text": "require_clone 的 T:Clone 是编译期条件。这里检查 Preview 类型，不创建具有 static 寿命的 String 或引用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "require_clone::<Preview<'static>>();"
+      }
+    },
+    {
+      "title": "从字段类型判断派生",
+      "text": "Preview 的字段是共享引用，它的 Clone 复制引用。字符串本身没有被克隆；生命周期参数不改变字段的 Clone 条件。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "pub struct Preview<'a> { pub text: &'a String }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "&'a String",
+    "to": "&'a mut String",
+    "prompt": "只把字段类型改为可变引用，预测派生的字段条件是否满足。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "包含 &mut String 的普通记录能直接派生 Clone 吗？",
+    "options": [
+      "不能，该字段不实现 Clone",
+      "能，String 本身可 Clone",
+      "能，只要引用寿命足够长"
+    ],
+    "answer": 0,
+    "explanation": "字段的类型是可变引用，与被引用的 String 的 Clone 能力不同。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Clone 派生",
+      "url": "https://doc.rust-lang.org/std/clone/trait.Clone.html#derivable"
+    }
+  ],
+  "topic": "复制与派生界限"
+}

@@ -1,0 +1,74 @@
+{
+  "id": "concurrency-048",
+  "title": "try_iter 只读取通道当前可取得的消息",
+  "domain": "11-threads-network",
+  "category": "消息通道",
+  "question": "try_iter 没有读到项，就能判通道断开吗？",
+  "prerequisites": [
+    "concurrency-015",
+    "library-044"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-048-0",
+      "text": "Receiver::try_iter 不等待，只取得当前可用消息；队列暂时为空和发送端全部断开，都可以使这次迭代返回 None。 它取得消息而非借读peek，已有消息会被从队列移除。"
+    },
+    {
+      "key": "concurrency-048-1",
+      "text": "一次 try_iter 结束不关闭 Receiver。需要区分暂时为空和断开时使用 try_recv；需要等待下一条消息时使用 recv。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "非阻塞接收空队列",
+      "text": "tx 仍存在但尚未发送，所以 try_iter 立即取得 None。这个结果不能证明发送端已经关闭。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"preview_empty={}\", rx.try_iter().next().is_none());"
+      }
+    },
+    {
+      "title": "之后继续接收",
+      "text": "send 把 7 入队，同一个 rx 仍可 recv；drop(tx) 后缓冲已经空，最后的 recv 才返回错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"later={}\", rx.recv().unwrap());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "tx.send(7).unwrap();",
+    "to": "tx.send(9).unwrap();",
+    "prompt": "只改变预览之后入队的消息，预测同一接收端的三个结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "preview_empty=true\nlater=9\nclosed=true\n"
+    }
+  },
+  "quiz": {
+    "question": "try_iter 没有读到项，就能判通道断开吗？",
+    "options": [
+      "不能，队列也可能暂时为空",
+      "能，None 只表示断开",
+      "能，只要发送端在另一线程"
+    ],
+    "answer": 0,
+    "explanation": "非阻塞迭代不能独自区分暂时为空与断开。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Receiver::try_iter",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/struct.Receiver.html#method.try_iter"
+    }
+  ],
+  "topic": "所有权、关闭与非阻塞接收"
+}

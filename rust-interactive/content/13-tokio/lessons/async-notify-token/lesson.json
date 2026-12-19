@@ -1,0 +1,74 @@
+{
+  "id": "async-notify-token",
+  "title": "Notify的单份通知许可",
+  "category": "名额与通知",
+  "domain": "13-tokio",
+  "question": "无人登记时调用notify_one两次，会保存两份许可吗？",
+  "prerequisites": [
+    "supplements-014",
+    "async-future-poll"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "async-notify-token-0",
+      "text": "notify_one优先唤醒一个已登记等待者，无人时最多存一份许可。多次无等待通知可合并，不保存业务消息或计数。"
+    },
+    {
+      "key": "async-notify-token-1",
+      "text": "notified创建等待Future，第一次poll或enable可登记；完成后不能再次poll同一个Notified，需要新一轮。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先通知再等待只有一份",
+      "text": "两个notify_one在无等待者时留一份，第一次notified消费后完成。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "notice.notified().await;"
+      }
+    },
+    {
+      "title": "固定第二次等待并观察",
+      "text": "tokio::pin!等效安全栈固定Future，asmut或&mut借用给select，biased先pollPending再Ready后备；后续notifyone才能使second完成。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let second = notice.notified();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "    notice.notify_one();\n    notice.notify_one();",
+    "to": "    notice.notify_one();",
+    "prompt": "只少发一次无等待通知，预测许可个数变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "first_notice=ready\nsecond_ready=false\nsecond_notice=ready\n"
+    }
+  },
+  "quiz": {
+    "question": "无人登记时调用notify_one两次，会保存两份许可吗？",
+    "options": [
+      "不会，最多一份，不计通知次数",
+      "会，每次永久排队",
+      "不会，因为所有通知都丢掉"
+    ],
+    "answer": 0,
+    "explanation": "Notify不是消息队列，应保护业务状态并复查谓词。"
+  },
+  "references": [
+    {
+      "title": "Tokio · Notify",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/struct.Notify.html"
+    }
+  ],
+  "topic": "通知许可与注册"
+}

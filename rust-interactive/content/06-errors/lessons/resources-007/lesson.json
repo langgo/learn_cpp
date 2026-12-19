@@ -1,0 +1,70 @@
+{
+  "id": "resources-007",
+  "title": "用 and_then 串联可失败计算",
+  "category": "成功错误变换与恢复",
+  "domain": "06-errors",
+  "question": "第一步 Err(\"read\")，第二步有一次写入副作用，and_then 会不会写入？",
+  "prerequisites": [
+    "modeling-045",
+    "modeling-042",
+    "library-040"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-007-rule",
+      "text": "Result::and_then 的后一步返回 Result，前一步 Err 会短路，后一步须使用相同错误类型。用调用记录验证失败后不继续执行。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "让后续计算保留失败分支",
+      "text": "闭包返回 Result<i32, &str>；后一步的错误类型必须与 first 的错误类型相同，成功类型可改变。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if value > 0"
+      }
+    },
+    {
+      "title": "前一步失败就停止串联",
+      "text": "Ok 时以内部整数调用闭包；Err 时直接返回原错误，calls 为零。and_then 没有恢复错误的职责。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result = first.and_then"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Ok(4)",
+    "to": "Err(\"first failed\")",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "result=Err(\"first failed\"); calls=0\n"
+    }
+  },
+  "quiz": {
+    "question": "第一步 Err(\"read\")，第二步有一次写入副作用，and_then 会不会写入？",
+    "options": [
+      "不会，第一步 Err 直接成为结果",
+      "会，第二步总是执行后覆盖错误",
+      "取决于第二步的成功类型"
+    ],
+    "answer": 0,
+    "explanation": "and_then 只在 Ok 调用下一步，失败短路保证第二步的副作用不执行。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · enum.Result.html#method.and_then",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.and_then"
+    }
+  ]
+}

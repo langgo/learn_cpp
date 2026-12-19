@@ -1,0 +1,79 @@
+{
+  "id": "traits-037",
+  "title": "Display 由类型选择面向读者的表示",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-017",
+    "ownership-057",
+    "traits-036"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Distance 的 Display 输出“约 3 米”，trait 是否保证它能被 parse 无损读回？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-037",
+      "text": "Display的fmt方法控制{}表示，通常手写实现，不承诺解析回原值。Formatter是格式化接收端，fmt::Result表达成功或格式化错误；本例原样返回write!产生的结果，不在此系统展开错误恢复。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "提供读者表示",
+      "text": "impl为Coordinate提供标准Display的fmt方法。&self借读，f为格式化接收端，<'_>使用推断借用期。显示行:列，不把输出当稳定存储协议。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl std::fmt::Display for Coordinate"
+      }
+    },
+    {
+      "title": "原样返回格式化结果",
+      "text": "write!把格式文本写入Formatter。fmt::Result是成功单元值或格式化错误的结果类型；尾表达式返回它，调用方处理失败。本节仅满足此标准签名，错误类型/恢复将在错误章集中讲。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "write!(f, \"{}:{}\", self.row, self.column)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "\"{}:{}\"",
+    "to": "\"row={}, column={}\"",
+    "prompt": "只改 fmt 中的展示格式。先预测 {} 调用是否使用新表示，再运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "row=3, column=8\n"
+    }
+  },
+  "quiz": {
+    "question": "Distance 的 Display 输出“约 3 米”，trait 是否保证它能被 parse 无损读回？",
+    "options": [
+      "保证，Display 自带解析器",
+      "保证，{} 只能输出精确数值",
+      "不保证，Display 可选择面向读者的表示"
+    ],
+    "answer": 2,
+    "explanation": "Display 的契约是格式化显示，不要求无损往返。需要解析时应另定义明确格式与转换接口。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/fmt/trait.Display.html"
+    },
+    {
+      "title": "Effective Rust",
+      "url": "https://effective-rust.com/std-traits.html"
+    },
+    {
+      "title": "标准库 · Formatter::pad",
+      "url": "https://doc.rust-lang.org/std/fmt/struct.Formatter.html#method.pad"
+    }
+  ],
+  "topic": "显示与构造"
+}

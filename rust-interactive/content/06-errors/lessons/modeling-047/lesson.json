@@ -1,0 +1,78 @@
+{
+  "id": "modeling-047",
+  "title": "转换错误数据并保留成功值",
+  "category": "成功错误变换与恢复",
+  "domain": "06-errors",
+  "question": "map_err 怎样转换错误，同时让成功值原样通过？",
+  "prerequisites": [
+    "modeling-042",
+    "modeling-045",
+    "traits-037"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-047-contract",
+      "text": "Result::map_err 只在 Err 时调用转换函数，把 Result<T, E> 转成 Result<T, F>；Ok 的类型和值保持不变。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "准备错误类型转换函数",
+      "text": "具名函数将错误编号转成拥有的 String。format! 与 println! 的占位符相同，但返回 String，不直接写输出。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn describe(code: u16) -> String"
+      }
+    },
+    {
+      "title": "保持成功类型和值",
+      "text": "map_err 把 Result<T,E> 转成 Result<T,F>。Ok(9) 不调用 describe，仍是相同成功整数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "success.map_err(describe)"
+      }
+    },
+    {
+      "title": "只转换错误载荷",
+      "text": "Err(12) 执行函数得到 Err(\"E12\")；函数名作为参数交入，无需闭包。结果类型明确为 Result<u32,String>。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "failure.map_err(describe)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "= Err(12);",
+    "to": "= Ok(12);",
+    "prompt": "先预测：只把 failure 改成 Ok，describe 还会被调用吗？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "Ok(9) Ok(12)\n"
+    }
+  },
+  "quiz": {
+    "question": "Result<String,u16> 用 fn explain(u16)->String 做 map_err 后，成功载荷是否改变？",
+    "options": [
+      "成功文字也会经过 explain",
+      "成功载荷被丢弃",
+      "不变，成功仍是原 String"
+    ],
+    "answer": 2,
+    "explanation": "map_err 只转换错误类型 E；即使新旧载荷类型一样，Ok 的原值仍直接通过。"
+  },
+  "references": [
+    {
+      "title": "std/result/enum.Result.html#method.map_err",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.map_err"
+    }
+  ]
+}

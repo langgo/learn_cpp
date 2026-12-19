@@ -1,0 +1,71 @@
+{
+  "id": "ownership-043",
+  "title": "split_at_mut 返回可同时使用的两片",
+  "category": "数组与切片",
+  "domain": "07-text-collections-iteration",
+  "question": "怎样用 split_at_mut 得到可以同时修改的两段切片？",
+  "prerequisites": [
+    "ownership-041",
+    "ownership-025",
+    "foundations-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-043-rule",
+      "text": "普通范围索引不能证明同一数组的两次可变借用互不重叠。需要同时操作两边时，用 split_at_mut 返回不重叠的两片；分割点允许等于长度，超过长度会 panic。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用安全接口分割一片",
+      "text": "分别写 &mut values[..2] 和 &mut values[2..] 并交叠使用，会被借用检查拒绝。split_at_mut 一次返回两片，接口保证不重叠；(left, right) 解构返回元组。分割点等于长度时右片为空。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (left, right) = values.split_at_mut(2);"
+      }
+    },
+    {
+      "title": "同时使用左右切片",
+      "text": "两片可同时修改和读取；这是接口提供的分离保证。分割点大于长度会 panic，不会得到越界引用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"left={:?} right={:?}\","
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "split_at_mut(2)",
+    "to": "split_at_mut(5)",
+    "prompt": "先预测输出或编译诊断，再只改这一处。只把分割点改为超过长度的位置。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "mid > len"
+    }
+  },
+  "quiz": {
+    "question": "长度 6 的可变切片 split_at_mut(6) 返回怎样的两片？",
+    "options": [
+      "左长度 6，右空，两片可同时使用",
+      "panic，分割点不能等于长度",
+      "两片都含第 6 项"
+    ],
+    "answer": 0,
+    "explanation": "分割点允许在末尾，返回整个左片和空右片；两片保持互不重叠。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · slice · method.split_at_mut",
+      "url": "https://doc.rust-lang.org/std/primitive.slice.html#method.split_at_mut"
+    }
+  ],
+  "topic": "借用视图与安全拆分"
+}

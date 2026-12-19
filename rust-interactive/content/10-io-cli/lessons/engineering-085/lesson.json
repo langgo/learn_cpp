@@ -1,0 +1,74 @@
+{
+  "id": "engineering-085",
+  "title": "默认 write_all 跳过空正文的底层写入",
+  "domain": "10-io-cli",
+  "category": "输入输出与内存流",
+  "question": "默认 write_all 处理空切片时，write 会至少被调用一次吗？",
+  "prerequisites": [
+    "io-write-basic",
+    "traits-035"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-085-0",
+      "text": "Write::write_all 的默认实现只在剩余切片非空时调用 write；初始切片为空就直接返回 Ok(())，不调用底层 write。"
+    },
+    {
+      "key": "engineering-085-1",
+      "text": "剩余数据非空时，write 返回 Ok(0) 表示没有进展，默认 write_all 返回 WriteZero。本例没有覆盖 write_all，观察的是默认实现。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "给底层调用计数",
+      "text": "Probe 每次 write 增加 calls 并返回 Ok(0)，flush 不影响计数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn write(&mut self, _: &[u8]) -> io::Result<usize> { self.calls += 1; Ok(0) }"
+      }
+    },
+    {
+      "title": "对照空与非空正文",
+      "text": "第一次空正文成功且 calls 为 0；第二次有 A，调用一次 write 后收到零进展并报 WriteZero。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let other = probe.write_all(b\"A\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let empty = probe.write_all(b\"\");",
+    "to": "let empty = probe.write_all(b\"B\");",
+    "prompt": "只给第一条正文增加一个字节，预测两次结果及累计调用次数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "empty_ok=false calls=1\nother=Err(WriteZero) calls=2\n"
+    }
+  },
+  "quiz": {
+    "question": "默认 write_all 处理空切片时，write 会至少被调用一次吗？",
+    "options": [
+      "不会，初始无剩余数据",
+      "会，用于检查目标状态",
+      "会，但忽略其错误"
+    ],
+    "answer": 0,
+    "explanation": "空切片无需启动底层写入循环。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Write::write_all",
+      "url": "https://doc.rust-lang.org/std/io/trait.Write.html#method.write_all"
+    }
+  ],
+  "topic": "字节读取与写入"
+}

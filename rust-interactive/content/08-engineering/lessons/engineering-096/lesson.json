@@ -1,0 +1,90 @@
+{
+  "id": "engineering-096",
+  "title": "proc-macro crate 只能导出过程宏入口",
+  "domain": "08-engineering",
+  "category": "Cargo与构建",
+  "question": "proc-macro crate 里能额外写一个 pub fn 供使用方直接调用吗？",
+  "prerequisites": [
+    "engineering-057",
+    "engineering-058",
+    "engineering-104",
+    "library-048",
+    "library-057"
+  ],
+  "files": [
+    "Cargo.toml",
+    "src/main.rs",
+    "shared/Cargo.toml",
+    "shared/src/lib.rs",
+    "mac/Cargo.toml",
+    "mac/src/lib.rs"
+  ],
+  "entry": "src/main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-096-0",
+      "text": "proc-macro=true专用crate只导出proc_macro/proc_macro_derive/proc_macro_attribute入口。普通共享函数放普通库；本例过程宏需独立编译不能同crate调用。"
+    },
+    {
+      "key": "engineering-096-1",
+      "text": "输入只接受一个字符串literal token，转义和rawstring保原token交concat处理；不用TokenStream拼写trim引号生成源码。固定suffix由Literal::string构造，未知形态给编译错误。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "专用crate公开宏入口",
+      "text": "proc-macro=true选择专用库。TokenStream是编译期token序列；入口接受单个已由Rust词法验证的字符串literal，其他输入给固定compile_error。",
+      "focus": {
+        "file": "mac/Cargo.toml",
+        "needle": "proc-macro = true"
+      }
+    },
+    {
+      "title": "保留原字面量而非拆引号",
+      "text": "TokenTree::Literal保持原串/转义/原始串拼写。只检查形态，不从拼写删引号或重新解释转义。拼出concat!(原literal,\"-generated\")，后缀用Literal::string正确编码。",
+      "focus": {
+        "file": "mac/src/lib.rs",
+        "needle": "let args: TokenStream ="
+      }
+    },
+    {
+      "title": "共享普通项仍用普通库",
+      "text": "shared::shared_name在普通库，proccrate不得额外导出普通pubfn。实验真实添加它以触发专用crate导出限制。",
+      "focus": {
+        "file": "src/main.rs",
+        "needle": "shared::shared_name()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "mac/src/lib.rs",
+    "from": "#[proc_macro]",
+    "to": "pub fn shared_name() -> &'static str { \"shared\" }\n#[proc_macro]",
+    "prompt": "只在proc-macro crate加普通公开函数，预测导出限制，非调用不存在函数。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "cannot export any items other than functions tagged"
+    }
+  },
+  "quiz": {
+    "question": "proc-macro crate 里能额外写一个 pub fn 供使用方直接调用吗？",
+    "options": [
+      "不能，proc-macro crate 只能导出过程宏入口，共享函数需放普通库",
+      "能，pub fn 与过程宏可以共存",
+      "能，只要 pub fn 不依赖 proc_macro"
+    ],
+    "answer": 0,
+    "explanation": "proc-macro crate 的类型限制只允许过程宏导出项。"
+  },
+  "references": [
+    {
+      "title": "Cargo Reference · proc-macro",
+      "url": "https://doc.rust-lang.org/cargo/reference/cargo-targets.html#the-proc-macro-field"
+    }
+  ],
+  "topic": "检查文档与生成"
+}

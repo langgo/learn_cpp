@@ -1,0 +1,87 @@
+{
+  "id": "traits-033",
+  "title": "Copy 必须同时满足 Clone 契约",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-032",
+    "traits-028",
+    "ownership-016"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "类型 Token 所有字段可 Copy，只写 impl Copy for Token{}，能省略 Clone 吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-033",
+      "text": "Copy 是无自定义复制方法的隐式按位复制能力，要求类型也实现 Clone；Copy 类型的 Clone 行为应与复制一致，且类型不能实现 Drop。"
+    },
+    {
+      "key": "traits-033-drop-copy",
+      "text": "实现 Drop 的类型不能实现 Copy；同时为同一类型实现或派生 Copy 与 Drop 会编译失败并报 E0184。需要显式复制带析构逻辑的值时，保留 Drop 并实现 Clone。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "同时实现 Clone 与 Copy",
+      "text": "Copy 是 Clone 的子 trait，本身没有自定义复制方法。Pixel 的 u8 字段可 Copy，没有 Drop；Copy 实现只声明隐式按位复制能力。 Drop是类型销毁时执行清理的标准trait；这里仅给不能同时Copy的边界，不要求先实现析构或资源管理。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Copy for Pixel {}"
+      }
+    },
+    {
+      "title": "让显式克隆与复制一致",
+      "text": "解引用可复制的 Pixel 得到一个 Pixel 副本，Clone::clone 返回这个副本。Copy 类型的 clone 应与隐式复制等价，不能改变值的含义。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn clone(&self) -> Self { *self }"
+      }
+    },
+    {
+      "title": "读取三个可用绑定",
+      "text": "赋值按 Copy 复制，所以 first 仍可用。没有 Copy 的类型即使实现 Clone，赋值也仍是移动，需显式调用 clone。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let copied = first;"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "impl Clone for Pixel {\n    fn clone(&self) -> Self { *self }\n}",
+    "to": "",
+    "prompt": "只删除 Clone 实现。先预测空的 Copy 实现是否足够，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "类型 Token 所有字段可 Copy，只写 impl Copy for Token{}，能省略 Clone 吗？",
+    "options": [
+      "不能，Copy 要求同时实现 Clone",
+      "能，Copy 自动生成 Clone 方法",
+      "能，只要从不调用 clone"
+    ],
+    "answer": 0,
+    "explanation": "Copy 的 supertrait 是 Clone，实现 Copy 前必须先实现 Clone；手写 Clone 应返回与按位复制一致的值。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/marker/trait.Copy.html"
+    },
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/clone/trait.Clone.html#clone-and-partialeqeq"
+    }
+  ],
+  "topic": "复制与派生界限"
+}

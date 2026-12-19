@@ -1,0 +1,80 @@
+{
+  "id": "foundations-017",
+  "title": "浮点近似与相等比较",
+  "category": "浮点计算与特殊值",
+  "domain": "01-foundations",
+  "question": "浮点计算为什么可能留下十进制看不见的误差？",
+  "prerequisites": [
+    "foundations-015",
+    "foundations-016",
+    "foundations-034",
+    "foundations-041",
+    "foundations-print"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-017",
+      "text": "多数十进制小数不能被二进制浮点精确表示；存储和计算会舍入，不能要求近似小数计算总得到十进制的精确结果。浮点近似比较应使用任务指定的容差，不用格式显示的小数位数推断相等；f64::EPSILON只描述1.0附近的相邻间距，不是任意量级的通用绝对误差上限。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "观察存储与计算的舍入",
+      "text": "0.1 和 0.2 在二进制浮点中都不是精确值，运算结果也会舍入。{sum:.17} 和 {target:.17} 中的 .17 要求显示小数点后 17 位，只为观察当前存储值，不会提高计算精度。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let sum = 0.1f64 + 0.2f64;"
+      }
+    },
+    {
+      "title": "比较两条计算路径",
+      "text": "== 比较两个已存储的浮点值，结果为 bool。这里的和与 0.3 字面量舍入结果不同，因此为 false。已有比较规则并不保证不同计算路径精确相等；这也不表示所有浮点比较都无效。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "sum == target"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "0.1f64 + 0.2f64",
+    "to": "0.125f64 + 0.125f64",
+    "prompt": "只换这一个计算表达式。先判断 0.125 能否由二进制精确表示，再核对和与原 target 的比较。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "sum=0.25000000000000000\ntarget=0.29999999999999999\nequal=false\n"
+    }
+  },
+  "quiz": {
+    "question": "0.5f64 + 0.25f64 与 0.75f64 相比，能从“浮点近似”推导它必然不相等吗？",
+    "options": [
+      "能；任何浮点加法都有误差",
+      "能；十进制带小数点的数都不可精确表示",
+      "不能；这些二进制分数可精确表示，这次计算可得到相等结果"
+    ],
+    "answer": 2,
+    "explanation": "0.5、0.25 和 0.75 的分母都是 2 的幂，在 f64 中可以精确表示，因此这次加法得到相等结果。有限精度意味着存在舍入风险，不意味着每次运算都会失真。"
+  },
+  "references": [
+    {
+      "title": "std/primitive.f64.html",
+      "url": "https://doc.rust-lang.org/std/primitive.f64.html"
+    },
+    {
+      "title": "std/primitive.f32.html",
+      "url": "https://doc.rust-lang.org/std/primitive.f32.html"
+    },
+    {
+      "title": "标准库 · f64::EPSILON",
+      "url": "https://doc.rust-lang.org/std/primitive.f64.html#associatedconstant.EPSILON"
+    }
+  ]
+}

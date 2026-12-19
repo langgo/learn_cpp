@@ -1,0 +1,75 @@
+{
+  "id": "foundations-059",
+  "title": "NaN 不等于自身也无法排序",
+  "category": "浮点计算与特殊值",
+  "domain": "01-foundations",
+  "question": "判断 NaN 为什么要用 is_nan？",
+  "prerequisites": [
+    "foundations-017",
+    "foundations-018",
+    "foundations-038",
+    "foundations-041"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-059",
+      "text": "NaN 与任意浮点值的 ==、<、<=、>、>= 比较都为 false，!= 为 true；检查 NaN 应用 is_nan，不能与 NAN 常量直接比较。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用两个变量观察非数比较",
+      "text": "NAN 产生 NaN。== 对含 NaN 的比较为 false，!= 为 true，即使两个变量来源于同一个 NaN；black_box 只是原样传递值。避免把直接比较常量的 lint 当作规则证明。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "first == second, first != second"
+      }
+    },
+    {
+      "title": "检查大小关系与分类",
+      "text": "NaN 与零进行 <、>、<=、>= 比较时都得到 false。is_nan() 才直接回答一个浮点值是否为 NaN；多个大小比较为 false 不能推出两个值普通相等。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "first.is_nan()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let first = f64::NAN;",
+    "to": "let first = 0.0f64;",
+    "prompt": "只将初值换成浮点零。先预测自比较、与零的大小和分类。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "equal=true unequal=false\nless=false greater=false\nis_nan=false\n"
+    }
+  },
+  "quiz": {
+    "question": "两个 NaN 值 a、b 的 a <= b 与 a != b 分别是什么？",
+    "options": [
+      "true 与 false；同为 NaN 就相等",
+      "false 与 false；所有 NaN 比较都为 false",
+      "false 与 true；NaN 不具有普通有序比较关系"
+    ],
+    "answer": 2,
+    "explanation": "含 NaN 的有序比较和 == 都为 false，但 != 为 true；不能把后一项遗漏。"
+  },
+  "references": [
+    {
+      "title": "std/primitive.f64.html",
+      "url": "https://doc.rust-lang.org/std/primitive.f64.html"
+    },
+    {
+      "title": "std/primitive.f64.html#method.is_nan",
+      "url": "https://doc.rust-lang.org/std/primitive.f64.html#method.is_nan"
+    }
+  ]
+}

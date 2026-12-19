@@ -1,0 +1,70 @@
+{
+  "id": "concurrency-018",
+  "title": "零容量通道完成直接交接",
+  "category": "消息通道",
+  "domain": "11-threads-network",
+  "question": "零容量发送成功时，消息接收与业务处理分别到哪一步？",
+  "prerequisites": [
+    "concurrency-017",
+    "concurrency-004"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-018-main-rule",
+      "text": "mpsc::sync_channel(0) 创建没有缓冲区的通道。send 会等到接收端调用 recv 取走消息后才返回。send 返回 Ok 表示消息已经被接收端取走，不表示接收端已经处理完这个消息。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "无缓冲地交接消息",
+      "text": "mpsc::sync_channel(0) 创建的通道没有缓冲区。tx.send(4) 会阻塞，直到工作线程中的 rx.recv() 取走 4，send 才返回 Ok。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (tx, rx) = mpsc::sync_channel(0);"
+      }
+    },
+    {
+      "title": "用许可分开接收与处理",
+      "text": "permit是本例无界许可通道，worker先接收4再等许可，主send0成功后才发许可。消息接收不等计算已完成，最后join确认返回8。正常路径许可必发，危险缺许可分支不执行；缓冲1实验同输出不证明交接等待仍相同。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "wait.recv().unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "mpsc::sync_channel(0)",
+    "to": "mpsc::sync_channel(1)",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：mpsc::sync_channel(0) → mpsc::sync_channel(1)。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "发送成功\n处理结果 8\n"
+    }
+  },
+  "quiz": {
+    "question": "零容量队列提交压缩任务成功，能立即删除业务处理的完成记录吗？",
+    "options": [
+      "能，send 成功表示压缩完成",
+      "不能，只确认接收；处理完成还需确认或 join",
+      "不能，因为零容量通道不能发送数据"
+    ],
+    "answer": 1,
+    "explanation": "send 成功只表示消息被接收端取走，接收端之后的处理可能还没有开始。"
+  },
+  "references": [
+    {
+      "title": "SyncSender::send：零容量 rendezvous 保证",
+      "url": "https://doc.rust-lang.org/std/sync/mpsc/struct.SyncSender.html#method.send"
+    }
+  ],
+  "topic": "容量与等待"
+}

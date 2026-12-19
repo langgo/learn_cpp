@@ -1,0 +1,73 @@
+{
+  "id": "engineering-015",
+  "title": "内联模块形成独立命名空间",
+  "category": "模块与crate",
+  "prerequisites": [
+    "engineering-014"
+  ],
+  "domain": "08-engineering",
+  "question": "parser 与 renderer 都定义 parse，怎样明确调用 renderer 的函数？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-015",
+      "text": "mod 在 crate 内定义一个模块，模块是一个独立的命名空间。两个模块可以定义同名的函数，调用时用模块路径区分。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "定义两个模块",
+      "text": "mod left { ... } 和 mod right { ... } 定义两个模块。两个模块中都有 pub fn value，因为路径分别是 left::value 和 right::value，所以不冲突。 pub让父模块可调用其中函数；模块自身与函数的可见性分别判断，后面专题展开。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "mod left"
+      }
+    },
+    {
+      "title": "按路径调用",
+      "text": "left::value() 返回 2，right::value() 返回 9。两个模块都属于同一个程序，模块中的函数只有被调用时才执行。 let _额外读left结果后丢弃，不改变打印；避免只用right的实验产生无关未使用函数警告。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "left::value(), right::value()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "left::value(), right::value()",
+    "to": "right::value(), right::value()",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "9 9\n"
+    }
+  },
+  "quiz": {
+    "question": "parser 与 renderer 都定义 parse，怎样明确调用 renderer 的函数？",
+    "options": [
+      "renderer::parse()",
+      "只写 parse() 会自动选 renderer",
+      "必须创建两个 Cargo package"
+    ],
+    "answer": 0,
+    "explanation": "模块路径区分同名条目，无需拆成独立包。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/book/ch07-02-defining-modules-to-control-scope-and-privacy.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/reference/items/modules.html"
+    }
+  ],
+  "topic": "根与模块树"
+}

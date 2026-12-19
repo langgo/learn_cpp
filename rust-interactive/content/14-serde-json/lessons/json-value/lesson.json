@@ -1,0 +1,73 @@
+{
+  "id": "json-value",
+  "title": "JSON值的表示与字段读取",
+  "category": "JSON文本与类型读取",
+  "prerequisites": [
+    "supplements-025",
+    "library-032"
+  ],
+  "domain": "14-serde-json",
+  "question": "Value的Display字符串与as_str借出的文本相同吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "web",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "json-value-0",
+      "text": "serde_json::Value表示解析后的JSON值，可以是对象/数组/字符串/数字/布尔/null，不是原始JSON文本。对象按键读取，类型方法返回Option，不猜字符串数字自动转换。"
+    },
+    {
+      "key": "json-value-1",
+      "text": "ValueDisplay打印合法JSON表示，字符串带外层引号和转义；as_str仅字符串Some文本，文本Display无JSON引号。对象键次序不是数据语义，比较具体字段而不依赖无序容器打印。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "先解析再读取字段",
+      "text": "from_str返回Result<Value>，输入id为数字，title为字符串。as_u64/as_str分别检查变体，不对未知类型盲unwrap。 value[\"id\"]借读对象字段；只读索引对缺键或不匹配索引返回Null，不能据它为null判断键一定存在。需要区分不存在与显式null时用get返回Option。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value: serde_json::Value = serde_json::from_str("
+      }
+    },
+    {
+      "title": "分清表示与内容",
+      "text": "plain解析JSON字符串，Display保引号；as_str得到Rust文本，非字符串得到None。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"json={plain}, text={}\", plain.as_str().unwrap());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "r#\"\"ready\"\"#",
+    "to": "r#\"\"done\"\"#",
+    "prompt": "只改JSON字符串内容，预测JSON表示与文本。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "id=Some(3) title=Some(\"read\") id_text=None\njson=\"done\", text=done\n"
+    }
+  },
+  "quiz": {
+    "question": "Value的Display字符串与as_str借出的文本相同吗？",
+    "options": [
+      "不同，JSON表示带引号，借出的文本不带JSON外引号",
+      "相同，Display都是Debug",
+      "不同，as_str对数字也总成功"
+    ],
+    "answer": 0,
+    "explanation": "Value类型与文本内容区分，读取方法检查真实变体。"
+  },
+  "references": [
+    {
+      "title": "serde_json · Value",
+      "url": "https://docs.rs/serde_json/1.0.157/serde_json/enum.Value.html"
+    }
+  ]
+}

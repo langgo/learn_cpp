@@ -1,0 +1,70 @@
+{
+  "id": "ownership-010",
+  "title": "局部所有者随块作用域结束而释放",
+  "category": "作用域与释放责任",
+  "domain": "03-ownership",
+  "question": "内层块的 String 没有移出时，这个 String 何时释放，块外还能使用 local 吗？",
+  "prerequisites": [
+    "ownership-001",
+    "control-031",
+    "control-005"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-010-rule",
+      "text": "局部 String 没有被移出内层块时，直到该块结束才会被释放。println! 对它的临时借用可以更早结束；借用结束不等于 String 已被释放。块外也不能再用这个局部绑定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在内层块建立所有者",
+      "text": "local 只在内层块可见。local 拥有的 String 没有被移到块外，因此会在这个内层块结束时释放。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let local = String::from(\"inside\");"
+      }
+    },
+    {
+      "title": "区分作用域与最后使用",
+      "text": "println!执行时临时借读local，语句结束后这次借用结束；String仍由local持有，后面若有语句仍继续执行。正常到达内层}时，未被移出的String释放，然后打印outside。这是作用域规则，不用一次日志证明内存释放，也不把最后一次打印当析构点。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"local={}\", local);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"outside\");",
+    "to": "println!(\"outside={}\", local);",
+    "prompt": "先预测输出或编译诊断，再只改这一处。在内层块结束后读取 local，判断这个名字是否仍在作用域内。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0425"
+    }
+  },
+  "quiz": {
+    "question": "local 拥有的 String 最后一次打印在块中间，后面还有语句，这个 String 通常何时释放？",
+    "options": [
+      "紧接最后打印之后",
+      "其释放作用域结束时",
+      "只有程序结束时"
+    ],
+    "answer": 1,
+    "explanation": "打印语句结束后，用于这次打印的借用可以结束；local 仍要到所在块结束时才会被释放。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Destructors · drop scopes",
+      "url": "https://doc.rust-lang.org/reference/destructors.html#drop-scopes"
+    }
+  ]
+}

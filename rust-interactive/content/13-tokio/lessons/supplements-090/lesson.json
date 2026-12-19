@@ -1,0 +1,81 @@
+{
+  "id": "supplements-090",
+  "title": "Semaphore 的 add_permits 与 available_permits",
+  "domain": "13-tokio",
+  "category": "名额与通知",
+  "question": "Semaphore::new(2) 之后调用 try_acquire_many(3) 会怎样？",
+  "prerequisites": [
+    "async-semaphore-batch"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-090-0",
+      "text": "available_permits 返回当前空闲名额数；try_acquire_many 名额不足时失败且不扣减任何名额。"
+    },
+    {
+      "key": "supplements-090-1",
+      "text": "add_permits 增加可用名额，即使信号量已经关闭也可以增加；被 drop 的许可会归还其持有的全部名额。 已关闭后add不重开，获取仍Closed；数量不得超过Semaphore::MAX_PERMITS，超出会panic，本例只小整数。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "初始名额与整批获取失败",
+      "text": "信号量有 2 个名额，申请 3 个失败，可用数仍是 2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"start={}\", sem.available_permits());"
+      }
+    },
+    {
+      "title": "add_permits 增加名额",
+      "text": "add_permits(2) 后可用名额变成 4，此时申请 3 个成功，剩 1 个。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "sem.add_permits(2);"
+      }
+    },
+    {
+      "title": "drop 归还名额",
+      "text": "drop(permit) 归还整批 3 个名额，可用数回到 4。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop(permit);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Semaphore::new(2)",
+    "to": "Semaphore::new(3)",
+    "prompt": "只把初始名额从 2 改成 3，先预测五行输出。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "start=3\nbig=false\nafter=5\nheld=2\nleft=5\n"
+    }
+  },
+  "quiz": {
+    "question": "Semaphore::new(2) 之后调用 try_acquire_many(3) 会怎样？",
+    "options": [
+      "返回错误，可用名额保持 2",
+      "成功并等待，直到有 3 个名额",
+      "返回错误，但会先扣走 2 个名额"
+    ],
+    "answer": 0,
+    "explanation": "名额不足时 try_acquire_many 失败且不取得部分许可。"
+  },
+  "references": [
+    {
+      "title": "Tokio · Semaphore",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/struct.Semaphore.html"
+    }
+  ],
+  "topic": "并发名额"
+}

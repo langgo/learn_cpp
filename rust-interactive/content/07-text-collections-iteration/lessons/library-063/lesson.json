@@ -1,0 +1,75 @@
+{
+  "id": "library-063",
+  "title": "收集 Result 在首个 Err 处短路",
+  "category": "迭代消费与能力",
+  "domain": "07-text-collections-iteration",
+  "question": "collect 到 Result<Vec<T>,E>怎样处理第一处失败与后缀？",
+  "prerequisites": [
+    "collections-collect",
+    "library-046",
+    "modeling-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-063-rule",
+      "text": "collect::<Result<Vec<T>,E>>() 将全体 Ok 收集成 Ok(Vec<T>)，首个 Err 使整体返回该错误并停止推进；空输入为 Ok(空集合)，先前成功值不会随错误一起返回。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用目标类型选择失败语义",
+      "text": "collect 目标是 Result<Vec<i32>,&str>，依次取 Ok 内的整数；遇到首个 Err 整体返回该错误。这里只用已学的 Result 匹配，不涉及?传播。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let result: Result<Vec<i32>, &str>"
+      }
+    },
+    {
+      "title": "日志证明短路时点",
+      "text": "只访问 Ok(1)与 Err(\"bad\")，Ok(3)未被推进。先前成功值不随错误一起返回；空输入会得到 Ok(空 Vec)。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Err(error) => println!(\"error={error}\"),"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "[Ok(1), Err(\"bad\"), Ok(3)]",
+    "to": "[Ok(1), Ok(2), Ok(3)]",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把 Err 换成 Ok，预测后缀是否开始执行及整体结果。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "visit=Ok(1)\nvisit=Ok(2)\nvisit=Ok(3)\nvalues=[1, 2, 3]\n"
+    }
+  },
+  "quiz": {
+    "question": "批量校验 collect 成 Result<Vec<_>,E>，第二条失败后能从 Err 同时得到第一条成功值吗？",
+    "options": [
+      "不能，该收集返回首个错误且不携带成功前缀",
+      "能，Err 内自动保存成功 Vec",
+      "能，后续所有项也已处理完"
+    ],
+    "answer": 0,
+    "explanation": "Result 的 FromIterator 在首个 Err 处短路，仅保留该错误；若需成功与错误并存，应另设计结果结构。"
+  },
+  "references": [
+    {
+      "title": "result/enum.Result.html#impl-FromIterator%3CResult%3CT,+E%3E%3E-for-Result%3CV,+E%3E",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#impl-FromIterator%3CResult%3CT,+E%3E%3E-for-Result%3CV,+E%3E"
+    },
+    {
+      "title": "iter/trait.Iterator.html#method.collect",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.collect"
+    }
+  ],
+  "topic": "累积与全部存在"
+}

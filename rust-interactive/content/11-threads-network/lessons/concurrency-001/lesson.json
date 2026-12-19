@@ -1,0 +1,74 @@
+{
+  "id": "concurrency-001",
+  "title": "创建线程并取回返回值",
+  "category": "线程创建与回收",
+  "domain": "11-threads-network",
+  "question": "线程算出的整数怎样安全交回主线程？",
+  "prerequisites": [
+    "library-041",
+    "resources-026"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-001-main-rule",
+      "text": "thread::spawn 在新线程中运行一个闭包，返回 JoinHandle<T>，其中 T 是闭包返回值的类型。对 JoinHandle 调用 join 会等待线程结束，并返回 Result<T>。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把计算交给线程",
+      "text": "线程是同一进程中的独立执行路径，共享进程资源。spawn创建新线程运行零参数闭包，返回JoinHandle而非计算结果；可能并发执行，不保证哪条先获得CPU。当前闭包只算6*7，无外部借用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "thread::spawn(|| 6 * 7)"
+      }
+    },
+    {
+      "title": "等待完成并取值",
+      "text": "join等待该线程结束，正常返回Ok(42)，panic展开返回Err载荷；当前unwrap仅用于确定成功算例。thread/进程不同，丢句柄不等等待；复杂错误在后续课主讲。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let value = handle.join().unwrap();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "6 * 7",
+    "to": "6 * 8",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：6 * 7 → 6 * 8。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "结果 48\n"
+    }
+  },
+  "quiz": {
+    "question": "后台线程生成报告文件名 String，主线程要使用文件名，应该怎样取得？",
+    "options": [
+      "对句柄调用 join 并处理其 Result",
+      "用线程启动时间推算文件名",
+      "把句柄本身当 String 使用"
+    ],
+    "answer": 0,
+    "explanation": "JoinHandle<T> 用来取得线程的返回值。join 等待线程结束后返回 Result<T>，取得 T 的类型和时点都是确定的。"
+  },
+  "references": [
+    {
+      "title": "Rust Book 16.1：等待线程完成",
+      "url": "https://doc.rust-lang.org/book/ch16-01-threads.html"
+    },
+    {
+      "title": "JoinHandle::join：返回值与完成同步",
+      "url": "https://doc.rust-lang.org/std/thread/struct.JoinHandle.html#method.join"
+    }
+  ],
+  "topic": "创建、结果与失败"
+}

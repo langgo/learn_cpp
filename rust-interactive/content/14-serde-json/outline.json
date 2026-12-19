@@ -1,0 +1,243 @@
+[
+  {
+    "id": "supplements-025",
+    "title": "把 JSON 输入反序列化为明确的 Rust 类型",
+    "category": "JSON文本与类型读取",
+    "prerequisites": [
+      "modeling-001",
+      "modeling-042",
+      "foundations-021",
+      "engineering-032"
+    ],
+    "rule": "serde_json::from_str::<T> 按照目标类型 T 的字段类型构造 Rust 值。JSON 语法正确，但必需字段缺失或者值的类型与字段类型不一致时，反序列化仍然失败。 当前Serde1.0.230以derive生成实现，serde_json1.0.157处理JSON；沿用已安装web运行profile仅提供依赖，不表示本例运行Axum或Tokio。JSON也有数组/布尔/null等值，不是一律对象。",
+    "requires_concepts": [],
+    "references": [
+      "https://serde.rs/derive.html",
+      "https://docs.rs/serde_json/latest/serde_json/fn.from_str.html",
+      "https://docs.rs/serde_json/latest/serde_json/index.html#operating-on-untyped-json-values"
+    ]
+  },
+  {
+    "id": "json-value",
+    "title": "JSON值的表示与字段读取",
+    "category": "JSON文本与类型读取",
+    "prerequisites": [
+      "supplements-025",
+      "library-032"
+    ],
+    "rule": "serde_json::Value表示解析后的JSON值，可以是对象/数组/字符串/数字/布尔/null，不是原始JSON文本。对象按键读取，类型方法返回Option，不猜字符串数字自动转换。 ValueDisplay打印合法JSON表示，字符串带外层引号和转义；as_str仅字符串Some文本，文本Display无JSON引号。对象键次序不是数据语义，比较具体字段而不依赖无序容器打印。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/serde_json/1.0.157/serde_json/enum.Value.html"
+    ]
+  },
+  {
+    "id": "supplements-026",
+    "title": "把 Rust 数据序列化为 JSON 并核对字段值",
+    "category": "JSON文本与类型读取",
+    "prerequisites": [
+      "json-value",
+      "traits-019"
+    ],
+    "rule": "serde_json::to_string 把 Rust 数据转换成 JSON 字符串。数值仍然是数值，字符串中的引号等字符会被转义。要核对序列化的结果，可以把 JSON 字符串重新解析，再比较字段的值。",
+    "requires_concepts": [],
+    "references": [
+      "https://serde.rs/derive.html",
+      "https://docs.rs/serde_json/latest/serde_json/fn.to_string.html",
+      "https://docs.rs/serde_json/1.0.157/serde_json/enum.Value.html#method.as_str"
+    ]
+  },
+  {
+    "id": "supplements-027",
+    "title": "区分 JSON 语法错误与目标类型错误",
+    "category": "JSON文本与类型读取",
+    "prerequisites": [
+      "supplements-025",
+      "supplements-026"
+    ],
+    "rule": "serde_json::Error::classify 把错误分为四类：Syntax、Data、Eof 和 Io。JSON 语法正确但字段类型不匹配属于 Data；输入在结尾处被截断属于 Eof；JSON 语法错误属于 Syntax。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/serde_json/latest/serde_json/struct.Error.html#method.classify",
+      "https://docs.rs/serde_json/latest/serde_json/error/enum.Category.html"
+    ]
+  },
+  {
+    "id": "json-struct-sequence",
+    "title": "派生结构体可接字段序列",
+    "category": "JSON文本与类型读取",
+    "prerequisites": [
+      "supplements-027",
+      "ownership-039"
+    ],
+    "rule": "Serde数据模型区分map与seq；派生普通结构体可由字段序列按声明顺序构造。当前serde_json接受Item的[7]，不能由JSON数组语法判断一定Data。 这种默认序列接受不等协议必须采用数组；接口应明确并实际验证需要的输入形状，字段数／类型不匹配仍失败。普通序列化结构体仍输出对象。",
+    "requires_concepts": [],
+    "references": [
+      "https://serde.rs/data-model.html",
+      "https://serde.rs/impl-deserialize.html"
+    ]
+  },
+  {
+    "id": "supplements-041",
+    "title": "字段改名、缺省值与显式null",
+    "category": "字段名、缺省与可选值",
+    "prerequisites": [
+      "supplements-025",
+      "resources-005"
+    ],
+    "rule": "rename指定序列化/反序列化键名，当前没有alias时不会从原字段名读取；另设alias可接受其他键。default仅字段缺失才生成默认，显式null按实际类型解析，u32不接受null。Option<String>缺失或null可None，未知字段默认忽略。",
+    "requires_concepts": [],
+    "references": [
+      "https://serde.rs/field-attrs.html",
+      "https://serde.rs/impl-serialize.html",
+      "https://docs.rs/serde_json/1.0.157/src/serde_json/de.rs.html",
+      "https://serde.rs/attr-default.html",
+      "https://serde.rs/container-attrs.html#deny_unknown_fields"
+    ]
+  },
+  {
+    "id": "json-option",
+    "title": "Option在JSON中保存内部值或null",
+    "category": "字段名、缺省与可选值",
+    "prerequisites": [
+      "supplements-041",
+      "supplements-026"
+    ],
+    "rule": "None编码null，Some(value)编码内部value而不额外包Some标签。null反序列化None，非null要先满足T才能Some(T)。 Option<结构体>也遵守内部类型条件，不表示任意对象都能变任意T；Option字段缺省可None，与显式null是否被别的类型接受不同。",
+    "requires_concepts": [],
+    "references": [
+      "https://serde.rs/data-model.html"
+    ]
+  },
+  {
+    "id": "json-unknown-fields",
+    "title": "未知字段忽略或拒绝的策略",
+    "category": "字段名、缺省与可选值",
+    "prerequisites": [
+      "supplements-041"
+    ],
+    "rule": "JSON派生结构体默认忽略未知字段，deny_unknown_fields改成遇未知字段失败；不替代字段类型或必需字段检查。 严格拒未知键时不能再忽略extra；当前只一个必需字段user，不把未知键当JSON语法错误。flatten展开字段与deny_unknown_fields组合不支持，此处只说明限制，不实现新展开机制。",
+    "requires_concepts": [],
+    "references": [
+      "https://serde.rs/container-attrs.html#deny_unknown_fields"
+    ]
+  },
+  {
+    "id": "supplements-056",
+    "title": "serde skip_serializing_if 按条件省略字段",
+    "category": "字段名、缺省与可选值",
+    "prerequisites": [
+      "json-option",
+      "json-unknown-fields"
+    ],
+    "rule": "Option<T> 字段为 None 时，serde 默认仍输出该字段，JSON 值为 null。 字段上的 #[serde(skip_serializing_if = \"Option::is_none\")] 在谓词返回 true 时跳过整个字段，不写入 JSON。 skip_serializing_if 只影响序列化输出；它不改变字段类型，也不改变反序列化时缺失字段的处理规则。",
+    "requires_concepts": [],
+    "references": [
+      "https://serde.rs/field-attrs.html#skip_serializing_if",
+      "https://serde.rs/container-attrs.html"
+    ]
+  },
+  {
+    "id": "supplements-055",
+    "title": "serde try_from 让反序列化经过校验",
+    "category": "反序列化校验",
+    "prerequisites": [
+      "supplements-025",
+      "traits-047",
+      "modeling-021"
+    ],
+    "rule": "#[derive(Deserialize)] 会生成直接构造字段的代码；对私有字段的新类型，它仍可在定义模块内直接构造，从而绕过 TryFrom 或私有构造函数的不变量。 #[serde(try_from = \"u8\")] 让反序列化先读取 u8，再调用 TryFrom<u8> 构造目标类型；越界值返回反序列化错误，不生成非法值。 错误类型须Display，u8读取还会拒绝超过255／负值；私有字段不证明同模块任意构造都满足百分比约束。 私有字段只限制外部模块直接构造，不阻止同模块 derive 生成代码；需要校验入口时必须显式让 serde 走 TryFrom。",
+    "requires_concepts": [],
+    "references": [
+      "https://serde.rs/container-attrs.html#try_from",
+      "https://doc.rust-lang.org/std/convert/trait.TryFrom.html"
+    ]
+  },
+  {
+    "id": "json-enum-external",
+    "title": "外部标签为枚举保留变体身份",
+    "category": "枚举标签与载荷",
+    "prerequisites": [
+      "supplements-026",
+      "modeling-015"
+    ],
+    "rule": "Serde枚举默认外部标签，先标变体名再给载荷。当前标准派生与serde_json中，有载荷是单键对象、单元变体是字符串；支持结构体、元组、单字段新类型、单元各类变体。 这个JSON表示不等Rust内存布局或repr属性。当前serialize只按Serialize实现，不要求Rust对象内存可直接复制为字节。",
+    "requires_concepts": [],
+    "references": [
+      "https://serde.rs/enum-representations.html#externally-tagged"
+    ]
+  },
+  {
+    "id": "supplements-051",
+    "title": "内部标签的载荷形状与失败阶段",
+    "category": "枚举标签与载荷",
+    "prerequisites": [
+      "json-enum-external",
+      "json-unknown-fields"
+    ],
+    "rule": "#[serde(tag = \"kind\")] 使用内部标签：结构体变体序列化为带 kind 字段的 JSON 对象，单元变体只输出 kind 字段。 内部标签支持结构体变体、单元和含结构体／map的单字段新类型载荷。Removed(u32)是新类型变体，不是多字段tuple；整数不能与标签组成对象，当前序列化返回Err。真正多字段tuple的内部标签派生编译失败，二者阶段不同。 外部标签或相邻tag+content不把标签合进载荷，支持整数新类型和tuple；也可改命名结构体载荷。内部map载荷不要与tag键冲突。 #[serde(untagged)] 不写标签，直接序列化变体载荷：结构体变体输出对象，单元变体输出 null，新类型变体输出内部值。",
+    "requires_concepts": [],
+    "references": [
+      "https://serde.rs/enum-representations.html",
+      "https://serde.rs/container-attrs.html"
+    ]
+  },
+  {
+    "id": "json-enum-adjacent",
+    "title": "相邻标签把身份与载荷分开",
+    "category": "枚举标签与载荷",
+    "prerequisites": [
+      "supplements-051"
+    ],
+    "rule": "serde(tag=\"kind\",content=\"data\")把标签和载荷放在相邻键，载荷独立编码，整数新类型不必合并到标签对象。 相邻标签中单元变体只输出标签、没有content；新类型、元组与结构体载荷都独立编码。本例沿用三个已知变体，不改变Rust内存布局。",
+    "requires_concepts": [],
+    "references": [
+      "https://serde.rs/enum-representations.html#adjacently-tagged"
+    ]
+  },
+  {
+    "id": "modeling-071",
+    "title": "serde(other) 用单元变体接住未知标签",
+    "category": "枚举标签与载荷",
+    "prerequisites": [
+      "json-enum-adjacent",
+      "modeling-015"
+    ],
+    "rule": "other只用于内部／相邻标签枚举的unit变体，接未知标签，当前最后列Unknown。它不接住已知标签缺字段或错类型，不把任何反序列化错误都变Unknown。 #[serde(other)] 不能用于带字段变体，也不能用于 #[serde(untagged)] 枚举，否则派生宏展开编译失败。",
+    "requires_concepts": [],
+    "references": [
+      "https://serde.rs/enum-representations.html",
+      "https://serde.rs/variant-attrs.html#other"
+    ]
+  },
+  {
+    "id": "supplements-059",
+    "title": "untagged 按声明顺序选择首个成功反序列化的变体",
+    "category": "枚举标签与载荷",
+    "prerequisites": [
+      "modeling-071",
+      "json-unknown-fields"
+    ],
+    "rule": "#[serde(untagged)] 不用标签辨别枚举变体，按声明顺序尝试反序列化，返回首个成功的变体；所有变体都失败时返回错误。 Serde 派生结构体或结构体形式的变体默认忽略未知字段。本例 Brief 只要求 name，输入里的额外 age 不会阻止其成功；因此它与 Detailed 可以同时接受该输入。 变体可以接受相同数据时，声明顺序会影响选择结果。可将更具体的变体放在前面，或设计可区分的数据格式；需要拒绝未知字段时核对 deny_unknown_fields 的适用限制。",
+    "requires_concepts": [],
+    "references": [
+      "https://serde.rs/enum-representations.html#untagged",
+      "https://serde.rs/container-attrs.html#deny_unknown_fields"
+    ]
+  },
+  {
+    "id": "supplements-061",
+    "title": "serde_json 把非有限 f64 写成 null",
+    "category": "非有限数值与信息损失",
+    "prerequisites": [
+      "supplements-026",
+      "json-value",
+      "foundations-046"
+    ],
+    "rule": "本课固定的 serde_json 1.0.157 把有限 f64 写成 JSON 数字，把 NaN、正负无穷写成 null。这些非有限值本身不会触发序列化失败。 null丢失NaN与无穷的区别，需要明确状态建模或序列化前校验；不承诺JSON可以往返恢复非有限f64。当前只运行serde_json，原AxumJson响应应用保留第15章。",
+    "requires_concepts": [],
+    "references": [
+      "https://docs.rs/serde_json/1.0.157/serde_json/ser/struct.Serializer.html"
+    ]
+  }
+]

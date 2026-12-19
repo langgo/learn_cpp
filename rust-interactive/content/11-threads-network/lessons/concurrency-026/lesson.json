@@ -1,0 +1,74 @@
+{
+  "id": "concurrency-026",
+  "title": "RwLock 的写者毒化与调度限制",
+  "category": "读写锁",
+  "domain": "11-threads-network",
+  "question": "读线程 panic 与写线程 panic 对 RwLock 有何区别？",
+  "prerequisites": [
+    "concurrency-025",
+    "concurrency-003",
+    "concurrency-023"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-026-main-rule",
+      "text": "RwLock 通常在写锁持有期间发生 panic 并展开时被毒化。读锁持有者 panic 不会触发毒化。标准库对读者与写者的优先顺序没有固定保证。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在持锁期间触发 panic",
+      "text": "工作线程取得读 guard，读取数据后 panic。panic 展开时读 guard 被释放。handle.join() 返回 Err，表示线程 panic，然后 main 检查 RwLock 是否被毒化。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let guard = shared.read().unwrap();"
+      }
+    },
+    {
+      "title": "按读写权限解释毒化",
+      "text": "工作线程持有的是读 guard，所以 panic 不会毒化 RwLock，lock.is_poisoned() 返回 false。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"毒化 {}\", lock.is_poisoned());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "shared.read().unwrap()",
+    "to": "shared.write().unwrap()",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：shared.read().unwrap() → shared.write().unwrap()。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "毒化 true\n"
+    }
+  },
+  "quiz": {
+    "question": "大量读请求持续到来，能据标准库承诺断言写请求一定优先于新读者吗？",
+    "options": [
+      "能，RwLock 始终优先写者",
+      "不能，读写优先策略依赖系统实现",
+      "能，读者 panic 会自动让写者优先"
+    ],
+    "answer": 1,
+    "explanation": "RwLock 不规定读和写的优先顺序，也不保证公平；这个顺序由系统实现决定。"
+  },
+  "references": [
+    {
+      "title": "RwLock：只有写者 panic 触发毒化",
+      "url": "https://doc.rust-lang.org/std/sync/struct.RwLock.html#poisoning"
+    },
+    {
+      "title": "RwLock：优先策略由系统决定",
+      "url": "https://doc.rust-lang.org/std/sync/struct.RwLock.html"
+    }
+  ]
+}

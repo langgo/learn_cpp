@@ -1,0 +1,77 @@
+{
+  "id": "resources-050",
+  "title": "识别需要 unsafe 的操作而非关闭借用检查",
+  "category": "原始指针与实际访问",
+  "domain": "12-unsafe-layout",
+  "question": "在 unsafe 块内同时使用共享引用和可变引用，借用检查还会生效吗？",
+  "prerequisites": [
+    "resources-051",
+    "ownership-024"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-050-rule",
+      "text": "原始指针解引用须显式unsafe块，调用unsafe函数等也有相应许可和调用条件。类型与普通引用的借用检查照常生效；unsafe不是关检查的总开关。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只给规定操作增加许可",
+      "text": "&raw mut number 创建原始指针，这一步可以在安全代码中执行。*pointer = 4 解引用原始指针，放在 unsafe 块中。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "unsafe {"
+      }
+    },
+    {
+      "title": "合法解引用不关闭类型和借用检查",
+      "text": "number 已经初始化，写入时仍然存活。pointer 指向它的存储，期间没有冲突的引用，因此这次写入有效。编译器仍会检查块中的普通引用。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "*pointer = 4"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "*pointer = 4;",
+    "to": "*pointer = 4;\n        let read = &number;\n        let write = &mut number;\n        *write = 5;\n        println!(\"read={read}\");",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0502"
+    }
+  },
+  "quiz": {
+    "question": "在 unsafe 块内同时保留共享引用并建立用于写入的可变引用，普通借用检查会关闭吗？",
+    "options": [
+      "会；unsafe 允许任意引用交叠",
+      "不会；普通引用仍遵守借用排他性",
+      "会；只剩运行时借用检查"
+    ],
+    "answer": 1,
+    "explanation": "unsafe 仅允许规定的 unsafe 操作；类型和普通借用检查照常生效。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch20-01-unsafe-rust.html#unsafe-superpowers",
+      "url": "https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html#unsafe-superpowers"
+    },
+    {
+      "title": "Rust Reference · unsafe-keyword.html",
+      "url": "https://doc.rust-lang.org/reference/unsafe-keyword.html"
+    },
+    {
+      "title": "Rust Rustonomicon · safe-unsafe-meaning.html",
+      "url": "https://doc.rust-lang.org/nomicon/safe-unsafe-meaning.html"
+    }
+  ]
+}

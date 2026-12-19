@@ -1,0 +1,71 @@
+{
+  "id": "library-021",
+  "title": "append 移动全部元素并清空来源",
+  "category": "顺序容器更新",
+  "domain": "07-text-collections-iteration",
+  "question": "append 移动来源元素后，来源 Vec 本身还能继续使用吗？",
+  "prerequisites": [
+    "library-016",
+    "ownership-019",
+    "ownership-006"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-021-rule",
+      "text": "Vec::append 将来源 Vec 的元素依次移到目标尾部并把来源长度变为零；来源容器仍可继续使用，不要求元素实现 Clone。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "借用两个容器以移动元素",
+      "text": "append 接收 &mut Vec，把 source 中的 String 按原顺序移到 target 尾部；移动元素不要求 String 实现 Clone。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "target.append(&mut source);"
+      }
+    },
+    {
+      "title": "空来源仍是有效容器",
+      "text": "source 长度变零，容器绑定并未移动。可再次 push 新 String；来源为空时 target 内容不变，不应固定其容量。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "source.push(String::from(\"D\"));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "vec![String::from(\"B\"), String::from(\"C\")]",
+    "to": "vec![]",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。改成空来源，预测目标内容与来源复用状态。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "target=[\"A\"], source=[]\nreused=[\"D\"]\n"
+    }
+  },
+  "quiz": {
+    "question": "把待处理邮件全部 append 到工作队列后，待处理 Vec 处于什么状态？",
+    "options": [
+      "有效且长度为 0，可以继续接收新邮件",
+      "绑定已被移动，不能再使用",
+      "仍保留所有邮件的克隆"
+    ],
+    "answer": 0,
+    "explanation": "append 通过可变借用移动元素，清空来源长度，保留来源 Vec 自身。"
+  },
+  "references": [
+    {
+      "title": "vec/struct.Vec.html#method.append",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#method.append"
+    }
+  ],
+  "topic": "保序删除与移动"
+}

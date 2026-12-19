@@ -1,0 +1,70 @@
+{
+  "id": "foundations-034",
+  "title": "加减乘不会自动混合数值类型",
+  "category": "算术、比较与逻辑",
+  "domain": "01-foundations",
+  "question": "数值相同但类型不同能直接参与加减乘吗？",
+  "prerequisites": [
+    "foundations-004",
+    "foundations-011",
+    "foundations-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-034",
+      "text": "内建 +、-、* 的两个数值操作数须为同一类型，结果仍为该类型；不同整数宽度或整数与浮点数不能直接混算。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保持二元操作数同型",
+      "text": "a 和 b 都是 u8，内建加减乘可以组合，结果仍为 u8。本例所有结果都在可表示范围内。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let b = 3u8;"
+      }
+    },
+    {
+      "title": "分别核对三个算术结果",
+      "text": "+、-、* 分别计算加、减、乘。Rust 不会因为一侧类型更宽，就把两个不同类型的整数自动提升为公共类型；混合 u8 和 u16 会产生类型不匹配。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "a + b, a - b, a * b"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let b = 3u8;",
+    "to": "let b = 3u16;",
+    "prompt": "只改右操作数的后缀，先预测数学结果相同能否使运算继续编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "let a = 2i32; let b = 3.0f64; a * b 可以自动得到 f64 吗？",
+    "options": [
+      "能；浮点总有更高优先级",
+      "不能；内建数值乘法不自动混合整数和浮点",
+      "能；只有加法禁止混算"
+    ],
+    "answer": 1,
+    "explanation": "+、-、* 的内建数值操作数要求同型；转换需明确发生，浮点数存在不会自动转换另一侧整数。"
+  },
+  "references": [
+    {
+      "title": "reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#arithmetic-and-logical-binary-operators"
+    }
+  ]
+}

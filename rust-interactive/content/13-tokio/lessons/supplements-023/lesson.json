@@ -1,0 +1,81 @@
+{
+  "id": "supplements-023",
+  "title": "用暂停时间验证超时分支",
+  "category": "异步测试与计时",
+  "prerequisites": [
+    "supplements-013",
+    "supplements-022"
+  ],
+  "domain": "13-tokio",
+  "question": "使用暂停的虚拟时间时，怎样验证一个等待会超时？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-023",
+      "text": "测试使用 start_paused = true 时，Tokio 的时间由虚拟时间控制，可以用 tokio::time::advance 推进时间。推进时间之后，仍然需要 await 相应的 Future，才能取得结果。虚拟时间只影响 Tokio 的计时器，不改变系统时钟。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "暂停 Tokio 的计时",
+      "text": "start_paused使Tokio虚拟时钟暂停，需要已有test-util，current_thread才支持。timeout在构造时创建内部Sleep并决定截止点，首次poll登记／推进计时驱动；pin!保持同一Future，select先poll但不是此时才创建计时器。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "#[tokio::test(flavor = \"current_thread\", start_paused = true)]"
+      }
+    },
+    {
+      "title": "推进后仍等结果回执",
+      "text": "tokio::time::advance(Duration::from_secs(4)).await 把虚拟时间推进 4 秒，超过 timeout 的 3 秒。timeout.await 返回 Err(Elapsed)，assert! 检查 is_err() 为 true。测试失败时，测试框架把 panic 信息写到 stdout，Cargo 把 test failed 摘要写到 stderr。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert!(timeout.await.is_err(), \"应观察到超时回执\");"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "std::future::pending::<()>()",
+    "to": "std::future::ready(())",
+    "prompt": "只把永不完成的计算改成立即可完成。先预测超时断言能否继续成立。",
+    "expect": {
+      "exit_code": 101,
+      "stdout_contains": "计时器不应立即到期"
+    }
+  },
+  "quiz": {
+    "question": "虚拟时间 advance 之后立即读取共享完成标记，可以总保证计时任务已处理完吗？",
+    "options": [
+      "不能，还需 await 对应任务或完成确认",
+      "可以，advance 等价于 join 所有任务",
+      "可以，系统时钟也已经永久改变"
+    ],
+    "answer": 0,
+    "explanation": "advance 只推进 Tokio 的虚拟时间，不会等待任务完成；需要 await 相应的任务，才能确认结果。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / time / fn.pause.html",
+      "url": "https://docs.rs/tokio/latest/tokio/time/fn.pause.html"
+    },
+    {
+      "title": "tokio · tokio / time / fn.advance.html",
+      "url": "https://docs.rs/tokio/latest/tokio/time/fn.advance.html"
+    },
+    {
+      "title": "Tokio 官方主题 · testing",
+      "url": "https://tokio.rs/tokio/topics/testing"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": "test result: ok. 1 passed; 0 failed;"
+  }
+}

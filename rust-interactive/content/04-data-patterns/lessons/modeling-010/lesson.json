@@ -1,0 +1,74 @@
+{
+  "id": "modeling-010",
+  "title": "用值接收者消耗实例",
+  "category": "方法与关联函数",
+  "domain": "04-data-patterns",
+  "question": "接收者写 self，会把实例所有权交出去吗？",
+  "prerequisites": [
+    "modeling-008",
+    "ownership-006",
+    "ownership-008"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-010-contract",
+      "text": "self 接收者按值传入实例；对非 Copy 类型调用会移动实例，调用者不能再次把原实例作为完整值使用。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "按值接收并取出字段",
+      "text": "接收者 self 按值接收 Package。Package 没有实现 Copy，因此调用会把实例所有权移入方法；随后 String 字段作为返回值移给调用者。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn into_label(self) -> String"
+      }
+    },
+    {
+      "title": "调用后改用返回值",
+      "text": "package 已消耗，后续应使用返回的 label。名称 into_label 只是说明意图，真正决定所有权的是签名。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "package.into_label()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"{}\", label);",
+    "to": "println!(\"{} {}\", label, package.label);",
+    "prompt": "先预测：只增加对原实例字段的读取，实例还能使用吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "Ticket 含 String，finish(self) 返回编号。finish 后再次调用原 ticket 的方法为何失败？",
+    "options": [
+      "返回整数会自动删除所有变量",
+      "第一次调用已经移动非 Copy 的 Ticket",
+      "方法名 finish 是保留字"
+    ],
+    "answer": 1,
+    "explanation": "按值 self 接收者消费非 Copy 实例；返回编号不会把原实例的所有权还回来。"
+  },
+  "references": [
+    {
+      "title": "book/ch05-03-method-syntax.html#method-syntax",
+      "url": "https://doc.rust-lang.org/book/ch05-03-method-syntax.html#method-syntax"
+    },
+    {
+      "title": "reference/items/associated-items.html#methods",
+      "url": "https://doc.rust-lang.org/reference/items/associated-items.html#methods"
+    }
+  ]
+}

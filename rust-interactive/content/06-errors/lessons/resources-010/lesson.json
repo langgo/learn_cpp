@@ -1,0 +1,69 @@
+{
+  "id": "resources-010",
+  "title": "as_deref 从 Result 借出 Deref 目标",
+  "category": "缺失失败的层次转换",
+  "domain": "06-errors",
+  "question": "Result<String,String>的as_deref得到哪种借用类型？",
+  "prerequisites": [
+    "modeling-043",
+    "modeling-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-010-rule",
+      "text": "Result<String,String>::as_deref共享借读当前分支，得到Result<&str,&String>。成功值借为String的标准文本视图，错误仅借String本身；不移动原Result。完整Deref目标规则在资源章展开。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把成功值借成 Deref 目标",
+      "text": "String的标准文本目标是str，as_deref把成功分支借成&str；错误分支只取&String，所以view为Result<&str,&String>。这项标准接口不消费owned；可借用str显示整段文本，不要求先学系统UTF-8。完整Deref/Box类接口在资源章展开。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "owned.as_deref()"
+      }
+    },
+    {
+      "title": "原拥有者必须覆盖视图使用",
+      "text": "view 中的引用指向 owned 中的数据，所以 owned 仍可读取，并且 owned 必须在 view 最后一次使用之前保持有效。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"owned={owned:?}\")"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Ok(String::from(\"memo\"))",
+    "to": "Err(String::from(\"missing\"))",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "view=Err(\"missing\")\nowned=Err(\"missing\")\n"
+    }
+  },
+  "quiz": {
+    "question": "Result<String,String>::as_deref返回什么？",
+    "options": [
+      "Result<&str,&String>，成功借成文本视图，错误只借读",
+      "Result<&String,&str>",
+      "Result<String,String>，复制全部内容"
+    ],
+    "answer": 0,
+    "explanation": "此接口对成功值的标准目标做引用投影，错误只共享引用；不会克隆拥有值。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · enum.Result.html#method.as_deref",
+      "url": "https://doc.rust-lang.org/std/result/enum.Result.html#method.as_deref"
+    }
+  ]
+}

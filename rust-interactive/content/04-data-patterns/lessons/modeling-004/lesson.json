@@ -1,0 +1,72 @@
+{
+  "id": "modeling-004",
+  "title": "用更新语法补齐未指定字段",
+  "category": "结构体构造与更新",
+  "domain": "04-data-patterns",
+  "question": "怎样用基础配置补齐未指定字段，同时覆盖一个值？",
+  "prerequisites": [
+    "modeling-001"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-004-contract",
+      "text": "Type { field: value, ..base } 从同类型的 base 取出其余字段；..base 写在构造字段列表末尾。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "准备同类型基础值",
+      "text": "base 的类型是 Config，提供重建值所需的字段。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let base ="
+      }
+    },
+    {
+      "title": "在末尾补齐字段",
+      "text": "显式的 retries 使用 5，其余 enabled 从 base 取得。..base 是结构更新表达式，必须放在字段列表末尾；不是模式中的忽略符号。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Config { retries: 5, ..base }"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "retries: 5, ..base",
+    "to": "enabled: false, ..base",
+    "prompt": "先预测：只换一个显式覆盖字段，其余字段将从哪里取得？",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "2 false\n"
+    }
+  },
+  "quiz": {
+    "question": "连接配置中显式设置 timeout，其余从 old 取得，old 可以是另一个字段相同的结构体类型吗？",
+    "options": [
+      "可以，只要字段数量相同",
+      "不可以，基础值必须是同一类型",
+      "可以，只要字段名相同"
+    ],
+    "answer": 1,
+    "explanation": "结构更新要求基础表达式的类型与被构造类型相同；结构相似不会使类型互换。"
+  },
+  "references": [
+    {
+      "title": "book/ch05-01-defining-structs.html#creating-instances-with-struct-update-syntax",
+      "url": "https://doc.rust-lang.org/book/ch05-01-defining-structs.html#creating-instances-with-struct-update-syntax"
+    },
+    {
+      "title": "reference/expressions/struct-expr.html#functional-update-syntax",
+      "url": "https://doc.rust-lang.org/reference/expressions/struct-expr.html#functional-update-syntax"
+    }
+  ]
+}

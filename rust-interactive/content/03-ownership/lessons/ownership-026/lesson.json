@@ -1,0 +1,73 @@
+{
+  "id": "ownership-026",
+  "title": "活跃的可变借用限制所有者直接访问",
+  "category": "借用冲突与最后使用",
+  "domain": "03-ownership",
+  "question": "可变引用还要继续使用时，所有者本人能直接读取 String 吗？",
+  "prerequisites": [
+    "ownership-019",
+    "ownership-025"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "ownership-026-rule",
+      "text": "可变引用仍需使用时，不能通过所有者直接读取或修改同一值；借用期间的独占访问也约束所有者。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "在独占借用内访问目标",
+      "text": "reference还要用于随后的打印，当前可变借用仍活跃。应沿reference访问目标；直接通过text读取同一位置也受独占借用限制。拥有String不表示可以绕过自己已经借出的可变访问。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "reference.push_str(\"!\");"
+      }
+    },
+    {
+      "title": "借用最后使用后恢复直接访问",
+      "text": "reference 已最后读取，随后可直接用 text。也可把引用的全部使用放进内层块；若把引用带到块外继续使用，借用仍会延续。借用限制访问，不转移 String 所有权。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"owner={}\", text);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "reference.push_str(\"!\");",
+    "to": "println!(\"direct={}\", text); reference.push_str(\"!\");",
+    "prompt": "先预测输出或编译诊断，再只改这一处。在引用还会修改目标之前直接读取所有者。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0502"
+    }
+  },
+  "quiz": {
+    "question": "持有 &mut String 并准备稍后使用，所有者本人能在此期间打印该 String 吗？",
+    "options": [
+      "能，所有者总有优先权",
+      "不能，活跃可变借用限制直接访问",
+      "能，打印不是修改"
+    ],
+    "answer": 1,
+    "explanation": "活跃的可变借用同时限制其他读取和写入；直接使用所有者 text 也不能绕过这段借用。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · Pointer Types · mutable references mut",
+      "url": "https://doc.rust-lang.org/reference/types/pointer.html#mutable-references-mut"
+    },
+    {
+      "title": "Rust by Example · Aliasing",
+      "url": "https://doc.rust-lang.org/rust-by-example/scope/borrow/alias.html"
+    }
+  ]
+}

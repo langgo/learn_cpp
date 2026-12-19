@@ -1,0 +1,69 @@
+{
+  "id": "foundations-009",
+  "title": "shadowing 创建同名新绑定",
+  "category": "绑定与初始化",
+  "domain": "01-foundations",
+  "question": "同名 let 和重新赋值有何不同？",
+  "prerequisites": [
+    "foundations-004",
+    "foundations-008"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-009",
+      "text": "再次写 let 可用同一个名字建立新绑定；新绑定能有不同类型，初始化表达式仍可使用前一个同名绑定。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "建立一个名字",
+      "text": "第一个 let 把整数 3 绑定到 count。println! 读取这个绑定，不需要 mut。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let count = 3;"
+      }
+    },
+    {
+      "title": "建立同名新绑定",
+      "text": "第二个 let 创建同名文字绑定，遮蔽旧绑定；它不是给旧整数赋值，因此可以具有不同类型。后续 count 指向这个新绑定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let count = \"three\";"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let count = \"three\";",
+    "to": "count = \"three\";",
+    "prompt": "只去掉第二个同名绑定的 let。先判断这是建立新绑定，还是给旧整数赋值。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0308"
+    }
+  },
+  "quiz": {
+    "question": "let label = \"abc\"; let label = 3u8; 是否需要把第一个 label 声明成 mut？",
+    "options": [
+      "不需要；第二个 let 创建新的 u8 绑定",
+      "需要；同名变量总是对旧绑定赋值",
+      "不需要，但两个绑定必须同型"
+    ],
+    "answer": 0,
+    "explanation": "第二个 let label 引入新的绑定，新初值可以确定新的类型。没有 let 的 label = 3u8 才是给已有绑定赋值。"
+  },
+  "references": [
+    {
+      "title": "book/ch03-01-variables-and-mutability.html#shadowing",
+      "url": "https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html#shadowing"
+    }
+  ]
+}

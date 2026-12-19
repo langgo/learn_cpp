@@ -1,0 +1,71 @@
+{
+  "id": "traits-019",
+  "title": "默认方法可以调用必需方法",
+  "category": "trait声明与实现",
+  "prerequisites": [
+    "traits-017",
+    "modeling-006",
+    "ownership-057"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "trait Check 的默认 valid 调用必需的 raw，实现者可只写 raw 吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-019",
+      "text": "trait 中带方法体的默认实现可调用同一 trait 的必需方法，具体类型只实现必需部分即可复用默认行为。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "提供默认方法体",
+      "text": "length 已有函数体，因此实现类型可以省略。self.name() 调用同一 trait 的必需方法，再用 str::len 取得 UTF-8 字节数。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn length(&self)"
+      }
+    },
+    {
+      "title": "只补必需方法",
+      "text": "File 是没有字段的单元结构体。File 实现必需方法 name 后，默认 length 会调用这个实现；默认行为依赖的必需成员仍不可省略。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Label for File"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn name(&self) -> &str { \"readme\" }",
+    "to": "",
+    "prompt": "只删除具体实现的 name。先预测默认 length 能否替代必需方法，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0046"
+    }
+  },
+  "quiz": {
+    "question": "trait Check 的默认 valid 调用必需的 raw，实现者可只写 raw 吗？",
+    "options": [
+      "不可以，必须复制 valid 的函数体",
+      "可以连 raw 也省略",
+      "可以，valid 使用默认体并调用该 raw"
+    ],
+    "answer": 2,
+    "explanation": "带函数体的成员已有默认实现，必需成员仍必须提供。默认体调用的是当前类型对 raw 的实现。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-02-traits.html#default-implementations"
+    }
+  ],
+  "topic": "基本行为和约束"
+}

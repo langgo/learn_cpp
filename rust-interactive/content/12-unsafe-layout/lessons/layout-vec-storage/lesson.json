@@ -1,0 +1,74 @@
+{
+  "id": "layout-vec-storage",
+  "title": "Vec的三项状态、零大小元素与分配上限",
+  "domain": "12-unsafe-layout",
+  "category": "大小、对齐与拥有数据",
+  "question": "Vec<()>的最大容量说明已经存在usize::MAX个元素吗？",
+  "prerequisites": [
+    "layout-owned-data",
+    "layout-alignment",
+    "library-015"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "layout-vec-storage-0",
+      "text": "Vec保存指针、长度与容量三项，不保证字段排列顺序或稳定ABI；已初始化的非零大小元素在单独的缓冲中，不做元素内嵌的小缓冲优化。不能transmute成自定义三字段结构。"
+    },
+    {
+      "key": "layout-vec-storage-1",
+      "text": "容量0或元素零大小时不分配元素缓冲；指针仍须非null并对齐，不表示可读元素。ZST容量报告usize::MAX，但len仍只计初始化项。非ZST分配最多isize::MAX字节，数量与字节分开，不尝试巨量分配。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "无元素分配不等于空指针",
+      "text": "empty容量0，zero_sized只push一次；只验公开容量和长度，不解剖字段、打印地址或尝试巨大分配。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "zero_sized.push(());"
+      }
+    },
+    {
+      "title": "分开最大容量与初始化个数",
+      "text": "assert检查ZST公开容量usizeMAX；len仅计本例实际push项。非ZST按元素大小乘容量判断字节上限，不能把usizeMAX项实际分配。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "assert_eq!(zero_sized.capacity(), usize::MAX);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "zero_sized.push(());",
+    "to": "zero_sized.extend([(), ()]);",
+    "prompt": "只改变初始化的零大小元素个数，预测长度与容量。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "empty_capacity=0 zst_max=true zst_len=2\n"
+    }
+  },
+  "quiz": {
+    "question": "Vec<()>的最大容量说明已经存在usize::MAX个元素吗？",
+    "options": [
+      "不说明，容量与已初始化长度不同",
+      "说明，零大小元素自动初始化",
+      "说明，usizeMAX是实际分配字节数"
+    ],
+    "answer": 0,
+    "explanation": "零大小元素不用元素缓冲，容量上限不创建元素。"
+  },
+  "references": [
+    {
+      "title": "标准库 · Vec存储保证",
+      "url": "https://doc.rust-lang.org/std/vec/struct.Vec.html#guarantees"
+    }
+  ]
+}

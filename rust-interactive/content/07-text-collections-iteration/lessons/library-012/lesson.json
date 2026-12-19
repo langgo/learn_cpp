@@ -1,0 +1,124 @@
+{
+  "id": "library-012",
+  "title": "UTF-8 字符串和字节向量之间转移所有权",
+  "category": "文本与编码",
+  "domain": "07-text-collections-iteration",
+  "question": "拥有的字节向量编码无效时，怎样取回原字节？",
+  "prerequisites": [
+    "library-001",
+    "library-015",
+    "library-003",
+    "ownership-006"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-012-rule",
+      "text": "String::from_utf8 接收 Vec<u8> 的所有权并验证编码，合法空字节序列得到空 String；失败返回包含原字节的 FromUtf8Error，可以取回字节，不能把错误字节当作 str 使用。"
+    },
+    {
+      "key": "library-012-string-bytes",
+      "text": "String::as_bytes 借出字节切片，原变量继续拥有 String。String::into_bytes 消耗 String，将原来的字节缓冲区交给 Vec<u8>，过程中不复制内容。获得向量后可以直接修改字节；以后的扩容可能改变缓冲区地址。"
+    },
+    {
+      "key": "library-012-reuse",
+      "text": "String::from_utf8 验证成功后使用原 Vec 的字节缓冲区。验证失败时，FromUtf8Error 保留原向量，into_bytes 按值交回它。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "将向量所有权交给构造函数",
+      "text": "vec! 创建 Vec<u8>。String::from_utf8 消费这个向量，并返回 Result<String, FromUtf8Error>；空向量也属于合法 UTF-8。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match String::from_utf8(bytes)"
+      }
+    },
+    {
+      "title": "先检查错误，再取回字节",
+      "text": "utf8_error 借出验证错误，into_bytes 消费错误对象并取回原向量。非法字节没有被当成 str，也没有被替换。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let recovered = error.into_bytes();"
+      }
+    },
+    {
+      "title": "借读和转移缓冲区",
+      "text": "as_bytes 只借出两个字节，text 仍可访问。into_bytes 消耗 text，让 owned 取得原缓冲区。两处 as_ptr 都只取得地址来比较。转换后尚未扩容，地址相同，因此 same_buffer 是 true。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut owned = text.into_bytes();"
+      }
+    },
+    {
+      "title": "修改已归向量的字节",
+      "text": "owned 现在拥有这份缓冲区。owned[0] = b'o' 把第一字节从 79 改为 111，第二字节仍为 75。原 String 的所有权已经转移，后续通过 Vec 读写。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "owned[0] = b'o';"
+      }
+    },
+    {
+      "title": "核对两条路径的缓冲区",
+      "text": "向量非空时，先取 as_ptr，再把向量交给 from_utf8。非法输入的地址与 recovered 相同，合法的 OK 则由 decoded 持有原地址。这里比较地址，程序没有通过这些指针读写数据。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let decoded = String::from_utf8(bytes).unwrap();"
+      }
+    },
+    {
+      "title": "区分截断与非法序列",
+      "text": "utf8_error借读验证错误，valid_up_to是有效前缀字节长度；error_len为None表示输入在不完整字符处结束，为Some表示首个非法序列长度。into_bytes再取回原Vec，不恢复旧bytes绑定。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "error.error_len().is_none()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "vec![82_u8, 255]",
+    "to": "Vec::<u8>::new()",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。换成空 Vec<u8>，预测进入 Ok 还是 Err。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "text=\"\"\ndecoded=\"OK\" reused_valid=true\nborrowed=[79, 75]\nowned=[79, 75]\nsame_buffer=true\nedited=[111, 75]\nprefix=1 truncated=true bytes=[65, 228, 184]\nprefix=1 truncated=false bytes=[65, 255]\n"
+    }
+  },
+  "quiz": {
+    "question": "缓存持有 Vec<u8>，构造 String 失败后仍需保存原报文，选哪项？",
+    "options": [
+      "从 FromUtf8Error 调用 into_bytes 取回向量",
+      "直接把错误字节强制当作 str",
+      "from_utf8 失败后原 bytes 绑定自动恢复"
+    ],
+    "answer": 0,
+    "explanation": "原 Vec<u8> 已按值进入 String::from_utf8；失败时，FromUtf8Error 拥有这份向量，into_bytes 再把字节向量交还调用者。"
+  },
+  "references": [
+    {
+      "title": "string/struct.String.html#method.from_utf8",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#method.from_utf8"
+    },
+    {
+      "title": "string/struct.FromUtf8Error.html#method.into_bytes",
+      "url": "https://doc.rust-lang.org/std/string/struct.FromUtf8Error.html#method.into_bytes"
+    },
+    {
+      "title": "Rust 标准库 · String::as_bytes",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#method.as_bytes"
+    },
+    {
+      "title": "Rust 标准库 · String::into_bytes",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#method.into_bytes"
+    }
+  ],
+  "topic": "UTF8计数边界与校验"
+}

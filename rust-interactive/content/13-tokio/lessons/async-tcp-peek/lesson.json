@@ -1,0 +1,73 @@
+{
+  "id": "async-tcp-peek",
+  "title": "peek不消费实际读到的前缀",
+  "domain": "13-tokio",
+  "category": "同步边界与异步I/O",
+  "question": "peek一次一定读满请求缓冲吗？",
+  "prerequisites": [
+    "async-tcp-basic"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "async-tcp-peek-0",
+      "text": "peek观察当前可读前缀但不消费，允许少于请求长度；下一次read从相同位置开始。"
+    },
+    {
+      "key": "async-tcp-peek-1",
+      "text": "本例只调用peek一次，以实际n核对后续read_exact所得前缀，不用忙循环凑满；服务端固定五字节响应，500ms各等待有界并先回收。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保实际读取长度",
+      "text": "peek返回n而不是缓冲容量，当前服务器正常发五字节且无其他读取者，故非空前缀随后应保留。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let n = bounded(stream.peek(&mut peeked)).await?;"
+      }
+    },
+    {
+      "title": "核对不消费性质",
+      "text": "read_exact按协议读五字节，只比较实际n前缀，不要求n恰四；不匹配以Err退出客户块，外层仍先回收服务器再传播。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if n == 0 || n > peeked.len()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let mut peeked = [0u8; 4];",
+    "to": "let mut peeked = [0u8; 3];",
+    "prompt": "只减小peek缓冲，预测请求长度与不消费性质，不猜实际n。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "peek_prefix_preserved=true requested=3\nread=pong!\n"
+    }
+  },
+  "quiz": {
+    "question": "peek一次一定读满请求缓冲吗？",
+    "options": [
+      "不一定，必须使用实际返回n",
+      "一定，回环TCP保证满缓冲",
+      "不一定，所以read必须丢掉前缀"
+    ],
+    "answer": 0,
+    "explanation": "短peek仍合法，后续读取不能假定缓冲全满。"
+  },
+  "references": [
+    {
+      "title": "Tokio · peek",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/net/struct.TcpStream.html#method.peek"
+    }
+  ],
+  "topic": "流、行与回环网络"
+}

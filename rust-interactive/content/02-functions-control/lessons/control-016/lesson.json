@@ -1,0 +1,76 @@
+{
+  "id": "control-016",
+  "title": "用 break 结束 loop 的重复执行",
+  "category": "循环与范围",
+  "domain": "02-functions-control",
+  "question": "loop 没有自己的条件，怎样让它停止？",
+  "prerequisites": [
+    "control-010",
+    "foundations-008",
+    "foundations-040",
+    "foundations-041",
+    "foundations-060"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "control-016-rule",
+      "text": "loop 会反复执行循环体；执行不带标签的 break 后，会离开当前最内层循环，并继续执行该循环之后的代码。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "每轮更新可变状态",
+      "text": "loop 重复执行块。count 在循环外用 mut 建立，+=1 每轮修改同一个整数，所以连续变为 1、2、3。不是每轮重新从零开始。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "count += 1;"
+      }
+    },
+    {
+      "title": "用 break 离开循环",
+      "text": "if 的比较产生 bool。count==3 时 break; 立即退出当前 loop，执行循环后的输出；本例不携带 break 返回值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "if count == 3 {"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "count == 3",
+    "to": "count == 4",
+    "prompt": "先预测：只把停止条件改成 count == 4，会循环几轮？核对循环后的整数。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "count=4\n"
+    }
+  },
+  "quiz": {
+    "question": "loop 中每轮先 n+=2，再在 n==6 时 break；n 初始为零。循环后 n 是多少？",
+    "options": [
+      "4",
+      "6",
+      "8"
+    ],
+    "answer": 1,
+    "explanation": "检查发生在每轮加二之后。第三轮 n 达到 6，当轮 break 结束循环，不会再执行第四轮。"
+  },
+  "references": [
+    {
+      "title": "Rust Book · ch03-05-control-flow.html#repeating-code-with-loop",
+      "url": "https://doc.rust-lang.org/book/ch03-05-control-flow.html#repeating-code-with-loop"
+    },
+    {
+      "title": "Rust Reference · loop-expr.html#infinite-loops",
+      "url": "https://doc.rust-lang.org/reference/expressions/loop-expr.html#infinite-loops"
+    }
+  ]
+}

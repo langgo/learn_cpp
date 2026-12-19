@@ -1,0 +1,85 @@
+{
+  "id": "modeling-069",
+  "title": "原始标识符写在字段、方法与模式里仍要保留 r#",
+  "domain": "08-engineering",
+  "category": "编译期与条件选择",
+  "question": "结构体字段名用 r#type 定义后，读取和模式中能省略 r# 吗？",
+  "prerequisites": [
+    "control-048",
+    "modeling-008"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-069-0",
+      "text": "原始标识符 r#name 让关键字作标识符：字段定义 r#type、方法 fn r#match、绑定 r#fn 都合法。访问字段和模式中仍须写 item.r#type、Item { r#type, .. }，省略 r# 会按关键字解析而编译失败。"
+    },
+    {
+      "key": "modeling-069-1",
+      "text": "格式字符串占位符不接受 r# 前缀，{r#fn} 报 invalid format string；关键字变量可直接写不带 r# 的占位符（如 {fn} 捕获绑定 fn），或用位置参数 {} 传入。"
+    },
+    {
+      "key": "modeling-069-2",
+      "text": "字符串字面量里的 r#\"...\"# 是原始字符串定界符，与原始标识符无关，只是不处理转义。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "定义带关键字的字段与方法",
+      "text": "字段名 r#type 实际名字是 type；方法 r#match 实际名字是 match。定义和调用都必须带 r# 前缀。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn r#match(&self) -> &str {"
+      }
+    },
+    {
+      "title": "在模式中保留 r#",
+      "text": "解构 &item 时写 Item { r#type, count }；写成 Item { type, .. } 会把 type 当关键字导致语法错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let Item { r#type, count } = &item;"
+      }
+    },
+    {
+      "title": "格式串不能写 r#",
+      "text": "r#fn 绑定是合法的原始标识符，但格式串捕获占位符不能写 {r#fn}，所以这里用位置参数 {} 传值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "item.r#match()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let Item { r#type, count } = &item;",
+    "to": "let Item { type, count } = &item;",
+    "prompt": "只去掉模式中字段名的 r# 前缀，先预测是否还能解析为字段名。",
+    "expect": {
+      "exit_code": 1,
+      "stderr_contains": "expected identifier"
+    }
+  },
+  "quiz": {
+    "question": "结构体字段名用 r#type 定义后，读取和模式中能省略 r# 吗？",
+    "options": [
+      "不能，访问与模式都必须写 r#type",
+      "能，r# 只在定义处需要",
+      "能，只要字段是 pub"
+    ],
+    "answer": 0,
+    "explanation": "原始标识符在所有标识符位置都保持 r# 拼写。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 原始标识符",
+      "url": "https://doc.rust-lang.org/reference/identifiers.html#raw-identifiers"
+    }
+  ]
+}

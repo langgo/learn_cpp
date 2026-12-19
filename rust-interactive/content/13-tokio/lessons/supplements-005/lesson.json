@@ -1,0 +1,75 @@
+{
+  "id": "supplements-005",
+  "title": "async move 把捕获值移入 Future",
+  "category": "运行时与异步调用",
+  "prerequisites": [
+    "supplements-002",
+    "ownership-001",
+    "library-042"
+  ],
+  "domain": "13-tokio",
+  "question": "async move 在什么时候取得 String 的所有权？创建 Future 之后还能使用原来的变量吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-005",
+      "text": "async move在创建Future时按值捕获所使用变量。String等非Copy值转移所有权，不隐式clone；Copy值可复制，原绑定仍可用。函数体直到poll才执行，捕获引用不延长所指数据寿命。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "构造时移动捕获",
+      "text": "async move { text.len() } 创建 Future 时，text 的所有权移入这个 Future。text.len() 在 Future 被轮询时才执行。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let future = async move { text.len() };"
+      }
+    },
+    {
+      "title": "消费 Future 的输出",
+      "text": "future.await 等待 Future 完成，取得 text.len() 的结果。text 的所有权已经在 Future 中，main 不能再使用 text。如果还需要使用 text，可以在创建 Future 之前 clone。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"length={}\", future.await);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "println!(\"length={}\", future.await);",
+    "to": "println!(\"text={text}\");\n    println!(\"length={}\", future.await);",
+    "prompt": "只在构造 Future 后再读取原 String，预测编译结果。",
+    "expect": {
+      "exit_code": 101,
+      "diagnostic": "E0382"
+    }
+  },
+  "quiz": {
+    "question": "把 String 移入尚未执行的保存 Future，原变量还能继续追加内容吗？",
+    "options": [
+      "不能，构造 Future 时所有权已经转移",
+      "能，要等第一次 await 才移动",
+      "能，move 隐式调用 clone"
+    ],
+    "answer": 0,
+    "explanation": "所有权在创建 Future 时转移；之后是否轮询 Future，都不会把所有权还给原来的变量。"
+  },
+  "references": [
+    {
+      "title": "Tokio / Rust 官方文档 · block-expr.html#async-blocks",
+      "url": "https://doc.rust-lang.org/reference/expressions/block-expr.html#async-blocks"
+    },
+    {
+      "title": "Tokio 官方教程 · spawning",
+      "url": "https://tokio.rs/tokio/tutorial/spawning"
+    }
+  ],
+  "topic": "入口、等待与捕获"
+}

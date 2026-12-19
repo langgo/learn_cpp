@@ -1,0 +1,70 @@
+{
+  "id": "traits-008",
+  "title": "只为一个具体类型添加固有方法",
+  "category": "类型身份与泛型基础",
+  "prerequisites": [
+    "traits-004",
+    "traits-006",
+    "modeling-008"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "Point<f64> 实现 distance，Point<i32> 是否自动获得同名方法？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-008",
+      "text": "impl Wrapper<u32> 定义的方法只属于这个具体实例类型，不会自动出现在 Wrapper<其他类型> 上。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "选择具体实现对象",
+      "text": "这里没有泛型参数声明，方法只为 Meter<u32> 定义。结构体本身仍允许其他字段类型。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Meter<u32>"
+      }
+    },
+    {
+      "title": "检查方法是否存在",
+      "text": "本次实例为 Meter<u32>，所以可调用 doubled。方法查找先检查实例是否具有该方法；其他类型实参的 Meter 不会自动获得这个具体实现。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "meter.doubled()"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "7_u32",
+    "to": "7_u64",
+    "prompt": "只改变构造字段的数值类型。先预测实例类型及方法查找结果，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0599"
+    }
+  },
+  "quiz": {
+    "question": "Point<f64> 实现 distance，Point<i32> 是否自动获得同名方法？",
+    "options": [
+      "会，整数能转成浮点",
+      "不会，需要另一个适用的实现块",
+      "会，结构体名称相同"
+    ],
+    "answer": 1,
+    "explanation": "具体实例上的固有实现仅适用于指定类型实参，编译器不会复制该实现到其他实例。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-01-syntax.html#in-method-definitions"
+    }
+  ]
+}

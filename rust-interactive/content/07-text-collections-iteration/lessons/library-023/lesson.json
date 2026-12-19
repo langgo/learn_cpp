@@ -1,0 +1,75 @@
+{
+  "id": "library-023",
+  "title": "环形队列的逻辑顺序与存储切片",
+  "category": "顺序容器更新",
+  "domain": "07-text-collections-iteration",
+  "question": "双端队列分成两段存储时，怎样得到一段连续而保序的切片？",
+  "prerequisites": [
+    "library-022",
+    "ownership-043",
+    "control-025"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-023-rule",
+      "text": "VecDeque 的逻辑序列可能分为两段，as_slices 返回按顺序拼接的两个切片；make_contiguous 只重新组织存储，不改变逻辑顺序。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "不假定环形存储如何断开",
+      "text": "as_slices 借出两个切片，先 first 后 second 拼接才是逻辑序列。具体断点取决于存储状态，本例只核对总长度。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let (first, second) = queue.as_slices();"
+      }
+    },
+    {
+      "title": "整理存储而保留逻辑顺序",
+      "text": "make_contiguous 取得 VecDeque 的可变借用并返回单段切片，不添加或删除元素。first 和 second 最后一次使用后，两次共享借用结束，才能调用 make_contiguous。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let contiguous = queue.make_contiguous();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "queue.push_back(6);",
+    "to": "queue.push_back(7);",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。仅替换最后加入的值，不改变存储操作，预测连续切片。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "parts_len=4, logical=[3, 4, 5, 7]\ncontiguous=[3, 4, 5, 7]\n"
+    }
+  },
+  "quiz": {
+    "question": "队列 as_slices 返回[8,9]与[10]，make_contiguous 后逻辑序列是什么？",
+    "options": [
+      "[10,8,9]，第二段必然放到开头",
+      "顺序由内存地址决定",
+      "[8,9,10]，存储布局改变而顺序保持"
+    ],
+    "answer": 2,
+    "explanation": "两个切片的契约是顺序拼接；make_contiguous 保留这一逻辑顺序，不承诺此前的内部断点。"
+  },
+  "references": [
+    {
+      "title": "collections/vec_deque/struct.VecDeque.html#method.as_slices",
+      "url": "https://doc.rust-lang.org/std/collections/vec_deque/struct.VecDeque.html#method.as_slices"
+    },
+    {
+      "title": "collections/vec_deque/struct.VecDeque.html#method.make_contiguous",
+      "url": "https://doc.rust-lang.org/std/collections/vec_deque/struct.VecDeque.html#method.make_contiguous"
+    }
+  ],
+  "topic": "空间管理与双端队列"
+}

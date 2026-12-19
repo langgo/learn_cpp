@@ -1,0 +1,83 @@
+{
+  "id": "supplements-047",
+  "title": "并发名额的拥有许可与关闭",
+  "category": "名额与通知",
+  "domain": "13-tokio",
+  "question": "如何把一个并发名额交给子任务，并在关停后拒绝新任务取得名额？",
+  "prerequisites": [
+    "supplements-006",
+    "supplements-020",
+    "resources-037"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-047-contract",
+      "text": "Semaphore::acquire_owned 在有名额时取得持有 Arc 的许可，许可可以交给 spawned task。许可被析构时归还名额，调用 drop(permit) 可以立即归还。close 唤醒正在等待的获取者并使获取返回错误；已发放的许可可以继续持有。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "名额与许可绑定",
+      "text": "acquire_owned 消费用来调用它的 Arc 副本，返回 OwnedSemaphorePermit。启动子任务前，主任务尝试再取一个名额，try_acquire_owned 会立即报告当前是否还能取到。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let permit = Arc::clone(&slots).acquire_owned().await.unwrap();"
+      }
+    },
+    {
+      "title": "许可可以由子任务负责释放",
+      "text": "async move 将 permit 移入子任务。子任务释放许可后，名额回到 Semaphore。await 等待子任务结束，再查看可用名额。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "tokio::spawn(async move { drop(permit) }).await.unwrap();"
+      }
+    },
+    {
+      "title": "关闭后拒绝新的获取",
+      "text": "close 使进行中的等待和后续获取返回错误，即使还有空闲名额。close 不会撤销已经发放的许可或中止已有任务。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "slots.close();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Semaphore::new(1)",
+    "to": "Semaphore::new(2)",
+    "prompt": "增加一个名额后，预测再次获取、释放后计数和关闭后的结果，再运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "another=true\nreturned=2\nclosed=true\n"
+    }
+  },
+  "quiz": {
+    "question": "一个任务已经取得许可，此时关闭 Semaphore。还在等待的获取和已取得许可的任务会怎样？",
+    "options": [
+      "两者都自动中止",
+      "等待的获取返回错误，已有任务可继续持有许可",
+      "等待者仍可在名额归还后获得许可"
+    ],
+    "answer": 1,
+    "explanation": "关闭阻止后续发放许可，并使当前等待者得到错误。已有任务可以继续运行，也仍负责释放自己的许可。"
+  },
+  "references": [
+    {
+      "title": "Tokio · Semaphore",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/struct.Semaphore.html"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout": "another=false\nreturned=1\nclosed=true\n"
+  },
+  "topic": "并发名额"
+}

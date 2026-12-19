@@ -1,0 +1,85 @@
+{
+  "id": "engineering-046",
+  "title": "args_os 保留不能表示为 UTF-8 的参数",
+  "category": "参数、环境与进程",
+  "prerequisites": [
+    "engineering-048",
+    "library-076",
+    "engineering-040"
+  ],
+  "domain": "10-io-cli",
+  "question": "Unix 文件参数不是 UTF-8，想可靠接受路径应选什么？",
+  "files": [
+    "main.rs",
+    "managed.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-046",
+      "text": "env::args() 的迭代器遇到非 Unicode 参数时会 panic。env::args_os() 以 OsString 保留系统传入的参数。文件参数可由 args_os 读取，再存为 PathBuf。"
+    },
+    {
+      "key": "bounded-child-scope",
+      "text": "managed只用于本课已审读的有限子模式和固定小输出。等待期限750ms在内部收尾，不放宽网页2秒预算；超时/查询错误尝试kill与wait。大输出需要同时读取管道，不可复用本辅助。写入许可也仅固定1字节，不能推广任意大输入。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "保留参数的原生身份",
+      "text": "args_os() 返回的每一项都是 OsString。首项按惯例是程序名。本例用 nth(1) 读取子进程标记 child，用 nth(2) 读取文件参数。文件参数可直接转成 PathBuf。 本例额外明确使用保留接口或变量而不改变输出，避免单改实验产生无关未使用诊断。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let file = std::env::args_os().nth(2).unwrap();"
+      }
+    },
+    {
+      "title": "用受控子进程传入坏字节",
+      "text": "在 Unix 上，OsString::from_vec(vec![0xff]) 创建一个不是 UTF-8 的参数。程序用 Command 启动自己的子进程，并把这个参数传给子进程。子进程用 args_os 读到这个参数，into_string 返回 Err，所以 unicode 为 false。 本例自身子模式输出有界，managed等待期限与错误回收沿前课；没有启动外部任意命令。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let file = OsString::from_vec"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "OsString::from_vec(vec![0xff])",
+    "to": "OsString::from(\"file.txt\")",
+    "prompt": "先预测这一次改动会改变哪一项结果，再只改此处运行，对照实际输出或诊断。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "unicode=true\n"
+    }
+  },
+  "quiz": {
+    "question": "Unix 文件参数不是 UTF-8，想可靠接受路径应选什么？",
+    "options": [
+      "args_os，并把文件值保留为 PathBuf",
+      "args，忽略可能 panic 的转换",
+      "先 to_string_lossy 再当原路径"
+    ],
+    "answer": 0,
+    "explanation": "系统传来的路径不一定是 Unicode；to_string_lossy 可能改变路径的内容，args_os 能保留原始值。"
+  },
+  "references": [
+    {
+      "title": "Rust 官方资料 1",
+      "url": "https://doc.rust-lang.org/std/env/fn.args.html"
+    },
+    {
+      "title": "Rust 官方资料 2",
+      "url": "https://doc.rust-lang.org/std/env/fn.args_os.html"
+    },
+    {
+      "title": "Rust 官方资料 3",
+      "url": "https://doc.rust-lang.org/std/ffi/struct.OsString.html"
+    }
+  ],
+  "platform": "unix",
+  "topic": "参数、环境与Cargo路径"
+}

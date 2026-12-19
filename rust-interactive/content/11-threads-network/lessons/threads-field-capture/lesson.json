@@ -1,0 +1,77 @@
+{
+  "id": "threads-field-capture",
+  "title": "线程闭包只捕获实际使用的不相交字段",
+  "category": "线程类型与局部状态",
+  "domain": "11-threads-network",
+  "question": "结构体含Rc，所有字段都不能用于线程吗？",
+  "prerequisites": [
+    "concurrency-008",
+    "library-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "threads-field-capture-0",
+      "text": "Rust2021起闭包按实际使用的不相交字段捕获。move只使用report.rows会移走Vec而不捕获Rc_title；spawn检查闭包实际捕获值，不按整个原结构体粗略判断。"
+    },
+    {
+      "key": "threads-field-capture-1",
+      "text": "rows迭代消耗整个Vec而title仍留原线程，使用整个report或借其整体会改变捕获情况。Send不由move自动创建，不影响引用期。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "只移动所用字段",
+      "text": "closure里只按值使用rows，title不进入闭包。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let worker = thread::spawn"
+      }
+    },
+    {
+      "title": "原线程继续用其他字段",
+      "text": "title仍由当前线程持有Rc，sum从join取得，不规定调度顺序。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"title="
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "report.rows.into_iter().sum::<u16>()",
+    "to": "{ let _title = report.title; report.rows.into_iter().sum::<u16>() }",
+    "prompt": "只在闭包内同时持有Rc_title，Send检查会变化吗？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "结构体含Rc，所有字段都不能用于线程吗？",
+    "options": [
+      "不一定，独立Send字段可被单独捕获，Rc仍留原线程",
+      "一定，整个结构体永远都会move",
+      "不一定，因为move使Rc变Send"
+    ],
+    "answer": 0,
+    "explanation": "不一定，独立Send字段可被单独捕获，Rc仍留原线程"
+  },
+  "references": [
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/edition-guide/rust-2021/disjoint-capture-in-closures.html"
+    },
+    {
+      "title": "Rust 官方文档",
+      "url": "https://doc.rust-lang.org/std/marker/trait.Send.html"
+    }
+  ]
+}

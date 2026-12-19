@@ -1,0 +1,88 @@
+{
+  "id": "foundations-064",
+  "title": "宽度与精度只控制显示",
+  "category": "格式输出",
+  "domain": "01-foundations",
+  "question": "宽度和小数精度会修改原数值吗？",
+  "prerequisites": [
+    "foundations-015",
+    "foundations-017",
+    "foundations-060",
+    "foundations-061",
+    "foundations-063"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "foundations-064",
+      "text": "格式宽度指定最小显示宽度而不截断较长数值；数值零填充不改变保存的值。"
+    },
+    {
+      "key": "foundations-064-precision-types",
+      "text": "普通浮点 .N 精度指定小数位数并舍入输出文本，不写回原值；整数补零使用宽度和 0 标志。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把宽度当作最小显示宽度",
+      "text": "{:3} 要求最小宽度为 3，但 12345 需要 5 个位置，因此完整输出，不会截断为三位。方括号用于让填充的边界可见。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"width=[{integer:3}]\");"
+      }
+    },
+    {
+      "title": "按值的类型解释精度",
+      "text": "fraction:.2 指定两位小数，显示 1.23；后面的四位显示仍为 1.2345，原值没有写回。宽度和精度作用于输出文本，不改变后续计算使用的数值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"rounded={fraction:.2}\");"
+      }
+    },
+    {
+      "title": "区分零填充与空格对齐",
+      "text": "{:04}中 0 是数字零填充标志，宽度 4 把 26 显示为 0026；{:>4}使用默认空格右对齐，显示为两个空格加 26。较长值不截断，填充也不改变数值。带符号数字的零填充跟在符号后。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"zero=[{:04}] space=[{:>4}]\", 26, 26);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "{integer:3}",
+    "to": "{integer:7}",
+    "prompt": "只将宽度增大到 7。先计算会添加多少空格，预测括号内的实际文字。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "width=[  12345]\nrounded=1.23\noriginal=1.2345\nzero=[0026] space=[  26]\n"
+    }
+  },
+  "quiz": {
+    "question": "用 {:.1} 输出 2.345f64 后，再进行数值计算，原值是否变成 2.3？",
+    "options": [
+      "会；精度会写回变量",
+      "不会；格式只舍入输出文本，原值仍保持原浮点值",
+      "会；格式为变量添加了永久小数精度"
+    ],
+    "answer": 1,
+    "explanation": "输出精度控制生成的文本而不改变存储值；后续计算使用原浮点值，宽度同样只是显示要求。"
+  },
+  "references": [
+    {
+      "title": "std/fmt/index.html#width",
+      "url": "https://doc.rust-lang.org/std/fmt/index.html#width"
+    },
+    {
+      "title": "std/fmt/index.html#precision",
+      "url": "https://doc.rust-lang.org/std/fmt/index.html#precision"
+    }
+  ]
+}

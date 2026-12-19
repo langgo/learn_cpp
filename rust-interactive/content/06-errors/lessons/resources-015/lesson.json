@@ -1,0 +1,99 @@
+{
+  "id": "resources-015",
+  "title": "用 Error::source 保留底层错误链",
+  "category": "错误链与业务上下文",
+  "domain": "06-errors",
+  "question": "包装错误保存了 cause 字段，但没有覆盖 source，调用者能通过 source 取到 cause 吗？",
+  "prerequisites": [
+    "resources-014",
+    "traits-061",
+    "resources-026",
+    "traits-094"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "resources-015-rule",
+      "text": "实现 std::error::Error 的类型必须同时实现 Debug 和 Display。source 默认返回 None；包装错误需要覆盖 source，返回底层错误的共享引用。Display 文案和结构体字段都不会自动成为错误链。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "满足 Error 的格式化要求",
+      "text": "Error 要求类型先实现 Debug 和 Display。source 的返回类型是 Option<&(dyn Error + 'static)>：有底层错误时返回它的共享引用，没有时返回 None。dyn Error 是 trait 对象，调用者通过它访问不同类型的错误。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Error for ReadError"
+      }
+    },
+    {
+      "title": "显式建立错误链",
+      "text": "+ 'static 约束的是底层错误的类型：底层错误类型中不包含生命周期短于 'static 的引用。&self.cause 仍然只是借用 self 中的字段，生命周期由 self 决定。ReadError 覆盖了 source 并返回 Some(&self.cause)，错误链由此建立；字段本身不会自动成为错误链。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "Some(&self.cause)"
+      }
+    },
+    {
+      "title": "构造有确定失败条件的输入",
+      "text": "\"bad\".parse::<i32>() 一定返回 Err。expect_err 在值为 Err 时取出其中的 ParseIntError；如果值为 Ok，expect_err 会 panic。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "expect_err(\"input is not an integer\")"
+      }
+    },
+    {
+      "title": "识别直接来源的错误类型",
+      "text": "source() 返回直接来源。Option::is_some_and 只在 Some 时调用谓词。谓词里的 cause.is::<ParseIntError>() 判断这个 trait 对象保存的具体类型是否为 ParseIntError。没有来源时，整个判断返回 false。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let parse_source = error.source().is_some_and(|cause| cause.is::<ParseIntError>());"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "Some(&self.cause)",
+    "to": "{ let _cause = &self.cause; None }",
+    "prompt": "先预测修改后的输出或编译诊断，再只应用这一处改动并运行。说明哪些状态改变，以及改变的原因。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "outer=cannot read integer\nhas source=false\nparse source=false\n"
+    }
+  },
+  "quiz": {
+    "question": "包装错误保留了 cause 字段，却未覆盖默认 source，调用者能自动遍历到 cause 吗？",
+    "options": [
+      "能；Error 会扫描字段",
+      "能；只要 Display 打印了 cause",
+      "不能；source 默认返回 None，需要覆盖 source 并返回底层错误的引用"
+    ],
+    "answer": 2,
+    "explanation": "source 是显式接口，字段和文字不会自动成为错误链。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库 · trait.Error.html#method.source",
+      "url": "https://doc.rust-lang.org/std/error/trait.Error.html#method.source"
+    },
+    {
+      "title": "Rust Effective Rust · errors.html#nested-errors",
+      "url": "https://www.lurklurk.org/effective-rust/errors.html#nested-errors"
+    },
+    {
+      "title": "标准库 · dyn Error::is",
+      "url": "https://doc.rust-lang.org/std/error/trait.Error.html#method.is"
+    },
+    {
+      "title": "标准库 · Option::is_some_and",
+      "url": "https://doc.rust-lang.org/std/option/enum.Option.html#method.is_some_and"
+    }
+  ]
+}

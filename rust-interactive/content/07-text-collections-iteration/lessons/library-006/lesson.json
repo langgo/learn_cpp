@@ -1,0 +1,88 @@
+{
+  "id": "library-006",
+  "title": "push 与 push_str 原地追加文本",
+  "category": "文本与编码",
+  "domain": "07-text-collections-iteration",
+  "question": "追加一个字符与追加一段字符串有什么类型区别？",
+  "prerequisites": [
+    "ownership-045",
+    "ownership-024",
+    "foundations-019",
+    "modeling-034"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-006-rule",
+      "text": "push 追加一个 char，push_str 追加借用文本；两者修改同一 String 且不转移输入 &str 的所有权，可能增长容量。String::pop 移除末尾的整个 Unicode 标量值并返回 Option<char>：非空时 Some(取出的 char)，空字符串时 None。不是删除一个 UTF-8 字节，也不保证一次删除整个可见字形。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "追加 char",
+      "text": "push 接受一个 Unicode 标量值。感叹号是 char，追加后文本的字节长度增加 1；不能直接传 &str。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text.push('!');"
+      }
+    },
+    {
+      "title": "借用追加文本",
+      "text": "&suffix 可强制转换为 &str。push_str 复制该文本字节到 text，suffix 仍可读；text 可能重新分配，因此不能同时持有仍使用的 text 内部切片。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "text.push_str(&suffix);"
+      }
+    },
+    {
+      "title": "从末尾取走完整标量",
+      "text": "removed 的类型是 Option<char>。pop 取走末尾的文，留下中!；文占三个 UTF-8 字节，但一次取回一个 char。空字符串的 pop 返回 None，不会越界 panic。{:?} 显示 Some 的字符或 None；先前打印的 bytes 是取出前的长度。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let removed: Option<char> = text.pop();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "text.push('!');",
+    "to": "text.push('好');",
+    "prompt": "先预测这处修改后的输出、剩余状态或诊断，再只应用这一处修改并运行。把单字节感叹号换成好，预测 len 的变化。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "text=中好文, suffix=文\nbytes=9\nremoved=Some('文'), left=中好\nempty=None\n"
+    }
+  },
+  "quiz": {
+    "question": "把已有标签 String 追加到消息后，还要再次打印标签，选哪项？",
+    "options": [
+      "message.push_str(&tag)，标签只被借读",
+      "message.push(tag)，String 被当作 char",
+      "message = tag，自动同时保留两份 String"
+    ],
+    "answer": 0,
+    "explanation": "push_str 接收 &str 并复制文本内容，不取走标签 String 的所有权。"
+  },
+  "references": [
+    {
+      "title": "string/struct.String.html#method.push",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#method.push"
+    },
+    {
+      "title": "string/struct.String.html#method.push_str",
+      "url": "https://doc.rust-lang.org/std/string/struct.String.html#method.push_str"
+    },
+    {
+      "title": "Rust 1.100.1 · String::pop",
+      "url": "https://doc.rust-lang.org/1.100.1/std/string/struct.String.html#method.pop"
+    }
+  ],
+  "topic": "拥有文本与借用视图"
+}

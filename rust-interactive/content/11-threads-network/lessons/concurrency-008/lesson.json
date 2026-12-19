@@ -1,0 +1,78 @@
+{
+  "id": "concurrency-008",
+  "title": "Send 判断值能否跨线程转移",
+  "category": "线程类型与局部状态",
+  "domain": "11-threads-network",
+  "question": "move 之后的值一定能跨线程吗？",
+  "prerequisites": [
+    "concurrency-004",
+    "resources-033",
+    "traits-021"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-008-0",
+      "text": "Send是类型的安全线程转移能力，编译器根据组成通常自动推导，move不增加此能力。String可Send，Rc采用非原子共享计数而不可Send，即使当前只有一份句柄。"
+    },
+    {
+      "key": "concurrency-008-1",
+      "text": "spawn对闭包捕获和返回值要求Send及合适static类型界限；static不是值永久存活，拥有String可在线程结束释放。实际字段捕获另节解释，不在此粗推整个结构体。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "用类型约束直接检查",
+      "text": "require_send 的参数类型是 T: Send，只有满足 Send 的类型才能传入。String 满足 Send，所以 require_send(payload) 可以编译，函数把 value 原样返回。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn require_send<T: Send>"
+      }
+    },
+    {
+      "title": "区别移动动作和线程安全",
+      "text": "Rc 使用非原子的引用计数，Rc<String> 不满足 Send。move 只改变闭包获取值的方式，不会让一个类型实现 Send。Rc 可以在单个线程内使用，本例的 local 就是一个本地 Rc。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let local = Rc::new(1);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let payload = text;",
+    "to": "let payload = Rc::new(text);",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let payload = text; → let payload = Rc::new(text);。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0277"
+    }
+  },
+  "quiz": {
+    "question": "给后台线程 move 一个 Rc 配置，是否能靠移走唯一可见句柄满足 Send？",
+    "options": [
+      "可以，move 自动生成 Send",
+      "不可以，Rc 类型不满足 Send；选合适的拥有值或 Arc",
+      "可以，Rc 内部是只读就满足 Send"
+    ],
+    "answer": 1,
+    "explanation": "Send 是类型层面的约束。Rc 的克隆共享非原子的引用计数，所以 Rc 不能转移到其他线程，即使调用处只有一个句柄。"
+  },
+  "references": [
+    {
+      "title": "Send：跨线程转移与 Rc 反例",
+      "url": "https://doc.rust-lang.org/std/marker/trait.Send.html"
+    },
+    {
+      "title": "Rust Book 16.4：Send",
+      "url": "https://doc.rust-lang.org/book/ch16-04-extensible-concurrency-sync-and-send.html#transferring-ownership-between-threads"
+    }
+  ]
+}

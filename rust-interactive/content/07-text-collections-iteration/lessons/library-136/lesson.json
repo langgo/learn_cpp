@@ -1,0 +1,84 @@
+{
+  "id": "library-136",
+  "title": "cycle 无限重复序列，空输入立即结束",
+  "domain": "07-text-collections-iteration",
+  "category": "迭代消费与能力",
+  "question": "空 Vec 调用 iter().cycle().take(3).count() 得到什么？",
+  "prerequisites": [
+    "library-051",
+    "library-052",
+    "library-054",
+    "collections-collect"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "library-136-0",
+      "text": "cycle需要源迭代器Clone，非空有限源可不断重复。收集前限制消费：take约束产出数但不保证上游及时产出；zip还需要另一侧在有限步内结束，两个无限流zip仍可能无限。"
+    },
+    {
+      "key": "library-136-1",
+      "text": "输入为空时 cycle 不产生任何元素，直接结束；单个元素时序列就是该元素的无限重复。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "重复非空序列",
+      "text": "[a,b]经cycle().take(5)产出a-b-a-b-a。join把已收集的&str项用连字符连接，不负责限制无限输入。重复流与enumerate的顺序在下面有限对照：先编号会重复原号，后编号连续编号。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "labels.iter().copied().cycle().take(5)"
+      }
+    },
+    {
+      "title": "空输入直接结束",
+      "text": "空 Vec 的 cycle 没有任何元素，take(3).count() 为 0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "empty.iter().cycle().take(3).count()"
+      }
+    },
+    {
+      "title": "先 skip 再取",
+      "text": "单元素 [9] 的无限序列跳过 3 项后取 2 项，得到 [9, 9]。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "one.iter().copied().cycle().skip(3).take(2)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "labels.iter().copied().cycle().take(5)",
+    "to": "labels.iter().copied().cycle().take(4)",
+    "prompt": "只把 take(5) 改成 take(4)，先预测第一行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "a-b-a-b\n0\n[9, 9]\nrepeated=[(0, \"a\"), (1, \"b\"), (0, \"a\")] numbered=[(0, \"a\"), (1, \"b\"), (2, \"a\")]\n"
+    }
+  },
+  "quiz": {
+    "question": "空 Vec 调用 iter().cycle().take(3).count() 得到什么？",
+    "options": [
+      "0，空输入时 cycle 立即结束",
+      "3，cycle 会重复空元素",
+      "无限循环，不会结束"
+    ],
+    "answer": 0,
+    "explanation": "cycle 对空迭代器直接返回 None，take(3) 收集到 0 项。"
+  },
+  "references": [
+    {
+      "title": "Rust · Iterator::cycle",
+      "url": "https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.cycle"
+    }
+  ],
+  "topic": "双端数量与重复"
+}

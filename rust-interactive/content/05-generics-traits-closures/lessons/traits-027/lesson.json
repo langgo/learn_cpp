@@ -1,0 +1,71 @@
+{
+  "id": "traits-027",
+  "title": "关联常量由实现提供固定值",
+  "category": "trait声明与实现",
+  "prerequisites": [
+    "traits-017",
+    "modeling-006",
+    "foundations-010"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "trait Protocol 声明 const VERSION:u16，必须先 new 一个连接才能访问版本吗？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-027",
+      "text": "trait 关联常量声明名称和类型，具体实现提供值；调用者可通过实现类型或明确的 trait 路径访问关联常量，无需先创建实例。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "实现常量而非实例字段",
+      "text": "const MAX:u32 声明关联常量，每项实现提供固定值。Small 与 Large 都是单元结构体，不需要存一个实例来取 MAX。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "trait Limit"
+      }
+    },
+    {
+      "title": "用类型路径访问",
+      "text": "T::MAX 在有 Limit 界限时可用；明确的 <Large as Limit>::MAX 选定实现。常量的类型与必需值也受一致性检查。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "<Large as Limit>::MAX"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "impl Limit for Large { const MAX: u32 = 9; }",
+    "to": "impl Limit for Large {}",
+    "prompt": "只删除 Large 提供的关联常量。先预测无实例访问是否免除实现要求，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0046"
+    }
+  },
+  "quiz": {
+    "question": "trait Protocol 声明 const VERSION:u16，必须先 new 一个连接才能访问版本吗？",
+    "options": [
+      "不必，可通过实现类型的 trait 路径访问",
+      "必须，关联常量其实是字段",
+      "不必，但实现可省略该常量"
+    ],
+    "answer": 0,
+    "explanation": "关联常量属于实现而非单个实例，必须由实现提供值，可通过 <Type as Protocol>::VERSION 取值。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/associated-items.html#associated-constants"
+    }
+  ],
+  "topic": "关联项与实现选择"
+}

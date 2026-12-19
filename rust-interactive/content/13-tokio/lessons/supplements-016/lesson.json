@@ -1,0 +1,79 @@
+{
+  "id": "supplements-016",
+  "title": "有界通道背压与失败消息",
+  "category": "异步消息通道",
+  "prerequisites": [
+    "supplements-015",
+    "supplements-014",
+    "async-future-poll"
+  ],
+  "domain": "13-tokio",
+  "question": "有界队列已满时，try_send 和 send().await 分别有什么结果？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "tokio",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "supplements-016",
+      "text": "有界mpsc满时send等待容量，try_send立即Full并交回未发送值；接收端close后发送错误而不永久等待。try_send成功也占一槽，recv只取下一条，并不自动排空其他已发消息。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "区分立即失败与异步等待",
+      "text": "通道容量是 1，tx.send(1) 之后缓冲区已满。tx.try_send(2) 立即返回 Err(Full(2))，所以 full 为 true。tx.send(3) 创建发送 Future，保存在 sending 中。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "println!(\"full={}\", matches!(tx.try_send(2), Err(tokio::sync::mpsc::error::TrySendError::Full(2))));"
+      }
+    },
+    {
+      "title": "保留被轮询的发送 Future",
+      "text": "tokio::pin!固定sending，select借&mut它而非移动，biased先检查发送；容量1此时满，ready后备获选。recv取1后sending.await成功发送3，随后读3。本节结尾未继续recv，容量改变时须分别核对剩余缓冲，不认为已经消失。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "tokio::pin!(sending);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "mpsc::channel(1)",
+    "to": "mpsc::channel(2)",
+    "prompt": "只增加一个缓冲槽。预测 try_send 和发送等待，再观察原验证路径是否仍适用。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "full=false\nsend_ready=false\nfirst=1\nsecond=2\n"
+    }
+  },
+  "quiz": {
+    "question": "队列已满，应该如何使生产者等待消费者腾出容量？",
+    "options": [
+      "使用有界 send(...).await",
+      "反复 try_send 丢弃 Full 中的值",
+      "无限加大队列就等价于背压"
+    ],
+    "answer": 0,
+    "explanation": "send().await 等待缓冲区有空位，使发送端的速度受接收端限制。Full 错误中保存着没有发送的消息，不应该丢弃。"
+  },
+  "references": [
+    {
+      "title": "tokio · tokio / sync / mpsc / struct.Sender.html#method.send",
+      "url": "https://docs.rs/tokio/latest/tokio/sync/mpsc/struct.Sender.html#method.send"
+    },
+    {
+      "title": "tokio · tokio / sync / mpsc / struct.Sender.html#method.try_send",
+      "url": "https://docs.rs/tokio/latest/tokio/sync/mpsc/struct.Sender.html#method.try_send"
+    },
+    {
+      "title": "Tokio 1.54.2 · Receiver::recv_many",
+      "url": "https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/struct.Receiver.html#method.recv_many"
+    }
+  ],
+  "topic": "消息与容量"
+}

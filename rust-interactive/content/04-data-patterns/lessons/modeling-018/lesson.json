@@ -1,0 +1,75 @@
+{
+  "id": "modeling-018",
+  "title": "穷尽处理枚举的全部变体",
+  "category": "枚举与有效载荷",
+  "domain": "04-data-patterns",
+  "question": "新增枚举状态后，原来的 match 为什么可能失效？",
+  "prerequisites": [
+    "modeling-015",
+    "modeling-016",
+    "modeling-017",
+    "control-042"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-018-contract",
+      "text": "match 必须覆盖枚举所有可能变体；新增变体后，原来没有兜底分支的匹配可能因不再穷尽而编译失败。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "明确类型的完整选择集合",
+      "text": "原类型仅有 Start 与 Stop。穷尽性检查根据类型的所有可能值，而非此次 main 实际构造的值。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "enum Phase"
+      }
+    },
+    {
+      "title": "覆盖全部变体",
+      "text": "两个分支各处理一个变体，没有 _ 兜底。新增变体将要求此处同步处理；兜底可以覆盖新变体，但也会减少编译器提醒。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match phase"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "    Stop,",
+    "to": "    Stop,\n    Pause,",
+    "prompt": "先预测：只新增 Pause 变体，即使 main 从不构造它，旧 match 是否仍然穷尽？",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0004"
+    }
+  },
+  "quiz": {
+    "question": "网络状态新增 Disconnected，旧 match 只处理 Connecting 与 Connected。为何编译失败？",
+    "options": [
+      "类型多了一种可能值，旧分支未覆盖",
+      "主函数必须构造每个变体",
+      "enum 只能有两个变体"
+    ],
+    "answer": 0,
+    "explanation": "穷尽性检查基于枚举的可能变体；不需要运行到新状态才发现缺口。"
+  },
+  "references": [
+    {
+      "title": "book/ch06-02-match.html#matches-are-exhaustive",
+      "url": "https://doc.rust-lang.org/book/ch06-02-match.html#matches-are-exhaustive"
+    },
+    {
+      "title": "reference/expressions/match-expr.html",
+      "url": "https://doc.rust-lang.org/reference/expressions/match-expr.html"
+    }
+  ]
+}

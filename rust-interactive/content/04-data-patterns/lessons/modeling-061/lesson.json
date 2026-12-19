@@ -1,0 +1,89 @@
+{
+  "id": "modeling-061",
+  "title": "含数据枚举用匹配取得类型码",
+  "domain": "04-data-patterns",
+  "category": "枚举编号与转换边界",
+  "question": "repr(u8) 能让含数据枚举直接用 as u8 转换吗？",
+  "prerequisites": [
+    "modeling-015",
+    "modeling-017",
+    "modeling-022",
+    "modeling-028",
+    "modeling-011",
+    "foundations-046"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "modeling-061-0",
+      "text": "无字段枚举可以用数值 as 取得判别值；含数据变体的枚举不允许这种转换。repr(u8) 约束表示与编号，不把含数据枚举变成整数。"
+    },
+    {
+      "key": "modeling-061-1",
+      "text": "需要类型码时，通过匹配每个变体明确返回编号。匹配引用可保留原枚举及其载荷。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "给变体明确编号",
+      "text": "Idle 与 Note 的编号为 1、9。Note 还保有 id 数据，因此整个 Event 是含数据枚举。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "enum Event { Idle = 1, Note { id: u8 } = 9 }"
+      }
+    },
+    {
+      "title": "用匹配形成业务编号",
+      "text": "code 借读 self，为每种变体返回稳定编号。它不移动或丢弃 Note 的 id。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn code(&self) -> u8 { match self { Self::Idle => 1, Self::Note { .. } => 9 } }"
+      }
+    },
+    {
+      "title": "分别读取类型码与载荷",
+      "text": "先借读code，再匹配&event取字段引用。Idle不携带id，Note保留7；输出类型码与载荷是两个动作，未使用Option或复制整个枚举。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "match &event"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "event.code()",
+    "to": "event as u8",
+    "prompt": "只把取得类型码的调用改为数值 as。判断含数据枚举是否符合转换条件。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0605"
+    }
+  },
+  "quiz": {
+    "question": "repr(u8) 能让含数据枚举直接用 as u8 转换吗？",
+    "options": [
+      "不能，需要明确匹配",
+      "能，忽略载荷即可",
+      "只有载荷是u8时能"
+    ],
+    "answer": 0,
+    "explanation": "表示属性不放宽 as 的枚举转换类别。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · 枚举转换",
+      "url": "https://doc.rust-lang.org/reference/items/enumerations.html#casting"
+    },
+    {
+      "title": "Rust Reference · 类型转换",
+      "url": "https://doc.rust-lang.org/reference/expressions/operator-expr.html#type-cast-expressions"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "id": "traits-032",
+  "title": "Clone 的重复值不保证独立底层数据",
+  "category": "标准trait契约",
+  "prerequisites": [
+    "traits-017",
+    "ownership-015"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "一个数据视图的 &Document 执行 Clone::clone(&view)，是否得到独立 Document？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-032",
+      "text": "Clone 显式创建新值，克隆引用仍指向同一数据；实现 Clone 的类型可以自定义复制行为，不能把所有 clone 理解为深拷贝。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "明确正在克隆的类型",
+      "text": "Clone::clone 的参数是 &Self，返回 Self。此处 Self=&String，所以传入 &view 得到另一份共享引用，而不是克隆 String 所有者。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let cloned: &String"
+      }
+    },
+    {
+      "title": "验证两个引用的目标",
+      "text": "ptr::eq 只比较两引用是否指向同一对象，不解引用原始指针。true 说明共享目标；Clone 可以有自定义行为，不能一律等同深拷贝。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "std::ptr::eq(view, cloned)"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let cloned: &String = Clone::clone(&view);",
+    "to": "let cloned: &String = view;",
+    "prompt": "只把显式克隆引用改为复制引用。先预测目标是否会变化，再运行。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "same_target=true\ncat cat\n"
+    }
+  },
+  "quiz": {
+    "question": "一个数据视图的 &Document 执行 Clone::clone(&view)，是否得到独立 Document？",
+    "options": [
+      "否，引用不能 Clone",
+      "否，得到仍指向原 Document 的引用",
+      "是，Clone 一律复制底层全部数据"
+    ],
+    "answer": 1,
+    "explanation": "克隆行为由 Self 类型决定。Self 为共享引用时只复制引用值，文档数据仍共享；若需独立 Document，应对拥有的 Document 调用其 Clone 实现。"
+  },
+  "references": [
+    {
+      "title": "Rust 标准库",
+      "url": "https://doc.rust-lang.org/std/clone/trait.Clone.html"
+    }
+  ],
+  "topic": "复制与派生界限"
+}

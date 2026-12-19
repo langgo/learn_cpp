@@ -1,0 +1,80 @@
+{
+  "id": "engineering-081",
+  "title": "标准 test 函数用无参数入口取得测试数据",
+  "domain": "08-engineering",
+  "category": "测试组织",
+  "question": "标准#[test]函数的输入应怎样准备？",
+  "prerequisites": [
+    "engineering-030",
+    "modeling-034",
+    "control-001"
+  ],
+  "files": [
+    "Cargo.toml",
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "test",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "engineering-081-0",
+      "text": "标准#[test]标记无参数、没有泛型参数的自由函数。测试数据由测试体自行建立或调用普通辅助函数取得，框架不会自动注入形参。"
+    },
+    {
+      "key": "engineering-081-1",
+      "text": "测试返回类型须满足Termination，可以是单元或支持的Result等类型。cargo test --no-run只编译，普通cargo test才执行断言。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "通过普通函数取得输入",
+      "text": "fixture是普通辅助函数，明确返回(3,4)。标准测试框架只调用total的无参数入口。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "fn fixture() -> (u32, u32) { (3, 4) }"
+      }
+    },
+    {
+      "title": "在测试体执行断言",
+      "text": "取得输入后才调用生产函数，检查结果Some(12)。测试数据的建立位置与生产函数签名分开。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let input = fixture();"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "fn total() {",
+    "to": "fn total(_input: (u32, u32)) {",
+    "prompt": "只给test函数增加一个形参，保留原测试体。预测框架是否接受。",
+    "expect": {
+      "exit_code": 101,
+      "stderr_contains": "functions used as tests"
+    }
+  },
+  "quiz": {
+    "question": "标准#[test]函数的输入应怎样准备？",
+    "options": [
+      "在测试体中建立或调用辅助函数",
+      "直接加形参让框架注入",
+      "把输入放进函数返回类型"
+    ],
+    "answer": 0,
+    "explanation": "标准框架不提供形参fixture注入。"
+  },
+  "references": [
+    {
+      "title": "Rust Reference · test属性",
+      "url": "https://doc.rust-lang.org/reference/attributes/testing.html#the-test-attribute"
+    }
+  ],
+  "original_expect": {
+    "exit_code": 0,
+    "stdout_contains": "1 passed"
+  },
+  "topic": "入口与执行判断"
+}

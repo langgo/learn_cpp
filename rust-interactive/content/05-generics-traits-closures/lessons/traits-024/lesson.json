@@ -1,0 +1,75 @@
+{
+  "id": "traits-024",
+  "title": "用 blanket impl 覆盖满足条件的类型",
+  "category": "trait声明与实现",
+  "prerequisites": [
+    "traits-006",
+    "traits-021",
+    "traits-023"
+  ],
+  "domain": "05-generics-traits-closures",
+  "question": "库为 T:Display 实现本地 Printable，新增类型只实现 Display 后是否还需手写 Printable？",
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "traits-024",
+      "text": "impl<T: Bound> Trait for T 为所有满足条件的 T 提供实现；调用者无需逐个写相同实现。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "把实现覆盖所有满足条件的类型",
+      "text": "这是 blanket impl：为每个实现 Value 的 T 提供 Twice。方法体只能依赖 Value 确保的能力，这里调用 value 后乘 2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl<T: Value> Twice for T"
+      }
+    },
+    {
+      "title": "只实现前置行为",
+      "text": "Coin 与 Chip 分别实现 Value，就都落入 blanket impl，无须逐个实现 Twice。不满足 Value 的类型不会因此得到 Twice。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "impl Value for Chip"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "impl Value for Chip { fn value(&self) -> u32 { self.0 } }",
+    "to": "",
+    "prompt": "只删除 Chip 的 Value 实现。先预测 Chip 是否仍满足 blanket impl，再编译。",
+    "expect": {
+      "exit_code": 1,
+      "diagnostic": "E0599"
+    }
+  },
+  "quiz": {
+    "question": "库为 T:Display 实现本地 Printable，新增类型只实现 Display 后是否还需手写 Printable？",
+    "options": [
+      "不需要，这个新类型已满足 blanket impl 的 Display 条件",
+      "需要，每个 trait 都必须逐类型手写",
+      "不需要，即使没有 Display 也可以"
+    ],
+    "answer": 0,
+    "explanation": "blanket impl 的覆盖范围由 Display 界限决定。实现 Display 的新类型自动获得 Printable；没有实现 Display 的类型不会获得 Printable。"
+  },
+  "references": [
+    {
+      "title": "The Rust Programming Language",
+      "url": "https://doc.rust-lang.org/book/ch10-02-traits.html#using-trait-bounds-to-conditionally-implement-methods"
+    },
+    {
+      "title": "Rust Reference",
+      "url": "https://doc.rust-lang.org/reference/items/implementations.html"
+    }
+  ],
+  "topic": "基本行为和约束"
+}

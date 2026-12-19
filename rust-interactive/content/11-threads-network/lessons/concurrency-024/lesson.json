@@ -1,0 +1,87 @@
+{
+  "id": "concurrency-024",
+  "title": "用一致锁顺序避免循环等待",
+  "category": "互斥与共享数据",
+  "domain": "11-threads-network",
+  "question": "两个任务同时需要两把锁，怎样避免循环等待？",
+  "prerequisites": [
+    "concurrency-021",
+    "concurrency-005",
+    "concurrency-022"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-024-main-rule",
+      "text": "两个线程以不同的顺序获取两把锁时，可能互相等待。所有线程按相同的顺序获取锁，可以避免这种循环等待。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "给所有任务规定共同顺序",
+      "text": "ordered 为 true 时，两个线程都先 lock a，再 lock b。一个线程持有 a 时，另一个线程在 a.lock() 处等待，不会出现一个线程持有 a 等待 b、另一个线程持有 b 等待 a 的情况。scope 结束后，a 和 b 各被加 1 两次，都是 2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut first = a.lock().unwrap();"
+      }
+    },
+    {
+      "title": "理解为什么统一顺序能避免循环等待",
+      "text": "当所有线程都先取 a 再取 b 时，任何已经持有 b 的线程也持有 a。另一个线程只能先等 a，因此无法占着 b 等 a。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let mut second = b.lock().unwrap();"
+      }
+    },
+    {
+      "title": "把顺序规则落实到所有路径",
+      "text": "错误分支仅持有两锁并try_lock观察占用，随后drop；未执行逆序两个线程死锁。统一顺序须覆盖所有获取路径，持锁不能join需要该锁的线程。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "drop((held_a, held_b));"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let ordered = true;",
+    "to": "let ordered = false;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let ordered = true; → let ordered = false;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "A被占用 true B被占用 true\n"
+    }
+  },
+  "quiz": {
+    "question": "任务甲先配置锁后日志锁，任务乙先日志锁后配置锁，合适修复是什么？",
+    "options": [
+      "增加 sleep，让甲大概率先跑",
+      "规定两个任务统一顺序，并检查持锁等待依赖",
+      "把 Mutex 换成 Arc 就能消除死锁"
+    ],
+    "answer": 1,
+    "explanation": "不同的加锁顺序可能让两个任务各持有一把锁并等待另一把。统一的加锁顺序可以消除这种循环等待；sleep 不能保证避免死锁。"
+  },
+  "references": [
+    {
+      "title": "Mutex::lock：重复锁定可能 panic 或死锁",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.lock"
+    },
+    {
+      "title": "Mutex::try_lock：立即报告占用",
+      "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html#method.try_lock"
+    },
+    {
+      "title": "Effective Rust Item 17：锁顺序与死锁",
+      "url": "https://effective-rust.com/deadlock.html"
+    }
+  ],
+  "topic": "毒化与拥有访问"
+}

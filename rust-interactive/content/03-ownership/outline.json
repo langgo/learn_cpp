@@ -1,0 +1,335 @@
+[
+  {
+    "id": "ownership-001",
+    "title": "把 String 移到新绑定",
+    "category": "拥有值、移动与复制",
+    "rule": "String是拥有文本的值。所有权(ownership)表示谁负责持有和释放这个值；普通局部String未被移出时，在其释放作用域结束时自动释放。按值移动(move)把这个责任交给接收方，不复制文本，旧绑定不能继续读已移走的值。",
+    "prerequisites": [
+      "foundations-004",
+      "foundations-021",
+      "control-001"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html#variables-and-data-interacting-with-move",
+      "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types"
+    ]
+  },
+  {
+    "id": "ownership-003",
+    "title": "整数按值赋值会复制",
+    "category": "拥有值、移动与复制",
+    "rule": "内建整数、bool、char和浮点类型实现Copy：按值赋值复制值，原绑定仍可读取。Copy是类型性质，不由mut、字节大小或显示内容决定。修改一个独立副本不修改原值；这不等于建立可变引用。",
+    "prerequisites": [
+      "ownership-001",
+      "foundations-040"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html#stack-only-data-copy",
+      "https://doc.rust-lang.org/reference/types/tuple.html"
+    ]
+  },
+  {
+    "id": "ownership-005",
+    "title": "显式 clone 得到独立 String",
+    "category": "拥有值、移动与复制",
+    "rule": "String::clone 产生独立拥有的字符串；修改克隆值不会修改原值，且原绑定仍可使用。",
+    "prerequisites": [
+      "ownership-001",
+      "ownership-003",
+      "foundations-008"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html#variables-and-data-interacting-with-clone"
+    ]
+  },
+  {
+    "id": "ownership-006",
+    "title": "按值参数接走 String",
+    "category": "按值参数与返回",
+    "rule": "String 按值参数取得实参所有权，调用后原绑定不可用；i32 等 Copy 参数只接收副本，函数内修改副本不改变调用者的值。",
+    "prerequisites": [
+      "ownership-001",
+      "ownership-003",
+      "control-001"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html#ownership-and-functions"
+    ]
+  },
+  {
+    "id": "ownership-008",
+    "title": "把接到的所有权返回给调用者",
+    "category": "按值参数与返回",
+    "rule": "函数返回拥有的 String，把所有权交给接住返回值的绑定，旧实参不自动恢复。返回值既可来自按值参数，也可在函数内创建；块尾表达式同样能把拥有的值移出块。",
+    "prerequisites": [
+      "ownership-006",
+      "control-004",
+      "control-005"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html#return-values-and-scope",
+      "https://doc.rust-lang.org/reference/expressions/block-expr.html"
+    ]
+  },
+  {
+    "id": "ownership-010",
+    "title": "局部所有者随块作用域结束而释放",
+    "category": "作用域与释放责任",
+    "rule": "局部 String 没有被移出内层块时，直到该块结束才会被释放。println! 对它的临时借用可以更早结束；借用结束不等于 String 已被释放。块外也不能再用这个局部绑定。",
+    "prerequisites": [
+      "ownership-001",
+      "control-031",
+      "control-005"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/destructors.html#drop-scopes"
+    ]
+  },
+  {
+    "id": "ownership-012",
+    "title": "用 drop 提前释放 String",
+    "category": "作用域与释放责任",
+    "rule": "std::mem::drop 按值接收参数。调用 drop(text) 时，String 的所有权从 text 移到函数参数。函数返回前释放这个 String。后续再读取已移出的值会被编译器拒绝。",
+    "prerequisites": [
+      "ownership-006",
+      "ownership-010"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/std/mem/fn.drop.html"
+    ]
+  },
+  {
+    "id": "ownership-013",
+    "title": "分支可能移动也会影响后续使用",
+    "category": "作用域与释放责任",
+    "rule": "如果某条可达分支移动了 String，分支汇合后不能无条件读取原绑定；仅在执行时没有走该分支不能证明静态安全。",
+    "prerequisites": [
+      "ownership-001",
+      "ownership-012",
+      "control-010"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types"
+    ]
+  },
+  {
+    "id": "ownership-014",
+    "title": "循环必须为下一轮保留可用所有者",
+    "category": "作用域与释放责任",
+    "rule": "循环体按值消费同一 String 后，下一轮不能再消费已移动的值；每轮重新产生或重新初始化所有者才能继续。",
+    "prerequisites": [
+      "ownership-006",
+      "ownership-013",
+      "control-025",
+      "control-026"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types"
+    ]
+  },
+  {
+    "id": "ownership-015",
+    "title": "用共享引用让函数读取 String",
+    "category": "共享引用与可变引用",
+    "rule": "&String 参数借读现有 String，不取得字符串所有权。共享引用本身是 Copy：把引用赋给另一个绑定，只复制引用，不克隆所指文本。",
+    "prerequisites": [
+      "ownership-006",
+      "control-001"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#references-and-borrowing"
+    ]
+  },
+  {
+    "id": "ownership-016",
+    "title": "解引用 Copy 值会得到副本",
+    "category": "共享引用与可变引用",
+    "rule": "对 &i32 使用 * 并按值赋给整数绑定会复制指向的值；引用及原整数仍有效。",
+    "prerequisites": [
+      "ownership-003",
+      "ownership-015",
+      "foundations-040"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#the-dereference-operator",
+      "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html#stack-only-data-copy"
+    ]
+  },
+  {
+    "id": "ownership-017",
+    "title": "不能通过共享引用移出 String",
+    "category": "共享引用与可变引用",
+    "rule": "&String 是指向 String 的共享引用。对 reference 解引用后，可以读取所指内容，但不能把这个 String 按值移走；读取内容不等于取得所有权。",
+    "prerequisites": [
+      "ownership-001",
+      "ownership-005",
+      "ownership-016"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#the-dereference-operator",
+      "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types"
+    ]
+  },
+  {
+    "id": "ownership-018",
+    "title": "共享引用不能修改 String",
+    "category": "共享引用与可变引用",
+    "rule": "let mut text 允许通过 text 修改 String；reference: &String 是共享引用，不能提供 push_str 所需的可变借用。绑定的 mut 不会改变已有引用的类型和权限。",
+    "prerequisites": [
+      "ownership-015",
+      "ownership-005"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/pointer.html#shared-references-",
+      "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#mutable-references"
+    ]
+  },
+  {
+    "id": "ownership-019",
+    "title": "创建可变引用要求目标位置可变",
+    "category": "共享引用与可变引用",
+    "rule": "对普通局部 String 创建 &mut String，要求目标存储位置可变；局部变量由绑定上的 mut 提供这种可变性。",
+    "prerequisites": [
+      "ownership-018",
+      "foundations-008"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/expressions/operator-expr.html#borrow-operators",
+      "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#mutable-references"
+    ]
+  },
+  {
+    "id": "ownership-020",
+    "title": "绑定的 mut 与引用权限分开判断",
+    "category": "共享引用与可变引用",
+    "rule": "绑定的 mut 控制能否重新给引用变量赋值，&T 或 &mut T 控制目标访问权限。不带 mut 的绑定也能经 &mut T 修改目标；mut r 若持有 &T，只允许换成另一个共享引用。",
+    "prerequisites": [
+      "ownership-018",
+      "ownership-019",
+      "foundations-008"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/pointer.html#mutable-references-mut",
+      "https://doc.rust-lang.org/reference/types/pointer.html#shared-references-"
+    ]
+  },
+  {
+    "id": "ownership-023",
+    "title": "多个共享引用可以同时读取",
+    "category": "借用冲突与最后使用",
+    "rule": "同一 String 的多个共享引用可以在重叠的使用区间中共同读取；创建更多共享引用不会获得修改 String 的权限。",
+    "prerequisites": [
+      "ownership-015",
+      "ownership-018"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#the-rules-of-references"
+    ]
+  },
+  {
+    "id": "ownership-024",
+    "title": "共享与可变借用：按最后使用判断冲突",
+    "category": "借用冲突与最后使用",
+    "rule": "共享引用的借用可在最后一次使用后结束，不必等绑定所在块结束。reader 后面还要读取时，共享借用持续到那次读取，期间不能可变借用同一 String。",
+    "prerequisites": [
+      "ownership-019",
+      "ownership-023"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#mutable-references"
+    ]
+  },
+  {
+    "id": "ownership-025",
+    "title": "可变借用：独占访问与顺序使用",
+    "category": "借用冲突与最后使用",
+    "rule": "同一值的两个可变借用不能重叠使用。第一个引用最后使用后可以建立第二个借用；判断依据是实际使用，不是引用名字或是否仍在同一块内。",
+    "prerequisites": [
+      "ownership-019",
+      "ownership-024"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#mutable-references"
+    ]
+  },
+  {
+    "id": "ownership-026",
+    "title": "活跃的可变借用限制所有者直接访问",
+    "category": "借用冲突与最后使用",
+    "rule": "可变引用仍需使用时，不能通过所有者直接读取或修改同一值；借用期间的独占访问也约束所有者。",
+    "prerequisites": [
+      "ownership-019",
+      "ownership-025"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/pointer.html#mutable-references-mut",
+      "https://doc.rust-lang.org/rust-by-example/scope/borrow/alias.html"
+    ]
+  },
+  {
+    "id": "ownership-022",
+    "title": "可变引用赋值会移走引用值",
+    "category": "引用值的移动与重借用",
+    "rule": "没有目标类型引导的普通 let 赋值会移动 &mut String 引用值，因为可变引用不是 Copy；随后使用原引用绑定会失败。显式目标类型或明确的函数参数位置可能触发重借用，不能把所有引用传递都等同于这个普通赋值。",
+    "prerequisites": [
+      "ownership-019",
+      "ownership-015"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/types/pointer.html#mutable-references-mut",
+      "https://doc.rust-lang.org/reference/expressions.html#moved-and-copied-types"
+    ]
+  },
+  {
+    "id": "ownership-030",
+    "title": "重借用：暂时借出父引用的目标",
+    "category": "引用值的移动与重借用",
+    "rule": "&mut *parent 从父可变引用建立子可变借用，不移动 parent。&*parent 建立共享子借用，let shared: &String = parent 也可在目标类型处发生共享重借用。子引用仍在使用时，父引用不能冲突访问同一目标。",
+    "prerequisites": [
+      "ownership-022",
+      "ownership-025",
+      "ownership-024"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/type-coercions.html#coercion-types",
+      "https://doc.rust-lang.org/reference/types/pointer.html#mutable-references-mut"
+    ]
+  },
+  {
+    "id": "ownership-031",
+    "title": "函数参数中的隐式重借用",
+    "category": "引用值的移动与重借用",
+    "rule": "把 r 传给形参为 &mut String 的函数时通常会隐式重借用；调用结束后可继续用 r，不应把这种调用等同于普通 let 赋值移动。",
+    "prerequisites": [
+      "ownership-022",
+      "ownership-030",
+      "control-001",
+      "control-007"
+    ],
+    "requires_concepts": [],
+    "references": [
+      "https://doc.rust-lang.org/reference/type-coercions.html#coercion-types"
+    ]
+  }
+]

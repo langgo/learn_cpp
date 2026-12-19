@@ -1,0 +1,87 @@
+{
+  "id": "concurrency-033",
+  "title": "fetch_add 保证整个递增不可分割",
+  "category": "原子操作",
+  "domain": "11-threads-network",
+  "question": "单次原子读取和写入，组合后是不是原子递增？",
+  "prerequisites": [
+    "concurrency-032",
+    "concurrency-029",
+    "foundations-053"
+  ],
+  "files": [
+    "main.rs"
+  ],
+  "entry": "main.rs",
+  "profile": "std",
+  "action": "run",
+  "input": "",
+  "args": [],
+  "rules": [
+    {
+      "key": "concurrency-033-main-rule",
+      "text": "fetch_add 是一次原子操作：读取旧值、加上指定的数、写回新值，并返回旧值。先 load 再 store 是两次独立的原子操作，即使使用 SeqCst，也不是一次原子递增。"
+    }
+  ],
+  "steps": [
+    {
+      "title": "一次完成读改写",
+      "text": "atomic_update 为 true 时，每个线程执行 counter.fetch_add(1, Ordering::Relaxed)。两个线程各执行一次，scope 结束后计数是 2。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "counter.fetch_add(1, Ordering::Relaxed);"
+      }
+    },
+    {
+      "title": "理解两次调用之间为什么可以交错",
+      "text": "load 读取旧值，store 写入给定值。另一线程可以在这两次调用之间执行。即使两次都使用 SeqCst，读取旧值到写入新值之间仍不是一次不可分割的更新。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "gate.wait();"
+      }
+    },
+    {
+      "title": "区分原子加法的边界",
+      "text": "fetch_add 的结果超出范围时按环绕处理。edge 的初始值是 usize::MAX，edge.fetch_add(1, ...) 返回旧值 usize::MAX，edge 的新值是 0。",
+      "focus": {
+        "file": "main.rs",
+        "needle": "let old = edge.fetch_add(1, Ordering::Relaxed);"
+      }
+    }
+  ],
+  "experiment": {
+    "file": "main.rs",
+    "from": "let atomic_update = true;",
+    "to": "let atomic_update = false;",
+    "prompt": "先按本节规则预测输出或诊断，再只替换这一处：let atomic_update = true; → let atomic_update = false;。对并发例只验收正文列出的稳定性质。",
+    "expect": {
+      "exit_code": 0,
+      "stdout": "计数 1\n旧值为上限 true 新值 0\n"
+    }
+  },
+  "quiz": {
+    "question": "为订单分配唯一序号，把 load(SeqCst) 和 store(old+1, SeqCst) 分成两次调用够吗？",
+    "options": [
+      "够，SeqCst 会把两次操作锁在一起",
+      "不够，应使用 fetch_add 等一次原子读改写",
+      "够，只有 Relaxed 才会丢失更新"
+    ],
+    "answer": 1,
+    "explanation": "SeqCst 只为单次操作提供顺序保证，不会把 load 和 store 合并成一次操作。不同线程可能读到同一个旧值，然后写入相同的新值。 fetch_add有环绕，序号唯一仍需限定不超表示范围，不能承诺无限唯一。"
+  },
+  "references": [
+    {
+      "title": "Atomic::fetch_add：旧值与环绕",
+      "url": "https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.fetch_add"
+    },
+    {
+      "title": "Atomics and Locks 2：原子读改写",
+      "url": "https://marabos.nl/atomics/atomics.html#fetch-and-modify-operations"
+    },
+    {
+      "title": "Atomics and Locks 2：多线程计数",
+      "url": "https://marabos.nl/atomics/atomics.html#example-progress-reporting-from-multiple-threads"
+    }
+  ],
+  "topic": "读写、更新与位运算"
+}
