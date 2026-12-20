@@ -1,0 +1,102 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "generator-iterator-subrange",
+  "title": "从生成器当前位置创建子范围：谁持有游标？",
+  "intro": "读取两个批次值中的第一项或跳过它，再把当前迭代器交给一个可遍历的子范围。",
+  "steps": [
+    {
+      "title": "只调用一次 begin",
+      "body": "stream.begin() 把生成器推进到第一个 co_yield，游标指向 4。generator 的迭代器可以移动，不能复制。\n\nranges::empty 会优先尝试成员 empty() 和 ranges::size()。只剩下首尾比较的回退时要求 begin 给出前向迭代器，单遍的 std::generator 通常不能直接交给 ranges::empty。可保存唯一一次 g.begin() 的结果，它会启动协程。先和 g.end() 比较，再沿同一游标消费，不能检查完再从 begin 启动一次。\n\n手写生成器迭代器中，operator* 读取 promise 保存的当前值，operator++ 恢复协程以产生下一个值，协程结束时迭代器与 end() 相等；零值生成器首次推进后直接到达结束，begin() 不得返回有效首值。",
+      "focus": [
+        "auto cursor = stream.begin();"
+      ]
+    },
+    {
+      "title": "把当前游标移进子范围",
+      "body": "subrange 的构造按值接收起始游标。传 std::move(cursor) 可用移动构造；直接传 lvalue cursor 会尝试复制。不可复制的游标在 subrange::begin 中再移出。\n\ngenerator 的 begin() 返回不可复制的输入迭代器，end() 返回独立哨兵。经典 std::copy 要求两个边界具有相同的迭代器类型。对这个非 common_range，views::common 的适配分支也要求可复制的底层迭代器，不能直接使用。可以写 ranges::copy(generator, back_inserter(out))，它接受迭代器和哨兵不同型的范围。\n\nstd::generator 的迭代器支持后置递增，推进协程，但返回 void。表达式 *it++ 会尝试对这个 void 结果解引用，编译失败。需要读取当前产出并推进时，先用 *it 读取，然后另写 ++it。",
+      "focus": [
+        "std::ranges::subrange(std::move(cursor), stream.end())"
+      ]
+    },
+    {
+      "title": "保留拥有生成器帧的对象",
+      "body": "由 stream 保活帧，子范围只持有游标和尾哨兵。范围 for 消费该游标，默认输出 4、7。如果先递增一次游标，子范围从 7 开始。\n\ngenerator::begin 是非 const 操作，要恢复协程。若只希望读取产出的元素，可用 views::as_const(ranges::ref_view{stream}) 借用仍可恢复的底层生成器。直接把 move-only generator 作为左值交给此视图适配器不满足 viewable_range；给生成器本体加 const 也无法使 begin 可用。ref_view 的 const begin 仍可调用底层的非 const begin，而 as_const 限制元素访问。\n\n对这里不提供大小的 std::generator 使用 views::take(2)，页面只看到前两项，但计数迭代器在第二项消费完后仍会先递增它的底层生成器迭代器，再减少剩余次数。当第三项存在时，这可能已经恢复协程并执行第三次读取。要限制副作用也只发生两次，在循环体处理第二项后 break，跳过该次递增。",
+      "focus": [
+        "if (skip_first) ++cursor;",
+        "for (int number : rest)"
+      ]
+    }
+  ],
+  "trap": "子范围不拥有生成器的帧。消费完后若要从头开始，重新创建生成器和游标。",
+  "experiment": "只把 skip_first 改成 true，再运行。",
+  "experimentGuide": {
+    "focus": "const bool skip_first = false;",
+    "prediction": "子范围会从 4 重新开始，还是从当前游标开始？",
+    "observation": "只输出 7。"
+  },
+  "quiz": {
+    "question": "若移除 cursor 外的 std::move，为什么失败？",
+    "options": [
+      "构造子范围会尝试复制生成器迭代器",
+      "游标尚未对第一个元素求值"
+    ],
+    "correct": 0,
+    "explanation": "此游标是不可复制的。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [coro.generator.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coro.generator.iterator"
+    },
+    {
+      "label": "C++ 工作草案 [range.subrange.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.subrange.ctor"
+    },
+    {
+      "label": "C++ 工作草案 [range.subrange.access]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.subrange.access"
+    },
+    {
+      "label": "C++ 工作草案 [coro.generator.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/coro.generator.members"
+    },
+    {
+      "label": "C++ 工作草案 [range.refinements]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.refinements"
+    },
+    {
+      "label": "C++ 工作草案 [range.ref.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.ref.view"
+    },
+    {
+      "label": "C++ 工作草案 [range.as.const.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.as.const.view"
+    },
+    {
+      "label": "C++ 工作草案 [alg.copy]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.copy"
+    },
+    {
+      "label": "C++ 工作草案 [range.common]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.common"
+    },
+    {
+      "label": "C++ 工作草案 [range.take.iterator]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.take.iterator"
+    },
+    {
+      "label": "C++ 工作草案 [range.prim.empty]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.prim.empty"
+    }
+  ],
+  "standard": 23,
+  "level": "advanced",
+  "prerequisites": [
+    "ch18-06",
+    "algorithm-11"
+  ],
+  "outputNote": "默认 GCC 16.2 实际运行标准 generator 和 subrange 路径。 LLVM 20.1.8 的 C++23 只运行 generator 功能检测。GCC 16.2 另在 C++23 模式执行实际生成器与子范围。",
+  "fallbackOutputs": [
+    "generator unavailable: standard branch not executed"
+  ]
+}

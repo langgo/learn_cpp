@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "variant-emplace-recovery",
+  "title": "variant 原地构造失败后，怎样重新建立可读值？",
+  "intro": "variant 先保存整数，再尝试构造可能抛异常的备选类型。失败后先查询状态，然后显式建立新的整数值。",
+  "steps": [
+    {
+      "title": "让新候选的构造发生错误",
+      "body": "emplace<Loaded>(true) 尝试建立 Loaded，本例构造函数抛出异常。标准允许 variant 进入 valueless_by_exception 状态，也允许实现保留旧值。不能把某一实现的结果当成所有实现的保证。\n\n若改为 variant 的移动赋值，且源、目标当前索引不同，目标要移动构造源类型的新项。这次移动构造若抛异常，标准保证目标进入 valueless_by_exception。此时 get_if<int> 返回空指针，emplace<int>(7) 可重建整数项。\n\n同一索引时，变体直接调用元素的移动赋值。若赋值抛异常，索引保持原值，元素状态由它自己的异常保证决定。实测类型先把字段从 3 改成 9 再抛出，捕获后仍持有该类型，字段值为 9。\n\n移动赋值的两条成功路径也可用来判断清理时点。索引相同时，现有备选对象执行移动赋值。索引不同时，目标销毁旧项并从来源移动构造新项。来源仍持有原来的备选类型。读取来源备选项前，还要按该类型的约定判断哪些值可以继续使用。\n\nvariant 处于 valueless_by_exception 状态时，valueless_by_exception() 返回 true，index() 等于 std::variant_npos；对无值状态调用 std::visit 会抛出 std::bad_variant_access。",
+      "focus": [
+        "result.emplace<Loaded>(true);",
+        "throw std::runtime_error"
+      ]
+    },
+    {
+      "title": "只查询失败后实际保留的状态",
+      "body": "本例 Loaded 构造失败，唯一可能仍活跃的是旧 int；否则 variant 无值。get_if<int> 以指针查询是否有 int，失败时返回 nullptr。原例第一行 caught true 验证这两个状态的对应关系，没有固定假设无值标志本身。",
+      "focus": [
+        "std::get_if<int>(&result)",
+        "result.valueless_by_exception() == !has_old"
+      ]
+    },
+    {
+      "title": "重新建立确定的整数值",
+      "body": "emplace<int>(7) 成功后，variant 持有索引 0 的 int，即使原先没有活跃的候选也能重新建立。此后 get<int> 才有成功依据，第二行 false 0 7 依次显示无值标志、索引和值。",
+      "focus": [
+        "result.emplace<int>(7);",
+        "result.index()",
+        "std::get<int>(result)"
+      ]
+    }
+  ],
+  "trap": "抛异常后直接 get<int> 可能抛 bad_variant_access。若业务必须保留旧值，应另行设计保证，例如先构造候选，再使用满足要求的提交操作。",
+  "experiment": "只把 emplace<Loaded>(true) 的 true 改成 false。第一行应为 loaded；随后仍可显式建立 int，第二行不变。",
+  "experimentGuide": {
+    "focus": "result.emplace<Loaded>(true);",
+    "prediction": "如果 Loaded 构造正常完成，哪一行发生变化？",
+    "observation": "第一行为 loaded，第二行仍是 false 0 7。后面的 int 构造不依赖前一步是否失败。"
+  },
+  "quiz": {
+    "question": "尝试构造新候选时抛出异常。下一步必须读取原 int，应先做什么？",
+    "options": [
+      "直接 get<int>，构造失败保证原值存在",
+      "用 get_if<int> 查询；为空时由调用者决定怎样恢复"
+    ],
+    "correct": 1,
+    "explanation": "emplace 失败允许无值，读取旧候选需要检查是否仍活跃。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · variant 状态和修改器",
+      "url": "https://eel.is/c++draft/variant.mod"
+    },
+    {
+      "label": "C++ 工作草案 · variant 取值规则",
+      "url": "https://eel.is/c++draft/variant.get"
+    },
+    {
+      "label": "C++ 工作草案 [variant.assign]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/variant.assign"
+    },
+    {
+      "label": "C++ 工作草案 [variant.mod]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/variant.mod"
+    }
+  ],
+  "standard": 17,
+  "level": "reference",
+  "prerequisites": [
+    "variant-index-access",
+    "ch15-05"
+  ]
+}

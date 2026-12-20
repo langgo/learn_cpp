@@ -1,0 +1,19 @@
+{
+  "$schema": "../chapter.schema.json",
+  "id": "exception-guarantees",
+  "title": "异常保证与资源约定",
+  "summary": "从强异常保证的提交点开始，观察重抛异常、分配与构造的两层生命周期；随后核对销毁式 delete、所有权形参、out_ptr、基本异常保证、回滚守卫与析构异常。至此对象与资源类目结束，下一类目进入模板与编译期。",
+  "section": "objects",
+  "lessons": [
+    "resource-09",
+    "resource-10",
+    "resource-11",
+    "destroying-delete-order",
+    "ownership-parameters",
+    "out-ptr-commit-candidate",
+    "basic-exception-guarantee",
+    "explicit-finish-cleanup",
+    "rollback-until-commit",
+    "destructor-handler-exit"
+  ]
+}

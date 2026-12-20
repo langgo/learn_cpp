@@ -1,0 +1,88 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch21-01",
+  "title": "前置条件：调用方需要满足什么",
+  "intro": "倍增函数要求什么输入，才能既满足约定又不溢出？",
+  "steps": [
+    {
+      "title": "检查合法实参为何能安全乘二",
+      "body": "实参 3 非负，也没有超过 int 最大值的一半，所以函数输出 6。随后在当前 enforce 配置下只改一个实参，观察检查发生在计算之前。",
+      "focus": [
+        "twice(3)"
+      ]
+    },
+    {
+      "title": "在调用入口写出完整取值范围",
+      "body": "pre 要求 value 非负，且不超过 int 最大值的一半。这样计算 value * 2 时仍可用 int 表示。",
+      "focus": [
+        "pre(value >= 0 && value <="
+      ]
+    },
+    {
+      "title": "用已满足要求的值调用",
+      "body": "实参 3 满足条件。函数体做倍增并返回 6，谓词只读取参数。",
+      "focus": [
+        "twice(3)",
+        "return value * 2"
+      ]
+    },
+    {
+      "title": "区分两层检查",
+      "body": "外部输入的格式和值域需要先用普通控制流验证，再调用要求这些前提的函数。enforce 配置可以诊断违反，但不承担可恢复的输入错误处理。\n\n契约是 C++26 的 P2900R14 特性。默认违反处理器会终止程序；契约违反不是异常，不能用 try/catch 捕获。GCC 15 及以上需要 -fcontracts 开关；本机 LLVM 20.1.8 与 AppleClang 21 不支持契约语法，只能按规范静态分析。\n\n特性测试宏 `__cpp_contracts` 在 C++26 中的值为 `202502L`。按 N5050，虚函数、删除函数以及在首次声明上默认化的函数不得带函数契约说明符，写了属于非良构。契约违反本身不是异常，不能用 try/catch 捕获；但违反处理函数可以自行抛出异常，此时控制流以该异常离开，效果不同于正常返回后继续或终止。\n\n重载决议不考虑函数契约说明符：两个函数若参数类型相同、仅契约不同，仍然算同一签名。通过函数指针或成员函数指针间接调用时，契约断言同样生效；但函数类型、函数指针类型和成员函数指针类型本身不能直接带契约说明符。标准要求实现提供默认的违反处理函数 `::handle_contract_violation`，并推荐默认采用 enforce 语义；GCC 16.2 实测需要用户自己提供该处理函数的定义，否则链接失败。\n\n旧标准回退：不支持契约语法的标准（如 C++23）无法编译 `pre(...)` 函数契约说明符，也不能用 `try/catch` 捕获契约违反（契约违反不是异常）。可移植做法是用特性测试宏（`__cpp_contracts`）把 C++26 契约版本和普通控制流版本分开：在 `#else` 分支里用普通 `if` 检查并在违反时抛出自定义异常（或 `std::invalid_argument`）或调用 `std::abort()`。这样同一份源码在 C++23 下仍可编译运行，只是诊断能力由手写检查承担。",
+      "focus": [
+        "pre(value >= 0 && value <="
+      ]
+    },
+    {
+      "title": "在头文件的首声明写出契约",
+      "body": "把 twice 拆成头文件声明和源文件定义时，在首声明写 pre。可达首声明之后，定义可以省略整组契约，或者按原顺序完整重写。首声明省略 pre、仅在定义补上会得到编译诊断。通过函数指针调用时，检查仍随被调用函数生效。",
+      "focus": [
+        "pre(value >= 0 && value <="
+      ]
+    }
+  ],
+  "trap": "业务程序用普通控制流拒绝不合格输入，并让调用满足前置条件。不同求值语义会改变违规时的处理方式。",
+  "experiment": "只把 twice(3) 改成 twice(-1)，在当前 enforce 配置下观察前置条件诊断和非零退出，不再得到合法结果 6。还原后再只改为超过 int 最大值一半的参数，核对算术开始前就被拒绝。",
+  "quiz": {
+    "question": "pre 应替代所有用户输入校验吗？",
+    "options": [
+      "应该",
+      "不应该"
+    ],
+    "correct": 1,
+    "explanation": "契约表达正确性要求，检查配置与错误处理语义不同。"
+  },
+  "refs": [
+    {
+      "label": "WG21 · P2900R14 契约",
+      "url": "https://wg21.link/P2900R14"
+    },
+    {
+      "label": "GCC · 契约选项",
+      "url": "https://gcc.gnu.org/onlinedocs/gcc/C_002b_002b-Dialect-Options.html"
+    },
+    {
+      "label": "N5050 [dcl.contract.func]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.contract.func"
+    }
+  ],
+  "standard": 26,
+  "flags": "-fcontracts -fcontract-evaluation-semantic=enforce",
+  "outputNote": "网页示例采用 GCC 的 enforce 语义。参考输出来自合法调用。",
+  "pitfalls": [
+    {
+      "mistake": "用契约代替普通外部输入校验",
+      "reason": "契约求值语义可能不同，违反要求不是稳定的业务错误返回机制。",
+      "prevention": "外部数据先走可处理的范围与格式校验，契约表达内部正确性要求。"
+    }
+  ],
+  "followup": {
+    "question": "pre(value>=0)能防止任意正数倍增溢出吗？",
+    "answer": "不能。非负只是一个条件，乘法结果还须可表示；需要另行限制上界或选择合适运算。"
+  },
+  "level": "frontier",
+  "prerequisites": [
+    "ch01-05",
+    "ch03-03"
+  ]
+}

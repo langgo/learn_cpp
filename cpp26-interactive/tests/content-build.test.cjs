@@ -20,7 +20,7 @@ function fixture(){
  fs.copyFileSync(path.join(base,'source-focus.js'),path.join(dir,'source-focus.js'));
  fs.copyFileSync(path.join(base,'content/lesson.schema.json'),path.join(dir,'content/lesson.schema.json'));
  for(const schema of ['course.schema.json','chapter.schema.json'])fs.copyFileSync(path.join(base,'content',schema),path.join(dir,'content',schema));
- const source=path.join(base,'content/01-running-compilation/ch01-01');
+ const source=path.join(base,'content/01-run-and-compile/ch01-01');
  for(const name of ['lesson.json','main.cpp','stdin.txt','expected.txt'])fs.copyFileSync(path.join(source,name),path.join(dir,'content/one/ch01-01',name));
  fs.writeFileSync(path.join(dir,'content/course.json'),JSON.stringify({title:'test',sections:[{id:'basics',title:'基础'}],chapters:['one'],learningPaths:[]}));
  fs.writeFileSync(path.join(dir,'content/one/chapter.json'),JSON.stringify({id:'ch01',title:'one',summary:'one',section:'basics',lessons:['ch01-01']}));
@@ -90,9 +90,11 @@ test('大纲引用现行章和节的编号', async () => {
  const {loadCourse,renderCourse}=await api();
  const {course}=loadCourse(base);
  const {catalog}=renderCourse(course,{});
- const first=course.chapters[36].lessons[0];
- assert.ok(catalog.includes(`[${first.title}](index.html#ch37-01) · \`ch37-01\``));
- assert.equal((catalog.match(/index\.html#ch37-01\)/g) ?? []).length,1);
+ const index=course.chapters.findIndex(chapter=>chapter.section==='coroutines');
+ const first=course.chapters[index].lessons[0];
+ const number=`ch${String(index+1).padStart(2,'0')}-01`;
+ assert.ok(catalog.includes(`[${first.title}](index.html#${number}) · \`${number}\``));
+ assert.equal((catalog.match(new RegExp(`index\\.html#${number}\\)`,'g')) ?? []).length,1);
 });
 test('类型不正确的嵌套内容返回字段错误而不崩溃',async()=>{
  const {loadCourse}=await api();

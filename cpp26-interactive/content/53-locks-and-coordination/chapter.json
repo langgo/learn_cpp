@@ -1,0 +1,21 @@
+{
+  "$schema": "../chapter.schema.json",
+  "id": "locks-and-coordination",
+  "title": "锁与协调",
+  "summary": "从 scoped_lock 与 unique_lock 的边界开始，观察 release、移动赋值、shared_mutex 与 semaphore；随后核对 latch/barrier、promise 退出、call_once 和可停止条件等待。下一章进入内存模型。",
+  "section": "concurrency",
+  "lessons": [
+    "sync-05",
+    "unique-lock-boundary",
+    "unique-lock-release-state",
+    "unique-lock-move-assignment",
+    "sync-06",
+    "sync-07",
+    "semaphore-permit-raii",
+    "sync-08",
+    "promise-at-thread-exit",
+    "barrier-completion-drop",
+    "sync-10",
+    "sync-11"
+  ]
+}

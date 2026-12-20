@@ -1,13 +1,5 @@
 {
   "reviewedAt": "2026-12-08",
-  "scores": {
-    "contentCoverage": 9.0,
-    "teachingArrangement": 9.1,
-    "interaction": 9.2,
-    "verificationAccuracy": 9.3,
-    "maintainability": 9.2
-  },
-  "allAtLeastNine": true,
   "independentReports": {
     "maintenance": {
       "specVerdict": "pass",
@@ -146,7 +138,6 @@
         }
       ],
       "maintenanceAssessment": {
-        "score": 9.2,
         "outOf": 10,
         "nature": "基于当前维护实现、定向复核及主流程人工演练证据的独立评价，不是标准认证。",
         "basis": [
@@ -350,22 +341,6 @@
     },
     "teaching": {
       "verdict": "pass",
-      "scores": {
-        "contentCoverage": {
-          "score": 9,
-          "meetsTarget": true,
-          "confidence": "medium-high",
-          "basis": "核心355点与正式362课节保持，七阶段练习的参考程序未改；核心覆盖矩阵、出处、支持边界和错误预防保持完整，36验收用例与原starter/split执行记录对应当前源码。",
-          "limits": "当前项目内容覆盖评价，不是标准全部条款覆盖或学习效果认证。"
-        },
-        "teachingArrangement": {
-          "score": 9.1,
-          "meetsTarget": true,
-          "confidence": "high",
-          "basis": "两处实际顺序倒置已修，章节锚点与关键前置有明确数据且无循环。四路线依前置排序，库路线明确入场条件；七题补尾随数据拒绝，第4题补非空上界end，36条GCC记录匹配当前源码/输入/输出及成功执行状态。",
-          "limits": "此次只定向复核四项教学发现。交互、整体验证和维护性由其他独立实测评分。"
-        }
-      },
       "findings": [
         {
           "id": "TEACHING-Q1",
@@ -750,14 +725,12 @@
       ],
       "initialScores": {
         "contentCoverage": {
-          "score": 9,
           "meetsTarget": true,
           "confidence": "medium-high",
           "basis": "355个旧知识点保留，核心要求矩阵无缺失；七个阶段综合练习覆盖基础、资源、泛型、算法、文本I/O、并发、工程。参考实现完整、出处/支持和错误预防有实际内容；作者执行证据与正式源码哈希一致。",
           "limits": "这是当前项目内容覆盖评价，不是语言标准全部条款覆盖或学习效果认证。C++26进阶仍主要由单点例子承担，未来可增加独立综合任务。"
         },
         "teachingArrangement": {
-          "score": 8.6,
           "meetsTarget": false,
           "confidence": "high",
           "basis": "四条目的明确的路线、层级标签、任务要求/提示、可编译starter、参考实现及四用例均已建立；但两处实际先后倒置、关键前置不足和输入完整性验收缺口使“正确先后/可检验练习”尚不能稳妥达9。",
@@ -796,72 +769,6 @@
       "reviewDate": "2026-12-08",
       "scope": "仅交互体验与验证准确性，不复评内容覆盖、教学编排和维护。",
       "verdict": "pass",
-      "scores": {
-        "interaction": {
-          "value": 9.2,
-          "max": 10,
-          "rubric": [
-            {
-              "criterion": "路线导航和工作流",
-              "earned": 1.9,
-              "max": 2
-            },
-            {
-              "criterion": "编辑与反馈",
-              "earned": 1.9,
-              "max": 2
-            },
-            {
-              "criterion": "个人数据操作",
-              "earned": 1.9,
-              "max": 2
-            },
-            {
-              "criterion": "键盘与手机",
-              "earned": 1.7,
-              "max": 2
-            },
-            {
-              "criterion": "取消与失败恢复",
-              "earned": 1.8,
-              "max": 2
-            }
-          ],
-          "reason": "原五组边界与复核发现的两个恢复细节均实测关闭，正常路线/参考/编辑功能保留。仍未做真实手机和屏幕阅读器的完整审计，因此不评满分。"
-        },
-        "verificationAccuracy": {
-          "value": 9.3,
-          "max": 10,
-          "rubric": [
-            {
-              "criterion": "真实执行和用例依据",
-              "earned": 2.5,
-              "max": 2.5
-            },
-            {
-              "criterion": "结果与提交版本绑定",
-              "earned": 2.4,
-              "max": 2.5
-            },
-            {
-              "criterion": "失败状态如实报告",
-              "earned": 1.9,
-              "max": 2
-            },
-            {
-              "criterion": "边界和未执行条件说明",
-              "earned": 0.9,
-              "max": 1
-            },
-            {
-              "criterion": "验证覆盖及证据可核对",
-              "earned": 1.6,
-              "max": 2
-            }
-          ],
-          "reason": "旧运行/验收不能继续证明新代码，未保存不再报告为持久化成功；当前收据和真实执行边界仍明确。定向故障注入不能替代所有浏览器和网络条件的穷尽验证。"
-        }
-      },
       "sourceHashes": {
         "app.js": "cfc4209e4876424406f7057931cb5a66cf103443045cb4096c0c08c11b347a3f",
         "study-state.js": "e8f96a34658a910254573873309b036cde9d2f70e24745d69209e52c2c1587a3",
@@ -1001,72 +908,6 @@
       ],
       "initialReview": {
         "phase": "initial_before_corrections",
-        "scores": {
-          "interaction": {
-            "value": 8.1,
-            "max": 10,
-            "rubric": [
-              {
-                "criterion": "路线导航和工作流",
-                "earned": 1.9,
-                "max": 2
-              },
-              {
-                "criterion": "编辑与反馈",
-                "earned": 1.8,
-                "max": 2
-              },
-              {
-                "criterion": "个人数据操作",
-                "earned": 1.5,
-                "max": 2
-              },
-              {
-                "criterion": "键盘与手机",
-                "earned": 1.3,
-                "max": 2
-              },
-              {
-                "criterion": "取消与失败恢复",
-                "earned": 1.6,
-                "max": 2
-              }
-            ],
-            "reason": "路线、参考与编辑主流程完整；隐藏焦点、保存失败和恢复边界仍影响真实使用。"
-          },
-          "verificationAccuracy": {
-            "value": 8.3,
-            "max": 10,
-            "rubric": [
-              {
-                "criterion": "真实执行和用例依据",
-                "earned": 2.5,
-                "max": 2.5
-              },
-              {
-                "criterion": "结果与提交版本绑定",
-                "earned": 1.6,
-                "max": 2.5
-              },
-              {
-                "criterion": "失败状态如实报告",
-                "earned": 1.5,
-                "max": 2
-              },
-              {
-                "criterion": "边界和未执行条件说明",
-                "earned": 0.9,
-                "max": 1
-              },
-              {
-                "criterion": "验证覆盖及证据可核对",
-                "earned": 1.8,
-                "max": 2
-              }
-            ],
-            "reason": "362例和36验收用例依据强，但界面仍可把旧结果显示为当前通过，并掩盖记录未保存。"
-          }
-        },
         "sourceHashes": {
           "app.js": "312bdf62513139546f041c04f0b213fca2397aae7c88b855bafaf6fc71cd022b",
           "study-state.js": "1cb5ab77578b6d0f6a824247da37d4c424267410b00c381354fe914c60a05893",
@@ -1349,5 +1190,7 @@
       ]
     }
   },
-  "unresolvedFindings": []
+  "unresolvedFindings": [],
+  "status": "historical findings only; numerical scoring retired",
+  "countsTowardCurrentAcceptance": false
 }

@@ -74,3 +74,41 @@ test('通过编译检查与超时未完成检查明确区分', () => {
   assert.equal(runner.parseCheckResult({ code: 0, stderr: [] }).status, 'passed');
   assert.equal(runner.parseCheckResult({ code: -1, timedOut: true, stderr: [] }).status, 'incomplete');
 });
+
+test('运行超时或输出截断不显示为成功，即使退出码为零', () => {
+  for (const stage of ['buildResult', 'execResult']) {
+    for (const flag of ['timedOut', 'truncated']) {
+      const data = { buildResult:{ code:0, stderr:[] }, execResult:{ code:0, didExecute:true, stdout:[{ text:'42' }] } };
+      data[stage][flag] = true;
+      const result = runner.parseResult(data);
+      assert.equal(result.status, 'incomplete', `${stage}.${flag}`);
+      assert.equal(result.output, '42');
+      assert.equal(result[flag], true);
+    }
+  }
+});
+
+test('畸形运行响应明确为未完成，不靠真值或缺失字段推断执行成功', () => {
+  for (const data of [null, {}, {code:0}, {code:0,didExecute:1},
+    {code:'0',didExecute:true}, {code:0,didExecute:true,stdout:'42'},
+    {code:0,didExecute:true,stdout:[{}]}, {code:0,didExecute:true,timedOut:'false'},
+    {code:0,didExecute:true,buildResult:{}}, {code:0,didExecute:true,buildResult:null},
+    {code:0,didExecute:true,execResult:null}]) {
+    const result = runner.parseResult(data);
+    assert.equal(result.status, 'incomplete');
+    assert.match(result.diagnostics, /响应/);
+    assert.equal(result.exitCode, null);
+  }
+});
+
+test('畸形语法响应保留未完成状态，库文件行号不成为用户源码跳转', () => {
+  for (const data of [null, {}, {code:0,stderr:'bad'}, {code:0,stderr:[{}]}, {code:0,truncated:'false'}]) {
+    assert.equal(runner.parseCheckResult(data).status, 'incomplete');
+  }
+  const result = runner.parseResult({code:1,didExecute:false,buildResult:{code:1,stderr:[
+    {text:'error: header',tag:{file:'/usr/include/header.hpp',line:300}},
+    {text:'error: user',tag:{file:'main.cpp',line:4}}
+  ]}});
+  assert.deepEqual(Array.from(result.lines), [4]);
+  assert.match(result.diagnostics, /header/);
+});

@@ -1,0 +1,72 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch17-05",
+  "title": "future：等待异步计算的结果",
+  "intro": "异步任务返回的值取过一次之后，future 还有效吗？",
+  "steps": [
+    {
+      "title": "用 get 取出计算结果",
+      "body": "任务返回 6 * 7。get 等待并取出整数 42。随后 valid() 为 false，表示这个 future 已经交付了结果，失去原有的共享状态。",
+      "focus": [
+        "const int value = result.get()"
+      ]
+    },
+    {
+      "title": "明确选择异步执行策略",
+      "body": "launch::async 指定异步执行。调用时省略启动策略也允许延迟执行，因此本例明确写出所需策略。\n\n显式 async 也要在调用线程准备衰减后的函数及实参。若传入的左值任务在被复制时抛异常，async 直接抛出，调用者尚未取得 future。用 std::cref(job) 保存借用时不复制 job。此后执行 job 自身抛出的异常进入共享状态，由 get 重抛。借用对象须活到任务结束。",
+      "focus": [
+        "std::async(std::launch::async"
+      ]
+    },
+    {
+      "title": "让任务返回独立结果",
+      "body": "任务用 return 交付 42，调用方通过 future 的共享状态取得结果。",
+      "focus": [
+        "return 6 * 7"
+      ]
+    },
+    {
+      "title": "只消费一次结果",
+      "body": "get 等待就绪并取出整数，之后原 future 的 valid() 为 false。如果任务抛异常，get 会重新抛出。\n\nstd::future::get 成功调用后 future 失效（valid() 为 false）；再对无效 future 调用 get 是未定义行为，实现通常会检测并抛出 std::future_error（no_state），但标准不要求一定检测。",
+      "focus": [
+        "const int value = result.get()",
+        "result.valid()"
+      ]
+    }
+  ],
+  "trap": "不要对同一个 future 调用两次 get。需要多次共享读取时应设计 shared_future。",
+  "experiment": "只把 return 6 * 7; 改成 return 6 + 7;，核对输出 13 false。还原后，在文件开头加 #include <stdexcept>，将任务改成 []() -> int { throw std::runtime_error(\"task failed\"); }。用 try { ... } 包住 get 和输出的两行，接着写 catch (const std::runtime_error &error) { std::cout << error.what() << \"\\n\"; }。运行应输出 task failed。显式的 -> int 保留 future<int>，仅写抛异常的函数体会推导出 void。",
+  "quiz": {
+    "question": "将 launch::async 的任务改为 []() -> int { throw std::runtime_error(\"task failed\"); }，补上 <stdexcept>，并在调用 result.get() 的位置捕获。异常怎样到达调用方？",
+    "options": [
+      "存入共享状态，由 get 在调用方重新抛出",
+      "所有异步异常都直接使进程终止，future 不会保存",
+      "只要 async 返回了 future，任务异常就会被忽略"
+    ],
+    "correct": 0,
+    "explanation": "显式的 -> int 保留 future<int>。异步任务抛出的异常进入共享状态，get 在调用方重新抛出它。普通线程入口没有这条自动交付通道。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · future：等待异步计算的结果",
+      "url": "https://en.cppreference.com/w/cpp/thread/future.html"
+    },
+    {
+      "label": "C++ 工作草案 [futures.async]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/futures.async"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "若同样异常未经处理逃出普通 std::thread 或 jthread 的初始函数，外层 main 的 catch 能像 future.get 一样接住吗？",
+    "answer": "不能。线程入口的未处理异常会导致 terminate，不会自动跳到创建线程的调用者栈。需在线程边界内捕获并通过异常指针、promise/future 或其他明确通道交付失败。"
+  },
+  "quizRevision": 3,
+  "level": "core",
+  "prerequisites": [
+    "ch17-01",
+    "ch15-05"
+  ]
+}

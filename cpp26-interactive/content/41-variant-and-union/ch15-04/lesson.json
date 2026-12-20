@@ -1,0 +1,59 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch15-04",
+  "title": "variant：一个结果怎样在整数与文本之间切换？",
+  "intro": "optional 与 expected 表达缺失或错误；有时整数和文本都是合法结果。让一个 variant 先保存 7，再保存 hello，同一个 visit 如何调用对应类型的处理函数？候选列表不是同时存放多个值。",
+  "steps": [
+    {
+      "title": "先声明两种合法候选类型",
+      "body": "variant 的转换构造会为每个备选类型生成一个假想候选构造函数，只保留使 `T_i x[] = {forward<T>(t)};` 良构的候选（列表初始化，因此拒绝指针到 bool 等窄化转换），再按重载决议选出唯一最佳者。写 std::variant<std::string, bool> v = \"abc\"; 时，实参 const char[4] 退化为 const char*；到 bool 的指针到布尔转换在列表初始化中属于窄化转换（[dcl.init.list]），该候选被排除；std::string 候选仍可用（const char* 可转换为 std::string），所以选中 string 备选项，index() 为 0。若两个备选类型都有同等可行的构造（如 variant<std::string, std::string>），则程序非良构。",
+      "focus": [
+        "variant<int, std::string>"
+      ]
+    },
+    {
+      "title": "访问器必须覆盖所有候选",
+      "body": "Print 为 int 和 string 分别提供重载。visit 用当前对象调用对应重载，编译器同时检查访问器能否处理候选列表中的每种类型。",
+      "focus": [
+        "struct Print",
+        "std::visit(Print{}, value)"
+      ]
+    },
+    {
+      "title": "切换后访问新的活跃值",
+      "body": "赋值 hello 后，string 成为活跃成员。同一个访问器先输出 7，再输出 hello。",
+      "focus": [
+        "value = std::string"
+      ]
+    }
+  ],
+  "trap": "错误类型的 get 会抛 bad_variant_access。某些抛异常的替换操作还可能导致 valueless_by_exception 状态。",
+  "experiment": "先只删除 Print 的 string 重载，检查 std::visit 因访问器不能处理所有候选而编译失败。还原后，只把 value = std::string{\"hello\"} 改为 value = 9，输出变为 7 和 9。",
+  "quiz": {
+    "question": "variant 同时持有 int 和 string 两个活跃值吗？",
+    "options": [
+      "是",
+      "不是，通常只有一个"
+    ],
+    "correct": 1,
+    "explanation": "候选类型列表不是同时存放多个活跃对象。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · variant：当前持有一种候选类型",
+      "url": "https://en.cppreference.com/w/cpp/utility/variant.html"
+    },
+    {
+      "label": "C++ 工作草案 · variant 转换构造与重载决议",
+      "url": "https://eel.is/c++draft/variant.ctor"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "ch10-06",
+    "ch05-01"
+  ]
+}

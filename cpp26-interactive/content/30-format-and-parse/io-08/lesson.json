@@ -1,0 +1,87 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "io-08",
+  "title": "流格式状态：精度、fixed 与恢复",
+  "intro": "刚按两位小数或十六进制输出后，下一项会自动恢复默认格式吗？用同一个局部流保存和恢复状态，再观察 3.50、3.5、10、16 的来源。",
+  "steps": [
+    {
+      "title": "精度含义随格式变化",
+      "body": "fixed 下的精度是小数点后的位数，所以两次显示为 3.50、3.5。格式只改变文本显示，没有改变原数值。\n\n在默认浮点格式（未设置 fixed 或 scientific）下，std::setprecision(n) 控制的是有效数字的位数，而不是小数位数；例如 setprecision(3) 显示 3.5 为 3.5、显示 1234.5 为 1.23e+03。",
+      "focus": [
+        "std::fixed << std::setprecision(2)"
+      ]
+    },
+    {
+      "title": "持久状态要完整恢复",
+      "body": "恢复 flags 和 precision 后再次显示默认的 3.5。两项状态都保存在流中，不能只恢复其中一项就认为格式完全恢复。\n\ndst.copyfmt(src) 会复制源流的格式标志等格式设置。目标的 rdbuf 和 rdstate 保持原值，异常掩码按 copyfmt 的末尾步骤设置。若目标已输出 id=，即使源流里另有 seed，复制十六进制格式后向目标写 26 得到 id=1a，源文本不会进入目标缓冲区。\n\ncopyfmt 前若目标已设置 failbit，复制格式后仍会保留它。数值格式化写入先由输出 sentry 检查状态，失败时不写内容，因此已有 audit= 前缀不变。只有在错误原因已经处理后才考虑 clear。write(\"ID\", 2) 属于非格式化输出，不消耗字段宽度。若先 setfill('.')、setw(5)，再 write 和插入 27，结果为 ID...27，第一个整数插入使用宽度后将它重置为零。",
+      "focus": [
+        "output.flags(flags)"
+      ]
+    },
+    {
+      "title": "局部流减少状态传播",
+      "body": "hex 使整数 16 显示为 10，dec 恢复后再次显示为 16。变化限制在局部 ostringstream，最终只把生成的字符串输出。\n\nsetw(n) 设置的是下一次输出的最小字段宽度：实际输出比 n 短时用 setfill 指定的字符补齐，已经达到或超过 n 时原样完整写出，不会截断。宽度在这一次输出后自动重置为 0，填充字符则是持久的流状态。\n\nstd::hex 与 std::oct 都是持久的基数格式标志，对之后的所有整数输出与输入生效，直到用 std::dec 恢复。数值示例：十六进制输出 10 得到 a；八进制输入 10 得到 8；十六进制输入 10 得到 16。\n\nstd::showbase 也是持久的格式标志：与 std::hex 一起用时整数输出带 0x 前缀；std::dec 恢复十进制后，showbase 不会给十进制整数加前缀。",
+      "focus": [
+        "std::hex << 16"
+      ]
+    }
+  ],
+  "trap": "设置 fixed 或 hex 后忘记恢复，导致后续无关字段格式改变。",
+  "experiment": "只去掉最后一处 std::dec。最后两个数应从 10 16 变为 10 10，前面的浮点文本不变；hex 状态会继续作用到下一项。 还原后，另建 std::ostringstream fields; fields << std::setfill('_') << std::setw(4) << 7 << 8 << std::setw(4) << 9; 并输出 fields.str()。得到 ___78___9：宽度只影响相应的下一次插入，填充字符继续保留。",
+  "quiz": {
+    "question": "库函数要局部生成两位小数且不影响调用者输出，优先怎样做？",
+    "options": [
+      "直接改 cout，后续无需处理",
+      "只恢复 precision，不恢复 flags",
+      "使用独立字符串流或 format 返回文本"
+    ],
+    "correct": 2,
+    "explanation": "独立格式化结果隔离流状态；若使用外部流则要恢复 flags、precision 等相关设置，并考虑异常安全。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/io/manip/setprecision.html"
+    },
+    {
+      "label": "C++ 标准草案 [std.manip]",
+      "url": "https://eel.is/c++draft/std.manip"
+    },
+    {
+      "label": "C++ 工作草案 [basic.ios.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.ios.members"
+    },
+    {
+      "label": "C++ 工作草案 [ostream.sentry]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/ostream.sentry"
+    },
+    {
+      "label": "C++ 工作草案 [ostream.unformatted]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/ostream.unformatted"
+    },
+    {
+      "label": "C++ 工作草案 [facet.num.put.virtuals]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/facet.num.put.virtuals"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "设置 fixed 或 hex 后忘记恢复，导致后续无关字段格式改变。",
+      "reason": "独立格式化结果隔离流状态；若使用外部流则要恢复 flags、precision 等相关设置，并考虑异常安全。",
+      "prevention": "局部格式化使用独立流或 std::format；必须改外部流时使用可靠的作用域恢复，区分 fixed 和 defaultfloat 精度。"
+    }
+  ],
+  "followup": {
+    "question": "setw 也会一直影响后续字段吗？",
+    "answer": "通常不会。许多格式化插入会把 width 重置为零，所以 setw 常用于下一个字段；fill 和其他格式标志则可能保留。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch12-03",
+    "ch12-04",
+    "expr-01"
+  ]
+}

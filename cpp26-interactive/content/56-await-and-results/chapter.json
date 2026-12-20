@@ -1,0 +1,18 @@
+{
+  "$schema": "../chapter.schema.json",
+  "id": "await-and-results",
+  "title": "等待与结果",
+  "summary": "从 co_await 取得值开始，观察 await_suspend 返回句柄、await_transform、等待器状态与异常；随后核对 await_resume、await_suspend 内恢复、co_return 值、promise 参数构造与异常结果。下一章进入生成器。",
+  "section": "coroutines",
+  "lessons": [
+    "coro-01",
+    "await-suspend-handle-target",
+    "coro-await-transform",
+    "co-await-awaiter-state",
+    "coro-await-suspend-failure",
+    "awaiter-resume-lifetime",
+    "coro-value",
+    "promise-parameter-construction",
+    "coro-exception-result"
+  ]
+}

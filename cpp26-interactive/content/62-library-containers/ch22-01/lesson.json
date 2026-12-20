@@ -1,0 +1,120 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch22-01",
+  "title": "inplace_vector：大小可变，容量固定",
+  "intro": "容量固定为 2 的容器，刚创建时已经有两个元素吗？",
+  "steps": [
+    {
+      "title": "先确认实际执行的分支与结果",
+      "body": "支持接口时先运行，三行是 0 2、2 7、capacity full。第一行分别是大小与容量，随后追加两项，第三次追加才失败。先读第一行区分可容纳多少与已经存在多少。若只见 unavailable，容器操作没有执行。\n\ninplace_vector<T, N> 的容量恒为 N。reserve(n) 在 n 不超过容量时没有效果，调用前后大小和值相同。请求超过 N 时抛 std::bad_alloc，即使当前仍有空位也一样。例：容量 2、已保存 7 的清单，reserve(2) 返回，reserve(4) 抛出，两个路径之后都只有原来的一项。\n\nresize 改变大小，容量仍是 N。缩小时删除尾部元素，增长时按所选重载默认插入或复制给定值。超过容量时抛 bad_alloc，原容器保持不变。shrink_to_fit 没有效果。例：容量 3 的 7、9 缩到一项，再用 4 补到三项，结果是 7、4、4，容量仍是 3。\n\nat(pos) 检查下标，越界抛 std::out_of_range；operator[] 不检查。resize 超过固定容量抛 std::bad_alloc，两者是不同异常。\n\nstd::inplace_vector<T, N> 由 C++26 的 P0843R14 引入，元素直接内联存储在容器对象自身的存储中，不进行堆分配；capacity() 恒为 N，size() 是当前元素个数。__cpp_lib_inplace_vector 在早期草案为 202406L，当前 N5050 接口更新后为 202603L。GCC 15 及以上的 libstdc++ 支持；本机 LLVM 20.1.8 与 AppleClang 21 的 libc++ 未提供 <inplace_vector>。\n\n当前 N5050 的 try_push_back 返回 std::optional<reference>：成功时返回对容器内新元素的引用，满容量时返回 nullopt，不抛 bad_alloc。早期草案返回指针（满时 nullptr），不应作为当前 C++26 行为；std::inplace_vector<T,N> 就地存储、容量固定为 N、不动态分配，size 可在 0..N 变化，而 std::array<T,N> 大小恒为 N，std::vector 动态分配可增长。\n\ninplace_vector<T, N> 的 max_size() 也等于 N：capacity() == max_size() == N。它没有动态扩容路径，超出 N 只能失败。",
+      "focus": [
+        "values.capacity()"
+      ]
+    },
+    {
+      "title": "分别观察大小和容量",
+      "body": "容量 2 写在类型里。默认构造后还没有元素，第一行输出 0 2。\n\n如果 Reading 必须用一个整数构造，可以先写 std::inplace_vector<Reading, 4> batch;，收到读数时再用 batch.emplace_back(42) 构造第一项。起初有四个位置可用，活跃元素为零。C++23 的 std::array<Reading, 4> batch{} 会初始化四个元素，省略的元素都须能由空列表初始化。此处 Reading 无法用空列表构造，须为四项分别提供初值。\n\n检查 std::is_trivially_copyable_v 时，模板实参应是实际复制的类型。N5050 保证 inplace_vector<T, 0> 可平凡复制，即使 T 的析构非平凡。容量非零且元素含有 string 时，容器要负责元素析构，不能据零容量的结论判断。\n\nC++26 的 inplace_vector 将元素存放在容器对象自身的存储中。constexpr 函数可在一个 inplace_vector<int,4> 中加入 2、4，再按值返回，让 constexpr auto ids = make_ids(); 直接保存结果。将相同构造改为非空 vector<int> 时，它需要保留动态分配，无法作为这个 constexpr 对象的初值。若只在常量求值内用 vector 计算并返回普通数值，让容器先析构，仍可释放分配。",
+      "focus": [
+        "inplace_vector<int, 2>",
+        "values.capacity()"
+      ]
+    },
+    {
+      "title": "在容量允许时增加元素",
+      "body": "加入 7 和 9 后，size 变为 2，首项是 7。\n\ninplace_vector<T,N>::swap 的 noexcept 在 N 为 0 时成立；非零容量时要求 T 的交换和移动构造都不抛异常。array<T,N>::swap 的规格仅查询 T 的交换。两份现有向量等长不改变 inplace_vector 的静态规格；实际交换仍可成功。\n\n固定容量的 inplace_vector 在有空位时成功尾插，会保留已有元素的引用和迭代器，原有尾后位置则失效。erase 从擦除点起使该位置及其后的迭代器和引用失效。例：保存 10、20、30 中第一与第三项的引用后追加 40，两者仍可访问。删掉第二项后只能继续用首项引用，从 erase 的返回位置重新取得后续元素。vector 的尾插还要看是否重新分配。",
+      "focus": [
+        "values.push_back(7)",
+        "values.push_back(9)"
+      ]
+    },
+    {
+      "title": "容量已经用完时处理失败",
+      "body": "普通 push_back 无法追加第三项，抛出 std::bad_alloc。调用方捕获后输出 capacity full。下一节改用 try_push_back：当前 C++26 接口满容量时返回 nullopt，且不移动实参。\n\ninplace_vector 的 push_back 和 emplace_back 在容量已满时都抛出 std::bad_alloc（元素就地存储、不做分配，用 bad_alloc 表示容量不足）；try_push_back 返回 std::nullopt；unchecked_push_back 以 size() < capacity() 为前置条件，违反即未定义行为。\n\npush_back 与 emplace_back 在容量不足（或元素构造抛异常）时抛出 std::bad_alloc 或其他异常，并保证对容器没有效果：size 与已有元素保持不变。",
+      "focus": [
+        "values.push_back(11)",
+        "catch (const std::bad_alloc &)"
+      ]
+    }
+  ],
+  "trap": "元素类型本身仍可能分配其他资源。“容器内部存储”不等于整个操作绝不动态分配。",
+  "experiment": "支持接口时，只把容量 2 改为 3，预测首行 0 3，第二行仍为 2 7，第三次追加成功而不再打印 capacity full。若只有 unavailable，此次尚未执行容量实验。",
+  "quiz": {
+    "question": "默认 inplace_vector<int, 2> 的 size 是多少？",
+    "options": [
+      "0",
+      "2"
+    ],
+    "correct": 0,
+    "explanation": "2 是容量，元素数量初始为 0。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · inplace_vector：大小可变，容量固定",
+      "url": "https://en.cppreference.com/w/cpp/container/inplace_vector.html"
+    },
+    {
+      "label": "C++ 工作草案 · inplace_vector 容器内存储",
+      "url": "https://eel.is/c++draft/inplace.vector.overview"
+    },
+    {
+      "label": "C++ 工作草案 · 容器要求与平凡特殊成员",
+      "url": "https://eel.is/c++draft/container.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 · 平凡移动构造",
+      "url": "https://eel.is/c++draft/class.copy.ctor"
+    },
+    {
+      "label": "C++ 工作草案 [inplace.vector.capacity]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/inplace.vector.capacity"
+    },
+    {
+      "label": "C++ 工作草案 [array.overview]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/array.overview"
+    },
+    {
+      "label": "C++ 工作草案 [inplace.vector.modifiers]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/inplace.vector.modifiers"
+    },
+    {
+      "label": "C++ 工作草案 [inplace.vector.overview]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/inplace.vector.overview"
+    },
+    {
+      "label": "C++ 工作草案 [class.prop]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.prop"
+    },
+    {
+      "label": "N5050 [inplace.vector.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/inplace.vector.cons"
+    },
+    {
+      "label": "N5050 [dcl.init.aggr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.init.aggr"
+    },
+    {
+      "label": "C++ 工作草案 [vector.modifiers]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/vector.modifiers"
+    },
+    {
+      "label": "C++ 工作草案 [expr.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.const"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "实现支持时显示容量行为；缺少实现时只执行检测提示分支。",
+  "level": "frontier",
+  "prerequisites": [
+    "container-01",
+    "ch15-05",
+    "ch09-02"
+  ],
+  "fallbackOutputs": [
+    "inplace_vector unavailable: standard branch not executed"
+  ],
+  "followup": {
+    "question": "对于一直存活的 source 和 target，先从 inplace_vector<int,4> source{4,5} 保存 &source[0]，再用 auto target=std::move(source) 创建目标，旧指针会指向 target 的第一个元素吗？",
+    "answer": "不会。元素存储属于各自的容器对象。C++26 工作草案要求元素类型可平凡移动构造时，容器相应移动构造也平凡；这里 int 满足条件。这个版本的移动建立目标自己的元素，不转移原容器内部地址，也不把原 int 元素清空。通过旧指针写9后，source[0]是9、target[0]仍是4，两个元素地址不同。这不是对非平凡元素移动后值的普遍保证；其值和可能抛异常的路径仍须另查。平凡移动（trivial move）不执行用户自定义的移动函数体，不能简单理解成把存储归属转给另一个对象。"
+  }
+}

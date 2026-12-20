@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "reflection-entity-type",
+  "title": "反射变量，再查询它声明的类型",
+  "intro": "已有 int 类型的反射。本节先反射一个变量，然后从变量描述中取出声明类型，最后去掉 const 并拼接回类型。",
+  "steps": [
+    {
+      "title": "反射的是变量声明",
+      "body": "^^value 描述 value。type_of 从这个描述取得 const int 的类型反射。查询只在编译期进行。",
+      "focus": [
+        "std::meta::type_of(^^value)"
+      ]
+    },
+    {
+      "title": "处理类型并拼接",
+      "body": "remove_const 去掉顶层 const。[:plain:] 把反射描述重新当作类型使用，因此 Copy 是 int，可以修改 copy。\n\n拼接的适用范围：`[: r :]` 把常量反射还原到源码位置，可以产生表达式、类型、声明或模板实体（例如把反射的模板名拼进模板实参列表）。此外 `std::meta::info{}` 是空反射：查询函数（如按名字查找成员未命中）可以把它作为合法返回值，但空反射不表示任何构造，不能用 `[: :]` 拼接，应先检查再用。\n\n反射查询与还原：`std::meta::parent_of(r)` 返回反射实体 r 的所属类或外层作用域反射（例如 `parent_of(^^Point::y)` 是 `^^Point`）；`std::meta::type_of(r)` 返回实体类型反射；`std::meta::identifier_of(r)` 返回可识别实体的名字。类型已知时可以用 `std::meta::extract<T>(r)` 把反射还原成具体值：若 r 反射成员，`T` 可写成成员指针类型（如 `int Point::*`），`extract<int Point::*>(^^Point::y)` 得到成员指针值，可用于 `p.*member_ptr`。`extract` 要求 T 与反射实体匹配，否则非良构。",
+      "focus": [
+        "std::meta::remove_const(declared)",
+        "using Copy = [:plain:]"
+      ]
+    },
+    {
+      "title": "把普通结果带到运行期",
+      "body": "两个 constexpr bool 比较反射值，保存普通布尔结果。运行期只读取这两个布尔量和 copy。",
+      "focus": [
+        "constexpr bool qualified",
+        "std::cout << std::boolalpha << qualified"
+      ]
+    }
+  ],
+  "trap": "对类型描述和变量描述使用各自允许的查询。反射值的使用受常量求值约束，直接写进普通输出表达式会被拒绝。",
+  "experiment": "只把 Copy 改成 [:declared:]。copy 变成 const int，下一行 ++copy 按预期编译失败。恢复后可单独把 value 的初值改为 9，最后一项输出 10。",
+  "quiz": {
+    "question": "要从 ^^value 取得变量声明的类型，该用什么？",
+    "options": [
+      "std::meta::type_of",
+      "std::meta::identifier_of",
+      "直接用变量描述填入类型拼接位置"
+    ],
+    "correct": 0,
+    "explanation": "type_of 从变量反射查询声明类型。类型反射随后可用于类型操作和拼接。"
+  },
+  "refs": [
+    {
+      "label": "WG21 P2996R13 · 静态反射",
+      "url": "https://wg21.link/P2996R13"
+    },
+    {
+      "label": "C++ 工作草案 · 反射查询",
+      "url": "https://eel.is/c++draft/meta.reflection.queries"
+    }
+  ],
+  "standard": 26,
+  "level": "frontier",
+  "prerequisites": [
+    "ch20-02"
+  ],
+  "flags": "-freflection",
+  "outputNote": "示例使用 GCC 16.2 的 -freflection 实际执行。"
+}

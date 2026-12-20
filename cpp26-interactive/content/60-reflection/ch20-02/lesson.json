@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch20-02",
+  "title": "类型拼接：从元信息回到类型",
+  "intro": "有了描述 int 的元信息，怎样重新用它声明变量？",
+  "steps": [
+    {
+      "title": "用反射得到的类型声明普通变量",
+      "body": "true 表示 Number 是 int 的别名，42 来自用 Number 声明的普通变量。先看左侧如何使用别名，再看右侧如何把元信息转换成类型。",
+      "focus": [
+        "Number value"
+      ]
+    },
+    {
+      "title": "先反射一个类型",
+      "body": "^^int 描述 int，reflected 是常量求值中的 info 值。",
+      "focus": [
+        "^^int"
+      ]
+    },
+    {
+      "title": "在类型别名右侧拼接",
+      "body": "using Number = [:reflected:]; 要求 reflected 描述类型。拼接得到原来的 int，Number 是它的别名。\n\n拼接语法 [: :] 由 C++26 的 P3096R12 引入，与 P2996R13 反射一起使用。\n\n类型位置的拼接需要加 typename，写作 typename [: r :]，例如 using Copy = typename [: r :]; 或函数返回类型 typename [: r :] f();；在别名声明 using Number = [:reflected:]; 的右侧可以直接写 [: :]，因为它已是类型上下文。\n\n拼接说明符 `[: r :]` 的操作数必须是 `std::meta::info` 类型的常量表达式：`^^T` 本身是常量表达式，`constexpr` 变量、`std::meta::info` 非类型模板参数和 `consteval` 函数调用也都是常量表达式，可用于拼接；普通（非 constexpr）运行时变量不是常量表达式，用它拼接程序非良构。若把该变量改为 `constexpr`，拼接就合法。\n\n类型专用上下文（using 别名右侧、模板实参、函数返回类型等）可以直接写 `[:r:]`，不需要 `typename`；在普通表达式位置才必须写 `typename [:r:]`。另外，拼接一个变量会得到与变量同类型的左值，例如 `int c = 3; [:^^c:] = 5;` 直接修改对象 c。\n\n拼接 [:r:] 除了类型位置和成员访问位置，还可以出现在声明位置（例如把反射指定的声明实体拼接回声明或表达式位置），但被拼接的反射必须表示类别匹配的有效实体。",
+      "focus": [
+        "[:reflected:]"
+      ]
+    },
+    {
+      "title": "核对类型身份与值",
+      "body": "is_same_v 的 true 表示 Number 和 int 是同一类型。输出的 42 是对象初始化后的值。",
+      "focus": [
+        "Number value",
+        "std::is_same_v<Number, int>"
+      ]
+    }
+  ],
+  "trap": "拼接位置必须与所反射实体类别相符。不能把变量反射值随意当作类型使用。",
+  "experiment": "只把 ^^int 改成 ^^double，预测输出由 true 42 变为 false 42。还原后在 main 开头声明 int sample{}; 并改用 ^^sample，观察类型拼接位置拒绝变量描述；这次只有编译诊断。",
+  "quiz": {
+    "question": "类型拼接会把 int 变成动态类型吗？",
+    "options": [
+      "会",
+      "不会"
+    ],
+    "correct": 1,
+    "explanation": "拼接发生在编译期，得到确定的静态类型。"
+  },
+  "refs": [
+    {
+      "label": "WG21 · P2996R13 拼接",
+      "url": "https://wg21.link/P2996R13"
+    },
+    {
+      "label": "GCC · 反射实现状态",
+      "url": "https://gcc.gnu.org/projects/cxx-status.html"
+    },
+    {
+      "label": "C++ 工作草案 · 拼接",
+      "url": "https://eel.is/c++draft/expr.prim.splice"
+    }
+  ],
+  "standard": 26,
+  "flags": "-freflection",
+  "outputNote": "需要支持 C++26 静态反射的编译器。网页默认验证使用 GCC 16.2 和 -freflection。",
+  "level": "frontier",
+  "prerequisites": [
+    "ch20-01",
+    "ch11-06"
+  ]
+}

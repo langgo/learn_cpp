@@ -1,0 +1,98 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch19-01",
+  "title": "包索引：直接取参数包中的一项",
+  "intro": "同一组不同类型参数，怎样直接选出第 0 项和第 1 项？",
+  "steps": [
+    {
+      "title": "用下标分别取出整数和浮点数",
+      "body": "pick<0> 取出 7，pick<1> 取出 2.5。静态断言分别核对类型 int 和 double，随后再看函数怎样使用下标。",
+      "focus": [
+        "std::cout << first"
+      ]
+    },
+    {
+      "title": "让下标成为模板参数",
+      "body": "Index 是用 std::size_t 表示的值模板参数。Ts 是类型包，values 是对应的函数参数包。调用 pick<0> 或 pick<1> 时显式给出下标。",
+      "focus": [
+        "std::size_t Index",
+        "class... Ts"
+      ]
+    },
+    {
+      "title": "用同一组参数实例化两次",
+      "body": "values...[Index] 从零开始选一项。Index 为 0 时选 7，为 1 时选 2.5。两次返回类型分别推导为 int 和 double。\n\n类型包索引 Ts...[0] 可以在包已明确时取出首类型，却不能从传入的首字段类型反推完整包。包索引说明符和表达式属于非推导上下文。调用时显式给整包，或通过另一个可推导的参数提供所有类型。\n\nvalues...[Index] 的下标必须是可转为 std::size_t 的常量表达式且小于包大小。运行时 col 不能直接写在包索引里。如果各列类型相同，可构造 std::array{values...} 再用 .at(col) 做运行期选择，越界抛 std::out_of_range。\n\n包索引由 C++26 的 P2662R3 引入，功能测试宏 __cpp_pack_indexing 的值是 202311L。\n\ndecltype(args...[I]) 对未加括号的包索引表达式取元素的声明类型（右值实参得到 int&&）；decltype((args...[I])) 按值类别推导，包索引表达式本身是左值，得到 int&。因此 decltype(auto) 直接 return args...[I]; 时返回 int&& 无法绑定左值，需要 std::forward<Ts...[I]>(args...[I]) 转发；std::forward<Ts>(args)...[I] 这种写法非法。\n\n包索引保留被选中元素的表达式类别：若被选中元素是左值，`pack...[I]` 也是左值，可以继续做成员访问或取地址；若元素是右值，索引结果仍是右值。因此 `records...[I].value` 是对应元素的成员访问，其值类别随被选中元素而定。\n\n包索引表达式属于包展开的一种：`pack...[I]` 会在展开位置产生一项，I 来自同一展开中的常量下标或模板参数，因此它可以用在需要常量索引的位置，并随外围包一起展开。\n\n按 N5050 [expr.prim.pack.index]/3，包索引表达式 `P...[I]` 是包展开（pack expansion）的一种形式，但它只选择包的第 V 项（不是展开整个包）。`P...[I]` 中 `I` 必须是 `std::size_t` 类型的转换常量表达式且 `0 <= I < sizeof...(P)`；运行期变量或越界下标都会导致编译失败。\n\n索引必须在编译期确定，不是运行时下标。包索引仍属于包展开的一种形式，只是它选出的结果是包的第 V 项。",
+      "focus": [
+        "values...[Index]",
+        "pick<0>",
+        "pick<1>"
+      ]
+    },
+    {
+      "title": "把类型检查与结果输出对照",
+      "body": "static_assert 核对两个返回类型。程序输出 7 2.5。类型包也可用相同下标语法，例如 Ts...[Index] 表示选中的类型。\n\n类型包索引要求省略号前是直接命名包的标识符。若 Box 是别名模板，取第一项再应用别名应写 Box<Ts...[0]>。Box<Ts>...[0] 和 Temps<int>...[0] 用模板实例当操作数，N5050 不允许。本机 Clang 20.1.8 拒绝这两种写法，GCC 16.2 可以接受，不应依赖。若每个模板都以同样实参实例化，可以用 std::tuple<Temps<int>...> 展开为类型序列，再用 std::tuple_element_t 取其中一项。\n\n包索引适用于类型包、值包（非类型模板参数包）和函数形参包：Ts...[I] 得到类型，Vs...[I] 得到值，ts...[I] 得到形参。类型包的索引结果须用 using 别名模板承接（如 template <std::size_t I> using nth = Ts...[I];），值包的结果可用 static constexpr auto 承接（如 template <std::size_t I> static constexpr auto nth = Vs...[I];）。因此别名模板、constexpr 函数和类模板成员都能使用包索引。\n\n约束中的 `&&`/`||` 构成合取/析取：从左到右短路求值，被短路的一侧不被替换也不要求满足，因此可以安全写 `(I < sizeof...(Ts)) && requires { Ts...[I]; }` 这类约束合取。普通表达式（含变量模板初始化式）的 `&&` 不是约束合取，两侧都必须良构，`Ts...[I]` 越界直接 ill-formed。用 `sizeof...(Ts)` 作“未找到”哨兵时无法与“命中最后一个位置”区分，应改用 `std::optional<std::size_t>`。`std::index_sequence` 配合折叠表达式可在编译期求首个匹配下标，但依赖折叠从左到右的顺序和赋值副作用，可读性差。本机 LLVM 20、Apple clang 21 与 GCC 16.2 均支持包索引（`__cpp_pack_indexing` 为 202311L）。",
+      "focus": [
+        "std::is_same_v<decltype(first), int>",
+        "std::is_same_v<decltype(second), double>"
+      ]
+    },
+    {
+      "title": "把选中的参数按原值类别转发",
+      "body": "要把 Ts&&... values 中的第 Index 项交给另一个函数，加入 <utility>，写 consume(std::forward<Ts...[Index]>(values...[Index]))。类型包和值包取同一下标。直接把 values...[Index] 作为实参时，具名形参按左值传递。加上 forward 后，原来的左值和右值分别匹配相应重载。C++23 可以加入 <tuple>，用 std::get<Index>(std::forward_as_tuple(std::forward<Ts>(values)...)) 取同一项并直接转发。\n\n结构化绑定中带省略号的绑定引入结构化绑定包（例如 auto [first, ...rest] = ...;），它同样可以按 rest...[I] 做包索引；结构化绑定包只能在模板上下文中使用，包大小在模板实例化时确定，非模板上下文中的 ...rest 会被拒绝。",
+      "focus": [
+        "values...[Index]"
+      ]
+    }
+  ],
+  "trap": "下标须为可转换成 size_t 的常量表达式，并小于包长度。空包没有第 0 项。",
+  "experiment": "在 main 末尾添加 std::cout << pick<2>(7, 2.5, 3) << \"\\n\";，预测新增一行 3。随后只把该调用下标 2 改成 3，观察包越界的编译诊断；失败后没有本次程序输出。",
+  "quiz": {
+    "question": "参数包下标可以来自普通 cin 输入吗？",
+    "options": [
+      "可以",
+      "不可以，必须是编译期常量"
+    ],
+    "correct": 1,
+    "explanation": "包的选择发生在编译期。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 包索引：直接取参数包中的一项",
+      "url": "https://en.cppreference.com/w/cpp/language/pack_indexing.html"
+    },
+    {
+      "label": "C++ 工作草案 · 包索引",
+      "url": "https://eel.is/c++draft/expr.prim.pack.index"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.type.pack.index]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.type.pack.index"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.type]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.type"
+    },
+    {
+      "label": "C++ 工作草案 [expr.prim.pack.index]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.prim.pack.index"
+    },
+    {
+      "label": "C++ 工作草案 [sequence.reqmts]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/sequence.reqmts"
+    },
+    {
+      "label": "N5050 [forward]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/forward"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "",
+  "level": "frontier",
+  "prerequisites": [
+    "ch10-05",
+    "ch02-03",
+    "ch11-06",
+    "deduce-06"
+  ]
+}

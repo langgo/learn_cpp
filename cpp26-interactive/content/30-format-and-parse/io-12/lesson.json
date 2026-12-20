@@ -1,0 +1,80 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "io-12",
+  "title": "from_chars：完整消费、范围错误与提交",
+  "intro": "字段解析出了 42，能立即覆盖原值 7 吗？把候选值与目标值分开，分别检查完整数字、尾部字符、范围错误和前导空白，成功后才提交。",
+  "steps": [
+    {
+      "title": "分别保存候选值和目标值",
+      "body": "saved 是原值 7，candidate 是本次解析使用的候选整数，ptr 才是解析停止位置。解析先写 candidate，错误码和停止位置通过检查后才允许更新 saved。",
+      "focus": [
+        "std::from_chars(text.data()"
+      ]
+    },
+    {
+      "title": "错误时保留原值",
+      "body": "too_large 用当前 int 最大值构造必定越界的十进制文本，报告 range 7；前导空白没有数字前缀，报告 invalid 7，两种错误都不改变候选。\n\n即使匹配的整数太大，ptr 仍指向完整数字前缀之后，而不是首次数值溢出的位置。若输入是「超范围数字,42」，ec 为 result_out_of_range，候选原值保留，ptr 指到逗号。检查 ptr != last 且 *ptr 是逗号后，可从 ptr + 1 独立解析下一项。完全不匹配时 ptr 等于 first。\n\n整数 from_chars 也不会接受开头的 +。给 +7 时报告 invalid_argument，并且 ptr 在开头，目标值不变。即使 base 指定为 16，也不会跳过 0x 前缀；读 0x10 会成功读到 0 并停在 x。若协议允许该前缀，应先在调用方明确消费前缀，再检查后面的数字是否解析完整。\n\n对本例十进制输入，旧的 stoi 使用 strtol 的解析方式，+7、空格后的 7、-7 都可读。from_chars 在首字符匹配，不会跳过空格或接受加号；前两次 invalid_argument 保留候选值，有符号目标的 -7 则全串匹配。迁移时要明确预处理哪些字符，并分别检查错误码和消费位置。\n\n浮点 from_chars 只指定 chars_format::fixed 时，匹配部分不能含指数。对 12.5e1，此模式只成功消费 12.5。只指定 chars_format::scientific 时需要指数，完整输入得到 125；不带指数的 12.5 不匹配并保留原输出。整段严格接收需同时检查 ec 为成功和 ptr 等于末尾。\n\nstd::stoi 与 from_chars 不同：stoi 跳过前导空白并接受 + 号，通过可选出参 pos 报告已解析的字符数，尾部剩余字符不算错误；输入没有数字字符时抛 std::invalid_argument，数值超出 int 范围时抛 std::out_of_range。from_chars 不抛异常，出错时通过 errc 返回错误码；它只支持 char 字符类型（整数与浮点），解析整数时可以指定进制 base。",
+      "focus": [
+        "error == std::errc::result_out_of_range"
+      ]
+    },
+    {
+      "title": "完整验证后再提交字段",
+      "body": "完整的 42 得到 complete 42。42x 只转换前缀，candidate 成为 42，saved 仍为 7，直到末尾检查通过才提交。",
+      "focus": [
+        "ptr == text.data() + text.size()",
+        "saved = candidate"
+      ]
+    }
+  ],
+  "trap": "完整解析同时检查 ec 和指针位置。整数版 from_chars 不跳过前导空白，也不识别前导加号，因此 \" 12\" 与 \"+12\" 都返回 invalid_argument。",
+  "experiment": "只把样本 \"42x\" 改成 \"42\"。第二行应从 trailing candidate=42 saved=7 变为 complete 42，其他三行不变；完整消费才允许更新 saved。 还原后另把最后一个样本 \" 42\" 改成 \"+42\"，末行仍为 invalid 7。整数 from_chars 不接受前导加号，目标候选保持原值。",
+  "quiz": {
+    "question": "配置字段必须是完整 int，哪种成功条件正确？",
+    "options": [
+      "error 为空且 ptr 等于输入末尾",
+      "error 为空，忽略 ptr",
+      "candidate 不为零"
+    ],
+    "correct": 0,
+    "explanation": "from_chars 可只转换合法前缀；完整消费和范围错误须检查。临时结果可能在前缀成功时改变，因此要完整验证后才提交业务对象。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/from_chars.html"
+    },
+    {
+      "label": "C++ 标准草案 [charconv.from.chars]",
+      "url": "https://eel.is/c++draft/charconv.from.chars"
+    },
+    {
+      "label": "C++ 工作草案 [string.conversions]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/string.conversions"
+    },
+    {
+      "label": "C++ 工作草案 [charconv.from.chars]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/charconv.from.chars"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "只检查错误码就接受 42x，或认为 from_chars 会跳过前导空白。",
+      "reason": "from_chars 可只转换合法前缀；完整消费和范围错误须检查。临时结果可能在前缀成功时改变，因此要完整验证后才提交业务对象。",
+      "prevention": "先用临时值解析，再同时检查错误码、结束位置和业务范围；如允许空白则显式处理，不假设接口自动跳过。"
+    }
+  ],
+  "followup": {
+    "question": "string_view 的明确长度是否也拥有输入？",
+    "answer": "不拥有。长度只给出访问范围，仍需保证来源字符在调用期间存活且没有失效；返回解析后拥有的整数可脱离原文本。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "ch12-06",
+    "ch06-03",
+    "types-07"
+  ]
+}

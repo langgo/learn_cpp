@@ -1,0 +1,117 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "inplace-vector-try-insert",
+  "title": "inplace_vector::try_push_back：满容量时资源留在哪里？",
+  "intro": "容量为 1 的容器先尝试接收第一份 unique_ptr，再尝试接收第二份。失败是否会移走实参？C++26 当前接口怎样报告结果？",
+  "steps": [
+    {
+      "title": "先确认执行的是当前标准接口",
+      "body": "本节按 C++26 当前草案的 optional<reference> 返回类型编写。__cpp_lib_inplace_vector >= 202603L 对应这次接口更新；GCC 16.1 和 16.2 已实测支持。较早的 pointer 返回接口不进入本节的标准分支。缺失提示只表示未执行，不能当成资源实验的结果。\n\n早期草案的 try_push_back 返回指针，满容量时为 nullptr；当前 N5050 改为返回 optional<reference>，满容量时为空（nullopt），不移动实参。unchecked_push_back 要求调用前 size() < capacity()，违反这一前提是未定义行为。",
+      "focus": [
+        "__cpp_lib_inplace_vector >= 202603L",
+        "static_assert(std::is_same_v<decltype(inserted)"
+      ]
+    },
+    {
+      "title": "有容量时把第一份所有权转入容器",
+      "body": "first 拥有整数 7。第一次 try_push_back 有空位，会构造新元素并移动 unique_ptr，first 变空。返回的 optional 含对新元素的引用，has_value 为 true。reference 是容器元素的引用，不是另外复制一份 unique_ptr。",
+      "focus": [
+        "auto inserted = basket.try_push_back(std::move(first))",
+        "inserted.has_value()",
+        "!first"
+      ]
+    },
+    {
+      "title": "满容量时读取失败状态和原资源",
+      "body": "第二次尝试时 size 等于 capacity。try_push_back 返回 nullopt，并且没有效果，不会移动 second。第二、三行因此是 false、true 和 9。std::move 仅改变表达式的值类别；真正移动取决于是否构造容器元素。",
+      "focus": [
+        "auto rejected = basket.try_push_back(std::move(second))",
+        "rejected.has_value()",
+        "static_cast<bool>(second)",
+        "\"source value \" << *second"
+      ]
+    },
+    {
+      "title": "只在结果有值时访问元素引用",
+      "body": "*inserted 取得对容器内 unique_ptr 的引用，再解引用得到 7。容器仍有一项。optional 引用不拥有元素，元素被删除或容器寿命结束后不可继续使用它。try 接口在满容量时不抛 bad_alloc，但元素初始化本身仍可能抛出异常。\n\ntry_emplace_back(args...) 在当前草案也返回 optional<reference>。有空位就直接构造元素并返回对它的引用；满容量返回 nullopt。inplace_vector<int,1> 初次构造 0 时 optional 仍有值，可以用 *result = 4 修改元素。",
+      "focus": [
+        "if (inserted)",
+        "\"element \" << **inserted",
+        "basket.size()"
+      ]
+    }
+  ],
+  "trap": "编译错误：在当前接口下用 auto* 接收 try_push_back 的 optional<reference>。也不要把 try 理解为所有失败都绝不抛异常；这里只消除了满容量时的 bad_alloc 路径。",
+  "experiment": "只把篮子的容量 1 改成 2。先预测 second 是否还拥有 9，再运行。第二行变为 second inserted true source kept false，source value 这一行消失，最后 size 变为 2，第一项仍为 7。",
+  "experimentGuide": {
+    "focus": "std::inplace_vector<std::unique_ptr<int>, 1> basket;",
+    "prediction": "容量足够时第二次尝试是否移动 second？哪些输出行会消失或改变？",
+    "observation": "第二次成功并移动所有权，source kept false，不再输出 source value，末行 element 7 size 2。"
+  },
+  "quiz": {
+    "question": "容量为 0 的 inplace_vector<unique_ptr<int>, 0> 对拥有整数 12 的指针调用 try_push_back(move(owner))。当前接口下应怎样处理结果？",
+    "options": [
+      "结果为 nullopt，owner 仍拥有 12，可保留并稍后重试其他容器",
+      "返回非空原始指针，但元素尚未构造",
+      "owner 已移空，失败会销毁 12"
+    ],
+    "correct": 0,
+    "explanation": "容量已经用尽，try_push_back 无效果并返回 nullopt。move 不会自行转移资源。调用方应先检查 optional，再决定失败时保留资源或采取其他处理。"
+  },
+  "ruleTable": {
+    "caption": "当前 C++26 接口与早期实现",
+    "headers": [
+      "版本或操作",
+      "返回与失败规则"
+    ],
+    "rows": [
+      [
+        "当前 C++26；特性宏至少 202603L",
+        "try_push_back 返回 optional<reference>；成功引用新元素，满容量返回 nullopt"
+      ],
+      [
+        "早期草案与较旧实现",
+        "try_push_back 返回 pointer；成功指向新元素，满容量返回 nullptr。不要直接套用旧稿的 auto*"
+      ],
+      [
+        "两种 try 接口的满容量路径",
+        "没有效果，不从实参移动；调用前实参表达式本身仍正常求值"
+      ],
+      [
+        "普通 push_back 满容量",
+        "抛 bad_alloc；元素初始化异常与容量失败是不同原因"
+      ]
+    ]
+  },
+  "followup": {
+    "question": "换成 try_emplace_back(make_unique<int>(12))，满容量时是否连 make_unique 的分配也不会发生？",
+    "answer": "不能这样推断。实参表达式在调用前已经求值，make_unique 会先构造临时所有者；满容量只保证容器操作无效果。若要保留失败时的资源，像原例一样先用具名 owner 保存它。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · inplace.vector.modifiers",
+      "url": "https://eel.is/c++draft/inplace.vector.modifiers"
+    },
+    {
+      "label": "P3981R2 · optional<reference> 返回接口变更",
+      "url": "https://wg21.link/P3981R2"
+    },
+    {
+      "label": "C++ 工作草案 · 特性测试宏",
+      "url": "https://eel.is/c++draft/version.syn"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "level": "frontier",
+  "prerequisites": [
+    "ch22-01",
+    "ch08-03",
+    "ch15-01",
+    "deduce-07"
+  ],
+  "outputNote": "GCC 16.1 和 16.2 在当前接口分支执行；其 __cpp_lib_inplace_vector 为 202603L。缺少接口或仍提供早期返回类型的实现只执行检测分支，未验证其容器操作。",
+  "fallbackOutputs": [
+    "current inplace_vector try interface unavailable: standard branch not executed"
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "func-05",
+  "title": "inline 不等于强制展开调用",
+  "intro": "给函数加 inline，就一定不再生成调用指令吗？",
+  "steps": [
+    {
+      "title": "inline 函数仍可正常调用和取地址",
+      "body": "两个函数都返回传入的值，输出 7 7 和 member: 9。两处都能正常调用和取地址。要检查机器码是否展开了调用，需要查看汇编。",
+      "focus": [
+        "inline_pointer(7)",
+        "ordinary_pointer(7)"
+      ]
+    },
+    {
+      "title": "inline 表达语言属性",
+      "body": "inline_identity 被标记为 inline，适用一致多重定义等规则。函数体只是原样返回参数，没有溢出边界；这个关键词不是要求编译器生成某种指令布局，也没有规定调用开销一定消失。\n\ninline 函数允许跨翻译单元定义，但所有定义必须相同（ODR）；违反 ODR 是 ill-formed, no diagnostic required，编译和链接可能都不报错。此时实际结果受内联与链接选择影响，不具确定性，不同优化级别或链接顺序可能得到不同输出，不能用某次运行结果证明代码合法。\n\n违反 ODR 属于 ill-formed, no diagnostic required（非良构、无需诊断），编译器不要求报告，因此标准不保证任何输出；它不是可以依赖的运行结果。",
+      "focus": [
+        "inline int inline_identity"
+      ]
+    },
+    {
+      "title": "优化不依赖关键词才发生",
+      "body": "普通函数也可能被优化器展开，inline 函数也可能保留机器级调用。本例给两者取地址并调用，结果只验证语义相同；是否展开应检查具体优化配置下的汇编，不能从相同输出推出。\n\n递归函数也可以声明为 inline，例如在公共头中定义一个有终止条件的递归函数。它仍遵循相同的跨翻译单元定义规则。是否在某个调用点展开由优化器决定，递归调用依然可能保留。",
+      "focus": [
+        "ordinary_pointer(7)"
+      ]
+    },
+    {
+      "title": "类内定义通常隐式 inline",
+      "body": "普通头文件风格的类内函数定义通常隐式 inline，因此不需要重复关键词。本例没有命名模块；定义附属于命名模块时要核对相应例外。static 成员函数表示没有 this，与 inline 的意义不同。\n\n类内定义的虚函数也遵循这里的 inline 规则。在本机 macOS Clang 的 ABI 中，没有可作为发射位置的类外非 inline 关键虚函数时，使用虚表的翻译单元可能各自产生可合并的副本。-Wweak-vtables 可以诊断这类定义。若需要在一个目标文件中集中发射，可把首个合适的非纯虚函数在类内仅声明，再在一个源文件给出非 inline 定义。此诊断和符号位置属于本例工具链。",
+      "focus": [
+        "static int identity"
+      ]
+    },
+    {
+      "title": "从缺少虚表的链接诊断查到定义文件",
+      "body": "配套 Report 只声明一个非纯虚成员 entries() const，函数体放在实现文件。即使没有直接调用，非纯虚成员仍构成 ODR 使用，程序必须提供定义。缺少定义时，标准不要求诊断。\n\n调用方构造 Report 仍可通过编译。按本机 Clang 的生成方式，调用方的构造函数需要虚表，而实现文件定义 entries() 时提供虚表。漏链接实现目标文件后，Apple 链接器报告 vtable for Report 未定义。补上该文件，程序输出 ready。若已经加入实现文件，先核对它是否提供了签名一致的定义，再用 llvm-nm -C 检查目标文件。-Wweak-vtables 的警告在编译阶段关注上一例的发射方式。",
+      "focus": [
+        "static int identity"
+      ]
+    },
+    {
+      "title": "constexpr 构造函数的定义要对使用方可达",
+      "body": "C++11 起，首次声明带 constexpr 的函数隐式 inline，构造函数也适用。在普通头文件式程序中，使用方所在翻译单元也要取得它实际使用的定义。声明 Size(int n) 为 constexpr 后，只把定义放到另一个 .cpp，测试的 Clang 对使用方构造 Size 时报告 inline 函数未定义。\n\n把 constexpr explicit Size(int n) : value(n) {} 放在头中的类定义里，客户端就能构造普通对象。若类含 int value;，该定义也让 constexpr Size fixed{7}; 和 static_assert(fixed.value == 7, \"Size value\"); 通过。把定义移回单独的 .cpp 后，使用方在编译阶段便无法完成这次常量求值。",
+      "focus": [
+        "static int identity"
+      ]
+    }
+  ],
+  "trap": "不要为了期待速度给所有函数机械加 inline；也不要把类内 static 成员函数的 static 解释为强制内联。",
+  "experiment": "先删除 inline_identity 定义前的 inline，核对输出仍是 7 7 和 member: 9，再还原。要看汇编，从互动教程目录执行 mkdir -p .agents/assembly，然后分别执行 clang++ -std=c++98 -O0 -S content/46-build-and-link/func-05/main.cpp -o .agents/assembly/func-05-O0.s 和 clang++ -std=c++98 -O2 -S content/46-build-and-link/func-05/main.cpp -o .agents/assembly/func-05-O2.s。打开两个 .s 文件，定位 main 或 _main，比对调用这两个函数的指令是否还在。常见形式包括 x86 的 call 和 AArch64 的 bl 或 blr。独立的函数标签仍在，不能证明 main 调用它。优化器也可能直接算出常量。",
+  "quiz": {
+    "question": "一个函数加了 inline 后，能据此保证每次调用都没有机器级调用指令吗？",
+    "options": [
+      "能，标准强制展开",
+      "不能，优化器仍自行决定",
+      "只要定义在类体内就能保证"
+    ],
+    "correct": 1,
+    "explanation": "inline 不承诺优化策略，普通函数也可能展开。它的关键语言作用是相应定义规则；性能结论需要基于具体优化配置和实际测量，不能由关键词或返回类型推断。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/inline.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/member_functions.html"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.inline]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.inline"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.constexpr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.constexpr"
+    },
+    {
+      "label": "C++ 工作草案 [basic.def.odr]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.def.odr"
+    },
+    {
+      "label": "Clang · 弱虚表诊断",
+      "url": "https://clang.llvm.org/docs/DiagnosticsReference.html#wweak-vtables"
+    },
+    {
+      "label": "Itanium C++ ABI · 虚表发射位置",
+      "url": "https://itanium-cxx-abi.github.io/cxx-abi/abi.html#vague-vtable"
+    }
+  ],
+  "standard": 98,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 inline 当成强制性能开关，凭关键词宣称消除调用开销",
+      "reason": "语言没有保证机器代码展开，优化器可以保留调用。",
+      "prevention": "按定义组织需求使用 inline，性能判断查看具体配置下的代码和测量。"
+    }
+  ],
+  "followup": {
+    "question": "inline 函数取地址是否仍得到可调用的函数指针？",
+    "answer": "是。inline 不取消函数实体和取地址语义，编译器要保持可观察行为。满足外部链接 inline 的 ODR 条件时，各翻译单元中取得的地址也一致。"
+  },
+  "level": "reference",
+  "relatedExample": "examples/translation-units/README.md",
+  "prerequisites": [
+    "scope-06",
+    "tool-01",
+    "func-06",
+    "class-03"
+  ]
+}

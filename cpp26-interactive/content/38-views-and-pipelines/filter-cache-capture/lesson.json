@@ -1,0 +1,65 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "filter-cache-capture",
+  "title": "filter_view 有状态：捕获值和缓存起点会怎样变化？",
+  "intro": "外部 limit 改成 100，旧 view 为何仍选 3、4？随后把源首项改成 5，旧 view 与新建 view 的 begin 又为何不同？",
+  "steps": [
+    {
+      "title": "值捕获保存创建时的筛选条件",
+      "body": "selected 的闭包按值保存 limit=2。外部变量随后改成 100，不改变闭包成员，所以第一次遍历仍显示 3、4。若引用捕获，则必须同时保证被捕获对象寿命。",
+      "focus": [
+        "[limit](int value)",
+        "limit = 100"
+      ]
+    },
+    {
+      "title": "第一次 begin 查找并缓存首个匹配位置",
+      "body": "底层 vector 是 forward_range。filter_view 第一次遍历查到值 3 的位置，并为后续 begin 调用缓存该起点；缓存不是全部结果。\n\n这个 vector 上的 filter_view 会缓存起点，不能通过 const filter_view 调用 begin()。要限制遍历时写入元素，可以先让底层范围只读，例如 auto filtered = std::as_const(values) | std::views::filter(test);。filtered 本身是可更新缓存的视图，访问到的元素仍是 const 引用。N5050 对满足约束的 const 单遍底层范围另有 const begin()，不影响本例的 vector 路径。\n\n引用语义：`filter_view` 内部持有对底层容器的引用（`ref_view` 保存的是容器对象本身，不是元素地址）。视图仍引用同一个容器对象，但已经缓存了 begin 迭代器的视图在容器重新分配（如 `push_back` 触发扩容）后，缓存的迭代器失效，继续遍历是未定义行为；需要重新创建视图（如本节的 fresh）。但容器销毁后视图悬空，再遍历是未定义行为。",
+      "focus": [
+        "for (int value : selected)"
+      ]
+    },
+    {
+      "title": "修改更早元素后，新旧 view 起点不同",
+      "body": "把原先未匹配的首项改成 5 没有改变 vector 结构或旧缓存位置。旧 selected.begin() 仍从缓存的 3 开始；fresh 新建后重新查找，从 5 开始。 本例的迭代器解引用得到 int&，可通过 *fresh.begin() = 6 写回 values[0]；6 仍满足过滤条件。",
+      "focus": [
+        "values[0] = 5",
+        "*selected.begin()",
+        "*fresh.begin()"
+      ]
+    }
+  ],
+  "trap": "惰性不等于无状态。不要依赖旧 filter_view 自动重扫更早元素；结构修改还可能直接使缓存迭代器失效。通过过滤迭代器把已选元素改成不满足谓词也有额外规则，不在本例执行。",
+  "experiment": "删除 captured 标签、第一次 for 遍历及其换行输出，保留 values[0]=5 与最后输出。selected 第一次 begin 发生在修改之后，会输出 cached 5 fresh 5；这说明缓存建立时点会影响观察结果。 还原后在末尾加 *fresh.begin() = 6; 并打印 values[0]，新增一行 6。",
+  "quiz": {
+    "question": "外部 limit 改成 100 后，selected 为什么仍按 2 筛选？",
+    "options": [
+      "闭包按值保存了创建时的 limit",
+      "filter 永远忽略谓词",
+      "vector 会把 limit 恢复为 2"
+    ],
+    "correct": 0,
+    "explanation": "捕获方式决定闭包保存值还是借用外部对象。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · filter_view::begin",
+      "url": "https://en.cppreference.com/w/cpp/ranges/filter_view/begin.html"
+    },
+    {
+      "label": "C++ 工作草案 [range.filter.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.filter.view"
+    },
+    {
+      "label": "C++ 工作草案 [utility.as.const]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/utility.as.const"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "ch14-04",
+    "deduce-10",
+    "algorithm-11"
+  ]
+}

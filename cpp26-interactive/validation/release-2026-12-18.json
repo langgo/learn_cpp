@@ -1,0 +1,543 @@
+{
+  "checkedAt": "2026-12-18T12:52:18.750920+00:00",
+  "scope": "2026-12-18 技术复验；非当前五阶段覆盖成绩",
+  "reviewer": "main session; independent agent tasks failed due to service high demand",
+  "goal": {
+    "available": false,
+    "completed": false,
+    "reason": "host exposes no Goal tools"
+  },
+  "sourceSha256": "81b91c3e9d2690a4d1119e7ec8a713b563c148863816e675b1248d02ad9f19f7",
+  "files": {
+    "curriculum.js": "c6d4a3c0a6009c9d2b9aff57a4a74668b94a140c6df615f4d133549b5733d8d6",
+    "index.html": "059dd04d838069cfbe191dcd072789de1fa4c0836d859a12a34216e87a2e02c1",
+    "runner.js": "3225f4a4b929e3c739c02d6358872606bc69839dd67f73f76aa13b44014edeff",
+    "app.js": "a6a4395ef592f25480fd6daa5abb32e2ab83f8c65036e57c37a35e585a01e521",
+    "challenges.js": "a05a52342cc5aaf4d67d5fd501a0014cd3f1cf52cb3858ae410b730a3701f5db",
+    "tests/runner.test.cjs": "5a6f9e6567a411f427f82b99753c3dbeb8416744d2955a594f307f9dd5212cd6",
+    "tests/learning-state.test.cjs": "ceb570b9b21e6e47923f15242be706ebadba630e4612d3d2b5bd57011699e029"
+  },
+  "structure": {
+    "chapters": 41,
+    "lessons": 689,
+    "steps": 2229,
+    "generatedConsistent": true
+  },
+  "tests": {
+    "passed": 96,
+    "failed": 0,
+    "newRegressionTests": 4
+  },
+  "default": {
+    "entries": 689,
+    "sameRequestReceiptsChecked": true,
+    "freshExecuted": [
+      "deduce-02"
+    ],
+    "compiler": "g162",
+    "allFresh": false
+  },
+  "minimum": {
+    "entries": 610,
+    "allFresh": true,
+    "compiler": "Homebrew clang version 20.1.8",
+    "featureDetection": 22,
+    "standardFeatureNotExecuted": true
+  },
+  "practice": {
+    "compiler": "Homebrew clang version 20.1.8",
+    "programs": 7,
+    "cases": 44,
+    "records": [
+      {
+        "id": "practice-01",
+        "source_sha256": "ae48396cf208520b9254c93ff9e97023d02b80206b1959d4de4f10611e76e337",
+        "command": [
+          "/opt/homebrew/opt/llvm@20/bin/clang++",
+          "-std=c++11",
+          "-Wall",
+          "-Wextra",
+          "-pedantic",
+          "-pthread",
+          "main.cpp",
+          "-o",
+          "program"
+        ],
+        "cases": [
+          {
+            "label": "正常整数",
+            "input": "4\n7 -2 5 1\n",
+            "output": "count=4 sum=11 max=7\n",
+            "exit_code": 0
+          },
+          {
+            "label": "空集合",
+            "input": "0\n",
+            "output": "count=0 sum=0 max=none\n",
+            "exit_code": 0
+          },
+          {
+            "label": "数量越界",
+            "input": "9\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "元素越界",
+            "input": "2\n101 1\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "拒绝尾随额外非空白数据",
+            "input": "2\n1 2\nextra\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "全负数最大值",
+            "input": "2\n-7 -2\n",
+            "output": "count=2 sum=-9 max=-2\n",
+            "exit_code": 0
+          },
+          {
+            "label": "负数下边界",
+            "input": "1\n-100\n",
+            "output": "count=1 sum=-100 max=-100\n",
+            "exit_code": 0
+          }
+        ],
+        "wrong_source": "#include <iostream>\nint main() { std::cout << \"invalid input\\n\"; }\n",
+        "wrong_rejected_cases": [
+          "正常整数",
+          "空集合",
+          "全负数最大值",
+          "负数下边界"
+        ]
+      },
+      {
+        "id": "practice-03",
+        "source_sha256": "5c95511b7d4c4a47f6dd1aa5faab7bee72a79d9d962cf9e1c254b52d73e2284d",
+        "command": [
+          "/opt/homebrew/opt/llvm@20/bin/clang++",
+          "-std=c++20",
+          "-Wall",
+          "-Wextra",
+          "-pedantic",
+          "-pthread",
+          "main.cpp",
+          "-o",
+          "program"
+        ],
+        "cases": [
+          {
+            "label": "两种整数",
+            "input": "3\n1 2 3\n",
+            "output": "int count=3 sum=6\nshort count=3 sum=6\n",
+            "exit_code": 0
+          },
+          {
+            "label": "空输入",
+            "input": "0\n",
+            "output": "int count=0 sum=0\nshort count=0 sum=0\n",
+            "exit_code": 0
+          },
+          {
+            "label": "负数累计",
+            "input": "3\n-5 0 2\n",
+            "output": "int count=3 sum=-3\nshort count=3 sum=-3\n",
+            "exit_code": 0
+          },
+          {
+            "label": "拒绝越界",
+            "input": "1\n1000\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "拒绝尾随额外非空白数据",
+            "input": "2\n1 2\nextra\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          }
+        ],
+        "wrong_source": "#include <iostream>\nint main() { std::cout << \"invalid input\\n\"; }\n",
+        "wrong_rejected_cases": [
+          "两种整数",
+          "空输入",
+          "负数累计"
+        ]
+      },
+      {
+        "id": "practice-05",
+        "source_sha256": "e5e65770263cf943fc68c51ecaeea47e79c5a08ad06b39fcc4bfe38454d8060a",
+        "command": [
+          "/opt/homebrew/opt/llvm@20/bin/clang++",
+          "-std=c++17",
+          "-Wall",
+          "-Wextra",
+          "-pedantic",
+          "-pthread",
+          "main.cpp",
+          "-o",
+          "program"
+        ],
+        "cases": [
+          {
+            "label": "真实记录往返",
+            "input": "2\nAda,42\nGrace,-3\n",
+            "output": "records=2 sum=39 roundtrip=true file_removed=true\n",
+            "exit_code": 0
+          },
+          {
+            "label": "空文件往返，输入末尾无换行",
+            "input": "0",
+            "output": "records=0 sum=0 roundtrip=true file_removed=true\n",
+            "exit_code": 0
+          },
+          {
+            "label": "拒绝前缀",
+            "input": "1\nAda,42x\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "拒绝分数越界",
+            "input": "1\nAda,101\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "拒绝尾随额外非空白数据",
+            "input": "1\nAda,42\nextra\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "拒绝空白数量首行",
+            "input": "\n1\nAda,42\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "接受 CRLF 记录",
+            "input": "2\r\nAda,42\r\nBea,-8\r\n",
+            "output": "records=2 sum=34 roundtrip=true file_removed=true\n",
+            "exit_code": 0
+          }
+        ],
+        "wrong_source": "#include <iostream>\nint main() { std::cout << \"invalid input\\n\"; }\n",
+        "wrong_rejected_cases": [
+          "真实记录往返",
+          "空文件往返，输入末尾无换行",
+          "接受 CRLF 记录"
+        ]
+      },
+      {
+        "id": "practice-02",
+        "source_sha256": "315b8d619f3663d3d32f9f0694531ccb0ea9b34e998bbfa40ccf144e4f007d29",
+        "command": [
+          "/opt/homebrew/opt/llvm@20/bin/clang++",
+          "-std=c++20",
+          "-Wall",
+          "-Wextra",
+          "-pedantic",
+          "-pthread",
+          "main.cpp",
+          "-o",
+          "program"
+        ],
+        "cases": [
+          {
+            "label": "两项窗口",
+            "input": "4\n10 20 30 40\n",
+            "output": "window=2 sum=30 snapshot_first=10 owner_first=20\n",
+            "exit_code": 0
+          },
+          {
+            "label": "空窗口",
+            "input": "0\n",
+            "output": "window=0 sum=0 snapshot_first=none owner_first=none\n",
+            "exit_code": 0
+          },
+          {
+            "label": "单项窗口",
+            "input": "1\n-2\n",
+            "output": "window=1 sum=-2 snapshot_first=-2 owner_first=8\n",
+            "exit_code": 0
+          },
+          {
+            "label": "非法数量",
+            "input": "-1\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "拒绝尾随额外非空白数据",
+            "input": "2\n10 20\nextra\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          }
+        ],
+        "wrong_source": "#include <iostream>\nint main() { std::cout << \"invalid input\\n\"; }\n",
+        "wrong_rejected_cases": [
+          "两项窗口",
+          "空窗口",
+          "单项窗口"
+        ]
+      },
+      {
+        "id": "practice-04",
+        "source_sha256": "0aa4bec36c88222ee3a51dfe37a7b4b39ad0c437f602be617f8a4a0c091993ae",
+        "command": [
+          "/opt/homebrew/opt/llvm@20/bin/clang++",
+          "-std=c++11",
+          "-Wall",
+          "-Wextra",
+          "-pedantic",
+          "-pthread",
+          "main.cpp",
+          "-o",
+          "program"
+        ],
+        "cases": [
+          {
+            "label": "排序去重并找到",
+            "input": "6\n3 1 3 2 1 4\n3\n",
+            "output": "unique=4 values: 1 2 3 4\nindex=2 found=true\n",
+            "exit_code": 0
+          },
+          {
+            "label": "空范围",
+            "input": "0\n5\n",
+            "output": "unique=0 values:\nindex=0 found=false\n",
+            "exit_code": 0
+          },
+          {
+            "label": "下界不是匹配",
+            "input": "3\n1 3 5\n4\n",
+            "output": "unique=3 values: 1 3 5\nindex=2 found=false\n",
+            "exit_code": 0
+          },
+          {
+            "label": "非法元素",
+            "input": "1\n101\n0\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "拒绝尾随额外非空白数据",
+            "input": "3\n1 3 5\n3\nextra\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "非空范围查询大于最大值，返回end",
+            "input": "3\n1 3 5\n6\n",
+            "output": "unique=3 values: 1 3 5\nindex=3 found=false\n",
+            "exit_code": 0
+          }
+        ],
+        "wrong_source": "#include <iostream>\nint main() { std::cout << \"invalid input\\n\"; }\n",
+        "wrong_rejected_cases": [
+          "排序去重并找到",
+          "空范围",
+          "下界不是匹配",
+          "非空范围查询大于最大值，返回end"
+        ]
+      },
+      {
+        "id": "practice-07",
+        "source_sha256": "606779eb593566965100abaf821e0b802c9fbc0ba9368ec21811bbd9613e91eb",
+        "command": [
+          "/opt/homebrew/opt/llvm@20/bin/clang++",
+          "-std=c++11",
+          "-Wall",
+          "-Wextra",
+          "-pedantic",
+          "-pthread",
+          "main.cpp",
+          "-o",
+          "program"
+        ],
+        "cases": [
+          {
+            "label": "两个正数",
+            "input": "2 3\n",
+            "output": "sum=5 product=6\n",
+            "exit_code": 0
+          },
+          {
+            "label": "带负数",
+            "input": "10 -3\n",
+            "output": "sum=7 product=-30\n",
+            "exit_code": 0
+          },
+          {
+            "label": "范围错误",
+            "input": "101 2\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "缺少字段",
+            "input": "5\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "拒绝尾随额外非空白数据",
+            "input": "2 3 extra\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "拒绝粘连整数",
+            "input": "2-3\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "空白分隔与显式符号",
+            "input": " \t+2\n-3\t ",
+            "output": "sum=-1 product=-6\n",
+            "exit_code": 0
+          }
+        ],
+        "wrong_source": "#include <iostream>\nint main() { std::cout << \"invalid input\\n\"; }\n",
+        "wrong_rejected_cases": [
+          "两个正数",
+          "带负数",
+          "空白分隔与显式符号"
+        ]
+      },
+      {
+        "id": "practice-06",
+        "source_sha256": "ab52c6d9c9ab28624b8d92607db8c45271a0112417e562c4cb3f349d77c3fd11",
+        "command": [
+          "/opt/homebrew/opt/llvm@20/bin/clang++",
+          "-std=c++20",
+          "-Wall",
+          "-Wextra",
+          "-pedantic",
+          "-pthread",
+          "main.cpp",
+          "-o",
+          "program"
+        ],
+        "cases": [
+          {
+            "label": "奇数分段",
+            "input": "5\n1 2 3 4 5\n",
+            "output": "left=3 right=12 sum=15\n",
+            "exit_code": 0
+          },
+          {
+            "label": "空任务",
+            "input": "0\n",
+            "output": "left=0 right=0 sum=0\n",
+            "exit_code": 0
+          },
+          {
+            "label": "正负分段",
+            "input": "4\n-5 -2 4 1\n",
+            "output": "left=-7 right=5 sum=-2\n",
+            "exit_code": 0
+          },
+          {
+            "label": "拒绝数量",
+            "input": "9\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "拒绝尾随额外非空白数据",
+            "input": "2\n1 2\nextra\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "拒绝粘连整数",
+            "input": "2 1-2\n",
+            "output": "invalid input\n",
+            "exit_code": 0
+          },
+          {
+            "label": "空白分隔与显式符号",
+            "input": " \t+2\n+1\t-2 \n",
+            "output": "left=1 right=-2 sum=-1\n",
+            "exit_code": 0
+          }
+        ],
+        "wrong_source": "#include <iostream>\nint main() { std::cout << \"invalid input\\n\"; }\n",
+        "wrong_rejected_cases": [
+          "奇数分段",
+          "空任务",
+          "正负分段",
+          "空白分隔与显式符号"
+        ]
+      }
+    ]
+  },
+  "browser": {
+    "version": "148.0.7778.96",
+    "independent": false,
+    "records": [
+      {
+        "width": 1520,
+        "openMs": 265,
+        "lessons": 689,
+        "steps": 2229,
+        "models": 8,
+        "draftRestore": true,
+        "refreshDraft": true,
+        "downloadBytesMatch": true,
+        "reset": true,
+        "truncatedFaultRejected": true,
+        "invalidCheckRejected": true,
+        "remoteExecution": true,
+        "originalRunMs": 1256,
+        "originalOutput": "6 9 9 9",
+        "experimentOutput": "6 12 12 12",
+        "errors": []
+      },
+      {
+        "width": 390,
+        "openMs": 223,
+        "lessons": 689,
+        "steps": 2229,
+        "models": 8,
+        "draftRestore": true,
+        "refreshDraft": true,
+        "downloadBytesMatch": true,
+        "reset": true,
+        "truncatedFaultRejected": true,
+        "invalidCheckRejected": true,
+        "remoteExecution": true,
+        "originalRunMs": 713,
+        "originalOutput": "6 9 9 9",
+        "experimentOutput": "6 12 12 12",
+        "errors": []
+      }
+    ],
+    "faultInjectionNotRemoteExecution": true,
+    "downloadCompiledAndRun": true,
+    "downloadOutput": "6 9 9 9",
+    "realRemoteRuns": 4,
+    "defaultCompiler": "g162",
+    "experiment": "only change edit = 9 to edit = 12"
+  },
+  "maintenance": {
+    "independent": false,
+    "reason": "主会话实作，非独立维护者",
+    "added": true,
+    "moved": true,
+    "stable_id": "maintenance-release-1218",
+    "source_sha256": "a3e2c66748cf2a9f5fc10a52b98fb093d0ca21f857c825afdf6130dcbaae7844",
+    "structure_passed": true,
+    "local_minimum_run": true,
+    "receipt_reused_after_move": true
+  },
+  "deliveryComplete": false,
+  "acceptanceRun": "retired; see coverage-staged.json for current scoring"
+}

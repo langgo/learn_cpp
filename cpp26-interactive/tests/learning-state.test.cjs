@@ -47,3 +47,10 @@ test('挑战只认可成功且完整的实际输出，取消时不继续后续�
  const controller=new AbortController();await assert.rejects(CppChallenges.verify(source,async()=>{controller.abort();return {status:'success',output:'2'};},{signal:controller.signal}),/取消/);
  assert.equal(CppChallenges.matches({status:'success',output:'2',truncated:true},'2'),false);
 });
+
+test('挑战遇到不完整响应停止，不继续请求或误计通过', async () => {
+ const {CppChallenges}=module('challenges.js');let calls=0;
+ const result=await CppChallenges.verify({cases:[{label:'one',output:'42'},{label:'two',output:'42'}]},async()=>{calls++;return {status:'incomplete',output:'42',diagnostics:'响应格式无效'};});
+ assert.equal(calls,1);assert.equal(result.passed,0);assert.equal(result.total,2);
+ assert.equal(result.results[0].diagnostics,'响应格式无效');
+});

@@ -1,0 +1,20 @@
+{
+  "$schema": "../chapter.schema.json",
+  "id": "synchronization",
+  "title": "线程生命周期与同步",
+  "summary": "从 thread 与 jthread 的等待、析构与合作停止开始，观察 stop_callback、参数所有权、异步捕获、存储期与异常交付；随后核对 promise/shared_future 的发布与 osyncstream。下一章进入锁与协调。",
+  "section": "concurrency",
+  "lessons": [
+    "sync-01",
+    "stop-callback-late-registration",
+    "thread-argument-ownership",
+    "sync-02",
+    "scope-02",
+    "sync-03",
+    "practice-06",
+    "sync-09",
+    "promise-publication",
+    "syncstream-explicit-emission",
+    "packaged-task-reset-state"
+  ]
+}

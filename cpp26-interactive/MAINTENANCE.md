@@ -7,7 +7,7 @@
 先在 `content/course.json` 找章节目录，再打开该目录的 `chapter.json`。标题、摘要、主题和知识点顺序都在清单中。
 
 ```text
-content/05-control-flow/
+content/06-branches/
   chapter.json
   ch01-05/
     lesson.json   标题、讲解、定位、题目、引用
@@ -49,7 +49,7 @@ node --test tests/*.test.cjs
 复制正式模板到目标章节，目录名和 `lesson.json.id` 使用相同的新 ID：
 
 ```bash
-cp -R content/_templates/lesson content/01-running-compilation/my-new-topic
+cp -R content/_templates/lesson content/01-run-and-compile/my-new-topic
 ```
 
 填写标题、介绍、至少三步讲解、错误预防、练习、题目和出处。替换模板程序及真实输出。
@@ -118,7 +118,23 @@ node --test tests/*.test.cjs
 
 构建会更新 `curriculum.js`、`draft-baselines.js`、`CATALOG.md`、`content/quiz-history.json`、`generated/clang-format-web.js` 和 `index.html` 的资源版本。提交变更时一并提交更新后的产物与回执。已打开的标签页需要重新加载才能读取更新后的课程。
 生成流程只读取正式文件；`.agents/` 只保存运行缓存、日志和临时演练，复制项目时可以全部排除。
-发现编译超时或网络失败时重试对应知识点，不把没有结果记为通过。
+发现编译超时或网络失败时重试对应知识点，不把没有结果记为通过。网页响应缺字段、格式无效或输出截断同样属于未完成；阶段验收停止后续请求，需重新运行。
+回执必须使用实际验证的编译器身份。已有最低标准记录来自本机 LLVM 时，按上面的 `--minimum --cxx` 路径复验；省略 `--cxx` 会改用远端编译器，不能将 ABI 或兼容分支的输出差异当作同一工具链结果。
 发布测试逐项核对默认、练习和最低标准三类回执。回执里的 `attempts` 记录最近一次尝试。历史审查链可以用 `CPP_COURSE_AUDIT_SNAPSHOT=1 node --test tests/course.test.cjs` 对当前快照做严格核验。
 默认与最低标准运行器写各自的回执，可以并行运行；读取这些回执的发布测试必须等两者结束后再启动。复制浏览器验收副本时也应等构建完成，避免读取旧生成物。
 第三方编辑器和格式化文件保留官方版本与许可证，普通章节维护不修改它们。
+
+## 五阶段覆盖验收
+
+当前固定计划和进度分别在 `validation/coverage-plan.json`、`validation/coverage-staged.json`。工作账本位于本课程的 `.agents/coverage/review.json`，正式教程不依赖临时路径。
+
+新账本显式使用 `mode: staged`，默认五阶段每阶段五套，每套 100/80/60/40/20 题，总体比例严格大于 0%/20%/40%/60%/80%。不导入旧成绩，不使用连续三轮门槛。题面、盲答、解析与运行回执分开保存，逐规则依据来自各套派发前冻结版。
+
+在仓库根目录可检查当前工作账本：
+
+```bash
+python3 -B skills/creating-interactive-tutorials/scripts/review.py check \
+  cpp26-interactive/.agents/coverage/review.json --require-breadth --require-pass
+```
+
+退出 0 只代表所选账本门禁通过；退出 2 表示记录有效但未达标，空账本不能记为通过。覆盖达标后另做当前发布源严格证据检查及最终运行、交互、独立试读、独立维护。新增/变更结果后更新正式状态，再执行读取状态的课程回归。独立任务失败无交稿时保留失败回执，不将派发、计划或自审计为独立成绩。

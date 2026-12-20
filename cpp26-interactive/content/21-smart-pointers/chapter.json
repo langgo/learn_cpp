@@ -1,0 +1,23 @@
+{
+  "$schema": "../chapter.schema.json",
+  "id": "smart-pointers",
+  "title": "智能指针与所有权",
+  "summary": "先用析构证据核对裸资源与拥有者，再追踪深复制、所有权移交、自定义删除器与共享环；随后比较 unique_ptr 与 shared_ptr 的转换、别名构造和生命周期。下一章处理异常保证与资源约定。",
+  "section": "objects",
+  "lessons": [
+    "resource-01",
+    "model-07",
+    "resource-02",
+    "unique-scalar-array-conversion",
+    "resource-03",
+    "unique-deleter-move-assignment",
+    "resource-06",
+    "unique-pointer-swap",
+    "resource-04",
+    "weak-self-after-construction",
+    "resource-05",
+    "shared-polymorphic-destruction",
+    "shared-dynamic-cast",
+    "shared-null-alias"
+  ]
+}

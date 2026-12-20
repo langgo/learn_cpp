@@ -1,0 +1,109 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "aggregate-reference-lifetime",
+  "title": "聚合体的引用成员：花括号与圆括号寿命不同",
+  "intro": "本节用到三个术语：**聚合体**（aggregate）是没有用户声明的构造函数、私有/受保护成员或虚函数的类，可以用花括号按成员顺序直接初始化；**聚合初始化**就是用这种逐成员列表创建对象；**完整表达式**（full-expression）是一条以分号结束的语句（或等价的求值单位），语句末尾的临时对象通常在该完整表达式结束时销毁。Holder 只有一个 const Probe& 成员，用同一个临时 Probe 初始化时，{} 与 C++20 的 () 聚合初始化会让它在什么时候销毁？本例只观察析构位置，不读取悬垂引用。",
+  "steps": [
+    {
+      "title": "花括号延长到聚合对象结束",
+      "body": "Holder 只有一个公开引用成员，没有声明构造函数。这里它是聚合体，初始化列表中的 Probe 直接用来初始化成员 value。Holder braces{Probe{\"braces\"}} 使用列表初始化。临时 Probe 绑定引用成员后，寿命延长到 braces 的生命周期结束，所以先输出 after braces，离开块时才输出 destroy: braces。\n\n补充区分：引用成员本身不拥有也不延长被引用对象寿命；但用花括号列表初始化聚合体时，绑定到引用成员的临时对象寿命会延长到聚合对象结束（本课已演示）。`NameView first{name}` 绑定的是已有具名对象 `name`，没有临时对象，`NameView` 不负责 `name` 的生命周期；若 `name` 是函数局部变量，函数返回后 `first.value` 即悬垂。",
+      "focus": [
+        "Holder braces{Probe{\"braces\"}}"
+      ]
+    },
+    {
+      "title": "圆括号只保留到完整表达式结束",
+      "body": "C++20 允许用圆括号初始化聚合体。Holder parens(Probe{\"parens\"}) 中的临时对象只活到声明这条完整表达式结束，因此 destroy: parens 出现在 after parens 之前。示例只在该行抑制 Clang 已知且符合预期的悬垂警告，避免把预期诊断混入正常构建回执。\n\n标准程序不接受在构造函数成员初始化器中把临时对象绑定到引用成员；这类写法非良构，不能依赖编译器扩展，需要长期保存时改为按值成员或由调用方保证被引用对象寿命。",
+      "focus": [
+        "Holder parens(Probe{\"parens\"})"
+      ]
+    },
+    {
+      "title": "形成悬垂不等于已经执行未定义行为",
+      "body": "圆括号声明结束后 parens.value 已经悬垂，但本例不读取它，只通过 Probe 的析构日志观察规则。真正通过该引用访问已销毁对象才会触发未定义行为。\n\n`main.cpp` 中的 `static_cast<void>(&parens)` 只是取 `parens` 对象的地址，并不读取它内部的引用；`static_cast<void>(braces.value)` 只把 `braces.value` 的值表达式丢弃，且 `braces` 仍存活、其引用的临时对象也仍存活，所以这一步不构成悬垂访问。",
+      "focus": [
+        "static_cast<void>(&parens)"
+      ]
+    }
+  ],
+  "trap": "不能笼统记成“聚合体引用成员绑定临时对象都不延长”。花括号列表初始化会延长到聚合对象结束；C++20 圆括号聚合初始化才只保留到完整表达式结束。new 表达式和其他引用绑定例外还要分别判断。",
+  "experiment": "只把 Holder parens(Probe{\"parens\"}); 改成 Holder parens{Probe{\"parens\"}};。destroy: parens 应从 after parens 之前移到内层块结束，即 after parens 之后；不要增加对原圆括号版本 parens.value 的读取。",
+  "quiz": {
+    "question": "C++20 中，哪个写法会让临时 Probe 活到 Holder 对象生命周期结束？",
+    "options": [
+      "Holder value{Probe{\"x\"}};",
+      "Holder value(Probe{\"x\"});",
+      "两者一定完全相同"
+    ],
+    "correct": 0,
+    "explanation": "引用成员的列表初始化和圆括号聚合初始化具有不同的临时对象寿命规则。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 · 临时对象",
+      "url": "https://eel.is/c++draft/class.temporary"
+    },
+    {
+      "label": "cppreference · reference initialization",
+      "url": "https://en.cppreference.com/w/cpp/language/reference_initialization.html"
+    },
+    {
+      "label": "C++ 工作草案 [class.base.init]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.base.init"
+    }
+  ],
+  "standard": 20,
+  "level": "advanced",
+  "prerequisites": [
+    "temporary-return-value"
+  ],
+  "followup": {
+    "question": "可以用一次运行没有崩溃来证明悬垂引用可读吗？",
+    "answer": "不能。引用悬垂后再访问已销毁对象没有标准保证；本例只读取析构日志和仍存活的 Holder 地址，不执行那条危险访问。"
+  },
+  "ruleTable": {
+    "caption": "常见临时对象引用绑定的寿命边界",
+    "headers": [
+      "绑定位置",
+      "临时对象活到何时",
+      "结论"
+    ],
+    "rows": [
+      [
+        "局部引用直接绑定临时结果",
+        "引用变量生命周期结束",
+        "适用通常的寿命延长"
+      ],
+      [
+        "函数引用参数绑定临时实参",
+        "包含函数调用的完整表达式结束",
+        "调用期间可用，传回引用不会再次延长"
+      ],
+      [
+        "C++23 return 的返回引用绑定临时对象",
+        "return 操作数的完整表达式结束",
+        "返回即悬垂；C++26 已将相应写法判为非良构"
+      ],
+      [
+        "聚合体引用成员使用 {}",
+        "聚合对象生命周期结束",
+        "列表初始化延长寿命"
+      ],
+      [
+        "C++20 聚合体引用成员使用 ()",
+        "初始化完整表达式结束",
+        "随后引用悬垂"
+      ],
+      [
+        "new 表达式中的引用初始化器",
+        "包含 new 表达式的完整表达式结束",
+        "不会延长到动态对象生命周期结束"
+      ],
+      [
+        "构造函数成员初始化器绑定临时对象",
+        "标准程序不接受该绑定",
+        "相应写法非良构，不能依赖编译器扩展"
+      ]
+    ]
+  }
+}

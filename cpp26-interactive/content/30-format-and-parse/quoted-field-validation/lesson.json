@@ -1,0 +1,61 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "quoted-field-validation",
+  "title": "quoted：严格恢复带引号的字段，何时覆盖旧值？",
+  "intro": "名称可以有空格和引号。协议要求完整的带引号字段，格式出错时保留旧值。",
+  "steps": [
+    {
+      "title": "写入带转义的字段",
+      "body": "std::quoted 输出两侧引号，并转义字段中的引号和反斜杠。原文本 bay \"7\" 可以完整恢复，内部空格仍在原位置。",
+      "focus": [
+        "out << std::quoted",
+        "const std::string encoded"
+      ]
+    },
+    {
+      "title": "先验证协议要求的起始引号",
+      "body": "quoted 提取在首个待处理字符没有定界符时，会回退到普通字符串提取，裸词 bare 也可能成功。这个协议要求引号，所以先用 ws 消费前导空白，再检查 peek() 是否为双引号。\n\nstd::quoted 的输出把带引号字段写成一个整体，字段内部的空格不会破坏后续提取；输入侧再以 std::quoted 提取同一字段后，流位置停在字段结束之后，用空白分隔的后续整数仍能正常提取。",
+      "focus": [
+        "input >> std::ws;",
+        "input.peek() != '\"'"
+      ]
+    },
+    {
+      "title": "最后才提交读取结果",
+      "body": "先把字段提取到 candidate。成功后消费尾部空白，再核对 eof，保证内存输入中没有额外字符。只有通过全部检查才交换到 label。原例随后读到裸词，所以返回 0 并保留之前的名称。",
+      "focus": [
+        "std::quoted(candidate)",
+        "input.eof()",
+        "label.swap(candidate)"
+      ]
+    }
+  ],
+  "trap": "流成功提取一个字段只说明提取器接受了该片段。严格协议还需检查定界符和剩余内容。",
+  "experiment": "只把 invalid 的输入改成一个带引号的 new，预测最后一行和最终保留的字段。",
+  "experimentGuide": {
+    "focus": "std::istringstream invalid(\"bare\")",
+    "prediction": "最后输入改为带双引号的 new 后，原记录会更新吗？",
+    "observation": "最后一行是 1 \"new\"。"
+  },
+  "quiz": {
+    "question": "输入是带引号的名称，后面还有一段非空白文本，如何处理？",
+    "options": [
+      "拒绝，并保留旧字段",
+      "接受名称并忽略后续片段",
+      "先更新旧字段再报告失败"
+    ],
+    "correct": 0,
+    "explanation": "本协议把输入视为完整字段，全部检查成功后再提交。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [quoted.manip]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/quoted.manip"
+    }
+  ],
+  "standard": 14,
+  "level": "advanced",
+  "prerequisites": [
+    "io-04"
+  ]
+}

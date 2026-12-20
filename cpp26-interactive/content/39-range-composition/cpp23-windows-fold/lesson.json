@@ -1,0 +1,81 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "cpp23-windows-fold",
+  "title": "C++23 窗口与折叠：分块、滑动、累积有何区别？",
+  "intro": "同一份 1 到 5，chunk 生成不重叠分块，slide 生成重叠完整窗口，fold_left 按左结合顺序产生一个值。先通过特性宏确认标准库实现。",
+  "steps": [
+    {
+      "title": "chunk 产生不重叠子范围",
+      "body": "chunk(2) 依次产生 [1,2]、[3,4]、[5]，末块可以不足两项。子范围继续依赖 values，不是复制出的独立 vector。",
+      "focus": [
+        "std::views::chunk(2)"
+      ]
+    },
+    {
+      "title": "slide 只产生完整重叠窗口",
+      "body": "slide(3) 产生三个完整窗口：[1,2,3]、[2,3,4]、[3,4,5]。它与 chunk 的不重叠、允许短末块语义不同。\n\nslide(n) 和 chunk(n) 都要求 n 为正。输入短于 n 时，slide 没有完整窗口；chunk 仍可以返回一个短末组。检测任意相邻两条读数时，用 slide(2) 保证覆盖分组边界两侧的相邻项。",
+      "focus": [
+        "std::views::slide(3)"
+      ]
+    },
+    {
+      "title": "fold_left 明确累积方向和初值",
+      "body": "从初值 10 开始按左结合减去 1、2、3、4、5，得到 ((((10-1)-2)-3)-4)-5 = -5；本例输出据此核对方向和所有元素。\n\nstd::accumulate 的累计类型由初值决定。C++23 的 ranges::fold_left 根据回调接收初值与首项时的返回类型计算 std::decay_t，得到累计类型。对 {1.5, 2.5} 传整数初值 0 和加法，accumulate 逐步保存为 int，得 3。fold_left 保存为 double，得 4.0。空范围直接返回转换为该累计类型的初值，回调调用次数为零。\n\nstd::accumulate 属于 <numeric>，早于 ranges 出现；ranges::fold_left 是 C++23 引入的 ranges 折叠算法（在 <algorithm> 中），按回调返回类型推导累计类型，并支持投影与管道。二者计算方向相同（左折叠），但标准归属与类型推导规则不同。",
+      "focus": [
+        "std::ranges::fold_left(values, 10, std::minus<>{})"
+      ]
+    }
+  ],
+  "trap": "这些接口需要标准库实际实现，不能只看 -std=c++23。窗口仍借用源数据，无界范围须先限制；fold_left 与允许重排的 reduce 不是同一语义。",
+  "experiment": "只把 fold 初值 10 改成 20。支持分支的末行从 fold -5 变为 fold 5；两个窗口输出不变。缺失接口时仍只输出 unavailable。",
+  "quiz": {
+    "question": "chunk(2) 对五项输入的最后一块有几项？",
+    "options": [
+      "一项",
+      "两项并自动补零",
+      "不会产生最后一块"
+    ],
+    "correct": 0,
+    "explanation": "chunk 产生不重叠分块，末块可以小于请求大小。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [alg.fold]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/alg.fold"
+    },
+    {
+      "label": "C++ 工作草案 [accumulate]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/accumulate"
+    },
+    {
+      "label": "cppreference · chunk_view",
+      "url": "https://en.cppreference.com/w/cpp/ranges/chunk_view.html"
+    },
+    {
+      "label": "cppreference · fold_left",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/ranges/fold_left.html"
+    },
+    {
+      "label": "C++ 工作草案 [range.slide.view]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.slide.view"
+    },
+    {
+      "label": "C++ 工作草案 [range.chunk]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/range.chunk"
+    }
+  ],
+  "standard": 23,
+  "level": "advanced",
+  "prerequisites": [
+    "algorithm-12",
+    "ch14-05",
+    "ch14-06"
+  ],
+  "fallbackOutputs": [
+    "C++23 range windows/fold unavailable"
+  ],
+  "minimumFallbackOutputs": [
+    "C++23 range windows/fold unavailable"
+  ],
+  "outputNote": "支持分支需要 __cpp_lib_ranges_chunk、__cpp_lib_ranges_slide 与 __cpp_lib_ranges_fold；缺任一接口时仅执行明确的 unavailable 检测分支。"
+}

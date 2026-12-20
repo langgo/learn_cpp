@@ -1,0 +1,24 @@
+{
+  "$schema": "../chapter.schema.json",
+  "id": "memory-model",
+  "title": "内存模型",
+  "summary": "从 volatile 与 atomic 的区别开始，观察 exchange、relaxed、RMW、atomic_flag 与 compare_exchange；随后核对 release/acquire、栅栏、acq_rel、wait/notify、seq_cst、atomic_ref、shared_ptr 与假共享。至此并发类目结束，下一类目进入协程。",
+  "section": "concurrency",
+  "lessons": [
+    "memory-01",
+    "atomic-load-store-exchange",
+    "memory-03",
+    "memory-05",
+    "memory-09",
+    "atomic-flag-old-state",
+    "memory-06",
+    "memory-04",
+    "release-acquire-fences",
+    "atomic-acq-rel-relay",
+    "memory-11",
+    "memory-08",
+    "memory-07",
+    "memory-02",
+    "memory-10"
+  ]
+}

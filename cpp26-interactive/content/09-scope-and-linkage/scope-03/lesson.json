@@ -1,0 +1,76 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "scope-03",
+  "title": "名字只在函数内可见，值能留到下一次调用吗？",
+  "intro": "上一节的内层名字离开块就不可见。next_visit 每次重新进入函数块，为什么却能依次返回 41、42，并且只打印一次 initialized？",
+  "steps": [
+    {
+      "title": "首次经过声明时初始化",
+      "body": "第一次 next_visit 输出 initialized，initial_count 返回 40，随后加一得到 41。static 使该对象跨调用保存；名字仍只在 next_visit 的块中可见。",
+      "focus": [
+        "static unsigned count"
+      ]
+    },
+    {
+      "title": "第二次使用已保存的值",
+      "body": "第二次调用不再执行成功过的初始化表达式，只把保存的 41 加一得到 42。比较两处返回值和 initialized 的次数，分别观察状态保存与一次初始化。\n\n若第一次执行块静态变量的动态初始化时抛出异常，它尚未初始化。下一次控制经过该声明会重试，可以用第二次的实参建立初值。初始化表达式已经对外部变量做的写入不自动撤销。成功以后再进入，一律复用已保存对象。",
+      "focus": [
+        "return ++count"
+      ]
+    },
+    {
+      "title": "去掉一个关键词作对照",
+      "body": "实验只删 static 后，count 每次调用都重新创建，第二次也初始化并返回 41。本例单线程；C++11 协调静态局部初始化，不保证后续普通递增自动同步。\n\ninline 函数里的静态局部变量在整个程序共用一份对象：头文件中的 inline 函数被两个翻译单元包含，两个调用者看到同一份状态。去掉 inline 后，头文件中的非内联定义在每个翻译单元各有一份，链接时报多重定义。\n\n不同翻译单元中命名空间作用域对象的动态初始化顺序未指定，链接顺序不是语言保证。一个翻译单元中的全局对象构造时读取另一个翻译单元尚未动态初始化的对象，行为未定义。常量初始化先于所有动态初始化完成；需要延迟到首次使用时才初始化，可改用函数内静态局部变量，它在第一次经过声明时初始化。\n\n同一翻译单元内命名空间作用域对象的动态初始化按定义顺序进行；不同翻译单元之间的动态初始化顺序未指定，链接顺序不是语言保证。在另一翻译单元的对象构造完成前访问它属于未定义行为（静态初始化顺序问题），可用函数内静态变量（首次调用时构造）消除顺序依赖。",
+      "focus": [
+        "std::cout << next_visit()"
+      ]
+    }
+  ],
+  "trap": "局部 static 的初始化与随后对对象的访问是两件事。C++11 起初始化有并发协调；之后的 ++count 仍不能直接被多个线程同时执行。",
+  "experiment": "只去掉 count 声明中的 static。第二次调用也打印 initialized，并返回 41；其他代码不变，对比初始化次数和第二个结果。",
+  "quiz": {
+    "question": "原例在末尾再调用一次 next_visit() 并打印返回值，会多出什么？",
+    "options": [
+      "只多出 43",
+      "先多出 initialized 再输出 41",
+      "只多出 42"
+    ],
+    "correct": 0,
+    "explanation": "count 在前两次调用之后已经为 42。它保存在两次调用之间，第三次加一得到 43，初始化表达式不会再执行。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/storage_duration.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/initialization.html"
+    },
+    {
+      "label": "C++ 工作草案 [stmt.dcl]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/stmt.dcl"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "以为函数返回时局部 static 会重置",
+      "reason": "局部 static 的对象跨调用保留，只有名字限制在该块内。",
+      "prevention": "需要每次调用重新初始化时使用普通局部变量。"
+    }
+  ],
+  "followup": {
+    "question": "能把 std::cout << count; 直接写到 main 里吗？",
+    "answer": "会编译失败。count 的名字只在 next_visit 内可见。main 可以经由 next_visit 的返回值观察计数。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "scope-01",
+    "ch04-01",
+    "expr-08"
+  ],
+  "quizRevision": 2
+}

@@ -1,0 +1,81 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch08-02",
+  "title": "unique_ptr：一个明确的所有者",
+  "intro": "unique_ptr 离开作用域时真的会销毁所管对象吗？给被管对象的析构加一行输出，比较读值、销毁与外层继续执行的顺序。",
+  "steps": [
+    {
+      "focus": [
+        "std::make_unique<Number>(42)"
+      ],
+      "title": "创建动态对象与唯一所有者",
+      "body": "make_unique<Number>(42) 一次构造 Number 与它的唯一所有者。Number 保存值 42，析构时输出 destroyed；这一条额外输出用于验证所管对象的寿命，不改变独占语义。\n\n非数组 make_unique<T>(args...) 等效于把这些实参按其值类别转发给新 T 的构造。make_unique<Session>(7) 直接调用 Session 的整数构造。make_unique<Session>(Session{7}) 先生成临时 Session，再经工厂形参按右值转发，调用一次移动构造。传给工厂的临时会话在包含该调用的完整表达式结束时销毁。\n\nC++20 的 make_unique_for_overwrite<T>() 默认初始化 T。相比之下，无构造实参的 make_unique<T>() 值初始化 T。若 Frame 只有 int retries; 和 int version = 1;，两者都用 1 初始化 version，只有值初始化将 retries 置零。接收失败且尚未写 retries 时跳过这个字段，或另行初始化后再读取。\n\n移动构造函数是否声明 noexcept 会影响容器和算法是否采用移动：例如 vector 搬迁时用 move_if_noexcept，若移动构造可能抛异常且类型可复制，就改为复制；否则采用移动。"
+    },
+    {
+      "focus": [
+        "owner->value"
+      ],
+      "title": "在有效所有权内读值",
+      "body": "owner->value 先通过非空所有者访问 Number，再选中 value，得到 42。被管对象在内层块中仍存活；get 所返回的裸指针只借用它，不能独立承担释放责任。"
+    },
+    {
+      "focus": [
+        "std::cout << \"after"
+      ],
+      "title": "先清理再回到外层",
+      "body": "内层块结束时先调用 owner 的析构函数：unique_ptr 在析构中 delete 它管理的 Number，Number 的析构先输出 destroyed；随后 owner 自身的析构完成。外层才输出 after。实验只试图复制 owner 时，编译器会因删除的拷贝接口拒绝，根本不会进入运行。\n\n若希望只读会话但仍由当前作用域负责销毁，可以用 std::make_unique<const Session>()。通过句柄只能按 const Session 访问，但默认删除器仍可对 const Session* 使用 delete，离开作用域时照常调用 Session 的析构函数。"
+    }
+  ],
+  "trap": "unique_ptr 不允许拷贝所有权。要转移时使用移动，不要从同一裸指针构造两个所有者。",
+  "experiment": "只把内层块中的读值行改成 auto other = owner;，检查会拒绝复制 unique_ptr。还原后运行，核对 42、destroyed、after 三行。",
+  "quiz": {
+    "question": "原例中 destroyed 与 after 哪行先出现，为什么？",
+    "options": [
+      "after，main 结束才销毁所有动态对象",
+      "destroyed，内层所有者先销毁所管 Number",
+      "顺序不定，取决于后台清理"
+    ],
+    "correct": 1,
+    "explanation": "unique_ptr 的销毁是当前作用域退出的一部分。本例在进入外层 after 前已销毁 Number。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · unique_ptr：一个明确的所有者",
+      "url": "https://en.cppreference.com/w/cpp/memory/unique_ptr.html"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.create]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.create"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.create]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.create"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.single.dtor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.single.dtor"
+    },
+    {
+      "label": "C++ 工作草案 [unique.ptr.dltr.dflt]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/unique.ptr.dltr.dflt"
+    },
+    {
+      "label": "C++ 工作草案 [expr.delete]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/expr.delete"
+    }
+  ],
+  "standard": 14,
+  "flags": "",
+  "outputNote": "",
+  "followup": {
+    "question": "把 owner.get() 的结果保存下来，能在 after 之后读取吗？",
+    "answer": "不能。本例的 Number 已在 destroyed 时结束寿命；非空地址值也不能让旧对象继续存在。"
+  },
+  "quizRevision": 3,
+  "level": "core",
+  "prerequisites": [
+    "ch08-01",
+    "ch05-03",
+    "ch02-03"
+  ]
+}

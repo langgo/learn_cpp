@@ -1,0 +1,77 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "type-01",
+  "title": "union：同一存储换了成员，谁记得当前类型？",
+  "intro": "上一节 variant 管理了当前候选类型。本节仍保存 7 和 2.5，对照它与原生 union：现代接口可查询 double 是否活跃，原生接口则要在赋值切换之后只读取当前成员。",
+  "steps": [
+    {
+      "title": "先用 variant 查询当前活跃类型",
+      "body": "modern 初始保存 int。赋值 2.5 后当前类型变成 double；get_if<double> 查询成功，返回可读取该值的指针。\n\nstd::holds_alternative<T>(v) 查询 variant v 当前是否持有类型 T，返回 bool；它与 index() 比较下标等价。std::get<T>(v) 取指定类型的值，类型不符会抛 std::bad_variant_access；std::get_if<T>(&v) 返回指针，不符时返回空指针而不抛异常。",
+      "focus": [
+        "std::variant<int, double> modern",
+        "std::get_if<double>"
+      ]
+    },
+    {
+      "title": "初始化 union 的整数成员",
+      "body": "Number 的成员共享存储。legacy{7} 把第一个成员 whole 初始化为 7，此时只读取 whole。",
+      "focus": [
+        "Number legacy{7}"
+      ]
+    },
+    {
+      "title": "按标量成员的规则切换后再访问",
+      "body": "本例的 fraction 是简单的 double。对它赋值会开始它的生命周期，使它成为活跃成员；后面只读取 fraction。非平凡成员需要进一步考虑构造与析构。\n\n若旧活动成员是管理资源的类对象，赋值切换到简单标量可以结束它的寿命，但不会自动调用旧类成员的析构。应在复用存储前按标签确认它还活跃，再显式销毁一次。随后写标量并更新标签。重复写同一标量时不再销毁旧成员。",
+      "focus": [
+        "legacy.fraction = 2.5"
+      ]
+    }
+  ],
+  "trap": "未定义行为：只初始化 whole 后直接读取本例中不活跃的 fraction。当前例子在读取 fraction 前先切换了活跃成员。",
+  "experiment": "只把 modern = 2.5 改为 modern = 2。第一行变为 variant: 7 no double，union 的 7 2.5 不变。get_if 检查实际活跃类型，没有把整数自动转换成 double。",
+  "quiz": {
+    "question": "本例执行 legacy.fraction = 2.5 后，应该读取哪个成员？",
+    "options": [
+      "只读取 fraction",
+      "同时读取 whole 和 fraction",
+      "只读取 whole，因为它先初始化"
+    ],
+    "correct": 0,
+    "explanation": "这条对标量成员的赋值使 fraction 成为活跃成员。另一个成员不再活跃，不能在本例中继续当作存活对象读取。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/union.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/utility/variant.html"
+    },
+    {
+      "label": "C++ 工作草案 [class.union]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/class.union"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "借共享存储读取本例中不活跃的成员",
+      "reason": "共享存储只允许候选成员占用同一块空间。读值仍依赖当前成员的生命周期。",
+      "prevention": "需要查询当前候选类型时优先使用 variant；读取 union 前先明确活跃成员。"
+    }
+  ],
+  "followup": {
+    "question": "如果 variant 当前保存 int，get_if<double> 的结果是什么？",
+    "answer": "返回 nullptr。可以用空值分支处理类型不匹配，再决定下一步怎样处理。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "ch15-04",
+    "ch06-01",
+    "ch05-03"
+  ],
+  "quizRevision": 2
+}

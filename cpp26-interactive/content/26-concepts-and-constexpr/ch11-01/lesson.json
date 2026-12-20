@@ -1,0 +1,81 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch11-01",
+  "title": "concept：直接约束模板参数",
+  "intro": "模板求两倍时，怎样在接口处拒绝小数类型？先用 int 跑出 6，再把 std::integral 的类型要求与运行期的数值范围区分开。",
+  "steps": [
+    {
+      "focus": [
+        "std::integral T"
+      ],
+      "title": "选择标准整数概念",
+      "body": "std::integral 检查 T 是否是整数类型，接受 int 和 bool，不接受 double。约束检查类型，不检查某个整数值的正负或大小。\n\n当函数体还用 std::make_unsigned_t<T> 时，integral 不足以概括它的前置条件。make_unsigned 适用于整数或枚举，但整数中排除 bool 及其 cv 版本。可给 integral 再加 requires (!std::same_as<std::remove_cv_t<T>, bool>)，在选择重载前拒绝这些实参。\n\nassignable_from<LHS, RHS> 要求 LHS 为左值引用，相关类型满足共同引用要求，并且 lhs = std::forward<RHS>(rhs) 的结果类型恰为 LHS。类可以声明 void operator=(const Reading&)，普通赋值语句能执行，但 std::assignable_from<Reading&, const Reading&> 为 false。需要满足此概念时，通常返回 Reading& 并在赋值后 return *this。\n\nstd::integral 也包含 char、signed char、unsigned char、wchar_t、char8_t、char16_t、char32_t 等字符类型以及 bool。需要区分具体整数类型时，可以再叠加 sizeof 条件，例如 requires std::integral<T> && (sizeof(T) >= 4) 选出 int、long 等至少 4 字节的整数类型，char 和 short 被排除。\n\nstd::signed_integral 是比 integral 更窄的标准概念：它要求整数类型且带符号，unsigned int、char 等无符号或字符类型不满足，浮点类型也不满足；可用它直接约束只接受有符号整数的模板。"
+    },
+    {
+      "focus": [
+        "T twice"
+      ],
+      "title": "把要求放到函数接口",
+      "body": "只有满足 integral 的类型才匹配这个模板。函数体仍需要普通类型检查。\n\n若概念有多个参数，CanSendAs<std::string_view> auto label 把实参推导出的类型插在概念的第一项。展开为 auto label 后，可写 requires CanSendAs<decltype(label), std::string_view>。如果 CanSendAs 使用 convertible_to<From,To>，要求由 From 向 To 的隐式和显式转换。把这两个参数调换会检查相反的方向。\n\nstd::convertible_to<int, std::size_t> 为真，因为 int 可以隐式转换为 std::size_t；std::string::size() 是 const 成员函数并返回 std::size_t，所以满足要求 `{ value.size() } -> std::same_as<std::size_t>` 的 concept。\n\n纠正：约束失败不会“自动回落到约束更弱的重载”——每个候选的约束都参与可行性检查；若较弱约束的重载仍满足约束，它当然可以被选中。describe(42) 失败是因为 int 连 HasSize 也不满足，所有候选都不可行。"
+    },
+    {
+      "focus": [
+        "twice(3)"
+      ],
+      "title": "合法实参通过约束",
+      "body": "3 推导为 int，满足要求，返回 6。尝试传 3.5 会因约束不满足而失败。\n\nconcept 与它的否定约束互斥：对任意类型 T，C<T> 与 !C<T> 恰好一个成立，因此可以写成一对互补重载，不会产生歧义。例如 template<class T> requires Named<T> void show(const T&) 与 requires (!Named<T>) void show(const T&) 覆盖所有类型，且每个调用只匹配一个重载。"
+    }
+  ],
+  "trap": "concept 描述编译期要求，不是运行时校验数值范围。整数类型也可能含负数或超出业务范围的值。",
+  "experiment": "只把 twice(3) 改成 twice(3.5)。编译应报告 std::integral 约束不满足，函数体不会作为 double 实例执行；恢复整数调用再核对 6。",
+  "quiz": {
+    "question": "integral 会限制整数值必须为正吗？",
+    "options": [
+      "会",
+      "不会，只约束类型"
+    ],
+    "correct": 1,
+    "explanation": "这个标准概念检查整数类型，不检查运行时值。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · concept：直接约束模板参数",
+      "url": "https://en.cppreference.com/w/cpp/concepts/integral.html"
+    },
+    {
+      "label": "C++ 工作草案 [meta.trans.sign]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/meta.trans.sign"
+    },
+    {
+      "label": "C++ 工作草案 [concepts.arithmetic]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/concepts.arithmetic"
+    },
+    {
+      "label": "C++ 工作草案 [temp.param]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.param"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.fct]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.fct"
+    },
+    {
+      "label": "C++ 工作草案 [concept.convertible]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/concept.convertible"
+    },
+    {
+      "label": "C++ 工作草案 [concept.assignable]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/concept.assignable"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "level": "core",
+  "prerequisites": [
+    "ch10-01"
+  ],
+  "followup": {
+    "question": "把实参改成 -3，会违反 integral 约束吗？",
+    "answer": "-3 的类型也是 int，满足同一个约束。原例这个小整数的计算结果是 -6。"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "rollback-until-commit",
+  "title": "回滚守卫：正常返回 false 也能撤销修改吗？",
+  "intro": "校验必须在候选值已写入时运行。把通过、业务拒绝和异常三条路径放在一起检查。",
+  "steps": [
+    {
+      "title": "写入之前保存原值",
+      "body": "Undo 在修改开始前保存 units。save 写入候选值 20。三种校验各用一份初值 10 的记录，互不影响。",
+      "focus": [
+        "Undo guard(units, exception_only)",
+        "units = 20"
+      ]
+    },
+    {
+      "title": "成功后才停止回滚",
+      "body": "校验通过后显式调用 commit。正常返回 false 和异常传播都会析构守卫，此时两条路径都尚未提交，于是恢复 10。原例依次输出 20、10、10。\n\n提交标志应在实际提交动作成功之后才设置：如果提交动作本身抛异常，标志仍应保持未提交，析构守卫才会回滚。",
+      "focus": [
+        "guard.commit()",
+        "if (!committed_"
+      ]
+    },
+    {
+      "title": "对照只看异常计数的做法",
+      "body": "uncaught_exceptions 从 C++17 起报告当前线程未捕获的异常数量。与进入时比较，可识别因新的异常展开而退出的情况。业务拒绝只是返回 false，没有增加异常计数，因此只在异常中回滚会得到 20、20、10。",
+      "focus": [
+        "std::uncaught_exceptions() > entering_",
+        "bool exception_only = false"
+      ]
+    }
+  ],
+  "trap": "业务失败可能正常返回。还原操作在析构中应能完成且不抛出异常，本例只回写一个整数。",
+  "experiment": "只把 exception_only 改成 true。比较业务拒绝与 I/O 异常各留下什么值。",
+  "experimentGuide": {
+    "focus": "bool exception_only = false",
+    "prediction": "只在异常展开时回滚，第二项和第三项分别是多少？",
+    "observation": "输出 20 20 10。正常拒绝路径没有回滚，异常路径仍还原。"
+  },
+  "quiz": {
+    "question": "成功才允许保留修改，最适合在哪里调用 commit？",
+    "options": [
+      "校验明确通过以后",
+      "写入候选值之前",
+      "捕获异常之后"
+    ],
+    "correct": 0,
+    "explanation": "通过之前保留撤销操作，拒绝与异常退出都会还原。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [uncaught.exceptions]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/uncaught.exceptions"
+    }
+  ],
+  "standard": 17,
+  "level": "advanced",
+  "prerequisites": [
+    "explicit-finish-cleanup"
+  ]
+}

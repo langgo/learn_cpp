@@ -1,0 +1,60 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch11-02",
+  "title": "requires 表达式：检查可用操作",
+  "intro": "只有 size() 的声明、没有函数体，概念查询还能为 true 吗？用 Sized 和 int 各查询一次，检查 requires 表达式是否真的调用成员。",
+  "steps": [
+    {
+      "title": "准备一个声明了 size 的类型",
+      "body": "Sized 中只写 int size() const;，没有定义函数体。这条声明足以让编译器判断一个 Sized 对象能否调用 size()。",
+      "focus": [
+        "struct Sized",
+        "int size() const;"
+      ]
+    },
+    {
+      "title": "用 requires 描述需要的操作",
+      "body": "HasSize 检查假想参数 value 的 value.size() 是否成立。检查无需创建 Sized 对象，也不会调用 size()。\n\nrequires 表达式中的检查遵循访问控制：在类外检查私有成员不可行。若 T 的 size() 是 private，requires(T& v) { v.size(); } 的结果为 false。访问检查按 requires 表达式出现的上下文进行，所以同一个私有成员在类成员上下文内可以检查通过。",
+      "focus": [
+        "requires(T value)",
+        "value.size();"
+      ]
+    },
+    {
+      "title": "直接观察要求是否成立",
+      "body": "Sized 有匹配的声明，HasSize<Sized> 为 true。int 没有成员 size，HasSize<int> 为 false。\n\nrequires 表达式检查表达式是否良构，与具体类型无关：内建 ++ 对 double 也有效（double 是可递增的算术类型），所以 requires(T& x) { ++x; } 对 double 为 true；对 bool 或没有 ++ 的类类型则为 false。std::integral 与自定义 concept 的合取会形成更受约束的约束，重载决议据此选择更受约束的那个。",
+      "focus": [
+        "HasSize<Sized>",
+        "HasSize<int>"
+      ]
+    }
+  ],
+  "trap": "能调用 size 不等于 size 的返回类型、复杂度和语义都符合需求。更严的接口需要继续描述要求。",
+  "experiment": "只把 value.size(); 改成 value.missing();。Sized 与 int 都没有该成员，输出应变为 false false；成员检查失败会成为不满足要求，而不是执行一个缺失函数。",
+  "quiz": {
+    "question": "requires 表达式里的 size 调用会在运行时执行吗？",
+    "options": [
+      "会",
+      "不会"
+    ],
+    "correct": 1,
+    "explanation": "表达式用于编译期有效性检查。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · requires 表达式：检查可用操作",
+      "url": "https://en.cppreference.com/w/cpp/language/requires.html"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "level": "advanced",
+  "prerequisites": [
+    "ch11-01"
+  ],
+  "followup": {
+    "question": "保持原例的简单要求，只把 size 的返回类型改成 void，会怎样？",
+    "answer": "依然为 true。简单要求只检查 value.size() 是合法表达式；需要约束返回类型时，再用带箭头的复合要求。"
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "deduce-02",
+  "title": "auto、auto&、const auto&：复制、借用与只读访问",
+  "intro": "original 是 const int&，为什么 auto copy 得到 int，auto& readonly 却得到 const int&？用同一个整数对照按值复制和引用绑定，再看 6 9 9 9 分别来自谁。",
+  "steps": [
+    {
+      "title": "普通 auto 得到独立值",
+      "body": "original 是 const int&，auto copy = original 按值初始化独立整数，copy 的类型是 int。推导不保留来源的引用，并忽略值类型的顶层 const；只读来源可以复制出可写副本。copy = 6 只改副本，第一项输出 6。\n\n若声明为 const auto copy = original，auto 仍推导为 int，声明中显式写出的 const 再让副本成为 const int。按值 auto 不会递归去掉所有 const；指针所指对象的限定见本章“按值 auto：哪层 const 保留”。函数返回 const int& 时，调用方写 auto copy = read() 也得到 int，返回方式与接收方式须分开判断。\n\nstd::is_const_v<T> 只检查 T 本身。T 为数组类型 const int[3] 时，const 落在元素类型上，is_const_v<const int[3]> 为 true；T 为指针 const int* 时，指针本身不是 const，is_const_v<const int*> 为 false。\n\nauto 的列表初始化推导规则在 C++17 发生变化：C++14 及以前，auto b{2} 推导为 std::initializer_list<int>，auto c = {3} 同样是 std::initializer_list<int>；C++17 起 auto b{2} 改为直接推导为 int，而 auto c = {3} 仍为 std::initializer_list<int>。回答这类题必须标明标准版本。\n\n函数模板按值形参的推导同样丢弃顶层 const 和引用：template<class T> void f(T) 接收 const int& 实参时 T 推导为 int。实参随后被复制到形参，复制发生在推导之后，不会改变数组退化、函数退化或引用剥离这些推导规则。\n\n字符串字面量传给转发引用 T&& 时，模板实参推导为数组引用（如 const char (&)[N]），没有发生数组到指针转换；只有按值形参或 const char* 形参才发生数组到指针退化。数组到指针转换在重载中通常仍是精确匹配等级，并不一概劣于引用绑定。",
+      "focus": [
+        "auto copy = original"
+      ]
+    },
+    {
+      "title": "引用别名保留修改关系",
+      "body": "auto& edit = value 显式要求引用，value 是可写 int，因此 auto 推导为 int，edit 的完整类型是 int&。edit = 9 修改原整数，第二项输出 9。变量声明里的 & 表达借用意图，不能因为使用 auto 就把它当作按值推导。",
+      "focus": [
+        "auto& edit = value"
+      ]
+    },
+    {
+      "title": "auto& 从只读来源保留 const",
+      "body": "auto& readonly = original 中的 auto 推导为 const int，再结合显式的 &，readonly 的完整类型是 const int&。这里的 const 来自 original 的访问类型，不是声明额外加上的；引用推导不能把只读访问变成可写访问。\n\noriginal 实际引用可写的 value，但经它初始化 readonly 仍只能读取。edit 修改 value 后，readonly 也读到 9，第三项输出 9。若在 readonly 声明后加 readonly = 12，编译器会拒绝通过只读引用赋值。类型断言直接检查这一结果。",
+      "focus": [
+        "auto& readonly = original",
+        "std::is_same<decltype(readonly), const int &>::value"
+      ]
+    },
+    {
+      "title": "显式 const auto& 建立只读访问",
+      "body": "const auto& view = value 在声明中明确要求只读引用，view 的类型也是 const int&，第四项输出 9。readonly 从来源保留 const，view 显式添加 const，两者都观察原整数，不复制它。只读访问不等于冻结其他访问路径，也不表示拥有整数。\n\n函数模板的 const T& 形参已在模式上写出 const。例如 template<class T> T copy_of(const T& src) { return src; } 接收 const Reading 对象，T 推导为 Reading。src 仍只能读，返回的按值结果可单独修改。",
+      "focus": [
+        "const auto& view = value"
+      ]
+    }
+  ],
+  "ruleTable": {
+    "caption": "同一整数的四种接收方式",
+    "headers": [
+      "声明",
+      "完整类型",
+      "是否跟随 value 的变化",
+      "能否通过该变量修改"
+    ],
+    "rows": [
+      [
+        "auto copy = original",
+        "int",
+        "否，独立副本",
+        "能，只修改副本"
+      ],
+      [
+        "auto& edit = value",
+        "int&",
+        "是",
+        "能，修改原整数"
+      ],
+      [
+        "auto& readonly = original",
+        "const int&",
+        "是",
+        "不能"
+      ],
+      [
+        "const auto& view = value",
+        "const int&",
+        "是",
+        "不能"
+      ]
+    ]
+  },
+  "trap": "“auto 去掉 const”只适用于按值推导忽略顶层限定，不能套到 auto&，也不能套到指针所指对象的 const。引用不保证目标永远有效；按值复制借用型句柄也不等于拥有其指向的数据。",
+  "experiment": "只把 edit = 9 改成 edit = 12。输出应变为 6 12 12 12，copy 仍独立，readonly 和 view 都跟随原值；四条类型断言保持成立。还原后，只在 readonly 声明后加 readonly = 12，检查编译器拒绝通过只读引用赋值；删除新增语句后再运行。",
+  "experimentGuide": {
+    "focus": "edit = 9;",
+    "prediction": "把 9 改为 12，copy、readonly 和 view 中哪些会随 value 改变？",
+    "observation": "输出 6 12 12 12。copy 是独立值，readonly 和 view 都是原整数的只读引用。"
+  },
+  "quizRevision": 2,
+  "quiz": {
+    "question": "original 的类型是 const int&。写 auto copy = original; auto& readonly = original; 后，两者的完整类型是什么？",
+    "options": [
+      "copy 是 int，readonly 是 const int&",
+      "copy 是 int，readonly 是 int&",
+      "copy 是 const int，readonly 是 const int&"
+    ],
+    "correct": 0,
+    "explanation": "按值 auto 不保留来源引用，并忽略值类型的顶层 const；auto& 显式要求引用，auto 推导为 const int，完整类型是 const int&。它不能将只读访问变成可写访问。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/auto.html"
+    },
+    {
+      "label": "C++ 标准草案 [dcl.spec.auto]",
+      "url": "https://eel.is/c++draft/dcl.spec.auto"
+    },
+    {
+      "label": "C++ 工作草案 [temp.deduct.call]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/temp.deduct.call"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.spec.auto]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.spec.auto"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "让 const 引用指向已销毁对象后继续读取",
+      "reason": "const 限定不参与所有权管理，也不能重新延长一个已经绑定引用的被指对象寿命。",
+      "prevention": "明确原对象存活区间；返回长期结果时优先返回拥有型值。"
+    }
+  ],
+  "followup": {
+    "question": "auto copy = string_view_value 会复制字符串内容吗？",
+    "answer": "不会。它复制 string_view 这个借用型句柄，字符仍由外部对象拥有。是否获得所有权由推导出的类型决定，不能仅凭 auto 按值就推断内容被复制。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "deduce-01",
+    "ch02-03",
+    "ch04-03"
+  ]
+}

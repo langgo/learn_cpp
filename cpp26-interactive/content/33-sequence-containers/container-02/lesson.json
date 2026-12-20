@@ -1,0 +1,89 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "container-02",
+  "title": "vector：插入以后，先前保存的引用还能读吗？",
+  "intro": "上一节知道了 size 与 capacity。现在在 10、20、30 中插入一项：指向 10 的 first 能否继续使用？先在容量足够时插入、擦除，再请求更大容量，比较修改位置与重新分配的区别。",
+  "steps": [
+    {
+      "title": "先在容量范围内插入一项",
+      "body": "预留保证插入后仍在容量范围内。插入点之前的 first 保持有效，插入点及之后的旧迭代器和引用失效，旧 end 也失效。单元素 insert 返回一个指向新插入元素的迭代器，所以读取 *inserted 得到 15；vector::emplace_back 返回对新建元素的引用。\n\n发生重分配时，插入成本与插入后的元素总数成正比。容量足够时，成本与插入数量加上插入点到旧 end 的距离成正比。本例在 20 前插入一项，原来的 20 和 30 都要向后移动。\n\n要把一段 int 样本再次追加，可先用 const auto saved = values 保存独立副本，再调用 values.insert(values.end(), saved.begin(), saved.end())。三参数区间 insert 要求两个源迭代器都来自目标容器之外。即使 reserve 足够且插入点在末尾，直接传 values.begin() 和 values.end() 仍违反前置条件。C++23 的 insert_range(pos, rg) 要求 rg 与目标容器不重叠，指向原元素的 span 也不能作为源。\n\n要插入多份相同元素，可以用 values.insert(pos, count, value)。例如对 1、2、3 在下标 1 的位置插入两份 9，结果依次为 1、9、9、2、3。\n\ninsert(pos, count, value) 返回指向第一个新插入元素的迭代器；本例插入两份 9 后，返回值指向下标 1 的第一个 9。这一返回值同样有版本差异：C++98/03 的 vector::insert 返回 void，C++11 起才返回迭代器。",
+      "focus": [
+        "values.insert",
+        "*inserted"
+      ]
+    },
+    {
+      "title": "擦除后使用返回的位置",
+      "body": "删除 15 后，first 仍在删除点之前，erase 返回的 next 指向 20。旧有借用只有删除点之前的那部分可继续使用。对非空删除区间，erase 的析构次数等于删除数量，赋值次数等于删除区间之后的元素数。非空 vector 的 pop_back 只销毁最后一个元素，复杂度为 O(1)。\n\n单参数 vector::resize 要求元素满足默认插入和移动插入的条件，这些条件不因本次尺寸更小而消失。常规分配器和没有默认构造函数的 Ticket 搭配时，只要删除尾段，可用 v.erase(v.begin()+keep, v.end())。erase 仍需满足 vector 对元素移动赋值的要求，但不要求能默认插入。",
+      "focus": [
+        "values.erase",
+        "*next"
+      ]
+    },
+    {
+      "title": "扩大容量后重新取引用",
+      "body": "请求超过当前容量，reserve 成功返回后元素都已搬到重新分配的存储。旧位置全部失效。本例先结束借用作用域，之后重新调用 at(0)。\n\nvector::shrink_to_fit 请求降低容量，标准允许实现忽略它。若发生重新分配，此前的元素指针、引用和迭代器失效。若选中的是第二项且操作不移除元素，可先保存索引 1，之后调用 at(1) 取新引用，再进行修改。两种容量结果都适用。\n\nclear 销毁全部元素，把 size 置为零，保留 capacity。先按业务需要删除元素，再决定是否发出缩容请求。\n\nC++23 的 values.assign_range(incoming) 按范围顺序替换整个向量。例如旧向量有四项，新范围为 19、23，赋值后 size() 为 2，旧尾项已移除。assign_range 要求来源与目标不重叠，并使旧元素的指针、引用和迭代器失效。需要保留旧项并追加时用 append_range。",
+      "focus": [
+        "values.reserve(values.capacity() + 1)",
+        "values.at(0)"
+      ]
+    }
+  ],
+  "trap": "没有重新分配的 push_back 也会使旧 end() 失效。旧元素位于插入点之前，迭代器、指针和引用仍有效。可重新取得 end()，不要继续使用先前保存的尾后位置。",
+  "experiment": "只把 insert 的新值 15 改成 17，位置仍是 begin()+1。第一行应是 10 17，擦除后仍是 10 20，最后是 10 3。引用位于修改点之前，保持原有借用作用域和扩容后重新取值的做法。",
+  "quiz": {
+    "question": "vector 容量足够，在 begin()+1 插入后，哪种借用仍保证有效？",
+    "options": [
+      "插入前指向第零个元素的引用",
+      "插入前保存的 end",
+      "插入前指向第二个元素的引用"
+    ],
+    "correct": 0,
+    "explanation": "无重分配插入保留插入位置之前的借用，位置及之后失效。unordered 的 rehash 又有不同保证：迭代器失效，已有元素引用和指针保持有效。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案 [sequence.reqmts]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/sequence.reqmts"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/vector/insert.html"
+    },
+    {
+      "label": "C++ 标准草案 [vector.modifiers]",
+      "url": "https://eel.is/c++draft/vector.modifiers"
+    },
+    {
+      "label": "C++ 工作草案 [vector.capacity]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/vector.capacity"
+    },
+    {
+      "label": "C++ 工作草案 [sequence.reqmts]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/sequence.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 [vector.modifiers]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/vector.modifiers"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "只检查容器还活着，或只检查 capacity，就继续使用旧位置。",
+      "reason": "无重分配插入保留插入位置之前的借用，位置及之后失效。unordered 的 rehash 又有不同保证：迭代器失效，已有元素引用和指针保持有效。",
+      "prevention": "把结构修改与借用使用分开；修改后以返回迭代器或新查找结果继续，跨修改需持久保存时复制值或稳定标识。"
+    }
+  ],
+  "followup": {
+    "question": "裸指针为什么不能单独证明访问合法？",
+    "answer": "裸指针不记录所有者、长度和有效期。必须另外确认所有者存活、元素未删除、相应修改未使借用失效以及访问仍在合法范围。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "container-01",
+    "ch13-06"
+  ]
+}

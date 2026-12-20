@@ -1,0 +1,20 @@
+{
+  "$schema": "../chapter.schema.json",
+  "id": "coroutine-basics",
+  "title": "协程基础与帧",
+  "summary": "从 return 改成 co_return 开始，补齐 promise_type，观察返回对象、最终暂停、启动、所有者与帧销毁；随后核对分配失败、带参数分配、句柄移动、暂停与销毁。下一章进入等待与结果。",
+  "section": "coroutines",
+  "lessons": [
+    "ch18-05",
+    "coro-promise",
+    "coro-return-object",
+    "coro-final",
+    "coro-start",
+    "coro-owner",
+    "coroutine-allocation-failure-return",
+    "coroutine-frame-functions",
+    "coro-handle-move-ownership",
+    "coro-pause",
+    "coro-destroy-suspended"
+  ]
+}

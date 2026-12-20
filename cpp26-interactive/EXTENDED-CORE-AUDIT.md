@@ -42,8 +42,8 @@
 集中修订涉及 87 节课，其中 85 节已有、2 节新增。八项需要跨章处理的规则放入相关课节。`std::deque` 的内部布局、C++11 标准库历史清单和自定义线程池关闭协议留作参考。
 
 - 命名转换新增可运行对照。通过基类指针访问同一个对象时，分别验证静态转换的适用条件、多态检查、访问限定和指针往返。[四种命名转换](index.html#ch03-08)
-- 字符数组输入新增单点实验。改变 `std::setw` 观察数组容量、终止零和下一次读取位置。C++17 的字符指针和 C++20 的数组引用重载分别验证。[字符数组提取](index.html#ch22-13)
-- 容器集中补齐搬迁、元素构造、擦除和迭代器规则。并发补充互斥量所有权、同步边界、原子内存序和进展保证。[标准库课程目录](CATALOG.md) · [条件变量](index.html#ch34-04)
+- 字符数组输入新增单点实验。改变 `std::setw` 观察数组容量、终止零和下一次读取位置。C++17 的字符指针和 C++20 的数组引用重载分别验证。[字符数组提取](index.html#ch31-04)
+- 容器集中补齐搬迁、元素构造、擦除和迭代器规则。并发补充互斥量所有权、同步边界、原子内存序和进展保证。[标准库课程目录](CATALOG.md) · [条件变量](index.html#ch51-04)
 
 独立抽查使用集中修订后的冻结课件，验收结果与本次公开题检查分别记录。[全课验收](VERIFICATION.md) · [独立逐轮记录](ITERATION.md)
 
@@ -51,14 +51,14 @@
 
 第 123、124 轮结算后，近 12 轮的标准库题为 2/23。余下题源中还有 264 条初步归为标准库的记录。先从其中选取四个与现有课节直接相关的判断，核对标准契约并做最小对照。
 
-- 优先队列的堆比较次数与底层容器操作成本分别计算。验证了范围构造和插入、移除前后的堆顶。[题源](https://www.geeksforgeeks.org/cpp/cpp-stl-interview-questions/#50-how-is-priority_queue-implemented-in-c-stl-what-is-the-time-complexity-of-basic-operations-in-it) · [优先队列](index.html#ch25-19)
-- 链表只删除连续等价组中的重复节点。C++20 的 `unique` 返回删除数，C++17 返回 `void`。[题源](https://www.geeksforgeeks.org/quizzes/cpp-forward-list/) · [链表](index.html#ch25-05)
-- 对临时向量直接调用 `std::ranges::begin` 会因借用约束被拒绝。具名向量和 `std::begin` 的合法对照均已执行，未使用失效的迭代器。[题源](https://stackoverflow.com/questions/62183286/what-is-the-difference-between-stdrangesbegin-and-stdbegin) · [视图与迭代器寿命](index.html#ch27-14)
-- 向量上的 `filter_view` 用可更新状态的视图访问只读元素。核对了 `const` 视图的诊断及对常量底层范围的合法遍历。[题源](https://stackoverflow.com/questions/67667318/why-must-a-stdrangesfilter-view-object-be-non-const-for-querying-its-element) · [筛选视图](index.html#ch27-16)
+- 优先队列的堆比较次数与底层容器操作成本分别计算。验证了范围构造和插入、移除前后的堆顶。[题源](https://www.geeksforgeeks.org/cpp/cpp-stl-interview-questions/#50-how-is-priority_queue-implemented-in-c-stl-what-is-the-time-complexity-of-basic-operations-in-it) · [优先队列](index.html#ch34-12)
+- 链表只删除连续等价组中的重复节点。C++20 的 `unique` 返回删除数，C++17 返回 `void`。[题源](https://www.geeksforgeeks.org/quizzes/cpp-forward-list/) · [链表](index.html#ch33-05)
+- 对临时向量直接调用 `std::ranges::begin` 会因借用约束被拒绝。具名向量和 `std::begin` 的合法对照均已执行，未使用失效的迭代器。[题源](https://stackoverflow.com/questions/62183286/what-is-the-difference-between-stdrangesbegin-and-stdbegin) · [视图与迭代器寿命](index.html#ch38-06)
+- 向量上的 `filter_view` 用可更新状态的视图访问只读元素。核对了 `const` 视图的诊断及对常量底层范围的合法遍历。[题源](https://stackoverflow.com/questions/67667318/why-must-a-stdrangesfilter-view-object-be-non-const-for-querying-its-element) · [筛选视图](index.html#ch38-09)
 
 ## 补查借用范围
 
-从已收集的公开标准库题中核对了七个题面。字符串读取参数选型、范围管道、`deque` 端部操作和二分查找已有课节依据。另补两项借用边界。[字符串视图](index.html#ch22-02) · [容器和算法目录](CATALOG.md#24-容器与迭代器)
+从已收集的公开标准库题中核对了七个题面。字符串读取参数选型、范围管道、`deque` 端部操作和二分查找已有课节依据。另补两项借用边界。[字符串视图](index.html#ch29-02) · [容器和算法目录](CATALOG.md#24-容器与迭代器)
 
-- `int*` 数组可用指针加计数构造 `span<const int* const>`。通过原变量修改整数后，视图读到 `8`，仍有两项。只限定被指整数时，视图可以改写指针槽，构造不满足限定转换。Clang 20.1.8 与 GCC 16.2 均运行了指针加计数的正例。直接传内建数组的写法在受测 GCC 16.2 通过，Clang 20.1.8 的标准库没有选到对应数组构造函数。[题源](https://stackoverflow.com/questions/79264902/can-you-convert-intn-to-stdspanconst-int-const) · [span 课节](index.html#ch10-03)
+- `int*` 数组可用指针加计数构造 `span<const int* const>`。通过原变量修改整数后，视图读到 `8`，仍有两项。只限定被指整数时，视图可以改写指针槽，构造不满足限定转换。Clang 20.1.8 与 GCC 16.2 均运行了指针加计数的正例。直接传内建数组的写法在受测 GCC 16.2 通过，Clang 20.1.8 的标准库没有选到对应数组构造函数。[题源](https://stackoverflow.com/questions/79264902/can-you-convert-intn-to-stdspanconst-int-const) · [span 课节](index.html#ch12-03)
 - `string_view{nullptr, 0}` 构造空范围。Clang 20.1.8 按 C++17 与 C++23 均实跑 `size()` 为 `0`。课程保留 C++23 的单参数 `nullptr` 构造为已删除重载的对照。[题源](https://stackoverflow.com/questions/79676156/is-string-view-nullptr-0-valid)

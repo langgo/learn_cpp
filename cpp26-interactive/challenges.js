@@ -8,7 +8,7 @@
       ensureActive(signal);const result=await execute(test,snapshot,signal);ensureActive(signal);
       const item={label:test.label,passed:matches(result,test.output),output:result.output ?? '',expected:test.output,status:result.status,diagnostics:result.diagnostics ?? ''};
       results.push(item);onResult?.(item,results.length);
-      if(result.status==='compile-error'||result.status==='not-executed'||result.timedOut||result.truncated)break;
+      if(result.status==='compile-error'||result.status==='not-executed'||result.status==='incomplete'||result.timedOut||result.truncated)break;
     }
     return {results,passed:results.filter(item=>item.passed).length,total:snapshot.cases.length};
   }

@@ -1,0 +1,89 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "deduce-08",
+  "title": "CTAD 与推导指南：从构造实参确定类模板类型",
+  "intro": "创建 Box 时能省略 <int> 吗？文本输入为什么又得到拥有字符的 Box<string>？先看类型断言，再分清推导指南选类型和构造函数建对象这两步。",
+  "steps": [
+    {
+      "title": "构造签名提供隐式候选",
+      "body": "Box(T) 的构造参数允许从 7 推导 int，number 的类型是 Box<int>。第一个静态断言检查这个结果。\n\n从已有 vector<int> route 写 vector batches{route} 时，列表只有一个同一类模板特化的实参。推导阶段跳过优先考虑 initializer_list 构造的那一步，拷贝推导候选使 batches 仍是 vector<int>。要表示包含这整段的单项批次，明确写 vector<vector<int>> batches{route}。",
+      "focus": [
+        "Box number{7}"
+      ]
+    },
+    {
+      "title": "指南指定拥有型结果",
+      "body": "两条字符指针指南把文本输入推导成 Box<string>。选择类型后仍由已有构造函数复制字符，指南不生成构造实现。\n\n对 int data[]{10, 20, 30}，std::vector(data, data + 3) 使用迭代器对推导指引。它用迭代器的值类型 int 作为元素类型，复制半开区间的三项。写 std::vector{data, data + 3} 时优先匹配初始化列表构造，两项都能作为 int* 元素，得到保存两个边界的 vector<int*>。两种推导从 C++17 起可用。",
+      "focus": [
+        "Box(char *) -> Box<std::string>",
+        "Box(const char *) -> Box<std::string>"
+      ]
+    },
+    {
+      "title": "推导范围与所有权分别检查",
+      "body": "pair 从 2 和 3.5 推导 int、double，整行输出 7 hello 2 3.5。CTAD 解决类型实参选择；是否拥有内容仍由最终成员类型决定。\n\n给定 std::vector<int> row{1,2,3}，std::vector rows{row} 只有一个同类模板对象作初始化项。这个情形优先用复制推导，得到 std::vector<int>，包含三个整数。需要外层只有一行时，应明确写 std::vector<std::vector<int>> rows{row};，此时列表中的 row 才是内层元素。\n\n没有用户定义的推导指引时，聚合类模板可按条件获得聚合推导候选。只声明一个单参数指引，也会阻止合成原来的聚合候选。若还需要两参数的推导方式，应补对应指引。指引只决定模板实参，随后仍按聚合初始化规则给各字段取值。\n\n用户提供的推导指引在转换和模板排序均打平时优先于构造函数生成的候选。指引可带 explicit。对 Receipt latest = {7} 这样的复制列表初始化，若推导阶段选中显式指引，该初始化不成立。写明 Receipt<int> saved = {3} 时没有 CTAD，只检查该特化的构造函数，指引上的 explicit 不影响它。\n\n用户定义的推导指引和构造函数生成的隐式指引一起参与重载决议，并按模板偏序比较，更特化的指引胜出。例如 Wrapper(const char*) -> Wrapper<std::string> 比隐式生成的 Wrapper(T) 更特化，所以 Wrapper{\"hello\"} 推导为 Wrapper<std::string>。",
+      "focus": [
+        "std::pair pair{2, 3.5}"
+      ]
+    }
+  ],
+  "trap": "另考虑没有构造函数的聚合模板 template<class T> struct Value { T item; };。C++20 可以从 Value value{7}; 的成员初值推导成 Value<int>。C++17 对这个例子需先写 template<class T> Value(T) -> Value<T>;，随后仍走聚合初始化。",
+  "experiment": "只删除 Box(const char*) -> Box<std::string> 这条指南，保留字符串字面量和断言。text 应按构造签名推导为 Box<const char*>，原来的 Box<string> 断言应失败；另一条 char* 指南无法接收 const 字符。",
+  "quiz": {
+    "question": "指南把 char* 推导为 Box<string>，但该类删掉所有可用构造，还能创建对象吗？",
+    "options": [
+      "可以，指南会执行字符串复制",
+      "不可以，类型选定后仍要找到可用构造",
+      "可以，CTAD 自动补默认构造"
+    ],
+    "correct": 1,
+    "explanation": "推导和初始化是两个步骤。指南仅生成类型候选，实际对象必须由选定类型的合法初始化完成，不提供构造实现或绕过访问与删除检查。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/class_template_argument_deduction.html"
+    },
+    {
+      "label": "C++ 标准草案 [over.match.class.deduct]",
+      "url": "https://eel.is/c++draft/over.match.class.deduct"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.list]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.list"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.class.deduct]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.class.deduct"
+    },
+    {
+      "label": "C++ 工作草案 [over.match.best.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/over.match.best.general"
+    },
+    {
+      "label": "C++ 工作草案 [vector.overview]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/vector.overview"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "让字符输入推导成借用句柄，却认为 CTAD 已复制内容",
+      "reason": "类模板推导只选择类型，指针和视图成员仍不拥有被指内容。",
+      "prevention": "先检查最终成员类型；需要独立存活时推导或显式使用 string 等拥有型。"
+    }
+  ],
+  "followup": {
+    "question": "std::vector<int>* 参数能写成 std::vector* 让 CTAD 补 int 吗？",
+    "answer": "不能。CTAD 用于特定的对象声明或构造等语境，不让一般参数类型中的类模板占位符随意缺少实参。函数接口仍要写具体类型或函数模板参数。"
+  },
+  "level": "advanced",
+  "prerequisites": [
+    "ch10-02",
+    "ch07-02",
+    "ch09-02",
+    "types-02"
+  ]
+}

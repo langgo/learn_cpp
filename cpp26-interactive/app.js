@@ -416,7 +416,7 @@
     try {
       const result = await CppRunner.run(code, input, flags, compiler, localController.signal);
       if (number !== runNumber || current.id !== id || $('compiler').value !== compiler || current.flags !== flags) return;
-      const statuses = { success:`已运行 · 退出码 ${result.exitCode}`, 'compile-error':'编译失败', 'runtime-error':`已运行 · 退出码 ${result.exitCode}（非零）`, 'not-executed':'编译服务未执行程序' };
+      const statuses = { success:`已运行 · 退出码 ${result.exitCode}`, 'compile-error':'编译失败', 'runtime-error':`已运行 · 退出码 ${result.exitCode}（非零）`, 'not-executed':'编译服务未执行程序', incomplete:'运行结果未完成，请重试' };
       $('run-status').textContent = statuses[result.status] + (result.timedOut ? ' · 超时' : '') + (result.truncated ? ' · 输出已截断' : '');
       $('output').textContent = result.output || (result.status === 'success' || result.status === 'runtime-error' ? '程序已结束，没有标准输出。' : '没有程序标准输出，请查看诊断。');
       $('diagnostics').textContent = result.diagnostics || '没有诊断信息。'; $('diagnostics-details').open = result.status !== 'success' || Boolean(result.diagnostics);

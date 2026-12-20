@@ -1,0 +1,90 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "container-06",
+  "title": "map：同一个键写入两次，旧值会被覆盖吗？",
+  "intro": "set 管理键，map 还为每个键保存值。先写入 Ada=8，再试写 Ada=99，为什么仍得到 8？沿同一个键比较 try_emplace 与 insert_or_assign，最后用 multimap 保存两条历史记录。",
+  "steps": [
+    {
+      "title": "同一键第二次插入，先看是否成功",
+      "body": "第一次 try_emplace 插入 Ada，返回 true；第二次找到同一键，返回 false 并保留 8。它避免在键存在时构造 mapped_type，但函数实参表达式仍先求值，不能借此推断昂贵函数调用会被完全跳过。\n\n按单个值 insert 可传已经准备好的键值对，例如 scores.insert({\"Aaron\", 7})。本例稍后的 scores.emplace(\"Aaron\", 7) 将键和值分别转发给元素的构造函数。insert 也有区间等重载。唯一键容器的 emplace 可以在发现键已存在前构造候选；希望重复键时不消费映射值的参数，可用 try_emplace。\n\nmap::emplace 在键已存在时不覆盖原值，返回 pair<iterator,bool>：iterator 指向已存在的元素，bool 为 false；插入新键时 iterator 指向新元素、bool 为 true。",
+      "focus": [
+        "scores.try_emplace"
+      ]
+    },
+    {
+      "title": "覆盖意图用接口表达",
+      "body": "insert_or_assign 将已存在 Ada 的值改为 10，没有新增键，first 迭代器仍可读取映射值。map 的键是只读的，second 可赋值。查询不存在的键时 operator[] 会插入默认值，读操作应优先用 find。 不带hint的 insert_or_assign 返回 pair<iterator,bool>。迭代器指向操作后的元素；bool 只在插入新键时为 true。已有键赋值成功时也返回 false，它不是统一的操作成功标志。\n\n对 std::map<int, std::string> 调用 value_comp() 比较两个 value_type 时，返回的函数对象按 map 的键比较器比较两项的 first。例如同站点的 {10, \"idle\"} 和 {10, \"ready\"} 在这个比较器中互为等价。直接比较两个 std::pair 则按字典序，先比较 first，相等时还会比较 second，因此前一条记录更小。\n\ninsert_or_assign 在键不存在时插入新元素，在键已存在时赋值覆盖，返回 pair<iterator,bool>：插入新键时 bool 为 true，已有键赋值时 bool 为 false。",
+      "focus": [
+        "scores.insert_or_assign"
+      ]
+    },
+    {
+      "title": "多个值使用 multimap",
+      "body": "multimap 允许一个键保存多条记录，用 equal_range 遍历同键范围。本例等价键保留相对顺序，输出 8、10。它没有 operator[] 和 at 的单值访问，因为同一键不能唯一确定一条映射值。\n\n有序 multimap 的 equal_range(key) 返回成员 lower_bound(key) 和 upper_bound(key)。例如只有键 2、4 时，查询 3 的两个边界都指向 4。用 first == last 判断没有等价记录；first != end() 只说明当前位置仍有元素，不能证明匹配。\n\n普通 emplace 把新记录放在等价键区间的末尾。emplace_hint(hint, key, value) 则尽量靠近 hint 的正前方插入，仍要遵守键顺序。若组内已有 A、B，把 lower_bound(key) 作为提示插入急件，遍历组内会先读急件，再读 A、B。要追加到这组末尾时可直接用 emplace。",
+      "focus": [
+        "history.equal_range"
+      ]
+    },
+    {
+      "title": "插入后保留原位置，删除后接住返回值",
+      "body": "新增 Aaron 后，first 仍指向 Ada。map 的插入保持既有元素的迭代器和引用，擦除只使被删元素的借用失效。循环删去分数低于 8 的 Aaron，用 erase 的返回值继续；保留项才递增。最后经 first 读到 kept: Ada 10。\n\n不带提示的单项插入是对数复杂度。erase(position) 已有元素位置，摊还常数；erase(key) 还需定位键，复杂度为对数加上匹配数。比较 list 或 vector 的擦除成本时，也要把查找位置和修改容器分开计算。",
+      "focus": [
+        "scores.emplace(\"Aaron\", 7)",
+        "position = scores.erase(position)",
+        "first->first"
+      ]
+    }
+  ],
+  "trap": "用 operator[] 检查是否存在，导致查询意外创建条目。",
+  "experiment": "只把 scores.insert_or_assign(\"Ada\", 10) 改为 scores.try_emplace(\"Ada\", 10)。第二行从 10 1 变成 8 1，最后一行变成 kept: Ada 8。还原后另在 main 中加入 first->first = \"Grace\";，检查会拒绝修改 map 的 const 键。可以修改 first->second 对应的映射值。",
+  "quiz": {
+    "question": "已有 Ada=8，要保留它且仅在缺失时写入新值，应选择什么？",
+    "options": [
+      "insert_or_assign(\"Ada\", 99)",
+      "try_emplace(\"Ada\", 99)",
+      "scores[\"Ada\"] = 99"
+    ],
+    "correct": 1,
+    "explanation": "try_emplace 不覆盖已有值，另两种形式会赋值为 99。只查询用 find，要求存在并检查异常时可用 at。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/map/try_emplace.html"
+    },
+    {
+      "label": "C++ 标准草案 [map.modifiers]",
+      "url": "https://eel.is/c++draft/map.modifiers"
+    },
+    {
+      "label": "C++ 工作草案 [associative.reqmts]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/associative.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 [map.overview]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/map.overview"
+    },
+    {
+      "label": "C++ 工作草案 [pairs.spec]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/pairs.spec"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "用 operator[] 检查是否存在，导致查询意外创建条目。",
+      "reason": "try_emplace 不覆盖已有值，另两种形式会赋值为 99。只查询用 find，要求存在并检查异常时可用 at。",
+      "prevention": "查询使用 find/contains；新增使用 try_emplace，允许覆盖时使用 insert_or_assign，让操作意图和缺失行为明确。"
+    }
+  ],
+  "followup": {
+    "question": "try_emplace(key, build()) 能避免 build 调用吗？",
+    "answer": "不能。实参表达式在调用前求值。它避免已有键情况下的映射对象构造与参数消耗，若要避免昂贵计算需先查找再决定是否计算。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "container-05"
+  ]
+}

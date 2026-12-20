@@ -41,7 +41,7 @@ function formatFixture(){
  fs.mkdirSync(path.join(dir,'content/one/ch01-01'),{recursive:true});
  for(const name of ['source-focus.js','.clang-format'])fs.copyFileSync(path.join(base,name),path.join(dir,name));
  for(const name of ['course.schema.json','chapter.schema.json','lesson.schema.json'])fs.copyFileSync(path.join(base,'content',name),path.join(dir,'content',name));
- for(const name of ['lesson.json','main.cpp','stdin.txt','expected.txt'])fs.copyFileSync(path.join(base,'content/01-running-compilation/ch01-01',name),path.join(dir,'content/one/ch01-01',name));
+ for(const name of ['lesson.json','main.cpp','stdin.txt','expected.txt'])fs.copyFileSync(path.join(base,'content/01-run-and-compile/ch01-01',name),path.join(dir,'content/one/ch01-01',name));
  fs.writeFileSync(path.join(dir,'content/course.json'),JSON.stringify({title:'test',sections:[{id:'basics',title:'基础'}],chapters:['one'],learningPaths:[]}));
  fs.writeFileSync(path.join(dir,'content/one/chapter.json'),JSON.stringify({id:'ch01',title:'one',summary:'one',section:'basics',lessons:['ch01-01']}));
  fs.symlinkSync(path.join(base,'vendor'),path.join(dir,'vendor'),'dir');return dir;

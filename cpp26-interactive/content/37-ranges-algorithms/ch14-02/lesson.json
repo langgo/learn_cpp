@@ -1,0 +1,56 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch14-02",
+  "title": "投影：把按年龄排序改成按名字，需要改哪一项？",
+  "intro": "已能把完整范围交给算法，现在元素是带 name 与 age 的 Person。按年龄重排时，名字会不会与年龄分开？从完整记录开始，只替换投影字段，比较两种排序依据。",
+  "steps": [
+    {
+      "title": "先确认每条记录保留完整字段",
+      "body": "每个 Person 保存名字和年龄，排序移动完整记录。",
+      "focus": [
+        "vector<Person>"
+      ]
+    },
+    {
+      "title": "指定比较之前取出的字段",
+      "body": "第二个参数 {} 使用默认比较器。第三个参数 &Person::age 是成员指针，在此表示从每条 Person 记录取 age；也可用接收 Person 并返回 age 的 lambda。\n\nsort 的第二个参数传 {} 时使用默认比较器 std::ranges::less，即按 < 升序比较。\n\nstd::views::transform 也可以直接接收成员指针，例如 std::views::transform(&Task::name) 把每个任务映射到其 name 成员，等价于用 std::invoke 访问该成员。",
+      "focus": [
+        "&Person::age"
+      ]
+    },
+    {
+      "title": "核对重排后的记录",
+      "body": "程序输出 Linus:30、Ada:36、Grace:85。比较依据是年龄，名字和年龄始终一起移动。 本例在现有 vector 元素位置上重排值，没有增删元素或重新分配。排序前保存的首元素引用仍指向首位置，不会跟随 Ada 这条逻辑记录去末尾。排序后该引用读到 Linus:30；排序前复制出的 Person 值仍是 Ada:36。引用是否有效与它读到哪条记录，需要分别判断。",
+      "focus": [
+        "person.name",
+        "person.age"
+      ]
+    }
+  ],
+  "trap": "普通 sort 对同龄记录没有顺序保证。C++20 可写 std::ranges::stable_sort(people, {}, &Person::age)，继续按年龄投影，并保留同龄记录的原有次序。",
+  "experiment": "只把 &Person::age 改为 &Person::name。输出变为 Ada:36 Grace:85 Linus:30；同一条记录的名字和年龄仍对应，改变的只是用于比较的字段。 还原后另作位置对照：排序前保存 Person saved = people.front();与 const Person& first = people.front();，排序后打印两者的 name 和 age。输出 Ada 36 Linus 30。这项新增两种保存方式，分步观察值副本与元素位置引用。",
+  "quiz": {
+    "question": "投影改变的是哪一项？",
+    "options": [
+      "比较使用的字段",
+      "把元素类型改成 int"
+    ],
+    "correct": 0,
+    "explanation": "投影提供比较输入，不拆掉原对象。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · 投影：按对象的某个字段排序",
+      "url": "https://en.cppreference.com/w/cpp/algorithm/ranges/sort.html"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "ch14-01",
+    "ch06-01",
+    "ch04-06"
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "resource-12",
+  "title": "pmr：vector 怎样使用一块现成缓冲区？",
+  "intro": "知道数量和搬迁规则后，再把内存来源单独交给资源对象。这里有一块 1024 字节缓冲区，vector 用它保存 7、9。容器析构和 arena.release 谁先发生，为什么资源释放不能替代元素析构？",
+  "steps": [
+    {
+      "title": "先建立缓冲区和它的资源对象",
+      "body": "arena先使用给定缓冲区，空间不足时转给上游。这里上游是null_memory_resource，不能满足请求时抛异常，不自动转为一般堆分配。\n\n如果构造 monotonic_buffer_resource 时只给初始地址与大小，上游默认为 get_default_resource()。初始 64 字节放不下 65 字节请求时，会向默认上游申请新缓冲。需要固定总容量时，将 null_memory_resource() 显式传作第三个参数。它的分配请求总会抛 std::bad_alloc。",
+      "focus": [
+        "monotonic_buffer_resource"
+      ]
+    },
+    {
+      "title": "让容器使用该资源",
+      "body": "容器元素仍由vector管理，分配策略交给arena。当前GCC实现中缓冲足够两项；资源本身不会替代元素构造与析构，也不能脱离容器寿命随意释放。\n\n需要在两个资源之间转交已有容器时，继续做「PMR 容器怎样跨内存资源交接元素？」。\n\n嵌套的 PMR 容器可把资源传给使用分配器的元素。std::pmr::vector<std::pmr::string> 用 arena 构造时，emplace_back(80, 'x') 也让新字符串使用 arena。外层改为 std::vector<std::pmr::string> 时，不会自动把一个外部资源传给新字符串。可写 emplace_back(80, 'x', &arena)，明确指定该元素的资源。\n\n以 vector<T, A> 为例，A 指定分配器类型，默认是 std::allocator<T>。get_allocator() 返回当前分配器的副本。allocator_traits<A> 用 allocate 和 deallocate 管理存储，用 construct 和 destroy 管理元素寿命。未定制构造或销毁时，traits 在给定位置构造对象或调用其析构。需要分配内部节点时，可用 traits 的 rebind_alloc<U> 取得适用于节点类型的分配器。\n\n普通自定义分配器模板为元素提供 value_type、allocate(n) 与 deallocate(p, n)，支持从同一分配器模板的其他元素类型特化构造。分配器相等表示两边可以彼此归还对方分配的存储。allocate 取得的是待用存储，调用它不会构造这批元素。",
+      "focus": [
+        "pmr::vector<int>"
+      ]
+    },
+    {
+      "title": "结束依赖后再回收块",
+      "body": "内层容器先析构，随后release安全回收资源块。若容器还持有元素就release，它的存储可能失效；resource不负责替所有活对象调用析构。\n\nvector::clear() 销毁元素并将 size 置零，保留 capacity。即使把这个向量清空，它仍可能持有从资源取得的缓冲区。要复用容量，可只 clear 后继续填充。要归还整批内存，先在内层作用域销毁向量，再 release，下一批重新构造向量。\n\n用 polymorphic_allocator::new_object<T> 构造单个值后，可以用同一分配器的 delete_object(p) 清理。它先析构对象，再向内存资源归还存储。直接 pool.release() 只批量归还资源块，不会执行已有对象的析构；如析构负责登记关闭，先按对象寿命规则清理。\n\nmonotonic_buffer_resource 的单次 deallocate 没有效果，后续分配不能重新使用这块空间。release 批量归还上游分配，并将当前缓冲区和后续增长参数恢复为初始状态。确认先结束所有依赖对象的寿命后，预置缓冲区就可从头用于下一批。\n\n区分两个层面：进程终止时操作系统会回收该进程的全部内存，但不会为 C++ 对象逐一调用析构函数。因此 shared_ptr 环导致的泄漏在进程退出时内存会被系统收回，但环中对象的析构函数仍不会执行，其中的资源释放逻辑（如关闭文件）不会运行。",
+      "focus": [
+        "arena.release()"
+      ]
+    }
+  ],
+  "trap": "不能让内存资源比使用它的容器先销毁，也不能把“某个容器用缓冲区”扩大成整个程序完全不动态分配。",
+  "experiment": "只把 values.reserve(2) 改为 values.reserve(3)，保留两次 push_back，输出仍是 2。预留数量不等于元素数量；继续保持容器先结束、资源后 release 的顺序。",
+  "quiz": {
+    "question": "arena.release会自动析构仍活跃的vector元素吗？",
+    "options": [
+      "不会，容器和元素生命仍需先处理",
+      "会，资源知道所有类型的析构函数",
+      "会，并自动更新所有借用"
+    ],
+    "correct": 0,
+    "explanation": "存储资源与对象生命管理是两层职责。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/memory/monotonic_buffer_resource.html"
+    },
+    {
+      "label": "C++ 标准草案 [container.alloc.reqmts]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/container.alloc.reqmts"
+    },
+    {
+      "label": "C++ 标准草案 [mem.poly.allocator.class]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mem.poly.allocator.class"
+    },
+    {
+      "label": "C++ 标准草案 [mem.poly.allocator.mem]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mem.poly.allocator.mem"
+    },
+    {
+      "label": "C++ 工作草案 [vector.capacity]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/vector.capacity"
+    },
+    {
+      "label": "C++ 工作草案 [mem.res.monotonic.buffer]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mem.res.monotonic.buffer"
+    },
+    {
+      "label": "C++ 工作草案 [mem.res.global]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mem.res.global"
+    },
+    {
+      "label": "C++ 工作草案 [mem.res.monotonic.buffer.mem]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mem.res.monotonic.buffer.mem"
+    },
+    {
+      "label": "C++ 工作草案 [container.reqmts]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/container.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 [allocator.traits.types]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/allocator.traits.types"
+    },
+    {
+      "label": "C++ 工作草案 [allocator.traits.members]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/allocator.traits.members"
+    },
+    {
+      "label": "C++ 工作草案 [mem.poly.allocator.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/mem.poly.allocator.ctor"
+    },
+    {
+      "label": "C++ 工作草案 [allocator.requirements]",
+      "url": "https://eel.is/c++draft/allocator.requirements"
+    }
+  ],
+  "standard": 17,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "提前release使容器仍借用已回收存储",
+      "reason": "不能让内存资源比使用它的容器先销毁，也不能把“某个容器用缓冲区”扩大成整个程序完全不动态分配。",
+      "prevention": "让资源寿命覆盖容器，先结束元素依赖，再release或销毁资源。"
+    }
+  ],
+  "followup": {
+    "question": "src 使用自己的内存池。用 auto copy = src 复制一个 pmr::vector 后，copy 通过哪个资源分配？",
+    "answer": "普通复制构造用 polymorphic_allocator::select_on_container_copy_construction()，得到使用当前默认资源的分配器。要选定目标资源，显式传给带分配器的复制构造，例如 std::pmr::vector<int> copy(src, &target_pool)。要让所用资源存活到对应容器析构之后。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "container-01",
+    "resource-11"
+  ]
+}

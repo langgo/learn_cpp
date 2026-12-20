@@ -1,0 +1,73 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch12-04",
+  "title": "format：把数值放入格式字符串",
+  "intro": "要得到 name=Ada, value=3.50 这段文本，如何把格式与数据分开？先用 format 返回 string，再由 cout 输出，观察小数显示规则。",
+  "steps": [
+    {
+      "focus": [
+        "std::format"
+      ],
+      "title": "用标准库格式化文本",
+      "body": "format 返回 string。它不会直接打印，调用方可以先保存、传递或组合这个结果。\n\n从配置或输入读到的格式串要在运行时检查。C++20 可以用 std::vformat(pattern, std::make_format_args(value))，让已保存的 pattern 和 value 在调用期间有效。例如 pattern 为 \"id={}\"、value 为 7 时得到 id=7。若 pattern 为 \"id={:s}\"，整数参数不符合格式，vformat 抛出 std::format_error，可在读取配置的边界捕获并报告。"
+    },
+    {
+      "focus": [
+        "\"name={}, value={:.2f}\""
+      ],
+      "title": "指定浮点显示形式",
+      "body": "{} 取出下一个参数，按默认规则显示。{:.2f} 用固定小数形式显示 double，保留小数点后两位。这里 3.5 显示为 3.50，原数值保持 3.5。\n\n宽度为 6 时，std::format(\"{:0>6}\", -42) 得到 000-42。0> 明确指定填充字符与右对齐，填充放在整个数值前。std::format(\"{:06}\", -42) 得到 -00042；数值 0 选项在符号之后补零。\n\n需要按参数给出宽度时，可写 std::format(\"[{0:>{1}}]|{0}\", 37, 5)，得到 [   37]|37。外层 0 选中 37，内层 1 提供宽度 5，末项再次取参数 0。嵌套字段也参加全串的参数编号。已经使用手动编号时，把内层改成 {} 会因混用自动编号而被拒绝。\n\n格式说明符的 type 还支持 x（小写十六进制）与 X（大写十六进制）：std::format(\"{:x}\", 255) 得到 ff，std::format(\"{:04x}\", 255) 得到 00ff；std::print(\"{:x}\", 255) 同样适用。> 表示右对齐，0 表示补零，d 表示十进制，f 表示定点浮点。\n\n对齐方式与填充字符共同决定补位位置：默认右对齐时填充在左侧（如 std::setw(6) << std::right << 27 得到 \"    27\"）；用 std::left 时内容靠左，填充字符补在右侧（得到 \"27    \"）。std::format 中 {:<6} 表示左对齐，{:>6} 表示右对齐，{:0>6} 用 0 填充并右对齐。\n\nstd::left 和 std::right 是流格式标志，设置后会持续影响后续输出，直到再次改变（如再写 std::right）。它们与 std::setw 不同：setw 只对下一个输出生效，而 left/right 保留。\n\nstd::format 支持格式选项：`+` 让非负数也显示正号（如 {:+#x} 之类）；`#` 启用替代形式，对十六进制整数会加上 0x 前缀，`x` 使用小写十六进制数字、`X` 使用大写。例如 std::format(\"{:#x}\", 255) 得到 0xff，std::format(\"{:+d}\", 7) 得到 +7。\n\n格式精度对超出的小数位进行舍入（不是截断）：std::format(\"{:.2f}\", 3.14159) 得到 3.14，3.145 得到 3.15（按当前舍入模式）。整数格式 `{:x}` 输出小写十六进制，`{:b}` 输出二进制，`{:d}` 十进制；例如 std::format(\"{:x} {:b}\", 255, 5) 得到 ff 101。"
+    },
+    {
+      "focus": [
+        "std::cout"
+      ],
+      "title": "输出已得到的文本",
+      "body": "输出发生在这一步。显示规则属于格式字符串，数据以参数独立传入。"
+    }
+  ],
+  "trap": "本例的字面量格式串会在编译期检查。把 {:.2f} 改成 {:s} 会因 3.5 无法按字符串格式化而编译失败。直接把运行时才得到的 pattern 传给 format，也会因为格式串无法在编译期检查而编译失败。需要输出字面上的花括号时，写 {{ 或 }}。",
+  "experiment": "只把格式中的 .2f 改为 .3f。输出应为 name=Ada, value=3.500；改变的是显示的小数位，不是传入的数值。",
+  "quiz": {
+    "question": "format 会直接把结果写到标准输出吗？",
+    "options": [
+      "会",
+      "不会，它返回字符串"
+    ],
+    "correct": 1,
+    "explanation": "直接打印使用 print 等接口，format 返回文本值。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · format：把数值放入格式字符串",
+      "url": "https://en.cppreference.com/w/cpp/utility/format/format.html"
+    },
+    {
+      "label": "C++ 工作草案 [format.string.std]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/format.string.std"
+    },
+    {
+      "label": "C++20 格式串编译期检查（P2216R3）",
+      "url": "https://wg21.link/P2216R3"
+    },
+    {
+      "label": "C++ 工作草案 [format.functions]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/format.functions"
+    },
+    {
+      "label": "C++ 工作草案 [format.err.report]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/format.err.report"
+    },
+    {
+      "label": "C++ 工作草案 [format.string.general]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/format.string.general"
+    }
+  ],
+  "standard": 20,
+  "flags": "",
+  "outputNote": "",
+  "level": "reference",
+  "prerequisites": [
+    "ch12-01"
+  ]
+}

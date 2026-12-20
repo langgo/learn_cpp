@@ -1,0 +1,54 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "async-temporary-future",
+  "title": "丢弃 async 的 future，为什么两个任务会串行？",
+  "intro": "第一次不保存 future，比较作用域内保存两个 future 的写法，观察何时可以确认任务已完成。",
+  "steps": [
+    {
+      "title": "第一个临时 future 在分号处销毁",
+      "body": "显式 launch::async 启动任务。这里调用结果是唯一持有状态的临时 future，语句结束时释放并等待任务结束。随后读取工作线程写入的 first_value 是安全的。",
+      "focus": [
+        "static_cast<void>(std::async"
+      ]
+    },
+    {
+      "title": "两条这样的语句便无法重叠",
+      "body": "若下一条语句仍这样调用 async，第二个任务在第一条完成后才发起。程序先输出 discarded 7。",
+      "focus": [
+        "std::cout << \"discarded \""
+      ]
+    },
+    {
+      "title": "保存两个结果，再等待",
+      "body": "a、b 都是具名 future，可以先发起两次调用再 get。实际是否重叠由调度决定。默认策略还可能选择 deferred，弃用其结果可能根本没有执行任务。\n\n这条析构阻塞规则只适用于 std::async 创建、尚未就绪且由该 future 最后持有的共享状态；std::promise::get_future()、std::packaged_task 等其他来源的 future，析构不会等待任务完成。launch::deferred 的 future 析构也不会等待或触发任务执行，任务只在首次非定时等待（get/wait）时运行。",
+      "focus": [
+        "auto a = std::async",
+        "auto b = std::async",
+        "a.get()"
+      ]
+    }
+  ],
+  "trap": "不要把 async 返回的临时 future 当成可靠的后台任务入口。是否等待与启动策略及是否释放最后一份共享状态相关。",
+  "experiment": "把 first() 的返回值 7 改成 8。第一行变为 discarded 8，最后一行仍为 saved 11 22。",
+  "quiz": {
+    "question": "为什么原写法会在第一条语句结束时等待？",
+    "options": [
+      "临时 future 释放 async 共享状态的最后一份引用",
+      "std::async 总在调用线程执行",
+      "默认策略只允许延迟"
+    ],
+    "correct": 0,
+    "explanation": "显式 launch::async 且临时 future 是最后一个引用，释放时要等该线程完成。"
+  },
+  "refs": [
+    {
+      "label": "C++ 工作草案",
+      "url": "https://eel.is/c++draft/futures.async"
+    }
+  ],
+  "standard": 11,
+  "level": "reference",
+  "prerequisites": [
+    "deferred-task"
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "array-01",
+  "title": "修改所有元素，会改变 std::array 的数量吗？",
+  "intro": "上一章（引用与生命周期）借用单个对象。这一章先让 std::array 拥有三个连续元素：第二项从 2 变为 7 后，size 为什么仍是 3？比较 before 与 after。",
+  "steps": [
+    {
+      "title": "先建立三个元素并读取第二项",
+      "body": "std::array<int, 3> 拥有三个 int，初值为 1、2、3，所以 before 行为 2。数量 3 属于类型，不能通过修改元素值来改变这个数量。\n\nstd::array 的 size() 返回元素个数，front() 返回首元素引用，back() 返回末元素引用；空数组调用 front/back 是未定义行为。\n\n循环中写 cout << x << ' '; 时，每个元素后都输出一个空格，包括最后一个元素之后；因此输出末尾会多一个尾随空格，且每两个元素之间恰有一个空格。",
+      "focus": [
+        "std::array<int, 3>",
+        "\"before: \""
+      ]
+    },
+    {
+      "title": "fill 只改现有元素",
+      "body": "values.fill(7) 给三个已有元素都写入 7，没有增加或删除元素。after 行先显示 size 为 3，再显示第二项为 7；前后对照把数量与值分开。",
+      "focus": [
+        "values.fill(7)"
+      ]
+    },
+    {
+      "title": "用明确访问接口保持边界",
+      "body": "at(1) 读取下标为 1 的第二项，有效下标是 0 到 2；at 越界会抛异常。实验只把 fill 的值改为 9，before 不变，after 成为 3 9，不通过越界读取做观察。",
+      "focus": [
+        "values.at(1)"
+      ]
+    }
+  ],
+  "trap": "把 3 改成 4 后，第四个位置也属于数组。使用这组花括号初值时，省去的第四项先初始化为 0，随后 fill 会覆盖它。",
+  "experiment": "只把 values.fill(7) 改为 values.fill(9)。before 仍是 2，after 变为 3 9；fill 的参数是新元素值，不是新数量。",
+  "quiz": {
+    "question": "原例执行 values.fill(7) 后，数组有几项，第二项是什么？",
+    "options": [
+      "3 项，第二项为 7",
+      "7 项，第二项为 2",
+      "3 项，第二项为 2"
+    ],
+    "correct": 0,
+    "explanation": "fill 给每个已有元素赋同一个值。元素数量仍由 std::array<int, 3> 中的 3 决定。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/container/array.html"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把 fill 的参数当成新的元素数量",
+      "reason": "fill 的参数是要写入每一项的值。",
+      "prevention": "用 size() 查看元素数量，用 at() 检查某个下标是否有效。"
+    }
+  ],
+  "followup": {
+    "question": "sizeof(values) 和 values.size() 各返回什么？",
+    "answer": "sizeof 返回整个 std::array 对象占用的字节数，size() 返回元素数量。要遍历元素时用 size() 作为下标边界。"
+  },
+  "level": "core",
+  "prerequisites": [
+    "ch03-05"
+  ],
+  "quizRevision": 2
+}

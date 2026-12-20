@@ -1,0 +1,99 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch22-04",
+  "title": "optional<T&>：可空的引用借用",
+  "intro": "给引用包装器赋值，与给解引用结果赋值有什么区别？",
+  "steps": [
+    {
+      "title": "先确认实际执行的分支与结果",
+      "body": "支持接口时运行，输出 9 12 false。第一次解引用修改 source，给 reference 赋 other 后改为借用另一个整数，再解引用修改 other。最后 reset 解除绑定。先跟踪这两次赋值的对象，缺少支持时只观察提示。",
+      "focus": [
+        "reference = other"
+      ]
+    },
+    {
+      "title": "通过借用修改原对象",
+      "body": "构造 reference 时借用 source。通过 *reference 写入 9，修改的是 source。\n\nconst optional<int&> 的 operator* 仍返回 int&，const 限制包装器的改绑，不把外部整数变成 const。只读目标应使用 optional<const int&>。若构造将让引用绑定到新临时对象，相关构造会被定义为删除，例如 optional<const int&>{42} 被拒绝；仍存活的具名对象可正常绑定。\n\n引用特化满足 borrowed_range。若 source 仍存活，std::ranges::find(std::optional<int&>{source}, 3) 命中时返回的迭代器可以在临时包装器销毁后使用，仍指向 source。值特化的临时包装拥有元素，算法在那条路径返回 dangling。\n\nvalue_or 在引用特化中仍按值返回 remove_cv_t<T>。例如 optional<int&> 已绑定时，selected.value_or(fallback) 复制所绑定整数，无值时复制 fallback，改返回值不影响原对象。若要修改选中的原整数，可用 int& target = selected ? *selected : fallback;，两边都是仍存活的 int 左值。\n\n要把 optional<Settings&> 投影到端口字段，可写 loaded.transform([](Settings& s) -> int& { return s.port; })。该 C++26 重载保留投影的左值引用，结果为 optional<int&>，通过它可改原字段。省略 lambda 返回类型产生 int 值，结果则拥有独立整数。loaded 为空时不调用投影，目标可选值也为空。\n\nstd::optional<T&> 是 C++26 的 P2988R12 特性，保存引用而不是对象副本。支持该特化的 libc++ 中 __cpp_lib_optional 为 202506L；本机 LLVM 20.1.8 的 libc++ 尚未实现，AppleClang 21 已支持，应按工具链的支持条件验证。\n\n标准只为左值引用提供 optional<T&> 特化，optional<T&&> 不合法（实例化违反约束）。临时对象同样不能绑定：optional<int&> o = 42; 和 optional<const int&> o = 42; 都不成立。\n\n复制 optional<T&> 时复制的是引用绑定本身：auto other = chosen 让 other 也绑定到 chosen 所引用的同一个对象，不会复制被引用的对象。",
+      "focus": [
+        "std::optional<int&> reference",
+        "*reference = 9"
+      ]
+    },
+    {
+      "title": "给包装器赋值可以改绑",
+      "body": "reference = other 之后借用 other。再解引用写入 12，source 保持 9。\n\n引用特化的 or_else 也只在当前无绑定时调用无参数回调。去掉 cv 和引用限定后的回调结果类型必须仍为同一个 optional<T&>。对 optional<int&>，回调可返回 optional<int&>{fallback}。直接推导并返回整数或 reference_wrapper<int> 不合格。有绑定时返回同一外部整数的引用，空时返回回调提供的绑定。要让所选对象活过读取。\n\nC++26 还可从合适的 optional<U> 转换。optional<int> configured 有值且仍存活时，optional<const int&> view = configured 借用它的元素；清空 configured 会结束该元素的寿命。临时 optional<int&>{port} 仍引用外部 port，允许用于同样的转换。临时 optional<int>{port} 自己拥有元素，该转换构造被删除。源 optional 无值时，结果也无值。\n\n对比 `optional<T>` 与 `optional<T&>` 的赋值：`optional<int>` 的赋值修改所存储的值；`optional<int&>` 的赋值重新绑定引用，不修改原来绑定的对象。`optional<T&>` 的 `operator->` 与 `operator*` 一样以 `has_value()` 为前置条件，空时调用是未定义行为；`value()` 空时抛 `std::bad_optional_access`。`optional<T&>` 是可平凡复制（trivially copyable）的类型。",
+      "focus": [
+        "reference = other",
+        "*reference = 12"
+      ]
+    },
+    {
+      "title": "解除绑定后原对象依然有效",
+      "body": "reset() 把引用特化置为空。输出 source、other 和 has_value()，可以看到两个原对象都仍存活。\n\nC++26 的 optional<T&> 可从可绑定的拥有型 optional<U> 左值构造。源当时为空就得到空引用槽，后续 emplace 不会让旧槽自动绑定。有值时引用该内部对象；源 reset 会结束它的寿命，但旧引用槽只保留原指针，has_value 不会因此自动变 false。继续使用前先清空旧引用，再在新值稳定后重新绑定。\n\noptional<T&> 的比较先看有值状态，有值时比较所指对象的值；p.swap(s) 交换的是两个 optional 的绑定，而不是交换所指对象的值。const optional<int&> 只让包装器不可重新绑定，*c 仍是 int&，可修改所指对象。",
+      "focus": [
+        "reference.reset()",
+        "reference.has_value()"
+      ]
+    }
+  ],
+  "trap": "引用特化不是拥有对象的智能指针。绑定对象销毁后，非空 optional 引用也会悬空。",
+  "experiment": "支持接口时，只删除 reference = other;，预测输出从 9 12 false 变成 12 11 false。第二次解引用仍修改 source，other 没有被借用；reset 仍只解除绑定。",
+  "quiz": {
+    "question": "reference.reset 会销毁 source 吗？",
+    "options": [
+      "会",
+      "不会"
+    ],
+    "correct": 1,
+    "explanation": "它结束 optional 的引用状态，原对象由原所有者管理。"
+  },
+  "refs": [
+    {
+      "label": "WG21 · P2988R12 optional 引用",
+      "url": "https://wg21.link/P2988R12"
+    },
+    {
+      "label": "cppreference · optional",
+      "url": "https://en.cppreference.com/w/cpp/utility/optional.html"
+    },
+    {
+      "label": "C++工作草案 · optional值比较",
+      "url": "https://eel.is/c++draft/optional.relops"
+    },
+    {
+      "label": "C++ 标准草案 [optional.syn]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/optional.syn"
+    },
+    {
+      "label": "C++ 工作草案 [optional.ref.observe]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/optional.ref.observe"
+    },
+    {
+      "label": "C++ 工作草案 [optional.ref.monadic]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/optional.ref.monadic"
+    },
+    {
+      "label": "C++ 工作草案 [optional.ref.ctor]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/optional.ref.ctor"
+    },
+    {
+      "label": "C++ 工作草案 [optional.mod]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/optional.mod"
+    }
+  ],
+  "standard": 26,
+  "flags": "",
+  "outputNote": "缺少本节接口时运行特性检测提示。标准分支的实际输出须在提供该接口的工具链上验证。",
+  "level": "frontier",
+  "prerequisites": [
+    "ch22-03",
+    "utility-02"
+  ],
+  "fallbackOutputs": [
+    "optional reference unavailable: standard branch not executed"
+  ],
+  "followup": {
+    "question": "selected与current都是optional<int&>，分别借用两个值都为5的不同整数。selected==current能判断绑定的对象相同吗？",
+    "answer": "不能。optional间的operator==先比较有值状态；双方无值时相等，只有一方无值时不等，双方有值时比较解引用后的整数值。此处得到true，表示值相等。已知双方有值时，用&*selected==&*current比较对象地址，结果false；这不改变绑定，也不需要把包装器改成拥有对象。"
+  }
+}

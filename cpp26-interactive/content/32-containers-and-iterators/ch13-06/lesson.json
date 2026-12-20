@@ -1,0 +1,70 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch13-06",
+  "title": "erase 返回下一位置：安全删除",
+  "intro": "遍历时删掉偶数，怎样不跳过下一项，也不继续使用失效位置？让删除分支接住 erase 的返回值，保留分支才递增。",
+  "steps": [
+    {
+      "title": "由分支决定下一位置",
+      "body": "for 的步进部分留空。每轮先判断是否到 end()，再读取当前元素。这里只用除以 2 的余数来选择要删除的偶数。",
+      "focus": [
+        "auto it ="
+      ]
+    },
+    {
+      "title": "保存擦除返回的位置",
+      "body": "vector::erase 使删除位置及其后面的旧迭代器失效，包括旧 end()。返回值指向随后元素，删除末项时返回新的 end()。\n\nvector 的位置或区间 erase 要求元素支持从右值赋值（MoveAssignable）。删除尾区间时虽然不需要移动后继元素，类型要求仍然适用。含 const int 成员且使用隐式赋值的记录不满足该要求。只删除非空向量最后一项时用 pop_back()，只销毁该元素，无需给其他元素赋值。\n\nerase 的返回值有标准演进：C++98/03 中 vector::erase 返回 void，删除后无法直接拿到后继位置；C++11 起改为返回指向被删除元素之后元素的迭代器，删除末项时返回新的 end()。因此依赖 `it = v.erase(it)` 的写法要求 C++11 及以上。",
+      "focus": [
+        "it = values.erase"
+      ]
+    },
+    {
+      "title": "保留时才递增",
+      "body": "保留当前元素才执行 ++it。删除后，下一轮直接检查返回的位置，最终留下 1 和 3。",
+      "focus": [
+        "else ++it"
+      ]
+    }
+  ],
+  "trap": "vector 删除使删除位置及后面的迭代器和引用失效。容器类型不同，规则也可能不同。",
+  "experiment": "只把初始元素列表改为 {2,4,1,6}。应只输出 1；连续偶数和末项都被删掉，说明删除后没有再额外递增。",
+  "quiz": {
+    "question": "保持 values{1,2,3,4} 的删除偶数规则，假设错误地在成功 erase 后又对返回的新 it 执行 ++it。会遗漏哪项并出现什么末尾风险？",
+    "options": [
+      "删 2 后跳过 3，删 4 后可能对 end 再递增",
+      "所有迭代器会自行更新，所以完全等效",
+      "只会多删一次 2，不影响终点"
+    ],
+    "correct": 0,
+    "explanation": "erase 已提供下一待处理位置，再递增会跳过它；删最后一项返回 end，不能再按正常元素位置递增。这个错误变体不作为可运行示例执行。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · erase 返回下一位置：安全删除",
+      "url": "https://en.cppreference.com/w/cpp/container/vector/erase.html"
+    },
+    {
+      "label": "C++ 工作草案 [sequence.reqmts]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/sequence.reqmts"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "删除后继续使用已失效迭代器",
+      "reason": "vector擦除使被删位置及后续位置的旧迭代器失效，不会自动更新它们。",
+      "prevention": "保存erase返回的位置，仅在保留分支正常递增。"
+    }
+  ],
+  "followup": {
+    "question": "vector::erase 返回有效新位置，能否让此前保留的所有其他迭代器也继续有效？",
+    "answer": "不能。删除点及之后的旧迭代器和引用会失效，返回值不是全局修复机制。不同容器的失效规则也不同，应分别核对。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "ch13-05"
+  ]
+}

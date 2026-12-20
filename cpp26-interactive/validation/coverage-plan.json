@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "topic": "以C++26学完整C++",
+  "version": "C++26工作草案N5050；旧标准差异需标版本",
+  "reader": "从零起步，结课能完成小型安全输入/资源/泛型容器/多文件/同步程序；不是接口大全",
+  "depth": "主干与影响常用结果、失败或排错的关键分支；不考罕见参数、ABI偶然结果、工具内部或专门数学",
+  "repeatPolicy": "跨套、跨阶段及重试允许重复；同套不得完全相同题面，不以换数字堆题",
+  "questionLifecycle": [
+    "freeze",
+    "request_independent_author",
+    "screen_scope_and_slots",
+    "seal_blind_answers",
+    "read_solutions",
+    "run_and_check_rules",
+    "settle",
+    "repair_and_revalidate",
+    "freeze_next_set"
+  ],
+  "domains": [
+    {
+      "name": "语言基础",
+      "tasks": [
+        "输入与输出",
+        "初始化与转换",
+        "表达式与控制流",
+        "函数与作用域"
+      ]
+    },
+    {
+      "name": "对象与资源",
+      "tasks": [
+        "引用与对象寿命",
+        "RAII与异常展开",
+        "拷贝移动",
+        "独占与共享所有权"
+      ]
+    },
+    {
+      "name": "模板与泛型",
+      "tasks": [
+        "类型推导",
+        "转发与重载",
+        "concepts约束",
+        "模板实例化"
+      ]
+    },
+    {
+      "name": "标准库",
+      "tasks": [
+        "文本解析与流",
+        "容器与迭代器",
+        "算法与ranges",
+        "optional expected variant"
+      ]
+    },
+    {
+      "name": "工程实践",
+      "tasks": [
+        "声明定义与ODR",
+        "翻译单元与链接",
+        "头文件与模块",
+        "编译选项与诊断"
+      ]
+    },
+    {
+      "name": "并发",
+      "tasks": [
+        "thread jthread清理",
+        "互斥与条件变量",
+        "future结果发布",
+        "原子同步"
+      ]
+    },
+    {
+      "name": "协程",
+      "tasks": [
+        "初始最终暂停",
+        "co_await协议",
+        "帧所有权与形参寿命",
+        "生成器迭代"
+      ]
+    },
+    {
+      "name": "C++26",
+      "tasks": [
+        "包索引",
+        "反射与拼接",
+        "契约支持条件",
+        "有界容器与引用optional"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "stage": 1,
+      "questionsPerSet": 100,
+      "sets": 5,
+      "minRatio": 0,
+      "domainSlots": {
+        "语言基础": 16,
+        "对象与资源": 16,
+        "模板与泛型": 12,
+        "标准库": 20,
+        "工程实践": 10,
+        "并发": 10,
+        "协程": 8,
+        "C++26": 8
+      }
+    },
+    {
+      "stage": 2,
+      "questionsPerSet": 80,
+      "sets": 5,
+      "minRatio": 0.2,
+      "domainSlots": {
+        "语言基础": 13,
+        "对象与资源": 13,
+        "模板与泛型": 10,
+        "标准库": 16,
+        "工程实践": 8,
+        "并发": 8,
+        "协程": 6,
+        "C++26": 6
+      }
+    },
+    {
+      "stage": 3,
+      "questionsPerSet": 60,
+      "sets": 5,
+      "minRatio": 0.4,
+      "domainSlots": {
+        "语言基础": 10,
+        "对象与资源": 10,
+        "模板与泛型": 7,
+        "标准库": 12,
+        "工程实践": 6,
+        "并发": 6,
+        "协程": 5,
+        "C++26": 4
+      }
+    },
+    {
+      "stage": 4,
+      "questionsPerSet": 40,
+      "sets": 5,
+      "minRatio": 0.6,
+      "domainSlots": {
+        "语言基础": 7,
+        "对象与资源": 6,
+        "模板与泛型": 5,
+        "标准库": 8,
+        "工程实践": 4,
+        "并发": 4,
+        "协程": 3,
+        "C++26": 3
+      }
+    },
+    {
+      "stage": 5,
+      "questionsPerSet": 20,
+      "sets": 5,
+      "minRatio": 0.8,
+      "domainSlots": {
+        "语言基础": 3,
+        "对象与资源": 3,
+        "模板与泛型": 2,
+        "标准库": 4,
+        "工程实践": 2,
+        "并发": 2,
+        "协程": 2,
+        "C++26": 2
+      }
+    }
+  ],
+  "basis": [
+    {
+      "url": "https://www.learncpp.com/",
+      "version": "缓存教程目录",
+      "readSections": "第0–6章目录；仅用于任务与先修分类",
+      "reFetched": false,
+      "license": "公开阅读；不再分发原文"
+    },
+    {
+      "url": "https://www.stroustrup.com/PPP3_TOC.pdf",
+      "version": "PPP3官方目录",
+      "readSections": "第1–9章目录",
+      "reFetched": false,
+      "license": "仅临时阅读，未授权再分发"
+    },
+    {
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.fundamental",
+      "version": "N5050",
+      "readSections": "[basic.fundamental] 类型分类、整数范围与表示",
+      "reFetched": false,
+      "license": "规范引用，原文不并入正式教程"
+    },
+    {
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/intro.races",
+      "version": "N5050",
+      "readSections": "[intro.races] 冲突访问、同步与发布",
+      "reFetched": false,
+      "license": "规范引用，原文不并入正式教程"
+    }
+  ]
+}

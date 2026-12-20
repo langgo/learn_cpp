@@ -1,0 +1,77 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "module-implementation-unit",
+  "title": "接口与实现单元：导入成功为何仍可能链接失败？",
+  "intro": "主接口只导出 add 声明，实现单元提供函数体。使用者能通过 BMI 检查调用，但最终程序还必须链接实现目标文件。",
+  "steps": [
+    {
+      "title": "主接口导出函数声明",
+      "body": "separated.cppm 使用 export module separated，并导出 add 声明。它产生模块元数据，也产生需要参与最终链接的目标代码产物。\n\n模块接口也可以直接保留并导出内联函数定义（inline 函数定义写在 export module 的接口中），这样不需要单独的实现单元；也可以只在接口中导出声明、把定义放到模块实现单元。前者构建步骤更少，后者让接口更小、实现可独立编译。",
+      "focus": [
+        "import separated"
+      ]
+    },
+    {
+      "title": "实现单元属于同一命名模块",
+      "body": "separated_impl.cpp 写 module separated; 并定义 add。它不是第二个主接口，也不需要再写 import separated。\n\nmodule separated; 将本翻译单元的后续声明附着到 separated，并隐式导入主接口。若删掉这句，保留一个普通源文件里的同名全局 add，那个函数与接口里附着在 separated 的 add 是不同实体。即使把这份普通实现编译成目标文件再参加链接，也无法满足客户端对模块内 add 的引用。",
+      "focus": [
+        "CPP26_USE_SEPARATED_MODULE"
+      ]
+    },
+    {
+      "title": "编译接口与链接实现是两道门",
+      "body": "main 能读取接口元数据并不等于 add 函数体已链接。遗漏实现目标文件会产生未定义符号；网页补全函数体只验证输出 5。",
+      "focus": [
+        "add(2, 3)"
+      ]
+    },
+    {
+      "title": "导入依赖还会约束动态初始化顺序",
+      "body": "配套 startup 的接口定义 quota，并用函数调用完成动态初始化。使用方先 import startup，再定义一个用 quota 初始化的非局部 budget。两者都是非 inline、非模板的静态存储期变量，适用有序动态初始化。在本例的单线程程序中，接口依赖让 quota 的初始化先于 budget。交换两个目标文件在链接命令中的顺序，实测输出仍为 provider、consumer 7、main 8。这里用 import 建立翻译单元的依赖，初始化发生在程序执行时。\n\n只编译使用方并链接它自己的目标文件时，Clang 与 Apple 链接器报告缺少 quota@startup 和 initializer for module startup。补上模块目标文件后再运行。",
+      "focus": [
+        "import separated"
+      ]
+    }
+  ],
+  "trap": "BMI/PCM/IFC 供编译器读取语义，不替代最终链接所需的目标文件。模块也不自动形成稳定 ABI。",
+  "experiment": "按配套说明完整构建输出 5；只从链接命令删除 separated_impl.o，接口和 main 仍可编译，但链接失败。",
+  "quiz": {
+    "question": "使用者已经找到模块 BMI，能否省略实现目标文件？",
+    "options": [
+      "不能，函数定义仍要参与链接",
+      "能，BMI 就是可执行代码",
+      "只有模板需要目标文件"
+    ],
+    "correct": 0,
+    "explanation": "模块元数据与目标代码承担不同阶段的职责。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · module units",
+      "url": "https://en.cppreference.com/w/cpp/language/modules.html"
+    },
+    {
+      "label": "C++ 标准草案 [module.unit]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/module.unit"
+    },
+    {
+      "label": "C++ 标准草案 [basic.link]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.link"
+    },
+    {
+      "label": "C++ 工作草案 [basic.start.dynamic]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.start.dynamic"
+    },
+    {
+      "label": "C++ 工作草案 [module.import]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/module.import"
+    }
+  ],
+  "standard": 20,
+  "level": "core",
+  "prerequisites": [
+    "tool-01",
+    "ch18-03"
+  ],
+  "relatedExample": "examples/modules/README.md"
+}

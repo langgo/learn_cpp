@@ -1,0 +1,88 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "scope-05",
+  "title": "同名辅助实体，怎样限制在本文件内？",
+  "intro": "上一节用外部链接共享变量。如果辅助变量和函数只服务本文件，static 与匿名命名空间怎样限制实体关联？先观察同文件调用仍可用。",
+  "steps": [
+    {
+      "title": "static 限制命名空间变量的链接",
+      "body": "local_limit 在命名空间作用域带 static，具有内部链接，main 在同一翻译单元可读取并打印 8。这里的 static 同时涉及存储期和链接，不等同于局部名字的可见范围。\n\n在这里这种普通、非模块的文件中，命名空间作用域的非 volatile、非 inline 的 const 变量默认具有内部链接。若需要跨文件共享，在公共头文件写 extern const int max_batch;，并让定义文件先包含该头，再写 const int max_batch = 32;。这样定义沿用此前的外部链接。漏掉包含时，两个源文件可能各自编译成功，客户端所需的外部符号仍会在链接时缺失。只在头文件写 const int max_batch = 32; 则会让各翻译单元得到各自的对象。\n\n在定义处显式写 extern（如 extern const int limit = 10;）可以覆盖 const 变量默认的内部链接，使该定义具有外部链接。\n\n内部链接的常量在不同翻译单元各有一份实体：标准既不保证它们的地址相同，也不要求一定不同；比较取地址结果属于实现相关，不能作为标准结论。",
+      "focus": [
+        "static int local_limit"
+      ]
+    },
+    {
+      "title": "用匿名命名空间组织辅助实现",
+      "body": "hidden::read 定义在匿名命名空间内，返回 9；main 在同一文件中能正常调用。匿名命名空间可以组织辅助函数和类型，并不禁止本文件后面的位置查找它们。\n\n在普通非模块源文件中，命名空间作用域的可修改变量如 int attempts = 0; 默认具有外部链接。Clang 20.1.8 的 -Wmissing-variable-declarations 可报告没有先前 extern 声明的这种定义。启用同组 -Werror 后，诊断发生在编译定义所在的源文件时。仅供本文件使用时，把定义放进匿名命名空间或加 static。\n\n普通函数在命名空间作用域先声明为 static 时具有内部链接。例如头文件写 static int window();，实现文件包含它后写 int window() { return 4; }，这个匹配定义仍属于实现文件自己的内部函数。客户端也包含该头时，会引用自己翻译单元的另一实体，链接无法使用实现文件的定义。需要共享同一份实现时，公共头使用没有 static 的函数声明。\n\n命名空间作用域变量声明若不带 extern 且没有初始化式，就是暂定定义（tentative definition）：同一翻译单元可以多次暂定定义；若最终没有带初始化的定义，它会在翻译单元末尾形成一个零初始化的实际定义。带初始化式的声明则是定义。",
+      "focus": [
+        "namespace {",
+        "hidden::read()"
+      ]
+    },
+    {
+      "title": "分别观察本文件行为和跨文件关系",
+      "body": "只改 read 的返回值后，本文件第二行变为 10。不同翻译单元的内部实体是否独立，要看配套工程的地址比较；匿名命名空间放进头文件会使各文件分别得到实体。",
+      "focus": [
+        "return 9"
+      ]
+    }
+  ],
+  "trap": "匿名命名空间不是运行时的封装或访问权限机制；放在公共头文件中可能无意创建多份状态。",
+  "experiment": "只把 hidden::read 的 return 9 改为 return 10。第二行变为 hidden: 10，第一行仍为 local: 8；单文件输出不证明跨文件独立性，后者看配套双文件例子。",
+  "quiz": {
+    "question": "一个实现文件的辅助函数应避免与其他文件的同名函数关联，哪种组织方式适合？",
+    "options": [
+      "放入匿名命名空间",
+      "给它加 extern 并在每个文件定义",
+      "仅给它换一个较长名字"
+    ],
+    "correct": 0,
+    "explanation": "匿名命名空间让实体具有内部链接，使其他翻译单元中的同名辅助函数成为独立实体。换名字只是降低冲突概率，不能替代语言的链接规则。"
+  },
+  "refs": [
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/namespace.html"
+    },
+    {
+      "label": "cppreference",
+      "url": "https://en.cppreference.com/w/cpp/language/storage_duration.html"
+    },
+    {
+      "label": "LearnCpp · 内部链接",
+      "url": "https://www.learncpp.com/cpp-tutorial/internal-linkage/"
+    },
+    {
+      "label": "C++ 标准草案 [basic.link]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/basic.link"
+    },
+    {
+      "label": "Clang 20 · 变量声明诊断",
+      "url": "https://releases.llvm.org/20.1.0/tools/clang/docs/DiagnosticsReference.html#wmissing-variable-declarations"
+    },
+    {
+      "label": "C++ 工作草案 [dcl.stc]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/dcl.stc"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把头文件匿名命名空间中的可变状态当成全程序唯一状态",
+      "reason": "每个翻译单元会得到自己的内部链接实体。",
+      "prevention": "共享状态采用明确的外部定义或 inline 变量，辅助实现优先放源文件。"
+    }
+  ],
+  "followup": {
+    "question": "匿名命名空间里的函数能否被本文件后面的函数调用？",
+    "answer": "可以，只要在调用点可以找到声明。内部链接限制跨翻译单元的实体关联，不意味着本翻译单元中只有定义附近能访问它。"
+  },
+  "level": "reference",
+  "prerequisites": [
+    "scope-04",
+    "scope-03"
+  ],
+  "relatedExample": "examples/linkage/README.md"
+}

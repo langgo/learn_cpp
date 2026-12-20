@@ -1,0 +1,96 @@
+{
+  "$schema": "../../lesson.schema.json",
+  "id": "ch13-01",
+  "title": "vector：连续存储与动态大小",
+  "intro": "顺序保存两个整数后怎样追加第三项？先看 size 和 back 都为 3，再区分“创建元素”和“预留存储”这两种操作。",
+  "steps": [
+    {
+      "focus": [
+        "vector<int>"
+      ],
+      "title": "创建连续整数容器",
+      "body": "当前 size 为 2，包含 1 和 2。容量可能不只等于 size，但本例不依赖其具体值。\n\nstd::string::size_type 与 std::vector<T>::size_type 都是 std::size_t（无符号整数类型）；因此 string::size() 和 vector::size() 的返回值与 std::size_t 是同一类型。\n\n边界说明：标准不保证 `std::vector` 销毁元素的顺序；`std::vector` 的元素按实现定义的顺序销毁（libstdc++/libc++ 目前按构造逆序）。题中程序在 libc++ 下输出 `~2~1`，但依赖该顺序的可观察输出不可移植；若要保证逆序销毁，应把元素放进明确按逆序析构的容器或自己控制销毁顺序。"
+    },
+    {
+      "focus": [
+        "push_back(3)"
+      ],
+      "title": "向末尾增加元素",
+      "body": "追加后 size 增加到 3。push_back 和 emplace_back 的尾部追加都是摊还 O(1)。容量足够时只需构造一个新元素。容量不足时要重新分配并搬迁已有元素，这一次的成本随元素数线性增长。摊还保证描述连续多次追加的总成本。\n\n常见实现让容量按几何级数增长。把历次扩容要搬迁的旧容量相加，总量和连续追加的元素数同阶。C++ 保证追加的摊还复杂度，扩容倍数及改变倍数的时机由实现选择。"
+    },
+    {
+      "focus": [
+        "values.back"
+      ],
+      "title": "读取已存在的末尾元素",
+      "body": "容器非空，所以 back 合法，返回末尾 3。此时没有任何访问空容器或越界的操作。"
+    },
+    {
+      "title": "观察复制、移动和原地构造",
+      "body": "先给 entries 预留四项容量，排除扩容搬迁。Entry{7} 构造了现成的值。push_back(entry) 用左值复制构造新项，push_back(std::move(entry)) 用右值移动构造。emplace_back(8) 转发整数，可直接调用 explicit 构造函数。最后把已有左值传给 emplace_back，它仍然选中复制构造。\n\n已有元素值可用 push_back，手上是新元素的构造参数时可用 emplace_back。push_back(Entry{8}) 则先构造临时对象再从它移动。两种接口都可能触发扩容，运行成本取决于实际选中的构造与旧元素搬迁。带右值的 push_back 重载与 emplace_back 都自 C++11 提供。\n\n不另传分配器的 vector 移动构造会接管原有元素。此前指向元素的指针、引用和迭代器仍有效，现在借用的是目标容器里的元素。旧 end() 不指向元素，应重新取得所需容器的尾后位置。若随后扩容，仍按扩容规则判断失效。传入不同分配器的移动构造可能逐项移动，不能沿用普通移动构造的保证。",
+      "focus": [
+        "entries.push_back(entry)",
+        "entries.push_back(std::move(entry))",
+        "entries.emplace_back(8)",
+        "entries.emplace_back(entries.front())"
+      ]
+    }
+  ],
+  "trap": "重新分配会使之前指向元素的指针、引用和迭代器失效。不要跨扩容继续使用它们。",
+  "experiment": "只把 values.push_back(3) 改为 values.reserve(3)。第一行从 3 3 变为 2 2，预留容量没有创建第三个元素。后面的构造输出来自独立的 Entry 容器，保持原顺序。",
+  "quiz": {
+    "question": "保持本例 vector<int> values{1,2}，把 push_back(3) 改成 values.reserve(3)。假定操作正常完成，随后 size 与 back 是多少？",
+    "options": [
+      "3 和 0，reserve 会补一个默认 int",
+      "3 和 3，reserve 与 push_back 相同",
+      "2 和 2，reserve 不创建元素"
+    ],
+    "correct": 2,
+    "explanation": "容量至少满足请求不等于元素数量改变。原两个 int 保留，back 是第二个元素；需要创建第三个值初始化元素可用 resize(3)，需要值 3 用 push_back(3)。"
+  },
+  "refs": [
+    {
+      "label": "cppreference · vector：连续存储与动态大小",
+      "url": "https://en.cppreference.com/w/cpp/container/vector.html"
+    },
+    {
+      "label": "C++ 工作草案 [vector.overview]",
+      "url": "https://eel.is/c++draft/vector.overview"
+    },
+    {
+      "label": "C++ 工作草案 [sequence.reqmts]",
+      "url": "https://eel.is/c++draft/sequence.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 [container.reqmts]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/container.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 [container.alloc.reqmts]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/container.alloc.reqmts"
+    },
+    {
+      "label": "C++ 工作草案 [vector.cons]",
+      "url": "https://timsong-cpp.github.io/cppwp/n5050/vector.cons"
+    }
+  ],
+  "standard": 11,
+  "flags": "",
+  "outputNote": "",
+  "pitfalls": [
+    {
+      "mistake": "把reserve当成创建元素",
+      "reason": "reserve只控制容量，size可能仍为零，operator[]需要实际存在的元素。",
+      "prevention": "创建元素用resize、push_back或emplace_back；长度与容量分别核对。"
+    }
+  ],
+  "followup": {
+    "question": "把 reserve(3) 改为 resize(3)，在本例默认分配器和 int 元素下，新增项是什么？",
+    "answer": "新增一个值初始化 int，值为 0；size 成为 3。resize 是否重新分配还要看旧容量，不能据新增元素推断旧引用一定保留。"
+  },
+  "quizRevision": 2,
+  "level": "core",
+  "prerequisites": [
+    "ch03-05"
+  ]
+}

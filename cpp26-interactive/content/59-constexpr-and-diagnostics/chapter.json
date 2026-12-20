@@ -1,0 +1,21 @@
+{
+  "$schema": "../chapter.schema.json",
+  "id": "constexpr-and-diagnostics",
+  "title": "常量求值与诊断",
+  "summary": "从 constexpr 异常与删除原因开始，观察未初始化读取、static_assert 生成消息、return 绑定临时量拒绝与 delete 完整类型；随后核对 placement new、void* 恢复、虚基类、#embed、折叠约束与原生数组比较。下一章进入反射。",
+  "section": "cpp26",
+  "lessons": [
+    "ch19-04",
+    "ch19-05",
+    "ch19-06",
+    "static-assert-generated-message",
+    "reject-temporary-return",
+    "delete-incomplete-type",
+    "constexpr-placement-new",
+    "constexpr-void-pointer-recovery",
+    "constexpr-virtual-base",
+    "embed-resource-bytes",
+    "fold-expanded-constraint-order",
+    "native-array-compare"
+  ]
+}
